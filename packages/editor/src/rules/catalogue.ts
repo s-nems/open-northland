@@ -5,7 +5,12 @@ import {
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
 } from '@open-northland/data';
-import type { TypedGoal, TypedResult } from '@open-northland/data/map-format';
+import {
+  GOAL_OPCODES,
+  type GoalLine,
+  RESULT_OPCODES,
+  type ResultLine,
+} from '@open-northland/data/map-format';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.
@@ -25,10 +30,10 @@ export const RULE_CATEGORIES = [
 ] as const;
 export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 
-export type GoalOp = TypedGoal['op'];
-export type ResultOp = TypedResult['op'];
-type GoalOf<Op extends GoalOp> = Extract<TypedGoal, { readonly op: Op }>;
-type ResultOf<Op extends ResultOp> = Extract<TypedResult, { readonly op: Op }>;
+export type GoalOp = GoalLine['op'];
+export type ResultOp = ResultLine['op'];
+type GoalOf<Op extends GoalOp> = Extract<GoalLine, { readonly op: Op }>;
+type ResultOf<Op extends ResultOp> = Extract<ResultLine, { readonly op: Op }>;
 type FieldOf<Line> = Exclude<keyof Line, 'op'> & string;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
@@ -71,8 +76,6 @@ interface Row<Line> {
   readonly fromOne?: readonly FieldOf<Line>[];
   /** Masks of an animal's own bits (`ANIMAL_FLAG`) rather than a human's. */
   readonly animalMasks?: readonly FieldOf<Line>[];
-  /** Sizes the game reads unsigned, so a negative one lays the largest. */
-  readonly sizes?: readonly FieldOf<Line>[];
   /** Left out of the picker: the game does not run it, or another entry stands for it. */
   readonly picker?: 'notRun' | 'twin';
 }
@@ -97,16 +100,17 @@ const count = (value: number): Figure => ({ kind: 'count', count: value });
 /** `SetHuman` gives one person; its count reads as `SetHumanX`'s. */
 export const ONE_PERSON = 1;
 
-/** The tribe beside a seat, a group a line creates or counts into, and a behaviour mask hide at rest. */
-const UNTAGGED = 'untagged';
+/** The tribe beside a seat, a group a line gives what it makes or counts, and a behaviour mask hide at
+ *  rest. */
+const NO_GROUP = 'none';
 const NO_BEHAVIOUR = 0;
-const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: UNTAGGED, behaviour: NO_BEHAVIOUR } as const;
+const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behaviour: NO_BEHAVIOUR } as const;
 /** Every corpus `SetAnimal` line spawns adults. */
-const ADULT_ANIMAL_JOB = 'adult_animal';
+const ADULT_ANIMAL = 'adult_animal';
 /** `SetLandscape` size 1 is the corpus's usual one; size 0 clears the point instead. */
 const SINGLE_SIZE = 1;
 const CLEARING_SIZE = 0;
-/** `SetWeather` density 0 or below clears the weather. */
+/** `SetWeather` density 0 clears the weather. */
 const NO_DENSITY = 0;
 /** A marker ring places every marker at step 1. */
 const EVERY_MARKER = 1;
@@ -119,6 +123,7 @@ const INFO = ['info', 'message'];
 
 export const GOAL_ROWS = {
   True: { category: 'flow', aliases: ['always'] },
+  False: { category: 'flow', aliases: ['never'] },
   TimeGone: { category: 'flow', aliases: ['time', 'timer', 'wait', 'delay'] },
   RandomTimeGone: {
     category: 'flow',
@@ -194,7 +199,7 @@ export const GOAL_ROWS = {
   BuildVehicles: {
     category: 'vehicles',
     counted: 'amount',
-    optional: { vehicles: UNTAGGED },
+    optional: { vehicles: NO_GROUP },
     aliases: ['vehicle', 'ship', 'count', 'tag'],
   },
   NumberOfVehiclesInArea: { category: 'vehicles', counted: 'amount', aliases: ['vehicle', 'ship'] },
@@ -209,7 +214,7 @@ export const GOAL_ROWS = {
   },
   FindHousesByVehicles: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'house'] },
 
-  BuildHouses: { category: 'buildings', optional: { buildings: UNTAGGED }, aliases: ['house', 'build'] },
+  BuildHouses: { category: 'buildings', optional: { buildings: NO_GROUP }, aliases: ['house', 'build'] },
   NumberOfHousesInArea: { category: 'buildings', aliases: ['house', 'build'] },
   HousesDied: { category: 'buildings', aliases: ['house', 'destroyed'] },
   FindHouses: { category: 'buildings', aliases: ['house', 'explore', 'fog'] },
@@ -252,26 +257,26 @@ export const RESULT_ROWS = {
   EndSubMission: { category: 'ending', aliases: ['submission', 'sub-mission', 'return'] },
   AllowMap: { category: 'ending', aliases: ['campaign', 'unlock'] },
   CloseMap: { category: 'ending', aliases: ['campaign', 'lock'], picker: 'notRun' },
-  'Mission quit and play video': { category: 'ending', aliases: ['video', 'film', 'movie'] },
+  PlayVideoAndQuit: { category: 'ending', aliases: ['video', 'film', 'movie'] },
 
   SetDiplomacy: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
-  SetDiplomacyNotChangeableFlag: { category: 'players', readings: byFlag('flag'), aliases: ['diplomacy'] },
+  SetDiplomacyNotChangeableFlag: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
   ChangePlayerPlayerId: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
   ChangePlayerIdInArea: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
-  SetExternalFlag: { category: 'players', readings: byFlag('flag'), aliases: ['external', 'flag', 'ai'] },
+  SetExternalFlag: { category: 'players', readings: byFlag('raised'), aliases: ['external', 'flag', 'ai'] },
   StopHumanByPlayerId: { category: 'players', aliases: ['stop', 'halt'] },
 
   SetHumanX: { category: 'people', optional: SPAWN_PARTS, aliases: [...SPAWN, 'soldiers', 'army'] },
   SetHuman: {
     category: 'people',
     optional: SPAWN_PARTS,
-    figures: { amount: () => ({ kind: 'implied', count: ONE_PERSON }) },
+    figures: { count: () => ({ kind: 'implied', count: ONE_PERSON }) },
     aliases: SPAWN,
     picker: 'twin',
   },
   SetAnimal: {
     category: 'people',
-    optional: { player: 'wild', animals: UNTAGGED, job: ADULT_ANIMAL_JOB, behaviour: NO_BEHAVIOUR },
+    optional: { player: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behaviour: NO_BEHAVIOUR },
     animalMasks: ['behaviour'],
     aliases: [...SPAWN, 'animal', 'herd'],
   },
@@ -289,9 +294,9 @@ export const RESULT_ROWS = {
   ChangeMissionIdOfHumanInRange: { category: 'people', aliases: ['tag', 'group'] },
   ChangeHumanObjectIdInArea: { category: 'people', aliases: ['tag', 'group'], picker: 'twin' },
   ChangeMissionIdOfPlayer: { category: 'people', aliases: ['tag', 'group'] },
-  SetHumanBehaviourFlag: { category: 'people', readings: byFlag('flag'), aliases: ['behaviour', 'flags'] },
-  SetPlayerBehaviourFlag: { category: 'people', readings: byFlag('flag'), aliases: ['behaviour', 'flags'] },
-  SetImportHumanFlag: { category: 'people', readings: byFlag('flag'), aliases: ['marker', 'import'] },
+  SetHumanBehaviourFlag: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
+  SetPlayerBehaviourFlag: { category: 'people', readings: byFlag('on'), aliases: ['behaviour', 'flags'] },
+  SetImportHumanFlag: { category: 'people', readings: byFlag('on'), aliases: ['marker', 'import'] },
   HealHumansInArea: { category: 'people', aliases: ['heal', 'health'] },
   EquipHumans: {
     category: 'people',
@@ -325,7 +330,7 @@ export const RESULT_ROWS = {
   SetVehicle: {
     category: 'vehicles',
     readings: byFlag('withCaptain'),
-    optional: { tribe: SEAT_TRIBE, vehicles: UNTAGGED },
+    optional: { tribe: SEAT_TRIBE, vehicles: NO_GROUP },
     aliases: [...SPAWN, 'vehicle', 'ship'],
   },
   SendVehicle: { category: 'vehicles', aliases: ['vehicle', 'ship', 'send'] },
@@ -336,7 +341,7 @@ export const RESULT_ROWS = {
   RemoveVehicles: { category: 'vehicles', aliases: ['vehicle', 'remove'] },
   RemoveVehiclesWithMissionId: {
     category: 'vehicles',
-    readings: byFlag('flag'),
+    readings: byFlag('withCrew'),
     figures: { most: () => count(MISSION_REMOVED_VEHICLES) },
     counted: 'most',
     aliases: ['vehicle', 'remove'],
@@ -344,7 +349,7 @@ export const RESULT_ROWS = {
   ChangeMissionIdOfVehicles: {
     category: 'vehicles',
     readings: reads(['group', 'leave'], (line: ResultOf<'ChangeMissionIdOfVehicles'>) =>
-      line.toVehicles === UNTAGGED ? 'leave' : 'group',
+      line.toVehicles === NO_GROUP ? 'leave' : 'group',
     ),
     aliases: ['vehicle', 'tag', 'group'],
   },
@@ -357,13 +362,21 @@ export const RESULT_ROWS = {
   SetHouse: {
     category: 'buildings',
     readings: byFlag('built'),
-    optional: { buildings: UNTAGGED },
+    optional: { buildings: NO_GROUP },
     aliases: [...SPAWN, 'house', 'build'],
   },
   RemoveHouses: { category: 'buildings', aliases: ['house', 'remove', 'destroy'] },
   ChangeHousesPlayerId: { category: 'buildings', aliases: ['house', 'owner'] },
-  RemoveHPsOfHousesInArea: { category: 'buildings', counted: 'amount', aliases: ['house', 'damage', 'hp'] },
-  RemoveHPsOfHousesInAreaX: { category: 'buildings', counted: 'amount', aliases: ['house', 'damage', 'hp'] },
+  RemoveHPsOfHousesInArea: {
+    category: 'buildings',
+    counted: 'hitpoints',
+    aliases: ['house', 'damage', 'hp'],
+  },
+  RemoveHPsOfHousesInAreaX: {
+    category: 'buildings',
+    counted: 'hitpoints',
+    aliases: ['house', 'damage', 'hp'],
+  },
   SetHouseExtensionLevel: {
     category: 'buildings',
     fromOne: ['level'],
@@ -375,19 +388,19 @@ export const RESULT_ROWS = {
       ['shielded', 'exposed', 'otherOn', 'otherOff'],
       (line: ResultOf<'SetHouseBehaviourFlag'>) => {
         const known = line.bit !== null && 1 << line.bit === HOUSE_BEHAVIOUR.INDESTRUCTIBLE;
-        if (line.flag === false) return known ? 'exposed' : 'otherOff';
+        if (line.on === false) return known ? 'exposed' : 'otherOff';
         return known ? 'shielded' : 'otherOn';
       },
     ),
     aliases: ['house', 'indestructible', 'flag'],
   },
-  SetHouseOverlayState: { category: 'buildings', readings: byFlag('flag'), aliases: ['house', 'overlay'] },
+  SetHouseOverlayState: { category: 'buildings', readings: byFlag('on'), aliases: ['house', 'overlay'] },
   SetHouseBuildForbiddenArea: {
     category: 'buildings',
-    readings: byFlag('flag'),
+    readings: byFlag('forbidden'),
     aliases: ['build', 'forbid'],
   },
-  '1 Open/0 CloseWallGate': { category: 'buildings', readings: byFlag('open'), aliases: ['gate', 'wall'] },
+  SetWallGate: { category: 'buildings', readings: byFlag('open'), aliases: ['gate', 'wall'] },
 
   CreateTribute: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
   AddTributeGoods: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
@@ -395,8 +408,16 @@ export const RESULT_ROWS = {
   AddGoodsToHouses: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
   AddGoodsToAnyStock: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
   AddGoodsToVehicle: { category: 'goods', aliases: ['goods', 'cargo', 'vehicle'] },
-  AddGoodsToMapArea: { category: 'goods', readings: byFlag('flag'), aliases: ['goods', 'drop', 'give'] },
-  RemoveGoodsFromMapArea: { category: 'goods', readings: byFlag('flag'), aliases: ['goods', 'take'] },
+  AddGoodsToMapArea: {
+    category: 'goods',
+    readings: byFlag('housesFirst'),
+    aliases: ['goods', 'drop', 'give'],
+  },
+  RemoveGoodsFromMapArea: {
+    category: 'goods',
+    readings: byFlag('housesFirst'),
+    aliases: ['goods', 'take'],
+  },
   EnableHouse: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'house'] },
   AllowHouse: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'house', 'ban'] },
   EnableJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
@@ -409,10 +430,9 @@ export const RESULT_ROWS = {
   SetLandscape: {
     category: 'map',
     readings: reads(['place', 'force', 'clear'], (line: ResultOf<'SetLandscape'>) =>
-      line.level === CLEARING_SIZE ? 'clear' : line.force === true ? 'force' : 'place',
+      line.size === CLEARING_SIZE ? 'clear' : line.force === true ? 'force' : 'place',
     ),
-    optional: { level: SINGLE_SIZE },
-    sizes: ['level'],
+    optional: { size: SINGLE_SIZE },
     aliases: ['landscape', 'object', 'plate'],
   },
   RemoveLandscape: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
@@ -427,32 +447,50 @@ export const RESULT_ROWS = {
   SetWeather: {
     category: 'map',
     readings: reads(['rain', 'snow', 'clear'], (line: ResultOf<'SetWeather'>) => {
-      if (line.density !== null && line.density <= NO_DENSITY) return 'clear';
+      if (line.density === NO_DENSITY) return 'clear';
       return line.snow === true ? 'snow' : 'rain';
     }),
     aliases: ['weather', 'rain', 'snow'],
   },
 
   PlayCutscene: { category: 'messages', readings: byFlag('replay'), aliases: ['cutscene', 'briefing'] },
-  SetVisible: { category: 'messages', readings: byFlag('flag'), aliases: ['visible', 'goal', 'objective'] },
+  SetVisible: {
+    category: 'messages',
+    readings: byFlag('visible'),
+    aliases: ['visible', 'goal', 'objective'],
+  },
   PlaySound: { category: 'messages', aliases: ['sound', 'audio'] },
   SetCameraPosition: { category: 'messages', aliases: ['camera', 'view'] },
-  SelectHuman: { category: 'messages', readings: byFlag('flag'), aliases: ['camera', 'select', 'follow'] },
+  SelectHuman: {
+    category: 'messages',
+    readings: byFlag('followOnly'),
+    aliases: ['camera', 'select', 'follow'],
+  },
   StartEarthQuake: { category: 'messages', aliases: ['earthquake', 'quake', 'shake'] },
-  SetGuiMarker: { category: 'messages', aliases: ['marker', 'gui'] },
+  SetGuiMarker: {
+    category: 'messages',
+    readings: reads(['place', 'clear'], (line: ResultOf<'SetGuiMarker'>) =>
+      line.point === 'clear' ? 'clear' : 'place',
+    ),
+    aliases: ['marker', 'gui'],
+  },
   SetMapAreaMarkerMagic: {
     category: 'messages',
-    readings: byFlag('flag'),
+    readings: byFlag('place'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'magic', 'circle'],
   },
   SetMapAreaMarker: {
     category: 'messages',
-    readings: byFlag('flag'),
+    readings: byFlag('place'),
     optional: { step: EVERY_MARKER },
     aliases: ['marker', 'circle'],
   },
-  SetImportLandscapeMarker: { category: 'messages', readings: byFlag('flag'), aliases: ['marker', 'import'] },
+  SetImportLandscapeMarker: {
+    category: 'messages',
+    readings: byFlag('place'),
+    aliases: ['marker', 'import'],
+  },
   InfoShowString: { category: 'messages', readings: bySeat('player', 'every'), aliases: INFO },
   InfoClear: { category: 'messages', readings: bySeat('player', 'every'), aliases: INFO },
   InfoCountGoodsInArea: {
@@ -561,7 +599,8 @@ export const COMMON_RESULTS: readonly CatalogueEntry[] = (
   ] as const
 ).map((op) => (op === 'EnableHouse' ? { table: 'shortcuts', op: 'unlockHouse' } : result(op)));
 
-/** What the picker shows beside an entry: its category, the original names it writes and the script
+/** What the picker shows beside an entry: its category, the names of the kinds it writes, each
+ *  followed by the name the original's script spells it by where that is another, and the script
  *  words search finds it by. */
 export interface EntryFacts {
   readonly category: RuleCategory;
@@ -577,7 +616,9 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
     case 'goals':
     case 'results': {
       const row: RowFacts = entry.table === 'goals' ? GOAL_ROWS[entry.op] : RESULT_ROWS[entry.op];
-      return { category: row.category, table: entry.table, names: [entry.op], aliases: row.aliases ?? [] };
+      const opcode = entry.table === 'goals' ? GOAL_OPCODES[entry.op] : RESULT_OPCODES[entry.op];
+      const names = [...new Set([entry.op, opcode])];
+      return { category: row.category, table: entry.table, names, aliases: row.aliases ?? [] };
     }
     case 'shortcuts': {
       const { first, second } = SHORTCUT_ROWS[entry.op];
@@ -585,7 +626,7 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
       return {
         category: RESULT_ROWS[first].category,
         table: 'results',
-        names: [...new Set([first, second])],
+        names: [...new Set([first, RESULT_OPCODES[first], second, RESULT_OPCODES[second]])],
         aliases: rows.flatMap((row) => row.aliases ?? []),
       };
     }

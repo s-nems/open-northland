@@ -1,5 +1,5 @@
 import {
-  type MapScript,
+  type LoweredMapScript,
   type MapSeatRelation,
   type MapsIndexPlayerSlot,
   mapLobbySlots,
@@ -121,7 +121,7 @@ export function roomAssets(
     if (handle !== null) onMap();
   }
 
-  function seat(script: MapScript | null): void {
+  function seat(script: LoweredMapScript | null): void {
     const previousSlots = mapSlots;
     mapSlots = script === null ? null : mapLobbySlots(script);
     mapRelations = script === null ? null : mapSeatRelations(script);

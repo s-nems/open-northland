@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type MapScript } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type LoweredMapScript } from '@open-northland/data';
 import { type DecodedTerrain, lowerScript, type MapConversionView } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
@@ -163,7 +163,7 @@ export const TABLES: ConversionTables = conversionTables(CONVERSION_VIEW);
 export const TERRAIN_TABLES: TerrainTables = TABLES.terrain;
 
 /** A converted map's script as the world build reads it: its document lowered through {@link TABLES}. */
-export function loweredScript(map: Pick<ConvertedMap, 'scriptDocument' | 'documents'>): MapScript {
+export function loweredScript(map: Pick<ConvertedMap, 'scriptDocument' | 'documents'>): LoweredMapScript {
   const { strings, meta } = map.documents;
   return lowerScript(map.scriptDocument, TABLES.lowering, {
     texts: strings.texts,

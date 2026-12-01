@@ -145,16 +145,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} warunek reguły jest zapisany tak, że gra go nie rozumie. Gra uznaje go za zawsze spełniony.',
-        few: '{count} warunki reguł są zapisane tak, że gra ich nie rozumie. Gra uznaje je za zawsze spełnione.',
-        many: '{count} warunków reguł jest zapisanych tak, że gra ich nie rozumie. Gra uznaje je za zawsze spełnione.',
-      },
-      rawAction: {
-        one: '{count} skutek reguły jest zapisany tak, że gra go nie rozumie. Gra nic z nim nie zrobi.',
-        few: '{count} skutki reguł są zapisane tak, że gra ich nie rozumie. Gra nic z nimi nie zrobi.',
-        many: '{count} skutków reguł jest zapisanych tak, że gra ich nie rozumie. Gra nic z nimi nie zrobi.',
-      },
       repeatWithoutPause: {
         one: '{count} reguła powtarza się bez własnej przerwy, więc działa co kilka sekund, dopóki jej warunki są spełnione.',
         few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
@@ -305,7 +295,9 @@ export const check = {
     noScript: 'Mapa nie ma skryptu: graczy, budynków, ludzi ani reguł.',
     noTexts: 'Mapa nie ma tekstów: opisu, tekstów reguł ani stron odprawy.',
     keptAsText:
-      'Wiersze reguł zapisane jako tekst, bo edytor ich nie rozumie (gra czyta je jak dotąd): {count}.',
+      'Wiersze skryptu zapisane tak jak w starej mapie, bo edytor nie ma dla nich formy (gra czyta je jak dotąd): {count}.',
+    resolvedLines:
+      'Linie reguł, dla których edytor nie ma formy: skutek, z którym gra nic nie robi, pominięto, a warunek zapisano jako „od razu”, gdy gra go nie zna, albo „nigdy”, gdy nie może być spełniony: {count}.',
     unreadRows: 'Pominięte wiersze reguł, których gra nie czyta: {count}.',
     skippedUnits:
       'Pominięte budynki, ludzie i zwierzęta, które pomija też gra, bo ich nazwy nie ma w danych gry albo stoją poza mapą lub na zajętym miejscu: {count}.',

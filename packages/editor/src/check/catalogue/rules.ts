@@ -1,5 +1,11 @@
 import { START_POSITIONS_SECTION } from '@open-northland/data';
-import { type Rule, type ScriptDocument, type SubMapId, storedIn } from '@open-northland/data/map-format';
+import {
+  type LineValue,
+  type Rule,
+  type ScriptDocument,
+  type SubMapId,
+  storedIn,
+} from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
@@ -12,25 +18,8 @@ import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 const UNTAGGED = 'untagged';
 /** The condition that holds while nobody of a group is alive, a group nothing filled included. */
 const NOBODY_ALIVE = 'HumansDied';
-/**
- * The lines whose group field puts what they place, count or select into that group rather than
- * reading it: there „wszyscy bez grupy” means no group.
- */
-const GROUP_WRITERS: ReadonlySet<string> = new Set([
-  'BuildHumans',
-  'BuildHouses',
-  'BuildVehicles',
-  'SetHuman',
-  'SetHumanX',
-  'SetHouse',
-  'SetVehicle',
-  'SetAnimal',
-  'ChangeHumanObjectIdInArea',
-  'ChangeMissionIdOfHumanInRange',
-  'ChangeMissionIdOfPlayer',
-  'ChangeMissionIdOfVehiclesInRange',
-  'ChangeMissionIdOfPlayersVehiclesOnContinent',
-]);
+/** The fields through which a line puts the people it makes, counts or renumbers into a group. */
+const PEOPLE_GIVEN: ReadonlySet<LineValue> = new Set(['newPeople', 'newPeopleOrKeep']);
 const WINS = 'MissionWon';
 
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
@@ -83,9 +72,8 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
             { kind: 'rule', rule: rule.id, line: { list, index: at } },
           ),
         );
-      const reads = !GROUP_WRITERS.has(line.op);
-      if (reads && fields.some((field) => storedIn(line, field.name) === UNTAGGED))
-        atLine('rules.untaggedGroup');
+      // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
+      if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
       if (line.op === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
         atLine('rules.emptyGroupDied');
     });
@@ -100,10 +88,11 @@ function filledGroups(script: ScriptDocument): ReadonlySet<string> {
     if (unit.kind === 'person' && unit.group !== undefined) filled.add(unit.group);
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
-    forEachTypedLine(rule, ({ line }) => {
-      if (!GROUP_WRITERS.has(line.op)) return;
-      const people = storedIn(line, 'people');
-      if (typeof people === 'string') filled.add(people);
+    forEachTypedLine(rule, ({ line, fields }) => {
+      for (const field of fields) {
+        const people = PEOPLE_GIVEN.has(field.value) ? storedIn(line, field) : null;
+        if (typeof people === 'string') filled.add(people);
+      }
     });
   }
   return filled;

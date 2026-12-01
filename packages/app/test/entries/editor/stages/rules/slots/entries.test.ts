@@ -1,4 +1,4 @@
-import { ScriptDocument, type TypedResult } from '@open-northland/data/map-format';
+import { type ResultLine, ScriptDocument } from '@open-northland/data/map-format';
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
@@ -73,7 +73,7 @@ describe('the entries of a slot list', () => {
     const house = (player: number | null) =>
       slotChoices({ kind: 'house' }, from, {
         list: 'actions',
-        line: { ...blankResult('SetHouse'), player } as TypedResult,
+        line: { ...blankResult('SetHouse'), player } as ResultLine,
       });
     expect(house(2)).toEqual([
       { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
@@ -111,7 +111,7 @@ describe('the entries of a slot list', () => {
     const from = await source();
     const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
     const listed = slotChoices(
-      { kind: 'group', group: 'people', keep: false },
+      { kind: 'group', group: 'people', keep: false, noGroup: 'untagged' },
       { ...from, script: { ...from.script, groups } },
     );
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);

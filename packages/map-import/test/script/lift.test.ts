@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { type ConvertedMap, convertMapFolder, convertMapTree } from '../../src/convert.js';
 import { liftScript } from '../../src/script/lift.js';
-import { liftWarnings } from '../../src/script/report.js';
+import { liftWarnings, RESOLVED_LINE_TOKENS } from '../../src/script/report.js';
 import { treeOf } from '../support/folder.js';
 import { groundedMapDat, loweredScript, plaintextMap, TABLES, under } from '../support/maps.js';
 import { testOpus } from '../support/opus.js';
@@ -77,13 +77,19 @@ describe('liftScript in a conversion', () => {
     expect(map.scriptDocument.header).toEqual({ document: 'script', format: 1, map: 'wyspa' });
     expect(map.scriptDocument.folders[0]?.rules[0]).toMatchObject({
       goalText: 't99',
-      actions: { length: 4 },
+      // The game does nothing for the result it does not know, so the document leaves it out.
+      actions: { length: 3 },
     });
     // The texts and the page the script names and the folder lacks get empty records.
     expect(map.documents.strings.texts).toMatchObject({ t66: {}, t77: {}, t88: {}, t99: {} });
     expect(map.documents.briefing.pages.map((page) => page.id)).toEqual(['pg3']);
     expect(refusalsOf(map)).toEqual([]);
-    expect(warnings).toEqual([expect.stringContaining('script lines kept as raw lines: unknownOpcode 1')]);
+    expect(warnings).toEqual([
+      expect.stringContaining('script lines no typed line holds: unknownOpcode 1'),
+      expect.stringContaining(
+        'rule 0, actions: ["SetLandspace","4","6","tree pine","1"] (unknownOpcode) left out',
+      ),
+    ]);
     // The game still reads the script as before.
     expect(loweredScript(map).missions).toHaveLength(1);
   });
@@ -134,8 +140,8 @@ describe('liftScript on hostile scripts', () => {
     expect(() => liftIni(ruleOf(...full, 'goal "TimeGone" 1'))).toThrow(
       /the conditions of rule 0 holds 4097 entries, more than 4096/,
     );
-    // A full rule that never holds has no room for the time that says so.
-    expect(() => liftIni(ruleOf('successfullif 9', ...full))).toThrow(/rule 0 never holds and is full/);
+    // A full rule that never holds takes no line more to say so.
+    expect(liftIni(ruleOf('successfullif 9', ...full)).document.folders[0]?.rules[0]?.require).toBe('never');
   });
 
   it('converts a map whose placement holds an integer no number holds exactly, without that unit', async () => {
@@ -152,7 +158,7 @@ describe('liftScript on hostile scripts', () => {
     expect(map.scriptDocument.units.map((unit) => [unit.hx, unit.hy])).toEqual([[4, 4]]);
   });
 
-  it('keeps every line of unknown opcodes, absurd numbers and names that join nothing as raw lines', async () => {
+  it('resolves every line of unknown opcodes, absurd numbers and names that join nothing', async () => {
     const { map, refusals } = await hostile(
       ruleOf(
         'goal "NoSuchGoal" 1 2 3',
@@ -161,7 +167,7 @@ describe('liftScript on hostile scripts', () => {
         'goal "FindPosByHumans" 2147483648 1 1 1',
         'goal "FindPosByHumans" 1 99999999999 1 1',
         'goal "BuildHumans" 0 "x; DROP" 1 0',
-        'result "SetHumanBehaviourFlag" 1 -1',
+        'result "SetHumanBehaviourFlag" 1 99999999999',
         'result "SetGuiMarker" 10 4 4',
         'result "InfoShowString" 0 5 1',
         'result "PlayCutscene" 1234567890 0',
@@ -169,8 +175,15 @@ describe('liftScript on hostile scripts', () => {
       ),
     );
     const [rule] = map.scriptDocument.folders[0]?.rules ?? [];
-    const lines = [...(rule?.conditions ?? []), ...(rule?.actions ?? [])];
-    expect(lines.map((line) => line.op)).toEqual(new Array(lines.length).fill('raw'));
+    expect(rule?.conditions.map((line) => line.op)).toEqual([
+      'True',
+      'True',
+      'False',
+      'False',
+      'False',
+      'False',
+    ]);
+    expect(rule?.actions).toEqual([]);
     expect(map.scriptDocument.places).toEqual([]);
     expect(map.scriptDocument.groups).toEqual([]);
     expect(refusals).toEqual([]);
@@ -244,7 +257,7 @@ describe('liftScript on hostile scripts', () => {
     ).toThrow(/^script: the map makes no valid script document: placed person 1/);
   });
 
-  it('keeps the lines nothing reads up to the cap of a list and cuts a line to the cap of its tokens', () => {
+  it('keeps the lines nothing reads up to the cap of a list, and names a long line by its first tokens', () => {
     const tokens = new Array(MAX_LIST_ENTRIES + 5).fill('7').join(' ');
     const stray = new Array(MAX_LIST_ENTRIES + 3)
       .fill('[misc_startpositions]\nstartposition 0 1 1')
@@ -259,12 +272,13 @@ describe('liftScript on hostile scripts', () => {
       key: 'diplomacy',
       values: ['0', '0', '1'],
     });
-    const [raw] = lifted.document.folders[0]?.rules[0]?.conditions ?? [];
-    expect(raw?.op === 'raw' && raw.tokens.length).toBe(MAX_LIST_ENTRIES);
-    expect(lifted.report.dropped).toEqual({ unreadLinePastCap: 4, unreadTokensCut: 1 });
+    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([{ op: 'True' }]);
+    expect(lifted.report.resolvedLines.map((line) => line.tokens.length)).toEqual([RESOLVED_LINE_TOKENS]);
+    expect(lifted.report.dropped).toEqual({ unreadLinePastCap: 4 });
     expect(liftWarnings(lifted.report)).toEqual([
-      'script lines kept as raw lines: unknownOpcode 1',
-      'script rows left out: unreadTokensCut 1, unreadLinePastCap 4',
+      'script lines no typed line holds: unknownOpcode 1',
+      expect.stringContaining('rule 0, conditions: ["NoSuchGoal","7",'),
+      'script rows left out: unreadLinePastCap 4',
     ]);
   });
 
@@ -307,7 +321,9 @@ describe('liftWarnings', () => {
         `${ruleOf('goal "NoSuchGoal"', 'goal "PlayerDied" 99')}`,
     );
     expect(liftWarnings(report)).toEqual([
-      'script lines kept as raw lines: unknownOpcode 1, playerNotASeat 1',
+      'script lines no typed line holds: unknownOpcode 1, playerNotASeat 1',
+      'rule 0, conditions: ["NoSuchGoal"] (unknownOpcode) stored as True',
+      'rule 0, conditions: ["PlayerDied","99"] (playerNotASeat) stored as False',
       'script rows kept unparsed: nameWithoutRecord 1',
       'script rows left out: unitNameUnresolved 1',
     ]);

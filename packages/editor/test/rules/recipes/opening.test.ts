@@ -63,7 +63,7 @@ describe('„Odprawa na start”', () => {
       { op: 'PlayCutscene', page: 'pg1', replay: true },
       { op: 'ExploreArea', player: 0, area: 'a1' },
       { op: 'ActivateMission', rule: 'r2' },
-      { op: 'SetVisible', rule: 'r2', flag: true },
+      { op: 'SetVisible', rule: 'r2', visible: true },
     ]);
   });
 });

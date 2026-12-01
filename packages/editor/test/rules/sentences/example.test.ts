@@ -10,13 +10,13 @@ const example = (sentence: Sentence) => sentenceText(sentence, '…');
 describe('picker examples', () => {
   it("fills every required field with an example and leaves the optional parts at rest, the seat's tribe hidden", () => {
     expect(example(entryExample({ table: 'results', op: 'SetHumanX' }, context))).toBe(
-      'SetHumanX player=2 job=job:soldier_sword_short point="point" amount=8',
+      'SetHumanX player=2 job=job:soldier_sword_short point="point" count=8',
     );
   });
 
   it('names a species where a line asks for an animal kind, and the example things by their kind', () => {
     expect(example(entryExample({ table: 'goals', op: 'CheckNumberOfWildAnimals' }, context))).toContain(
-      'tribe=tribe:wolves',
+      'species=tribe:wolves',
     );
     expect(example(entryExample({ table: 'goals', op: 'FindPosByVehicles' }, context))).toBe(
       'FindPosByVehicles vehicles="vehicles" area="area"',

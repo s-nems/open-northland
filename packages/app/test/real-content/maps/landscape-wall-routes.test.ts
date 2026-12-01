@@ -26,7 +26,7 @@ describe.runIf(hasRealIr())('landscape walls and dungeon doors', () => {
           missions: script.missions.map((mission, index) => ({
             ...mission,
             active: index === openingMission,
-            ...(index === openingMission ? { goals: [{ key: 'goal', values: ['True'] }] } : {}),
+            ...(index === openingMission ? { goals: [{ opcode: 'True' as const }] } : {}),
           })),
         },
       });

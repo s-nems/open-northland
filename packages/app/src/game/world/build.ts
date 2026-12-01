@@ -1,12 +1,12 @@
 import type {
   ContentSet,
+  LoweredMapScript,
   MapAiSeat,
   MapDiplomacy,
   MapHumanName,
   MapHumanPalette,
   MapModules,
   MapRelationFlag,
-  MapScript,
   MapTradeAgreement,
   MapWeatherRectangle,
 } from '@open-northland/data';
@@ -33,7 +33,7 @@ export interface MapScriptWorld {
   readonly scriptlessGoals?: readonly MatchGoal[];
   /** The `playerneverdies` seats, which the goal table checks though they are no participants. */
   readonly neverDies?: readonly number[];
-  readonly permissions?: MapScript['permissions'];
+  readonly permissions?: LoweredMapScript['permissions'];
   readonly diplomacy?: readonly MapDiplomacy[];
   /** The `[playermisc]` relation rows; the ones that lock a pair's stances are stood up before tick 0. */
   readonly relationFlags?: readonly MapRelationFlag[];

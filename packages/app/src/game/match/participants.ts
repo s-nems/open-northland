@@ -1,14 +1,14 @@
 import {
   addsLastStanding,
+  type LoweredMapScript,
   type MapMultiplayerGoal,
-  type MapScript,
   mapSeatLines,
 } from '@open-northland/data';
 import { SEAT_LINE_KEYS } from '@open-northland/data/map-format';
 import type { MatchGoal, MatchOutcome, MatchRulesView } from '@open-northland/sim';
 
 /** The seats the script's `[playermisc] playerneverdies` rows exempt from dying. */
-export function neverDiesSeats(script: Pick<MapScript, 'misc'>): number[] {
+export function neverDiesSeats(script: Pick<LoweredMapScript, 'misc'>): number[] {
   const seats: number[] = [];
   for (const line of mapSeatLines(script, SEAT_LINE_KEYS.neverDies)) {
     const seat = Number.parseInt(line.values[0] ?? '', 10);
@@ -38,7 +38,7 @@ export function matchParticipants(input: {
  * Original behavior: the death check (checked against the owned copy) and the goal table (a reading)
  * loop every slot in use; whether the lobby offered or filled a seat is not part of it.
  */
-export function scriptMatchParticipants(script: Pick<MapScript, 'players' | 'misc'>): number[] {
+export function scriptMatchParticipants(script: Pick<LoweredMapScript, 'players' | 'misc'>): number[] {
   return matchParticipants({
     controlled: script.players.filter((row) => row.type !== 'none').map((row) => row.player),
     machineSeats: [],

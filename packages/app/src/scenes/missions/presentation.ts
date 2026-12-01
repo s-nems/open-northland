@@ -77,7 +77,7 @@ const missions: MissionScript = {
           extra: FORD_WANTED,
         },
         { opcode: 'SetHumanName', humanId: HERO_ID, stringId: HERO_NAME_TEXT },
-        { opcode: 'SetGuiMarker', objectId: MARKER_SLOT, point: FORD },
+        { opcode: 'SetGuiMarker', objectId: MARKER_SLOT, point: FORD, clear: false },
         { opcode: 'SetCameraPosition', point: FORD },
         { opcode: 'PlaySound', sound: FORD_SOUND, point: FORD },
         { opcode: 'SetWeather', point: FORD, range: FORD_RANGE, flag: false, amount: RAIN_DENSITY },

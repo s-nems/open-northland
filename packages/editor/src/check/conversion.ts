@@ -1,22 +1,18 @@
 import type { MapDocuments } from '@open-northland/data/map-format';
-import type {
-  ChangeKind,
-  DropReason,
-  RawLineReason,
-  ScriptLiftReport,
-  UnparsedReason,
-} from '@open-northland/map-import';
+import type { ChangeKind, DropReason, ScriptLiftReport, UnparsedReason } from '@open-northland/map-import';
 import type { MapModel } from '../model/index.js';
 import type { CatalogueText } from '../model/message.js';
 import type { Check, Finding } from './checker.js';
 import type { EditorCheckId } from './ids.js';
 
 /**
- * What a copy lacks of the original-format map it was converted from: rows of its rules the game never reads
- * and so left out, units and their details the game skips, texts and briefing pages its rules name and the
+ * What a copy lacks of the original-format map it was converted from: lines of its rules no line of
+ * the editor holds, an action left out as the game does nothing for it and a condition stored as one
+ * always or never met, rows of its rules the game never reads and so left out, units and their details the game skips, texts and briefing pages its rules name and the
  * folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
  */
 export type ConversionLoss =
+  | 'resolvedLines'
   | 'unreadRows'
   | 'skippedUnits'
   | 'droppedDetails'
@@ -35,25 +31,15 @@ export type ConversionChange =
 /** One map's conversion, each kind once and only where it happened, in the order of the types. */
 export interface ConversionNotes {
   readonly lost: readonly { readonly kind: ConversionLoss; readonly count: number }[];
-  /** Script lines and rows the editor does not type, kept as the original wrote them: the game reads them as
+  /** Script rows the editor does not type, kept as the original wrote them: the game reads them as
    * before. 0 for none. */
   readonly keptAsText: number;
   readonly changed: readonly ConversionChange[];
 }
 
-/** What a „Warto sprawdzić” row of a conversion tells: a loss, or the lines kept as text. */
+/** What a „Warto sprawdzić” row of a conversion tells: a loss, or the rows kept as text. */
 export type ConversionRowKind = ConversionLoss | 'keptAsText';
 
-/** A raw line keeps what the editor cannot type, whatever its reason. */
-const RAW_LINES: Readonly<Record<RawLineReason, ConversionRowKind>> = {
-  unknownOpcode: 'keptAsText',
-  nameUnresolved: 'keptAsText',
-  playerNotASeat: 'keptAsText',
-  ruleOutOfScript: 'keptAsText',
-  stanceUnreadable: 'keptAsText',
-  valueOutOfRange: 'keptAsText',
-  groupOfOtherKind: 'keptAsText',
-};
 /** An unparsed row kept as written; null for one that loses nothing the author wrote. */
 const UNPARSED: Readonly<Record<UnparsedReason, ConversionRowKind | null>> = {
   undecodedLine: null,
@@ -87,17 +73,22 @@ const CHANGED: Readonly<Record<ChangeKind, 'neverHolds' | null>> = {
   legacyUnit: null,
   repeat: null,
   ruleNeverHolds: 'neverHolds',
+  neededOne: null,
+  clampedValue: null,
+  unsignedMask: null,
+  namedForm: null,
   surplusConditionSlots: null,
   neverHolds: null,
   ownerless: null,
 };
 
 /** The check each kind of loss is a „Warto sprawdzić” row of, in the order the
- *  notes list them. The lines kept as text are no row of it: Sprawdzenie's own checks of raw lines and
+ *  notes list them. The rows kept as text are no row of it: Sprawdzenie's own checks of
  *  kept rows list them, each leading to its place. */
 const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {
   noScript: 'players.convertedNoScript',
   noTexts: 'texts.convertedNoTexts',
+  resolvedLines: 'rules.convertedLines',
   unreadRows: 'rules.convertedUnread',
   skippedUnits: 'objects.convertedSkipped',
   droppedDetails: 'objects.convertedDetails',
@@ -130,7 +121,8 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
   if (script.seats.length === 0 && script.units.length === 0 && rules === 0) counted.set('noScript', 1);
   const records = Object.values(strings.texts);
   if (records.length === 0 && briefing.pages.length === 0) counted.set('noTexts', 1);
-  tally(counted, report.rawLines, RAW_LINES);
+  const resolved = Object.values(report.untypedLines).reduce((sum, count) => sum + count, 0);
+  if (resolved > 0) counted.set('resolvedLines', resolved);
   tally(counted, report.unparsed, UNPARSED);
   tally(counted, report.dropped, DROPPED);
   const missingTexts = records.filter((record) => Object.keys(record).length === 0).length;

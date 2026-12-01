@@ -74,7 +74,7 @@ export function rulesScript(): ScriptDocument {
             conditions: [{ op: 'FindPosByHumans', people: 'g1', area: 'a1' }],
             actions: [
               { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: 't1' },
-              { op: 'SetExternalFlag', player: 1, signal: 'sg1', flag: true },
+              { op: 'SetExternalFlag', player: 1, signal: 'sg1', raised: true },
               { op: 'ActivateMission', rule: 'r3' },
             ],
           },
@@ -113,10 +113,7 @@ export function rulesScript(): ScriptDocument {
             active: true,
             visible: false,
             require: 'any',
-            conditions: [
-              { op: 'TimeGone', seconds: 600 },
-              { op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] },
-            ],
+            conditions: [{ op: 'TimeGone', seconds: 600 }, { op: 'True' }],
             actions: [
               { op: 'SetWeather', square: 'sq1', snow: true, density: 50 },
               { op: 'ActivateMission', rule: 'r5' },
@@ -208,7 +205,7 @@ export function largeScript(): ScriptDocument {
           point: place(k),
           people: group(k),
           behaviour: 0,
-          amount: 4,
+          count: 4,
         };
       case 3:
         return { op: 'SendHuman', people: group(k), point: place(k + 1) };

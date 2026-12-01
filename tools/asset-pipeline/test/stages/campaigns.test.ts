@@ -203,7 +203,7 @@ describe('shipCampaigns', () => {
     const [map] = result.maps;
     if (map === undefined) throw new Error('no map');
     expect((await servedScript(out, map.id)).missions[0]?.results).toEqual([
-      { key: 'result', values: ['PlayCutscene', '500', '1'] },
+      { opcode: 'PlayCutscene', cutscene: 500, replay: true },
     ]);
     expect(() => corrections.assertApplied()).not.toThrow();
   });
@@ -251,7 +251,7 @@ describe('shipCampaigns', () => {
       expect(result.maps.map((map) => map.id)).toEqual([id]);
       expect(result.index.campaigns[0]?.maps).toEqual([{ id, missionId: MISSION_SLOT }]);
       expect((await servedScript(out, id)).missions[0]?.results).toEqual([
-        { key: 'result', values: ['StartSubMission', String(SUB_MAP_CAMPAIGN_ID), '1'] },
+        { opcode: 'StartSubMission', campaignId: SUB_MAP_CAMPAIGN_ID, mapId: 1 },
       ]);
       const files = await readdir(join(out, 'maps'));
       expect(files.filter((name) => name.includes('.sub-')).sort()).toEqual(

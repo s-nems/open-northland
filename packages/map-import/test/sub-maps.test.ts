@@ -135,7 +135,7 @@ describe('joinSubMaps', () => {
       subMap: 's1',
     });
     const [start] = loweredScript(valley).missions[0]?.results ?? [];
-    expect(start).toEqual({ key: 'result', values: ['StartSubMission', String(SUB_MAP_CAMPAIGN_ID), '1'] });
+    expect(start).toEqual({ opcode: 'StartSubMission', campaignId: SUB_MAP_CAMPAIGN_ID, mapId: 1 });
     if (cave === undefined) throw new Error('no sub-map');
     expect(valley.index.fingerprint).toBe(
       mapRulesFingerprint({ terrain: decodeTerrain(valley.terrainDocument), script: valley.scriptDocument }, [

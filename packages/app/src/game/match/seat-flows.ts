@@ -1,7 +1,6 @@
 import {
-  decodeMissionResult,
   isCivilizationTribe,
-  type MapScript,
+  type LoweredMapScript,
   type MissionPoint,
   type MissionResult,
 } from '@open-northland/data';
@@ -16,7 +15,7 @@ export interface SeatChange {
 }
 
 /** The roster and script lines that decide which seats play another civilization and what reaches them. */
-export type SeatScript = Pick<MapScript, 'players' | 'missions'>;
+export type SeatScript = Pick<LoweredMapScript, 'players' | 'missions'>;
 
 export type FlowKind = 'human' | 'house' | 'vehicle';
 
@@ -65,7 +64,7 @@ const NO_MISSION_ID = 0;
  */
 export function sessionSeatChanges(
   session: Pick<GameSession, 'seats'>,
-  script: Pick<MapScript, 'players'>,
+  script: Pick<LoweredMapScript, 'players'>,
 ): ReadonlyMap<number, SeatChange> {
   const changes = new Map<number, SeatChange>();
   for (const seat of session.seats) {
@@ -97,9 +96,7 @@ export function seatFlows(session: Pick<GameSession, 'seats'>, script: SeatScrip
     played,
   };
   if (changes.size === 0) return flows;
-  const lines = script.missions.flatMap((mission) =>
-    mission.results.map((line) => decodeMissionResult(line)),
-  );
+  const lines = script.missions.flatMap((mission) => mission.results);
   handWholeSeats(flows, lines);
   handIds(flows, lines);
   handAreas(flows, lines);

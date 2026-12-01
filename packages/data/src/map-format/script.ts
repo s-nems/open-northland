@@ -68,7 +68,7 @@ export const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** The `[playermisc]` line each lock of a pair is read from and lowers to. */
 export const LOCK_LINE_KEYS = { ...MAP_RELATION_FLAG_KEYS, noFirstSeenMessage: FIRST_SEEN_KEY } as const;
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
-export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
+export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none', 'never'] as const;
 
 /** The `description` value of a rule without a goal text. */
 export const NO_GOAL_TEXT = -1;
@@ -308,7 +308,7 @@ const Rule = z.strictObject({
   visible: z.boolean(),
   /** `description`; absent lists nothing. */
   goalText: TextId.optional(),
-  /** `successfullif` 0..3: how many conditions must hold. */
+  /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
   require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(GoalLine),
   actions: z.array(ResultLine),

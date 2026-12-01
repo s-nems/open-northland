@@ -612,11 +612,6 @@ export const terrain = {
       startPositions: 'pozycje startowe zapisane w oryginalnej mapie',
       marks: 'oznaczenia „Tak ma być” na uciętych polach',
     },
-    rawLines: {
-      one: '{count} wiersz reguł zapisany jako tekst zostaje bez zmian: liczby w nim się nie przesuwają.',
-      few: '{count} wiersze reguł zapisane jako tekst zostają bez zmian: liczby w nich się nie przesuwają.',
-      many: '{count} wierszy reguł zapisanych jako tekst zostaje bez zmian: liczby w nich się nie przesuwają.',
-    },
     emptied: 'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
     emptiedRules: 'Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.',
     strayPlaces: {

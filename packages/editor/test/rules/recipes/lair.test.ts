@@ -31,7 +31,7 @@ describe('„Legowisko zwierząt”', () => {
       visible: false,
       require: 'none',
       conditions: [
-        { op: 'NumberOfAnimalsInArea', player: 'wild', tribe: 'wolves', amount: MOST, area: area?.id },
+        { op: 'NumberOfAnimalsInArea', player: 'wild', species: 'wolves', amount: MOST, area: area?.id },
       ],
       actions: [],
     });
@@ -50,10 +50,10 @@ describe('„Legowisko zwierząt”', () => {
         {
           op: 'SetAnimal',
           player: 'wild',
-          tribe: 'wolves',
-          job: 'adult_animal',
+          species: 'wolves',
+          age: 'adult_animal',
           point: 'p1',
-          animals: 'untagged',
+          animals: 'none',
           behaviour: LAIR_TRAITS,
         },
       ],

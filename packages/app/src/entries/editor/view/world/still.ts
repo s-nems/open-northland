@@ -1,4 +1,4 @@
-import type { MapDiplomacy, MapScript } from '@open-northland/data';
+import type { LoweredMapScript, MapDiplomacy } from '@open-northland/data';
 import { components, nodeOfPosition, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
 import { positionOf, type SnapshotEntity } from '../../../../game/snapshot/index.js';
 
@@ -27,7 +27,7 @@ const WALKING = new Set([components.PathFollow.name, components.PathRequest.name
  * near an enemy already engages it, steps up to it and swings or shoots, and a tower or a catapult opens
  * fire; the editor draws a map where nobody fights.
  */
-export function withoutEnemies(script: MapScript): MapScript {
+export function withoutEnemies(script: LoweredMapScript): LoweredMapScript {
   const friends = new Set(
     script.diplomacy.filter((row) => row.state === FRIEND).map((row) => `${row.from}:${row.to}`),
   );

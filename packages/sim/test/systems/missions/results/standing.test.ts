@@ -256,7 +256,7 @@ describe('PlayerSeen', () => {
   it('under fog holds once the other stands on ground the viewer explored, in sight or not', () => {
     const sim = underFog(
       [
-        firingMission([{ opcode: 'ExploreArea', player: OWNER, point: FAR_EAST, range: 2 }]),
+        firingMission([{ opcode: 'ExploreArea', player: OWNER, point: FAR_EAST, range: 2, wholeMap: false }]),
         goalMission(seen),
       ],
       FAR_EAST,

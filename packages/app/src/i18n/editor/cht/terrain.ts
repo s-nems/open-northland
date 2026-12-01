@@ -593,11 +593,6 @@ export const terrain = {
       startPositions: '原地圖中儲存的起始位置',
       marks: '被裁地塊上的「有意為之」標記',
     },
-    rawLines: {
-      one: '{count} 行以文字儲存的規則保持原樣：其中的數字不會移動。',
-      few: '{count} 行以文字儲存的規則保持原樣：其中的數字不會移動。',
-      many: '{count} 行以文字儲存的規則保持原樣：其中的數字不會移動。',
-    },
     emptied: '填好這些空項之前，遊戲不會載入地圖。',
     emptiedRules: '規則清單會在「待填寫」篩選下顯示這些規則。',
     strayPlaces: {

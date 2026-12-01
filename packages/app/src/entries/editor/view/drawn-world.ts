@@ -2,7 +2,7 @@ import {
   type ContentSet,
   firstByTypeId,
   HALF_CELLS_PER_CELL,
-  type MapScript,
+  type LoweredMapScript,
   type NodeBox,
   type TerrainEntities,
 } from '@open-northland/data';
@@ -41,7 +41,7 @@ export interface ShownWorld {
   /** The units {@link snapshot} draws by those edits rather than as the world placed them. */
   readonly edited: ReadonlySet<UnitId>;
   /** The lowered script, null for a map drawn without one. */
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   readonly entities: TerrainEntities | null;
   /** The world's building types. */
   readonly buildings: ContentSet['buildings'];

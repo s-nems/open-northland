@@ -75,7 +75,7 @@ export function openPath(
             op: 'SetLandscape',
             point,
             landscape: replacement,
-            level: REPLACEMENT_SIZE,
+            size: REPLACEMENT_SIZE,
             force: REPLACEMENT_FORCED,
           });
       }

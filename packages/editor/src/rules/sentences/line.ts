@@ -5,8 +5,6 @@ import {
   RESULT_FIELDS,
   type ResultLine,
   storedIn,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import {
   type CatalogueEntry,
@@ -27,7 +25,10 @@ import { parseTemplate, type Token, withoutAsides } from './template.js';
 import { duration, type SentenceContext, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
-type TypedLine = TypedGoal | TypedResult;
+type TypedLine = GoalLine | ResultLine;
+/** The field of the seat a tribe beside it belongs to, and of the level beside a building. */
+const SEAT_FIELD = 'player';
+const HOUSE_LEVEL_FIELD = 'level';
 
 /** A catalogue row as the renderer reads it; a row is only ever read with a line of its own opcode. */
 export interface RowView {
@@ -37,7 +38,6 @@ export interface RowView {
   readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
   readonly fromOne?: readonly string[];
   readonly animalMasks?: readonly string[];
-  readonly sizes?: readonly string[];
 }
 
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */
@@ -81,7 +81,7 @@ interface Rendering {
 
 function hides(neutral: Neutral | undefined, value: unknown, { line, context }: Rendering): boolean {
   if (neutral !== SEAT_TRIBE) return value === neutral;
-  const seat = storedIn(line, 'player');
+  const seat = storedIn(line, SEAT_FIELD);
   // A line without its seat yet has no tribe to tell apart from the seat's.
   if (value === null) return seat === null;
   return typeof seat === 'number' && context.names.seatTribe(seat) === value;
@@ -93,11 +93,10 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   if (field !== undefined) {
     const value = storedIn(line, name);
     if (value === null || value === undefined) return { kind: 'slot', field: name, text: null };
-    const level = storedIn(line, 'level');
+    const level = storedIn(line, HOUSE_LEVEL_FIELD);
     const style = {
       fromOne: row.fromOne?.includes(name) === true,
       animalMask: row.animalMasks?.includes(name) === true,
-      size: row.sizes?.includes(name) === true,
     };
     // A schema-checked field holds a value of its kind.
     const filled = value as string | number | object;
@@ -133,19 +132,16 @@ function render(template: string, rendering: Rendering): Sentence {
   return read.map((token) => partOf(token, rendering));
 }
 
-const rawSentence = (tokens: readonly string[]): Sentence => [{ kind: 'text', text: tokens.join(' ') }];
-
-function goalRendering(line: TypedGoal, context: SentenceContext): Rendering {
+function goalRendering(line: GoalLine, context: SentenceContext): Rendering {
   return { line, fields: GOAL_FIELDS[line.op], row: goalRow(line.op), context };
 }
 
-function resultRendering(line: TypedResult, context: SentenceContext): Rendering {
+function resultRendering(line: ResultLine, context: SentenceContext): Rendering {
   return { line, fields: RESULT_FIELDS[line.op], row: resultRow(line.op), context };
 }
 
 /** A condition as a sentence; `reading` gives `TimeGone` its role in its rule. */
 export function goalSentence(line: GoalLine, context: SentenceContext, reading?: TimeReading): Sentence {
-  if (line.op === 'raw') return rawSentence(line.tokens);
   const rendering = goalRendering(line, context);
   const template =
     line.op === 'TimeGone' && reading !== undefined
@@ -156,13 +152,12 @@ export function goalSentence(line: GoalLine, context: SentenceContext, reading?:
 
 /** An action as a sentence. */
 export function resultSentence(line: ResultLine, context: SentenceContext): Sentence {
-  if (line.op === 'raw') return rawSentence(line.tokens);
   const rendering = resultRendering(line, context);
   return render(templateFor(context.vocabulary.results[line.op], rendering), rendering);
 }
 
 /** Two lines a shortcut writes, read as one sentence from the fields of the first. */
-export function shortcutSentence(shortcut: Shortcut, line: TypedResult, context: SentenceContext): Sentence {
+export function shortcutSentence(shortcut: Shortcut, line: ResultLine, context: SentenceContext): Sentence {
   const { first } = SHORTCUT_ROWS[shortcut];
   if (line.op !== first) throw new Error(`${shortcut} reads a ${first} line, not ${line.op}`);
   return render(context.vocabulary.shortcuts[shortcut], resultRendering(line, context));

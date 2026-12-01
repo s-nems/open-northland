@@ -101,8 +101,9 @@ describe('hostile input', () => {
     const extra = 5;
     const count = MAX_LISTED_FINDINGS + extra;
     const units = Array.from({ length: count }, (_, at) => ({ ...PERSON, id: `u${at}`, hx: 99 }));
-    const raw = { op: 'raw', tokens: ['SetLandspace'] };
-    const rules = [rule('r1', [], new Array(count).fill(raw))];
+    // Script player 20 where the game reads no seat: a warning a line.
+    const unread = { op: 'MissionWon', player: 'wild' };
+    const rules = [rule('r1', [], new Array(count).fill(unread))];
     const result = validate(draft({ script: scriptWithRules(rules, { units }) }));
     expect(result).toMatchObject({ ok: false, stage: 'fit', omitted: extra, omittedWarnings: extra });
     expect(result.ok ? 0 : result.refusals.length).toBe(MAX_LISTED_FINDINGS);
@@ -150,12 +151,7 @@ describe('hostile input', () => {
     expect(refusals(Array.from({ length: 41 }, (_, at) => `s${at + 1}`))).toBe(2 * one);
   });
 
-  it('cuts a text a finding carries to a length that does not grow with the document', () => {
-    const op = 'x'.repeat(100_000);
-    const rules = [rule('r1', [], [{ op: 'raw', tokens: [op] }])];
-    const result = validate(draft({ script: scriptWithRules(rules) }));
-    const [warned] = result.warnings;
-    expect(warned?.warning === 'script.rawLine' ? warned.params.op.length : 0).toBe(303);
+  it('refuses a name longer than a name may be', () => {
     const longName = script({ seats: [{ seat: 0, type: 'human', tribe: 'v'.repeat(257), colour: 'blue' }] });
     expect(refusalsOf(draft({ script: longName }))).toEqual(['shape.invalid @ script seats.0.tribe']);
   });

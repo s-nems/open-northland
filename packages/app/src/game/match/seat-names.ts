@@ -1,4 +1,4 @@
-import type { MapScript, MapTextLanguage } from '@open-northland/data';
+import type { LoweredMapScript, MapTextLanguage } from '@open-northland/data';
 import type { ComputerDifficulty, GameSession } from '@open-northland/lockstep';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { playerNameMap } from '../map/roster.js';
@@ -29,7 +29,7 @@ export function withSeatNick(nick: string, name: string): string {
  */
 export function seatNameMap(
   session: Pick<GameSession, 'seats'>,
-  script: Pick<MapScript, 'players'> | null,
+  script: Pick<LoweredMapScript, 'players'> | null,
   lang: MapTextLanguage,
   seatedNickOf?: (player: number) => string | undefined,
 ): (player: number) => string | undefined {

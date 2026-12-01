@@ -49,10 +49,4 @@ describe("a rule's kinds", () => {
     expect(ruleKinds(rule({ conditions: [{ op: 'TimeGone', seconds: 60 }] })).trigger).toBe('flow');
     expect(ruleKinds(rule({})).trigger).toBe('flow');
   });
-
-  it('leave out a line no table reads', () => {
-    const raw = () => ({ op: 'raw' as const, tokens: ['Unknown', '1'] });
-    const kinds = ruleKinds(rule({ conditions: [raw()], actions: [raw()] }));
-    expect(kinds).toEqual({ trigger: null, results: [] });
-  });
 });

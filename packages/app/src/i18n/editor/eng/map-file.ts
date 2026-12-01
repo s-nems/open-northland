@@ -80,8 +80,7 @@ export const mapFile = {
     draft: 'The copy is a draft. The game will not load it until you fix this: {reason}',
     lost: 'Not carried over',
     kept: 'Kept as text',
-    keptWhere:
-      'Condition and action lines stand in their rules in "{stage}", written as in the old map; the editor keeps the other rows unchanged, though it does not show them. "{check}" lists both.',
+    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Changed in conversion',
     recordings: 'Voice recordings saved as Ogg Opus: {count}, {size} MiB in all.',
     roads: 'Painted roads are now roads the settlers walk on.',

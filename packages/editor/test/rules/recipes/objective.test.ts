@@ -59,7 +59,7 @@ describe('„Cel do wykonania”', () => {
       reward: { kind: 'unlock', tribe: 'viking', thing: { kind: 'job', job: 'druid' } },
     });
     expect([built?.conditions, built?.actions]).toEqual([
-      [{ op: 'BuildHouses', player: 0, houseType: 'house', amount: 2, buildings: 'untagged' }],
+      [{ op: 'BuildHouses', player: 0, houseType: 'house', amount: 2, buildings: 'none' }],
       [
         { op: 'AllowJob', player: 0, tribe: 'viking', job: 'druid' },
         { op: 'EnableJob', player: 0, tribe: 'viking', job: 'druid' },
@@ -75,7 +75,7 @@ describe('„Cel do wykonania”', () => {
         point: { place: { kind: 'point', hx: 3, hy: 4 }, label: 'Brama' },
       },
     });
-    expect(people?.actions[0]).toMatchObject({ op: 'SetHumanX', job: 'soldier', amount: 4 });
+    expect(people?.actions[0]).toMatchObject({ op: 'SetHumanX', job: 'soldier', count: 4 });
     const reached = asked({
       ask: { kind: 'reached', who: { group: { held: 'g1' } }, area: { held: 'a1' } },
       reward: { kind: 'reveal', area: 'wholeMap' },
@@ -118,7 +118,7 @@ describe('„Cel do wykonania”', () => {
       visible: false,
       actions: [
         { op: 'ActivateMission', rule: 'r2' },
-        { op: 'SetVisible', rule: 'r2', flag: true },
+        { op: 'SetVisible', rule: 'r2', visible: true },
       ],
     });
     expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: GOODS.text });

@@ -108,12 +108,12 @@ describe('the one-shot display results', () => {
     ]);
   });
 
-  it('places a GUI marker on a point and clears it with the origin; a slot past the ten is refused', () => {
+  it('places a GUI marker on a point and clears it where the line says so; a slot past the ten is refused', () => {
     expect(
       eventsAtLoadPass([
-        { opcode: 'SetGuiMarker', objectId: MARKER, point: POINT },
-        { opcode: 'SetGuiMarker', objectId: MARKER, point: { hx: 0, hy: 0 } },
-        { opcode: 'SetGuiMarker', objectId: 10, point: POINT },
+        { opcode: 'SetGuiMarker', objectId: MARKER, point: POINT, clear: false },
+        { opcode: 'SetGuiMarker', objectId: MARKER, point: { hx: 0, hy: 0 }, clear: true },
+        { opcode: 'SetGuiMarker', objectId: 10, point: POINT, clear: false },
       ]),
     ).toEqual([
       { kind: 'missionGuiMarker', marker: MARKER, point: POINT, placed: true },

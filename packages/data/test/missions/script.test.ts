@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
-  decodeMissionGoal,
-  decodeMissionResult,
+  decodeOriginalGoal,
   decodeOriginalResult,
-  GAME_RESULTS,
   MISSION_GOALS,
   MISSION_PARAMS,
   MISSION_RESULTS,
   type MissionDecodeWarning,
+  OWN_GOAL_NAMES,
+  OWN_RESULT_NAMES,
 } from '../../src/index.js';
 
-function goal(...values: string[]): ReturnType<typeof decodeMissionGoal> {
-  return decodeMissionGoal({ key: 'goal', values });
+function goal(...values: string[]): ReturnType<typeof decodeOriginalGoal> {
+  return decodeOriginalGoal({ key: 'goal', values });
 }
 
-function result(...values: string[]): ReturnType<typeof decodeMissionResult> {
-  return decodeMissionResult({ key: 'result', values });
+function result(...values: string[]): ReturnType<typeof decodeOriginalResult> {
+  return decodeOriginalResult({ key: 'result', values });
 }
 
 function warningsOf(decode: (warn: (w: MissionDecodeWarning) => void) => void): MissionDecodeWarning[] {
@@ -28,27 +28,26 @@ describe('the mission opcode tables', () => {
   it('holds the original table sizes with unique, case-insensitively distinct names', () => {
     expect(MISSION_GOALS.length).toBe(63);
     expect(MISSION_RESULTS.length).toBe(103);
-    for (const rows of [MISSION_GOALS, GAME_RESULTS]) {
+    for (const rows of [MISSION_GOALS, MISSION_RESULTS]) {
       const names = rows.map((row) => row[0].toLowerCase());
       expect(new Set(names).size).toBe(names.length);
     }
   });
 
-  it("runs our results after the original's, which a line of the original reads as unknown", () => {
-    expect(GAME_RESULTS.slice(0, MISSION_RESULTS.length)).toEqual(MISSION_RESULTS);
+  it("keeps the lines of our own out of the original's tables, which read one as unknown", () => {
+    const names = (rows: readonly (readonly [string, ...string[]])[]) => rows.map(([name]) => name);
+    expect(names(MISSION_GOALS).filter((name) => OWN_GOAL_NAMES.some((own) => own === name))).toEqual([]);
+    expect(names(MISSION_RESULTS).filter((name) => OWN_RESULT_NAMES.some((own) => own === name))).toEqual([]);
     const line = { key: 'result', values: ['EquipHumans', '5', 'mead'] };
-    expect(decodeMissionResult(line)).toEqual({
-      opcode: 'EquipHumans',
-      humanId: 5,
-      good: { ref: 'name', name: 'mead' },
-    });
+    expect(decodeOriginalResult(line)).toEqual({ opcode: 'None' });
     expect(warningsOf((warn) => decodeOriginalResult(line, warn))).toEqual([
       { reason: 'unknownOpcode', opcode: 'EquipHumans' },
     ]);
+    expect(goal('False')).toEqual({ opcode: 'True' });
   });
 
   it('gives every parameter of an opcode its own field, so no signature loses one', () => {
-    for (const [name, ...params] of [...MISSION_GOALS, ...GAME_RESULTS]) {
+    for (const [name, ...params] of [...MISSION_GOALS, ...MISSION_RESULTS]) {
       const fields = params.map((kind) => MISSION_PARAMS[kind].field);
       expect(`${name}: ${new Set(fields).size}`).toBe(`${name}: ${fields.length}`);
     }
@@ -102,6 +101,7 @@ describe('decoding a mission line', () => {
       player: 0,
       point: { hx: 30, hy: 40 },
       range: 25,
+      wholeMap: false,
     });
     expect(result('SetDiplomacy', '4', '0', 'friend')).toEqual({
       opcode: 'SetDiplomacy',
@@ -206,8 +206,17 @@ describe('decoding a mission line', () => {
     // Only the name is reported: the fallback declares no parameters, so the line's own tokens are
     // not counted against it.
     expect(
-      warningsOf((warn) => decodeMissionResult({ key: 'result', values: ['Disable All', '0', '1'] }, warn)),
+      warningsOf((warn) => decodeOriginalResult({ key: 'result', values: ['Disable All', '0', '1'] }, warn)),
     ).toEqual([{ reason: 'unknownOpcode', opcode: 'Disable All' }]);
+  });
+
+  it('says outright what the original reads out of a sentinel value', () => {
+    // Original behavior: any zero in the point or range of `ExploreArea` reveals the whole map, and
+    // the origin as the point of `SetGuiMarker` takes the marker away.
+    expect(result('ExploreArea', '0', '30', '0', '25')).toMatchObject({ wholeMap: true });
+    expect(result('ExploreArea', '0', '30', '40', '0')).toMatchObject({ wholeMap: true });
+    expect(result('SetGuiMarker', '2', '0', '0')).toMatchObject({ objectId: 2, clear: true });
+    expect(result('SetGuiMarker', '2', '0', '7')).toMatchObject({ clear: false });
   });
 
   it('reads a missing token as zero and drops a surplus one, warning about both', () => {
@@ -222,11 +231,11 @@ describe('decoding a mission line', () => {
     });
     expect(
       warningsOf((warn) =>
-        decodeMissionResult({ key: 'result', values: ['ActivateMission', '3', '1'] }, warn),
+        decodeOriginalResult({ key: 'result', values: ['ActivateMission', '3', '1'] }, warn),
       ),
     ).toEqual([{ reason: 'surplusTokens', opcode: 'ActivateMission', expected: 1, got: 2 }]);
     expect(
-      warningsOf((warn) => decodeMissionResult({ key: 'result', values: ['PlaySound', '63'] }, warn)),
+      warningsOf((warn) => decodeOriginalResult({ key: 'result', values: ['PlaySound', '63'] }, warn)),
     ).toEqual([{ reason: 'missingTokens', opcode: 'PlaySound', expected: 3, got: 1 }]);
   });
 });

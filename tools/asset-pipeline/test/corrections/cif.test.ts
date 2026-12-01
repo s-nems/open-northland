@@ -21,7 +21,7 @@ const LINES = [
 ];
 const bytes = buildStringCif(LINES);
 const digest = createHash('sha256').update(bytes).digest('hex');
-const edit = { line: 3, from: LINES[2]?.text, to: 'goal "GoodsGlobal" 0 "crockery" 1' };
+const edit = { line: 3, from: LINES[2]?.text, to: 'goal "GoodsGlobal" 0 "stone" 1' };
 
 describe('decoded CIF source corrections', () => {
   let temp: TempDir;
@@ -92,7 +92,7 @@ describe('decoded CIF source corrections', () => {
     const [map] = await shipBaseMaps({ data, corrections }, join(temp.path, 'out'), TABLES);
     expect(map?.id).toBe('sample');
     expect((await servedScript(join(temp.path, 'out'), 'sample')).missions[0]?.goals).toEqual([
-      { key: 'goal', values: ['GoodsGlobal', '0', 'crockery', '1'] },
+      { opcode: 'GoodsGlobal', player: 0, good: { ref: 'name', name: 'stone' }, amount: 1 },
     ]);
     const script = ScriptDocument.parse(
       JSON.parse(await readFile(join(temp.path, 'out/maps/sample.script.json'), 'utf8')),

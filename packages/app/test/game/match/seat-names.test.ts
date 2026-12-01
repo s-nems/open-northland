@@ -1,4 +1,4 @@
-import type { MapScript } from '@open-northland/data';
+import type { LoweredMapScript } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seatNameMap } from '../../../src/game/match/seat-names.js';
 import { currentLocale, setActiveLocale } from '../../../src/i18n/index.js';
@@ -12,7 +12,7 @@ const SCRIPT = {
     { player: 4, colorId: 4, type: 'ai', name: { pol: 'Potwory' } },
     { player: 5, colorId: 5, type: 'human' },
   ],
-} as unknown as MapScript;
+} as unknown as LoweredMapScript;
 
 let previousLocale = currentLocale();
 beforeEach(() => {

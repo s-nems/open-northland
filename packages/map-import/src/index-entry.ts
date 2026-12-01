@@ -1,6 +1,6 @@
 import {
   type MapProvenance,
-  type MapScript,
+  type MapScriptRows,
   type MapsIndexEntry,
   mapLobbySlots,
   mapSeatRelations,
@@ -91,7 +91,11 @@ export function ownMapsIndexRow(
 }
 
 /** The row of `map`, its seats read off `script`; none for a null one. */
-function listedMap(map: MapsIndexRowSource, fingerprint: string, script: MapScript | null): MapsIndexEntry {
+function listedMap(
+  map: MapsIndexRowSource,
+  fingerprint: string,
+  script: MapScriptRows | null,
+): MapsIndexEntry {
   const { meta, briefing } = map.documents;
   const { types, campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
   const players = script === null ? [] : mapLobbySlots(script);

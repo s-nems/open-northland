@@ -147,16 +147,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} rule condition is written in a way the game does not understand. The game treats it as always true.',
-        few: '{count} rule conditions are written in a way the game does not understand. The game treats them as always true.',
-        many: '{count} rule conditions are written in a way the game does not understand. The game treats them as always true.',
-      },
-      rawAction: {
-        one: '{count} rule action is written in a way the game does not understand. The game does nothing with it.',
-        few: '{count} rule actions are written in a way the game does not understand. The game does nothing with them.',
-        many: '{count} rule actions are written in a way the game does not understand. The game does nothing with them.',
-      },
       repeatWithoutPause: {
         one: '{count} rule repeats with no pause of its own, so it acts every few seconds while its conditions hold.',
         few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
@@ -307,7 +297,9 @@ export const check = {
     noScript: 'The map has no script: no players, buildings, people or rules.',
     noTexts: 'The map has no texts: no description, rule texts or briefing pages.',
     keptAsText:
-      'Rule lines kept as text because the editor does not understand them (the game reads them as before): {count}.',
+      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    resolvedLines:
+      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
     unreadRows: 'Rule lines left out because the game never reads them: {count}.',
     skippedUnits:
       'Buildings, people and animals left out as the game leaves them out, because the game data lacks their name or they stand off the map or on a taken spot: {count}.',

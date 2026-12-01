@@ -97,7 +97,11 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
   return [...seated, { label: formatMessage(values.seat, { number: NAMED_SEAT_PLAYER, name }), value: form }];
 }
 
-function places(source: ChoiceSource, kind: Place['kind'], wholeMap: boolean): SlotChoice[] {
+type PlacePick = Extract<SlotPick, { readonly kind: 'place' }>;
+type GroupPick = Extract<SlotPick, { readonly kind: 'group' }>;
+
+/** The places of a kind, then the named form the slot takes in a place's stead. */
+function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['named']): SlotChoice[] {
   const listed: SlotChoice[] = source.script.places
     .filter((place) => place.kind === kind)
     .map((place) => {
@@ -106,14 +110,16 @@ function places(source: ChoiceSource, kind: Place['kind'], wholeMap: boolean): S
         ? { label: where, value: place.id }
         : { label: place.label, detail: where, value: place.id };
     });
-  return wholeMap ? [...listed, { label: source.words.slots.wholeMap, value: 'wholeMap' }] : listed;
+  const { slots } = source.words;
+  if (named === null) return listed;
+  return [...listed, { label: named === 'wholeMap' ? slots.wholeMap : slots.clearMarker, value: named }];
 }
 
 /** Groups in the order of the numbers the script knows them by. */
 export const byNumber = (a: { readonly number: number }, b: { readonly number: number }): number =>
   a.number - b.number;
 
-function groups(source: ChoiceSource, kind: string, keep: boolean): SlotChoice[] {
+function groups(source: ChoiceSource, { group: kind, keep, noGroup }: GroupPick): SlotChoice[] {
   const { slots } = source.words;
   const members = new Map<string, number>();
   for (const unit of source.script.units) {
@@ -131,8 +137,11 @@ function groups(source: ChoiceSource, kind: string, keep: boolean): SlotChoice[]
         value: group.id,
       };
     });
-  const everyone = { label: slots.untagged, detail: slots.untaggedNote, value: 'untagged' };
-  return [...listed, everyone, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
+  const none =
+    noGroup === 'none'
+      ? { label: slots.noGroup, value: noGroup }
+      : { label: slots.untagged, detail: slots.untaggedNote, value: noGroup };
+  return [...listed, none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }
 
 /** The `[GfxHouse]` records of the tribe `seat` plays, every record without one. */
@@ -215,9 +224,11 @@ export function slotChoices(
         value: slug,
       }));
     case 'place':
-      return places(source, pick.place, pick.wholeMap);
+      return places(source, pick.place, pick.named);
     case 'group':
-      return groups(source, pick.group, pick.keep);
+      return groups(source, pick);
+    case 'limit':
+      return [{ label: slots.all, value: 'all' }];
     case 'rule': {
       // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
       const waits = slot?.line.op === 'IsMissionDone';

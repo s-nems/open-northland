@@ -139,16 +139,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
-        few: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
-        many: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
-      },
-      rawAction: {
-        one: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
-        few: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
-        many: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
-      },
       repeatWithoutPause: {
         one: '{count} 條規則重複時沒有自己的間隔，所以只要條件成立，每隔幾秒就會觸發。',
         few: '{count} 條規則重複時沒有自己的間隔，所以只要條件成立，每隔幾秒就會觸發。',
@@ -292,7 +282,10 @@ export const check = {
   conversion: {
     noScript: '地圖沒有腳本：沒有玩家、建築、人物或規則。',
     noTexts: '地圖沒有文字：沒有簡介、規則文字或簡報頁。',
-    keptAsText: '因編輯器無法理解而以文字儲存的規則行（遊戲仍照舊讀取）：{count}。',
+    keptAsText:
+      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    resolvedLines:
+      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
     unreadRows: '因遊戲從不讀取而略去的規則行：{count}。',
     skippedUnits:
       '與遊戲一樣略去的建築、人物和動物（遊戲資料中沒有其名稱，或位於地圖之外或已被佔用的位置）：{count}。',

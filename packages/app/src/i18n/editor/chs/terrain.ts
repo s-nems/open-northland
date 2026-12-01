@@ -593,11 +593,6 @@ export const terrain = {
       startPositions: '原地图中保存的起始位置',
       marks: '被裁地块上的“有意为之”标记',
     },
-    rawLines: {
-      one: '{count} 行以文本保存的规则保持原样：其中的数字不会移动。',
-      few: '{count} 行以文本保存的规则保持原样：其中的数字不会移动。',
-      many: '{count} 行以文本保存的规则保持原样：其中的数字不会移动。',
-    },
     emptied: '填好这些空项之前，游戏不会载入地图。',
     emptiedRules: '规则列表会在“待填写”筛选下显示这些规则。',
     strayPlaces: {

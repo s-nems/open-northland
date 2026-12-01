@@ -1,6 +1,7 @@
-import { type AuthoredJoinRows, MapScript, type TerrainEntities } from '@open-northland/data';
+import type { AuthoredJoinRows, TerrainEntities } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { worldTribes } from '../../src/game/world-tribes.js';
+import { loweredScript } from '../support/lowered-script.js';
 
 /**
  * The tribe set a world loads art for. Every civilization costs its own building and settler atlas pages,
@@ -72,7 +73,7 @@ describe('worldTribes', () => {
   });
 
   it('loads monster libraries for later mission waves even when no opening unit or seat has their tribe', () => {
-    const script = MapScript.parse({
+    const script = loweredScript({
       players: seats(SARACEN).players,
       missions: [
         {
@@ -102,7 +103,7 @@ describe('worldTribes', () => {
       humans: [{ tribe: 'dragon', role: 'soldier_unarmed', player: 0, hx: 2, hy: 2 }],
     });
     expect(worldTribes(seats(SARACEN), placed, dragonRows)).toEqual([VIKING, SARACEN, DRAGON]);
-    const raised = MapScript.parse({
+    const raised = loweredScript({
       players: seats(SARACEN).players,
       ai: [
         {

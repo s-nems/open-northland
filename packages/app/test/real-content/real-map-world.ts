@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, type ContentSet, type MapScript, mapLobbySlots } from '@open-northland/data';
+import {
+  type AuthoredJoinRows,
+  type ContentSet,
+  type LoweredMapScript,
+  mapLobbySlots,
+} from '@open-northland/data';
 import {
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
@@ -56,7 +61,7 @@ export interface RealMapWorldOptions {
   /** Optional headless override; map scripts run by default. */
   readonly missions?: boolean;
   /** The map's script with a test's edits; omitted reads the map's own sidecar. */
-  readonly script?: MapScript;
+  readonly script?: LoweredMapScript;
 }
 
 export interface RealMapWorld {
@@ -104,7 +109,7 @@ export function realLoweredScript(stem: string): LoweredScript | null {
 
 /** The map's script as the world build reads it, absent for a map that ships none, so the headless
  *  world seeds the same diplomacy rows the entry does. */
-export function realMapScript(mapId: string): MapScript | null {
+export function realMapScript(mapId: string): LoweredMapScript | null {
   return realLoweredScript(mapId)?.script ?? null;
 }
 

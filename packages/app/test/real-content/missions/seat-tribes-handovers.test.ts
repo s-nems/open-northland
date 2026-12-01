@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs';
 import {
-  decodeMissionResult,
   isCivilizationTribe,
-  type MapScript,
-  type MapScriptLine,
+  type LoweredMapScript,
+  type MissionResult,
   mapLobbySlots,
 } from '@open-northland/data';
 import type { LoweredScript } from '@open-northland/data/map-format';
@@ -69,14 +68,12 @@ function loweredOf(mapId: string): LoweredScript {
   return found;
 }
 
-function readScript(mapId: string): MapScript {
+function readScript(mapId: string): LoweredMapScript {
   return loweredOf(mapId).script;
 }
 
-function linesOf(script: MapScript, opcodes: ReadonlySet<string>): MapScriptLine[] {
-  return script.missions.flatMap((mission) =>
-    mission.results.filter((line) => opcodes.has(decodeMissionResult(line).opcode)),
-  );
+function linesOf(script: LoweredMapScript, opcodes: ReadonlySet<string>): MissionResult[] {
+  return script.missions.flatMap((mission) => mission.results.filter((line) => opcodes.has(line.opcode)));
 }
 
 function handoverMaps(): string[] {
@@ -86,12 +83,12 @@ function handoverMaps(): string[] {
 
 /** The script with its own missions idle and one mission that runs every spawn, then every id stamp,
  *  then every handover, in authored order. */
-function forcedScript(script: MapScript): MapScript {
+function forcedScript(script: LoweredMapScript): LoweredMapScript {
   const forced = {
     debugName: 'forced handovers',
     other: [],
     active: true,
-    goals: [{ key: 'goal', values: ['True'] }],
+    goals: [{ opcode: 'True' as const }],
     results: [...linesOf(script, SPAWNS), ...linesOf(script, STAMPS), ...linesOf(script, HANDOVERS)],
   };
   return {
@@ -159,8 +156,8 @@ function seatCases(): SeatCase[] {
 /** Whether a seat handed whole carries one of the two seats' things on to the other. The net judges a
  *  thing by the seat that handed it, so such a chain is a known limit: its things take the receiver's
  *  choice. */
-function handsThroughThirdSeat(script: MapScript, a: number, b: number): boolean {
-  const wholes = linesOf(script, new Set(['ChangePlayerPlayerId'])).map((line) => decodeMissionResult(line));
+function handsThroughThirdSeat(script: LoweredMapScript, a: number, b: number): boolean {
+  const wholes = linesOf(script, new Set(['ChangePlayerPlayerId']));
   const handed = (from: number, to: number): boolean =>
     wholes.some((op) => op.opcode === 'ChangePlayerPlayerId' && op.player === from && op.otherPlayer === to);
   const thirds = new Set(
@@ -177,15 +174,20 @@ function handsThroughThirdSeat(script: MapScript, a: number, b: number): boolean
 /** Whether a by-id line hands one id to each of the two seats while a third seat's human or vehicle of
  *  that id carries `people`. The world build moves such a thing for one seat only, so the net corrects
  *  it when the other seat's handover delivers it instead. */
-function handsPeopleToBoth(mapId: string, script: MapScript, a: number, b: number, people: number): boolean {
+function handsPeopleToBoth(
+  mapId: string,
+  script: LoweredMapScript,
+  a: number,
+  b: number,
+  people: number,
+): boolean {
   const receivers = new Map<string, Set<number>>();
   const hand = (key: string, player: number): void => {
     const seats = receivers.get(key) ?? new Set<number>();
     seats.add(player);
     receivers.set(key, seats);
   };
-  for (const line of linesOf(script, HANDOVERS)) {
-    const op = decodeMissionResult(line);
+  for (const op of linesOf(script, HANDOVERS)) {
     if (op.opcode === 'ChangeHumanPlayerId') hand(`human ${op.humanId}`, op.player);
     else if (op.opcode === 'ChangeVehiclesPlayerId') hand(`vehicle ${op.vehicleId}`, op.player);
   }
@@ -210,7 +212,7 @@ function handsPeopleToBoth(mapId: string, script: MapScript, a: number, b: numbe
 }
 
 /** The script with `swapped`'s roster row authored as its other people. */
-function rosterOf(script: MapScript, swapped: SeatCase['swapped']): MapScript {
+function rosterOf(script: LoweredMapScript, swapped: SeatCase['swapped']): LoweredMapScript {
   if (swapped === undefined) return script;
   return {
     ...script,

@@ -21,9 +21,9 @@ const hexes = (before: string, after: string) =>
 /** «не менее 1 дикого животного, 2 диких животных вида …»: после «не менее» глагол стоит в единственном числе. */
 const wildAnimals = (where: string) =>
   forms(
-    `${where} живёт не менее {amount} дикого животного вида {tribe}`,
-    `${where} живёт не менее {amount} диких животных вида {tribe}`,
-    `${where} живёт не менее {amount} диких животных вида {tribe}`,
+    `${where} живёт не менее {amount} дикого животного вида {species}`,
+    `${where} живёт не менее {amount} диких животных вида {species}`,
+    `${where} живёт не менее {amount} диких животных вида {species}`,
   );
 
 const counts = (before: string, words: readonly [string, string, string], after: string) =>
@@ -402,6 +402,7 @@ export const rules = {
       any: 'любое из условий',
       half: 'не меньше половины условий',
       none: 'ни одно из условий',
+      never: 'never',
     },
     atStart: 'Без условий действия выполнятся в начале игры.',
     onSwitch: 'Без условий действия выполнятся сразу после включения правила.',
@@ -432,43 +433,6 @@ export const rules = {
       unlockJob: 'Снимает запрет карты и даёт открытие: две строки скрипта',
       unlockGood: 'Снимает запрет карты и даёт открытие: две строки скрипта',
     },
-    rawCondition:
-      'Игра не знает это условие и считает его всегда выполненным. Строка остаётся в карте без изменений, пока вы не исправите её текст.',
-    rawAction:
-      'Игра не знает это действие и ничего с ним не делает. Строка остаётся в карте без изменений, пока вы не исправите её текст.',
-    rawLine: 'строка скрипта',
-    rawNote:
-      'Слова строки скрипта по порядку, через пробел; слово с пробелом внутри берётся в кавычки. Строку, которую редактор знает, он превратит в обычное предложение.',
-    rawTyped: 'Теперь редактор читает эту строку как предложение.',
-    rawRefused: {
-      empty: 'Введите хотя бы одно слово.',
-      openQuote: 'Закройте все кавычки.',
-      tooLong: 'В строке не больше {max} слов.',
-    },
-    rawKept: {
-      unknownOpcode: 'Игра не знает «{opcode}», поэтому строка остаётся текстом.',
-      nameUnresolved: 'Какого-то названия из строки нет в данных игры, поэтому строка остаётся текстом.',
-      playerNotASeat:
-        'Номер игрока в строке не соответствует игроку этой карты, поэтому строка остаётся текстом.',
-      ruleOutOfScript: 'Строка указывает на правило после последнего, поэтому остаётся текстом.',
-      stanceUnreadable: 'Игра не знает настрой, записанный в строке, поэтому строка остаётся текстом.',
-      valueOutOfRange:
-        'Какое-то число в строке выходит за пределы того, что принимает его место, поэтому строка остаётся текстом.',
-      groupOfOtherKind:
-        'Номер группы в строке принадлежит группе другого вида, поэтому строка остаётся текстом.',
-      noText:
-        'Строка указывает на текст, которого нет на карте, поэтому остаётся текстом. Сначала добавьте этот текст в «Текстах».',
-      noPage: 'Строка указывает на страницу брифинга, которой нет на карте, поэтому остаётся текстом.',
-      listFull:
-        'На карте нет места для ещё одного места, группы, сигнала или дани, поэтому строка остаётся текстом.',
-      noNames: 'Не удалось загрузить данные игры, поэтому строка пока остаётся текстом. Попробуйте позже.',
-    },
-    rawFilled:
-      'Значений, которые читают её слова: {expected}, значений в строке: {got}. Недостающие считаются равными 0.',
-    rawDropped:
-      'Значений, которые читают её слова: {expected}, значений в строке: {got}. Лишние пропускаются.',
-    rawValues:
-      'Редактор не может показать эту строку как предложение: какое-то значение не подходит, например число вне диапазона, название, которого нет в данных игры, или группа другого вида. Игра читает её так, как она записана.',
     notRunAction: 'Игра пока не выполняет это действие и пропускает его.',
     notRunBlocks:
       'Игра пока не умеет проверять это условие, поэтому правило никогда не сработает: ему нужны все условия проверенными.',
@@ -590,6 +554,14 @@ export const rules = {
       tribute: 'дань',
       vehicleType: 'вид машины',
       vehicles: 'группа машин',
+      count: 'how many',
+      hitpoints: 'hit points',
+      limit: 'at most',
+      species: 'species',
+      age: 'age',
+      size: 'size',
+      victim: 'attacked player',
+      attacker: 'attacking player',
     },
   },
   picker: {
@@ -631,6 +603,7 @@ export const rules = {
   vocabulary: {
     goals: {
       True: 'сразу (без условия)',
+      False: 'never (a condition that is never met)',
       BuildVehicles: counts(
         'у игрока {player} не менее',
         ['{amount} машины', '{amount} машин', '{amount} машин'],
@@ -711,7 +684,7 @@ export const rules = {
         'у игрока {player} уже погибло не менее {amount} солдат',
       ),
       AnimalsDied: 'в группе животных {animals} никого не осталось в живых',
-      PlayerAttackedByPlayer: 'игрок {player} уже ранил кого-то из людей игрока {otherPlayer}',
+      PlayerAttackedByPlayer: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
       JobEnabled: 'у игрока {player} открыта профессия {job}[ (племя: {tribe})]',
       GoodProduceable: 'игрок {player} может производить товар {good}[ (племя: {tribe})]',
       NumberOfHumansDied: forms(
@@ -737,7 +710,7 @@ export const rules = {
         seat: counts(
           'у игрока {player} не менее',
           ['{amount} животного', '{amount} животных', '{amount} животных'],
-          'вида {tribe}',
+          'вида {species}',
         ),
         wild: wildAnimals('на карте'),
       },
@@ -774,7 +747,7 @@ export const rules = {
         seat: counts(
           'у игрока {player} в области {area} не менее',
           ['{amount} животного', '{amount} животных', '{amount} животных'],
-          'вида {tribe}',
+          'вида {species}',
         ),
         wild: wildAnimals('в области {area}'),
       },
@@ -788,7 +761,7 @@ export const rules = {
     results: {
       None: 'ничего не делай',
       SetHuman:
-        'игрок {player} получает: {amount} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
+        'игрок {player} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
       SetVehicle: {
         on: 'игрок {player} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
         off: 'игрок {player} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
@@ -798,8 +771,8 @@ export const rules = {
         off: 'игрок {player} получает: {house} рядом с точкой {point}, в виде стройплощадки[, группа: {buildings}]',
       },
       SetLandscape: {
-        place: 'поставь объект {landscape} в точке {point}[, размер {level}]',
-        force: 'поставь объект {landscape} в точке {point}[, размер {level}], даже на занятом месте',
+        place: 'поставь объект {landscape} в точке {point}[, размер {size}]',
+        force: 'поставь объект {landscape} в точке {point}[, размер {size}], даже на занятом месте',
         clear: 'убери объект из точки {point} (размер 0)',
       },
       RemoveHumans: 'люди из группы {people} исчезают с карты (не считаются убитыми)',
@@ -867,11 +840,11 @@ export const rules = {
         off: 'разреши менять настрой между игроками {player} и {otherPlayer}',
       },
       RemoveFXWaveLandscapeInArea: 'убери волны из области {area}',
-      '1 Open/0 CloseWallGate': {
+      SetWallGate: {
         on: 'открой ворота игрока {player} в точке {point}',
         off: 'закрой ворота игрока {player} в точке {point}',
       },
-      'Mission quit and play video': 'заверши карту и покажи видеоролик {film}',
+      PlayVideoAndQuit: 'заверши карту и покажи видеоролик {film}',
       SetPlayerBehaviourFlag: {
         on: 'люди игрока {player}, которые сейчас есть на карте, получают поведение: {behaviour}',
         off: 'люди игрока {player}, которые сейчас есть на карте, теряют поведение: {behaviour}',
@@ -884,13 +857,16 @@ export const rules = {
       RemoveHumansNearPos: 'убери всех людей из области {area}',
       StopHumanByPlayerId: 'останови всех идущих людей игрока {player}',
       SetAnimal:
-        'в точке {point} появляется животное: {tribe}[, владелец: игрок {player}][, группа: {animals}][, возраст: {job}][, поведение: {behaviour}]',
+        'в точке {point} появляется животное: {species}[, владелец: игрок {player}][, группа: {animals}][, возраст: {age}][, поведение: {behaviour}]',
       RemoveAnimals: 'группа животных {animals} исчезает с карты',
       ChangeHumanObjectIdInArea: 'люди игрока {player} в области {area} попадают в группу {people}',
       EquipHumans: 'выдай группе {people} снаряжение: {good}',
       HealHumansInArea: 'вылечи всех в области {area}',
       ClearTribute: 'отмени дань {tribute}',
-      SetGuiMarker: 'поставь метку {marker} в точке {point}',
+      SetGuiMarker: {
+        place: 'поставь метку {marker} в точке {point}',
+        clear: 'take marker {marker} away',
+      },
       SetHumanName: 'первый человек из группы {people} получает имя {text}',
       SetWeather: {
         rain: 'задай погоду в квадрате {square}: дождь, сила {density}',
@@ -943,32 +919,32 @@ export const rules = {
         every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число солдат в области {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {tribe} в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {tribe} в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {species} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {species} в области {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'убери дым из области {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'игрок {otherPlayer} забирает себе животных игрока {player} из области {area}: не более {amount} × {tribe}',
+          'игрок {otherPlayer} забирает себе животных игрока {player} из области {area}: не более {limit} × {species}',
         fromWild:
-          'игрок {otherPlayer} приручает диких животных в области {area}: не более {amount} × {tribe}',
-        toWild: 'животные игрока {player} в области {area} дичают: не более {amount} × {tribe}',
+          'игрок {otherPlayer} приручает диких животных в области {area}: не более {limit} × {species}',
+        toWild: 'животные игрока {player} в области {area} дичают: не более {limit} × {species}',
       },
       RemoveHPsOfHousesInArea: forms(
-        'отними {amount} очко здоровья у зданий игрока {player} в области {area}',
-        'отними {amount} очка здоровья у зданий игрока {player} в области {area}',
-        'отними {amount} очков здоровья у зданий игрока {player} в области {area}',
+        'отними {hitpoints} очко здоровья у зданий игрока {player} в области {area}',
+        'отними {hitpoints} очка здоровья у зданий игрока {player} в области {area}',
+        'отними {hitpoints} очков здоровья у зданий игрока {player} в области {area}',
       ),
       RemoveBlockerLandscapeInArea: 'убери невидимые преграды из области {area}',
       RemoveFX1LandscapeInArea: 'убери туман и водопады из области {area}',
       RemoveFX2LandscapeInArea: 'убери огонь и дым из области {area}',
       SetCameraPosition: 'наведи камеру на точку {point}',
       SetHumanX:
-        'игрок {player} получает: {amount} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
+        'игрок {player} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
       RemoveHPsOfHousesInAreaX: forms(
-        'отними {amount} очко здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
-        'отними {amount} очка здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
-        'отними {amount} очков здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+        'отними {hitpoints} очко здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+        'отними {hitpoints} очка здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+        'отними {hitpoints} очков здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
       ),
       SetHouseOverlayState: {
         on: 'покажи наложение {slot} на зданиях из группы {buildings}',
@@ -1065,6 +1041,7 @@ export const rules = {
       every: 'все игроки',
       quoted: '«{text}»',
       untagged: '{number} (все без группы, у всех игроков)',
+      noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
       square: '{x}, {y} (половина стороны {half})',
@@ -1072,11 +1049,10 @@ export const rules = {
       minutes: '{minutes} мин',
       seconds: '{seconds} с',
       minutesSeconds: '{minutes} мин {seconds} с',
-      largest: 'наибольший',
+      all: 'all',
       rule: '#{number}',
       numbered: '№ {number}',
       density: '{percent} %',
-      densityClamped: '{value} (игра считает {percent} %)',
       tint: '№ {index} из палитры оттенков',
       noTint: 'нет, собственный цвет земли',
       campaignMap: '{mission} из кампании {campaign}',

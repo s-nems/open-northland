@@ -33,7 +33,7 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
       actions: [
         { op: 'ExploreArea', player: 0, area: 'a2' },
         { op: 'ActivateMission', rule: 'r2' },
-        { op: 'SetVisible', rule: 'r2', flag: true },
+        { op: 'SetVisible', rule: 'r2', visible: true },
         { op: 'PlayCutscene', page: 'pg1', replay: false },
       ],
     });

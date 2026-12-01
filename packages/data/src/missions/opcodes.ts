@@ -1,4 +1,4 @@
-import type { MissionArgs, MissionParamKind } from './params.js';
+import type { MissionArgs, MissionNameRef, MissionParamKind } from './params.js';
 
 /** One opcode: its name, then its parameter kinds in the order the original reads them. */
 export type OpcodeRow = readonly [name: string, ...params: readonly MissionParamKind[]];
@@ -187,17 +187,30 @@ export const MISSION_RESULTS = [
 ] as const satisfies readonly OpcodeRow[];
 
 /**
- * Results of our own, which no original script line holds: the game runs them after the original's
- * table, so every original index stays. The script importer reads the original's table alone and never
- * writes one; a map made in the editor does. `docs/formats/MISSIONS.md` "Results of our own" says what
- * each does.
+ * Goals and results of our own, which the original's tables lack and no original script line holds.
+ * Each is named by its fields alone: no positional row, so one can take any parameter. A map made in
+ * the editor holds them; the importer writes `False` for a condition the original never meets.
+ * `docs/formats/MISSIONS.md` "Lines of our own" says what each does.
  */
-export const ENGINE_RESULTS = [
-  ['EquipHumans', 'humanId', 'goodName'],
-] as const satisfies readonly OpcodeRow[];
+export interface OwnGoalArgs {
+  /** Never met: the counterpart of `True`. */
+  readonly False: object;
+}
+export interface OwnResultArgs {
+  readonly EquipHumans: { readonly humanId: number; readonly good: MissionNameRef };
+}
+export const OWN_GOAL_NAMES = ['False'] as const satisfies readonly (keyof OwnGoalArgs)[];
+export const OWN_RESULT_NAMES = ['EquipHumans'] as const satisfies readonly (keyof OwnResultArgs)[];
 
-/** The results the game runs: the original's, then ours. */
-export const GAME_RESULTS = [...MISSION_RESULTS, ...ENGINE_RESULTS] as const;
+/**
+ * Parameters of our own on the original's results: what the original reads out of a sentinel value,
+ * said outright. `wholeMap` is its zero in the point or range of `ExploreArea`, `clear` its point
+ * (0, 0) of `SetGuiMarker`.
+ */
+export interface OwnResultParams {
+  readonly ExploreArea: { readonly wholeMap: boolean };
+  readonly SetGuiMarker: { readonly clear: boolean };
+}
 
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */
 export const UNKNOWN_OPCODE_INDEX = 0;
@@ -218,7 +231,18 @@ export type Decoded<R extends OpcodeRows> = {
   [N in NameOf<R>]: { readonly opcode: N } & MissionArgs<ParamsOf<RowOf<R, N>>>;
 }[NameOf<R>];
 
-export type MissionGoalName = NameOf<typeof MISSION_GOALS>;
-export type MissionResultName = NameOf<typeof GAME_RESULTS>;
-export type MissionGoal = Decoded<typeof MISSION_GOALS>;
-export type MissionResult = Decoded<typeof GAME_RESULTS>;
+type Own<Args> = { [N in keyof Args]: { readonly opcode: N } & Args[N] }[keyof Args];
+type WithOwnParams<Op> = Op extends { readonly opcode: infer N }
+  ? N extends keyof OwnResultParams
+    ? Op & OwnResultParams[N]
+    : Op
+  : never;
+
+/** A goal or result as the original's table reads a script line. */
+export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
+export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>>;
+/** A goal or result the game runs: the original's, or one of ours. */
+export type MissionGoal = OriginalGoal | Own<OwnGoalArgs>;
+export type MissionResult = OriginalResult | Own<OwnResultArgs>;
+export type MissionGoalName = MissionGoal['opcode'];
+export type MissionResultName = MissionResult['opcode'];

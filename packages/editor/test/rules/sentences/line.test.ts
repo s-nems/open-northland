@@ -20,9 +20,9 @@ const spawn = {
   tribe: 'viking',
   job: 'smith',
   point: 'p1',
-  people: 'untagged',
+  people: 'none',
   behaviour: 0,
-  amount: 8,
+  count: 8,
 } as const satisfies ResultLine;
 
 function optionalParts(sentence: Sentence) {
@@ -50,7 +50,7 @@ describe('line sentences', () => {
     const changed = resultSentence({ ...spawn, tribe: 'frank', people: 'g1', behaviour: 512 }, context);
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'SetHumanX player=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behaviour=walks_slowly amount=8',
+      'SetHumanX player=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behaviour=walks_slowly count=8',
     );
   });
 
@@ -65,33 +65,32 @@ describe('line sentences', () => {
     expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);
   });
 
-  it('reads a weather density and a landscape size as the game reads them', () => {
+  it('reads a weather density as its percent, a tint by its row and a limit of all in words', () => {
     const weather = { op: 'SetWeather', square: 'sq1', snow: true } as const;
-    expect(result({ ...weather, density: -5 })).toContain('(clear)');
+    expect(result({ ...weather, density: 0 })).toContain('(clear)');
     expect(result({ ...weather, density: 50 })).toContain('(snow)');
-    // A density counts hundredths of the full one, which the game clamps it to, and no less than none:
-    // a stored value past them shows beside what the game makes of it.
-    const densities = [50, 250, -5].map((density) => result({ ...weather, density }));
-    expect(densities).toEqual([
-      expect.stringContaining('density=50%'),
-      expect.stringContaining('density=250 (counts 100%)'),
-      expect.stringContaining('density=-5 (counts 0%)'),
-    ]);
+    // A density counts hundredths of the full one.
+    expect(result({ ...weather, density: 50 })).toContain('density=50%');
     const tint = { op: 'SetVertexColor', area: 'a1', tint: 53 } as const;
     expect(result(tint)).toContain('tint=tint 53');
     expect(result({ ...tint, tint: 0 })).toContain('tint=no tint');
-    const landscape = { op: 'SetLandscape', point: 'p1', landscape: 'stone', force: false } as const;
-    expect(result({ ...landscape, level: -1 })).toBe(
-      'SetLandscape point="Beach" landscape=landscape:stone level=largest (place)',
-    );
+    const handover = {
+      op: 'ChangeAnimalPlayerIdInArea',
+      player: 'wild',
+      species: 'wolves',
+      area: 'a1',
+      otherPlayer: 2,
+    } as const;
+    expect(result({ ...handover, limit: 12 })).toContain('limit=12 ');
+    expect(result({ ...handover, limit: 'all' })).toContain('limit=all ');
   });
 
   it('reads a line in the reading its row picks', () => {
-    expect(result({ op: 'SetVisible', rule: 'r1', flag: false })).toBe('SetVisible rule="Wave 2" (off)');
+    expect(result({ op: 'SetVisible', rule: 'r1', visible: false })).toBe('SetVisible rule="Wave 2" (off)');
     expect(result({ op: 'ExploreArea', player: 2, area: 'wholeMap' })).toContain('(wholeMap)');
     const landscape = { op: 'SetLandscape', point: 'p1', landscape: 'stone', force: true } as const;
-    expect(result({ ...landscape, level: 0 })).toContain('(clear)');
-    expect(result({ ...landscape, level: 1 })).toBe(
+    expect(result({ ...landscape, size: 0 })).toContain('(clear)');
+    expect(result({ ...landscape, size: 1 })).toBe(
       'SetLandscape point="Beach" landscape=landscape:stone (force)',
     );
     expect(result({ op: 'InfoClear', player: 'every', line: 4 })).toBe(
@@ -104,7 +103,9 @@ describe('line sentences', () => {
       'FindPosByHumans people=no. 60 area=120, 88 (range 3 hexes (few))',
     );
     expect(result({ op: 'ActivateMission', rule: 'r2' })).toBe('ActivateMission rule=#7');
-    expect(goal({ op: 'HumansDied', people: 'untagged' })).toBe('HumansDied people=0 (no group)');
+    expect(goal({ op: 'HumansDied', people: 'untagged' })).toBe('HumansDied people=0 (untagged)');
+    const renumbered = { op: 'ChangeMissionIdOfPlayer', player: 2, people: 'none' } as const;
+    expect(result(renumbered)).toContain('people=0 (no group)');
     expect(result({ op: 'ActivateMission', rule: 'r9' })).toBe('ActivateMission rule=r9');
   });
 
@@ -115,7 +116,7 @@ describe('line sentences', () => {
       'StartEarthQuake seconds=10 min',
       'StartEarthQuake seconds=45 s',
     ]);
-    const flag = { op: 'SetHumanBehaviourFlag', people: 'g1', flag: true } as const;
+    const flag = { op: 'SetHumanBehaviourFlag', people: 'g1', on: true } as const;
     expect(result({ ...flag, behaviour: 272507 })).toContain('behaviour=guard');
     expect(result({ ...flag, behaviour: 512 | 8192 })).toContain(
       'behaviour=walks_slowly, hidden_from_animals',
@@ -126,10 +127,10 @@ describe('line sentences', () => {
     const animal = {
       op: 'SetAnimal',
       player: 'wild',
-      tribe: 'wolves',
-      job: 'adult_animal',
+      species: 'wolves',
+      age: 'adult_animal',
       point: 'p1',
-      animals: 'untagged',
+      animals: 'none',
     } as const;
     expect(result({ ...animal, behaviour: 2 | 8 })).toContain('behaviour=never_breeds, takes_no_damage');
     expect(result({ op: 'SetRandomChestOnRandomPos', chestKinds: 1 + 8 + 64 })).toBe(
@@ -140,7 +141,7 @@ describe('line sentences', () => {
 
   it("takes a building's level, a sound's name and a separate map's numbers", () => {
     const house = { op: 'SetHouse', player: 2, house: 'smithy', level: 1, built: true, point: 'p1' } as const;
-    expect(result({ ...house, buildings: 'untagged' })).toBe(
+    expect(result({ ...house, buildings: 'none' })).toBe(
       'SetHouse player=2 (red) house=smithy L1 point="Beach" (on)',
     );
     expect(result({ op: 'PlaySound', sound: 56, point: 'p1' })).toContain('sound="Magic Horn"');
@@ -155,10 +156,11 @@ describe('line sentences', () => {
     );
   });
 
-  it('reads a raw line as its tokens', () => {
-    expect(goal({ op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] })).toBe(
-      'NumberOfHumansNearPos 1 2',
+  it('reads a marker taken away without the point it has none of', () => {
+    expect(result({ op: 'SetGuiMarker', marker: 3, point: 'p1' })).toBe(
+      'SetGuiMarker marker=3 point="Beach" (place)',
     );
+    expect(result({ op: 'SetGuiMarker', marker: 3, point: 'clear' })).toContain('(clear)');
   });
 
   it('reads a text in the shown language, and says so when it has none', () => {
@@ -169,7 +171,7 @@ describe('line sentences', () => {
 
   it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
     expect(sentenceText(entrySentence({ table: 'results', op: 'SetHumanX' }, context))).toBe(
-      'SetHuman player=… job=… point=… amount=1',
+      'SetHuman player=… job=… point=… count=1',
     );
     expect(sentenceText(entrySentence({ table: 'shortcuts', op: 'unlockHouse' }, context))).toBe(
       'unlockHouse player=… houseType=…',

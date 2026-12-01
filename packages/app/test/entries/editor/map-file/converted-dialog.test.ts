@@ -97,8 +97,7 @@ describe('„Mapa wczytana”', () => {
     expect(lost).toContain('Pominięte budynki');
     expect(lost).not.toContain('jako tekst');
     expect(kept).toContain(': 2.');
-    expect(kept).toContain('„Skrypty”');
-    expect(kept).toContain('„Sprawdzenie” wymienia');
+    expect(kept).toContain('„Sprawdzenie” je wymienia');
   });
 
   it('labels the way to a draft’s fix for what it opens, and offers it for a draft alone', () => {

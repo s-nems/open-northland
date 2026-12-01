@@ -370,6 +370,7 @@ export const rules = {
       any: 'irgendeine der Bedingungen',
       half: 'mindestens die Hälfte der Bedingungen',
       none: 'keine der Bedingungen',
+      never: 'never',
     },
     atStart: 'Ohne Bedingungen laufen die Aktionen zu Spielbeginn ab.',
     onSwitch: 'Ohne Bedingungen laufen die Aktionen ab, sobald die Regel eingeschaltet wird.',
@@ -403,44 +404,6 @@ export const rules = {
       unlockJob: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
       unlockGood: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
     },
-    rawCondition:
-      'Das Spiel kennt diese Bedingung nicht und liest sie als eine, die immer erfüllt ist. Die Zeile bleibt unverändert in der Karte, bis du ihren Text änderst.',
-    rawAction:
-      'Das Spiel kennt diese Aktion nicht und tut nichts damit. Die Zeile bleibt unverändert in der Karte, bis du ihren Text änderst.',
-    rawLine: 'Skriptzeile',
-    rawNote:
-      'Die Wörter der Skriptzeile der Reihe nach, durch Leerzeichen getrennt; ein Wort mit Leerzeichen kommt in Anführungszeichen. Eine Zeile, die der Editor kennt, wird zu einem gewöhnlichen Satz.',
-    rawTyped: 'Der Editor liest diese Zeile jetzt als Satz.',
-    rawRefused: {
-      empty: 'Schreibe mindestens ein Wort.',
-      openQuote: 'Schließe jedes Anführungszeichen.',
-      tooLong: 'Eine Zeile fasst höchstens {max} Wörter.',
-    },
-    rawKept: {
-      unknownOpcode: 'Das Spiel kennt „{opcode}“ nicht, daher bleibt die Zeile Text.',
-      nameUnresolved: 'Ein Name in der Zeile steht nicht in den Spieldaten, daher bleibt die Zeile Text.',
-      playerNotASeat:
-        'Eine Spielernummer in der Zeile ist kein Spieler dieser Karte, daher bleibt die Zeile Text.',
-      ruleOutOfScript: 'Die Zeile nennt eine Regel hinter der letzten, daher bleibt sie Text.',
-      stanceUnreadable: 'Das Spiel kennt das Verhältnis in der Zeile nicht, daher bleibt die Zeile Text.',
-      valueOutOfRange:
-        'Eine Zahl in der Zeile liegt außerhalb dessen, was ihre Stelle annimmt, daher bleibt die Zeile Text.',
-      groupOfOtherKind:
-        'Eine Gruppennummer in der Zeile gehört zu einer Gruppe anderer Art, daher bleibt die Zeile Text.',
-      noText:
-        'Die Zeile nennt einen Text, den die Karte nicht hat, daher bleibt sie Text. Füge den Text zuerst im Arbeitsschritt Texte und Dateien hinzu.',
-      noPage: 'Die Zeile nennt eine Einleitungsseite, die die Karte nicht hat, daher bleibt sie Text.',
-      listFull:
-        'Die Karte hat keinen Platz für einen weiteren Ort, eine Gruppe, ein Signal oder einen Tribut, daher bleibt die Zeile Text.',
-      noNames:
-        'Die Spieldaten ließen sich nicht laden, daher bleibt die Zeile vorerst Text. Versuche es später erneut.',
-    },
-    rawFilled:
-      'Werte, die ihre Wörter lesen: {expected}, Werte in der Zeile: {got}. Die fehlenden zählen als 0.',
-    rawDropped:
-      'Werte, die ihre Wörter lesen: {expected}, Werte in der Zeile: {got}. Der Rest wird ausgelassen.',
-    rawValues:
-      'Der Editor kann diese Zeile nicht als Satz zeigen: Ein Wert darin passt nicht, etwa eine Zahl außerhalb des Bereichs, ein Name, den die Spieldaten nicht kennen, oder eine Gruppe anderer Art. Das Spiel liest sie so, wie sie geschrieben ist.',
     notRunAction: 'Das Spiel führt diese Aktion noch nicht aus und überspringt sie.',
     notRunBlocks:
       'Das Spiel kann diese Bedingung noch nicht prüfen, daher löst diese Regel nie aus: Sie braucht jede Bedingung entschieden.',
@@ -565,6 +528,14 @@ export const rules = {
       tribute: 'Tribut',
       vehicleType: 'Fahrzeugart',
       vehicles: 'Fahrzeuggruppe',
+      count: 'how many',
+      hitpoints: 'hit points',
+      limit: 'at most',
+      species: 'species',
+      age: 'age',
+      size: 'size',
+      victim: 'attacked player',
+      attacker: 'attacking player',
     },
   },
   picker: {
@@ -604,6 +575,7 @@ export const rules = {
   vocabulary: {
     goals: {
       True: 'sofort (ohne Bedingung)',
+      False: 'never (a condition that is never met)',
       BuildVehicles: counted(
         'Spieler {player} besitzt mindestens {amount} Fahrzeug vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {vehicles} kommen]',
         'Spieler {player} besitzt mindestens {amount} Fahrzeuge vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {vehicles} kommen]',
@@ -680,7 +652,7 @@ export const rules = {
         'mindestens {amount} Soldaten von Spieler {player} sind bereits gefallen',
       ),
       AnimalsDied: 'in Gruppe {animals} lebt kein Tier mehr',
-      PlayerAttackedByPlayer: 'Spieler {player} hat bereits jemanden von Spieler {otherPlayer} verletzt',
+      PlayerAttackedByPlayer: 'Spieler {attacker} hat bereits jemanden von Spieler {victim} verletzt',
       JobEnabled: 'Spieler {player} hat den Beruf {job} entdeckt[ (Stamm: {tribe})]',
       GoodProduceable: 'Spieler {player} kann die Ware {good} herstellen[ (Stamm: {tribe})]',
       NumberOfHumansDied: counted(
@@ -697,20 +669,20 @@ export const rules = {
         'Spieler {player} hat mindestens {amount} Menschen mit dem Beruf {job}, die einen Arbeitsplatz haben',
       ),
       CheckNumberOfWildAnimals: counted(
-        'auf der Karte lebt mindestens {amount} Tier der Art {tribe} in freier Wildbahn',
-        'auf der Karte leben mindestens {amount} Tiere der Art {tribe} in freier Wildbahn',
+        'auf der Karte lebt mindestens {amount} Tier der Art {species} in freier Wildbahn',
+        'auf der Karte leben mindestens {amount} Tiere der Art {species} in freier Wildbahn',
       ),
       RandomTimeGone:
         'seit diese Regel eingeschaltet wurde, ist eine zufällige Zeit (von {half} bis knapp unter {seconds}) vergangen',
       IfMissionIsActive: 'Regel {rule} ist eingeschaltet (wartet auf ihre Bedingungen)',
       NumberOfAnimals: {
         seat: counted(
-          'Spieler {player} besitzt mindestens {amount} Tier der Art {tribe}',
-          'Spieler {player} besitzt mindestens {amount} Tiere der Art {tribe}',
+          'Spieler {player} besitzt mindestens {amount} Tier der Art {species}',
+          'Spieler {player} besitzt mindestens {amount} Tiere der Art {species}',
         ),
         wild: counted(
-          'auf der Karte lebt mindestens {amount} Tier der Art {tribe} in freier Wildbahn',
-          'auf der Karte leben mindestens {amount} Tiere der Art {tribe} in freier Wildbahn',
+          'auf der Karte lebt mindestens {amount} Tier der Art {species} in freier Wildbahn',
+          'auf der Karte leben mindestens {amount} Tiere der Art {species} in freier Wildbahn',
         ),
       },
       NumberOfHumansKilled: counted(
@@ -740,12 +712,12 @@ export const rules = {
       ),
       NumberOfAnimalsInArea: {
         seat: counted(
-          'Spieler {player} hat im Gebiet {area} mindestens {amount} Tier der Art {tribe}',
-          'Spieler {player} hat im Gebiet {area} mindestens {amount} Tiere der Art {tribe}',
+          'Spieler {player} hat im Gebiet {area} mindestens {amount} Tier der Art {species}',
+          'Spieler {player} hat im Gebiet {area} mindestens {amount} Tiere der Art {species}',
         ),
         wild: counted(
-          'im Gebiet {area} lebt mindestens {amount} Tier der Art {tribe} in freier Wildbahn',
-          'im Gebiet {area} leben mindestens {amount} Tiere der Art {tribe} in freier Wildbahn',
+          'im Gebiet {area} lebt mindestens {amount} Tier der Art {species} in freier Wildbahn',
+          'im Gebiet {area} leben mindestens {amount} Tiere der Art {species} in freier Wildbahn',
         ),
       },
       CheckHumanJob: 'jemand aus Gruppe {people} hat den Beruf {job}',
@@ -758,7 +730,7 @@ export const rules = {
     results: {
       None: 'tu nichts',
       SetHuman:
-        'Spieler {player} erhält: {amount} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
+        'Spieler {player} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
       SetVehicle: {
         on: 'Spieler {player} erhält: {vehicleType} mit Kommandanten am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
         off: 'Spieler {player} erhält: {vehicleType} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
@@ -768,8 +740,8 @@ export const rules = {
         off: 'Spieler {player} erhält: {house} in der Nähe von Punkt {point}, als Baustelle[, Gruppe: {buildings}]',
       },
       SetLandscape: {
-        place: 'setze Objekt {landscape} am Punkt {point}[, Größe {level}]',
-        force: 'setze Objekt {landscape} am Punkt {point}[, Größe {level}], auch an einer belegten Stelle',
+        place: 'setze Objekt {landscape} am Punkt {point}[, Größe {size}]',
+        force: 'setze Objekt {landscape} am Punkt {point}[, Größe {size}], auch an einer belegten Stelle',
         clear: 'entferne das Objekt am Punkt {point} (Größe 0)',
       },
       RemoveHumans:
@@ -839,11 +811,11 @@ export const rules = {
         off: 'gib Änderungen des Verhältnisses zwischen den Spielern {player} und {otherPlayer} frei',
       },
       RemoveFXWaveLandscapeInArea: 'entferne die Wellen aus dem Gebiet {area}',
-      '1 Open/0 CloseWallGate': {
+      SetWallGate: {
         on: 'öffne das Tor von Spieler {player} am Punkt {point}',
         off: 'schließe das Tor von Spieler {player} am Punkt {point}',
       },
-      'Mission quit and play video': 'beende die Karte und spiele Film {film} ab',
+      PlayVideoAndQuit: 'beende die Karte und spiele Film {film} ab',
       SetPlayerBehaviourFlag: {
         on: 'die Menschen, die Spieler {player} jetzt auf der Karte hat, erhalten das Verhalten: {behaviour}',
         off: 'die Menschen, die Spieler {player} jetzt auf der Karte hat, verlieren das Verhalten: {behaviour}',
@@ -857,13 +829,16 @@ export const rules = {
       RemoveHumansNearPos: 'entferne alle Menschen aus dem Gebiet {area}',
       StopHumanByPlayerId: 'halte alle Menschen von Spieler {player} an, die unterwegs sind',
       SetAnimal:
-        'am Punkt {point} erscheint ein Tier: {tribe}[, Besitzer: Spieler {player}][, Gruppe: {animals}][, Alter: {job}][, Verhalten: {behaviour}]',
+        'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {player}][, Gruppe: {animals}][, Alter: {age}][, Verhalten: {behaviour}]',
       RemoveAnimals: 'die Tiergruppe {animals} verschwindet von der Karte',
       ChangeHumanObjectIdInArea: 'die Leute von Spieler {player} im Gebiet {area} kommen in Gruppe {people}',
       EquipHumans: 'statte Gruppe {people} aus mit: {good}',
       HealHumansInArea: 'heile alle im Gebiet {area}',
       ClearTribute: 'ziehe Tribut {tribute} zurück',
-      SetGuiMarker: 'setze Markierung {marker} am Punkt {point}',
+      SetGuiMarker: {
+        place: 'setze Markierung {marker} am Punkt {point}',
+        clear: 'take marker {marker} away',
+      },
       SetHumanName: 'die erste Person aus Gruppe {people} erhält den Namen {text}',
       SetWeather: {
         rain: 'setze das Wetter im Quadrat {square}: Regen, Dichte {density}',
@@ -917,30 +892,30 @@ export const rules = {
         every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Soldaten im Gebiet {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {species} im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {species} im Gebiet {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'entferne den Rauch aus dem Gebiet {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'Spieler {otherPlayer} übernimmt die Tiere von Spieler {player} im Gebiet {area}: höchstens {amount} × {tribe}',
+          'Spieler {otherPlayer} übernimmt die Tiere von Spieler {player} im Gebiet {area}: höchstens {limit} × {species}',
         fromWild:
-          'Spieler {otherPlayer} zähmt die wilden Tiere im Gebiet {area}: höchstens {amount} × {tribe}',
-        toWild: 'die Tiere von Spieler {player} im Gebiet {area} werden wild: höchstens {amount} × {tribe}',
+          'Spieler {otherPlayer} zähmt die wilden Tiere im Gebiet {area}: höchstens {limit} × {species}',
+        toWild: 'die Tiere von Spieler {player} im Gebiet {area} werden wild: höchstens {limit} × {species}',
       },
       RemoveHPsOfHousesInArea: counted(
-        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {amount} Lebenspunkt ab',
-        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {amount} Lebenspunkte ab',
+        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {hitpoints} Lebenspunkt ab',
+        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {hitpoints} Lebenspunkte ab',
       ),
       RemoveBlockerLandscapeInArea: 'entferne die unsichtbaren Sperren aus dem Gebiet {area}',
       RemoveFX1LandscapeInArea: 'entferne Nebel und Wasserfälle aus dem Gebiet {area}',
       RemoveFX2LandscapeInArea: 'entferne Feuer und Rauch aus dem Gebiet {area}',
       SetCameraPosition: 'bewege die Kamera zum Punkt {point}',
       SetHumanX:
-        'Spieler {player} erhält: {amount} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
+        'Spieler {player} erhält: {count} × {job} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {people}][, Verhalten: {behaviour}]',
       RemoveHPsOfHousesInAreaX: counted(
-        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {amount} Lebenspunkt ab, außer Gruppe {buildings}',
-        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {amount} Lebenspunkte ab, außer Gruppe {buildings}',
+        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {hitpoints} Lebenspunkt ab, außer Gruppe {buildings}',
+        'ziehe den Gebäuden von Spieler {player} im Gebiet {area} {hitpoints} Lebenspunkte ab, außer Gruppe {buildings}',
       ),
       SetHouseOverlayState: {
         on: 'zeige Overlay {slot} an den Gebäuden aus Gruppe {buildings}',
@@ -1036,6 +1011,7 @@ export const rules = {
       every: 'alle Spieler',
       quoted: '„{text}“',
       untagged: '{number} (alle ohne Gruppe, bei allen Spielern)',
+      noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (Reichweite {range})',
       square: '{x}, {y} (halbe Seitenlänge {half})',
@@ -1043,11 +1019,10 @@ export const rules = {
       minutes: '{minutes} Min.',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} Min. {seconds} s',
-      largest: 'maximal',
+      all: 'all',
       rule: '#{number}',
       numbered: 'Nr. {number}',
       density: '{percent} %',
-      densityClamped: '{value} (das Spiel rechnet {percent} %)',
       tint: 'Nr. {index} der Farbpalette',
       noTint: 'keine, die eigene Farbe des Bodens',
       campaignMap: '{mission} aus Kampagne {campaign}',

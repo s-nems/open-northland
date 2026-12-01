@@ -64,19 +64,20 @@ export * from './ids.js';
 export * from './lanes.js';
 export {
   GOAL_FIELDS,
+  GOAL_OPCODES,
   GoalLine,
   holdsTime,
+  LANDSCAPE_SIZE_MAX,
   LINE_TARGETS,
   type LineField,
   type LineValue,
   NAMED_FORMS,
-  type RawLine,
   RESULT_FIELDS,
+  RESULT_OPCODES,
   ResultLine,
   SEAT_VALUES,
   storedIn,
-  type TypedGoal,
-  type TypedResult,
+  WEATHER_DENSITY_MAX,
 } from './lines.js';
 export type { LoweringRows } from './lower/names.js';
 export {

@@ -3,8 +3,8 @@ import {
   type BuildingFootprint,
   type BuildingRecordFootprint,
   type BuildingTribeVariant,
+  type LoweredMapScript,
   type MapAiSeat,
-  type MapScript,
   sameBuildingFootprintCells,
 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
@@ -130,7 +130,10 @@ export function seatTribeRemap(flows: SeatFlows, rows: SeatTribeRows): SeatTribe
 /** The roster as the session plays it: the chosen civilization on each changed seat's row, and on the row
  *  of a seat handed to it whole when that seat was authored as the same people, since what it raises
  *  reaches the changed seat too. */
-function seatedRoster(players: MapScript['players'], remap: SeatTribeRemap): MapScript['players'] {
+function seatedRoster(
+  players: LoweredMapScript['players'],
+  remap: SeatTribeRemap,
+): LoweredMapScript['players'] {
   if (!remap.changed) return players;
   return players.map((row) => {
     const tribeId = remap.tribe(row.player, row.tribeId);
@@ -140,7 +143,11 @@ function seatedRoster(players: MapScript['players'], remap: SeatTribeRemap): Map
 
 /** The session's own map script: the seated roster, and each changed seat's permission rows moved to
  *  its chosen civilization, since a row applies to one `(player, tribe)` pair. */
-function seatedMapScript(script: MapScript, players: MapScript['players'], remap: SeatTribeRemap): MapScript {
+function seatedMapScript(
+  script: LoweredMapScript,
+  players: LoweredMapScript['players'],
+  remap: SeatTribeRemap,
+): LoweredMapScript {
   if (!remap.changed) return script;
   return {
     ...script,
@@ -274,7 +281,7 @@ export function seatedPlacements(
 
 /** A session's seats as the world plays them: the seated roster and the remap its things take. */
 export interface SessionSeating {
-  readonly players: MapScript['players'];
+  readonly players: LoweredMapScript['players'];
   readonly remap: SeatTribeRemap;
 }
 
@@ -291,14 +298,14 @@ export function sessionSeating(
 /** What a session builds its map world from: the seated script, its resolved script world and the
  *  remap its authored placements take. */
 export interface SessionMapScript {
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   readonly world: MapScriptWorld;
   readonly remap: SeatTribeRemap;
 }
 
 export function sessionMapScript(
   session: Pick<GameSession, 'seats'>,
-  script: MapScript | null,
+  script: LoweredMapScript | null,
   rows: (AuthoredJoinRows & SeatTribeRows) | null,
 ): SessionMapScript {
   const { players, remap } = sessionSeating(session, script, rows ?? {});

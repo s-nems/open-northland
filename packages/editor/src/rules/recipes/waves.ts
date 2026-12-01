@@ -121,7 +121,7 @@ export function attackWaves(
           point: spawn,
           people,
           behaviour: NO_TRAITS,
-          amount,
+          count: amount,
         },
         ...arming.map((good): ResultLine => ({ op: 'EquipHumans', people, good })),
       ];

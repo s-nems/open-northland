@@ -610,11 +610,6 @@ export const terrain = {
       startPositions: 'start positions stored in the original map',
       marks: '"Intended" marks on cells that are cut',
     },
-    rawLines: {
-      one: '{count} rule line kept as text stays as it is: the numbers in it do not move.',
-      few: '{count} rule lines kept as text stay as they are: the numbers in them do not move.',
-      many: '{count} rule lines kept as text stay as they are: the numbers in them do not move.',
-    },
     emptied: 'The game will not load the map until those empty fields are filled.',
     emptiedRules: 'The rule list shows those rules under the filter “To fill in”.',
     strayPlaces: {

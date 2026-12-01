@@ -161,7 +161,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       addSending: (signal) =>
         addLinedRule(
           formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
-          { list: 'actions', line: { op: 'SetExternalFlag', player: null, signal: signal.id, flag: true } },
+          { list: 'actions', line: { op: 'SetExternalFlag', player: null, signal: signal.id, raised: true } },
           'sendingRule',
         ),
     });

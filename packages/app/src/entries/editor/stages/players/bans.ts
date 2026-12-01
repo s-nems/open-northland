@@ -52,7 +52,7 @@ export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
       return [];
     const lift = LIFTS.get(use.op);
     const line = index.rule(use.rule)?.rule.actions[use.index];
-    if (lift === undefined || line === undefined || line.op === 'raw') return [];
+    if (lift === undefined || line === undefined) return [];
     const { kind, field } = lift;
     return [{ rule: use.rule, kind, tribe: storedIn(line, 'tribe'), name: storedIn(line, field) }];
   });

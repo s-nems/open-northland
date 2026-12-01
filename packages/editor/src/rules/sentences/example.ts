@@ -1,13 +1,13 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   GOAL_FIELDS,
+  type GoalLine,
   type Group,
   type LineField,
   type LineValue,
   type Place,
   RESULT_FIELDS,
-  type TypedGoal,
-  type TypedResult,
+  type ResultLine,
 } from '@open-northland/data/map-format';
 import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
@@ -16,7 +16,7 @@ import { goalRow, goalSentence, type RowView, resultRow, resultSentence, shortcu
 import type { Sentence } from './sentence.js';
 import type { SentenceContext, SentenceNames } from './values.js';
 
-type TypedLine = TypedGoal | TypedResult;
+type TypedLine = GoalLine | ResultLine;
 type GroupKind = Group['kind'];
 
 /** The example's place and group of each kind, by id. */
@@ -42,16 +42,21 @@ const EXAMPLE_VALUES = {
   house: 'viking barracks',
   landscape: 'pine 01',
   point: POINT,
+  pointOrClear: POINT,
   area: AREA,
   areaOrWholeMap: AREA,
   square: SQUARE,
   range: 6,
   seconds: 600,
   people: GROUPS.people,
-  peopleOrKeep: GROUPS.people,
   vehicles: GROUPS.vehicles,
   buildings: GROUPS.buildings,
   animals: GROUPS.animals,
+  newPeople: GROUPS.people,
+  newPeopleOrKeep: GROUPS.people,
+  newVehicles: GROUPS.vehicles,
+  newBuildings: GROUPS.buildings,
+  newAnimals: GROUPS.animals,
   rule: 'r1',
   text: 't1',
   page: 'pg1',
@@ -63,6 +68,11 @@ const EXAMPLE_VALUES = {
   mask: MISSION_BEHAVIOUR.INVULNERABLE,
   flag: true,
   integer: 8,
+  count: 8,
+  atLeastOne: 8,
+  limit: 8,
+  density: 8,
+  landscapeSize: 8,
   marker: 3,
   bit: 0,
   infoLine: 0,

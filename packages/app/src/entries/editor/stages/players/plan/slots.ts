@@ -498,7 +498,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         return listing(target, [...any, ...seats], held, { wide: true });
       }
       case 'place': {
-        const places = slotChoices({ kind: 'place', place: pick.place, wholeMap: false }, source()) ?? [];
+        const places = slotChoices({ kind: 'place', place: pick.place, named: null }, source()) ?? [];
         return { ...listing(target, places, held, { peeks: true }), buttons: [pickNew(target, pick.place)] };
       }
       case 'houseType': {
@@ -511,9 +511,8 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       case 'tribe':
         return listing(target, slotChoices({ kind: 'tribe' }, source()) ?? [], held);
       case 'group': {
-        const groups = (slotChoices({ kind: 'group', group: 'people', keep: false }, source()) ?? []).filter(
-          (entry) => entry.value !== UNTAGGED,
-        );
+        const people = { kind: 'group', group: 'people', keep: false, noGroup: UNTAGGED } as const;
+        const groups = (slotChoices(people, source()) ?? []).filter((entry) => entry.value !== UNTAGGED);
         return listing(target, groups, held);
       }
       case 'signal': {

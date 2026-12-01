@@ -9,15 +9,13 @@ import {
   type Rule,
   SEAT_VALUES,
   storedIn,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 
 /** What a script names: a rule, place, group, tribute, signal, text, page or sub-map by its id, or a
  *  seat by its number. */
 export type Referent = string | number;
 
-type TypedLine = TypedGoal | TypedResult;
+type TypedLine = GoalLine | ResultLine;
 
 /** A typed line of a rule, where it stands and its stored fields. */
 export interface RuleLine {
@@ -27,13 +25,13 @@ export interface RuleLine {
   readonly fields: readonly LineField[];
 }
 
-/** Calls `visit` with each typed line of `rule`, its conditions first; a raw line names nothing. */
+/** Calls `visit` with each line of `rule`, its conditions first. */
 export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): void {
   for (const [index, line] of rule.conditions.entries()) {
-    if (line.op !== 'raw') visit({ list: 'conditions', index, line, fields: GOAL_FIELDS[line.op] });
+    visit({ list: 'conditions', index, line, fields: GOAL_FIELDS[line.op] });
   }
   for (const [index, line] of rule.actions.entries()) {
-    if (line.op !== 'raw') visit({ list: 'actions', index, line, fields: RESULT_FIELDS[line.op] });
+    visit({ list: 'actions', index, line, fields: RESULT_FIELDS[line.op] });
   }
 }
 
@@ -43,7 +41,7 @@ export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): v
 export function hasEmptyField(rule: Rule): boolean {
   let empty = false;
   forEachTypedLine(rule, ({ line, fields }) => {
-    empty ||= fields.some((field) => storedIn(line, field.name) === null);
+    empty ||= fields.some((field) => storedIn(line, field) === null);
   });
   return empty;
 }
@@ -69,7 +67,7 @@ export function replaceReferents<Line extends TypedLine>(
 ): Line {
   let replaced: Record<string, unknown> | undefined;
   for (const field of fields) {
-    const referent = referentIn(field, storedIn(line, field.name));
+    const referent = referentIn(field, storedIn(line, field));
     const answer = referent === undefined ? undefined : replace(referent);
     if (answer === undefined) continue;
     replaced ??= { ...line };

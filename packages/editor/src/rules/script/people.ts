@@ -11,7 +11,6 @@ import {
   type RuleId,
   type ScriptDocument,
   storedIn,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import type { EquipmentPlace } from '../../objects/equipment.js';
 import { ONE_PERSON } from '../catalogue.js';
@@ -24,18 +23,18 @@ import { addGroup, type ThingRefusal } from './things.js';
  * one line with a count, and the equip lines (`EquipHumans`) right after one that give its own group
  * goods, read as that line's equipment.
  */
-export type PeopleLine = Extract<TypedResult, { readonly op: 'SetHuman' | 'SetHumanX' }>;
+export type PeopleLine = Extract<ResultLine, { readonly op: 'SetHuman' | 'SetHumanX' }>;
 
 /** The picker's entry of people, and the line it writes: one person, whose count the author changes. */
 export const PEOPLE_ENTRY = 'SetHumanX';
 export const PEOPLE_WRITTEN = 'SetHuman';
 /** The field a line that gives people reads its count in, which one person's line only implies. */
-export const COUNT_FIELD = 'amount';
+export const COUNT_FIELD = 'count';
 /** The sentence's slot of the goods the equip lines folded into a line that gives people hand out. */
 export const EQUIPMENT_FIELD = 'equipment';
 /** The fewest and the most people one line gives: the game places no more than its cap. */
 export const PEOPLE_COUNT = { min: ONE_PERSON, max: MISSION_SPAWN_HUMANS } as const;
-const NO_GROUP = 'untagged';
+const NO_GROUP = 'none';
 const EQUIP = 'EquipHumans';
 const GROUP_FIELD = 'people';
 const STEP: RuleStep = 'equipment';
@@ -46,23 +45,22 @@ export function isPeopleLine(line: GoalLine | ResultLine): line is PeopleLine {
 
 /** How many people `line` gives: one, or its count; null while the count is unfilled. */
 export function peopleCount(line: PeopleLine): number | null {
-  return line.op === 'SetHuman' ? ONE_PERSON : line.amount;
+  return line.op === 'SetHuman' ? ONE_PERSON : line.count;
 }
 
 /**
- * `line` giving `amount` people: the very line while it gives that many already, so a map's line keeps
+ * `line` giving `count` people: the very line while it gives that many already, so a map's line keeps
  * its form until the author changes the count; else one person's line for one and the counted line
  * above, every other field kept.
  */
-export function countedPeople(line: PeopleLine, amount: number): PeopleLine {
-  if (peopleCount(line) === amount) return line;
+export function countedPeople(line: PeopleLine, count: number): PeopleLine {
+  if (peopleCount(line) === count) return line;
   const { player, tribe, job, point, people, behaviour } = line;
   const fields = { player, tribe, job, point, people, behaviour };
-  return amount === ONE_PERSON ? { op: 'SetHuman', ...fields } : { op: 'SetHumanX', ...fields, amount };
+  return count === ONE_PERSON ? { op: 'SetHuman', ...fields } : { op: 'SetHumanX', ...fields, count };
 }
 
-/** The group the people of `line` join, or null for none of their own: unfilled, or everyone never
- *  given a group. */
+/** The group the people of `line` join, or null for none of their own: unfilled, or no group. */
 export function peopleGroup(line: PeopleLine): GroupId | null {
   return line.people === null || line.people === NO_GROUP ? null : line.people;
 }
@@ -80,7 +78,7 @@ const FILLS: ReadonlySet<string> = new Set([
   'ChangeMissionIdOfPlayer',
 ]);
 
-/** A group a line names in its people field, never everyone without a group. */
+/** A group a line names in its people field, never the form that stands for no group. */
 function namedGroup(line: ResultLine): GroupId | null {
   const group = storedIn(line, GROUP_FIELD);
   return typeof group === 'string' && group !== NO_GROUP ? (group as GroupId) : null;
@@ -156,7 +154,7 @@ export function equipLinesAfter(
   own: ReadonlySet<GroupId>,
 ): number {
   const first = actions[index];
-  if (first === undefined || first.op === 'raw' || !isPeopleLine(first)) return 0;
+  if (first === undefined || !isPeopleLine(first)) return 0;
   const group = peopleGroup(first);
   if (group === null || !own.has(group)) return 0;
   let count = 0;
@@ -269,7 +267,7 @@ function peopleRow(
   own: ReadonlySet<GroupId>,
 ): { readonly line: PeopleLine; readonly equips: number } {
   const line = rule.actions[index];
-  if (line === undefined || line.op === 'raw' || !isPeopleLine(line))
+  if (line === undefined || !isPeopleLine(line))
     throw new Error(`rules: the action ${index} of ${rule.id} gives no people`);
   return { line, equips: equipLinesAfter(rule.actions, index, own) };
 }

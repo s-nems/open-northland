@@ -21,7 +21,7 @@ describe('persistent mission presentation', () => {
 
   it('saves executor-created overlays without replaying one-shot events on restore', () => {
     const sim = firingSim([
-      { opcode: 'SetGuiMarker', objectId: 3, point: POINT },
+      { opcode: 'SetGuiMarker', objectId: 3, point: POINT, clear: false },
       { opcode: 'SetImportLandscapeMarker', point: POINT, flag: true },
       { opcode: 'SetMapAreaMarkerMagic', point: POINT, range: 2, index: 1, flag: true },
       { opcode: 'SetWeather', point: POINT, range: 5, amount: 25, flag: false },

@@ -59,14 +59,14 @@ export function animalLair(
           });
     const [full, spawn] = writer.ruleIds(2) ?? [];
     if (point === null || area === null || full === undefined || spawn === undefined) return [];
-    const { species: tribe } = values;
+    const { species } = values;
     return [
       {
         id: full,
         label: names.full,
         active: false,
         require: 'none',
-        conditions: [{ op: 'NumberOfAnimalsInArea', player: 'wild', tribe, amount: values.most, area }],
+        conditions: [{ op: 'NumberOfAnimalsInArea', player: 'wild', species, amount: values.most, area }],
         actions: [],
       },
       {
@@ -82,10 +82,10 @@ export function animalLair(
           {
             op: 'SetAnimal',
             player: 'wild',
-            tribe,
-            job: GROWN,
+            species,
+            age: GROWN,
             point,
-            animals: 'untagged',
+            animals: 'none',
             behaviour: LAIR_TRAITS,
           },
         ],

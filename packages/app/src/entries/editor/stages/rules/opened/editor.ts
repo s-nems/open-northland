@@ -47,7 +47,7 @@ import './editor.css';
 
 /** The four choices of how many conditions must hold, in the order of the script's `successfullif`
  *  0 to 3 (MAP-FORMAT.md "Rules"). */
-const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none'];
+const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none', 'never'];
 const REQUIRE_KEYWORD = 'successfullif';
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
@@ -156,7 +156,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       host: root,
       optional: within === null ? null : { label: optionalLabel(within), shown },
       noun: slotNoun(opened, field, within),
-      // A line that became another, as a raw line read anew, gives the keyboard to its first control.
+      // A line that became another gives the keyboard to its first control.
       refocus: () => {
         if (!keys.some(focusKey)) focusLine(line.list, line.index);
       },
@@ -210,7 +210,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     flip(line, field) {
       const rule = current();
       const flipped = rule?.[line.list][line.index];
-      if (rule === undefined || flipped === undefined || flipped.op === 'raw') return;
+      if (rule === undefined || flipped === undefined) return;
       // The line stands in the list it was read from.
       const slot = { list: line.list, line: flipped } as SlotLine;
       const on = flagOn(flipped, field);

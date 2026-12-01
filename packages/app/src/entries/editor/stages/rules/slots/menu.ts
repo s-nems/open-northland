@@ -12,17 +12,12 @@ import {
   filledSlot,
   isPeopleLine,
   ownText,
-  RAW_LINE_TOKENS_MAX,
-  type RawLineEdit,
-  rawLineText,
-  readRawLine,
   restingSlot,
   type ScriptEdit,
   type ScriptIndex,
   type SlotLine,
   type SlotPick,
   setLine,
-  setRawLine,
   slotPick,
   slotValue,
   type TextScriptEdit,
@@ -31,7 +26,7 @@ import {
 import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import {
@@ -50,9 +45,8 @@ import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
 import { equipmentParts } from './equipment.js';
-import { maskChecklist, typedScriptLine, typedText, wordRow } from './inputs.js';
+import { maskChecklist, typedText, wordRow } from './inputs.js';
 import { createSlotMakers, wide } from './makers.js';
-import { rawLineNames } from './raw-names.js';
 import { typedPart } from './typed.js';
 import './slots.css';
 
@@ -148,88 +142,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
    *  its index. */
   const found = (target: SlotTarget): SlotLine | null => {
     const line = deps.index.rule(target.rule)?.rule[target.list][target.index];
-    if (line === undefined || line.op === 'raw' || line.op !== target.op) return null;
+    if (line === undefined || line.op !== target.op) return null;
     // The line stands in the list it was read from.
     return { list: target.list, line } as SlotLine;
   };
-  /** The tokens of the raw line at the target, or null once another line stands there. */
-  const rawAt = (target: SlotTarget): readonly string[] | null => {
-    const line = deps.index.rule(target.rule)?.rule[target.list][target.index];
-    return line?.op === 'raw' ? line.tokens : null;
-  };
-  /** What the toast says after a raw line was written: whether it became a sentence and why not, and
-   *  what the game makes of a count of values its words do not take. */
-  const rawSaid = (edit: RawLineEdit, opcode: string): string => {
-    const { opened } = words.rules;
-    const parts =
-      edit.outcome === null || edit.outcome === 'typed'
-        ? [opened.rawTyped]
-        : [formatMessage(opened.rawKept[edit.outcome], { opcode })];
-    const { counted } = edit;
-    if (counted !== null)
-      parts.push(
-        formatMessage(counted.got < counted.expected ? opened.rawFilled : opened.rawDropped, {
-          expected: counted.expected,
-          got: counted.got,
-        }),
-      );
-    return joinSentences(words.shell, parts);
-  };
-  /** Write `tokens` into the raw line at the target as one step, once the names a line the editor reads
-   *  is lifted with are there, and say what became of it. */
-  function writeRaw(target: SlotTarget, tokens: readonly string[]): void {
-    chosen();
-    closeMenu();
-    const was = rawAt(target);
-    if (was === null || JSON.stringify(was) === JSON.stringify(tokens)) {
-      if (!leaving) target.refocus();
-      return;
-    }
-    const away = leaving;
-    void rawLineNames().then((names) => {
-      // The names may come after the author changed the rules: the line must still stand raw there.
-      if (rawAt(target) === null) return;
-      const held = {
-        texts: new Set(Object.keys(scope.strings.texts)),
-        pages: new Set(scope.briefing.pages.map((page) => page.id)),
-      };
-      const edit = setRawLine(scope.script, target.rule, target.list, target.index, tokens, names, held);
-      if (edit.script === scope.script) return;
-      deps.commit(edit);
-      deps.toast(rawSaid(edit, tokens[0] ?? ''));
-      if (!away) target.refocus();
-    });
-  }
-  /** The popover of a raw line: its text, word for word, to correct, in a field as wide as the line. */
-  function rawContent(target: SlotTarget, tokens: readonly string[]): HTMLElement[] {
-    const { opened } = words.rules;
-    const refused = createNote();
-    const text = typedScriptLine({
-      label: target.noun,
-      text: rawLineText(tokens),
-      done: slots.typed.done,
-      take: (typed) => {
-        const read = readRawLine(typed);
-        if ('refused' in read) {
-          refused.say(formatMessage(opened.rawRefused[read.refused], { max: RAW_LINE_TOKENS_MAX }));
-          return false;
-        }
-        writeRaw(target, read.tokens);
-        return true;
-      },
-      leave: () => {
-        closeMenu();
-        target.refocus();
-      },
-    });
-    pending = text.pending;
-    const note = element('p', 'editor-note');
-    write(note, opened.rawNote);
-    // The names load while the author types, so a kept text writes at once.
-    void rawLineNames();
-    return [text.element, refused.element, note];
-  }
-
   /** The play buttons of the open sound list, whose sound stops when the popover goes. */
   let previews: PreviewButtons | null = null;
   const silence = (): void => {
@@ -489,7 +405,6 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
               : [],
             presetsLabel: slots.presets,
             done: slots.typed.done,
-            signed: pick.signed,
             take: (mask) => editing.put({ [target.field]: mask }),
           }),
         );
@@ -545,12 +460,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     },
     open(target) {
       closeMenu();
-      const raw = target.op === 'raw' ? rawAt(target) : null;
       const slot = found(target);
-      if (slot === null && raw === null) return;
+      if (slot === null) return;
       const title = target.noun.charAt(0).toLocaleUpperCase(bcp47Tag()) + target.noun.slice(1);
-      const kind = raw === null ? 'editor-slot-menu' : 'editor-slot-menu editor-slot-menu--raw';
-      const opened = createPopover(deps.frame(), target.anchor, kind, title, {
+      const opened = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
         host: target.host,
         within: deps.area,
         leaving: left,
@@ -569,13 +482,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       const { body } = opened;
       body.append(
         heading,
-        ...(raw !== null
-          ? rawContent(target, raw)
-          : slot === null
-            ? []
-            : target.field === EQUIPMENT_FIELD
-              ? equipmentOf(target, slot)
-              : content(editingOf(target, slot), slotPick(slot, target.field))),
+        ...(target.field === EQUIPMENT_FIELD
+          ? equipmentOf(target, slot)
+          : content(editingOf(target, slot), slotPick(slot, target.field))),
       );
       // From the panel itself the arrows lead into it.
       body.addEventListener('keydown', (event) => {

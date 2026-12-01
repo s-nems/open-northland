@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ENGINE_RESULTS } from '../../missions/opcodes.js';
+import { OWN_RESULT_NAMES } from '../../missions/opcodes.js';
 import { listRefusalOf } from '../bounded.js';
 import { BriefingDocument } from '../briefing.js';
 import type { MapDocuments, MapScope } from '../files.js';
@@ -77,10 +77,10 @@ export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> 
   return { meta, main, subMaps };
 }
 
-const ENGINE_RESULT_NAMES: ReadonlySet<string> = new Set(ENGINE_RESULTS.map(([name]) => name));
+const OWN_RESULTS: ReadonlySet<string> = new Set(OWN_RESULT_NAMES);
 
 /**
- * A converted original's converter writes no result of our own, typed or raw, and the content stage it
+ * A converted original's converter writes no result of our own, and the content stage it
  * runs does not read rule lines: a file that says it is one and holds any is refused.
  */
 function editorOnlyRefusals(
@@ -92,8 +92,7 @@ function editorOnlyRefusals(
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
       for (const [lineAt, line] of rule.actions.entries()) {
-        const op = line.op === 'raw' ? line.tokens[0] : line.op;
-        if (op !== undefined && ENGINE_RESULT_NAMES.has(op))
+        if (OWN_RESULTS.has(line.op))
           refusals.push(
             refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
           );

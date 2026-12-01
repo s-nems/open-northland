@@ -86,7 +86,7 @@ describe('„Otwórz przejście”', () => {
       [{ op: 'HumansDied', people: 'g1' }],
       [
         { op: 'RemoveLandscape', point: 'p1' },
-        { op: 'SetLandscape', point: 'p1', landscape: 'door_open', level: 1, force: true },
+        { op: 'SetLandscape', point: 'p1', landscape: 'door_open', size: 1, force: true },
       ],
     ]);
   });

@@ -1,4 +1,9 @@
-import { MapScript, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import {
+  decodeOriginalGoal,
+  decodeOriginalResult,
+  MapScript,
+  PLAYER_COLOR_NAMES,
+} from '@open-northland/data';
 import { lowerScript, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftScript } from '../../src/script/lift.js';
@@ -61,7 +66,11 @@ describe('a lifted script, lowered', () => {
     expect(MapScript.parse(script).players.map((row) => row.colorId)).toEqual([
       PLAYER_COLOR_NAMES.indexOf('azure'),
     ]);
-    const back = liftScript({ id: 'wyspa', script, entities: undefined, lattice: LATTICE }, TABLES.script);
+    const rows = { ...script, missions: [] };
+    const back = liftScript(
+      { id: 'wyspa', script: rows, entities: undefined, lattice: LATTICE },
+      TABLES.script,
+    );
     expect(back.document.seats.map((entry) => entry.colour)).toEqual(['azure']);
   });
 
@@ -81,8 +90,10 @@ describe('a lifted script, lowered', () => {
     const [source] = scriptOf(ini).script.missions;
     const [mission] = relowered(ini).script.missions;
     expect(mission).toMatchObject({ active: true, successfullIf: 1, descriptionStringId: -1 });
-    expect(lines(mission?.goals ?? [])).toEqual(lines(source?.goals ?? []));
-    expect(lines(mission?.results ?? [])).toEqual(lines(source?.results ?? []));
+    expect(mission?.goals).toEqual(source?.goals.map((line) => decodeOriginalGoal(line)));
+    // The game does nothing for a result it does not know, so the lowered rule has none there.
+    const known = source?.results.filter((line) => line.values[0] !== 'NoSuchResult');
+    expect(mission?.results).toEqual(known?.map((line) => decodeOriginalResult(line)));
   });
 
   it('runs the rows the typed form could not hold at their place, in the order the game read them', () => {
@@ -107,8 +118,9 @@ describe('a lifted script, lowered', () => {
     expect(script.specialItems).toEqual(source.specialItems);
     expect(script.permissions).toEqual(source.permissions);
     expect(script.tradeAgreements).toEqual(source.tradeAgreements);
-    expect(script.missions[0]).toMatchObject({ successfullIf: 0 });
-    expect(lines(script.missions[0]?.goals ?? [])).toEqual(['goal TimeGone 5', 'goal TimeGone 2147483647']);
+    // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
+    expect(script.missions[0]).toMatchObject({ successfullIf: 4 });
+    expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }]);
   });
 
   it('gives each house its trades in the order the source wrote them, a kept one among them', () => {

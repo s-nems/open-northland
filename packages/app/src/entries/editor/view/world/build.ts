@@ -1,7 +1,7 @@
 import {
   type ContentSet,
   HALF_CELLS_PER_CELL,
-  type MapScript,
+  type LoweredMapScript,
   mapLobbySlots,
   PLACEMENT_STRIDE,
   type TerrainEntities,
@@ -26,7 +26,7 @@ import { animalsOnStoredNodes } from './stored-animals.js';
 /** What the editor's world is built from, as a match's world is. */
 export interface EditorWorldInputs {
   readonly map: TerrainMapFile;
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   /** The map's authored units. */
   readonly entities: TerrainEntities | null;
   readonly ir: ContentIr;

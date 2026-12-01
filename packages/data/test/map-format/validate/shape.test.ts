@@ -70,15 +70,10 @@ describe('shape stage', () => {
 
   it('refuses on a converted original a result of ours, which only the editor writes', () => {
     const original = originalMeta('maps/dolina');
-    const actions = [
-      { op: 'EquipHumans', people: 'untagged', good: 'mead' },
-      { op: 'raw', tokens: ['EquipHumans', '1', 'mead'] },
-      { op: 'raw', tokens: ['None'] },
-    ];
+    const actions = [{ op: 'EquipHumans', people: 'untagged', good: 'mead' }, { op: 'None' }];
     const equipping = scriptWithRules([rule('r1', [], actions)]);
     expect(refusalsOf(draft({ meta: original, script: equipping }))).toEqual([
       'shape.editorOnly @ script folders.0.rules.0.actions.0',
-      'shape.editorOnly @ script folders.0.rules.0.actions.1',
     ]);
     // A sub-map of an original is checked as its main map is.
     const listed = { ...original, subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] };

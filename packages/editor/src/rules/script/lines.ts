@@ -9,8 +9,6 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import {
@@ -69,10 +67,10 @@ function blankFields(op: string, fields: readonly LineField[], { optional }: Neu
 }
 
 // Every field of the opcode is present, so the record is that opcode's line.
-export const blankGoal = (op: GoalOp): TypedGoal =>
-  blankFields(op, GOAL_FIELDS[op], goalRows[op]) as unknown as TypedGoal;
-export const blankResult = (op: ResultOp): TypedResult =>
-  blankFields(op, RESULT_FIELDS[op], resultRows[op]) as unknown as TypedResult;
+export const blankGoal = (op: GoalOp): GoalLine =>
+  blankFields(op, GOAL_FIELDS[op], goalRows[op]) as unknown as GoalLine;
+export const blankResult = (op: ResultOp): ResultLine =>
+  blankFields(op, RESULT_FIELDS[op], resultRows[op]) as unknown as ResultLine;
 
 /** A condition or an action, with the list it goes into. */
 export type ListedLine =
@@ -167,9 +165,7 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
     }
     const { count, shortcut } = actionRowAt(rule.actions, index, ownGroups(script));
     const written =
-      count === 1 || shortcut === null || replaced.line.op === 'raw'
-        ? [replaced.line]
-        : shortcutLines(shortcut, replaced.line);
+      count === 1 || shortcut === null ? [replaced.line] : shortcutLines(shortcut, replaced.line);
     return {
       ...rule,
       actions: [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + written.length)],
@@ -239,7 +235,7 @@ export function addShortcut(
   script: ScriptDocument,
   id: RuleId,
   shortcut: Shortcut,
-  first: TypedResult,
+  first: ResultLine,
 ): ScriptEdit {
   const lines = shortcutLines(shortcut, first);
   for (const line of lines) checked({ list: 'actions', line });
@@ -307,7 +303,7 @@ export function setShortcut(script: ScriptDocument, id: RuleId, index: number, o
   const rule = ruleOf(script, id);
   const { count, shortcut } = actionRowAt(rule.actions, index, ownGroups(script));
   const first = rule.actions[index];
-  if (shortcut === null || first === undefined || first.op === 'raw') {
+  if (shortcut === null || first === undefined) {
     throw new Error(`rules: the action ${index} of ${id} starts no shortcut`);
   }
   const step = ruleStep(SHORTCUT_STEPS[shortcut]);

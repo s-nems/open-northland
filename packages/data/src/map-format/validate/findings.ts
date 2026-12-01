@@ -191,8 +191,6 @@ export function isRefusalReason(value: unknown): value is RefusalReason {
 
 /** What a map loads with and its author may want to look at, `<document>.<camelCase>`. */
 export interface WarningParams {
-  /** A line kept as written; `op` is its first token. */
-  'script.rawLine': { readonly op: string };
   /** A seat the script's roster does not list. */
   'script.unlistedSeat': OfSeat;
   /** Script player 20 in a player field where the game reads no seat. */

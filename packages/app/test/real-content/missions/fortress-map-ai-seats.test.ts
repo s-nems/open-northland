@@ -1,4 +1,4 @@
-import { type MapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
+import { type LoweredMapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
 import type { LoweredScript } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import {
@@ -62,7 +62,7 @@ function fortressScript(): LoweredScript {
 
 async function fortressWorld(
   peace: PeaceMinutes | null = null,
-): Promise<{ sim: Simulation; script: MapScript }> {
+): Promise<{ sim: Simulation; script: LoweredMapScript }> {
   const ir = rawIrUnderTest() as ContentIr;
   const { merge } = await loadContentUnderTest();
   const map = servedTerrain(MAP_ID);

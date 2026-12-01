@@ -1,4 +1,4 @@
-import { type MapScript, mapLobbySlots } from '@open-northland/data';
+import { type LoweredMapScript, mapLobbySlots } from '@open-northland/data';
 import { absentSeatsOf, type GameSession } from '@open-northland/lockstep';
 import type { MapScriptWorld } from '../world/build.js';
 import { neverDiesSeats } from './participants.js';
@@ -12,7 +12,11 @@ import { isReservedMapAiSeat } from './session-url.js';
  * boot and the child world a sub-mission opens, so a seat reads the same on both sides of the
  * transition.
  */
-export function sessionWorldOptions(session: GameSession, script: MapScript | null, world: MapScriptWorld) {
+export function sessionWorldOptions(
+  session: GameSession,
+  script: LoweredMapScript | null,
+  world: MapScriptWorld,
+) {
   const roles = sessionRoles(session, script === null ? [] : neverDiesSeats(script));
   const absent = new Set(absentSeatsOf(session));
   // The map's roster decides whom the match counts; the session's seats stand in only without one.

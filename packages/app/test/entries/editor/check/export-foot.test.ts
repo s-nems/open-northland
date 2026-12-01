@@ -35,7 +35,7 @@ it('offers the file of a map the game plays, a draft while it refuses the map, a
   });
   const press = foot.element.querySelector('button');
   const note = (): string => foot.element.querySelector('p')?.textContent ?? '';
-  foot.show([row('warning', 'rules.rawLine', false)]);
+  foot.show([row('warning', 'rules.wildSeatUnread', false)]);
   expect([press?.textContent, note()]).toEqual([words.save, words.note]);
   foot.show([REFUSAL, REFUSAL, REFUSAL]);
   expect(press?.textContent).toBe('Zapisz do pliku (wersja robocza)');

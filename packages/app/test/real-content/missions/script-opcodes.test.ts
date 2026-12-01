@@ -1,15 +1,14 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { decodeMissionGoal, decodeMissionResult, type MissionDecodeWarning } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 import { hasScriptLiftReports, scriptLiftReports } from '../maps/served-documents.js';
 import { realLoweredScripts } from '../real-map-world.js';
 
 /**
- * The mission opcode registry against the real corpus: every rule line of every map's lowered script
- * goes through the decoder, so a wrong name or a wrong parameter arity shows up as
- * unknown opcodes or as a wave of token-count warnings instead of as silent no-ops in the sim.
+ * The mission opcode tables against the real corpus: the import read every source line through them,
+ * so a wrong name or a wrong parameter arity shows up in its reports as names the original does not
+ * know or as a wave of token-count strays, and in the lowered scripts as results that name nothing.
  */
 
 /** Enough maps to show the join is general, few enough to keep the grid reads bounded. */
@@ -20,7 +19,8 @@ const MAP_SCAN_TIMEOUT_MS = 60_000;
 
 /**
  * The opcode names the corpus itself gets wrong; the original resolves each to `True` or `None`, and
- * so does the decoder. Case variants (`timegone`, `EndSubmission`) are not here: they match.
+ * the import stores a condition as `True` and leaves an action out. Case variants (`timegone`,
+ * `EndSubmission`) are not here: they match.
  */
 const CORPUS_MISSPELLINGS = new Set([
   'BuildHouse',
@@ -33,51 +33,33 @@ const CORPUS_MISSPELLINGS = new Set([
   `'ExploreArea"`,
 ]);
 
-interface Decoded {
-  readonly lines: number;
-  readonly unknown: Map<string, number>;
-}
-
-let decoded: Decoded | undefined;
-
-/** One pass over every script, shared by the assertions below. */
-function decodeCorpus(): Decoded {
-  decoded ??= decodeEveryLine();
-  return decoded;
-}
-
-function decodeEveryLine(): Decoded {
-  const unknown = new Map<string, number>();
+/** How many goals and results the lowered scripts of the corpus hold. */
+function loweredLines(): number {
   let lines = 0;
-  const warn = (w: MissionDecodeWarning): void => {
-    if (w.reason === 'unknownOpcode') unknown.set(w.opcode, (unknown.get(w.opcode) ?? 0) + 1);
-  };
   for (const [, { script }] of realLoweredScripts()) {
-    for (const mission of script.missions) {
-      for (const line of mission.goals) {
-        decodeMissionGoal(line, warn);
-        lines++;
-      }
-      for (const line of mission.results) {
-        decodeMissionResult(line, warn);
-        lines++;
-      }
-    }
+    for (const mission of script.missions) lines += mission.goals.length + mission.results.length;
   }
-  return { lines, unknown };
+  return lines;
 }
 
 describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
   'mission opcodes over the real corpus',
   () => {
-    it('decodes every goal and result line, and only the corpus misspellings stay unknown', () => {
-      const { lines, unknown } = decodeCorpus();
-      // ~33k lines across ~124 sidecars; a run that suddenly decodes a handful means the stage broke.
-      expect(lines).toBeGreaterThan(10_000);
-      expect([...unknown.keys()].filter((name) => !CORPUS_MISSPELLINGS.has(name.trim()))).toEqual([]);
-      const unknownLines = [...unknown.values()].reduce((sum, n) => sum + n, 0);
-      expect(unknownLines / lines).toBeLessThan(0.005);
-    });
+    it.runIf(hasScriptLiftReports())(
+      'reads every source line by a name of the tables, but for the corpus misspellings',
+      () => {
+        const unknown = [...scriptLiftReports().values()].flatMap((report) =>
+          report.resolvedLines.filter((line) => line.reason === 'unknownOpcode'),
+        );
+        expect(unknown.filter(({ tokens }) => !CORPUS_MISSPELLINGS.has((tokens[0] ?? '').trim()))).toEqual(
+          [],
+        );
+        const lines = loweredLines();
+        // ~49k lines; a run that suddenly lowers a handful means the stage broke.
+        expect(lines).toBeGreaterThan(10_000);
+        expect(unknown.length / lines).toBeLessThan(0.005);
+      },
+    );
 
     it.runIf(hasScriptLiftReports())(
       'reads the declared token count on all but a fraction of the source lines',
@@ -88,7 +70,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
         let strays = 0;
         for (const report of scriptLiftReports().values()) strays += report.changed.tokenCount ?? 0;
         expect(strays).toBeGreaterThan(0);
-        expect(strays / decodeCorpus().lines).toBeLessThan(0.02);
+        expect(strays / loweredLines()).toBeLessThan(0.02);
       },
     );
 
@@ -103,13 +85,11 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
           );
           if (authored.size === 0) continue;
           const names = script.missions.some((mission) =>
-            mission.results.some((line) => {
-              const result = decodeMissionResult(line);
-              return (
+            mission.results.some(
+              (result) =>
                 (result.opcode === 'SetHouseBehaviourFlag' || result.opcode === 'AddGoodsToHouses') &&
-                authored.has(result.objectId)
-              );
-            }),
+                authored.has(result.objectId),
+            ),
           );
           if (names && ++mapsMatched === MAPS_TO_MATCH) break;
         }

@@ -77,7 +77,7 @@ describe('problem report', () => {
     const rows = buildProblemReport(
       [
         finding('terrain.unknownMaterial', cell(1)),
-        finding('rules.rawLine'),
+        finding('rules.wildSeatUnread'),
         finding('playable.personSeatWithoutUnit'),
         finding('references.emptyField'),
       ],
@@ -86,7 +86,7 @@ describe('problem report', () => {
     expect(rows.map((row) => row.check)).toEqual([
       'references.emptyField',
       'playable.personSeatWithoutUnit',
-      'rules.rawLine',
+      'rules.wildSeatUnread',
       'terrain.unknownMaterial',
     ]);
   });

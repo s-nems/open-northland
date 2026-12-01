@@ -9,12 +9,9 @@ import { resolve } from 'node:path';
 import { contentDir } from './dir.mjs';
 import { loweredScript } from './lowered-script.mjs';
 
-// The npm command builds these packages before loading their opcode tables.
-let decodeMissionGoal;
-let decodeMissionResult;
+// The npm command builds this package before loading its opcode lists.
 let systems;
 try {
-  ({ decodeMissionGoal, decodeMissionResult } = await import('../../packages/data/dist/index.js'));
   ({ systems } = await import('../../packages/sim/dist/index.js'));
 } catch (err) {
   console.error(`mission-coverage needs the workspace built (npx tsc --build): ${String(err)}`);
@@ -44,8 +41,6 @@ const missingByOpcode = new Map();
 const perMapRows = [];
 let missions = 0;
 let completeMissions = 0;
-let unknownLines = 0;
-let tokenMismatches = 0;
 
 for (const file of readdirSync(mapsDir)
   .filter((f) => f.endsWith('.script.json'))
@@ -56,26 +51,20 @@ for (const file of readdirSync(mapsDir)
   for (const mission of script.missions ?? []) {
     missions++;
     const missingBefore = row.missing;
-    count('goal', mission.goals ?? [], decodeMissionGoal, row);
-    count('result', mission.results ?? [], decodeMissionResult, row);
+    count('goal', mission.goals ?? [], row);
+    count('result', mission.results ?? [], row);
     if (row.missing === missingBefore) completeMissions++;
   }
   perMapRows.push(row);
 }
 
-function count(phase, lines, decode, row) {
-  for (const line of lines) {
-    let unknown;
-    const { opcode } = decode(line, (warning) => {
-      if (warning.reason === 'unknownOpcode') unknown = warning.opcode;
-      else tokenMismatches++;
-    });
-    if (unknown !== undefined) unknownLines++;
-    const ran = unknown === undefined && supported[phase].has(opcode);
+function count(phase, lines, row) {
+  for (const { opcode } of lines) {
+    const ran = supported[phase].has(opcode);
     totals[phase][ran ? 'ran' : 'missing']++;
     row[ran ? 'ran' : 'missing']++;
     if (!ran) {
-      const key = `${phase} ${unknown === undefined ? opcode : `unknown ${JSON.stringify(unknown)}`}`;
+      const key = `${phase} ${opcode}`;
       missingByOpcode.set(key, (missingByOpcode.get(key) ?? 0) + 1);
     }
   }
@@ -88,14 +77,13 @@ console.log(`mission coverage over ${perMapRows.length} maps, ${missions} missio
 for (const phase of ['goal', 'result']) {
   const { ran, missing } = totals[phase];
   console.log(
-    `  ${phase}s:   ${ran} implemented, ${missing} unsupported or unknown (${share(ran, missing)} of ${ran + missing})`,
+    `  ${phase}s:   ${ran} implemented, ${missing} unsupported (${share(ran, missing)} of ${ran + missing})`,
   );
 }
 const ran = totals.goal.ran + totals.result.ran;
 const missing = totals.goal.missing + totals.result.missing;
 console.log(`  overall: ${ran} of ${ran + missing} lines (${share(ran, missing)})`);
 console.log(`  missions with every opcode implemented: ${completeMissions} of ${missions}`);
-console.log(`  decoder warnings: ${unknownLines} unknown lines, ${tokenMismatches} token-count mismatches`);
 console.log('Static opcode coverage only; this does not prove successful execution or map completion.');
 console.log('Partial executors: SetExternalFlag has no AI-condition reader;');
 console.log('  SetLandscape has no chest interaction or final-flag behavior.');

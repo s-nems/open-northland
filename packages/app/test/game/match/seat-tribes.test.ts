@@ -1,4 +1,4 @@
-import { type AuthoredJoinRows, MapScript } from '@open-northland/data';
+import type { AuthoredJoinRows } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionSeat } from '@open-northland/lockstep';
 import {
   components,
@@ -14,6 +14,7 @@ import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import { seatedMissions, seatTribeRemap, sessionMapScript } from '../../../src/game/match/seat-tribes.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { loweredScript } from '../../support/lowered-script.js';
 import { authoredMapFile, scriptEntities } from '../../support/world-maps.js';
 
 /** A seat the lobby moved to another civilization takes its settlers, houses, roster row and script
@@ -34,7 +35,7 @@ const SHIP_VEHICLE = 1;
 /** Ticks run on each side of the save before the two worlds are compared. */
 const RESTORE_TICKS = 40;
 
-const roster = MapScript.parse({
+const roster = loweredScript({
   players: [
     { player: 0, type: 'human', tribeId: VIKING, colorId: 0 },
     { player: 1, type: 'ai', tribeId: WERESNAKE, colorId: 1 },
@@ -62,7 +63,7 @@ const rows: AuthoredJoinRows = {
 
 describe('seatTribeRemap', () => {
   // Seat 3 is a map-AI seat the script hands to seat 0 whole; seat 4 hands id 9 to seat 0.
-  const staged = MapScript.parse({
+  const staged = loweredScript({
     ...roster,
     missions: [
       {
@@ -106,7 +107,7 @@ describe('seatTribeRemap', () => {
   it('seats the roster row of a seat handed whole', () => {
     const seated = sessionMapScript(
       { seats: [seat(0, SARACEN), seat(2), mapAi(3), mapAi(4)] },
-      MapScript.parse({
+      loweredScript({
         ...staged,
         players: [...staged.players, { player: 3, type: 'ai', tribeId: VIKING, colorId: 3 }],
       }),
@@ -248,7 +249,7 @@ describe('a session with a changed seat', () => {
   });
 
   it('seats the roster and moves its permission rows', () => {
-    const script = MapScript.parse({
+    const script = loweredScript({
       ...roster,
       permissions: [
         { player: 0, tribe: VIKING, kind: 'house', typeId: BARRACKS, allowed: false },
@@ -272,7 +273,7 @@ describe('a session with a changed seat', () => {
       count: 1,
       once: true,
     };
-    const script = MapScript.parse({
+    const script = loweredScript({
       ...roster,
       ai: [
         {
@@ -311,7 +312,7 @@ describe('a session with a changed seat', () => {
       count: 1,
       once: true,
     });
-    const script = MapScript.parse({
+    const script = loweredScript({
       ...roster,
       players: [...roster.players, { player: 3, type: 'ai', tribeId: VIKING, colorId: 3 }],
       missions: [

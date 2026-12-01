@@ -54,12 +54,8 @@ function copiesOf(
     ...rule,
     id,
     ...(rule.label === undefined ? {} : { label: labelOf(rule.label) }),
-    conditions: rule.conditions.map((line) =>
-      line.op === 'raw' ? line : replaceReferents(line, GOAL_FIELDS[line.op], rewire),
-    ),
-    actions: rule.actions.map((line) =>
-      line.op === 'raw' ? line : replaceReferents(line, RESULT_FIELDS[line.op], rewire),
-    ),
+    conditions: rule.conditions.map((line) => replaceReferents(line, GOAL_FIELDS[line.op], rewire)),
+    actions: rule.actions.map((line) => replaceReferents(line, RESULT_FIELDS[line.op], rewire)),
   }));
 }
 

@@ -70,9 +70,9 @@ describe('bulk edits', () => {
         tribe,
         job: 'carrier',
         point: 'p1',
-        people: 'untagged',
+        people: 'none',
         behaviour: 0,
-        amount: 2,
+        count: 2,
       }) as const;
     const script = withRule(rulesScript(), 'r4', (rule) => ({
       ...rule,

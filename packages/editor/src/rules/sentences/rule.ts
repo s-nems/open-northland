@@ -155,7 +155,7 @@ export function actionRowSentence(
     });
     return [...resultSentence(line, context), ...equipmentPart(goods, context)];
   }
-  return count === 1 || shortcut === null || line.op === 'raw' || switchShown
+  return count === 1 || shortcut === null || switchShown
     ? resultSentence(line, context)
     : shortcutSentence(shortcut, line, context);
 }

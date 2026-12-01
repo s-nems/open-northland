@@ -106,9 +106,9 @@ export function signalLines(index: ScriptIndex, id: SignalId): SignalLines {
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.op !== SEND_OP) continue;
     const line = index.rule(use.rule)?.rule.actions[use.index];
-    if (line === undefined || line.op === 'raw') continue;
-    // An unfilled flag reads as sending, as the sentence reads it.
-    const role: SignalRole = storedIn(line, 'flag') === false ? 'withdraws' : 'sends';
+    if (line === undefined) continue;
+    // An unfilled field reads as sending, as the sentence reads it.
+    const role: SignalRole = line.op === SEND_OP && line.raised === false ? 'withdraws' : 'sends';
     listUnder(lines, role, use);
     const seat = storedIn(line, 'player');
     if (role === 'sends' && typeof seat === 'number' && !use.skipped) sentTo.add(seat);

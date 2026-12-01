@@ -62,8 +62,8 @@ describe('„Fale ataków”', () => {
         repeat: true,
         conditions: [{ op: 'TimeGone', seconds: TEN_MINUTES }],
         actions: [
-          { ...spawned, job: 'swordsman', amount: 8 },
-          { ...spawned, job: 'archer', amount: 4 },
+          { ...spawned, job: 'swordsman', count: 8 },
+          { ...spawned, job: 'archer', count: 4 },
           { op: 'SendHuman', people: group?.id, point: 'p1' },
         ],
       },

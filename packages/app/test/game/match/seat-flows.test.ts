@@ -1,7 +1,8 @@
-import { MapScript } from '@open-northland/data';
+import type { LoweredMapScript } from '@open-northland/data';
 import type { SessionSeat } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import { flowOf, seatFlows, sessionSeatChanges } from '../../../src/game/match/seat-flows.js';
+import { loweredScript } from '../../support/lowered-script.js';
 
 /** What the script will hand a re-tribed seat, read before the world is built. */
 
@@ -22,8 +23,8 @@ const mapAi = (player: number): SessionSeat => ({ ...human(player), mode: 'map-a
 
 const line = (...values: (string | number)[]) => ({ key: 'result', values: values.map(String) });
 
-function script(...results: ReturnType<typeof line>[]): MapScript {
-  return MapScript.parse({
+function script(...results: ReturnType<typeof line>[]): LoweredMapScript {
+  return loweredScript({
     players: [
       { player: 0, type: 'human', tribeId: VIKING, colorId: 0 },
       { player: 1, type: 'ai', tribeId: WERESNAKE, colorId: 1 },

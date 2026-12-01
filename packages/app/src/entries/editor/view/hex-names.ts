@@ -1,4 +1,4 @@
-import type { ContentSet, MapScript } from '@open-northland/data';
+import type { ContentSet, LoweredMapScript } from '@open-northland/data';
 import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/data/map-format';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
@@ -69,7 +69,7 @@ export interface HexNamesDeps {
   readonly graphicLabel: (index: number) => string | null;
   readonly content: ContentSet;
   readonly uiString: UiString;
-  readonly script: Pick<MapScript, 'players'> | null;
+  readonly script: Pick<LoweredMapScript, 'players'> | null;
   /** The map's ground with its material table; null without ground lanes or the content's patterns. */
   readonly ground: { readonly patterns: GroundPatterns; readonly materials: MaterialTable } | null;
   readonly words: EditorMessages;

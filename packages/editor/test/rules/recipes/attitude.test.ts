@@ -28,7 +28,7 @@ describe('„Zmiana stosunku”', () => {
       actions: [
         { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'friend' },
         { op: 'SetDiplomacy', player: 2, otherPlayer: 0, stance: 'friend' },
-        { op: 'SetDiplomacyNotChangeableFlag', player: 0, otherPlayer: 2, flag: true },
+        { op: 'SetDiplomacyNotChangeableFlag', player: 0, otherPlayer: 2, locked: true },
         { op: 'PlayCutscene', page: 'pg1', replay: false },
       ],
     });

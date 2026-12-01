@@ -111,7 +111,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     ...section(
       own.kept,
       keptAsText > 0 ? [text('keptAsText', keptAsText)] : [],
-      formatMessage(own.keptWhere, { stage: words.rules.name, check: words.check.name }),
+      formatMessage(own.keptWhere, { check: words.check.name }),
     ),
     ...section(
       own.changed,

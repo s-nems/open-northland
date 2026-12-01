@@ -19,7 +19,7 @@ import { showOnMapButton } from '../../../shell/show-on-map.js';
 import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
-import { type LineList, type LineView, RAW_FIELD, slotFields } from './lines.js';
+import { type LineList, type LineView, slotFields } from './lines.js';
 
 type Words = EditorMessages['rules']['opened'];
 /** The words a line draws with: its slots' nouns, its chips' and tools' tips and its notes. */
@@ -35,10 +35,6 @@ export type LineWords = Pick<
   | 'shortcuts'
   | 'shortcutTips'
   | 'removeLine'
-  | 'rawCondition'
-  | 'rawAction'
-  | 'rawLine'
-  | 'rawValues'
   | 'notRunAction'
   | 'notRunBlocks'
   | 'notRunUndecided'
@@ -125,12 +121,11 @@ const LIST_ENTRY = /\.\d+$/;
  *  which name it better: a tribe beside a seat is „plemię”, a required one an animal species. An
  *  entry of a list is named as its list. */
 export function slotNoun(
-  words: Pick<LineWords, 'slots' | 'rawLine'>,
+  words: Pick<LineWords, 'slots'>,
   field: string,
   within: OptionalPart | null,
 ): string {
   if (within !== null) return optionalLabel(within);
-  if (field === RAW_FIELD) return words.rawLine;
   const nouns: Readonly<Record<string, string | undefined>> = words.slots;
   return nouns[field] ?? nouns[field.replace(LIST_ENTRY, '')] ?? field;
 }
@@ -140,7 +135,6 @@ export const lineKey = (list: LineList, index: number, control: string): string 
   `${list}:${index}:${control}`;
 
 const NOTES = {
-  rawValues: 'rawValues',
   skipped: 'notRunAction',
   blocks: 'notRunBlocks',
   undecided: 'notRunUndecided',
@@ -176,7 +170,6 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
       slot(part, within) {
         const slot = control('editor-slot', `slot:${part.field}`);
         slot.dataset.field = part.field;
-        if (part.field === RAW_FIELD) slot.classList.add('editor-slot--raw');
         const noun = slotNoun(words, part.field, within);
         if (part.text === null) slot.dataset.empty = '';
         write(slot, part.text ?? noun);
@@ -255,8 +248,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   body.append(names);
   if (view.note !== null) {
     const note = element('small', 'editor-rule__note');
-    const raw = view.list === 'conditions' ? 'rawCondition' : 'rawAction';
-    write(note, words[view.note === 'raw' ? raw : NOTES[view.note]]);
+    write(note, words[NOTES[view.note]]);
     body.append(note);
   }
 

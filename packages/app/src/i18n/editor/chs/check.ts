@@ -139,16 +139,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
-        few: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
-        many: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
-      },
-      rawAction: {
-        one: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
-        few: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
-        many: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
-      },
       repeatWithoutPause: {
         one: '{count} 条规则重复时没有自己的间隔，所以只要条件成立，每隔几秒就会触发。',
         few: '{count} 条规则重复时没有自己的间隔，所以只要条件成立，每隔几秒就会触发。',
@@ -291,7 +281,10 @@ export const check = {
   conversion: {
     noScript: '地图没有脚本：没有玩家、建筑、人物或规则。',
     noTexts: '地图没有文本：没有简介、规则文本或简报页。',
-    keptAsText: '因编辑器无法理解而以文本保存的规则行（游戏仍照旧读取）：{count}。',
+    keptAsText:
+      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    resolvedLines:
+      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
     unreadRows: '因游戏从不读取而略去的规则行：{count}。',
     skippedUnits:
       '与游戏一样略去的建筑、人物和动物（游戏数据中没有其名称，或位于地图之外或已被占用的位置）：{count}。',

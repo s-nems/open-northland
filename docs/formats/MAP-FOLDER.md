@@ -60,21 +60,38 @@ change in play:
 
 - a line with fewer or more tokens than its opcode reads takes 0 for each missing token and loses the
   surplus, as the mission decoder reads it;
-- an `ExploreArea` with a zero in its point or range is stored as revealing the whole map;
+- an `ExploreArea` with a zero in its point or range is stored as revealing the whole map
+  (`'wholeMap'`), a `SetGuiMarker` sent to the point (0, 0) as taking the marker away (`'clear'`), and
+  a `ChangeAnimalPlayerIdInArea` of an amount below 1 as handing over `'all'`, as the game reads each;
+- a group number 0 is stored as `'none'` on a line that gives a group to what it makes, counts or
+  renumbers, and as `'untagged'` on a line that picks by a group;
+- a number the game reads no further is stored as the last value it tells apart: a weather density
+  past 100 as 100, a counting condition asked for fewer than the game needs as that count, a negative
+  time or count of a condition as 0, a mask written as a negative number as the unsigned number of
+  the same bits;
+- a rule whose `successfullif` is none of 0..3, which holds in the game for no count of conditions,
+  is stored as `require: 'never'`;
 - a rule whose last action switches the same rule on again is stored with `repeat`;
 - a unit of a player that is neither a seat nor 20 is stored as `wild`, since the game gives it no
   owner either;
 - a computer condition's combinator or slot reference that the game never holds is stored as `never`,
   and a `not` or `either` condition keeps only the slots the game reads.
 
-One change can affect play: a rule whose `successfullif` is none of 0..3 never holds in the game. It is
-stored as a rule that needs every condition and one more, `TimeGone` of 2147483647 seconds, about 68
-years of play, with the original line in the rule's `unparsed`. This is an approximation, and the
-import warns of it.
+**A resolved line.** A script document holds typed lines only, so a `goal` or `result` line no typed
+line holds is resolved at conversion and named in the report with its rule, its tokens and what
+became of it (`ResolvedLine` in `packages/map-import/src/script/report.ts`). It names no place,
+group, signal or tribute.
 
-**A raw line.** A `goal` or `result` line the typed form cannot hold keeps its tokens as written, as
-`{ "op": "raw", "tokens": [...] }`. It names no place, group, signal or tribute. The reasons are
-`RawLineReason` in `packages/map-import/src/script/report.ts`:
+- An action is left out. Original behavior: the game does nothing for a result whose name it does not
+  know, and nothing for one of the values below.
+- A condition stays, because a rule that needs `any`, `half` or `none` of its conditions counts them.
+  It becomes `True` where the game does not know its name, which the game holds as met, and where it
+  waits for nothing of a group to be left (`HumansDied`, `VehiclesDied`, `HousesDied`, `AnimalsDied`)
+  and no line can name the group. Any other known condition becomes `False`: it counts or finds
+  something, and finds nothing with such a value. That last case is an approximation for a value the
+  game might still read; the shipped maps have none.
+
+The reasons are `UntypedReason`:
 
 | Reason | The line |
 | --- | --- |
@@ -125,9 +142,9 @@ section, and nothing reads them. A seat's start comes from its placed units
 | `unreadTokensCut` | is the tokens past the 4,096 a kept line holds |
 
 For each map the import warns once per kind of loss, naming each reason with its count, for example
-`script lines kept as raw lines: unknownOpcode 2`. `undecodedLine`, `pairOfOneSeat` and `repeatedRow`
-lose nothing the author wrote and are not warned of; of the changes of form only a rule that never
-holds is. A script the document cannot hold at all, such as more than 65,536 rules, is refused
+`script lines no typed line holds: unknownOpcode 2`, and once per resolved line, naming it.
+`undecodedLine`, `pairOfOneSeat` and `repeatedRow` lose nothing the author wrote and are not warned
+of, and neither are the changes of form. A script the document cannot hold at all, such as more than 65,536 rules, is refused
 ([MAP-FORMAT.md "Import of original maps"](MAP-FORMAT.md#import-of-original-maps) lists
 those limits and the counts over the shipped maps).
 

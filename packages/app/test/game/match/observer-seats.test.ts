@@ -1,4 +1,4 @@
-import type { MapScript } from '@open-northland/data';
+import type { LoweredMapScript } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES, OBSERVER_SEAT } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import { observerSeats } from '../../../src/game/match/observer-seats.js';
@@ -22,7 +22,7 @@ const SCRIPT = {
     ],
     hiddenSlots: [4],
   },
-} as unknown as MapScript;
+} as unknown as LoweredMapScript;
 
 function session(seats: GameSession['seats']): GameSession {
   return {

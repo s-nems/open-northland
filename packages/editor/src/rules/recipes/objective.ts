@@ -59,9 +59,7 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly GoalLi
         : [{ op: 'NumberOfGoodsInArea', player, good: ask.good, amount: ask.amount, area }];
     }
     case 'build':
-      return [
-        { op: 'BuildHouses', player, houseType: ask.houseType, amount: ask.amount, buildings: 'untagged' },
-      ];
+      return [{ op: 'BuildHouses', player, houseType: ask.houseType, amount: ask.amount, buildings: 'none' }];
     case 'people':
       return [{ op: 'Population', player, amount: ask.amount }];
     default:

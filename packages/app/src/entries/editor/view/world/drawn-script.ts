@@ -43,12 +43,11 @@ export function drawnScript(script: ScriptDocument): ScriptDocument {
 }
 
 /** The actions that light the scene of the world they lower into: a whole-map tint write and a weather,
- *  which darkens a scripted tint. A kept line may be either. */
+ *  which darkens a scripted tint. */
 const LIGHT_ACTIONS: ReadonlySet<ResultLine['op']> = new Set([
   'SetVertexColor',
   'SetVertexColorOnLand',
   'SetWeather',
-  'raw',
 ]);
 
 /** The actions of the rules the world of `script` lowers that light its scene, in run order. */

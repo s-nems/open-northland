@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MapModules } from '../../map-modules/schema.js';
+import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
 import { Provenance } from '../record.js';
 import { MapText } from './strings.js';
 
@@ -520,3 +521,13 @@ export const MapScript = z.strictObject({
   source: Provenance.optional(),
 });
 export type MapScript = z.infer<typeof MapScript>;
+/** A script's rows apart from its rules, which a decoded original and a lowered document hold alike. */
+export type MapScriptRows = Omit<MapScript, 'missions'>;
+/** A rule as the world build reads it: a `[MissionData]` trigger's header, and its conditions and
+ *  actions as the goals and results the game runs. */
+export type LoweredRule = Omit<MapMission, 'goals' | 'results'> & {
+  readonly goals: MissionGoal[];
+  readonly results: MissionResult[];
+};
+/** A script as the world build reads it: the rows of a map's script document, its rules lowered. */
+export type LoweredMapScript = MapScriptRows & { readonly missions: LoweredRule[] };

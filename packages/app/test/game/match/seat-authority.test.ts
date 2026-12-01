@@ -1,12 +1,13 @@
-import { MapScript, mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots } from '@open-northland/data';
 import type { RoomSeatView } from '@open-northland/net-protocol';
 import { exportSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
 import { assertMapRoomSeats } from '../../../src/game/match/session-roster.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { loweredScript } from '../../support/lowered-script.js';
 
-const script = MapScript.parse({
+const script = loweredScript({
   players: [0, 1, 2].map((player) => ({
     player,
     type: player === 0 ? 'human' : 'ai',

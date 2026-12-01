@@ -50,7 +50,14 @@ const SHA256_HEX_DIGITS = 64;
 /** A fingerprint the listing copies through; its value is the map stage's business. */
 const FINGERPRINT = 'f'.repeat(SHA256_HEX_DIGITS);
 /** The lift report of a map without a script. */
-const NO_REPORT = { sourceUnits: 0, rawLines: {}, unparsed: {}, dropped: {}, changed: {} };
+const NO_REPORT = {
+  sourceUnits: 0,
+  untypedLines: {},
+  resolvedLines: [],
+  unparsed: {},
+  dropped: {},
+  changed: {},
+};
 
 function converted(id: string, extra: Partial<MapDatConversion> = {}): MapDatConversion {
   return {

@@ -22,7 +22,7 @@ import {
 
 /** Reinforcements' men take no behaviour trait. */
 const NO_TRAITS = 0;
-const NO_GROUP = 'untagged';
+const NO_GROUP = 'none';
 
 /** How reinforcements come by ship: the ship's type and its seats beside the commander's, where it lies
  *  moored at the start, and where its men appear to walk aboard. */
@@ -187,7 +187,7 @@ function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof 
     point,
     people,
     behaviour: NO_TRAITS,
-    amount,
+    count: amount,
   }));
 }
 

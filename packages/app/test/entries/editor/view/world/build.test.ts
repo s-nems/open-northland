@@ -1,4 +1,4 @@
-import { MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
+import { mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import { editorTerrainOf } from '@open-northland/editor/model';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import type { TerrainPost } from '../../../../../src/entries/editor/view/world/t
 import { buildMapWorldFromInputs } from '../../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../../src/game/match/session-url.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../../support/authored-entities.js';
+import { loweredScript } from '../../../../support/lowered-script.js';
 import { authoredMapFile, decodedTerrain, scriptEntities } from '../../../../support/world-maps.js';
 
 const WALL_TYPE = 82;
@@ -53,7 +54,7 @@ const MAP: TerrainMapFile = {
 };
 
 /** A person's seat and a computer's, whose control the match's session sets up in its second tick. */
-const SEATS = MapScript.parse({
+const SEATS = loweredScript({
   players: [
     { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     { player: 1, type: 'ai', tribeId: 1, colorId: 1 },
@@ -173,7 +174,7 @@ it('stands two soldiers of seats at war still where they were placed, side by si
     hx,
     hy: ROW,
   });
-  const script = MapScript.parse({
+  const script = loweredScript({
     players: [
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
       { player: 1, type: 'human', tribeId: 1, colorId: 1 },

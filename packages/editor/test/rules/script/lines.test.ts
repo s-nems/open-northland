@@ -33,11 +33,11 @@ describe('rule lines', () => {
       tribe: null,
       job: null,
       point: null,
-      people: 'untagged',
+      people: 'none',
       behaviour: 0,
-      amount: null,
+      count: null,
     });
-    expect(blankResult('SetLandscape')).toMatchObject({ level: 1 });
+    expect(blankResult('SetLandscape')).toMatchObject({ size: 1 });
     expect(blankGoal('BuildHumans')).toMatchObject({ people: 'keep' });
   });
 

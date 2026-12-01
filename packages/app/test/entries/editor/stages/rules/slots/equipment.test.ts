@@ -77,8 +77,8 @@ function soldiers() {
   if (start === undefined || end === undefined || r1 === undefined) throw new Error('no rule');
   const actions: ResultLine[] = [
     ...r1.actions,
-    spawn('untagged'),
-    { ...spawn('g1'), op: 'SetHumanX', amount: 10 } as ResultLine,
+    spawn('none'),
+    { ...spawn('g1'), op: 'SetHumanX', count: 10 } as ResultLine,
     { op: 'EquipHumans', people: 'g1', good: 'mead' },
   ];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
@@ -149,7 +149,7 @@ describe('the people a rule gives', () => {
     const group = model.main.script.groups.at(-1);
     expect(group?.label).toBe('Posiłki 1');
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
-      { ...spawn(group?.id ?? ''), op: 'SetHumanX', amount: 10 },
+      { ...spawn(group?.id ?? ''), op: 'SetHumanX', count: 10 },
       { op: 'EquipHumans', people: 'g1', good: 'mead' },
     ]);
   });

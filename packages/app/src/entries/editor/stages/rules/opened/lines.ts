@@ -1,13 +1,13 @@
 import {
   GOAL_FIELDS,
+  GOAL_OPCODES,
   type GoalLine,
   type LineField,
   RESULT_FIELDS,
+  RESULT_OPCODES,
   type ResultLine,
   type Rule,
   storedIn,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import {
   actionRowSentence,
@@ -19,8 +19,6 @@ import {
   NO_OWN_GROUPS,
   type PeopleLine,
   type RuleSituation,
-  rawLineKnown,
-  rawLineText,
   repeatTimes,
   resultSentence,
   runsInGame,
@@ -37,14 +35,6 @@ import { seatIn } from '../short.js';
 
 export type LineList = 'conditions' | 'actions';
 
-/** The field of a raw line's one slot: its text, which the author edits as a whole. */
-export const RAW_FIELD = 'raw';
-
-/** A raw line as „Warunki” or „Skutki” show it: its tokens as one slot of text. */
-const rawSlot = (tokens: readonly string[]): Sentence => [
-  { kind: 'slot', field: RAW_FIELD, text: rawLineText(tokens) },
-];
-
 /** A line of the opened rule as „Warunki” or „Skutki” show it: an action row a shortcut wrote reads as
  *  one line. */
 export interface LineView {
@@ -54,11 +44,9 @@ export interface LineView {
   readonly sentence: Sentence;
   /** The script names it writes, for „Oryginalne nazwy”. */
   readonly names: readonly string[];
-  /** Why the game does not play it as the sentence reads: a line the game does not know, or whose values
-   *  no typed form of its opcode holds; an action the game
-   *  skips; a condition the game cannot check, which keeps its rule from firing or leaves the firing to
-   *  the other conditions. */
-  readonly note: 'raw' | 'rawValues' | 'skipped' | 'blocks' | 'undecided' | null;
+  /** Why the game does not play it as the sentence reads: an action the game skips; a condition the
+   *  game cannot check, which keeps its rule from firing or leaves the firing to the other conditions. */
+  readonly note: 'skipped' | 'blocks' | 'undecided' | null;
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
@@ -183,7 +171,7 @@ export const flagOn = (line: GoalLine | ResultLine, field: string): boolean =>
   storedIn(line, field) !== false;
 
 /** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
-function flipsOf<Line extends TypedGoal | TypedResult>(
+function flipsOf<Line extends GoalLine | ResultLine>(
   line: Line,
   fields: readonly LineField[],
   read: (line: Line) => Sentence,
@@ -207,8 +195,9 @@ export interface EmptySlot {
   readonly within: OptionalPart | null;
 }
 
-const scriptName = (line: GoalLine | ResultLine): string =>
-  line.op === 'raw' ? (line.tokens[0] ?? '') : line.op;
+/** The name the original's script spells a line's kind by; a kind of our own keeps its name. */
+const goalName = (line: GoalLine): string => GOAL_OPCODES[line.op];
+const resultName = (line: ResultLine): string => RESULT_OPCODES[line.op];
 
 /** The rules a condition the game cannot check keeps from firing: one of them holds only while every
  *  condition is known. The game counts such a condition as unknown and fires a rule only when its other
@@ -216,7 +205,6 @@ const scriptName = (line: GoalLine | ResultLine): string =>
 const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
 
 function noteOf(line: GoalLine | ResultLine, list: LineList, require: Rule['require']): LineView['note'] {
-  if (line.op === 'raw') return rawLineKnown(list, line.tokens) ? 'rawValues' : 'raw';
   if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.op)) return null;
   if (list === 'actions') return 'skipped';
   return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';
@@ -228,25 +216,22 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
   const { pause } = repeatTimes(rule);
   return rule.conditions.map((line, index) => {
     const reading = readings[index];
-    const sentence = line.op === 'raw' ? rawSlot(line.tokens) : goalSentence(line, context, reading);
+    const sentence = goalSentence(line, context, reading);
     return {
       list: 'conditions',
       index,
       sentence,
-      names: [scriptName(line)],
+      names: [goalName(line)],
       note: noteOf(line, 'conditions', rule.require),
       pause: index === pause && reading === 'pause',
       shortcut: null,
-      flips:
-        line.op === 'raw'
-          ? []
-          : flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
-      unshown: line.op === 'raw' ? [] : unshownOf(GOAL_FIELDS[line.op], sentence),
+      flips: flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
+      unshown: unshownOf(GOAL_FIELDS[line.op], sentence),
       toggles: [],
       marks: [],
-      leads: line.op === 'raw' ? [] : pagesOf(line, GOAL_FIELDS[line.op], context),
+      leads: pagesOf(line, GOAL_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'conditions', field),
-      stored: (field) => (line.op === 'raw' ? undefined : storedIn(line, field)),
+      stored: (field) => storedIn(line, field),
     };
   });
 }
@@ -284,32 +269,24 @@ export function actionLines(
     // The shortcut's switch stands beside the row, so its words are not read twice.
     const read = actionRowSentence(rule.actions, row, context, true);
     const offer = isPeopleLine(line) ? equipment.offer(line) : 'none';
-    const sentence =
-      line.op === 'raw'
-        ? rawSlot(line.tokens)
-        : offer === 'offered'
-          ? read
-          : withoutHidden(read, EQUIPMENT_FIELD);
+    const sentence = offer === 'offered' ? read : withoutHidden(read, EQUIPMENT_FIELD);
     const marks: LineMark[] =
       offer === 'refused' ? [{ key: EQUIPMENT_MARK, ...equipment.refused, tone: 'quiet' }] : [];
     return {
       list: 'actions',
       index,
       sentence,
-      names: lines.map(scriptName),
+      names: lines.map(resultName),
       note: noteOf(line, 'actions', rule.require),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
-      flips:
-        line.op === 'raw'
-          ? []
-          : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
-      unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
+      flips: flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
+      unshown: unshownOf(RESULT_FIELDS[line.op], sentence),
       toggles: [],
       marks,
-      leads: line.op === 'raw' ? [] : pagesOf(line, RESULT_FIELDS[line.op], context),
+      leads: pagesOf(line, RESULT_FIELDS[line.op], context),
       seat: (field) => seatIn(line, 'actions', field),
-      stored: (field) => (line.op === 'raw' ? undefined : storedIn(line, field)),
+      stored: (field) => storedIn(line, field),
     };
   });
 }

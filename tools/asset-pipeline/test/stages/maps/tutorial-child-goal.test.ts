@@ -5,7 +5,8 @@ import type { CifLine } from '@open-northland/formats/cif';
 import { describe, expect, it } from 'vitest';
 import { resolveMissionScript } from '../../../../../packages/app/src/game/world/mission-script.js';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
-import { groundedMapDat, TABLES } from '../../../../../packages/map-import/test/support/maps.js';
+import { conversionTables } from '../../../../../packages/map-import/src/index.js';
+import { CONVERSION_VIEW, groundedMapDat } from '../../../../../packages/map-import/test/support/maps.js';
 import {
   addPerson,
   Building,
@@ -23,6 +24,16 @@ import { loadSourceCorrections } from '../../../src/corrections.js';
 import { makeTempDir } from '../../support/game-tree.js';
 import { servedScript } from '../../support/served-script.js';
 import { shipBaseMaps } from '../../support/shipped-maps.js';
+
+/** The trades the correction's goals name, which the conversion must know to type them. */
+const BABIES = [
+  { typeId: 1, id: 'baby_female' },
+  { typeId: 2, id: 'baby_male' },
+];
+const TABLES = conversionTables({
+  ...CONVERSION_VIEW,
+  joins: { ...CONVERSION_VIEW.joins, jobs: [...(CONVERSION_VIEW.joins.jobs ?? []), ...BABIES] },
+});
 
 /** Synthetic scaffold at the correction's pinned line numbers; no source map is copied into tests. */
 async function correctedScript() {
@@ -62,13 +73,9 @@ async function correctedScript() {
     corrections.assertApplied();
     if (original === undefined || map === undefined) throw new Error('no map');
     const resolved = resolveMissionScript((await servedScript(join(temp.path, 'out'), map.id)).missions, {
-      jobs: [
-        { typeId: 1, id: 'baby_female' },
-        { typeId: 2, id: 'baby_male' },
-      ],
+      jobs: BABIES,
     });
     expect(resolved.unresolvedNames).toEqual([]);
-    expect(resolved.tokenMismatches).toBe(0);
     return {
       corrected: resolved.script,
       original: resolveMissionScript(

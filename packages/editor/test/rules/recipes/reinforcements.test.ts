@@ -41,15 +41,15 @@ describe('„Posiłki”', () => {
       player: 0,
       tribe: 'viking',
       point: 'p1',
-      people: 'untagged',
+      people: 'none',
       behaviour: 0,
     };
     expect(rule).toMatchObject({
       active: true,
       conditions: [{ op: 'TimeGone', seconds: 900 }],
       actions: [
-        { ...man, job: 'soldier_sword_long', amount: 6 },
-        { ...man, job: 'soldier_bow_long', amount: 4 },
+        { ...man, job: 'soldier_sword_long', count: 6 },
+        { ...man, job: 'soldier_bow_long', count: 4 },
         { op: 'SetCameraPosition', point: 'p1' },
       ],
     });
@@ -100,7 +100,7 @@ describe('„Posiłki”', () => {
         point: board?.id,
         people: men?.id,
         behaviour: 0,
-        amount: 5,
+        count: 5,
       },
       {
         op: 'SetVehicle',

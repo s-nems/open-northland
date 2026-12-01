@@ -5,7 +5,7 @@ export {
   MISSION_TELEPORT_VEHICLES,
 } from './caps.js';
 export type { MissionDecodeWarning, MissionWarn } from './decode.js';
-export { decodeMissionGoal, decodeMissionResult, decodeOriginalResult } from './decode.js';
+export { decodeOriginalGoal, decodeOriginalResult } from './decode.js';
 export {
   ANIMAL_FLAG,
   type AnimalFlag,
@@ -14,14 +14,16 @@ export {
   MISSION_CHEST_KINDS,
 } from './masks.js';
 export {
-  ENGINE_RESULTS,
-  GAME_RESULTS,
   MISSION_GOALS,
   MISSION_RESULTS,
   type MissionGoal,
   type MissionGoalName,
   type MissionResult,
   type MissionResultName,
+  type OriginalGoal,
+  type OriginalResult,
+  OWN_GOAL_NAMES,
+  OWN_RESULT_NAMES,
 } from './opcodes.js';
 export {
   MISSION_PARAMS,

@@ -64,9 +64,12 @@ const BELOW_RIM = { hx: POINT.hx, hy: POINT.hy + RANGE + 2 };
 /** The tick the fixture's spawns land and the fog mode takes effect; the script is enabled after it. */
 const FOG_SETTLED = 1;
 
-function explore(player: number, point: HalfCellNode, range: number): MissionResultOp {
-  return { opcode: 'ExploreArea', player, point, range };
+function explore(player: number, point: HalfCellNode, range: number, wholeMap = false): MissionResultOp {
+  return { opcode: 'ExploreArea', player, point, range, wholeMap };
 }
+
+/** A reveal of the whole map, which names no point of its own. */
+const exploreAll = (player: number): MissionResultOp => explore(player, { hx: 0, hy: 0 }, 0, true);
 
 /** A scripted world under `mode` whose load pass has run once the fog was stamped, as a map's does;
  *  `setup` enqueues the fixture that stands before it. */
@@ -118,6 +121,12 @@ describe('ExploreArea', () => {
     expect(sim.fog?.tryMaskFor(RIVAL)).toBeUndefined();
   });
 
+  it('reveals an area without a range as its centre, not as the whole map', () => {
+    const sim = revealing([explore(OWNER, POINT, 0)], FOG_MODE.CLASSIC);
+    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.VISIBLE);
+    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.UNEXPLORED);
+  });
+
   it('keeps the reveal in sight across later rebuilds, with no eye of the player near', () => {
     const sim = revealing([explore(OWNER, POINT, RANGE)], FOG_MODE.CLASSIC, (s) =>
       spawn(s, { player: OWNER, at: FAR_EAST }),
@@ -127,14 +136,14 @@ describe('ExploreArea', () => {
     expect(sim.checkInvariants()).toEqual([]);
   });
 
-  it('a zero coordinate or range reveals the whole map', () => {
-    const sim = revealing([explore(OWNER, POINT, 0)], FOG_MODE.CLASSIC);
+  it('a line that says the whole map reveals all of it', () => {
+    const sim = revealing([exploreAll(OWNER)], FOG_MODE.CLASSIC);
     expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
     expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
   });
 
   it('a whole-map reveal stays in sight under fog of war as well', () => {
-    const sim = revealing([explore(OWNER, POINT, 0)], FOG_MODE.RECON_FOG_OF_WAR, (s) =>
+    const sim = revealing([exploreAll(OWNER)], FOG_MODE.RECON_FOG_OF_WAR, (s) =>
       spawn(s, { player: OWNER, at: FAR_EAST }),
     );
     sim.run(2 * VISION_CADENCE_TICKS);

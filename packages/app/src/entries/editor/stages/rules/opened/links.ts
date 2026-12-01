@@ -41,7 +41,7 @@ export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
   for (const use of index.usesOf(id)) {
     if (use.where !== 'line' || use.rule === id || use.skipped || use.list !== 'actions') continue;
     const line = index.rule(use.rule)?.rule.actions[use.index];
-    if (line?.op === 'SetVisible' && line.flag && !rules.includes(use.rule)) rules.push(use.rule);
+    if (line?.op === 'SetVisible' && line.visible && !rules.includes(use.rule)) rules.push(use.rule);
   }
   return rules;
 }

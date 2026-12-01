@@ -71,7 +71,7 @@ export function ownText(script: ScriptDocument, strings: StringsDocument, place:
     return { ...edit, step, baseStrings: strings, records: copy.records, refused: null };
   }
   const line = rule[place.list][place.index];
-  if (line === undefined || line.op === 'raw') return unchanged(null);
+  if (line === undefined) return unchanged(null);
   const held = TextId.safeParse(storedIn(line, place.field));
   if (!held.success) return unchanged(null);
   const copy = copiedText(strings, held.data);

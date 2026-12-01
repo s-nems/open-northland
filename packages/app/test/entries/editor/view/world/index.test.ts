@@ -1,4 +1,4 @@
-import type { MapScript } from '@open-northland/data';
+import type { LoweredMapScript } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import type { EditorWorld } from '../../../../../src/entries/editor/view/world/build.js';
@@ -26,7 +26,7 @@ class FakeWorker {
   }
 }
 
-const SCRIPT = { players: [] } as unknown as MapScript;
+const SCRIPT = { players: [] } as unknown as LoweredMapScript;
 const WORLD = { snapshot: { tick: 0, entities: [], events: [] } } as unknown as EditorWorld;
 const built: FromEditorWorld = { kind: 'built', world: WORLD, build: 1, buildMs: 1, log: [] };
 

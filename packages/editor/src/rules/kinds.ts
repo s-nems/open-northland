@@ -14,12 +14,12 @@ export interface RuleKinds {
   readonly results: readonly RuleCategory[];
 }
 
-/** The kinds of `rule`; a line no table reads has no group and is left out. */
+/** The kinds of `rule`. */
 export function ruleKinds(rule: Rule): RuleKinds {
-  const waited = rule.conditions.flatMap((line) => (line.op === 'raw' ? [] : [GOAL_ROWS[line.op].category]));
+  const waited = rule.conditions.map((line) => GOAL_ROWS[line.op].category);
   const trigger =
     rule.conditions.length === 0 ? WAITING : (waited.find((group) => group !== WAITING) ?? waited[0] ?? null);
-  const done = rule.actions.flatMap((line) => (line.op === 'raw' ? [] : [RESULT_ROWS[line.op].category]));
+  const done = rule.actions.map((line) => RESULT_ROWS[line.op].category);
   const groups = [...new Set(done)];
   const results = [
     ...groups.filter((group) => group !== WAITING),

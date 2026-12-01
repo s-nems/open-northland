@@ -1,4 +1,4 @@
-import type { ResultLine, TypedResult } from '@open-northland/data/map-format';
+import type { ResultLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addShortcut,
@@ -14,14 +14,14 @@ import { actionRowOf, actionRows } from '../../../src/rules/script/shortcuts.js'
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
-const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): TypedResult => ({
+const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): ResultLine => ({
   op: 'SetDiplomacy',
   player,
   otherPlayer,
   stance: state,
 });
-const allow: TypedResult = { op: 'AllowHouse', player: 1, tribe: 'viking', houseType: 'barracks' };
-const enable: TypedResult = { ...allow, op: 'EnableHouse' };
+const allow: ResultLine = { op: 'AllowHouse', player: 1, tribe: 'viking', houseType: 'barracks' };
+const enable: ResultLine = { ...allow, op: 'EnableHouse' };
 const won: ResultLine = { op: 'MissionWon', player: 0 };
 
 /** The rows of `actions`, each as its first line's index, its line count and the shortcut it makes. */
@@ -77,7 +77,7 @@ describe('shortcuts', () => {
     expect(rows([enable, allow]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, tribe: 'frank' }]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, player: 2 }]).map(([, count]) => count)).toEqual([1, 1]);
-    const job: TypedResult = { op: 'AllowJob', player: 1, tribe: 'viking', job: 'carrier' };
+    const job: ResultLine = { op: 'AllowJob', player: 1, tribe: 'viking', job: 'carrier' };
     expect(rows([job, { ...job, op: 'EnableJob' }])).toEqual([[0, 2, 'unlockJob']]);
   });
 

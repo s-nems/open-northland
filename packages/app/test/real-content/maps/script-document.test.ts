@@ -52,9 +52,13 @@ import {
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
- * shipped corpus: 227 maps, 7,940 rules, 49,160 lines. The terrain corpus test holds what needs a
+ * shipped corpus: 227 maps, 7,940 rules, 49,079 lines. The terrain corpus test holds what needs a
  * map's decoded terrain: the format's stages and the save in the editor.
  */
+
+/** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
+const SOURCE_LINES = 49_160;
+const DROPPED_ACTIONS = 81;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -134,21 +138,20 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     });
   }, CORPUS_TIMEOUT_MS);
 
-  it('type every line but 99 raw lines, on 18 maps', () => {
+  it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line.
-    expect(lines.length + repeats).toBe(49_160);
-    expect(lines.filter((line) => line.op === 'raw')).toHaveLength(99);
-    expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(18);
+    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 81 source actions
+    // the game does nothing for are left out.
+    expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
 
   it.runIf(hasScriptLiftReports())(
-    'keep raw only the lines of five reasons, as the import read the source',
+    'resolve only the source lines of five reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
-      expect(total(reports, 'rawLines')).toEqual({
+      expect(total(reports, 'untypedLines')).toEqual({
         unknownOpcode: 34,
         playerNotASeat: 34,
         stanceUnreadable: 28,
@@ -156,14 +159,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
         // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
         nameUnresolved: 1,
       });
-      // The served documents hold exactly the raw lines the import counted.
-      for (const map of maps) {
-        const counted = Object.values(reports.get(map.id)?.rawLines ?? {}).reduce((sum, n) => sum + n, 0);
-        expect(
-          linesOf(map.script).filter((line) => line.op === 'raw'),
-          map.id,
-        ).toHaveLength(counted);
-      }
+      const resolved = [...reports.values()].flatMap((report) => report.resolvedLines);
+      const became = (how: string) => resolved.filter((line) => line.became === how).length;
+      // An action the game does nothing for is left out; a condition stays, as the rule counts it.
+      expect([became('dropped'), became('True'), became('False')]).toEqual([DROPPED_ACTIONS, 13, 5]);
+      expect(
+        resolved.filter((line) => line.list === 'actions').every((line) => line.became === 'dropped'),
+      ).toBe(true);
     },
   );
 

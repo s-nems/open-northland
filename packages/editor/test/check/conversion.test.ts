@@ -7,11 +7,19 @@ import { buildProblemReport } from '../../src/check/report.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { openedFixture } from '../fixtures/map.js';
 
-const NOTHING: ScriptLiftReport = { sourceUnits: 0, rawLines: {}, unparsed: {}, dropped: {}, changed: {} };
+const NOTHING: ScriptLiftReport = {
+  sourceUnits: 0,
+  untypedLines: {},
+  resolvedLines: [],
+  unparsed: {},
+  dropped: {},
+  changed: {},
+};
 /** A lift that met every kind of reason the notes count, and some they pass over. */
 const EVERY_LOSS: ScriptLiftReport = {
   sourceUnits: 9,
-  rawLines: { unknownOpcode: 2, playerNotASeat: 1 },
+  untypedLines: { unknownOpcode: 2, playerNotASeat: 1 },
+  resolvedLines: [],
   unparsed: { nameWithoutRecord: 3, undecodedLine: 40, pairOfOneSeat: 1 },
   dropped: { unitOffMap: 2, buildingOnTakenNode: 1, linkToNothing: 4, unreadTokensCut: 1, repeatedRow: 7 },
   changed: { ruleNeverHolds: 2, tokenCount: 5 },
@@ -37,9 +45,10 @@ describe('the notes of a converted map', () => {
       },
     }));
     const notes = conversionNotes(EVERY_LOSS, map);
-    // Raw lines and kept rows are no loss: the game reads them as before.
-    expect(notes.keptAsText).toBe(6);
+    // Kept rows are no loss: the game reads them as before.
+    expect(notes.keptAsText).toBe(3);
     expect(notes.lost).toEqual([
+      { kind: 'resolvedLines', count: 3 },
       { kind: 'unreadRows', count: 1 },
       { kind: 'skippedUnits', count: 3 },
       { kind: 'droppedDetails', count: 4 },
@@ -48,9 +57,9 @@ describe('the notes of a converted map', () => {
     ]);
     // The fixture's terrain has a painted road.
     expect(notes.changed).toEqual([{ kind: 'roads' }, { kind: 'neverHolds', count: 2 }]);
-    // Sprawdzenie's own checks of raw lines and kept rows list the lines kept as text.
     const rows = rowsOf(notes);
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([
+      ['warning', 'rules.convertedLines', { key: 'check.conversion.resolvedLines', params: { count: 3 } }],
       ['warning', 'rules.convertedUnread', { key: 'check.conversion.unreadRows', params: { count: 1 } }],
       ['warning', 'objects.convertedSkipped', { key: 'check.conversion.skippedUnits', params: { count: 3 } }],
       [

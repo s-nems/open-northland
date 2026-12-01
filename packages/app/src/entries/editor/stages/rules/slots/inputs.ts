@@ -178,55 +178,6 @@ export function typedText(spec: TextSpec): {
   return { element: line, input, pending: { changed, take } };
 }
 
-/** A line of script text, as {@link TextSpec} takes it without a language; `take` answers false for a
- *  text it refuses, the popover staying open. */
-export interface ScriptLineSpec extends Omit<TextSpec, 'tag' | 'take'> {
-  readonly take: (text: string) => boolean;
-}
-
-/** One line of script text in a field that wraps and grows with it, so a long line shows whole: Enter,
- *  the button or Tab take it, and a line break typed or pasted becomes a space. */
-export function typedScriptLine(spec: ScriptLineSpec): {
-  readonly element: HTMLElement;
-  readonly input: HTMLTextAreaElement;
-  readonly pending: Pending;
-} {
-  const line = element('div', 'editor-slot-menu__entry editor-slot-menu__entry--script');
-  const input = quietTextField(
-    element('textarea', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--script'),
-  );
-  input.rows = 1;
-  input.value = spec.text;
-  input.setAttribute('aria-label', spec.label);
-  const ok = button('on-button on-button--primary');
-  write(ok, spec.done);
-  line.append(input, ok);
-  const grow = (): void => {
-    input.style.height = 'auto';
-    // The border lies outside the scrolled height.
-    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
-  };
-  input.addEventListener('input', () => {
-    if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/[\r\n]+/g, ' ');
-    grow();
-  });
-  requestAnimationFrame(grow);
-  const changed = (): boolean => input.value !== spec.text;
-  const take = (): boolean => spec.take(input.value);
-  input.addEventListener('keydown', (event) => {
-    if (event.key === ENTER) {
-      event.preventDefault();
-      take();
-    } else if (event.key === TAB && !event.shiftKey) {
-      event.preventDefault();
-      if (changed()) take();
-      else spec.leave();
-    }
-  });
-  ok.addEventListener('click', take);
-  return { element: line, input, pending: { changed, take } };
-}
-
 /** One of a few words, pressed when the slot holds it. */
 export interface WordChoice {
   readonly label: string;
@@ -263,9 +214,6 @@ export interface MaskSpec {
   readonly presets: readonly { readonly mask: number; readonly label: string }[];
   readonly presetsLabel: string;
   readonly done: string;
-  /** Whether the field stores the mask as a signed number, which a mask with its top bit set reads
-   *  as negative. */
-  readonly signed: boolean;
   readonly take: (mask: number) => void;
 }
 
@@ -312,7 +260,7 @@ export function maskChecklist(spec: MaskSpec): HTMLElement {
   list.append(...boxes.map((each) => each.row));
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
-  ok.addEventListener('click', () => spec.take(spec.signed ? mask | 0 : mask));
+  ok.addEventListener('click', () => spec.take(mask));
   root.append(list, ok);
   return root;
 }

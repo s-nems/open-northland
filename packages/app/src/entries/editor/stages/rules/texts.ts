@@ -1,4 +1,12 @@
-import type { GoalLine, MetaDocument, ResultLine, Rule, RuleId } from '@open-northland/data/map-format';
+import {
+  GOAL_OPCODES,
+  type GoalLine,
+  type MetaDocument,
+  RESULT_OPCODES,
+  type ResultLine,
+  type Rule,
+  type RuleId,
+} from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import {
   ruleSentence,
@@ -27,9 +35,12 @@ export interface RuleText {
   readonly search: string;
 }
 
-/** The script name of a line: its opcode, or the first word of a line no table reads. */
-const scriptName = (line: GoalLine | ResultLine): string =>
-  line.op === 'raw' ? (line.tokens[0] ?? '') : line.op;
+/** The names a search finds a line by: its kind, and the name the original's script spells it by. */
+const scriptName = (line: GoalLine | ResultLine): string => {
+  const opcodes: Readonly<Record<string, string | undefined>> = { ...GOAL_OPCODES, ...RESULT_OPCODES };
+  const opcode = opcodes[line.op] ?? line.op;
+  return opcode === line.op ? line.op : `${line.op} ${opcode}`;
+};
 
 /**
  * The texts of the scope's rules, each made when first asked for and kept while the scope holds the

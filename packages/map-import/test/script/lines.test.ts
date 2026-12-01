@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liftWarnings, type RawLineReason } from '../../src/script/report.js';
-import { NEVER_SECONDS } from '../../src/script/rules.js';
+import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The rules of the lifted document, in run order. */
@@ -30,7 +29,7 @@ describe('typed lines', () => {
         point: 'p1',
         people: 'g2',
         behaviour: 0,
-        amount: 8,
+        count: 8,
       },
     ]);
     expect(document.places).toEqual([
@@ -48,28 +47,77 @@ describe('typed lines', () => {
       ruleOf(
         'goal "BuildHumans" 0 "collector" 3 12345',
         'goal "GoodsGlobal" 0 2 50',
+        'goal "HumansDied" 0',
         'result "ExploreArea" 0 0 14 6',
         'result "SetAnimal" 20 "cattle" "collector" 5 5 0 0',
         'result "InfoShowString" 20 1 7',
+        'result "SetGuiMarker" 2 0 0',
+        'result "ChangeAnimalPlayerIdInArea" 20 "cattle" 5 5 3 0 1',
+        'result "RemoveHumans" 0',
+        'result "ChangeMissionIdOfVehicles" 0 0',
       ),
     );
     expect(rule?.conditions).toEqual([
       { op: 'BuildHumans', player: 0, job: 'collector', amount: 3, people: 'keep' },
       { op: 'GoodsGlobal', player: 0, good: 'stone', amount: 50 },
+      { op: 'HumansDied', people: 'untagged' },
     ]);
     expect(rule?.actions).toEqual([
       { op: 'ExploreArea', player: 0, area: 'wholeMap' },
       {
         op: 'SetAnimal',
         player: 'wild',
-        tribe: 'cattle',
-        job: 'collector',
+        species: 'cattle',
+        age: 'collector',
         point: 'p1',
-        animals: 'untagged',
+        animals: 'none',
         behaviour: 0,
       },
       { op: 'InfoShowString', player: 'every', line: 1, text: 't7' },
+      { op: 'SetGuiMarker', marker: 2, point: 'clear' },
+      {
+        op: 'ChangeAnimalPlayerIdInArea',
+        player: 'wild',
+        species: 'cattle',
+        area: 'a1',
+        limit: 'all',
+        otherPlayer: 1,
+      },
+      // No group is `none` where a line gives one and `untagged` where it picks by one.
+      { op: 'RemoveHumans', people: 'untagged' },
+      { op: 'ChangeMissionIdOfVehicles', vehicles: 'untagged', toVehicles: 'none' },
     ]);
+  });
+
+  it('stores a number past what the game tells apart as the last value it does', () => {
+    const lifted = liftIni(
+      ruleOf(
+        // Original behavior: these conditions need one match even when asked for none.
+        'goal "Population" 0 0',
+        'goal "BuildHouses" 0 "viking home" -2 0',
+        // A condition asked for fewer than none holds as one asked for none does.
+        'goal "NumberOfGoodsTraded" 0 1 -4',
+        'goal "TimeGone" -5',
+        'result "SetWeather" 4 4 2 1 500',
+        'result "SetLandscape" 4 4 "tree pine" -1 0',
+        // A mask of every bit, written as the signed number the game reads the same bits of.
+        'result "SetRandomChestOnRandomPos" -1',
+      ),
+    );
+    const [rule] = lifted.document.folders[0]?.rules ?? [];
+    expect(rule?.conditions).toEqual([
+      { op: 'Population', player: 0, amount: 1 },
+      { op: 'BuildHouses', player: 0, houseType: 'home_level_00', amount: 1, buildings: 'none' },
+      { op: 'NumberOfGoodsTraded', player: 0, otherPlayer: 1, amount: 0 },
+      { op: 'TimeGone', seconds: 0 },
+    ]);
+    expect(rule?.actions).toMatchObject([
+      { op: 'SetWeather', density: 100 },
+      { op: 'SetLandscape', size: 255 },
+      { op: 'SetRandomChestOnRandomPos', chestKinds: 4294967295 },
+    ]);
+    expect(lifted.report.untypedLines).toEqual({});
+    expect(lifted.report.changed).toMatchObject({ neededOne: 2, clampedValue: 4, unsignedMask: 1 });
   });
 
   it('stores a spawned unit the content plays as another, and a retired trade as its replacement', () => {
@@ -89,19 +137,19 @@ describe('typed lines', () => {
     ]);
     // Only a spawn moves: a trade named anywhere else keeps meaning that trade.
     expect(rule?.conditions).toEqual([
-      { op: 'BuildHumans', player: 1, job: 'soldier_spear_wooden', amount: 1, people: 'untagged' },
+      { op: 'BuildHumans', player: 1, job: 'soldier_spear_wooden', amount: 1, people: 'none' },
     ]);
-    expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+    expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
   });
 
   it('types a name only as a slug that leads back to the record it names', () => {
     const lifted = liftIni(ruleOf('goal "BuildVehicles" 0 "oxcart" 1 0', 'goal "BuildVehicles" 0 6 1 0'));
     // The slug `oxcart` names the cart of type 2, so the cart of type 6 has no slug to be stored by.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { op: 'BuildVehicles', player: 0, vehicleType: 'oxcart', amount: 1, vehicles: 'untagged' },
-      { op: 'raw', tokens: ['BuildVehicles', '0', '6', '1', '0'] },
+      { op: 'BuildVehicles', player: 0, vehicleType: 'oxcart', amount: 1, vehicles: 'none' },
+      { op: 'False' },
     ]);
-    expect(lifted.report.rawLines).toEqual({ nameUnresolved: 1 });
+    expect(lifted.report.untypedLines).toEqual({ nameUnresolved: 1 });
   });
 
   it('reads missing tokens as 0 and drops surplus ones, as the game decodes the line', () => {
@@ -125,73 +173,104 @@ describe('typed lines', () => {
   });
 });
 
-describe('raw lines', () => {
-  const RAW: readonly (readonly [RawLineReason, string, readonly string[]])[] = [
+describe('a line no typed line holds', () => {
+  type Became = ResolvedLine['became'];
+  const UNTYPED: readonly (readonly [UntypedReason, string, readonly string[], Became])[] = [
     [
       'unknownOpcode',
       'result "SetLandspace" 4 6 "tree pine" 1',
       ['SetLandspace', '4', '6', 'tree pine', '1'],
+      'dropped',
     ],
-    // A result of our own is no original line: an original script naming it reads it as unknown.
-    ['unknownOpcode', 'result "EquipHumans" 5 "mead"', ['EquipHumans', '5', 'mead']],
+    // A line of our own is no original line: an original script naming it reads it as unknown.
+    ['unknownOpcode', 'result "EquipHumans" 5 "mead"', ['EquipHumans', '5', 'mead'], 'dropped'],
+    ['unknownOpcode', 'goal "False"', ['False'], 'True'],
+    // Original behavior: a condition whose name the game does not know is met.
+    [
+      'unknownOpcode',
+      'goal "NumberOfHumansNearPos" 0 4 4 3 1',
+      ['NumberOfHumansNearPos', '0', '4', '4', '3', '1'],
+      'True',
+    ],
     [
       'nameUnresolved',
       'goal "BuildHumans" 0 "no such job" 1 0',
       ['BuildHumans', '0', 'no such job', '1', '0'],
+      'False',
     ],
-    ['nameUnresolved', 'goal "GoodsGlobal" 0 999 1', ['GoodsGlobal', '0', '999', '1']],
+    ['nameUnresolved', 'goal "GoodsGlobal" 0 999 1', ['GoodsGlobal', '0', '999', '1'], 'False'],
     [
       'nameUnresolved',
       'result "SetHouse" 0 "viking home" 7 1 4 4 0',
       ['SetHouse', '0', 'viking home', '7', '1', '4', '4', '0'],
+      'dropped',
     ],
-    ['playerNotASeat', 'goal "PlayerDied" 17', ['PlayerDied', '17']],
-    ['ruleOutOfScript', 'goal "CheckMission" 1', ['CheckMission', '1']],
+    ['playerNotASeat', 'goal "Population" 17 0', ['Population', '17', '0'], 'False'],
+    ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
+    ['ruleOutOfScript', 'goal "CheckMission" 1', ['CheckMission', '1'], 'False'],
+    ['ruleOutOfScript', 'result "ActivateMission" 14', ['ActivateMission', '14'], 'dropped'],
     [
       'stanceUnreadable',
       'result "SetDiplomacy" 0 1 #DIPLOMACY_STATE_FRIEND',
       ['SetDiplomacy', '0', '1', '#DIPLOMACY_STATE_FRIEND'],
+      'dropped',
     ],
-    ['valueOutOfRange', 'goal "TimeGone" -5', ['TimeGone', '-5']],
-    ['valueOutOfRange', 'goal "TimeGone" 99999999999999999999', ['TimeGone', '99999999999999999999']],
-    ['valueOutOfRange', 'goal "PayTribute" 40', ['PayTribute', '40']],
-    ['valueOutOfRange', 'result "SetExternalFlag" 0 100 1', ['SetExternalFlag', '0', '100', '1']],
-    ['valueOutOfRange', 'goal "FindPosByHumans" -3 4 4 2', ['FindPosByHumans', '-3', '4', '4', '2']],
+    [
+      'valueOutOfRange',
+      'goal "TimeGone" 99999999999999999999',
+      ['TimeGone', '99999999999999999999'],
+      'False',
+    ],
+    ['valueOutOfRange', 'goal "PayTribute" 40', ['PayTribute', '40'], 'False'],
+    ['valueOutOfRange', 'result "SetExternalFlag" 0 100 1', ['SetExternalFlag', '0', '100', '1'], 'dropped'],
+    ['valueOutOfRange', 'goal "FindPosByHumans" -3 4 4 2', ['FindPosByHumans', '-3', '4', '4', '2'], 'False'],
+    // Nothing carries such a number, so nothing of the group is left.
+    ['valueOutOfRange', 'goal "HumansDied" -3', ['HumansDied', '-3'], 'True'],
   ];
 
-  it.each(RAW)('keeps a line raw for %s: %s', (reason, line, tokens) => {
+  it.each(UNTYPED)('resolves a line for %s: %s', (reason, line, tokens, became) => {
     const lifted = liftIni(ruleOf(line));
     const [rule] = lifted.document.folders[0]?.rules ?? [];
-    expect([...(rule?.conditions ?? []), ...(rule?.actions ?? [])]).toEqual([{ op: 'raw', tokens }]);
-    expect(lifted.report.rawLines).toEqual({ [reason]: 1 });
-    // A raw line names nothing, so it leaves no place, group, signal or tribute behind.
+    const list = line.startsWith('goal') ? 'conditions' : 'actions';
+    // An action the game does nothing for is left out; a condition stays, since a rule counts them.
+    expect(rule?.actions).toEqual([]);
+    expect(rule?.conditions).toEqual(became === 'dropped' ? [] : [{ op: became }]);
+    expect(lifted.report.untypedLines).toEqual({ [reason]: 1 });
+    expect(lifted.report.resolvedLines).toEqual([{ rule: 0, list, tokens, reason, became }]);
+    // Such a line names nothing, so it leaves no place, group, signal or tribute behind.
     const { places, groups, signals, tributes } = lifted.document;
     expect([places, groups, signals, tributes]).toEqual([[], [], [], []]);
   });
 
-  it('names the settler of a spawn line kept raw as the content plays it', () => {
+  it("keeps the count of a rule's conditions, which `any`, `half` and `none` count", () => {
     const lifted = liftIni(
-      ruleOf(
-        'result "SetHumanX" 77 "Byzantine" "soldier_spear_wooden" 6 4 201 0 8',
-        'result "SetHumanX" 77 "viking" 31 6 4 201 0 8',
-      ),
+      ruleOf('successfullif 2', 'goal "Population" 1001 0', 'goal "TimeGone" 5', 'goal "NoSuchGoal" 1'),
     );
-    expect(lifted.document.folders[0]?.rules[0]?.actions).toEqual([
-      { op: 'raw', tokens: ['SetHumanX', '77', 'dragon', 'soldier_unarmed', '6', '4', '201', '0', '8'] },
-      { op: 'raw', tokens: ['SetHumanX', '77', 'viking', '31', '6', '4', '201', '0', '8'] },
-    ]);
-    expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+    expect(lifted.document.folders[0]?.rules[0]).toMatchObject({
+      require: 'half',
+      conditions: [{ op: 'False' }, { op: 'TimeGone', seconds: 5 }, { op: 'True' }],
+    });
   });
 
-  it('keeps a building slot raw where its number is an animals group of placed animals', () => {
+  it('names each such line in the warnings of the conversion', () => {
+    const lifted = liftIni(ruleOf('goal "NoSuchGoal" 1', 'result "Disable All"'));
+    expect(liftWarnings(lifted.report)).toEqual([
+      'script lines no typed line holds: unknownOpcode 2',
+      'rule 0, conditions: ["NoSuchGoal","1"] (unknownOpcode) stored as True',
+      'rule 0, actions: ["Disable All"] (unknownOpcode) left out',
+    ]);
+  });
+
+  it('resolves a building slot where its number is an animals group of placed animals', () => {
     const lifted = liftIni(
       `[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n${ruleOf('goal "HousesDied" 5', 'goal "AnimalsDied" 5')}`,
     );
+    // No building carries the number of an animals group, so none of its buildings is left.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { op: 'raw', tokens: ['HousesDied', '5'] },
+      { op: 'True' },
       { op: 'AnimalsDied', animals: 'g1' },
     ]);
-    expect(lifted.report.rawLines).toEqual({ groupOfOtherKind: 1 });
+    expect(lifted.report.untypedLines).toEqual({ groupOfOtherKind: 1 });
   });
 });
 
@@ -250,29 +329,24 @@ describe('rules', () => {
     expect(lifted.report.unparsed).toEqual({ labelTooLong: 1, ruleHeaderOutOfRange: 1 });
   });
 
-  it('stores a rule the game holds for no count as one that needs a time no match reaches', () => {
+  it('stores a rule the game holds for no count as one that requires `never`', () => {
     const lifted = liftIni(
       '[MissionData]\nactive 1\nvisible 1\ndescription 4\nsuccessfullif 9\n' +
         'goal "BuildHumans" 0 "collector" 3 7\nresult "MissionWon" 0\n',
     );
-    // What the next package lowers: every condition and the time, under `all`, so the rule's goals
-    // are still evaluated, it lists its goal text, and a probe of it answers false.
+    // Its conditions are still judged, it lists its goal text, and a probe of it answers false.
     expect(lifted.document.folders[0]?.rules).toEqual([
       {
         id: 'r0',
         active: true,
         visible: true,
         goalText: 't4',
-        require: 'all',
-        conditions: [
-          { op: 'BuildHumans', player: 0, job: 'collector', amount: 3, people: 'g1' },
-          { op: 'TimeGone', seconds: NEVER_SECONDS },
-        ],
+        require: 'never',
+        conditions: [{ op: 'BuildHumans', player: 0, job: 'collector', amount: 3, people: 'g1' }],
         actions: [{ op: 'MissionWon', player: 0 }],
-        unparsed: [{ key: 'successfullif', values: ['9'] }],
       },
     ]);
     expect(lifted.report.changed).toEqual({ ruleNeverHolds: 1 });
-    expect(liftWarnings(lifted.report)).toEqual(['script rows changed: ruleNeverHolds 1']);
+    expect(liftWarnings(lifted.report)).toEqual([]);
   });
 });

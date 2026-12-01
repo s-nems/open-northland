@@ -11,6 +11,7 @@ export const SUPPORTED_GOALS = [
   'IsAnyLandscapeOnPoint',
   'NumberOfAnimals',
   'True',
+  'False',
   'TimeGone',
   'RandomTimeGone',
   'IfMissionIsActive',

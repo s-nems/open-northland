@@ -95,7 +95,7 @@ describe('references stage', () => {
       { op: 'HumansDied', people: 'untagged' },
     ];
     const actions = [
-      { op: 'SetExternalFlag', player: 0, signal: 'sg9', flag: true },
+      { op: 'SetExternalFlag', player: 0, signal: 'sg9', raised: true },
       { op: 'InfoShowString', player: 'every', line: 0, text: 't9' },
       { op: 'PlayCutscene', page: 'pg9', replay: false },
       { op: 'SetWeather', square: 'sq9', snow: true, density: 5 },

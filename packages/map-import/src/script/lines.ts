@@ -1,55 +1,54 @@
 import {
-  decodeMissionGoal,
-  decodeMissionResult,
+  decodeOriginalGoal,
   decodeOriginalResult,
   type MapScriptLine,
-  MISSION_PARAMS,
-  MISSION_RESULTS,
   type MissionDecodeWarning,
   type MissionNameRef,
-  type MissionParamKind,
 } from '@open-northland/data';
 import {
   GOAL_FIELDS,
+  GOAL_OPCODES,
   GoalLine,
   KEEP_GROUP_NUMBER,
+  LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineValue,
   NAMED_SEAT_PLAYER,
   PageId,
   RESULT_FIELDS,
+  RESULT_OPCODES,
   ResultLine,
   type RuleId,
   TextId,
   UNTAGGED_GROUP_NUMBER,
+  WEATHER_DENSITY_MAX,
 } from '@open-northland/data/map-format';
-import { cutTokens } from './kept-lines.js';
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type ChangeKind, type LiftTally, Unstorable } from './report.js';
-import { isSeat } from './values.js';
+import { type ChangeKind, type LiftTally, type ResolvedLine, Unstorable } from './report.js';
+import { isInt32, isSeat } from './values.js';
 
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
-/** The field of a line that picks the building on a `house` field's chain. */
-const HOUSE_LEVEL_PARAM: MissionParamKind = 'level';
+/** The parameters of a decoded line a house's level, a spawn's tribe and its trade are read from. */
+const HOUSE_LEVEL_PARAM = 'level';
+const TRIBE_PARAM = 'tribe';
+const JOB_PARAM = 'job';
+/** The parameters a decoded line says a whole-map reveal and a cleared marker by. */
+const WHOLE_MAP_PARAM = 'wholeMap';
+const CLEAR_PARAM = 'clear';
 
 /** What a script's lines are lifted over. */
 export interface LineContext {
   readonly names: ScriptNames;
   readonly registry: ScriptRegistry;
   readonly tally: LiftTally;
-  /** How many rules the script has: a rule reference past them stays raw. */
+  /** How many rules the script has: an action naming a rule past them does nothing. */
   readonly rules: number;
   /** The object numbers a building slot of some rule names (`buildingSlotNumbers`). */
   readonly buildingNumbers: ReadonlySet<number>;
   /** Called with every text id a typed line names. */
   readonly texts: (id: TextId) => void;
-  /** The results a line is read against: the original's, as a map from the original holds them, or the
-   *  game's, ours among them, as an author writes a line in the editor. The original's by default. */
-  readonly results?: 'original' | 'game';
-  /** Called with each count of tokens a typed line's opcode reads other than the line holds. */
-  readonly counted?: (warning: Extract<MissionDecodeWarning, { readonly expected: number }>) => void;
 }
 
 type LineKey = 'goal' | 'result';
@@ -57,14 +56,32 @@ type Decoded = Readonly<Record<string, unknown>>;
 
 /** What one line names and changes while it is lifted, which counts only once the line is typed. */
 interface LineDraft {
+  readonly key: LineKey;
+  /** The opcode the line names, once the original's table knew it. */
+  opcode: string | null;
   readonly texts: TextId[];
   readonly changes: ChangeKind[];
 }
 
-/** A line's decoded value of parameter `kind`. */
-function decodedOf(decoded: Decoded, kind: MissionParamKind | undefined): unknown {
-  return kind === undefined ? undefined : decoded[MISSION_PARAMS[kind].field];
+/**
+ * The conditions that hold once nothing of their group is left: one whose group no typed line can name
+ * holds, since nothing carries such a number. Every other known condition counts or finds something,
+ * and with a value no typed line holds it finds nothing (approximation for a value the game might
+ * still read; none in the shipped maps).
+ */
+const HOLD_FOR_NOTHING: ReadonlySet<string> = new Set([
+  'HumansDied',
+  'VehiclesDied',
+  'HousesDied',
+  'AnimalsDied',
+]);
+
+/** The kind the document names each of the original's opcodes by. */
+function kindsByOpcode(opcodes: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
+  return new Map(Object.entries(opcodes).map(([kind, opcode]) => [opcode, kind]));
 }
+const GOAL_KINDS = kindsByOpcode(GOAL_OPCODES);
+const RESULT_KINDS = kindsByOpcode(RESULT_OPCODES);
 
 function numberOf(value: unknown): number {
   if (typeof value !== 'number') throw new Unstorable('valueOutOfRange');
@@ -100,6 +117,13 @@ function numberedId<Id extends string>(
   return id;
 }
 
+/** `value` held to `min..max`, a change of form where the game reads the two alike. */
+function clamped(draft: LineDraft, value: number, min: number, max: number): number {
+  const held = Math.min(Math.max(value, min), max);
+  if (held !== value) draft.changes.push('clampedValue');
+  return held;
+}
+
 /** The names of the content kinds a typed line holds as slugs. */
 const NAME_TABLES = {
   tribe: 'tribe',
@@ -109,14 +133,27 @@ const NAME_TABLES = {
   houseType: 'houseType',
 } as const satisfies Partial<Record<LineValue, keyof ScriptNames>>;
 
+/** The kind of group each group field holds. */
+const GROUP_KINDS = {
+  people: 'people',
+  vehicles: 'vehicles',
+  buildings: 'buildings',
+  animals: 'animals',
+  newPeople: 'people',
+  newPeopleOrKeep: 'people',
+  newVehicles: 'vehicles',
+  newBuildings: 'buildings',
+  newAnimals: 'animals',
+} as const satisfies Partial<Record<LineValue, 'people' | 'vehicles' | 'buildings' | 'animals'>>;
+
 /**
  * What `field` stores for a line's decoded parameters. Throws {@link Unstorable} for a value the
  * field cannot hold.
  */
 function storedValue(context: LineContext, draft: LineDraft, field: LineField, decoded: Decoded): unknown {
   const { names, registry } = context;
-  const [first, second] = field.params;
-  const value = decodedOf(decoded, first);
+  const [first = field.name, second = first] = field.into;
+  const value = decoded[first];
   switch (field.value) {
     case 'seat':
     case 'wildSeat':
@@ -130,7 +167,7 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'houseType':
       return slugOf(names[NAME_TABLES[field.value]], value);
     case 'house': {
-      const level = decodedOf(decoded, HOUSE_LEVEL_PARAM);
+      const level = decoded[HOUSE_LEVEL_PARAM];
       const house = names.house(String(value), typeof level === 'number' ? level : 0);
       if (house === undefined) throw new Unstorable('nameUnresolved');
       return house;
@@ -140,42 +177,49 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       if (landscape === undefined) throw new Unstorable('nameUnresolved');
       return landscape;
     }
-    case 'point': {
+    case 'point':
+    case 'pointOrClear': {
+      if (field.value === 'pointOrClear' && decoded[CLEAR_PARAM] === true) {
+        draft.changes.push('namedForm');
+        return 'clear';
+      }
       // A point field made of two number parameters holds their values as its node.
       const node =
-        second === undefined
-          ? nodeOf(value)
-          : { hx: numberOf(value), hy: numberOf(decodedOf(decoded, second)) };
+        field.into.length > 1 ? { hx: numberOf(value), hy: numberOf(decoded[second]) } : nodeOf(value);
       return registry.point(node.hx, node.hy);
     }
     case 'area':
     case 'areaOrWholeMap':
     case 'square': {
       const { hx, hy } = nodeOf(value);
-      const range = numberOf(decodedOf(decoded, second));
+      const range = numberOf(decoded[second]);
       if (field.value === 'square') return registry.square(hx, hy, range);
-      if (field.value === 'areaOrWholeMap' && (hx === 0 || hy === 0 || range === 0)) {
+      if (field.value === 'areaOrWholeMap' && decoded[WHOLE_MAP_PARAM] === true) {
         draft.changes.push('wholeMap');
         return 'wholeMap';
       }
       return registry.area(hx, hy, range);
     }
     case 'people':
-    case 'peopleOrKeep':
     case 'vehicles':
     case 'buildings':
-    case 'animals': {
+    case 'animals':
+    case 'newPeople':
+    case 'newPeopleOrKeep':
+    case 'newVehicles':
+    case 'newBuildings':
+    case 'newAnimals': {
       const number = numberOf(value);
-      if (number === UNTAGGED_GROUP_NUMBER) return 'untagged';
-      if (field.value === 'peopleOrKeep') {
-        return number === KEEP_GROUP_NUMBER ? 'keep' : registry.group('people', number);
+      const kind = GROUP_KINDS[field.value];
+      if (number === UNTAGGED_GROUP_NUMBER) {
+        if (kind === field.value) return 'untagged';
+        draft.changes.push('namedForm');
+        return 'none';
       }
+      if (field.value === 'newPeopleOrKeep' && number === KEEP_GROUP_NUMBER) return 'keep';
       // A number no group holds yet makes an animals group only where no building slot reads it.
       const unheld = registry.objectGroupKind(number) === undefined;
-      const read =
-        field.value === 'animals' && unheld && context.buildingNumbers.has(number)
-          ? 'buildings'
-          : field.value;
+      const read = kind === 'animals' && unheld && context.buildingNumbers.has(number) ? 'buildings' : kind;
       return registry.group(read, number);
     }
     case 'rule': {
@@ -197,13 +241,51 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return registry.signal(numberOf(value));
     case 'map':
     case 'separateMap':
-      return { campaign: numberOf(value), mission: numberOf(decodedOf(decoded, second)) };
+      return { campaign: numberOf(value), mission: numberOf(decoded[second]) };
     case 'stance':
       if (value === undefined) throw new Unstorable('stanceUnreadable');
       return value;
+    case 'atLeastOne': {
+      // Original behavior: these conditions compare as they count, so fewer than one still needs one.
+      const amount = numberOf(value);
+      if (amount < 1) draft.changes.push('neededOne');
+      return Math.max(amount, 1);
+    }
+    case 'count': {
+      // A condition compares its count with the amount, so every amount below 0 reads as 0 does.
+      const count = numberOf(value);
+      return draft.key === 'goal' ? clamped(draft, count, 0, Math.max(count, 0)) : count;
+    }
+    case 'limit': {
+      // Original behavior: an amount below one hands over every animal there.
+      const limit = numberOf(value);
+      if (limit >= 1) return limit;
+      draft.changes.push('namedForm');
+      return 'all';
+    }
+    case 'density':
+      // Original behavior: the density is clamped to the full one, and below 0 to none.
+      return clamped(draft, numberOf(value), 0, WEATHER_DENSITY_MAX);
+    case 'landscapeSize': {
+      // Original behavior: a size below 0 reads as the largest the object has.
+      const size = numberOf(value);
+      if (size >= 0) return clamped(draft, size, 0, LANDSCAPE_SIZE_MAX);
+      draft.changes.push('clampedValue');
+      return LANDSCAPE_SIZE_MAX;
+    }
+    case 'seconds': {
+      // A condition compares the time gone with its seconds, so every time below 0 reads as 0 does.
+      const seconds = numberOf(value);
+      return draft.key === 'goal' ? clamped(draft, seconds, 0, Math.max(seconds, 0)) : seconds;
+    }
+    case 'mask': {
+      // The game reads a mask's bits, which a negative number holds as its unsigned twin does.
+      const mask = numberOf(value);
+      if (mask >= 0 || !isInt32(mask)) return mask;
+      draft.changes.push('unsignedMask');
+      return mask >>> 0;
+    }
     case 'range':
-    case 'seconds':
-    case 'mask':
     case 'flag':
     case 'integer':
     case 'marker':
@@ -220,99 +302,74 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
 function spawnedUnit(context: LineContext, draft: LineDraft, op: string, decoded: Decoded) {
   if (!SPAWN_OPCODES.has(op)) return undefined;
   const { names } = context;
-  const tribe = names.tribe.resolve(decodedOf(decoded, 'tribeName') as MissionNameRef);
-  const job = names.job.resolve(decodedOf(decoded, 'jobName') as MissionNameRef);
+  const tribe = names.tribe.resolve(decoded[TRIBE_PARAM] as MissionNameRef);
+  const job = names.job.resolve(decoded[JOB_PARAM] as MissionNameRef);
   if (tribe === undefined || job === undefined) throw new Unstorable('nameUnresolved');
   const played = names.unit(tribe, job);
   if (played.tribe !== tribe.slug || played.job !== job.slug) draft.changes.push('legacyUnit');
   return played;
 }
 
-/** Where the tokens of parameter `kind` of result row `op` start in its line. */
-function tokenAt(op: string, kind: MissionParamKind): number | undefined {
-  const row = MISSION_RESULTS.find(([name]) => name === op);
-  if (row === undefined) return undefined;
-  let at = 1;
-  for (const param of row.slice(1) as MissionParamKind[]) {
-    if (param === kind) return at;
-    at += MISSION_PARAMS[param].tokens;
-  }
-  return undefined;
-}
-
-/**
- * The tokens of a line kept raw. A spawn line names the tribe and trade the content plays its
- * settler as, as a typed one stores them, since the world build joins a raw line's names as written;
- * any other line, and a spawn line whose names join to nothing, keeps its tokens.
- */
-function playedTokens(context: LineContext, key: LineKey, line: MapScriptLine): readonly string[] {
-  if (key !== 'result') return line.values;
-  const decoded: Decoded = decodeOriginalResult(line);
-  const op = String(decoded.opcode);
-  const draft: LineDraft = { texts: [], changes: [] };
-  let played: ReturnType<typeof spawnedUnit>;
-  try {
-    played = spawnedUnit(context, draft, op, decoded);
-  } catch (error) {
-    if (!(error instanceof Unstorable)) throw error;
-    return line.values;
-  }
-  const tribeAt = tokenAt(op, 'tribeName');
-  const jobAt = tokenAt(op, 'jobName');
-  if (played === undefined || draft.changes.length === 0 || tribeAt === undefined || jobAt === undefined)
-    return line.values;
-  for (const change of draft.changes) context.tally.changed(change);
-  const tokens = [...line.values];
-  tokens[tribeAt] = played.tribe;
-  tokens[jobAt] = played.job;
-  return tokens;
-}
-
-function typedLine(
-  context: LineContext,
-  draft: LineDraft,
-  key: LineKey,
-  line: MapScriptLine,
-): GoalLine | ResultLine {
+/** The typed line of a source line; throws {@link Unstorable} where no typed line holds it. */
+function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine): GoalLine | ResultLine {
   const mismatches: MissionDecodeWarning[] = [];
   const warn = (warning: MissionDecodeWarning): void => {
     mismatches.push(warning);
   };
-  const decodeResult = context.results === 'game' ? decodeMissionResult : decodeOriginalResult;
-  const decoded: Decoded = key === 'goal' ? decodeMissionGoal(line, warn) : decodeResult(line, warn);
+  const goal = draft.key === 'goal';
+  const decoded: Decoded = goal ? decodeOriginalGoal(line, warn) : decodeOriginalResult(line, warn);
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
-  const op = String(decoded.opcode);
-  const fields: Readonly<Record<string, readonly LineField[]>> = key === 'goal' ? GOAL_FIELDS : RESULT_FIELDS;
+  const opcode = String(decoded.opcode);
+  draft.opcode = opcode;
+  const op = (goal ? GOAL_KINDS : RESULT_KINDS).get(opcode) ?? opcode;
+  const fields: Readonly<Record<string, readonly LineField[]>> = goal ? GOAL_FIELDS : RESULT_FIELDS;
   const stored: Record<string, unknown> = { op };
   for (const field of fields[op] ?? []) stored[field.name] = storedValue(context, draft, field, decoded);
-  Object.assign(stored, spawnedUnit(context, draft, op, decoded));
-  const parsed = (key === 'goal' ? GoalLine : ResultLine).safeParse(stored);
+  Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
+  const parsed = (goal ? GoalLine : ResultLine).safeParse(stored);
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
   if (mismatches.length > 0) draft.changes.push('tokenCount');
-  for (const warning of mismatches) if (warning.reason !== 'unknownOpcode') context.counted?.(warning);
   return parsed.data;
 }
 
 /**
- * One `goal` or `result` line as the document stores it: typed over its opcode's field table, or
- * raw with its tokens as written when its opcode is unknown or a value does not fit its field. A raw
- * line registers no place, group, signal or tribute.
+ * One `goal` or `result` line of rule `rule` as the document stores it: typed over its kind's field
+ * table. A line no typed line holds is resolved and named in the report ({@link ResolvedLine}): an
+ * action is left out, null here, and a condition becomes `True`, for a name the original does not
+ * know and for one of {@link HOLD_FOR_NOTHING}, or `False`. Such a line registers no
+ * place, group, signal or tribute.
  */
-export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine): GoalLine;
-export function liftLine(context: LineContext, key: 'result', line: MapScriptLine): ResultLine;
-export function liftLine(context: LineContext, key: LineKey, line: MapScriptLine): GoalLine | ResultLine {
-  const draft: LineDraft = { texts: [], changes: [] };
+export function liftLine(context: LineContext, key: 'goal', line: MapScriptLine, rule: number): GoalLine;
+export function liftLine(
+  context: LineContext,
+  key: 'result',
+  line: MapScriptLine,
+  rule: number,
+): ResultLine | null;
+export function liftLine(
+  context: LineContext,
+  key: LineKey,
+  line: MapScriptLine,
+  rule: number,
+): GoalLine | ResultLine | null {
+  const draft: LineDraft = { key, opcode: null, texts: [], changes: [] };
   try {
-    const typed = context.registry.attempt(() => typedLine(context, draft, key, line));
+    const typed = context.registry.attempt(() => typedLine(context, draft, line));
     for (const id of draft.texts) context.texts(id);
     for (const change of draft.changes) context.tally.changed(change);
     return typed;
   } catch (error) {
     if (!(error instanceof Unstorable)) throw error;
-    context.tally.raw(error.reason);
-    // A line without tokens names no opcode; the format's raw line holds at least one token.
-    const tokens =
-      line.values.length === 0 ? [''] : cutTokens(playedTokens(context, key, line), context.tally);
-    return { op: 'raw', tokens };
+    const { reason } = error;
+    const resolved = (list: ResolvedLine['list'], became: ResolvedLine['became']): void =>
+      context.tally.resolved({ rule, list, tokens: line.values, reason, became });
+    if (key === 'result') {
+      resolved('actions', 'dropped');
+      return null;
+    }
+    const holds = draft.opcode === null || HOLD_FOR_NOTHING.has(draft.opcode);
+    const became = holds ? 'True' : 'False';
+    resolved('conditions', became);
+    return { op: became };
   }
 }

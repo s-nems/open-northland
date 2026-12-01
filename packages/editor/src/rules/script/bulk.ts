@@ -143,10 +143,10 @@ export function replaceInRules(
   };
   const next = withRules(script, ids, (rule) => {
     const conditions = rewritten(rule.conditions, (line) =>
-      line.op === 'raw' ? line : swapped({ list: 'conditions', line }, GOAL_FIELDS[line.op]),
+      swapped({ list: 'conditions', line }, GOAL_FIELDS[line.op]),
     );
     const actions = rewritten(rule.actions, (line) =>
-      line.op === 'raw' ? line : swapped({ list: 'actions', line }, RESULT_FIELDS[line.op]),
+      swapped({ list: 'actions', line }, RESULT_FIELDS[line.op]),
     );
     return conditions === rule.conditions && actions === rule.actions
       ? rule

@@ -1,9 +1,4 @@
-import {
-  type GroupId,
-  RESULT_FIELDS,
-  type ResultLine,
-  type TypedResult,
-} from '@open-northland/data/map-format';
+import { type GroupId, RESULT_FIELDS, type ResultLine } from '@open-northland/data/map-format';
 import {
   type CatalogueEntry,
   type GoalOp,
@@ -64,21 +59,21 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
  * toward B then B toward A with the same attitude, or the Allow line then the Enable line of the same
  * seat, tribe and name.
  */
-export function shortcutLines(shortcut: Shortcut, first: TypedResult): readonly [TypedResult, TypedResult] {
+export function shortcutLines(shortcut: Shortcut, first: ResultLine): readonly [ResultLine, ResultLine] {
   const { first: op, second } = SHORTCUT_ROWS[shortcut];
   if (first.op !== op) throw new Error(`rules: ${shortcut} starts with a ${op} line, not ${first.op}`);
   if (first.op === 'SetDiplomacy') {
     return [first, { ...first, player: first.otherPlayer, otherPlayer: first.player }];
   }
   // An unlock's second line holds the fields of its first, of the Enable opcode that shares them.
-  return [first, { ...first, op: second } as TypedResult];
+  return [first, { ...first, op: second } as ResultLine];
 }
 
 /** The row of `actions` that starts at line `index`, with the line after it where they pair, or the
  *  equip lines of one of the groups `own` after a line that gives people. */
 function rowFrom(actions: readonly ResultLine[], index: number, own: ReadonlySet<GroupId>): ActionRow {
   const first = actions[index];
-  if (first === undefined || first.op === 'raw') return { index, count: 1, shortcut: null, equips: 0 };
+  if (first === undefined) return { index, count: 1, shortcut: null, equips: 0 };
   const shortcut = shortcutStartedBy(first.op);
   if (shortcut === null) {
     const equips = equipLinesAfter(actions, index, own);

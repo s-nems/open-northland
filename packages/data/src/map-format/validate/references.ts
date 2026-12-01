@@ -99,7 +99,7 @@ export function referenceRefusals(
     forEachRuleLine(script, ({ path, line, fields }) => {
       for (const field of fields) {
         const target = LINE_TARGETS[field.value];
-        filled([...path, field.name], storedIn(line, field.name), (value) => {
+        filled([...path, field.name], storedIn(line, field), (value) => {
           if (target !== undefined && typeof value === 'string' && !NAMED_FORMS.has(value)) {
             named([...path, field.name], target, value);
           }

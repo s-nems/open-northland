@@ -147,7 +147,8 @@ function ownFieldRefusals(
 }
 
 /**
- * Stage 7 of a converted original, whose other names its conversion already turned into raw lines:
+ * Stage 7 of a converted original, whose conversion already left out every line naming content the
+ * pack lacks:
  * the goods and the body its converter gives a placed person (a folder's `opennorthland.json`
  * `people`), checked as on any map, so no unchecked good reaches a slot and no child a body of his own.
  */
@@ -273,17 +274,18 @@ export function contentNameRefusals(
       name([...path, 'name'], PERMISSION_NAMES[permission.kind], permission.name);
     }
     forEachRuleLine(script, ({ path, line, fields }) => {
-      const good = line.op === EQUIPPING.op ? storedIn(line, EQUIPPING.field) : undefined;
+      const good = line.op === EQUIPPING.op ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
+      const level = fields.find((field) => field.name === HOUSE_LEVEL_FIELD);
       for (const field of fields) {
-        const value = storedIn(line, field.name);
+        const value = storedIn(line, field);
         if (typeof value !== 'string') continue;
         const kind = LINE_NAMES[field.value];
         if (kind !== undefined) name([...path, field.name], kind, value);
-        if (field.value !== 'house') continue;
-        const level = storedIn(line, HOUSE_LEVEL_FIELD);
-        if (typeof level === 'number') house([...path, field.name], value, level);
+        if (field.value !== 'house' || level === undefined) continue;
+        const built = storedIn(line, level);
+        if (typeof built === 'number') house([...path, field.name], value, built);
       }
     });
     for (const [seat, computer] of script.computer.entries()) {

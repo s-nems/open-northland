@@ -156,16 +156,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} Regelbedingung ist so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
-        few: '{count} Regelbedingungen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
-        many: '{count} Regelbedingungen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
-      },
-      rawAction: {
-        one: '{count} Regelaktion ist so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
-        few: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
-        many: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
-      },
       repeatWithoutPause: {
         one: '{count} Regel wiederholt sich ohne eigene Pause und greift daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
         few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
@@ -316,7 +306,9 @@ export const check = {
     noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute oder Regeln.',
     noTexts: 'Die Karte hat keine Texte: keine Beschreibung, keine Regeltexte und keine Einleitungsseiten.',
     keptAsText:
-      'Als Text gespeicherte Regelzeilen, weil der Editor sie nicht versteht (das Spiel liest sie wie bisher): {count}.',
+      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    resolvedLines:
+      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
     unreadRows: 'Ausgelassene Regelzeilen, die das Spiel nie liest: {count}.',
     skippedUnits:
       'Ausgelassene Gebäude, Leute und Tiere, die auch das Spiel auslässt, weil die Spieldaten ihren Namen nicht kennen oder sie außerhalb der Karte oder auf einem belegten Platz stehen: {count}.',

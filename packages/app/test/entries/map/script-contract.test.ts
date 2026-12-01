@@ -224,7 +224,7 @@ describe('the rule semantics a map document relies on', () => {
       point: 'p1',
       people,
       behaviour: 0,
-      amount: 1,
+      count: 1,
     });
     const run = play(
       stored({

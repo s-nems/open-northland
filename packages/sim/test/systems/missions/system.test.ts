@@ -171,6 +171,7 @@ describe('the evaluation cadence', () => {
 describe('the successfullif rules', () => {
   const held: MissionGoalOp = { opcode: 'True' };
   const unheld: MissionGoalOp = { opcode: 'IfMissionIsActive', missionIndex: 99 };
+  const never: MissionGoalOp = { opcode: 'False' };
 
   it.each([
     ['all, every goal held', SUCCESSFUL_IF.all, [held, held], true],
@@ -182,6 +183,8 @@ describe('the successfullif rules', () => {
     ['none, nothing held', SUCCESSFUL_IF.none, [unheld, unheld], true],
     ['none, one held', SUCCESSFUL_IF.none, [held, unheld], false],
     ['an unknown rule never holds', 7, [held, held], false],
+    ['all, the never-met goal among them', SUCCESSFUL_IF.all, [held, never], false],
+    ['none, the never-met goal alone', SUCCESSFUL_IF.none, [never], true],
   ])('judges %s', (_label, successfullIf, goals, fires) => {
     const sim = missionSim([mission({ successfullIf, goals })]);
     sim.run(LOAD_PASS);

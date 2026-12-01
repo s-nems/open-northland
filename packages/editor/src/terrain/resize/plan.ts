@@ -43,14 +43,11 @@ export interface ResizeStrays {
   readonly mapViews: number;
 }
 
-/** What a resize would do, as the author sees it before: where it puts the map, what it cuts off, and
- *  the rule lines kept as written that it leaves as they are, numbers and all, where the map's corner
- *  moves (zero where it stays). */
+/** What a resize would do, as the author sees it before: where it puts the map and what it cuts off. */
 export interface ResizePreview {
   readonly frame: ResizeFrame;
   readonly lost: ResizeLosses;
   readonly strays: ResizeStrays;
-  readonly rawLines: number;
 }
 
 /** A resize of the main map or a sub-map, made from the documents in place and put in place by
@@ -87,7 +84,6 @@ function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: Res
   const documents = movedScript(script, terrain, frame, shift);
   const pages = movedBriefing(briefing, terrain, frame, shift);
   const marks = movedMarks(map.meta, subMap, terrain, frame);
-  const corner = frame.west !== 0 || frame.north !== 0;
   const preview: ResizePreview = {
     frame,
     lost: {
@@ -98,7 +94,6 @@ function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: Res
       marks: marks.removed,
     },
     strays: { places: documents.strayPlaces, views: pages.strays, mapViews: pages.strayMapViews },
-    rawLines: corner ? rawLinesOf(script) : 0,
   };
   return { preview, script: documents.script, briefing: pages.briefing, meta: marks.meta };
 }
@@ -155,17 +150,6 @@ export function losesAnything(lost: ResizeLosses): boolean {
     lost.mapViews > 0 ||
     lost.marks > 0
   );
-}
-
-/** The rule lines of `script` kept as written. */
-function rawLinesOf(script: ScriptDocument): number {
-  let count = 0;
-  for (const folder of script.folders) {
-    for (const rule of folder.rules) {
-      for (const line of [...rule.conditions, ...rule.actions]) if (line.op === 'raw') count++;
-    }
-  }
-  return count;
 }
 
 /**

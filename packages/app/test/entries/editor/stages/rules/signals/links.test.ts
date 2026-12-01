@@ -17,17 +17,17 @@ import { rulesNaming } from '../../../../../../src/entries/editor/stages/rules/t
 function named(): ScriptDocument {
   const base = rulesScript();
   const lines: Readonly<Record<string, { conditions?: readonly object[]; actions?: readonly object[] }>> = {
-    r3: { actions: [{ op: 'SetExternalFlag', player: 0, signal: 'sg1', flag: true }] },
+    r3: { actions: [{ op: 'SetExternalFlag', player: 0, signal: 'sg1', raised: true }] },
     r4: {
       actions: [
         { op: 'AddTributeGoods', tribute: 'tr1', good: 'wood', amount: 20 },
         { op: 'ClearTribute', tribute: 'tr1' },
-        { op: 'SetExternalFlag', player: 1, signal: 'sg1', flag: false },
+        { op: 'SetExternalFlag', player: 1, signal: 'sg1', raised: false },
       ],
     },
     r5: {
       conditions: [{ op: 'PayTribute', tribute: 'tr1' }],
-      actions: [{ op: 'SetExternalFlag', player: 2, signal: 'sg1', flag: null }],
+      actions: [{ op: 'SetExternalFlag', player: 2, signal: 'sg1', raised: null }],
     },
   };
   const computer = base.computer[0];

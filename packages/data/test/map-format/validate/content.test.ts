@@ -137,7 +137,7 @@ describe('content name stage', () => {
     expect(refused({ units })).toEqual(['contentNames.missing @ script units.1.tribe']);
   });
 
-  it('checks the names a typed line holds, a house with the level beside it, and leaves a raw line alone', () => {
+  it('checks the names a typed line holds, and a house with the level beside it', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
     const house = (name: string, level: number) => ({
       op: 'SetHouse',
@@ -146,18 +146,15 @@ describe('content name stage', () => {
       level,
       built: true,
       point: 'p1',
-      buildings: 'untagged',
+      buildings: 'none',
     });
     const actions = [
-      { op: 'SetLandscape', point: 'p1', landscape: 'palm 03', level: 0, force: false },
+      { op: 'SetLandscape', point: 'p1', landscape: 'palm 03', size: 0, force: false },
       house('Viking HQ', 1),
       house('Viking HQ', 4),
       house('Igloo', 0),
-      { op: 'raw', tokens: ['SetLandscape', '1', '1', 'cactus', '0', '0'] },
     ];
-    const conditions = [
-      { op: 'BuildHouses', player: 0, houseType: 'bakery', amount: 1, buildings: 'untagged' },
-    ];
+    const conditions = [{ op: 'BuildHouses', player: 0, houseType: 'bakery', amount: 1, buildings: 'none' }];
     const rules = scriptWithRules([rule('r1', conditions, actions)], { places: [point] });
     expect(refusalsOf(draft({ script: rules }))).toEqual([
       'contentNames.missing @ script folders.0.rules.0.conditions.0.houseType',

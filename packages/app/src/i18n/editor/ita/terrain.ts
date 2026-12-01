@@ -618,11 +618,6 @@ export const terrain = {
       startPositions: 'posizioni di partenza salvate nella mappa originale',
       marks: 'segni «Va bene così» sulle caselle tagliate',
     },
-    rawLines: {
-      one: "{count} riga di regola salvata come testo resta com'è: i numeri al suo interno non si spostano.",
-      few: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
-      many: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
-    },
     emptied: 'Il gioco non carica la mappa finché non completi quei campi vuoti.',
     emptiedRules: 'La lista delle regole le mostra con il filtro «Da completare».',
     strayPlaces: {

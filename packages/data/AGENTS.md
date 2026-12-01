@@ -23,7 +23,8 @@
 - `src/schema/`: zod schemas by domain (`actors/`, `economy/`, `maps/`, ...) and `IR_VERSION`.
 - `src/fingerprint/`: content and state identity hashes.
 - `src/cross-references/`: the load-time dangling-reference check and its helpers.
-- `src/missions/`: mission goal and result decoding. `src/names/`: personal-name tables.
+- `src/missions/`: the goals and results the game runs, and the decoding of an original script line
+  into one, which only a conversion uses. `src/names/`: personal-name tables.
   `src/catalog/`: committed tables no source file supplies.
 - `src/script-lines/`: a map script's section lines read into rows (roster, lobby, goals, papers,
   permissions, trades, weather, `[AIData]`), the one reader the extractor and the map format's
@@ -47,7 +48,7 @@
   `findings.ts`; it never throws, and it reads content only through the names view of
   `content-names.ts`. `lower/` lowers the documents to what the world build reads: a terrain
   document to the game's in-memory terrain (`TerrainMapFile` in `src/schema/maps/terrain/`), a
-  script document to the script and authored units (`MapScript`, `TerrainEntities`), names joined
+  script document to the script and authored units (`LoweredMapScript`, `TerrainEntities`), names joined
   through the content joins and kept lines read back through `src/script-lines/`. It refuses with
   `ScriptNotLowered`, a reason and a path, and never with a raw error; and an editor's briefing
   page to the hypertext blocks the mission book reads.

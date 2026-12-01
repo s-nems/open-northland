@@ -46,9 +46,9 @@ const rule = {
       point: 'p1',
       people: 'g3',
       behaviour: 0,
-      amount: 8,
+      count: 8,
     },
-    { op: 'raw', tokens: ['SetLandspace', '40', '60', 'tree', '1'] },
+    { op: 'SetWallGate', player: 3, point: 'p1', open: false },
   ],
   repeat: true,
 };

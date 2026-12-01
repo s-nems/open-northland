@@ -612,7 +612,7 @@ it('corrects map CIF by source folder path even when the published campaign id i
     expect(file).toBe('Campaign/Stage/map.cif');
     expect(bytes).toEqual(cif);
     return lines.map((line) =>
-      line.text === 'goal "True"' ? { ...line, text: 'goal "GoodsGlobal" 0 "crockery" 1' } : line,
+      line.text === 'goal "True"' ? { ...line, text: 'goal "GoodsGlobal" 0 "stone" 1' } : line,
     );
   });
   const converted = await convertMapFolder(tree, 'campaign/stage', {
@@ -624,12 +624,12 @@ it('corrects map CIF by source folder path even when the published campaign id i
   });
   expect(hook).toHaveBeenCalledOnce();
   expect(converted.id).toBe('published-stage');
-  expect(loweredScript(converted).missions[0]?.goals[0]?.values).toEqual([
-    'GoodsGlobal',
-    '0',
-    'crockery',
-    '1',
-  ]);
+  expect(loweredScript(converted).missions[0]?.goals[0]).toEqual({
+    opcode: 'GoodsGlobal',
+    player: 0,
+    good: { ref: 'name', name: 'stone' },
+    amount: 1,
+  });
   expect(converted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
 });
 

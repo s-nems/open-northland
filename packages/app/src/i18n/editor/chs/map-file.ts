@@ -78,8 +78,7 @@ export const mapFile = {
     draft: '这个副本是草稿。在你修正以下问题之前，游戏不会载入它：{reason}',
     lost: '未转入',
     kept: '保留为文本',
-    keptWhere:
-      '条件行和动作行保留在“{stage}”中各自的规则里，写法与旧地图相同；其余各行编辑器原样保存，只是不显示。“{check}”会列出这两类。',
+    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: '转换时更改',
     recordings: '以 Ogg Opus 格式保存的旁白录音：{count} 个，共 {size} MiB。',
     roads: '绘制的道路现在都是居民会走的道路。',

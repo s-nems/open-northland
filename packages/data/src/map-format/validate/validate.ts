@@ -39,7 +39,7 @@ export type MapValidation =
 type AssetFiles = ReadonlyMap<string, MapAssetFile> | null;
 
 /** The stages a converted original skips: it keeps the seats it shipped with. It is converted again at
- *  each content build, where a name the pack lacks becomes a raw line, so of the content stage it runs
+ *  each content build, which leaves out a line naming content the pack lacks, so of the content stage it runs
  *  only the check of what the conversion adds to a placed person. */
 const SKIPPED_FOR_ORIGINALS: ReadonlySet<ValidationStage> = new Set(['playable']);
 const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };

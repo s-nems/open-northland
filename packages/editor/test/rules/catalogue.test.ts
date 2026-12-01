@@ -15,7 +15,7 @@ describe('rule catalogue', () => {
           const field = (fields as Readonly<Record<string, readonly { name: string; value: string }[]>>)[
             op
           ]?.find((candidate) => candidate.name === row.counted);
-          const numeric = field !== undefined && ['integer', 'range'].includes(field.value);
+          const numeric = field !== undefined && ['count', 'atLeastOne', 'range'].includes(field.value);
           return numeric || (row.figures !== undefined && row.counted in row.figures) ? [] : [op];
         },
       ),

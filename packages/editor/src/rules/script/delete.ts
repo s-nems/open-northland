@@ -4,11 +4,13 @@ import {
   computerReferences,
   type FolderId,
   GOAL_FIELDS,
+  type GoalLine,
   type GroupId,
   type LineField,
   type PageId,
   type PointId,
   RESULT_FIELDS,
+  type ResultLine,
   type Rule,
   type RuleId,
   type ScriptDocument,
@@ -18,8 +20,6 @@ import {
   type SubMapId,
   storedIn,
   type TributeId,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import type { ModelPart } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
@@ -178,17 +178,13 @@ function clearReferences(
 /** `rule` with the fields that name one of `gone` emptied, or their lines gone. */
 function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: DeletedLines): Rule {
   const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
-  const rewrite = <Line extends TypedGoal | TypedResult>(line: Line, fields: readonly LineField[]) => {
+  const rewrite = <Line extends GoalLine | ResultLine>(line: Line, fields: readonly LineField[]) => {
     if (lines === 'clear') return replaceReferents(line, fields, empty);
-    const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field.name)), gone));
+    const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field)), gone));
     return names ? null : line;
   };
-  const conditions = rewritten(rule.conditions, (line) =>
-    line.op === 'raw' ? line : rewrite(line, GOAL_FIELDS[line.op]),
-  );
-  const actions = rewritten(rule.actions, (line) =>
-    line.op === 'raw' ? line : rewrite(line, RESULT_FIELDS[line.op]),
-  );
+  const conditions = rewritten(rule.conditions, (line) => rewrite(line, GOAL_FIELDS[line.op]));
+  const actions = rewritten(rule.actions, (line) => rewrite(line, RESULT_FIELDS[line.op]));
   return conditions === rule.conditions && actions === rule.actions ? rule : { ...rule, conditions, actions };
 }
 

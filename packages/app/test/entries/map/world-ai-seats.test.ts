@@ -1,4 +1,4 @@
-import { MapScript, mapLobbySlots, WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
+import { mapLobbySlots, WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import { applyInitialSaveSeats, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, serializeSaveGame, type World } from '@open-northland/sim';
 import { expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
 import { mapSession, sessionSearch } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
+import { loweredScript } from '../../support/lowered-script.js';
 import { meadowMap } from '../../support/world-maps.js';
 
 const map = meadowMap(8, 8);
@@ -157,7 +158,7 @@ it('starts the assistant switches for the seats a person or the computer player 
 });
 
 it('round-trips Map AI, Computer and Idle into distinct world control', () => {
-  const script = MapScript.parse({
+  const script = loweredScript({
     players: [0, 1, 2, 3].map((player) => ({ player, type: 'ai', tribeId: 1, colorId: player })),
     multiplayer: {
       slotOptions: [0, 1, 2, 3].map((player) => ({
@@ -223,7 +224,7 @@ it('round-trips Map AI, Computer and Idle into distinct world control', () => {
 });
 
 it('resumes valid Computer and Idle transitions and preserves unchanged controller switches', () => {
-  const script = MapScript.parse({
+  const script = loweredScript({
     players: [0, 1, 2, 3, 4].map((player) => ({
       player,
       type: 'ai',

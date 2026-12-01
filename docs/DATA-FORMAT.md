@@ -223,7 +223,7 @@ or catalogue import; a converted map is converted again, never migrated
 ([MAP-FOLDER.md](formats/MAP-FOLDER.md)).
 
 `packages/data/test/fixtures/map-format/v1/` holds one small made map as a store keeps it: every
-document, a sub-map, every rule shape, raw lines and two assets, none of it taken from the game's
+document, a sub-map, every rule shape and two assets, none of it taken from the game's
 data. `test/map-format/fixture.test.ts` checks that it is valid and that the format's writers give
 back every document byte for byte. Version 1 is unreleased and changes without a migration step, so
 a commit that changes the documents writes the fixture again with them

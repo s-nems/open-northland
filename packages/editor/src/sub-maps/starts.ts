@@ -14,7 +14,7 @@ function subMapStarts(map: MapContent): { readonly from: SubMapId; readonly to: 
       for (const rule of folder.rules) {
         forEachTypedLine(rule, ({ line, fields }) => {
           for (const field of fields) {
-            const to = storedIn(line, field.name);
+            const to = storedIn(line, field);
             if (LINE_TARGETS[field.value] === 'subMap' && typeof to === 'string') starts.push({ from, to });
           }
         });

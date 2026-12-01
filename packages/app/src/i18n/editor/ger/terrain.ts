@@ -619,11 +619,6 @@ export const terrain = {
       startPositions: 'in der Originalkarte gespeicherte Startpositionen',
       marks: 'Vermerke „So gewollt“ auf abgeschnittenen Feldern',
     },
-    rawLines: {
-      one: '{count} als Text gespeicherte Regelzeile bleibt, wie sie ist: Die Zahlen darin verschieben sich nicht.',
-      few: '{count} als Text gespeicherte Regelzeilen bleiben, wie sie sind: Die Zahlen darin verschieben sich nicht.',
-      many: '{count} als Text gespeicherte Regelzeilen bleiben, wie sie sind: Die Zahlen darin verschieben sich nicht.',
-    },
     emptied: 'Das Spiel lädt die Karte erst, wenn du diese leeren Felder ausfüllst.',
     emptiedRules: 'Die Regelliste zeigt diese Regeln unter dem Filter „Auszufüllen“.',
     strayPlaces: {

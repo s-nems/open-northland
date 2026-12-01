@@ -5,7 +5,7 @@ import {
   type MapDiplomacy,
   type MapMultiplayerSlot,
   type MapPlayerSlot,
-  type MapScript,
+  type MapScriptRows,
 } from './schema/maps/script.js';
 
 /** What a seat's `playeroption` row, or its absence, lets the lobby do with it. */
@@ -21,7 +21,7 @@ export function mapSlotEligibility(
 }
 
 /** The lobby seats a script authors: its roster rows read against the `[multiplayer]` table. */
-export function mapLobbySlots(script: MapScript): MapsIndexPlayerSlot[] {
+export function mapLobbySlots(script: MapScriptRows): MapsIndexPlayerSlot[] {
   const table = script.multiplayer;
   return script.players.map((slot) => {
     const allowed = table?.slotOptions.find((row) => row.player === slot.player)?.allowed;
@@ -43,7 +43,7 @@ export function mapLobbySlots(script: MapScript): MapsIndexPlayerSlot[] {
  * directions `friend`, the rule victory and shared vision read; enemy means either direction `enemy`,
  * the rule a fight reads.
  */
-export function mapSeatRelations(script: MapScript): MapSeatRelation[] {
+export function mapSeatRelations(script: MapScriptRows): MapSeatRelation[] {
   const rows = new Map(script.diplomacy.map((row) => [`${row.from}:${row.to}`, row.state]));
   const state = (from: number, to: number): MapDiplomacy['state'] => rows.get(`${from}:${to}`) ?? 'neutral';
   const seats = [...new Set(script.players.map((slot) => slot.player))].sort((x, y) => x - y);

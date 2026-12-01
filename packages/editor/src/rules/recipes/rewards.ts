@@ -6,7 +6,7 @@ import type { PlaceChoice, RecipeWriter } from './writer.js';
 /** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
  *  commander as 143 of the corpus's 216 vehicles do. */
 const NO_TRAITS = 0;
-const NO_GROUP = 'untagged';
+const NO_GROUP = 'none';
 const WITH_CAPTAIN = true;
 
 /** What an unlock opens to a seat: a building, a profession or a product. */
@@ -55,7 +55,9 @@ export function rewardLines(
       const point = writer.place(reward.point);
       if (point === null) return null;
       const { tribe, job, amount } = reward;
-      return [{ op: 'SetHumanX', player, tribe, job, point, people: NO_GROUP, behaviour: NO_TRAITS, amount }];
+      return [
+        { op: 'SetHumanX', player, tribe, job, point, people: NO_GROUP, behaviour: NO_TRAITS, count: amount },
+      ];
     }
     case 'vehicle': {
       const point = writer.place(reward.point);

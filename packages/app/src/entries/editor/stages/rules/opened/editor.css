@@ -295,14 +295,6 @@
 .on-hud .editor-option[aria-pressed="true"]::before {
   content: "✓ ";
 }
-/* A line the editor does not read: its script text as one slot, word for word. */
-.on-hud .editor-slot--raw {
-  font:
-    700 12.5px ui-monospace,
-    Menlo,
-    monospace;
-  overflow-wrap: anywhere;
-}
 /* The script names: shown under every line while „Oryginalne nazwy” is on. */
 .on-hud .editor-rule__op {
   display: none;

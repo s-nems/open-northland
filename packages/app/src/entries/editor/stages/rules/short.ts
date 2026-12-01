@@ -48,7 +48,7 @@ export function seatIn(
 ): number | undefined {
   const table: Readonly<Record<string, readonly LineField[] | undefined>> =
     list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
-  const found = line.op === 'raw' ? undefined : table[line.op]?.find(({ name }) => name === field);
+  const found = table[line.op]?.find(({ name }) => name === field);
   const value = found === undefined ? undefined : storedIn(line, field);
   return found !== undefined && SEAT_VALUES.has(found.value) && typeof value === 'number' ? value : undefined;
 }

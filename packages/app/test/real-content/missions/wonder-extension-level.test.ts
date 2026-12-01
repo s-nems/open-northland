@@ -29,7 +29,7 @@ describe.runIf(HAS_MAP)(`${MAP_ID}: the scripted wonder growth`, () => {
     const missions = script.missions.map((mission, index) => {
       if (index === OPEN_FIRST) return { ...mission, goals: [] };
       if (index === SECOND_STEP)
-        return { ...mission, goals: [{ key: 'goal', values: ['IsMissionDone', String(FIRST_STEP)] }] };
+        return { ...mission, goals: [{ opcode: 'IsMissionDone' as const, missionIndex: FIRST_STEP }] };
       return mission;
     });
     const { sim, ir } = await realMapWorld({

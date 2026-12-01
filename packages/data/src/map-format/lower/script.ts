@@ -1,7 +1,7 @@
 import type { TerrainEntities } from '../../schema/maps/entities.js';
 import {
-  type MapMission,
-  type MapScript,
+  type LoweredMapScript,
+  type LoweredRule,
   type MapSectionLine,
   PLAYER_COLOR_NAMES,
 } from '../../schema/maps/script.js';
@@ -22,7 +22,7 @@ import {
 } from '../script.js';
 import type { StringsDocument } from '../strings.js';
 import { lowerComputerSeat } from './computer.js';
-import { type LineScope, lowerLine } from './lines.js';
+import { type LineScope, lowerGoal, lowerResult } from './lines.js';
 import { lowerModules } from './modules.js';
 import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
 import { byId } from './refusal.js';
@@ -38,7 +38,7 @@ export interface ScriptSurroundings {
 
 /** A script document as the world build reads it. */
 export interface LoweredScript {
-  readonly script: MapScript;
+  readonly script: LoweredMapScript;
   /** The authored placements, each kind in the order of the document's units. */
   readonly entities: TerrainEntities;
 }
@@ -49,9 +49,6 @@ const AI_SECTION = 'aidata';
 /** The rule header lines a rule's `unparsed` holds for the fields that could not hold them. */
 const LABEL_KEY = 'debuginfo';
 const GOAL_TEXT_KEY = 'description';
-const REQUIRE_KEY = 'successfullif';
-/** The action a repeating rule ends on, naming the rule itself. */
-const REPEAT_OPCODE = 'ActivateMission';
 
 /** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
 const PAPERS_SECTION = 'specialitems';
@@ -259,7 +256,7 @@ export function tradeAgreementCount(document: ScriptDocument): number {
 }
 
 /** A skipped rule: one that does nothing, so every other rule keeps its index. */
-const SKIPPED_RULE: MapMission = {
+const SKIPPED_RULE: LoweredRule = {
   descriptionStringId: NO_GOAL_TEXT,
   active: false,
   visible: false,
@@ -269,24 +266,25 @@ const SKIPPED_RULE: MapMission = {
   other: [],
 };
 
-function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): MapMission {
+function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): LoweredRule {
   if (rule.skip === true) return SKIPPED_RULE;
   const header = (key: string): string | undefined =>
     rule.unparsed?.find((line) => line.key === key)?.values[0];
   const label = rule.label ?? header(LABEL_KEY);
   const goalText = rule.goalText === undefined ? safeInt(header(GOAL_TEXT_KEY)) : idNumber(rule.goalText);
-  const results = rule.actions.map((line, at) => lowerLine(scope, 'result', line, `${where}.actions.${at}`));
-  if (rule.repeat === true) results.push({ key: 'result', values: [REPEAT_OPCODE, String(index)] });
+  const results = rule.actions.map((line, at) => lowerResult(scope, line, `${where}.actions.${at}`));
+  // A repeating rule ends on switching itself on again.
+  if (rule.repeat === true) results.push({ opcode: 'ActivateMission', missionIndex: index });
   return {
     ...(label === undefined ? {} : { debugName: label }),
     descriptionStringId: goalText ?? NO_GOAL_TEXT,
     active: rule.active,
     visible: rule.visible,
     successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
-    goals: rule.conditions.map((line, at) => lowerLine(scope, 'goal', line, `${where}.conditions.${at}`)),
+    goals: rule.conditions.map((line, at) => lowerGoal(scope, line, `${where}.conditions.${at}`)),
     results,
     other: (rule.unparsed ?? [])
-      .filter(({ key }) => key !== LABEL_KEY && key !== GOAL_TEXT_KEY && key !== REQUIRE_KEY)
+      .filter(({ key }) => key !== LABEL_KEY && key !== GOAL_TEXT_KEY)
       .map(({ key, values }) => ({ key, values: [...values] })),
   };
 }
@@ -301,12 +299,12 @@ function readKeptLine(rows: ScriptRows, { section, key, values }: Omit<RawSectio
 /**
  * A script document as the world build reads it: the roster, relations, lobby, goals, start rows and
  * computer programs with names as type ids, every rule as a `[MissionData]` trigger whose lines are
- * the tokens the mission decoder reads, and the units as authored placements. The lines the
+ * the goals and results the game runs, each field under the parameter it stands for, and the units as
+ * authored placements. The lines the
  * document keeps unparsed are read back as the original's reader reads them, after the typed rows
  * of their section: a computer seat's and the script's `aidata` lines into the seats' programs, any
  * other into its row, and what makes no row into `misc`. A rule header its fields could not hold
- * lowers from the rule's `unparsed`, except `successfullif`, whose rule holds a condition in its
- * place. Throws `ScriptNotLowered` for an empty field, an id that names nothing, a repeated id and a
+ * lowers from the rule's `unparsed`. Throws `ScriptNotLowered` for an empty field, an id that names nothing, a repeated id and a
  * name `content` lacks.
  */
 export function lowerScript(

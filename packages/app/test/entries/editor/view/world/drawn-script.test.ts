@@ -1,4 +1,4 @@
-import { type ResultLine, type Rule, ScriptDocument } from '@open-northland/data/map-format';
+import { type Rule, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { drawnScript, drawsSameWorld } from '../../../../../src/entries/editor/view/world/drawn-script.js';
@@ -81,13 +81,6 @@ describe('whether two scripts draw the same editor world', () => {
       ),
     );
     expect(drawsSameWorld(tinted, retinted)).toBe(false);
-    const raw: ResultLine = { op: 'raw', tokens: ['SetVertexColorOnLand', '10', '12', '5', '53'] };
-    expect(
-      drawsSameWorld(
-        script,
-        withFirstRules(script, (rules) => rules.map((rule) => ({ ...rule, actions: [raw] }))),
-      ),
-    ).toBe(false);
   });
 
   it('draws the same world for a weather in a rule the world skips until its empty field is filled', () => {

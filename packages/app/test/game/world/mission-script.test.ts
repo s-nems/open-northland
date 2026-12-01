@@ -1,11 +1,17 @@
-import type { AuthoredJoinRows, MapMission } from '@open-northland/data';
+import {
+  type AuthoredJoinRows,
+  decodeOriginalGoal,
+  decodeOriginalResult,
+  type LoweredRule,
+} from '@open-northland/data';
 import { SUCCESSFUL_IF } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { resolveMissionScript } from '../../../src/game/world/index.js';
 
 /**
- * The map-script join: `[MissionData]` lines become typed opcodes with every content name already a
- * numeric typeId, so nothing past this point joins against `ir.json` by name.
+ * The map-script join: the goals and results of the lowered rules get every content name as a numeric
+ * typeId, so nothing past this point joins against `ir.json` by name. A rule's lines are written here
+ * as an original script writes them, which reads the same goals and results.
  */
 
 const ROWS: AuthoredJoinRows = {
@@ -27,16 +33,16 @@ const ROWS: AuthoredJoinRows = {
   landscapeGfx: [{ index: 72, editName: 'mist effect' }],
 };
 
-function mission(lines: Partial<MapMission>): MapMission {
+function mission(lines: Partial<LoweredRule>): LoweredRule {
   return { goals: [], results: [], other: [], ...lines };
 }
 
-function goalsOf(...values: string[][]): MapMission[] {
-  return [mission({ goals: values.map((v) => ({ key: 'goal', values: v })) })];
+function goalsOf(...values: string[][]): LoweredRule[] {
+  return [mission({ goals: values.map((v) => decodeOriginalGoal({ key: 'goal', values: v })) })];
 }
 
-function resultsOf(...values: string[][]): MapMission[] {
-  return [mission({ results: values.map((v) => ({ key: 'result', values: v })) })];
+function resultsOf(...values: string[][]): LoweredRule[] {
+  return [mission({ results: values.map((v) => decodeOriginalResult({ key: 'result', values: v })) })];
 }
 
 describe('resolveMissionScript', () => {
@@ -167,19 +173,5 @@ describe('resolveMissionScript', () => {
     );
     expect(unresolvedNames).toEqual(['unobtainium']);
     expect(script.missions[0]?.results[0]).toMatchObject({ good: -1 });
-  });
-
-  it('counts the corpus misspellings and short lines the engine loads as no-ops', () => {
-    const { script, unknownOpcodes, tokenMismatches } = resolveMissionScript(
-      [
-        ...goalsOf(['NumberOfHumansNearPos', '100', '65', '45', '3', '1']),
-        ...resultsOf(['ActivateMission', '3', '1']),
-      ],
-      ROWS,
-    );
-    expect(unknownOpcodes).toBe(1);
-    expect(tokenMismatches).toBe(1);
-    expect(script.missions[0]?.goals).toEqual([{ opcode: 'True' }]);
-    expect(script.missions[1]?.results).toEqual([{ opcode: 'ActivateMission', missionIndex: 3 }]);
   });
 });

@@ -1,7 +1,7 @@
 import type {
   ContentSet,
+  LoweredMapScript,
   MapDiplomacy,
-  MapScript,
   MapSpecialItem,
   TerrainEntities,
   TerrainMapFile,
@@ -82,7 +82,7 @@ export interface MapWorldOptions extends SimSessionRules {
   readonly computerSeats?: readonly number[];
   /** How hard each computer seat the session names plays; an unnamed one plays hard. */
   readonly computerDifficulties?: ReadonlyMap<number, components.ComputerDifficulty>;
-  readonly playerRoster?: MapScript['players'];
+  readonly playerRoster?: LoweredMapScript['players'];
   /** The tribes a changed seat's authored placements take; the map's own when omitted. */
   readonly seatTribes?: SeatTribeRemap;
   /** Seats that get the assistant's starting switches, excluding machine seats without autonomous control. */

@@ -92,6 +92,8 @@ export interface RuleVocabulary {
     readonly quoted: string;
     /** Everything never given a group, of every player: `{number}`, the group number it stands for. */
     readonly untagged: string;
+    /** No group, where a line gives one: `{number}`, the group number it stands for. */
+    readonly noGroup: string;
     /** A place without a name, by its node and range. */
     readonly point: string;
     readonly area: string;
@@ -101,16 +103,14 @@ export interface RuleVocabulary {
     readonly minutes: string;
     readonly seconds: string;
     readonly minutesSeconds: string;
-    /** A negative size, which the game lays as the largest. */
-    readonly largest: string;
+    /** A limit that takes every one there is. */
+    readonly all: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;
     /** A group, tribute or signal without a name, by the `{number}` the script knows it by. */
     readonly numbered: string;
     /** A weather density, as the `{percent}` of the full density it gives. */
     readonly density: string;
-    /** A stored density `{value}` past the bounds the game clamps it to, and the `{percent}` it gives. */
-    readonly densityClamped: string;
     /** A tint, by its `{index}` in the palette of tints. */
     readonly tint: string;
     /** The tint that takes a tint off, the ground showing its own colour. */

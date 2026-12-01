@@ -357,7 +357,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(buttonNamed('Dodaj regułę, która go nadaje'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Nadaj sygnał „Sygnał 2”',
-      actions: [{ op: 'SetExternalFlag', signal: 'sg2', player: null, flag: true }],
+      actions: [{ op: 'SetExternalFlag', signal: 'sg2', player: null, raised: true }],
     });
   });
 

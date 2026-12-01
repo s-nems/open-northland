@@ -26,7 +26,7 @@ describe.runIf(hasRealIr())("a win in the saga's last stage", () => {
     const results = realMapScript(servedStem(LAST_STAGE, SUB_MAP))?.missions.flatMap(
       (mission) => mission.results,
     );
-    expect(results?.some((result) => result.values[0] === 'MissionWon')).toBe(true);
+    expect(results?.some((result) => result.opcode === 'MissionWon')).toBe(true);
     const completesFrom = (world: string | null): boolean => {
       const storage = memoryStorage();
       const runtime = createCampaignRuntime({

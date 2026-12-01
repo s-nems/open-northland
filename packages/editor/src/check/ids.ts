@@ -54,7 +54,6 @@ export const CHECKS = {
   'rules.pauseUnpaced': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.untaggedGroup': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.emptyGroupDied': { severity: 'warning', reads: ['rules', 'units'] },
-  'rules.rawLine': { severity: 'warning', reads: WHOLE_MAP },
   'rules.repeatWithoutPause': { severity: 'warning', reads: WHOLE_MAP },
   'rules.wildSeatUnread': { severity: 'warning', reads: WHOLE_MAP },
   'rules.animalsReadBuildings': { severity: 'warning', reads: WHOLE_MAP },
@@ -80,6 +79,7 @@ export const CHECKS = {
   // which no edit changes.
   'players.convertedNoScript': { severity: 'warning', reads: [] },
   'texts.convertedNoTexts': { severity: 'warning', reads: [] },
+  'rules.convertedLines': { severity: 'warning', reads: [] },
   'rules.convertedUnread': { severity: 'warning', reads: [] },
   'objects.convertedSkipped': { severity: 'warning', reads: [] },
   'objects.convertedDetails': { severity: 'warning', reads: [] },

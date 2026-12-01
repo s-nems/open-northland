@@ -41,7 +41,7 @@ export function outcomeLines(
       ? []
       : [
           { op: 'ActivateMission', rule: next } as const,
-          { op: 'SetVisible', rule: next, flag: true } as const,
+          { op: 'SetVisible', rule: next, visible: true } as const,
         ]),
     ...page,
   ];

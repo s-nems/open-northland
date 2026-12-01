@@ -1,4 +1,3 @@
-import { MapScript } from '@open-northland/data';
 import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
@@ -16,6 +15,7 @@ import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import { loweredScript } from '../../support/lowered-script.js';
 import {
   AUTHORED_MAP_SIDE,
   authoredMapFile,
@@ -29,7 +29,7 @@ const inputs = {
   params: new URLSearchParams('map=parent&lang=pl'),
 };
 const source = {
-  script: MapScript.parse({ players: [], diplomacy: [], missions: [] }),
+  script: loweredScript({ players: [], diplomacy: [], missions: [] }),
   entities: scriptEntities(AUTHORED_ENTITIES),
 };
 function parentSave() {

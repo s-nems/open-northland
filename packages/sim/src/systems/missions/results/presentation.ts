@@ -66,7 +66,8 @@ export function nameScriptedHuman(
   nameHuman(pass.world, first, op.stringId);
 }
 
-/** Move one of the ten GUI marker slots to the point; the origin clears it (reading). */
+/** Move one of the ten GUI marker slots to the point, or clear it where the line says so (original
+ *  behavior, a reading: the origin clears it). */
 export function setScriptedGuiMarker(
   pass: MissionPass,
   mission: number,
@@ -76,8 +77,12 @@ export function setScriptedGuiMarker(
     pass.reportFailed(mission, op.opcode);
     return;
   }
-  const placed = op.point.hx !== 0 || op.point.hy !== 0;
-  emitPersistent(pass, { kind: 'missionGuiMarker', marker: op.objectId, point: { ...op.point }, placed });
+  emitPersistent(pass, {
+    kind: 'missionGuiMarker',
+    marker: op.objectId,
+    point: { ...op.point },
+    placed: !op.clear,
+  });
 }
 
 export function setScriptedImportMarker(

@@ -33,10 +33,11 @@ export interface LiftedScript {
  * The v1 script document of an original map: its seats, lobby and relations, its units and their
  * groups, its rules as one folder of typed lines, its computer seats and its modules. Names are the
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
- * typed form cannot hold stays as a raw line or an `unparsed` row, or is left out where the game
- * skips it too, each counted by reason in `report`. A map without a script lifts to an empty one.
- * Throws `ScriptRefused` (`script:` prefix) for a script no document holds: something the game reads
- * is past a list's cap or outside its field's range and has no raw or `unparsed` place.
+ * typed form cannot hold stays as an `unparsed` row, is left out where the game skips it too, or, for
+ * a rule's line, is resolved as `ResolvedLine` says, each counted by reason in `report`. A map without
+ * a script lifts to an empty one. Throws `ScriptRefused` (`script:` prefix) for a script no document
+ * holds: something the game reads is past a list's cap or outside its field's range and has no
+ * `unparsed` place.
  */
 export function liftScript(
   { id, script: source, entities, lattice }: ScriptSource,

@@ -21,7 +21,7 @@ function linked(): ScriptDocument {
           actions: [
             ...rule.actions,
             { op: 'DeactivateMission', rule: 'r2' },
-            { op: 'SetVisible', rule: 'r2', flag: true },
+            { op: 'SetVisible', rule: 'r2', visible: true },
             { op: 'ActivateMission', rule: 'r2' },
           ],
           conditions: [...rule.conditions, { op: 'IfMissionIsActive', rule: 'r2' }],

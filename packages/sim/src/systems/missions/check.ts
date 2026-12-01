@@ -142,6 +142,8 @@ function goalHolds(
       );
     case 'True':
       return true;
+    case 'False':
+      return false;
     case 'TimeGone':
       return elapsed(pass, record, op.seconds);
     case 'RandomTimeGone':

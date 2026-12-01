@@ -128,7 +128,9 @@ describe('briefing delivery and persistence', () => {
 
   it('delivers simultaneous settlement briefings in script order across save and restore', () => {
     const sim = scriptedSim([
-      mission({ results: [{ opcode: 'ExploreArea', player: OWNER, point: POINT, range: 1000 }] }),
+      mission({
+        results: [{ opcode: 'ExploreArea', player: OWNER, point: POINT, range: 1000, wholeMap: false }],
+      }),
       ...[1, 2].map((rival) =>
         mission({
           goals: [{ opcode: 'PlayerSeen', player: OWNER, otherPlayer: rival }],

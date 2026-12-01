@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import {
   type ContentSet,
   HALF_CELLS_PER_CELL,
-  type MapScript,
+  type LoweredMapScript,
   mapLobbySlots,
   PLACEMENT_STRIDE,
   type TerrainEntities,
@@ -186,7 +186,7 @@ const KIND_ENDING_LABEL = (choice: string): string => `Koniec: ${choice}`;
 interface Sample {
   readonly ir: ContentIr;
   readonly model: MapModel;
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   readonly entities: TerrainEntities | null;
 }
 

@@ -30,7 +30,7 @@ const people = ResultLine.parse({
   job: 'soldier_sword_short',
   point: 'p1',
   people: 'g9',
-  amount: 10,
+  count: 10,
   behaviour: 0,
 });
 const mead = ResultLine.parse({ op: 'EquipHumans', people: 'g9', good: 'mead' });

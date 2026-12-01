@@ -1,10 +1,10 @@
-import { type MapScript, type MapsIndexPlayerSlot, mapLobbySlots } from '@open-northland/data';
+import { type LoweredMapScript, type MapsIndexPlayerSlot, mapLobbySlots } from '@open-northland/data';
 import type { SeatMode, SessionSeat } from '@open-northland/lockstep';
 import type { RoomSeatView } from '@open-northland/net-protocol';
 import { isReservedMapAiSeat } from './session-url.js';
 
 /** The relay cannot read map content, so the receiving app checks authored seat authority. */
-export function assertMapSessionSeats(seats: readonly SessionSeat[], script: MapScript | null): void {
+export function assertMapSessionSeats(seats: readonly SessionSeat[], script: LoweredMapScript | null): void {
   if (script === null || script.players.length === 0) return;
   const slots = mapLobbySlots(script);
   if (seats.length !== slots.length) throw new Error('Session roster does not match its map');
@@ -16,7 +16,7 @@ export function assertMapSessionSeats(seats: readonly SessionSeat[], script: Map
 }
 
 /** Claims and offers are creator-supplied too; a consistent wire record need not fit the map. */
-export function assertMapRoomSeats(seats: readonly RoomSeatView[], script: MapScript | null): void {
+export function assertMapRoomSeats(seats: readonly RoomSeatView[], script: LoweredMapScript | null): void {
   assertMapSessionSeats(seats, script);
   if (script === null || script.players.length === 0) return;
   for (const slot of mapLobbySlots(script)) {

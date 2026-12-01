@@ -165,8 +165,8 @@ describe('units of a seat', () => {
         {
           id: 'f1',
           rules: [
-            rule('r1', [houses(0, 'untagged')]),
-            rule('r2', [houses(1, 'untagged')]),
+            rule('r1', [houses(0, 'none')]),
+            rule('r2', [houses(1, 'none')]),
             rule('r3', [houses(0, 'g1')]),
             rule('r4', [{ op: 'FindPosByHumans', people: 'untagged', area: 'a1' }]),
           ],

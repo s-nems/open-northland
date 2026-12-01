@@ -41,12 +41,10 @@ describe(`map format fixture v${MAP_FORMAT_VERSION}`, () => {
   const { texts, files } = committedMap();
   const result = validateMap(files, COMMITTED_MAP_NAMES);
 
-  it('plays, warning only of its raw lines and its unwritten text', () => {
+  it('plays, warning only of its unwritten text', () => {
     expect(result.ok).toBe(true);
     expect(result.warnings.map((warning) => `${warning.warning} ${warning.path.join('.')}`)).toEqual([
       'strings.missingMainLanguage texts.t9',
-      'script.rawLine folders.0.rules.0.conditions.5',
-      'script.rawLine folders.0.rules.0.actions.24',
     ]);
   });
 

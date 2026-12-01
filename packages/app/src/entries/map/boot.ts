@@ -1,4 +1,4 @@
-import { type MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
+import { type LoweredMapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import {
   type BriefingDocument,
   decodeTerrain,
@@ -158,7 +158,7 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly elevation: ElevationField;
   readonly loaded: LoadedMap;
   readonly ir: ContentIr | null;
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   /** The rules fingerprint of the map files the world was built from; null for a map with none. */
   readonly mapRulesFingerprint: string | null;
   readonly meta: MetaDocument | null;
@@ -170,7 +170,7 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly groups: ScriptDocument['groups'];
   readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
-  readonly seatedPlayers: MapScript['players'];
+  readonly seatedPlayers: LoweredMapScript['players'];
   readonly staticObjects: LoadedMapObjects | undefined;
   /** The map's shore waves by placement ordinal, the key a script's landscape removal names them by. */
   readonly groundWaves: ReadonlyMap<number, GroundWave>;

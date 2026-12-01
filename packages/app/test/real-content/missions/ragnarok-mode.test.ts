@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  type LoweredMapScript,
   type MapModules,
-  type MapScript,
   type MapSiege,
   MISSION_BEHAVIOUR,
   mapLobbySlots,
@@ -46,7 +46,7 @@ function lowered(): LoweredScript {
   return found;
 }
 
-function script(): MapScript {
+function script(): LoweredMapScript {
   return lowered().script;
 }
 
@@ -71,16 +71,13 @@ describe.runIf(shipped())('the plain’s deposits on a Ragnarök world', () => {
   const DEPOSITS_MISSION = 'Plain clay pit and cedars';
   const CLAY_PITS = 20;
   const CEDARS = 34;
-  /** A `SetLandscape` result line: the opcode, the point's two coordinates, then the object's name. */
-  const POINT_X = 1;
-  const POINT_Y = 2;
   /** Long enough for the opening page's pass and the next one, which reaches the last mission. */
   const FIRST_PASSES_TICKS = 5 * TICKS_PER_SECOND;
 
   it('lays every clay pit and cedar of the last mission as a harvestable resource with stock', async () => {
     const mission = script().missions.at(-1);
     expect(mission?.debugName).toBe(DEPOSITS_MISSION);
-    const laid = (mission?.results ?? []).filter((line) => line.values[0] === 'SetLandscape');
+    const laid = (mission?.results ?? []).flatMap((line) => (line.opcode === 'SetLandscape' ? [line] : []));
     expect(laid).toHaveLength(CLAY_PITS + CEDARS);
 
     const sim = await realMapSessionWorld(`?map=${MAP_ID}&player=0&seed=7`);
@@ -95,7 +92,7 @@ describe.runIf(shipped())('the plain’s deposits on a Ragnarök world', () => {
     }
     const kinds = new Map<number, number>();
     for (const line of laid) {
-      const key = `${line.values[POINT_X]},${line.values[POINT_Y]}`;
+      const key = `${line.point.hx},${line.point.hy}`;
       const [node, ...more] = byNode.get(key) ?? [];
       expect(node, key).toBeDefined();
       expect(more, key).toEqual([]);
@@ -197,11 +194,19 @@ describe.runIf(shipped())('every player seat of a Ragnarök world', () => {
     for (const seat of PLAYER_SEATS) expect(picks(seat), `seat ${seat}`).toEqual(picks(0));
   });
 
+  /** The area every seat is shown at the start: the fortress and its range, in the script's own units. */
+  const FORTRESS = { hx: 245, hy: 246 };
+  const FORTRESS_RANGE = 40;
+
   it('shows each seat the fortress at the start', () => {
     const reveals = script()
       .missions.flatMap((m) => m.results)
-      .filter((line) => line.values[0] === 'ExploreArea' && line.values.slice(2).join() === '245,246,40')
-      .map((line) => Number(line.values[1]));
+      .flatMap((line) => (line.opcode === 'ExploreArea' ? [line] : []))
+      .filter(
+        ({ point, range }) =>
+          point.hx === FORTRESS.hx && point.hy === FORTRESS.hy && range === FORTRESS_RANGE,
+      )
+      .map((line) => line.player);
     expect([...new Set(reveals)].sort()).toEqual(PLAYER_SEATS);
   });
 

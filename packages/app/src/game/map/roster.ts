@@ -1,4 +1,4 @@
-import type { MapPlayerSlot, MapScript, MapTextLanguage } from '@open-northland/data';
+import type { LoweredMapScript, MapPlayerSlot, MapTextLanguage } from '@open-northland/data';
 import { PRIMARY_TRIBE } from '../rules.js';
 import { localizedMapText } from './strings.js';
 
@@ -8,7 +8,10 @@ import { localizedMapText } from './strings.js';
  * readable-semantics inference: `tribetypes.ini` scopes `allowhouse` per tribe, and the row is the only
  * tribe a seat carries before it owns anything.
  */
-export function playerTribe(script: Pick<MapScript, 'players'> | null, player: number | undefined): number {
+export function playerTribe(
+  script: Pick<LoweredMapScript, 'players'> | null,
+  player: number | undefined,
+): number {
   return script?.players.find((p) => p.player === player)?.tribeId ?? PRIMARY_TRIBE;
 }
 
@@ -26,7 +29,7 @@ export function playerColour(
  * seat with it.
  */
 export function playerNameMap(
-  script: Pick<MapScript, 'players'> | null,
+  script: Pick<LoweredMapScript, 'players'> | null,
   lang: MapTextLanguage,
 ): (player: number) => string | undefined {
   const bySlot = new Map<number, string>();

@@ -13,8 +13,6 @@ import {
   type RuleId,
   type ScriptDocument,
   type Seat,
-  type TypedGoal,
-  type TypedResult,
 } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
@@ -120,7 +118,7 @@ function waits(choice: Ending, players: EndingSeats | null): boolean {
 /** The one rule a scenario's choice writes, on at start: its conditions hold, then the human player
  *  wins, or loses and every rule stops at a deadline. */
 function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingSeats): Rule {
-  const rule = (conditions: TypedGoal[], actions: TypedResult[]): Rule => ({
+  const rule = (conditions: GoalLine[], actions: ResultLine[]): Rule => ({
     id,
     active: true,
     visible: false,
@@ -128,7 +126,7 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingS
     conditions,
     actions,
   });
-  const wins: TypedResult[] = [{ op: 'MissionWon', player: human }];
+  const wins: ResultLine[] = [{ op: 'MissionWon', player: human }];
   switch (setting.choice) {
     case 'eliminate':
       return rule(
@@ -207,12 +205,12 @@ function sameRule(written: Rule, rule: Rule): boolean {
     written.conditions.length === conditions.length &&
     written.conditions.every((line, at) => {
       const other = conditions[at];
-      return line.op !== 'raw' && other !== undefined && sameLine(line, other, GOAL_FIELDS[line.op]);
+      return other !== undefined && sameLine(line, other, GOAL_FIELDS[line.op]);
     }) &&
     written.actions.length === actions.length &&
     written.actions.every((line, at) => {
       const other = actions[at];
-      return line.op !== 'raw' && other !== undefined && sameLine(line, other, RESULT_FIELDS[line.op]);
+      return other !== undefined && sameLine(line, other, RESULT_FIELDS[line.op]);
     })
   );
 }

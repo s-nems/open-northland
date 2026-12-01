@@ -1,4 +1,4 @@
-import { type MapScript, mapLobbySlots } from '@open-northland/data';
+import { type LoweredMapScript, mapLobbySlots } from '@open-northland/data';
 import { SUB_MAP_CAMPAIGN_ID, SubMapId } from '@open-northland/data/map-format';
 import { localPlayerOf } from '@open-northland/lockstep';
 import {
@@ -146,7 +146,7 @@ export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<
 /** The script as the relaunch of `save` resolves it: seated by the session its own entry records, since a
  *  chosen nation can rewrite the missions the save's fingerprint names. */
 function savedScriptWorld(
-  source: MapScript,
+  source: LoweredMapScript,
   ir: NonNullable<Inputs['ir']>,
   save: SaveGame,
 ): SessionMapScript['world'] {

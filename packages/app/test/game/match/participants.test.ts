@@ -1,4 +1,4 @@
-import type { MapScript } from '@open-northland/data';
+import type { LoweredMapScript } from '@open-northland/data';
 import type { MatchOutcome } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,13 +10,13 @@ import {
   scriptMatchParticipants,
 } from '../../../src/game/match/participants.js';
 
-const line = (key: string, ...values: string[]): MapScript['misc'][number] => ({
+const line = (key: string, ...values: string[]): LoweredMapScript['misc'][number] => ({
   section: 'playermisc',
   key,
   values,
 });
 
-function script(over: Partial<MapScript> = {}): MapScript {
+function script(over: Partial<LoweredMapScript> = {}): LoweredMapScript {
   return {
     players: [],
     diplomacy: [],

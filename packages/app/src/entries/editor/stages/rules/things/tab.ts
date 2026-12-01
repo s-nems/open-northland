@@ -447,14 +447,11 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
 function ruleNames(of: ScriptDocument, rule: RuleId, id: string): boolean {
   const found = of.folders.flatMap((folder) => folder.rules).find((each) => each.id === rule);
   if (found === undefined) return false;
-  const conditions = found.conditions.some(
-    (line) => line.op !== 'raw' && GOAL_FIELDS[line.op].some((field) => storedIn(line, field.name) === id),
+  const conditions = found.conditions.some((line) =>
+    GOAL_FIELDS[line.op].some((field) => storedIn(line, field) === id),
   );
   return (
     conditions ||
-    found.actions.some(
-      (line) =>
-        line.op !== 'raw' && RESULT_FIELDS[line.op].some((field) => storedIn(line, field.name) === id),
-    )
+    found.actions.some((line) => RESULT_FIELDS[line.op].some((field) => storedIn(line, field) === id))
   );
 }

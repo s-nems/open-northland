@@ -1,4 +1,4 @@
-import type { ContentSet, MapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
+import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { assertMapModulesFitMap, type MapModulesContentNames, mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type GameSession, localPlayerOf, parseSavedSessionMetadata } from '@open-northland/lockstep';
@@ -35,7 +35,7 @@ export interface MapWorldInputs {
   /** The map's terrain; null plays the demo strip. */
   readonly map: TerrainMapFile | null;
   readonly ir: ContentIr | null;
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   /** The map's authored units, which its script document carries. */
   readonly entities: TerrainEntities | null;
   /** Real decoded content; null runs the sandbox catalog. */

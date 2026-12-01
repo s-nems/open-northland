@@ -1,5 +1,5 @@
-/** Why a goal or result line is kept as a raw line, which the game decodes as it does today. */
-export type RawLineReason =
+/** Why a goal or result line has no typed line of its own, so the conversion resolves it. */
+export type UntypedReason =
   /** Its opcode is in neither table. */
   | 'unknownOpcode'
   /** A content name in it joins to no record. */
@@ -66,7 +66,29 @@ export type DropReason =
   /** The tokens of a line past the tokens a kept line holds: no reader of the game reads that far. */
   | 'unreadTokensCut';
 
-/** What a typed row holds differently from its source. Only `ruleNeverHolds` can change play. */
+/** How many tokens of a resolved line its note names; a line of the corpus has at most seven. */
+export const RESOLVED_LINE_TOKENS = 16;
+/** How many resolved lines a report names one by one; every one is counted by reason. */
+export const RESOLVED_LINES_NAMED = 256;
+
+/**
+ * A source line no typed line holds, and what the conversion wrote for it. An action is left out: the
+ * game does nothing for one whose name it does not know, and nothing for one of these values. A
+ * condition stays, since a rule counts its conditions: `True` for a name the game does not know,
+ * which it holds as met, and for a known one that waits for nothing to be left; `False` for any other
+ * known one, which finds nothing with these values.
+ */
+export interface ResolvedLine {
+  /** The rule's place in the script, from 0. */
+  readonly rule: number;
+  readonly list: 'conditions' | 'actions';
+  /** The line's first {@link RESOLVED_LINE_TOKENS} tokens as written, its name first. */
+  readonly tokens: readonly string[];
+  readonly reason: UntypedReason;
+  readonly became: 'dropped' | 'True' | 'False';
+}
+
+/** What a typed row holds differently from its source. None changes play. */
 export type ChangeKind =
   /** A line with fewer or more tokens than its opcode reads: missing ones read 0, surplus ones go. */
   | 'tokenCount'
@@ -76,9 +98,19 @@ export type ChangeKind =
   | 'legacyUnit'
   /** A self-activation as a rule's last action, stored as `repeat`. */
   | 'repeat'
-  /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as a rule
-   *  that needs every condition and one more that no match reaches (`NEVER_SECONDS`). */
+  /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as `never`. */
   | 'ruleNeverHolds'
+  /** A counting condition asking for fewer than one, which the game still needs one match for:
+   *  stored as asking for one. */
+  | 'neededOne'
+  /** A number past what the game reads of it, stored as the last value the game tells apart: a
+   *  weather density, a landscape size, a negative count of a condition. */
+  | 'clampedValue'
+  /** A mask written as a negative number, stored as the unsigned number of the same bits. */
+  | 'unsignedMask'
+  /** A group number 0 on a line that makes or marks, stored as `none`; a marker sent to the origin,
+   *  stored as `clear`; an animal handover of no limit, stored as `all`. */
+  | 'namedForm'
   /** A `not` or `either` condition with more slots than the game reads. */
   | 'surplusConditionSlots'
   /** A combinator or a condition reference the game never holds, stored as `never`. */
@@ -87,26 +119,28 @@ export type ChangeKind =
    *  owner. */
   | 'ownerless';
 
-/** How the lift of one script went: what it kept raw, kept verbatim, left out and changed, by reason. */
+/** How the lift of one script went: what it resolved, kept verbatim, left out and changed, by reason. */
 export interface ScriptLiftReport {
   /** How many placements the source holds; each became a unit or was left out as a unit. */
   readonly sourceUnits: number;
-  readonly rawLines: Readonly<Partial<Record<RawLineReason, number>>>;
+  /** The goal and result lines no typed line holds, by reason, and the first of them one by one. */
+  readonly untypedLines: Readonly<Partial<Record<UntypedReason, number>>>;
+  readonly resolvedLines: readonly ResolvedLine[];
   readonly unparsed: Readonly<Partial<Record<UnparsedReason, number>>>;
   readonly dropped: Readonly<Partial<Record<DropReason, number>>>;
   readonly changed: Readonly<Partial<Record<ChangeKind, number>>>;
 }
 
-/** A source value the document cannot store, with the reason its line or row is kept raw for. */
+/** A source value the document cannot store, with the reason its line or row has no typed form for. */
 export class Unstorable extends Error {
-  constructor(readonly reason: RawLineReason) {
+  constructor(readonly reason: UntypedReason) {
     super(reason);
   }
 }
 
 /**
  * A script no document holds, though the game may play it: something the game reads is past a list's
- * cap or outside a field's range, and no raw line or `unparsed` row can keep it. The map is not
+ * cap or outside a field's range, and no `unparsed` row can keep it. The map is not
  * converted.
  */
 export class ScriptRefused extends Error {
@@ -122,20 +156,16 @@ export function withinCap(count: number, max: number, what: string): void {
 
 /** The counts of one lift, taken as it goes. */
 export class LiftTally {
-  private readonly rawLines: Partial<Record<RawLineReason, number>> = {};
+  private readonly untypedLines: Partial<Record<UntypedReason, number>> = {};
+  private readonly resolvedLines: ResolvedLine[] = [];
   private readonly unparsedRows: Partial<Record<UnparsedReason, number>> = {};
   private readonly droppedRows: Partial<Record<DropReason, number>> = {};
   private readonly changedRows: Partial<Record<ChangeKind, number>> = {};
-  private lastRaw: RawLineReason | null = null;
 
-  raw(reason: RawLineReason): void {
-    this.rawLines[reason] = (this.rawLines[reason] ?? 0) + 1;
-    this.lastRaw = reason;
-  }
-
-  /** Why the last line kept raw was kept; null before any was. */
-  lastRawReason(): RawLineReason | null {
-    return this.lastRaw;
+  resolved(line: ResolvedLine): void {
+    this.untypedLines[line.reason] = (this.untypedLines[line.reason] ?? 0) + 1;
+    if (this.resolvedLines.length < RESOLVED_LINES_NAMED)
+      this.resolvedLines.push({ ...line, tokens: line.tokens.slice(0, RESOLVED_LINE_TOKENS) });
   }
 
   unparsed(reason: UnparsedReason, count = 1): void {
@@ -153,7 +183,8 @@ export class LiftTally {
   report(sourceUnits: number): ScriptLiftReport {
     return {
       sourceUnits,
-      rawLines: { ...this.rawLines },
+      untypedLines: { ...this.untypedLines },
+      resolvedLines: [...this.resolvedLines],
       unparsed: { ...this.unparsedRows },
       dropped: { ...this.droppedRows },
       changed: { ...this.changedRows },
@@ -168,28 +199,24 @@ const SILENT_REASONS: ReadonlySet<string> = new Set<UnparsedReason | DropReason>
   'repeatedRow',
   'pairOfOneSeat',
 ]);
-/** The changes of form an author must hear of, since they can change play. */
-const TOLD_CHANGES: ReadonlySet<string> = new Set<ChangeKind>(['ruleNeverHolds']);
-
-/** `what`, then each reason of `counts` that `told` picks with its count; none without one. */
-function warning(
-  what: string,
-  counts: Readonly<Partial<Record<string, number>>>,
-  told: (reason: string) => boolean = (reason) => !SILENT_REASONS.has(reason),
-): string[] {
-  const named = Object.entries(counts).filter(([reason]) => told(reason));
+/** `what`, then each reason of `counts` an author hears of with its count; none without one. */
+function warning(what: string, counts: Readonly<Partial<Record<string, number>>>): string[] {
+  const named = Object.entries(counts).filter(([reason]) => !SILENT_REASONS.has(reason));
   return named.length === 0
     ? []
     : [`${what}: ${named.map(([reason, count]) => `${reason} ${count}`).join(', ')}`];
 }
 
-/** One warning per kind of loss of `report`, naming each reason with its count. What only changed
- *  form without a change in play warns of nothing. */
+/** One warning per kind of loss of `report`, naming each reason with its count, and one per resolved
+ *  line it names. What only changed form warns of nothing. */
 export function liftWarnings(report: ScriptLiftReport): string[] {
   return [
-    ...warning('script lines kept as raw lines', report.rawLines),
+    ...warning('script lines no typed line holds', report.untypedLines),
+    ...report.resolvedLines.map(
+      ({ rule, list, tokens, reason, became }) =>
+        `rule ${rule}, ${list}: ${JSON.stringify(tokens)} (${reason}) ${became === 'dropped' ? 'left out' : `stored as ${became}`}`,
+    ),
     ...warning('script rows kept unparsed', report.unparsed),
     ...warning('script rows left out', report.dropped),
-    ...warning('script rows changed', report.changed, (kind) => TOLD_CHANGES.has(kind)),
   ];
 }

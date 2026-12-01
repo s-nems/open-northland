@@ -88,8 +88,7 @@ export const mapFile = {
     draft: 'Die Kopie ist ein Entwurf. Das Spiel lädt sie nicht, bis du das behebst: {reason}',
     lost: 'Nicht übernommen',
     kept: 'Als Text behalten',
-    keptWhere:
-      'Bedingungs- und Aktionszeilen stehen in ihren Regeln in „{stage}“, so geschrieben wie in der alten Karte; die übrigen Zeilen behält der Editor unverändert, auch wenn er sie nicht zeigt. „{check}“ listet beide auf.',
+    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Bei der Umwandlung geändert',
     recordings: 'Sprecheraufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',

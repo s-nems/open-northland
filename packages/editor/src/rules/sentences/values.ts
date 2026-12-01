@@ -1,17 +1,11 @@
+import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import {
-  ANIMAL_FLAG,
-  MAP_WEATHER_DENSITY_FULL,
-  MISSION_BEHAVIOUR,
-  MISSION_CHEST_KINDS,
-  MISSION_WEATHER_DENSITY_SCALE,
-} from '@open-northland/data';
-import {
+  type GoalLine,
   type Group,
   type LineField,
   NAMED_SEAT_PLAYER,
   type Place,
-  type TypedGoal,
-  type TypedResult,
+  type ResultLine,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
@@ -32,7 +26,7 @@ type SlotsOf<Line> = Line extends unknown
   : never;
 /** A field a sentence shows as a slot, by name: every field of a typed line but a flag, which its
  *  template reads. */
-export type SlotName = SlotsOf<TypedGoal | TypedResult>;
+export type SlotName = SlotsOf<GoalLine | ResultLine>;
 
 /** A thing of the script with a number of its own beside its optional name. */
 export interface Numbered {
@@ -87,14 +81,9 @@ interface SlotStyle {
   readonly fromOne: boolean;
   /** A mask of an animal's own bits. */
   readonly animalMask: boolean;
-  /** A size the game reads unsigned. */
-  readonly size: boolean;
 }
 
 const SECONDS_PER_MINUTE = 60;
-/** A script's density at the full weather density, past which the game clamps it. A density counts
- *  hundredths of the full one, so this reads as its percent too. */
-const FULL_DENSITY_PERCENT = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
 
@@ -155,9 +144,12 @@ export function placeText(id: string, context: SentenceContext): string {
   }
 }
 
-/** A group as a sentence names it: its name in quotes, or its number. */
+/** A group as a sentence names it: its name in quotes, or its number; no group by the number the game
+ *  keeps for none. */
 export function groupText(id: string, context: SentenceContext): string {
-  if (id === 'untagged') return fill(context.vocabulary.values.untagged, { number: UNTAGGED_GROUP_NUMBER });
+  const { values } = context.vocabulary;
+  if (id === 'untagged') return fill(values.untagged, { number: UNTAGGED_GROUP_NUMBER });
+  if (id === 'none') return fill(values.noGroup, { number: UNTAGGED_GROUP_NUMBER });
   const group = context.names.group(id);
   return numberedText(group, id, context);
 }
@@ -207,19 +199,12 @@ function mapText(value: unknown, context: SentenceContext): string {
   return title === undefined ? id : quoted(title, context);
 }
 
-function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
+/** The mask field that names chest kinds. */
+const CHESTS_FIELD = 'chestKinds';
+
+function countText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
   const { values } = context.vocabulary;
-  if (name === 'chestKinds') return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
-  // The game clamps a density to none and the full density (reading); a stored value past them shows
-  // beside what the game makes of it.
-  if (name === 'density') {
-    const percent = Math.min(Math.max(value, 0), FULL_DENSITY_PERCENT);
-    return percent === value
-      ? fill(values.density, { percent })
-      : fill(values.densityClamped, { value: String(value), percent });
-  }
   if (name === 'tint') return value === NO_TINT ? values.noTint : fill(values.tint, { index: value });
-  if (style.size && value < 0) return values.largest;
   if (name === 'sound') {
     const sound = context.names.sound(value);
     return sound === undefined ? String(value) : quoted(sound, context);
@@ -241,13 +226,18 @@ export function slotText(
       case 'seconds':
         return duration(value, context);
       case 'mask':
+        if (name === CHESTS_FIELD)
+          return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
         return style.animalMask
           ? maskText(value, ANIMAL_FLAG, context.vocabulary.animalTraits, context)
           : traitsText(value, context);
+      case 'density':
+        // A density counts hundredths of the full one, so it reads as its percent.
+        return fill(context.vocabulary.values.density, { percent: value });
       case 'infoLine':
         return String(value + FIRST_INFO_LINE);
-      case 'integer':
-        return integerText(name, value, style, context);
+      case 'count':
+        return countText(name, value, style, context);
       case 'seat':
       case 'wildSeat':
       case 'everySeat':
@@ -273,16 +263,23 @@ export function slotText(
     case 'house':
       return names.building(value, level);
     case 'point':
+    case 'pointOrClear':
     case 'area':
     case 'areaOrWholeMap':
     case 'square':
       return placeText(value, context);
     case 'people':
-    case 'peopleOrKeep':
     case 'vehicles':
     case 'buildings':
     case 'animals':
+    case 'newPeople':
+    case 'newPeopleOrKeep':
+    case 'newVehicles':
+    case 'newBuildings':
+    case 'newAnimals':
       return groupText(value, context);
+    case 'limit':
+      return context.vocabulary.values.all;
     case 'rule':
       return ruleText(value, context);
     case 'tribute':

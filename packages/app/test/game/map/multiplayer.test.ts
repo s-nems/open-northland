@@ -1,9 +1,9 @@
-import { MapScript } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { assertMultiplayerMap } from '../../../src/game/map/multiplayer.js';
+import { loweredScript } from '../../support/lowered-script.js';
 
 function script(opcode: string, multiplayer = true) {
-  return MapScript.parse({
+  return loweredScript({
     ...(multiplayer ? { multiplayer: {} } : {}),
     missions: [{ results: [{ key: 'result', values: [opcode, '0', '0'] }] }],
   });

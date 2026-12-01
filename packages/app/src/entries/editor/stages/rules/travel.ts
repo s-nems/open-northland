@@ -134,14 +134,14 @@ type LineTable =
   | { readonly list: 'conditions'; readonly was: readonly GoalLine[]; readonly now: readonly GoalLine[] }
   | { readonly list: 'actions'; readonly was: readonly ResultLine[]; readonly now: readonly ResultLine[] };
 
-/** The stored fields of line `at` as the edit left it, none for a raw line or a line it removed. */
+/** The stored fields of line `at` as the edit left it, none for a line it removed. */
 function fieldsAt(table: LineTable, at: number): readonly LineField[] {
   if (table.list === 'conditions') {
     const line = table.now[at];
-    return line === undefined || line.op === 'raw' ? [] : GOAL_FIELDS[line.op];
+    return line === undefined ? [] : GOAL_FIELDS[line.op];
   }
   const line = table.now[at];
-  return line === undefined || line.op === 'raw' ? [] : RESULT_FIELDS[line.op];
+  return line === undefined ? [] : RESULT_FIELDS[line.op];
 }
 
 /** The first field line `at` of `table` holds otherwise than it did, both lines of one opcode; null for

@@ -1,9 +1,10 @@
-import { type MapDiplomacy, MapScript } from '@open-northland/data';
+import type { MapDiplomacy } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, FOG_MODE, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
+import { loweredScript } from '../../support/lowered-script.js';
 import { meadowMap } from '../../support/world-maps.js';
 
 const SESSION: GameSession = {
@@ -50,8 +51,8 @@ describe('session world options', () => {
   it("counts an idle seat as unplayed on a multiplayer map only, where it is a player's seat nobody took", () => {
     const slot = (player: number) => ({ player, type: 'human' as const, tribeId: 1, colorId: player });
     const players = SESSION.seats.map((seat) => slot(seat.player));
-    const campaign = MapScript.parse({ players });
-    const multiplayer = MapScript.parse({
+    const campaign = loweredScript({ players });
+    const multiplayer = loweredScript({
       players,
       multiplayer: {
         slotOptions: players.map(({ player }) => ({ player, allowed: ['human', 'ai', 'none'] })),
@@ -66,7 +67,7 @@ describe('session world options', () => {
   it('binds the humans, idle and lobby computer seats in the peace, never a map AI or an absent seat', () => {
     const slot = (player: number, type: 'human' | 'ai') => ({ player, type, tribeId: 1, colorId: player });
     // Seat 5 is the map's own computer player: an AI slot no person may claim.
-    const script = MapScript.parse({
+    const script = loweredScript({
       players: [...SESSION.seats.map((seat) => slot(seat.player, 'human')), slot(5, 'ai')],
     });
     const session: GameSession = {

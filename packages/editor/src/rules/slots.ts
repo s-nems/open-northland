@@ -1,20 +1,16 @@
-import {
-  MAP_WEATHER_DENSITY_FULL,
-  MISSION_GUI_MARKERS,
-  MISSION_INFO_LINES,
-  MISSION_WEATHER_DENSITY_SCALE,
-  VERTEX_PALETTE_ENTRIES,
-} from '@open-northland/data';
+import { MISSION_GUI_MARKERS, MISSION_INFO_LINES, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import {
   GOAL_FIELDS,
+  type GoalLine,
   INT32_MAX,
+  LANDSCAPE_SIZE_MAX,
   type LineField,
   RESULT_FIELDS,
+  type ResultLine,
   Stance,
   storedIn,
-  type TypedGoal,
-  type TypedResult,
   UINT32_MAX,
+  WEATHER_DENSITY_MAX,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../terrain/tint-stroke.js';
 import { SEAT_TRIBE } from './catalogue.js';
@@ -29,21 +25,19 @@ import type { SentenceNames } from './sentences/values.js';
 export const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names, {@link NO_TINT} taking the tint off. */
 const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
-/** A weather density past this lays the full density. */
-const DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 /** The bits of a mask a field names one of. */
 const MASK_BITS = 32;
 /** The job an animal of `SetAnimal` takes for its age. */
-const AGE_FIELD = { op: 'SetAnimal', field: 'job' } as const;
+const AGE_FIELD = { op: 'SetAnimal', field: 'age' } as const;
 /** The good `EquipHumans` gives, which a slot of a person's equipment takes. */
 const EQUIP_FIELD = { op: 'EquipHumans', field: 'good' } as const;
-/** A count a condition waits for starts at one: at 0 the counting goals still need one match. */
+/** The least a count that must be at least one, and a limit, hold. */
 const FIRST_COUNT = 1;
 
 /** A line of either table and the list it stands in. */
 export type SlotLine =
-  | { readonly list: 'conditions'; readonly line: TypedGoal }
-  | { readonly list: 'actions'; readonly line: TypedResult };
+  | { readonly list: 'conditions'; readonly line: GoalLine }
+  | { readonly list: 'actions'; readonly line: ResultLine };
 
 /** How one seat stands towards another. */
 type Attitude = (typeof Stance.options)[number];
@@ -58,21 +52,28 @@ interface NumberPick extends Bounds {
  * What a slot of a line takes, which says the picker that opens on it: a seat,
  * with the named form of script player 20 it may hold; a civilization beside a seat or an animal
  * species; a content record, or a good a slot of a person's equipment takes; a `[GfxHouse]` record
- * with its level; a landscape graphic; a number, a size, a distance in hexes, a time, a tint or a sound id within its bounds; a place or a group of a
- * kind; another thing of the map by id; an attitude of `stances`; behaviour or chest traits, the
- * chest's stored signed; an info line of `lines`; a sub-map or a separate map's two numbers.
+ * with its level; a landscape graphic; a number, a size, a distance in hexes, a time, a tint or a sound id within its bounds; a limit, which
+ * also takes `all`; a place of a kind, or the named form its field takes in a place's stead; a group of
+ * a kind, with the named form that stands for no group (`none` where the line gives a group,
+ * `untagged` where it picks by one); another thing of the map by id; an attitude of `stances`;
+ * behaviour or chest traits; an info line of `lines`; a sub-map or a separate map's two numbers.
  */
 export type SlotPick =
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
   | { readonly kind: 'tribe' | 'species' | 'age' | 'house' | 'landscape' }
   | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
-  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' })
-  | { readonly kind: 'place'; readonly place: PlaceKind; readonly wholeMap: boolean }
-  | { readonly kind: 'group'; readonly group: GroupKind; readonly keep: boolean }
+  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' | 'limit' })
+  | { readonly kind: 'place'; readonly place: PlaceKind; readonly named: 'wholeMap' | 'clear' | null }
+  | {
+      readonly kind: 'group';
+      readonly group: GroupKind;
+      readonly keep: boolean;
+      readonly noGroup: 'none' | 'untagged';
+    }
   | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
-  | { readonly kind: 'traits' | 'chests'; readonly signed: boolean }
+  | { readonly kind: 'traits' | 'chests' }
   | { readonly kind: 'infoLine'; readonly lines: number }
   | (Bounds & { readonly kind: 'map'; readonly separate: boolean });
 
@@ -89,28 +90,38 @@ const number = (min: number, max: number, fromOne = false): NumberPick => ({
 });
 
 /** A typed value of `kind` from 0 to the largest number a field holds. */
-const upTo = <Kind extends 'size' | 'time' | 'sound'>(kind: Kind) => ({ kind, min: 0, max: INT32_MAX });
+const upTo = <Kind extends 'time' | 'sound'>(kind: Kind) => ({ kind, min: 0, max: INT32_MAX });
 
-function integerPick(name: string, slot: SlotLine, row: RowView): SlotPick {
+/** The masks that name chest kinds; every other mask names behaviour. */
+const CHESTS_FIELD = 'chestKinds';
+
+/** What a count field takes: a sound or a tint by its row of the game's table, else a number, which a
+ *  condition waits for from one. */
+function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
   switch (name) {
     case 'sound':
       return upTo('sound');
     case 'tint':
       return { kind: 'tint', ...TINT };
-    case 'chestKinds':
-      // A mask of categories the field stores as a signed number.
-      return { kind: 'chests', signed: true };
-    case 'density':
-      return number(0, DENSITY_MAX);
-    case 'level':
-      if (row.sizes?.includes(name) === true) return upTo('size');
-      return number(0, INT32_MAX, row.fromOne?.includes(name) === true);
     case 'amount':
+      // A condition asked for none holds at once, which no author means.
       return number(slot.list === 'conditions' ? FIRST_COUNT : 0, INT32_MAX);
     default:
-      return number(0, INT32_MAX);
+      return number(0, INT32_MAX, row.fromOne?.includes(name) === true);
   }
 }
+
+const GROUP_PICKS = {
+  people: { group: 'people', keep: false, noGroup: 'untagged' },
+  vehicles: { group: 'vehicles', keep: false, noGroup: 'untagged' },
+  buildings: { group: 'buildings', keep: false, noGroup: 'untagged' },
+  animals: { group: 'animals', keep: false, noGroup: 'untagged' },
+  newPeople: { group: 'people', keep: false, noGroup: 'none' },
+  newPeopleOrKeep: { group: 'people', keep: true, noGroup: 'none' },
+  newVehicles: { group: 'vehicles', keep: false, noGroup: 'none' },
+  newBuildings: { group: 'buildings', keep: false, noGroup: 'none' },
+  newAnimals: { group: 'animals', keep: false, noGroup: 'none' },
+} as const;
 
 /** What field `name` of `slot` holds; a line that gives one person holds a count of one. */
 export function slotValue(slot: SlotLine, name: string): unknown {
@@ -153,20 +164,25 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'point':
     case 'area':
     case 'square':
-      return { kind: 'place', place: field.value, wholeMap: false };
+      return { kind: 'place', place: field.value, named: null };
+    case 'pointOrClear':
+      return { kind: 'place', place: 'point', named: 'clear' };
     case 'areaOrWholeMap':
-      return { kind: 'place', place: 'area', wholeMap: true };
+      return { kind: 'place', place: 'area', named: 'wholeMap' };
     case 'range':
       return { kind: 'range', min: 0, max: RANGE_MAX };
     case 'seconds':
       return upTo('time');
     case 'people':
-    case 'peopleOrKeep':
-      return { kind: 'group', group: 'people', keep: field.value === 'peopleOrKeep' };
     case 'vehicles':
     case 'buildings':
     case 'animals':
-      return { kind: 'group', group: field.value, keep: false };
+    case 'newPeople':
+    case 'newPeopleOrKeep':
+    case 'newVehicles':
+    case 'newBuildings':
+    case 'newAnimals':
+      return { kind: 'group', ...GROUP_PICKS[field.value] };
     case 'rule':
     case 'text':
     case 'page':
@@ -179,10 +195,9 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'separateMap':
       return { kind: 'map', separate: field.value === 'separateMap', min: 0, max: INT32_MAX };
     case 'mask':
+      if (name === CHESTS_FIELD) return { kind: 'chests' };
       // An animal's mask has no named bit, so it is typed as one number.
-      return row.animalMasks?.includes(name) === true
-        ? number(0, UINT32_MAX)
-        : { kind: 'traits', signed: false };
+      return row.animalMasks?.includes(name) === true ? number(0, UINT32_MAX) : { kind: 'traits' };
     case 'marker':
       return number(0, MISSION_GUI_MARKERS - 1);
     case 'bit':
@@ -190,7 +205,17 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'infoLine':
       return { kind: 'infoLine', lines: MISSION_INFO_LINES };
     case 'integer':
-      return integerPick(name, slot, row);
+      return number(0, INT32_MAX);
+    case 'count':
+      return countPick(name, slot, row);
+    case 'atLeastOne':
+      return number(FIRST_COUNT, INT32_MAX);
+    case 'limit':
+      return { kind: 'limit', min: FIRST_COUNT, max: INT32_MAX };
+    case 'density':
+      return number(0, WEATHER_DENSITY_MAX);
+    case 'landscapeSize':
+      return { kind: 'size', min: 0, max: LANDSCAPE_SIZE_MAX };
     case 'flag':
       throw new Error(`rules: ${slot.line.op} reads its flag ${name} in its words`);
   }

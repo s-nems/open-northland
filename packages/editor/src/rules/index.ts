@@ -281,18 +281,6 @@ export {
   peopleGroup,
   placedGoods,
 } from './script/people.js';
-export {
-  type NamedTexts,
-  RAW_LINE_TOKENS_MAX,
-  type RawLineEdit,
-  type RawLineOutcome,
-  type RawTextRefusal,
-  rawLineKnown,
-  rawLineText,
-  readRawLine,
-  retypedLine,
-  setRawLine,
-} from './script/raw-lines.js';
 export { hasEmptyField, type Referent } from './script/references.js';
 export {
   addPause,

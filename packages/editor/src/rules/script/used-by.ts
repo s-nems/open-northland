@@ -191,7 +191,7 @@ function ruleUses(rule: Rule): Held {
   const skipped = rule.skip === true;
   forEachTypedLine(rule, ({ list, index, line, fields }) => {
     for (const field of fields) {
-      const referent = referentIn(field, storedIn(line, field.name));
+      const referent = referentIn(field, storedIn(line, field));
       if (referent === undefined) continue;
       const use = {
         where: 'line',

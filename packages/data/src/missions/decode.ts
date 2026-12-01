@@ -1,13 +1,14 @@
 import type { MapScriptLine } from '../schema/maps/script.js';
 import {
-  type Decoded,
-  GAME_RESULTS,
   MISSION_GOALS,
   MISSION_RESULTS,
   type OpcodeRow,
+  type OriginalGoal,
+  type OriginalResult,
+  type OwnResultParams,
   UNKNOWN_OPCODE_INDEX,
 } from './opcodes.js';
-import { MISSION_PARAMS } from './params.js';
+import { MISSION_PARAMS, type MissionPoint } from './params.js';
 
 /** What a line lost on the way in. The caller adds the map, mission index, and line it came from. */
 export type MissionDecodeWarning =
@@ -42,10 +43,25 @@ function decodeArgs(row: OpcodeRow, values: readonly string[], warn?: MissionWar
   return args;
 }
 
+type Args = Readonly<Record<string, unknown>>;
+
+/** What the original reads out of a sentinel value of a result's parameters. */
+const OWN_PARAMS: { readonly [N in keyof OwnResultParams]: (args: Args) => OwnResultParams[N] } = {
+  ExploreArea: ({ point, range }) => {
+    const { hx, hy } = point as MissionPoint;
+    return { wholeMap: hx === 0 || hy === 0 || range === 0 };
+  },
+  SetGuiMarker: ({ point }) => {
+    const { hx, hy } = point as MissionPoint;
+    return { clear: hx === 0 && hy === 0 };
+  },
+};
+
 /** Case and whitespace normalization follows corpus variants; index-zero fallback remains an approximation. */
-function decoder<R extends OpcodeTable>(rows: R): (line: MapScriptLine, warn?: MissionWarn) => Decoded<R> {
+function decoder<Op>(rows: OpcodeTable): (line: MapScriptLine, warn?: MissionWarn) => Op {
   const byName = new Map(rows.map((row) => [row[0].toLowerCase(), row]));
   const unknown = rows[UNKNOWN_OPCODE_INDEX];
+  const own: Readonly<Record<string, ((args: Args) => object) | undefined>> = OWN_PARAMS;
   return (line, warn) => {
     const name = line.values[0] ?? '';
     const row = byName.get(name.trim().toLowerCase());
@@ -53,16 +69,15 @@ function decoder<R extends OpcodeTable>(rows: R): (line: MapScriptLine, warn?: M
     const matched = row ?? unknown;
     const args = row === undefined ? {} : decodeArgs(matched, line.values, warn);
     // The table drives the shape, so the built object is asserted into the union it describes.
-    return { opcode: matched[0], ...args } as unknown as Decoded<R>;
+    return { opcode: matched[0], ...args, ...own[matched[0]]?.(args) } as Op;
   };
 }
 
-/** Decodes one `goal "<Name>" args...` line into its goal, or `True` when the name matches none. */
-export const decodeMissionGoal = decoder(MISSION_GOALS);
+/**
+ * One `goal "<Name>" args...` line of an original script as the original reads it: its goal, or `True`
+ * with a warning when the name matches none. Only a conversion reads lines this way.
+ */
+export const decodeOriginalGoal = decoder<OriginalGoal>(MISSION_GOALS);
 
-/** Decodes one `result "<Name>" args...` line into its result, or `None` when the name matches none of
- *  the results the game runs, ours among them. */
-export const decodeMissionResult = decoder(GAME_RESULTS);
-
-/** {@link decodeMissionResult} over the original's results alone, as the original reads a line. */
-export const decodeOriginalResult = decoder(MISSION_RESULTS);
+/** As {@link decodeOriginalGoal} for a `result` line: its result, or `None` for an unmatched name. */
+export const decodeOriginalResult = decoder<OriginalResult>(MISSION_RESULTS);

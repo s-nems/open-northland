@@ -100,7 +100,9 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
       if (script === null) throw new Error(`${TRIBUTE_MAP} ships no script`);
       const spearmen = script.missions
         .flatMap((m) => m.results)
-        .filter((r) => r.values[0] === 'SetHuman' && r.values[3] === 'soldier_spear_wooden');
+        .filter(
+          (r) => r.opcode === 'SetHuman' && r.job.ref === 'name' && r.job.name === 'soldier_spear_wooden',
+        );
       expect(spearmen).toEqual([]);
       const { script: joined } = resolveMissionScript(script.missions, rawIrUnderTest() as AuthoredJoinRows);
       const spawns = joined.missions.flatMap((m) => m.results).filter((r) => r.opcode === 'SetHuman');

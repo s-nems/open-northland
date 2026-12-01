@@ -1,4 +1,4 @@
-import { type MapScript, type MapTextLanguage, mapLobbySlots } from '@open-northland/data';
+import { type LoweredMapScript, type MapTextLanguage, mapLobbySlots } from '@open-northland/data';
 import { type ComputerDifficulty, type GameSession, orderedSeats } from '@open-northland/lockstep';
 import { playerNameMap } from '../map/roster.js';
 import { computerLevelsOf } from './session-roles.js';
@@ -19,7 +19,7 @@ export interface ObserverSeatEntry {
  */
 export function observerSeats(
   session: GameSession,
-  script: MapScript | null,
+  script: LoweredMapScript | null,
   lang: MapTextLanguage,
 ): ObserverSeatEntry[] {
   const authored = new Map(script === null ? [] : mapLobbySlots(script).map((slot) => [slot.player, slot]));

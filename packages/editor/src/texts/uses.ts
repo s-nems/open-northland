@@ -67,7 +67,7 @@ export function textUses({ script, briefing }: ScopeDocuments): ReadonlyMap<Text
       const skipped = rule.skip === true;
       forEachTypedLine(rule, ({ list, index, line, fields }) => {
         for (const field of fields) {
-          const value = storedIn(line, field.name);
+          const value = storedIn(line, field);
           if (LINE_TARGETS[field.value] !== 'text' || typeof value !== 'string') continue;
           // A text field holds a text id, or null while unfilled.
           add(value as TextId, { kind: 'line', rule: rule.id, skipped, list, index, op: line.op });

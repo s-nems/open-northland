@@ -41,14 +41,14 @@ describe('vocabulary problems', () => {
       ...words,
       results: {
         ...words.results,
-        SetVisible: { on: '{rule} {flag}', off: '{rule}' },
+        SetVisible: { on: '{rule} {visible}', off: '{rule}' },
         SetHouse: {
           on: '{player} {house} {level} {point}[ {buildings}]',
           off: '{player} {house} {point}[ {buildings}]',
         },
       },
     }));
-    expect(shown).toContain('results.SetVisible (on): shows flag');
+    expect(shown).toContain('results.SetVisible (on): shows visible');
     expect(shown).toContain('results.SetHouse (on): shows level');
   });
 

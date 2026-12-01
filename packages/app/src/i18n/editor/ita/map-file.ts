@@ -87,8 +87,7 @@ export const mapFile = {
     draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
     lost: 'Non riportato',
     kept: 'Conservato come testo',
-    keptWhere:
-      "Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa; le altre righe l'editor le conserva invariate, anche se non le mostra. «{check}» elenca le une e le altre.",
+    keptWhere: 'The editor keeps these rows unchanged, though it does not show them. "{check}" lists them.',
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni del narratore salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',

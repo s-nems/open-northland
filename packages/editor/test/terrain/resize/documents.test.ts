@@ -82,22 +82,6 @@ function everyNode(): ScriptDocument {
         porters: { count: 3, vehicle: 'handcart', x: 125, y: 40, radius: 40 },
       },
     },
-    folders: [
-      ...base.folders,
-      {
-        id: 'f9',
-        rules: [
-          {
-            id: 'r9',
-            active: true,
-            visible: false,
-            require: 'all',
-            conditions: [],
-            actions: [{ op: 'raw', tokens: ['SetLandspace', '40', '60', 'tree', '1'] }],
-          },
-        ],
-      },
-    ],
     unparsed: [
       { section: WEATHER_SECTION, key: 'weather', values: ['bad'], at: 1 },
       { section: WEATHER_SECTION, key: 'weather', values: ['worse'], at: 3 },

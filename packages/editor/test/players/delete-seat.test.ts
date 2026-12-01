@@ -44,7 +44,7 @@ describe('deleteSeat', () => {
     const r2 = next.folders[0]?.rules[1];
     expect(r2?.actions.slice(0, 2)).toEqual([
       { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: null, text: 't1' },
-      { op: 'SetExternalFlag', player: null, signal: 'sg1', flag: true },
+      { op: 'SetExternalFlag', player: null, signal: 'sg1', raised: true },
     ]);
     // No other seat's number changes: a line naming seat 2 still does.
     expect(next.folders[0]?.rules[2]?.conditions[0]).toEqual({ op: 'PlayerDied', player: 2 });

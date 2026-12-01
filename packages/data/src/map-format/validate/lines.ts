@@ -2,7 +2,7 @@ import { GOAL_FIELDS, type GoalLine, type LineField, RESULT_FIELDS, type ResultL
 import type { ScriptDocument } from '../script.js';
 import type { FindingPath } from './findings.js';
 
-/** One line of a rule, where it stands, and its stored fields; a raw line has none. */
+/** One line of a rule, where it stands, and its stored fields. */
 export interface RuleLine {
   /** The path to the line in its script document. */
   readonly path: FindingPath;
@@ -16,12 +16,10 @@ export function forEachRuleLine(script: ScriptDocument, visit: (line: RuleLine) 
     for (const [ruleAt, rule] of folder.rules.entries()) {
       const path = ['folders', folderAt, 'rules', ruleAt];
       for (const [at, line] of rule.conditions.entries()) {
-        const fields = line.op === 'raw' ? [] : GOAL_FIELDS[line.op];
-        visit({ path: [...path, 'conditions', at], line, fields });
+        visit({ path: [...path, 'conditions', at], line, fields: GOAL_FIELDS[line.op] });
       }
       for (const [at, line] of rule.actions.entries()) {
-        const fields = line.op === 'raw' ? [] : RESULT_FIELDS[line.op];
-        visit({ path: [...path, 'actions', at], line, fields });
+        visit({ path: [...path, 'actions', at], line, fields: RESULT_FIELDS[line.op] });
       }
     }
   }

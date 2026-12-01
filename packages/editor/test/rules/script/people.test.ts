@@ -1,5 +1,5 @@
 import type { EquipCategory } from '@open-northland/data';
-import type { ResultLine, ScriptDocument, TypedResult } from '@open-northland/data/map-format';
+import type { ResultLine, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { commitScriptEdit } from '../../../src/rules/script/edit.js';
@@ -23,16 +23,16 @@ import { filledSlot } from '../../../src/rules/slots.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
-const one: TypedResult = {
+const one: ResultLine = {
   op: 'SetHuman',
   player: 0,
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
-  people: 'untagged',
+  people: 'none',
   behaviour: 0,
 };
-const ten = (people: string): TypedResult => ({ ...one, op: 'SetHumanX', people, amount: 10 }) as TypedResult;
+const ten = (people: string): ResultLine => ({ ...one, op: 'SetHumanX', people, count: 10 }) as ResultLine;
 const equip = (people: string, good: string): ResultLine =>
   ({ op: 'EquipHumans', people, good }) as ResultLine;
 const won: ResultLine = { op: 'MissionWon', player: 0 };
@@ -60,22 +60,22 @@ const actionsOf = (script: ScriptDocument) => ruleOf(script, 'r4').actions;
 /** The rows of rule `r4` of `script`, each as its first line and its line count. */
 const rows = (script: ScriptDocument) =>
   actionRows(actionsOf(script), ownGroups(script)).map(({ index, count }) => [index, count]);
-const slotOfLine = (line: TypedResult) => ({ list: 'actions', line }) as const;
+const slotOfLine = (line: ResultLine) => ({ list: 'actions', line }) as const;
 const seatTribe = { seatTribe: () => 'viking' };
 
 describe('a line that gives people', () => {
   it('switches between one person and a count without losing its other slots', () => {
-    const counted = filledSlot(slotOfLine(one), { amount: 10 }, seatTribe).line;
-    expect(counted).toEqual({ ...one, op: 'SetHumanX', amount: 10 });
-    expect(filledSlot(slotOfLine(counted), { amount: 1 }, seatTribe).line).toEqual(one);
+    const counted = filledSlot(slotOfLine(one), { count: 10 }, seatTribe).line;
+    expect(counted).toEqual({ ...one, op: 'SetHumanX', count: 10 });
+    expect(filledSlot(slotOfLine(counted), { count: 1 }, seatTribe).line).toEqual(one);
     // A map's counted line of one keeps its form until the author changes the count.
-    const kept = { ...counted, amount: 1 } as TypedResult;
-    expect(filledSlot(slotOfLine(kept), { amount: 1 }, seatTribe).line).toEqual(kept);
+    const kept = { ...counted, count: 1 } as ResultLine;
+    expect(filledSlot(slotOfLine(kept), { count: 1 }, seatTribe).line).toEqual(kept);
   });
 
   it('keeps its equipment after it when its count changes it into the other line', () => {
     const script = withActions([won, ten('g9'), equip('g9', 'mail')]);
-    const single = filledSlot(slotOfLine(ten('g9')), { amount: 1 }, seatTribe);
+    const single = filledSlot(slotOfLine(ten('g9')), { count: 1 }, seatTribe);
     const next = setLine(script, 'r4', 1, single).script;
     expect(actionsOf(next)).toEqual([won, { ...one, people: 'g9' }, equip('g9', 'mail')]);
     expect(rows(next)).toEqual([
@@ -212,7 +212,7 @@ describe('the equipment of a line that gives people', () => {
     const moved = moveAction(script, 'r4', 1, 0).script;
     expect(actionsOf(moved)).toEqual([ten('g9'), equip('g9', 'mail'), equip('g9', 'mead'), won]);
     expect(actionsOf(deleteLine(script, 'r4', 'actions', 1).script)).toEqual([won]);
-    const regrouped = setLine(script, 'r4', 1, slotOfLine(ten('untagged'))).script;
+    const regrouped = setLine(script, 'r4', 1, slotOfLine(ten('none'))).script;
     expect(rows(regrouped).map(([, count]) => count)).toEqual([1, 1, 1, 1]);
   });
 

@@ -132,7 +132,7 @@ const squad = (people: string): ResultLine =>
     point: 'p1',
     people,
     behaviour: 0,
-    amount: 10,
+    count: 10,
   }) as ResultLine;
 const equip = (people: string, good: string): ResultLine =>
   ({ op: 'EquipHumans', people, good }) as ResultLine;
@@ -144,14 +144,10 @@ const stance = (player: number, otherPlayer: number): ResultLine => ({
 });
 
 describe('duplicating a line', () => {
-  it('copies a condition right below it, a raw one as it is, as one step', () => {
+  it('copies a condition right below it as one step', () => {
     const edit = duplicateLine(rulesScript(), 'r5', 'conditions', 1, 'unused');
     const conditions = ruleOf(edit.script, 'r5').conditions;
-    expect(conditions).toEqual([
-      { op: 'TimeGone', seconds: 600 },
-      { op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] },
-      { op: 'raw', tokens: ['NumberOfHumansNearPos', '1', '2'] },
-    ]);
+    expect(conditions).toEqual([{ op: 'TimeGone', seconds: 600 }, { op: 'True' }, { op: 'True' }]);
     expect(edit).toMatchObject({ at: 2, group: null, refused: null });
     expect(edit.step.key).toBe('rules.steps.duplicateCondition');
     // In a rule that does not repeat, a time is a condition like any other.

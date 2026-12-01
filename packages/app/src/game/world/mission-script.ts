@@ -2,11 +2,8 @@ import {
   type AuthoredJoinRows,
   type ContentJoins,
   contentJoins,
-  decodeMissionGoal,
-  decodeMissionResult,
-  type MapMission,
-  type MapScript,
-  type MissionDecodeWarning,
+  type LoweredMapScript,
+  type LoweredRule,
   type MissionGoal,
   type MissionNameRef,
   type MissionResult,
@@ -64,33 +61,21 @@ const UNRESOLVED_HOUSE: MissionHouseRef = { typeId: UNRESOLVED_NAME, tribe: UNRE
 /** What a map's script cost on the way into the simulation, for one summary line in the log. */
 export interface MissionScriptJoin {
   readonly script: MissionScript;
-  /** Lines whose opcode name is in neither the goal table nor the game's results, the original's and
-   *  ours; each loads as `True` or `None`. */
-  readonly unknownOpcodes: number;
-  /** Lines that carry more or fewer tokens than their opcode declares. */
-  readonly tokenMismatches: number;
   /** The distinct name arguments the content catalog does not know, ascending. */
   readonly unresolvedNames: readonly string[];
 }
 
 /**
- * Turn a decoded map's `[MissionData]` sections into the script the simulation runs: opcode names
- * become typed goal and result records, and every content name becomes a numeric typeId, so nothing
- * past this point joins against `ir.json`. A malformed line is never fatal - the engine's own
- * fallbacks (unknown opcode, missing token, unknown name) all load as a no-op.
+ * Turn a lowered script's rules into the script the simulation runs: every content name of a goal or
+ * result becomes a numeric typeId, so nothing past this point joins against `ir.json`. A name the
+ * catalog does not know is never fatal: it loads as an id no lookup matches.
  */
 export function resolveMissionScript(
-  missions: readonly MapMission[],
+  missions: readonly LoweredRule[],
   rows: AuthoredJoinRows,
 ): MissionScriptJoin {
   const joins = contentJoins(rows);
-  let unknownOpcodes = 0;
-  let tokenMismatches = 0;
   const unresolved = new Set<string>();
-  const warn = (w: MissionDecodeWarning): void => {
-    if (w.reason === 'unknownOpcode') unknownOpcodes++;
-    else tokenMismatches++;
-  };
   const dropped = (name: string): void => {
     unresolved.add(name);
   };
@@ -103,12 +88,12 @@ export function resolveMissionScript(
         visible: mission.visible ?? false,
         // The corpus writes `-1` for "no goal text".
         ...(description !== undefined && description >= 0 ? { description } : {}),
-        goals: mission.goals.map((line) => resolveNames(decodeMissionGoal(line, warn), joins, dropped)),
-        results: mission.results.map((line) => resolveNames(decodeMissionResult(line, warn), joins, dropped)),
+        goals: mission.goals.map((goal) => resolveNames(goal, joins, dropped)),
+        results: mission.results.map((result) => resolveNames(result, joins, dropped)),
       };
     }),
   };
-  return { script, unknownOpcodes, tokenMismatches, unresolvedNames: [...unresolved].sort() };
+  return { script, unresolvedNames: [...unresolved].sort() };
 }
 
 type DropName = (name: string) => void;
@@ -162,7 +147,10 @@ function resolveRef(field: string, ref: MissionNameRef, joins: ContentJoins, dro
 }
 
 /** Script roster and diplomacy survive missing catalog data; mission names require the served IR. */
-export function mapScriptWorld(script: MapScript | null, rows: AuthoredJoinRows | null): MapScriptWorld {
+export function mapScriptWorld(
+  script: LoweredMapScript | null,
+  rows: AuthoredJoinRows | null,
+): MapScriptWorld {
   const permissions = script?.permissions;
   const permissionRows = permissions !== undefined ? { permissions } : {};
   const diplomacy = script?.diplomacy ?? [];
@@ -191,11 +179,11 @@ export function mapScriptWorld(script: MapScript | null, rows: AuthoredJoinRows 
     return { ...setup, ...multiplayerVictory(script, NO_VERDICTS) };
   }
   const join = resolveMissionScript(script.missions, rows);
-  if (join.unknownOpcodes > 0 || join.tokenMismatches > 0 || join.unresolvedNames.length > 0) {
+  if (join.unresolvedNames.length > 0) {
     const named = join.unresolvedNames.slice(0, NAMES_IN_WARNING).join(', ');
     diag.warn(
       'content',
-      `mapScriptWorld: ${script.missions.length} missions loaded with ${join.unknownOpcodes} unknown opcodes, ${join.tokenMismatches} token-count mismatches and ${join.unresolvedNames.length} unresolvable names (${named})`,
+      `mapScriptWorld: ${script.missions.length} missions loaded with ${join.unresolvedNames.length} unresolvable names (${named})`,
     );
   }
   const names = (opcode: 'MissionWon' | 'MissionFailed'): boolean =>
@@ -214,7 +202,7 @@ const NO_VERDICTS = { won: false, failed: false } as const;
  *  map leaves the match to its script. Original behavior: the gate is a first `maptype` of 4, which in
  *  the corpus is exactly the maps shipping a `[multiplayer]` lobby table. */
 function multiplayerVictory(
-  script: MapScript | null,
+  script: LoweredMapScript | null,
   verdicts: { readonly won: boolean; readonly failed: boolean },
 ): Pick<MapScriptWorld, 'victory' | 'goals' | 'scriptlessGoals' | 'neverDies'> | undefined {
   if (script?.multiplayer === undefined) return undefined;

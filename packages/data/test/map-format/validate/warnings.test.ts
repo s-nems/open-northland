@@ -25,13 +25,6 @@ const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
 
 describe('map warnings', () => {
-  it('warns of a line kept as written', () => {
-    const raw = { op: 'raw', tokens: ['SetLandspace', '40', '60'] };
-    expect(warningsOf(draft({ script: scriptWithRules([rule('r1', [], [raw])]) }))).toEqual([
-      'script.rawLine @ script folders.0.rules.0.actions.0',
-    ]);
-  });
-
   it('warns of a repeating rule without a time condition', () => {
     const waits = { op: 'TimeGone', seconds: 60 };
     const sometimes = { op: 'RandomTimeGone', seconds: 60 };
@@ -78,7 +71,7 @@ describe('map warnings', () => {
   it('warns of script player 20 where the game reads no seat, and not where it owns wild animals', () => {
     const conditions = [
       { op: 'PlayerDied', player: 'wild' },
-      { op: 'NumberOfAnimals', player: 'wild', tribe: 'bears', amount: 3 },
+      { op: 'NumberOfAnimals', player: 'wild', species: 'bears', amount: 3 },
     ];
     expect(warningsOf(draft({ script: scriptWithRules([rule('r1', conditions, [])]) }))).toEqual([
       'script.wildSeatUnread @ script folders.0.rules.0.conditions.0.player',
@@ -182,10 +175,12 @@ describe('map warnings', () => {
   });
 
   it('still warns when a later stage refuses the map', () => {
-    const raw = { op: 'raw', tokens: ['SetLandspace'] };
-    const unplayable = scriptWithRules([rule('r1', [], [raw])], { seats: [{ ...SEAT, type: 'computer' }] });
+    const unread = { op: 'MissionWon', player: 'wild' };
+    const unplayable = scriptWithRules([rule('r1', [], [unread])], {
+      seats: [{ ...SEAT, type: 'computer' }],
+    });
     expect(warningsOf(draft({ script: unplayable }))).toEqual([
-      'script.rawLine @ script folders.0.rules.0.actions.0',
+      'script.wildSeatUnread @ script folders.0.rules.0.actions.0.player',
     ]);
   });
 });

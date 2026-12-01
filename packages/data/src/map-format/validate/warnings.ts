@@ -152,11 +152,8 @@ function scriptWarnings(
   }
 
   forEachRuleLine(script, ({ path, line, fields }) => {
-    if (line.op === 'raw') {
-      warnings.push(warning('script.rawLine', at, path, { op: line.tokens[0] ?? '' }));
-    }
     for (const field of fields) {
-      const value = storedIn(line, field.name);
+      const value = storedIn(line, field);
       const fieldPath = [...path, field.name];
       if (SEAT_VALUES.has(field.value)) seat(fieldPath, value);
       if (field.value === UNREAD_WILD && value === 'wild') {

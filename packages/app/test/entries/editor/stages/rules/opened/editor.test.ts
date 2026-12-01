@@ -644,7 +644,7 @@ describe('the opened rule', () => {
 
   it('says which rule shows a text the objectives do not show yet, in place of its switch', async () => {
     const base = rulesScript();
-    const shows = { op: 'SetVisible', rule: 'r4', flag: true } as const;
+    const shows = { op: 'SetVisible', rule: 'r4', visible: true } as const;
     const script = {
       ...base,
       folders: base.folders.map((folder) => ({
@@ -757,34 +757,5 @@ describe('the opened rule', () => {
     expect(document.querySelector('.editor-rule__lead > span')?.textContent).toBe(
       words.rules.opened.atStartAndOnSwitch,
     );
-  });
-
-  it('edits a raw line as text: a text the editor reads becomes a sentence, one undo step back', async () => {
-    const { model, history, toasts } = await openRulesStage();
-    click(ruleRow(5));
-    const raw = control('conditions:1:slot:raw');
-    if (raw === undefined) throw new Error('no raw line');
-    expect(raw.textContent).toBe('NumberOfHumansNearPos 1 2');
-    click(raw);
-    const field = document.querySelector<HTMLTextAreaElement>('.editor-slot-menu__input--script');
-    if (field === null) throw new Error('no raw text field');
-    field.value = 'IfMissionIsActive "open';
-    key(field, { key: 'Enter' });
-    expect(document.querySelector('.editor-slot-menu')?.textContent).toContain('Zamknij każdy cudzysłów.');
-    field.value = 'IfMissionIsActive 0 9';
-    key(field, { key: 'Enter' });
-    await vi.waitFor(() =>
-      expect(rulesOf(model)[4]?.conditions[1]).toEqual({ op: 'IfMissionIsActive', rule: 'r1' }),
-    );
-    expect(history.nextUndo?.name.key).toBe('rules.steps.changeCondition');
-    expect(toasts.at(-1)).toBe(
-      'Edytor czyta teraz tę linię jako zdanie. Wartości, które czytają jej słowa: 1, wartości w linii: 2. Nadmiarowe zostają pominięte.',
-    );
-    expect(control('conditions:1:slot:raw')).toBeUndefined();
-    history.undo();
-    expect(rulesOf(model)[4]?.conditions[1]).toEqual({
-      op: 'raw',
-      tokens: ['NumberOfHumansNearPos', '1', '2'],
-    });
   });
 });

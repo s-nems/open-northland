@@ -149,16 +149,6 @@ export const check = {
       },
     },
     rules: {
-      rawCondition: {
-        one: '{count} condizione di regola è scritta in un modo che il gioco non capisce. Il gioco la considera sempre vera.',
-        few: '{count} condizioni di regole sono scritte in un modo che il gioco non capisce. Il gioco le considera sempre vere.',
-        many: '{count} condizioni di regole sono scritte in un modo che il gioco non capisce. Il gioco le considera sempre vere.',
-      },
-      rawAction: {
-        one: '{count} azione di regola è scritta in un modo che il gioco non capisce. Il gioco non ne fa nulla.',
-        few: '{count} azioni di regole sono scritte in un modo che il gioco non capisce. Il gioco non ne fa nulla.',
-        many: '{count} azioni di regole sono scritte in un modo che il gioco non capisce. Il gioco non ne fa nulla.',
-      },
       repeatWithoutPause: {
         one: '{count} regola si ripete senza una pausa propria, quindi scatta ogni pochi secondi finché le sue condizioni valgono.',
         few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
@@ -309,7 +299,9 @@ export const check = {
     noScript: 'La mappa non ha uno script: nessun giocatore, edificio, persona o regola.',
     noTexts: 'La mappa non ha testi: nessuna descrizione, testo delle regole o pagina del briefing.',
     keptAsText:
-      "Righe di regola salvate come testo perché l'editor non le capisce (il gioco le legge come prima): {count}.",
+      'Script rows kept as written because the editor has no form for them (the game reads them as before): {count}.',
+    resolvedLines:
+      'Rule lines the editor has no form for: an action the game does nothing with was left out, and a condition was saved as "at once" where the game does not know it or "never" where it can never hold: {count}.',
     unreadRows: 'Righe di regola tralasciate perché il gioco non le legge mai: {count}.',
     skippedUnits:
       'Edifici, persone e animali tralasciati come li tralascia il gioco, perché i dati del gioco non hanno il loro nome o stanno fuori dalla mappa o in un posto occupato: {count}.',

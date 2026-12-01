@@ -446,12 +446,16 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 101 | `SetMapAreaMarker` | 16, 17, 9, 32, 36 | walk the hexagon ring `range` points out from the point, starting `range` steps north-west of it and turning east, south-east, south-west, west, north-west, north-east with `range` steps a side, and on every `index`th step of each side (the count restarts per side; a range or index of 0 reads as 1) place a kind-3 marker entity, or with the flag clear free the kind-3 markers there (reading). The original draws a kind-3 marker as landscape `player01 work extern 01`, the work flag (reading). Here: the `missionAreaMarkers` event with the ring's points and that landscape among the world's map objects | both | 0 |
 | 102 | `SetMapAreaMarkerMagic` | 16, 17, 9, 32, 36 | as 101 with kind-4 markers, which the original draws as landscapes `fx fire incense`, `fx fire small`, `fx star` and `fx fog waterfall` stacked on the point (reading) | both | 7 |
 
-### Results of our own
+### Lines of our own
 
-Lines no original script holds, which only a map made in the editor writes. They follow the original's
-table (`ENGINE_RESULTS` after `MISSION_RESULTS`, `packages/data/src/missions/opcodes.ts`), so every
-original index stays, and the importer reads the original's table alone: an original line of such a
-name stays raw, and the game would run it as ours (the corpus has none).
+Goals and results no original script holds. They stand in none of the original's tables: each is
+named by its fields alone (`OwnGoalArgs`, `OwnResultArgs`, `packages/data/src/missions/opcodes.ts`),
+so one may take any parameter. The importer reads the original's tables alone: an original line of
+such a name is a name the original does not know (the corpus has none).
+
+| Goal | Parameters | Holds | Layer |
+| --- | --- | --- | --- |
+| `False` | none | never: the counterpart of `True`. The importer writes it for a condition the game never meets ([MAP-FOLDER.md](MAP-FOLDER.md)); a map made in the editor may hold it too | sim |
 
 | Result | Parameters | Effect | Layer |
 | --- | --- | --- | --- |

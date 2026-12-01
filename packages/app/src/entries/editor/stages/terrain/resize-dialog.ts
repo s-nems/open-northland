@@ -21,7 +21,7 @@ import {
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { formatMessage, messages } from '../../../../i18n/index.js';
 import { type ReadSide, readSide, sideRefusalText } from '../../controls/side.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote } from '../../shell/note.js';
@@ -63,12 +63,6 @@ export interface ResizeDialogDeps {
 export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
   const { words, model, scope } = deps;
   const own = words.terrain.resize;
-  const tag = bcp47Tag();
-  const counted = (
-    forms: PluralForms,
-    count: number,
-    values: Readonly<Record<string, string | number>> = {},
-  ) => formatMessage(pluralForm(count, forms, tag), { count, ...values });
   const current: CellSize = { width: scope.terrain.width, height: scope.terrain.height };
   let anchor: ResizeAnchor = FIRST_ANCHOR;
   let preview: ResizePreview | null = null;
@@ -287,7 +281,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
       }
     }
     for (const line of strayLines(own, shown.strays)) paragraph(line, 'editor-note');
-    if (shown.rawLines > 0) paragraph(counted(own.rawLines, shown.rawLines), 'editor-note');
     paragraph(own.undo, 'editor-note');
   }
 

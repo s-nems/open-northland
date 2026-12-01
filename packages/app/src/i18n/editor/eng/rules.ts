@@ -371,6 +371,7 @@ export const rules = {
       any: 'any of them',
       half: 'at least half',
       none: 'none of them',
+      never: 'never',
     } satisfies { readonly [R in Rule['require']]: string },
     atStart: 'Without conditions the actions run at the start of the game.',
     onSwitch: 'Without conditions the actions run as soon as the rule is switched on.',
@@ -401,37 +402,6 @@ export const rules = {
       unlockJob: 'Lifts the map ban and gives the discovery: two lines of the script',
       unlockGood: 'Lifts the map ban and gives the discovery: two lines of the script',
     } satisfies { readonly [S in Shortcut]: string },
-    rawCondition:
-      'The game does not know this condition and reads it as one that always holds. The line stays in the map as it is until you change its text.',
-    rawAction:
-      'The game does not know this action and does nothing with it. The line stays in the map as it is until you change its text.',
-    rawLine: 'script line',
-    rawNote:
-      'The words of the script line in order, apart by spaces; a word with a space in it goes in quotes. A line the editor knows becomes an ordinary sentence.',
-    rawTyped: 'The editor now reads this line as a sentence.',
-    rawRefused: {
-      empty: 'Write at least one word.',
-      openQuote: 'Close every quote.',
-      tooLong: 'A line holds at most {max} words.',
-    },
-    rawKept: {
-      unknownOpcode: 'The game does not know "{opcode}", so the line stays text.',
-      nameUnresolved: 'A name in the line is not in the game data, so the line stays text.',
-      playerNotASeat: 'A player number in the line is not a seat of the map, so the line stays text.',
-      ruleOutOfScript: 'The line names a rule past the last one, so it stays text.',
-      stanceUnreadable: 'The attitude in the line is not one the game knows, so the line stays text.',
-      valueOutOfRange: 'A number in the line lies outside what its place takes, so the line stays text.',
-      groupOfOtherKind:
-        'A group number in the line belongs to a group of another kind, so the line stays text.',
-      noText: 'The line names a text the map lacks, so it stays text. Add the text in Texts first.',
-      noPage: 'The line names a briefing page the map lacks, so it stays text.',
-      listFull: 'The map has no room for another place, group, signal or tribute, so the line stays text.',
-      noNames: 'The game data could not be loaded, so the line stays text for now. Try again later.',
-    },
-    rawFilled: 'Values its words read: {expected}, values it holds: {got}. The missing ones count as 0.',
-    rawDropped: 'Values its words read: {expected}, values it holds: {got}. The rest are left out.',
-    rawValues:
-      'The editor cannot show this line as a sentence: a value in it does not fit, such as a number out of range, a name the game data lacks or a group of another kind. The game reads it as written.',
     notRunAction: 'The game does not run this action yet and skips it.',
     notRunBlocks:
       'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
@@ -554,6 +524,14 @@ export const rules = {
       tribute: 'tribute',
       vehicleType: 'vehicle kind',
       vehicles: 'vehicle group',
+      count: 'how many',
+      hitpoints: 'hit points',
+      limit: 'at most',
+      species: 'species',
+      age: 'age',
+      size: 'size',
+      victim: 'attacked player',
+      attacker: 'attacking player',
     } satisfies { readonly [S in SlotName]: string },
   },
   /** The picker of a new condition or action. */
@@ -594,6 +572,7 @@ export const rules = {
   vocabulary: {
     goals: {
       True: 'at once (no condition)',
+      False: 'never (a condition that is never met)',
       BuildVehicles: counted(
         'player {player} owns at least {amount} vehicle of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
         'player {player} owns at least {amount} vehicles of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
@@ -659,7 +638,7 @@ export const rules = {
         'at least {amount} soldiers of player {player} have died',
       ),
       AnimalsDied: 'no animal in group {animals} is alive',
-      PlayerAttackedByPlayer: 'player {player} has hurt someone of player {otherPlayer}',
+      PlayerAttackedByPlayer: 'player {attacker} has hurt someone of player {victim}',
       JobEnabled: 'player {player} has discovered the profession {job}[ (tribe: {tribe})]',
       GoodProduceable: 'player {player} can make the good {good}[ (tribe: {tribe})]',
       NumberOfHumansDied: counted(
@@ -676,20 +655,20 @@ export const rules = {
         'player {player} has at least {amount} people with the profession {job} who have a workplace',
       ),
       CheckNumberOfWildAnimals: counted(
-        'at least {amount} animal of the species {tribe} lives wild on the map',
-        'at least {amount} animals of the species {tribe} live wild on the map',
+        'at least {amount} animal of the species {species} lives wild on the map',
+        'at least {amount} animals of the species {species} live wild on the map',
       ),
       RandomTimeGone:
         'a random time ({half} up to just under {seconds}) has passed since this rule was switched on',
       IfMissionIsActive: 'rule {rule} is switched on and waits for its conditions',
       NumberOfAnimals: {
         seat: counted(
-          'player {player} owns at least {amount} animal of the species {tribe}',
-          'player {player} owns at least {amount} animals of the species {tribe}',
+          'player {player} owns at least {amount} animal of the species {species}',
+          'player {player} owns at least {amount} animals of the species {species}',
         ),
         wild: counted(
-          'at least {amount} animal of the species {tribe} lives wild on the map',
-          'at least {amount} animals of the species {tribe} live wild on the map',
+          'at least {amount} animal of the species {species} lives wild on the map',
+          'at least {amount} animals of the species {species} live wild on the map',
         ),
       },
       NumberOfHumansKilled: counted(
@@ -719,12 +698,12 @@ export const rules = {
       ),
       NumberOfAnimalsInArea: {
         seat: counted(
-          'player {player} has at least {amount} animal of the species {tribe} in area {area}',
-          'player {player} has at least {amount} animals of the species {tribe} in area {area}',
+          'player {player} has at least {amount} animal of the species {species} in area {area}',
+          'player {player} has at least {amount} animals of the species {species} in area {area}',
         ),
         wild: counted(
-          'at least {amount} animal of the species {tribe} lives wild in area {area}',
-          'at least {amount} animals of the species {tribe} live wild in area {area}',
+          'at least {amount} animal of the species {species} lives wild in area {area}',
+          'at least {amount} animals of the species {species} live wild in area {area}',
         ),
       },
       CheckHumanJob: 'someone in group {people} has the profession {job}',
@@ -737,7 +716,7 @@ export const rules = {
     results: {
       None: 'do nothing',
       SetHuman:
-        'player {player} gets: {amount} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
+        'player {player} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
       SetVehicle: {
         on: 'player {player} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {vehicles}]',
         off: 'player {player} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {vehicles}]',
@@ -747,8 +726,8 @@ export const rules = {
         off: 'player {player} gets: {house} near point {point}, as a construction site[, group: {buildings}]',
       },
       SetLandscape: {
-        place: 'place object {landscape} at point {point}[, size {level}]',
-        force: 'place object {landscape} at point {point}[, size {level}], even on taken ground',
+        place: 'place object {landscape} at point {point}[, size {size}]',
+        force: 'place object {landscape} at point {point}[, size {size}], even on taken ground',
         clear: 'remove the object at point {point} (size 0)',
       },
       RemoveHumans: 'the people of group {people} vanish from the map (not counted as killed)',
@@ -816,11 +795,11 @@ export const rules = {
         off: 'unlock attitude changes between players {player} and {otherPlayer}',
       },
       RemoveFXWaveLandscapeInArea: 'remove the waves from area {area}',
-      '1 Open/0 CloseWallGate': {
+      SetWallGate: {
         on: 'open the gate of player {player} at point {point}',
         off: 'close the gate of player {player} at point {point}',
       },
-      'Mission quit and play video': 'end the map and play film {film}',
+      PlayVideoAndQuit: 'end the map and play film {film}',
       SetPlayerBehaviourFlag: {
         on: 'the people player {player} has on the map now get the behaviour: {behaviour}',
         off: 'the people player {player} has on the map now lose the behaviour: {behaviour}',
@@ -833,13 +812,16 @@ export const rules = {
       RemoveHumansNearPos: 'remove everyone from area {area}',
       StopHumanByPlayerId: 'stop every walking person of player {player}',
       SetAnimal:
-        'an animal appears at point {point}: {tribe}[, owner: player {player}][, group: {animals}][, age: {job}][, behaviour: {behaviour}]',
+        'an animal appears at point {point}: {species}[, owner: player {player}][, group: {animals}][, age: {age}][, behaviour: {behaviour}]',
       RemoveAnimals: 'animal group {animals} vanishes from the map',
       ChangeHumanObjectIdInArea: 'the people of player {player} in area {area} join group {people}',
       EquipHumans: 'equip group {people} with: {good}',
       HealHumansInArea: 'heal everyone in area {area}',
       ClearTribute: 'withdraw tribute {tribute}',
-      SetGuiMarker: 'put marker {marker} at point {point}',
+      SetGuiMarker: {
+        place: 'put marker {marker} at point {point}',
+        clear: 'take marker {marker} away',
+      },
       SetHumanName: 'the first person of group {people} is named {text}',
       SetWeather: {
         rain: 'set the weather in square {square}: rain, density {density}',
@@ -896,30 +878,30 @@ export const rules = {
           'every player sees on info line {line}: {text}, where %d is the live count of soldiers in area {area}[, second %d in the text: {second}]',
       },
       InfoCountAnimalsInArea: {
-        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of animals of the species {tribe} in area {area}[, second %d in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of animals of the species {species} in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text}, where %d is the live count of animals of the species {tribe} in area {area}[, second %d in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of animals of the species {species} in area {area}[, second %d in the text: {second}]',
       },
       RemoveFXSmokeLandscapeInArea: 'remove the smoke from area {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'player {otherPlayer} takes over the animals of player {player} in area {area}: up to {amount} × {tribe}',
-        fromWild: 'player {otherPlayer} tames the wild animals in area {area}: up to {amount} × {tribe}',
-        toWild: 'the animals of player {player} in area {area} turn wild: up to {amount} × {tribe}',
+          'player {otherPlayer} takes over the animals of player {player} in area {area}: up to {limit} × {species}',
+        fromWild: 'player {otherPlayer} tames the wild animals in area {area}: up to {limit} × {species}',
+        toWild: 'the animals of player {player} in area {area} turn wild: up to {limit} × {species}',
       },
       RemoveHPsOfHousesInArea: counted(
-        'take {amount} hit point from the buildings of player {player} in area {area}',
-        'take {amount} hit points from the buildings of player {player} in area {area}',
+        'take {hitpoints} hit point from the buildings of player {player} in area {area}',
+        'take {hitpoints} hit points from the buildings of player {player} in area {area}',
       ),
       RemoveBlockerLandscapeInArea: 'remove the invisible blockers from area {area}',
       RemoveFX1LandscapeInArea: 'remove fog and waterfalls from area {area}',
       RemoveFX2LandscapeInArea: 'remove fire and smoke from area {area}',
       SetCameraPosition: 'move the camera to point {point}',
       SetHumanX:
-        'player {player} gets: {amount} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
+        'player {player} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behaviour}]',
       RemoveHPsOfHousesInAreaX: counted(
-        'take {amount} hit point from the buildings of player {player} in area {area}, except group {buildings}',
-        'take {amount} hit points from the buildings of player {player} in area {area}, except group {buildings}',
+        'take {hitpoints} hit point from the buildings of player {player} in area {area}, except group {buildings}',
+        'take {hitpoints} hit points from the buildings of player {player} in area {area}, except group {buildings}',
       ),
       SetHouseOverlayState: {
         on: 'show overlay {slot} on the buildings of group {buildings}',
@@ -1013,6 +995,7 @@ export const rules = {
       every: 'every player',
       quoted: '"{text}"',
       untagged: '{number} (everyone in no group, of every player)',
+      noGroup: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half side {half})',
@@ -1020,11 +1003,10 @@ export const rules = {
       minutes: '{minutes} min',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',
-      largest: 'largest',
+      all: 'all',
       rule: '#{number}',
       numbered: 'no. {number}',
       density: '{percent}%',
-      densityClamped: '{value} (the game counts {percent}%)',
       tint: 'no. {index} of the tint palette',
       noTint: 'none, the ground’s own colour',
       campaignMap: '{mission} of campaign {campaign}',

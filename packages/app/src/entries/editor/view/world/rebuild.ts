@@ -1,4 +1,4 @@
-import type { ContentSet, MapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
+import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../../content/ir/rows.js';
@@ -21,7 +21,7 @@ export interface EditorWorldRequest {
   readonly terrain: TerrainPost | null;
   /** The script as the world build reads it, and its authored units; null when the content could not
    *  lower the script, and the world draws without it. */
-  readonly script: MapScript | null;
+  readonly script: LoweredMapScript | null;
   readonly entities: TerrainEntities | null;
 }
 

@@ -42,10 +42,7 @@ function refusal(document: Fields): string {
 }
 
 const linesOf = (document: Fields, surroundings?: Parameters<typeof lowerScript>[2]) =>
-  lowered(document, surroundings).script.missions.map(({ goals, results }) => ({
-    goals: goals.map((line) => line.values.join(' ')),
-    results: results.map((line) => line.values.join(' ')),
-  }));
+  lowered(document, surroundings).script.missions.map(({ goals, results }) => ({ goals, results }));
 
 const PLACES = [
   { id: 'p1', kind: 'point', hx: 64, hy: 40 },
@@ -58,7 +55,7 @@ const GROUPS = [
 ];
 
 describe('lowerScript, rules', () => {
-  it('lowers a typed line to the tokens its opcode reads', () => {
+  it('lowers a typed line to the goal or result the game runs, each field under its parameter', () => {
     const document = scriptWithRules(
       [
         rule(
@@ -66,7 +63,9 @@ describe('lowerScript, rules', () => {
           [
             { op: 'FindPosByHumans', people: 'g1', area: 'a1' },
             { op: 'BuildHumans', player: 0, job: 'soldier', amount: 4, people: 'keep' },
-            { op: 'NumberOfAnimals', player: 'wild', tribe: 'bears', amount: 2 },
+            { op: 'NumberOfAnimals', player: 'wild', species: 'bears', amount: 2 },
+            { op: 'PlayerAttackedByPlayer', victim: 1, attacker: 2 },
+            { op: 'False' },
           ],
           [
             {
@@ -75,9 +74,9 @@ describe('lowerScript, rules', () => {
               tribe: 'viking',
               job: 'soldier',
               point: 'p1',
-              people: 'untagged',
+              people: 'none',
               behaviour: 0,
-              amount: 8,
+              count: 8,
             },
             { op: 'ExploreArea', player: 0, area: 'wholeMap' },
             { op: 'SetWeather', square: 'sq1', snow: true, density: 40 },
@@ -87,26 +86,45 @@ describe('lowerScript, rules', () => {
             { op: 'PlayCutscene', page: 'pg3', replay: false },
             { op: 'StartSubMission', map: 's2' },
             { op: 'StartSubMission', map: { campaign: 0, mission: 52190 } },
-            { op: 'raw', tokens: ['SetLandspace', '40', '60', 'tree', '1'] },
+            { op: 'SetWallGate', player: 1, point: 'p1', open: true },
+            { op: 'EquipHumans', people: 'g1', good: 'mead' },
           ],
         ),
         rule('r1', [], []),
       ],
       { places: PLACES, groups: GROUPS },
     );
+    const name = (slug: string) => ({ ref: 'name', name: slug });
     expect(linesOf(document, { subMaps: ['s1', 's2'] })[0]).toEqual({
-      goals: ['FindPosByHumans 200 120 88 10', 'BuildHumans 0 soldier 4 12345', 'NumberOfAnimals 20 bears 2'],
+      goals: [
+        { opcode: 'FindPosByHumans', humanId: 200, point: { hx: 120, hy: 88 }, range: 10 },
+        { opcode: 'BuildHumans', player: 0, job: name('soldier'), amount: 4, humanId: 12345 },
+        { opcode: 'NumberOfAnimals', player: 20, tribe: name('bears'), amount: 2 },
+        // Original behavior: the line reads the victim first, under its second player.
+        { opcode: 'PlayerAttackedByPlayer', otherPlayer: 1, player: 2 },
+        { opcode: 'False' },
+      ],
       results: [
-        'SetHumanX 3 viking soldier 64 40 0 0 8',
-        'ExploreArea 0 0 0 0',
-        'SetWeather 8 9 3 1 40',
-        'InfoClear 20 2',
-        'ActivateMission 1',
-        'SetHumanName 200 12',
-        'PlayCutscene 3 0',
-        'StartSubMission 2147483647 2',
-        'StartSubMission 0 52190',
-        'SetLandspace 40 60 tree 1',
+        {
+          opcode: 'SetHumanX',
+          player: 3,
+          tribe: name('viking'),
+          job: name('soldier'),
+          point: { hx: 64, hy: 40 },
+          humanId: 0,
+          behaviour: 0,
+          amount: 8,
+        },
+        { opcode: 'ExploreArea', player: 0, point: { hx: 0, hy: 0 }, range: 0, wholeMap: true },
+        { opcode: 'SetWeather', point: { hx: 8, hy: 9 }, range: 3, flag: true, amount: 40 },
+        { opcode: 'InfoClear', player: 20, index: 2 },
+        { opcode: 'ActivateMission', missionIndex: 1 },
+        { opcode: 'SetHumanName', humanId: 200, stringId: 12 },
+        { opcode: 'PlayCutscene', cutscene: 3, replay: false },
+        { opcode: 'StartSubMission', campaignId: 2147483647, mapId: 2 },
+        { opcode: 'StartSubMission', campaignId: 0, mapId: 52190 },
+        { opcode: '1 Open/0 CloseWallGate', player: 1, point: { hx: 64, hy: 40 }, flag: true },
+        { opcode: 'EquipHumans', humanId: 200, good: name('mead') },
       ],
     });
   });
@@ -119,7 +137,10 @@ describe('lowerScript, rules', () => {
         { id: 'f2', rules: [repeating] },
       ],
     });
-    expect(linesOf(document)[1]?.results).toEqual(['ActivateMission 0', 'ActivateMission 1']);
+    expect(linesOf(document)[1]?.results).toEqual([
+      { opcode: 'ActivateMission', missionIndex: 0 },
+      { opcode: 'ActivateMission', missionIndex: 1 },
+    ]);
   });
 
   it('lowers a skipped rule to one that does nothing and keeps the index of the next', () => {
@@ -139,15 +160,15 @@ describe('lowerScript, rules', () => {
       results: [],
       other: [],
     });
-    expect(missions[1]?.results[0]?.values).toEqual(['ActivateMission', '1']);
+    expect(missions[1]?.results[0]).toEqual({ opcode: 'ActivateMission', missionIndex: 1 });
   });
 
   it('lowers the header of a rule, from its unparsed lines where its fields could not hold it', () => {
     const typed = rule('r0', [], [], { label: 'intro', goalText: 't9', require: 'half', visible: true });
-    const kept = rule('r1', [{ op: 'TimeGone', seconds: 2147483647 }], [], {
+    const kept = rule('r1', [], [], {
+      require: 'never',
       unparsed: [
         { key: 'description', values: ['-7'] },
-        { key: 'successfullif', values: ['9'] },
         { key: 'sound', values: ['3'] },
       ],
     });
@@ -158,13 +179,12 @@ describe('lowerScript, rules', () => {
       successfullIf: 2,
       visible: true,
     });
-    // The rule that never held needs every condition, and its last one never comes.
+    // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
     expect(second).toMatchObject({
       descriptionStringId: -7,
-      successfullIf: 0,
+      successfullIf: 4,
       other: [{ key: 'sound', values: ['3'] }],
     });
-    expect(second?.goals[0]?.values).toEqual(['TimeGone', '2147483647']);
     expect(lowered(scriptWithRules([rule('r0', [], [])])).script.missions[0]?.descriptionStringId).toBe(-1);
   });
 });

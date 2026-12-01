@@ -45,7 +45,7 @@ export function attitudeChange(
       stance: values.stance,
     });
     const locked: ResultLine[] = values.lock
-      ? [{ op: 'SetDiplomacyNotChangeableFlag', player, otherPlayer: other, flag: true }]
+      ? [{ op: 'SetDiplomacyNotChangeableFlag', player, otherPlayer: other, locked: true }]
       : [];
     const conditions = triggerLines(writer, values.trigger);
     return oneRule(writer, names, conditions, [...set, ...locked], { ...NO_OUTCOME, page: values.page });

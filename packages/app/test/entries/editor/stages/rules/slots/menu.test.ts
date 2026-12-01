@@ -53,9 +53,9 @@ function spawning() {
     tribe: 'viking',
     job: 'carrier',
     point: 'p1',
-    people: 'untagged',
+    people: 'none',
     behaviour: 0,
-    amount: 4,
+    count: 4,
   } as const;
   const actions = [...r1.actions, spawn];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
@@ -268,16 +268,16 @@ describe('a slot of the opened rule', () => {
     typeInto(menu()?.querySelector('input'), '1:30');
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 90 });
     click(ruleRow(1));
-    click(control('actions:3:slot:amount'));
+    click(control('actions:3:slot:count'));
     const amount = menu()?.querySelector('input');
     // A line gives at most as many people as the game places from one line.
     expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Od 1 do 500.');
     typeInto(amount, '99999999999');
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ count: 4 });
     expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Najwięcej 500.');
     typeInto(amount, 'dużo');
     expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ count: 4 });
   });
 
   it('writes a text slot into the map texts in its language, in the same step as the line', async () => {
@@ -320,7 +320,7 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'g1' });
     click(control('actions:3:slot:people'));
     click(buttonNamed('Usuń to pole ze zdania'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'untagged' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'none' });
   });
 
   it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
@@ -340,16 +340,22 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[1]).toEqual({ op: 'ExploreArea', player: 0, area: 'a1' });
   });
 
-  it('keeps a chest mask the field stores signed, every kind on included', async () => {
-    const { model } = await openRulesStage(withActions({ op: 'SetRandomChestOnRandomPos', chestKinds: -1 }));
+  it('keeps a chest mask with bits no kind names, every kind on included', async () => {
+    const every = 2 ** 32 - 1;
+    const { model } = await openRulesStage(
+      withActions({ op: 'SetRandomChestOnRandomPos', chestKinds: every }),
+    );
     click(ruleRow(1));
     click(control('actions:3:slot:chestKinds'));
     click(buttonNamed('Gotowe'));
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: -1 });
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: every });
     click(control('actions:3:slot:chestKinds'));
     click(menu()?.querySelector<HTMLInputElement>('input[type="checkbox"]') as HTMLInputElement);
     click(buttonNamed('Gotowe'));
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: -2 });
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
+      op: 'SetRandomChestOnRandomPos',
+      chestKinds: every - 1,
+    });
   });
 
   it("refuses a separate map's pair while either number is not one", async () => {

@@ -552,7 +552,7 @@ describe('„Gotowe reguły”', () => {
       conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
       actions: [
         { op: 'ActivateMission', rule: 'r2' },
-        { op: 'SetVisible', rule: 'r2', flag: true },
+        { op: 'SetVisible', rule: 'r2', visible: true },
       ],
     });
   });

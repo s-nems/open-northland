@@ -1,8 +1,7 @@
 import {
   type AuthoredJoinRows,
   contentJoins,
-  decodeMissionResult,
-  type MapScript,
+  type LoweredMapScript,
   type TerrainEntities,
 } from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
@@ -23,7 +22,7 @@ export type WorldTribes = readonly [number, ...number[]];
  * describes.
  */
 export function worldTribes(
-  script: (Pick<MapScript, 'players'> & Partial<Pick<MapScript, 'missions' | 'ai'>>) | null,
+  script: (Pick<LoweredMapScript, 'players'> & Partial<Pick<LoweredMapScript, 'missions' | 'ai'>>) | null,
   entities: TerrainEntities | undefined,
   rows: AuthoredJoinRows,
   seatTribes: SeatTribeRemap = MAP_TRIBES,
@@ -53,8 +52,7 @@ export function worldTribes(
     }
   }
   for (const mission of script?.missions ?? []) {
-    for (const line of mission.results) {
-      const op = decodeMissionResult(line);
+    for (const op of mission.results) {
       // A script-enabled house makes its nation a build nation of the seat, so its art must load too.
       if (op.opcode === 'EnableHouse') {
         const tribe = op.tribe.ref === 'id' ? op.tribe.id : joins.tribe(op.tribe.name);
