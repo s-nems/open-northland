@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import { pictureSheetUrl } from '../../content/atlas-sheet/index.js';
 import { loadGoodsManifest } from '../../content/goods-gfx.js';
 import {
@@ -15,7 +16,8 @@ import { createStaticPictures } from './static-picture.js';
  * A good's icon for a DOM surface, drawn as a CSS background crop of its sheet: the presentation pack's
  * icon when it has one, the swarm fish for the fish, which has no pile of its own, else the original's
  * recoloured pile atlas (`ls_goods.<palette>`), the same frame the Pixi panels show, else a vehicle's or
- * an animal's own sprite for a good with no pile. `null` when nothing is served.
+ * an animal's own sprite for a good with no pile, else for a dish with no pile (fruit, sausage) the pile
+ * of the edible it becomes. `null` when nothing is served.
  */
 
 async function pileIcon(goodId: string): Promise<SpriteIconFrame | null> {
@@ -28,6 +30,11 @@ async function pileIcon(goodId: string): Promise<SpriteIconFrame | null> {
   return atlas === null ? null : { stem, atlas, bobId: icon.frame };
 }
 
+async function ediblePileIcon(goodId: string): Promise<SpriteIconFrame | null> {
+  const edible = systems.EDIBLE_FORM_BY_DISH.get(goodId);
+  return edible === undefined ? null : pileIcon(edible);
+}
+
 export async function goodIconSource(
   goodId: string,
   pack: PresentationPack | null,
@@ -37,10 +44,11 @@ export async function goodIconSource(
   if (packed !== undefined) return packed;
   const icon =
     content === null
-      ? await pileIcon(goodId)
+      ? ((await pileIcon(goodId)) ?? (await ediblePileIcon(goodId)))
       : ((await swarmFishIcon(content, goodId)) ??
         (await pileIcon(goodId)) ??
-        (await spriteGoodIcon(content, goodId)));
+        (await spriteGoodIcon(content, goodId)) ??
+        (await ediblePileIcon(goodId)));
   const frame = icon?.atlas.frames.find((f) => f.bobId === icon.bobId);
   if (icon === null || frame === undefined) return null;
   const { atlas } = icon;

@@ -1,4 +1,5 @@
 import type { LayeredBobRef, WaveLoop } from '@open-northland/render';
+import { systems } from '@open-northland/sim';
 import { PLAYER_COLOR_COUNT, playerSignAtlasStem } from '../../catalog/roster.js';
 import { TREE_ATLAS } from '../building-gfx/index.js';
 import { GENERIC_GOOD_ICON, type GoodIconMap } from '../goods-gfx.js';
@@ -213,11 +214,16 @@ export function resolveGatheringRefs(
   }
 
   // Every other good (not gathered, so absent from the pipeline) draws its recoloured `ls_goods` heap from
-  // the goods-icon manifest; one with no manifest icon (the animal/vehicle/special tokens sharing
-  // `landscapeType 1`) falls back to the neutral generic heap.
+  // the goods-icon manifest; a dish with no pile of its own (fruit, fish, sausage) draws the edible it
+  // becomes, and one with neither (the animal/vehicle/special tokens sharing `landscapeType 1`) falls
+  // back to the neutral generic heap.
   if (goodIcons != null) {
     for (const good of goods) {
-      const icon = goodIcons.get(good.id) ?? GENERIC_GOOD_ICON;
+      const edible = systems.EDIBLE_FORM_BY_DISH.get(good.id);
+      const icon =
+        goodIcons.get(good.id) ??
+        (edible === undefined ? undefined : goodIcons.get(edible)) ??
+        GENERIC_GOOD_ICON;
       const stem = `${GOODS_PILE_BMD_STEM}.${icon.palette}`;
       const fillBobs = icon.fillFrames.length > 0 ? icon.fillFrames : [icon.frame];
       if (pilesByGood[good.typeId] === undefined) pilesByGood[good.typeId] = { stem, fillBobs };

@@ -35,6 +35,7 @@ const FISH_STEM = 'ls_fishes.fishes';
 /** The swarm fish side on; the rest of the strip turns it about. */
 const FISH_SIDE_BOB = 4;
 const GOLD_BAR_BOB = 20;
+const FOOD_PILE_BOB = 80;
 const OXCART_STEM = 'cr_veh_body_00.oxcart';
 const COW_STEM = 'cr_ani_body_00.cattle01';
 const HARE_STEM = 'cr_ani_body_00.house01';
@@ -123,14 +124,18 @@ const served: Record<string, unknown> = {
     [HARE_STEM]: atlas(HARE_STEM, [HARE_WAIT_START + 1, HARE_STANDING_BOB]),
     [FISH_STEM]: atlas(FISH_STEM, [FISH_SIDE_BOB - 1, FISH_SIDE_BOB]),
     'ls_goods.goods_gold': atlas('ls_goods.goods_gold', [GOLD_BAR_BOB]),
+    'ls_goods.goods_food': atlas('ls_goods.goods_food', [FOOD_PILE_BOB]),
   }),
   // A pile for the fish, which the swarm fish outranks.
   '/goods/manifest.json': {
     indexedStem: 'ls_goods.indexed',
     previewStem: 'ls_goods.goods_wood',
     paletteLutStem: 'goods-palettes-lut',
-    palettes: ['goods_gold'],
-    icons: { fish: { frame: GOLD_BAR_BOB, palette: 'goods_gold', fillFrames: [GOLD_BAR_BOB] } },
+    palettes: ['goods_food', 'goods_gold'],
+    icons: {
+      fish: { frame: GOLD_BAR_BOB, palette: 'goods_gold', fillFrames: [GOLD_BAR_BOB] },
+      food_simple: { frame: FOOD_PILE_BOB, palette: 'goods_food', fillFrames: [FOOD_PILE_BOB] },
+    },
   },
 };
 
@@ -215,6 +220,13 @@ describe('a good with no pile icon', { timeout: LOADER_TIMEOUT_MS }, () => {
       sheet: { width: 20, height: 20 },
       rect: { x: 10, y: 0, width: 10, height: 20 },
     });
+  });
+
+  it('draws a dish with no pile of its own as the pile of the edible it becomes', async () => {
+    stubServer();
+    const goodIconSource = await freshIconSource();
+    const source = await goodIconSource('fruit', null, sandboxContent());
+    expect(source?.url).toBe(`/bobs/${sheetOf('ls_goods.goods_food')}`);
   });
 
   it('draws nothing without the game content, and nothing for an ordinary ware', async () => {
