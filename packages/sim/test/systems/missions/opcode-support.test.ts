@@ -1,3 +1,10 @@
+import {
+  MISSION_GOALS,
+  MISSION_RESULTS,
+  OWN_GOAL_NAMES,
+  OWN_RESULT_NAMES,
+  RESULTS_NOT_RUN,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
 import type { MissionGoalOp, MissionResultOp } from '../../../src/systems/missions/index.js';
@@ -23,6 +30,10 @@ const GOAL_SAMPLES: { [K in SupportedGoal]: Extract<MissionGoalOp, { opcode: K }
   CheckNumberOfWildAnimals: { opcode: 'CheckNumberOfWildAnimals', tribe: 9, amount: 1 },
   DetectGuide: { opcode: 'DetectGuide', player: 0, point: POINT, range: 1 },
   IsAnyLandscapeOnPoint: { opcode: 'IsAnyLandscapeOnPoint', point: POINT },
+  IsLandscapePlayer10ConstructionSignOnPoint: {
+    opcode: 'IsLandscapePlayer10ConstructionSignOnPoint',
+    point: POINT,
+  },
   NumberOfAnimals: { opcode: 'NumberOfAnimals', player: 0, tribe: 9, amount: 1 },
   True: { opcode: 'True' },
   False: { opcode: 'False' },
@@ -419,10 +430,14 @@ describe('the published opcode support lists', () => {
     }
   });
 
-  it('reports an opcode outside the lists, so the lists are the whole of it', () => {
-    expect(
-      reportedOpcodes([{ opcode: 'IsLandscapePlayer10ConstructionSignOnPoint', point: POINT }], []),
-    ).toEqual(['IsLandscapePlayer10ConstructionSignOnPoint']);
-    expect(reportedOpcodes([], [{ opcode: 'CloseMap', campaignId: 0, mapId: 1 }])).toEqual(['CloseMap']);
+  it('lists every goal and result a script may hold, so the lists are the whole of it', () => {
+    const notRun: readonly string[] = RESULTS_NOT_RUN;
+    const goals = [...MISSION_GOALS.map(([name]) => name), ...OWN_GOAL_NAMES];
+    const results = [
+      ...MISSION_RESULTS.map(([name]) => name).filter((name) => !notRun.includes(name)),
+      ...OWN_RESULT_NAMES,
+    ];
+    expect([...SUPPORTED_GOALS].sort()).toEqual(goals.sort());
+    expect([...SUPPORTED_RESULTS].sort()).toEqual(results.sort());
   });
 });

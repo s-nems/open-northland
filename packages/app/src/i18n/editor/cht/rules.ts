@@ -349,9 +349,6 @@ export const rules = {
       unlockJob: '解除地圖禁令並給予發現：腳本中的兩行',
       unlockGood: '解除地圖禁令並給予發現：腳本中的兩行',
     },
-    notRunAction: '遊戲目前還不執行這個動作，會略過它。',
-    notRunBlocks: '遊戲目前還無法檢查這個條件，所以這條規則永遠不會觸發：它需要所有條件都能判定。',
-    notRunUndecided: '遊戲目前還無法檢查這個條件，會略過它：只有當其他條件足以觸發時，規則才會觸發。',
     repeatLine: '這條規則的 ActivateMission：編輯器把這一行寫在最後，讓規則重複。',
     optionalTip: '附加部分，可以留空。點擊即可加入句子。',
     flip: '切換',
@@ -498,8 +495,6 @@ export const rules = {
     showCommon: '顯示最常用',
     inConditions: '在條件中搜尋（{count}）',
     inActions: '在動作中搜尋（{count}）',
-    notRunConditions: anyCount('遊戲不支援原版編輯器中的 {count} 個條件，所以這裡沒有列出。'),
-    notRunActions: anyCount('遊戲不支援原版編輯器中的 {count} 個動作，所以這裡沒有列出。'),
     keys: '方向鍵移動選擇，Enter 鍵新增。',
     cancel: '取消',
     changeInterval: '修改間隔',
@@ -583,7 +578,7 @@ export const rules = {
       goodsAmountInVehiclesInArea:
         '玩家 {seat} 在區域 {area} 內類型為{vehicleType}的載具共載有至少 {amount} × {good}',
       objectAtPoint: '點 {point} 上有物件',
-      constructionSignAtPoint: '點 {point} 上有玩家 10 的工地標牌（遊戲不檢查此條件）',
+      constructionSignAtPoint: 'the object "player10 construction sign" stands at point {point}',
     },
     results: {
       nothing: '什麼也不做',
@@ -615,7 +610,6 @@ export const rules = {
       winMatch: '玩家 {seat} 獲勝',
       loseMatch: '玩家 {seat} 失敗',
       unlockMap: '解鎖地圖 {map}',
-      lockMap: '鎖定地圖 {map}（遊戲不執行此動作）',
       revealArea: {
         area: '為玩家 {seat} 探明區域 {area}',
         wholeMap: '為玩家 {seat} 探明整張地圖',

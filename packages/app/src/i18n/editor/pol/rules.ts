@@ -427,11 +427,6 @@ export const rules = {
       unlockJob: 'Zdejmuje zakaz mapy i daje odkrycie: dwie linie skryptu',
       unlockGood: 'Zdejmuje zakaz mapy i daje odkrycie: dwie linie skryptu',
     },
-    notRunAction: 'Gra nie wykonuje jeszcze tego skutku i go pomija.',
-    notRunBlocks:
-      'Gra nie umie jeszcze sprawdzić tego warunku, więc ta reguła nigdy nie zadziała: potrzebuje wszystkich warunków rozstrzygniętych.',
-    notRunUndecided:
-      'Gra nie umie jeszcze sprawdzić tego warunku i go pomija: reguła zadziała tylko wtedy, gdy wystarczą jej pozostałe warunki.',
     repeatLine: 'ActivateMission tej reguły: edytor dopisuje tę linię na końcu, żeby reguła się powtarzała.',
     optionalTip: 'Część dodatkowa, może zostać pusta. Kliknij, żeby ją dopisać do zdania.',
     flip: 'zamień',
@@ -585,16 +580,6 @@ export const rules = {
     showCommon: 'Pokaż najczęstsze',
     inConditions: 'Szukaj w warunkach ({count})',
     inActions: 'Szukaj w skutkach ({count})',
-    notRunConditions: forms(
-      'Jednego warunku z oryginalnego edytora gra nie obsługuje, więc tu go nie ma.',
-      '{count} warunków z oryginalnego edytora gra nie obsługuje, więc tu ich nie ma.',
-      '{count} warunków z oryginalnego edytora gra nie obsługuje, więc tu ich nie ma.',
-    ),
-    notRunActions: forms(
-      'Jednego skutku z oryginalnego edytora gra nie obsługuje, więc tu go nie ma.',
-      '{count} skutków z oryginalnego edytora gra nie obsługuje, więc tu ich nie ma.',
-      '{count} skutków z oryginalnego edytora gra nie obsługuje, więc tu ich nie ma.',
-    ),
     keys: 'Strzałki przesuwają wybór, Enter dodaje.',
     cancel: 'Anuluj',
     changeInterval: 'Zmień interwał',
@@ -745,7 +730,7 @@ export const rules = {
       goodsAmountInVehiclesInArea:
         'wehikuły typu {vehicleType} gracza {seat} w obszarze {area} wiozą razem co najmniej {amount} × {good}',
       objectAtPoint: 'w punkcie {point} stoi jakiś obiekt',
-      constructionSignAtPoint: 'w punkcie {point} stoi znak budowy gracza 10 (gra tego nie sprawdza)',
+      constructionSignAtPoint: 'w punkcie {point} stoi obiekt „player10 construction sign”',
     },
     results: {
       nothing: 'nic nie rób',
@@ -777,7 +762,6 @@ export const rules = {
       winMatch: 'gracz {seat} wygrywa',
       loseMatch: 'gracz {seat} przegrywa',
       unlockMap: 'odblokuj mapę {map}',
-      lockMap: 'zablokuj mapę {map} (gra tego nie wykonuje)',
       revealArea: {
         area: 'odkryj graczowi {seat} obszar {area}',
         wholeMap: 'odkryj graczowi {seat} całą mapę',

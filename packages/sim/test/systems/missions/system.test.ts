@@ -394,13 +394,10 @@ describe('RandomTimeGone', () => {
   });
 });
 
-/** A goal no evaluator runs and no corpus map writes. */
-const UNKNOWN_GOAL: MissionGoalOp = {
-  opcode: 'IsLandscapePlayer10ConstructionSignOnPoint',
-  point: POINT,
-};
+/** A goal this world cannot judge: its map carries no landscape catalog. */
+const UNKNOWN_GOAL: MissionGoalOp = { opcode: 'IsAnyLandscapeOnPoint', point: POINT };
 
-describe('an opcode this build cannot run', () => {
+describe('a goal the world cannot judge', () => {
   it('reports it once per mission and treats the goal as not held', () => {
     const sim = missionSim([
       mission({
@@ -415,20 +412,6 @@ describe('an opcode this build cannot run', () => {
     expect(records(sim)[0]?.active).toBe(true);
     sim.run(PASS_TICKS);
     expect(eventsOfKind(sim, 'missionUnsupported')).toEqual([]);
-  });
-
-  it('reports an unsupported result and keeps running the rest of them', () => {
-    const sim = missionSim([
-      mission({
-        goals: [TRUE_GOAL],
-        results: [{ opcode: 'CloseMap', campaignId: 0, mapId: 1 }, { opcode: 'Exit' }],
-      }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(eventsOfKind(sim, 'missionUnsupported')).toEqual([
-      { kind: 'missionUnsupported', mission: 0, opcode: 'CloseMap' },
-    ]);
-    expect(eventsOfKind(sim, 'missionExit')).toHaveLength(1);
   });
 });
 

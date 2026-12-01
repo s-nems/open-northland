@@ -35,9 +35,6 @@ export type LineWords = Pick<
   | 'shortcuts'
   | 'shortcutTips'
   | 'removeLine'
-  | 'notRunAction'
-  | 'notRunBlocks'
-  | 'notRunUndecided'
 > & { readonly slots: Readonly<Record<string, string>> };
 
 /** What a line's own controls do. */
@@ -134,18 +131,11 @@ export function slotNoun(
 export const lineKey = (list: LineList, index: number, control: string): string =>
   `${list}:${index}:${control}`;
 
-const NOTES = {
-  skipped: 'notRunAction',
-  blocks: 'notRunBlocks',
-  undecided: 'notRunUndecided',
-} as const;
-
 /**
  * One line of „Warunki” or „Skutki”: its sentence with every slot a control, a
  * required empty one in a dashed box named by what it waits for and a part left out as a quiet chip;
  * a shortcut's switch; the grip it is dragged by before its number; its duplicate and remove buttons.
- * Under it the script names it writes, shown while „Oryginalne nazwy” is on, and why the game reads it
- * otherwise than its sentence.
+ * Under it the script names it writes, shown while „Oryginalne nazwy” is on.
  */
 function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const { words, actions } = deps;
@@ -246,11 +236,6 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const names = element('small', 'editor-rule__op');
   write(names, view.names.join(' + '));
   body.append(names);
-  if (view.note !== null) {
-    const note = element('small', 'editor-rule__note');
-    write(note, words[NOTES[view.note]]);
-    body.append(note);
-  }
 
   const tools = element('span', 'editor-rule__tools');
   const { duplicate } = deps;
@@ -347,7 +332,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, leads, toggles } = view;
+  const { list, index, sentence, names, pause, shortcut, flips, unshown, leads, toggles } = view;
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
@@ -359,7 +344,6 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     place,
     sentence,
     names,
-    note,
     pause,
     shortcut,
     flips,

@@ -371,7 +371,8 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   draft.decoded = decoded;
   const kinds: Readonly<Record<string, string | undefined>> = goal ? GOAL_KINDS : RESULT_KINDS;
   const kind = kinds[opcode];
-  if (kind === undefined) throw new Unstorable('unknownOpcode');
+  // A name the table knows that has no kind is a result the game does not run.
+  if (kind === undefined) throw new Unstorable('notRun');
   const fields: Readonly<Record<string, readonly LineField[]>> = goal ? GOAL_FIELDS : RESULT_FIELDS;
   const stored: Record<string, unknown> = { kind };
   for (const field of fields[kind] ?? []) stored[field.name] = storedValue(context, draft, field, decoded);

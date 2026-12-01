@@ -9,6 +9,7 @@ export const SUPPORTED_GOALS = [
   'BuildHouseOnContinent',
   'CheckNumberOfWildAnimals',
   'IsAnyLandscapeOnPoint',
+  'IsLandscapePlayer10ConstructionSignOnPoint',
   'NumberOfAnimals',
   'True',
   'False',

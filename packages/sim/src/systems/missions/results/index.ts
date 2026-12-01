@@ -1,5 +1,5 @@
 import { isSeatUnplayed } from '../../../components/index.js';
-import { type MissionPass, setMissionActive } from '../pass.js';
+import { type MissionPass, reportUnhandled, setMissionActive } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import {
   setHousesBehaviourBit,
@@ -350,6 +350,6 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       scriptInfoLine(pass, index, result);
       return;
     default:
-      pass.report(index, result.opcode);
+      reportUnhandled(pass, index, result);
   }
 }

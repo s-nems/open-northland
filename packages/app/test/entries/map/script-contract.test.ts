@@ -75,15 +75,15 @@ function stored(fields: Fields): ScriptDocument {
 
 /** `document` played as the game plays it, with its rules' firings read in the rule clock, which
  *  reads 1 on the first tick after the world build. */
-function play(document: ScriptDocument) {
-  const { script, entities } = lowerScript(document, IR);
+function play(document: ScriptDocument, ir: ContentIr = IR) {
+  const { script, entities } = lowerScript(document, ir);
   const { sim } = buildMapWorld({
     ...SESSION,
     map: meadowMap(MAP_CELLS, MAP_CELLS),
-    ir: IR,
+    ir,
     entities,
     playerRoster: script.players,
-    script: mapScriptWorld(script, IR),
+    script: mapScriptWorld(script, ir),
   });
   const loadTick = sim.tick + 1;
   const ids: readonly string[] = document.folders.flatMap((folder) => folder.rules.map((each) => each.id));
@@ -263,6 +263,51 @@ describe('the rule semantics a map document relies on', () => {
     expect([run.fireCount('r1'), run.fireCount('r2'), run.fireCount('r4')]).toEqual([1, 0, 1]);
     const placed = [CLOSED_SEAT_WAVE, OPEN_SEAT_WAVE].map((group) => run.sim.missionHuman(group) !== null);
     expect(placed).toEqual([false, true]);
+  });
+});
+
+describe('the meaning a condition keeps', () => {
+  it('finds the construction sign on exactly its point, as the rules that lay objects leave it', () => {
+    const SIGN = 'player10 construction sign';
+    const FLAG = 'player10 soldier 01';
+    // Met from clock 25, so by the second pass.
+    const TWO_SECONDS = 2;
+    const graphics = [SIGN, FLAG].map((editName, index) => ({ index, editName, logicType: 1 }));
+    const sign = (point: string) => ({ kind: 'constructionSignAtPoint', point });
+    const place = (point: string, object: string) => ({
+      kind: 'placeObject',
+      point,
+      object,
+      size: 1,
+      force: true,
+    });
+    const run = play(
+      stored({
+        places: [
+          { id: 'p1', kind: 'point', hx: 3 * ROW_NODE, hy: 3 * ROW_NODE },
+          { id: 'p2', kind: 'point', hx: 3 * ROW_NODE + 2, hy: 3 * ROW_NODE },
+        ],
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              rule('r1', { actions: [place('p1', SIGN)] }),
+              rule('r2', { conditions: [sign('p1')] }),
+              rule('r3', { conditions: [sign('p2')] }),
+              // The flag replaces the sign on the second pass, before r5 is judged.
+              rule('r4', {
+                conditions: [{ kind: 'timePassed', seconds: TWO_SECONDS }],
+                actions: [place('p1', FLAG)],
+              }),
+              rule('r5', { require: 'none', conditions: [sign('p1')] }),
+            ],
+          },
+        ],
+      }),
+      { ...IR, landscapeGfx: graphics },
+    );
+    run.runTo(PASS);
+    expect([run.firedAt('r2'), run.firedAt('r3'), run.firedAt('r5')]).toEqual([1, undefined, PASS]);
   });
 });
 

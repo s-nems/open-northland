@@ -43,6 +43,8 @@ export interface ScriptLandscapeType {
     readonly build: readonly Readonly<LandscapeBlockArea>[];
   };
   readonly groups: readonly LandscapeRemovalGroup[];
+  /** The graphic the `IsLandscapePlayer10ConstructionSignOnPoint` goal looks for on its point. */
+  readonly constructionSign?: true;
   /** The largest level a script may lay: the lower of the record's and its logic type's maximum
    *  valency. Absent, a script level is laid as written. */
   readonly maxLevel?: number;

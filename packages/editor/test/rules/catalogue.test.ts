@@ -1,6 +1,6 @@
 import { GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { entryFacts, GOAL_ROWS, notRunCount, RESULT_ROWS } from '../../src/rules/catalogue.js';
+import { entryFacts, GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 
 describe('rule catalogue', () => {
   it('counts every plural form by a number field or a count figure of its line', () => {
@@ -34,9 +34,5 @@ describe('rule catalogue', () => {
       kinds: ['timePassed'],
       originals: ['TimeGone'],
     });
-  });
-
-  it('counts the lines the game does not run', () => {
-    expect([notRunCount('goals'), notRunCount('results')]).toEqual([1, 1]);
   });
 });

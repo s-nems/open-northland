@@ -404,11 +404,6 @@ export const rules = {
       unlockJob: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
       unlockGood: 'Hebt das Kartenverbot auf und gibt die Entdeckung: zwei Zeilen des Skripts',
     },
-    notRunAction: 'Das Spiel führt diese Aktion noch nicht aus und überspringt sie.',
-    notRunBlocks:
-      'Das Spiel kann diese Bedingung noch nicht prüfen, daher löst diese Regel nie aus: Sie braucht jede Bedingung entschieden.',
-    notRunUndecided:
-      'Das Spiel kann diese Bedingung noch nicht prüfen und lässt sie aus: Die Regel löst nur aus, wenn ihre übrigen Bedingungen ohne sie genügen.',
     repeatLine:
       'ActivateMission dieser Regel: Der Editor schreibt diese Zeile ans Ende, damit sich die Regel wiederholt.',
     optionalTip: 'Ein zusätzlicher Teil, der leer bleiben kann. Klicken, um ihn in den Satz aufzunehmen.',
@@ -565,14 +560,6 @@ export const rules = {
     showCommon: 'Häufigste zeigen',
     inConditions: 'In den Bedingungen suchen ({count})',
     inActions: 'In den Aktionen suchen ({count})',
-    notRunConditions: counted(
-      'Eine Bedingung des Originaleditors führt das Spiel nicht aus, darum fehlt sie hier.',
-      '{count} Bedingungen des Originaleditors führt das Spiel nicht aus, darum fehlen sie hier.',
-    ),
-    notRunActions: counted(
-      'Eine Aktion des Originaleditors führt das Spiel nicht aus, darum fehlt sie hier.',
-      '{count} Aktionen des Originaleditors führt das Spiel nicht aus, darum fehlen sie hier.',
-    ),
     keys: 'Die Pfeiltasten verschieben die Wahl, Enter fügt hinzu.',
     cancel: 'Abbrechen',
     changeInterval: 'Intervall ändern',
@@ -733,8 +720,7 @@ export const rules = {
       goodsAmountInVehiclesInArea:
         'die Fahrzeuge vom Typ {vehicleType} von Spieler {seat} im Gebiet {area} transportieren zusammen mindestens {amount} × {good}',
       objectAtPoint: 'am Punkt {point} steht ein Objekt',
-      constructionSignAtPoint:
-        'am Punkt {point} steht ein Bauschild von Spieler 10 (das Spiel prüft das nicht)',
+      constructionSignAtPoint: 'the object "player10 construction sign" stands at point {point}',
     },
     results: {
       nothing: 'tu nichts',
@@ -767,7 +753,6 @@ export const rules = {
       winMatch: 'Spieler {seat} gewinnt',
       loseMatch: 'Spieler {seat} verliert',
       unlockMap: 'schalte Karte {map} frei',
-      lockMap: 'sperre Karte {map} (das Spiel führt das nicht aus)',
       revealArea: {
         area: 'decke das Gebiet {area} für Spieler {seat} auf',
         wholeMap: 'decke die ganze Karte für Spieler {seat} auf',

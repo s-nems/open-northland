@@ -24,6 +24,8 @@ export {
   type OriginalResult,
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
+  RESULTS_NOT_RUN,
+  type ResultNotRun,
 } from './opcodes.js';
 export {
   MISSION_PARAMS,

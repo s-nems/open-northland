@@ -224,10 +224,10 @@ All of this section is a reading unless marked otherwise. What a map may rely on
   flags and applies `n`'s own `successfullif` without re-evaluating, so it stays true after `n` fired
   until `n` is re-activated and checked again, and it is true for a never-checked mission whose rule is
   3 (no goals hold). `IfMissionIsActive n` reads the active flag.
-- Implementation safety rule (not an original-game claim): an unsupported goal or a recursive
-  `CheckMission` cycle has an unknown answer, distinct from false. A mission fires only when its
-  `successfullif` is true for every possible answer to unknown goals. Thus one known true goal can
-  satisfy `any`, but `none` cannot turn an unimplemented goal into success. Unknown goal indices are
+- Implementation safety rule (not an original-game claim): a goal that needs map data the map lacks
+  or a recursive `CheckMission` cycle has an unknown answer, distinct from false. A mission fires only
+  when its `successfullif` is true for every possible answer to unknown goals. Thus one known true goal
+  can satisfy `any`, but `none` cannot turn an unknown answer into success. Unknown goal indices are
   saved beside the last goal flags and retained by `IsMissionDone`; the field is omitted while every
   answer is known.
 - `RemoveHumans` and `RemoveAnimals` raise a "silent removal" flag around the removal so the deaths do
@@ -249,11 +249,6 @@ kinds in order. A goal that counts what a player has (`BuildVehicles`, `BuildHum
 `NumberOfAnimalsInArea`) compares as it counts, so an `amount` of 0 still needs one match
 (for the goods goals, one house that carries the id or can hold the good). The area goods and house
 goals, the near-point goals and the death tallies compare once after counting, so 0 holds there.
-
-A `\*` after the Uses count marks a goal this build does not evaluate: its answer is unknown, so the
-mission fires only when its known goals decide the rule either way ("Execution model"). The tickets
-under `docs/tickets/features/` carry the ones the corpus uses (the wall gates); the rest no map
-writes.
 
 | # | Goal | Parameters | Holds when | Uses |
 | --- | --- | --- | --- | --- |
@@ -319,7 +314,7 @@ writes.
 | 59 | `CheckHumanJob` | 10, 4 | any human with the id has the job | 10 |
 | 60 | `NumberOfGoodsInVehiclesInArea` | 1, 5, 6, 7, 16, 17, 9 | goods in the player's vehicles of the type within `range` reach `amount`; 0 holds | 0 |
 | 61 | `IsAnyLandscapeOnPoint` | 16, 17 | the point is marked as holding a landscape, which a good lying there or a large landscape covering the point also satisfies. Here: a live landscape placement anchored on the point, when the map provides the mutable landscape catalog (approximation) | 0 |
-| 62 | `IsLandscapePlayer10ConstructionSignOnPoint` | 16, 17 | the point carries the `player10 construction sign` landscape | 0 \* |
+| 62 | `IsLandscapePlayer10ConstructionSignOnPoint` | 16, 17 | the landscape anchored on exactly the point is the graphic named `player10 construction sign`, whoever laid it; a sign on a neighbouring point does not count (byte-level). The game draws a construction site's sign by its owner's colour and lays no such object, so on a map it stands only where the map or a script line laid it. Here: a standing placement of that graphic anchored on the point, when the map provides the mutable landscape catalog | 30 |
 
 Range tests use the original's hexagonal map-point distance. "Explored" is the per-player seen bit
 of a map point, set once and never cleared (reading), which matches the classic map without fog of war.
@@ -337,8 +332,7 @@ original.
 Same conventions. The result reference corroborates 102 of the 103 names and every arity;
 `SetMapAreaMarker` (101) is absent there and unused by the corpus. "Sim" marks results that change
 simulation state; "app" marks results that only drive presentation and become events; "both" do some
-of each. A `\*` after the Uses count marks a result this build does not execute: it does nothing and
-reports `missionUnsupported` once; the same tickets carry them.
+of each.
 
 | # | Result | Parameters | Effect | Layer | Uses |
 | --- | --- | --- | --- | --- | --- |
@@ -357,7 +351,7 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 12 | `MissionWon` | 1 | set the map's won flag, send the "won" message and the notification with the player; in multiplayer also notify the multiplayer goals. Here: the player's script verdict, announced like the skirmish rule's; on a multiplayer map it also raises the goal table's rows and plays its jingle at once, while the result window waits for the table's verdict at the next goal check, which does not repeat the jingle | both | 120 |
 | 13 | `MissionFailed` | 1 | as above for "lost"; the player's dead flag stays clear and, here, its commands stay accepted (approximation) | both | 110 |
 | 14 | `AllowMap` | 31, 22 | retain a campaign/map unlock and emit `missionCampaignUnlock` once per pair | both | 0 |
-| 15 | `CloseMap` | 31, 22 | lock a campaign map | sim | 0 \* |
+| 15 | `CloseMap` | 31, 22 | lock a campaign map. Here: not run, since this game keeps no locked maps; the map format has no kind for it and the importer leaves a line of it out ([MAP-FOLDER.md](MAP-FOLDER.md)) | | 0 |
 | 16 | `ExploreArea` | 1, 16, 17, 9 | reveal the hexagon of `range` map points around the point for the player, ring by ring, and the area of any house or landscape on a revealed point; `0 0 0 0` (any zero x, y, or range) reveals the whole map; a player at or above 16 explores nothing. Here: the fog mask's cells, set as fully visible as ground an own eye covers and kept so under every fog mode, for every player sharing the player's vision; nothing with fog off. A house anchor in the hexagon reveals its authored build-exclusion footprint; a landscape walk cell in it reveals that landscape's build area, without recursively revealing neighbouring objects. These trigger details remain unconfirmed against the running original | sim | 1412 |
 | 17 | `Exit` | | leave the map (restart) | app | 70 |
 | 18 | `SetExternalFlag` | 1, 24, 32 | set or clear condition slot `n` (below 100) of the player's scripted AI, accepted only when that slot is an external-activate condition of its `ai.inc`; a seat without one drops it. Here: kept per player with no reader (see below) | sim | 67 |
@@ -466,7 +460,7 @@ Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 cat
 lions. The category and reward draws are deterministic simulation RNG draws. Category 4 (chest row 91)
 stands a catapult on the chest's node for the opener's player and tribe.
 
-The corpus never uses goals 8, 10, 14, 15, 16, 17, 23, 33, 44, 49, 60, 61, 62 and results 14, 15, 46,
+The corpus never uses goals 8, 10, 14, 15, 16, 17, 23, 33, 44, 49, 60, 61 and results 14, 15, 46,
 48, 51, 75, 76, 77, 87, 88, 94, 95, 96, 98, 101. Twenty result opcodes cover 82 percent of all result
 lines.
 
@@ -478,7 +472,7 @@ and the results `MissionMissionFailed` (8), `DisableMission` (4), `SetLandspace`
 
 ### Kinds of the map format
 
-A map document names every goal and result by a kind of its own
+A map document names every goal and result the game runs by a kind of its own
 ([MAP-FORMAT.md](MAP-FORMAT.md) "Typed lines"), and a kind's fields by what they hold. The names
 below are the whole mapping (`packages/data/src/map-format/line-kinds.ts`): the importer reads the
 left column in an original script and writes the middle one, lowering turns it back, and the editor's
@@ -569,7 +563,7 @@ them (`groupPeopleInArea`). The two lists end with the lines of our own.
 | `MissionWon` | `winMatch` | `seat` |
 | `MissionFailed` | `loseMatch` | `seat` |
 | `AllowMap` | `unlockMap` | `map` |
-| `CloseMap` | `lockMap` | `map` |
+| `CloseMap` | none: the format has no kind for it, and the importer leaves its line out | |
 | `ExploreArea` | `revealArea` | `seat`, `area` |
 | `Exit` | `endMap` |  |
 | `SetExternalFlag` | `setSignal` | `seat`, `signal`, `raised` |
@@ -1397,7 +1391,7 @@ then on. Each sub-mission applies the rule to its own script.
 map and embeds the saved parent inside the new game; `EndSubMission`
 restores the embedded parent and discards the temporary slot (reading). A sub-mission is therefore a
 separate world with the parent frozen, not a shared map. `AllowMap` and `CloseMap` toggle campaign map
-availability.
+availability; this game keeps unlocks alone and runs `AllowMap` only.
 
 Here the sim emits one transition after the evaluation pass. Later results and missions finish first;
 `EndSubMission` takes precedence over any start in the same pass. The app stops at that tick boundary,

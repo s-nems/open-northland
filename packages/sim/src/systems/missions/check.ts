@@ -1,6 +1,5 @@
 import { goodsTradedWith, type MissionRecord, tributePaid } from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
-import { landscapesWithin } from '../landscape/view.js';
 import {
   animalsGone,
   housesGone,
@@ -27,6 +26,7 @@ import {
   goodsInHousesInAreaHolds,
   jobEnabledHolds,
 } from './goals/goods.js';
+import { landscapeOnPoint } from './goals/landscape.js';
 import {
   attachedToWorkHouseHolds,
   buildHousesHolds,
@@ -69,7 +69,7 @@ import {
   vehiclesNearVehicles,
 } from './goals/vehicles.js';
 import type { MissionPass } from './pass.js';
-import { setMissionActive } from './pass.js';
+import { reportUnhandled, setMissionActive } from './pass.js';
 import { executeResult } from './results/index.js';
 import { type MissionGoalOp, ruleSatisfied } from './script.js';
 
@@ -131,11 +131,11 @@ function goalHolds(
         countAnimals(pass.world, undefined, op.tribe, neededMatches(op.amount)) >= neededMatches(op.amount)
       );
     case 'IsAnyLandscapeOnPoint':
-      if (pass.ctx.terrain?.landscapes === undefined) {
-        pass.report(index, op.opcode);
-        return undefined;
-      }
-      return landscapesWithin(pass.world, pass.ctx.terrain, op.point, 0).length > 0;
+    case 'IsLandscapePlayer10ConstructionSignOnPoint': {
+      const holds = landscapeOnPoint(pass, op);
+      if (holds === undefined) pass.report(index, op.opcode);
+      return holds;
+    }
     case 'NumberOfAnimals':
       return (
         countAnimals(pass.world, op.player, op.tribe, neededMatches(op.amount)) >= neededMatches(op.amount)
@@ -259,7 +259,7 @@ function goalHolds(
     case 'NumberOfGoodsTraded':
       return goodsTradedWith(pass.world, op.player, op.otherPlayer) >= op.amount;
     default:
-      pass.report(index, op.opcode);
+      reportUnhandled(pass, index, op);
       // Unknown is distinct from false: a none-rule must not invert missing implementation into success.
       return undefined;
   }

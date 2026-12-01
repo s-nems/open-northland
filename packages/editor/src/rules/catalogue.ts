@@ -80,8 +80,8 @@ interface Row<Line> {
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
   readonly fromOne?: readonly FieldOf<Line>[];
-  /** Left out of the picker: the game does not run it, or another entry stands for it. */
-  readonly picker?: 'notRun' | 'twin';
+  /** Left out of the picker: another entry stands for it. */
+  readonly picker?: 'twin';
 }
 
 const ON_OFF = ['on', 'off'] as const;
@@ -234,11 +234,7 @@ export const GOAL_ROWS = {
   chestInArea: { category: 'goods', aliases: ['chest', 'treasure'] },
 
   objectAtPoint: { category: 'map', aliases: ['landscape', 'object'] },
-  constructionSignAtPoint: {
-    category: 'map',
-    aliases: ['landscape', 'construction'],
-    picker: 'notRun',
-  },
+  constructionSignAtPoint: { category: 'map', aliases: ['landscape', 'construction', 'sign'] },
 } as const satisfies { readonly [Op in ConditionKind]: Row<GoalOf<Op>> };
 
 export const RESULT_ROWS = {
@@ -259,7 +255,6 @@ export const RESULT_ROWS = {
   },
   returnToMainMap: { category: 'ending', aliases: ['submission', 'sub-mission', 'return'] },
   unlockMap: { category: 'ending', aliases: ['campaign', 'unlock'] },
-  lockMap: { category: 'ending', aliases: ['campaign', 'lock'], picker: 'notRun' },
   endMapWithFilm: { category: 'ending', aliases: ['video', 'film', 'movie'] },
 
   setStance: { category: 'players', aliases: ['diplomacy', 'alliance', 'war', 'peace'] },
@@ -683,21 +678,6 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
       };
     }
   }
-}
-
-/** Whether the game runs lines of `kind` of `table`; a line of the two it does not run keeps its place
- *  with a note that the game ignores it. */
-export function runsInGame(table: 'goals' | 'results', kind: ConditionKind | ActionKind): boolean {
-  const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
-    table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
-  return rows[kind]?.picker !== 'notRun';
-}
-
-/** How many lines of `table` the game does not run; the picker leaves them out and says so. */
-export function notRunCount(table: 'goals' | 'results'): number {
-  const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
-    table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
-  return Object.values(rows).filter((row) => row.picker === 'notRun').length;
 }
 
 const offered = (row: { readonly picker?: string }) => row.picker === undefined;

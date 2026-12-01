@@ -1,7 +1,7 @@
-import { MISSION_GOALS, MISSION_RESULTS } from '@open-northland/data';
-import { GOAL_KINDS, type GOAL_OPCODES, RESULT_KINDS } from '@open-northland/data/map-format';
+import { MISSION_GOALS, MISSION_RESULTS, RESULTS_NOT_RUN } from '@open-northland/data';
+import { GOAL_KINDS, RESULT_KINDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { entryFacts, runsInGame } from '../../src/rules/catalogue.js';
+import { entryFacts } from '../../src/rules/catalogue.js';
 import { catalogueSearch, searchCatalogue } from '../../src/rules/search.js';
 import type { RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
 import { testContext, testVocabulary } from '../support/rule-vocabulary.js';
@@ -57,7 +57,6 @@ describe('catalogue search', () => {
   it('lists the common entries first and leaves out what the picker does not offer', () => {
     expect(found('results', 'spawn').slice(0, 2)).toEqual(['spawnPeople', 'spawnAnimal']);
     expect(found('results', 'spawn')).not.toContain('spawnPerson');
-    expect(found('goals', 'construction')).not.toContain('constructionSignAtPoint');
   });
 
   it('puts an entry whose keywords hold a word ahead of one whose text holds it', () => {
@@ -71,15 +70,16 @@ describe('catalogue search', () => {
   });
 
   it("finds every kind the game runs by the name the original's script spells it by", () => {
+    const notRun: readonly string[] = RESULTS_NOT_RUN;
     const missed = (
       table: 'goals' | 'results',
       rows: readonly (readonly [string, ...string[]])[],
       kindsOf: Readonly<Record<string, string | undefined>>,
     ) =>
       rows.flatMap(([original]) => {
+        if (notRun.includes(original)) return [];
         const kind = kindsOf[original];
         if (kind === undefined) return [`${original}: no kind`];
-        if (!runsInGame(table, kind as keyof typeof GOAL_OPCODES)) return [];
         const kinds = searchCatalogue(search, table, original).flatMap((entry) => entryFacts(entry).kinds);
         return kinds.includes(kind) ? [] : [original];
       });

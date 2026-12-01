@@ -838,6 +838,8 @@ lookup, but the format does not mirror the original's script:
   positional token order exists only in the importer, which reads original script lines with it.
 - A kind of our own needs no row of the original's tables. `never` (a condition never met) and
   `equipPeople` are such kinds ([MISSIONS.md](MISSIONS.md) "Lines of our own").
+- A result of the original the game does not run has no kind: `CloseMap`, which locks a campaign map
+  (`RESULTS_NOT_RUN`). The importer leaves a line of it out ([MAP-FOLDER.md](MAP-FOLDER.md)).
 
 **Adding to a kind.** Every field a kind has in format 1 is always stored. A field added to a kind
 by a later format version is optional and has a default that reproduces what the kind did before
@@ -951,7 +953,7 @@ Fields named for what their kind does with them:
 | `setWeather` | `square`, `weather`, `density` | a square place; `'rain'` or `'snow'`; the density |
 | `revealArea` | `area` | area id, or `'wholeMap'` |
 | `personCount` | `people` | additionally `'keep'`: count without stamping (lowered 12345) |
-| `unlockMap`, `lockMap` | `map` | the `{ campaign, mission }` form only |
+| `unlockMap` | `map` | the `{ campaign, mission }` form only |
 
 "None", "all" and "clear" are named forms beside the real value, never a number or a place with
 special coordinates. `'wholeMap'` is the only way to reveal everything: an `revealArea` naming an
@@ -1021,8 +1023,8 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
    it never fires that rule. `ruleLastHeld` applies the named rule's `require` to its conditions as last
    judged, so it stays true after that rule fired until it is judged again, and a rule never judged
    counts every condition as not held. `ruleActive` reads the named rule's switch.
-10. **Unknown answers.** A condition the game cannot judge (a kind this release does not run, one that
-    needs map data the map lacks, a `ruleHolds` that leads back to a rule being judged) is neither
+10. **Unknown answers.** A condition the game cannot judge (one that needs map data the map lacks, a
+    `ruleHolds` that leads back to a rule being judged) is neither
     true nor false. A rule fires only when its known conditions decide its `require` whatever the
     unknown ones say, so one known true condition fires an `any` rule and an unknown one holds back an
     `all` or `none` rule; `ruleLastHeld` keeps the answer unknown.
@@ -1061,15 +1063,12 @@ the meaning MISSIONS.md's goal and result tables give it, what it tests or chang
 16. **Info line texts.** In the text of `showInfoText` and of the `showInfo*` actions that count the
     first `%d` prints the live count and the second the line's `secondNumber`; `showInfoText` prints 0 for both.
     Nothing else in the text is read: a further `%d` and every other character print as written.
-17. **Kinds this release does not run.** The condition `constructionSignAtPoint`
-    and the action `lockMap` are valid and kept, but this release does not run them: the condition is
-    unknown (clause 10) and the action does nothing. A later release may run them, so a rule holding
-    one may then fire or act where it did not. The kinds no converted original uses (the conditions
-    `buildingsRevealed`, `vehiclesNearPeople`, `vehiclesNearVehicles`, `peopleNearBuildings`,
-    `vehiclesNearBuildings`, `goodsAmountInBuildingsInArea`, `vehicleCountInArea`,
-    `objectAtPoint`, the actions `showInfoPersonCountInArea`, `showInfoSoldierCountInArea`,
-    `damageBuildingsInAreaExcept`, `groupVehiclesOnLand`, `equipPeople`) run and
-    are promised like every other kind.
+17. **Every kind runs.** The game runs every condition and action kind, and promises each alike,
+    the kinds no converted original uses included: the conditions `buildingsRevealed`,
+    `vehiclesNearPeople`, `vehiclesNearVehicles`, `peopleNearBuildings`, `vehiclesNearBuildings`,
+    `goodsAmountInBuildingsInArea`, `vehicleCountInArea`, `objectAtPoint` and the actions
+    `showInfoPersonCountInArea`, `showInfoSoldierCountInArea`, `damageBuildingsInAreaExcept`,
+    `groupVehiclesOnLand`, `equipPeople`.
 
 ### Computer seats
 

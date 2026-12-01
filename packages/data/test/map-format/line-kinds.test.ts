@@ -13,6 +13,7 @@ import {
   MISSION_RESULTS,
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
+  RESULTS_NOT_RUN,
 } from '../../src/missions/opcodes.js';
 
 /** The verbs an action kind starts with. A new action takes one of these, or the list grows with it. */
@@ -89,8 +90,12 @@ const actions: readonly string[] = Object.values(ACTION_KINDS);
 
 describe('rule line kind names', () => {
   it("names every goal and result the game runs, the original's and ours, and stores no other kind", () => {
+    const notRun: readonly string[] = RESULTS_NOT_RUN;
     const goals = [...MISSION_GOALS.map(([name]) => name), ...OWN_GOAL_NAMES];
-    const results = [...MISSION_RESULTS.map(([name]) => name), ...OWN_RESULT_NAMES];
+    const results = [
+      ...MISSION_RESULTS.map(([name]) => name).filter((name) => !notRun.includes(name)),
+      ...OWN_RESULT_NAMES,
+    ];
     expect(Object.keys(CONDITION_KINDS).sort()).toEqual([...goals].sort());
     expect(Object.keys(ACTION_KINDS).sort()).toEqual([...results].sort());
     expect(GOAL_KINDS).toEqual(CONDITION_KINDS);

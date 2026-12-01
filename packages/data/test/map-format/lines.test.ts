@@ -22,7 +22,7 @@ import {
   PERSON_TRAITS,
 } from '../../src/map-format/masks.js';
 import { decodeOriginalGoal, decodeOriginalResult } from '../../src/missions/decode.js';
-import { MISSION_GOALS, MISSION_RESULTS } from '../../src/missions/opcodes.js';
+import { MISSION_GOALS, MISSION_RESULTS, RESULTS_NOT_RUN } from '../../src/missions/opcodes.js';
 
 type Line<Kind> = Extract<ConditionLine | ActionLine, { kind: Kind }>;
 
@@ -392,8 +392,10 @@ describe('lowering a typed line', () => {
   });
 
   it("gives every action of the original the parameters the original's own line decodes to", () => {
+    const notRun: readonly string[] = RESULTS_NOT_RUN;
     for (const row of MISSION_RESULTS) {
-      const kind = RESULT_KINDS[row[0]];
+      if (notRun.includes(row[0])) continue;
+      const kind = RESULT_KINDS[row[0] as keyof typeof RESULT_KINDS];
       const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ActionLine, kind);
       // Two results the game runs alike are one kind, which runs as the first of them.
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });

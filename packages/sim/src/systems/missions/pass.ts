@@ -34,6 +34,12 @@ export interface MissionPass {
   walkGoals?: Set<NodeId>;
 }
 
+/** Report a line no evaluator or executor has a case for. Typed `never`, so the compiler holds each
+ *  switch over the script's lines to every opcode; a line past them still reports and never throws. */
+export function reportUnhandled(pass: MissionPass, mission: number, line: never): void {
+  pass.report(mission, String((line as { readonly opcode?: unknown }).opcode));
+}
+
 /**
  * Set a mission's active flag, recording the pass's clock only on the inactive-to-active
  * transition, so re-activating an active mission never restarts its `TimeGone` clock. Out-of-range

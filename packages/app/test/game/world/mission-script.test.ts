@@ -1,12 +1,8 @@
-import {
-  type AuthoredJoinRows,
-  decodeOriginalGoal,
-  decodeOriginalResult,
-  type LoweredRule,
-} from '@open-northland/data';
+import { type AuthoredJoinRows, decodeOriginalGoal, type LoweredRule } from '@open-northland/data';
 import { SUCCESSFUL_IF } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { resolveMissionScript } from '../../../src/game/world/index.js';
+import { runResult } from '../../support/lowered-script.js';
 
 /**
  * The map-script join: the goals and results of the lowered rules get every content name as a numeric
@@ -42,7 +38,7 @@ function goalsOf(...values: string[][]): LoweredRule[] {
 }
 
 function resultsOf(...values: string[][]): LoweredRule[] {
-  return [mission({ results: values.map((v) => decodeOriginalResult({ key: 'result', values: v })) })];
+  return [mission({ results: values.map((v) => runResult({ key: 'result', values: v })) })];
 }
 
 describe('resolveMissionScript', () => {

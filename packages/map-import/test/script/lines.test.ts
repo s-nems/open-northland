@@ -188,6 +188,7 @@ describe('a line no typed line holds', () => {
     // A line of our own is no original line: an original script naming it reads it as unknown.
     ['unknownOpcode', 'result "EquipHumans" 5 "mead"', ['EquipHumans', '5', 'mead'], 'dropped'],
     ['unknownOpcode', 'goal "False"', ['False'], 'always'],
+    ['notRun', 'result "CloseMap" 3 2', ['CloseMap', '3', '2'], 'dropped'],
     // Original behavior: a condition whose name the game does not know is met.
     [
       'unknownOpcode',

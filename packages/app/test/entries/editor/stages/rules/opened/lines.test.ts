@@ -80,19 +80,6 @@ describe('the lines of the opened rule', () => {
     expect(sentenceText(lines[1]?.sentence ?? [])).toBe('nie częściej niż co 1 min');
   });
 
-  it('says why the game reads a line otherwise than its sentence', () => {
-    const conditions: Rule['conditions'] = [
-      { kind: 'constructionSignAtPoint', point: 'p1' },
-      { kind: 'seatDefeated', seat: 2 },
-    ];
-    const notes = (require: Rule['require']) =>
-      conditionLines(rule({ require, conditions }), ONCE, context).map((line) => line.note);
-    // A condition the game cannot check keeps a rule that needs every condition known from firing.
-    expect(notes('all')).toEqual(['blocks', null]);
-    expect(notes('none')).toEqual(['blocks', null]);
-    expect(notes('any')).toEqual(['undecided', null]);
-  });
-
   it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
     const empty = emptySlots(
       actionLines(

@@ -87,7 +87,6 @@ export const ACTION_KINDS = {
   Exit: 'endMap',
   'Mission quit and play video': 'endMapWithFilm',
   AllowMap: 'unlockMap',
-  CloseMap: 'lockMap',
   StartSubMission: 'travelToMap',
   EndSubMission: 'returnToMainMap',
   SetHuman: 'spawnPerson',

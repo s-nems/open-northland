@@ -2,6 +2,8 @@
 export type UntypedReason =
   /** Its opcode is in neither table. */
   | 'unknownOpcode'
+  /** Its opcode is one the game does not run (`RESULTS_NOT_RUN`), which the format has no kind for. */
+  | 'notRun'
   /** A content name in it joins to no record. */
   | 'nameUnresolved'
   /** A player token is neither a seat nor 20. */
@@ -88,11 +90,11 @@ export const RESOLVED_LINES_NAMED = 256;
 
 /**
  * A source line no typed line holds, and what the conversion wrote for it. An action is left out: one
- * whose name the game does not know, or with a value it cannot act on (a player that is no seat, a
- * name of no record, a rule past the script, a number outside its field). A condition stays, since a
- * rule counts its conditions: `always` where the game always meets it (a name it does not know, a wait
- * for nothing of a group to be left, a count asked for none), `never` for any other, which finds
- * nothing with these values.
+ * whose name the game does not know or does not run, or with a value it cannot act on (a player that
+ * is no seat, a name of no record, a rule past the script, a number outside its field). A condition
+ * stays, since a rule counts its conditions: `always` where the game always meets it (a name it does
+ * not know, a wait for nothing of a group to be left, a count asked for none), `never` for any other,
+ * which finds nothing with these values.
  */
 export interface ResolvedLine {
   /** The rule's place in the script, from 0. */

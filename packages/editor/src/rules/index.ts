@@ -7,11 +7,9 @@ export {
   catalogueEntries,
   type EntryFacts,
   entryFacts,
-  notRunCount,
   originalNames,
   RULE_CATEGORIES,
   type RuleCategory,
-  runsInGame,
   type Shortcut,
   TRAIT_PRESETS,
 } from './catalogue.js';

@@ -90,7 +90,8 @@ group, signal or tribute.
 - An action is left out. Original behavior: the game does nothing for a result whose name it does not
   know. This game also acts on none of the values below (a player that is no seat, a rule past the
   script, a name of no record, a stance it cannot read, a number outside its field); what the original
-  does with those is unconfirmed.
+  does with those is unconfirmed. It does not run `CloseMap` either, which locks a campaign map in the
+  original: this game keeps no locked maps.
 - A condition stays, because a rule that needs `any`, `half` or `none` of its conditions counts them.
   It becomes `always` where the game always meets it: a name it does not know, a wait for nothing of a
   group to be left (`HumansDied`, `VehiclesDied`, `HousesDied`, `AnimalsDied`) whose group no line can
@@ -106,6 +107,7 @@ The reasons are `UntypedReason`:
 | Reason | The line |
 | --- | --- |
 | `unknownOpcode` | has an opcode in neither opcode table |
+| `notRun` | has an opcode the game does not run, which the format has no kind for (`CloseMap`) |
 | `nameUnresolved` | names content that joins to no record |
 | `playerNotASeat` | has a player token that is neither a seat 0..15 nor 20 |
 | `ruleOutOfScript` | names a rule past the script's last |

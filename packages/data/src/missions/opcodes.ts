@@ -187,6 +187,14 @@ export const MISSION_RESULTS = [
 ] as const satisfies readonly OpcodeRow[];
 
 /**
+ * The results of the original's table the game does not run, so the map format has no kind for them
+ * and a converted line of one is left out. `CloseMap` locks a campaign map, which this game does not
+ * keep.
+ */
+export const RESULTS_NOT_RUN = ['CloseMap'] as const satisfies readonly NameOf<typeof MISSION_RESULTS>[];
+export type ResultNotRun = (typeof RESULTS_NOT_RUN)[number];
+
+/**
  * Goals and results of our own, which the original's tables lack and no original script line holds.
  * Each is named by its fields alone: no positional row, so one can take any parameter. A map made in
  * the editor holds them; the importer writes `False` for a condition the original never meets.
@@ -241,8 +249,8 @@ type WithOwnParams<Op> = Op extends { readonly opcode: infer N }
 /** A goal or result as the original's table reads a script line. */
 export type OriginalGoal = Decoded<typeof MISSION_GOALS>;
 export type OriginalResult = WithOwnParams<Decoded<typeof MISSION_RESULTS>>;
-/** A goal or result the game runs: the original's, or one of ours. */
+/** A goal or result the game runs: the original's, but {@link RESULTS_NOT_RUN}, or one of ours. */
 export type MissionGoal = OriginalGoal | Own<OwnGoalArgs>;
-export type MissionResult = OriginalResult | Own<OwnResultArgs>;
+export type MissionResult = Exclude<OriginalResult, { readonly opcode: ResultNotRun }> | Own<OwnResultArgs>;
 export type MissionGoalName = MissionGoal['opcode'];
 export type MissionResultName = MissionResult['opcode'];

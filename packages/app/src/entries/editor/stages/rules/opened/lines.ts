@@ -22,7 +22,6 @@ import {
   readInWords,
   repeatTimes,
   resultSentence,
-  runsInGame,
   type Sentence,
   type SentenceContext,
   type SentencePart,
@@ -45,9 +44,6 @@ export interface LineView {
   readonly sentence: Sentence;
   /** The script names it writes, for „Oryginalne nazwy”. */
   readonly names: readonly string[];
-  /** Why the game does not play it as the sentence reads: an action the game skips; a condition the
-   *  game cannot check, which keeps its rule from firing or leaves the firing to the other conditions. */
-  readonly note: 'skipped' | 'blocks' | 'undecided' | null;
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
@@ -198,21 +194,6 @@ const spelled = (table: 'goals' | 'results', kind: string): string =>
 const goalName = (line: ConditionLine): string => spelled('goals', line.kind);
 const resultName = (line: ActionLine): string => spelled('results', line.kind);
 
-/** The rules a condition the game cannot check keeps from firing: one of them holds only while every
- *  condition is known. The game counts such a condition as unknown and fires a rule only when its other
- *  conditions decide it either way. */
-const BLOCKED_BY_UNKNOWN: ReadonlySet<Rule['require']> = new Set(['all', 'none']);
-
-function noteOf(
-  line: ConditionLine | ActionLine,
-  list: LineList,
-  require: Rule['require'],
-): LineView['note'] {
-  if (runsInGame(list === 'conditions' ? 'goals' : 'results', line.kind)) return null;
-  if (list === 'actions') return 'skipped';
-  return BLOCKED_BY_UNKNOWN.has(require) ? 'blocks' : 'undecided';
-}
-
 /** The conditions of `rule`, each `timePassed` read in the role the rule gives it. */
 export function conditionLines(rule: Rule, situation: RuleSituation, context: SentenceContext): LineView[] {
   const readings = timeReadings(rule, situation);
@@ -225,7 +206,6 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       index,
       sentence,
       names: [goalName(line)],
-      note: noteOf(line, 'conditions', rule.require),
       pause: index === pause && reading === 'pause',
       shortcut: null,
       flips: flipsOf(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
@@ -280,7 +260,6 @@ export function actionLines(
       index,
       sentence,
       names: lines.map(resultName),
-      note: noteOf(line, 'actions', rule.require),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
       flips: flipsOf(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),

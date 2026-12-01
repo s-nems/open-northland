@@ -4,7 +4,6 @@ import {
   entryExample,
   entryFacts,
   entrySentence,
-  notRunCount,
   type SentenceContext,
   searchCatalogue,
   sentenceText,
@@ -12,8 +11,8 @@ import {
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setDisabled, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
-import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { lineWalk } from '../../../shell/keys.js';
 import { GAP } from '../reading.js';
@@ -73,7 +72,6 @@ const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =
 export function openPicker(deps: PickerDeps): Picker {
   const { words, table, context } = deps;
   const picker = words.rules.picker;
-  const tag = bcp47Tag();
   const shelves = shelvesOf(table);
   const everything = shelves.find((each) => each.shelf === 'all')?.entries ?? [];
   const dialog = openEditorDialog({
@@ -111,15 +109,7 @@ export function openPicker(deps: PickerDeps): Picker {
   const columns = element('div', 'editor-picker__columns');
   columns.append(shelfList, entryList, about);
   const note = element('p', 'editor-note');
-  const notRun = notRunCount(table);
-  const notRunWords = picker[table === 'goals' ? 'notRunConditions' : 'notRunActions'];
-  write(
-    note,
-    joinSentences(words.shell, [
-      ...(notRun === 0 ? [] : [formatMessage(pluralForm(notRun, notRunWords, tag), { count: notRun })]),
-      picker.keys,
-    ]),
-  );
+  write(note, picker.keys);
   dialog.body.append(field, columns, note);
 
   /** An entry's sentence with its gaps and its optional parts as chips. */

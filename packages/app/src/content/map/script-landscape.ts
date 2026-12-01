@@ -60,6 +60,9 @@ const REMOVAL_NAMES: Readonly<Record<LandscapeRemovalGroup, readonly string[]>> 
   ],
 };
 
+/** Original behavior: the construction-sign goal looks for the graphic of exactly this EditName. */
+const CONSTRUCTION_SIGN_NAME = 'player10 construction sign';
+
 export function scriptLandscapeTypes(ir: ContentIr): ScriptLandscapeType[] {
   const harvestByName = harvestGoodByObjectName(ir);
   const groundGoodByName = groundGoodByObjectName(ir);
@@ -105,6 +108,7 @@ export function scriptLandscapeTypes(ir: ContentIr): ScriptLandscapeType[] {
         ? { blockAreas: { walk: g.walkBlockAreas ?? [], build: g.buildBlockAreas ?? [] } }
         : {}),
       groups,
+      ...(name === CONSTRUCTION_SIGN_NAME ? { constructionSign: true } : {}),
       ...(logic?.maxValency === undefined
         ? {}
         : { maxLevel: Math.min(g.maxValency ?? logic.maxValency, logic.maxValency) }),

@@ -402,11 +402,6 @@ export const rules = {
       unlockJob: 'Lifts the map ban and gives the discovery: two lines of the script',
       unlockGood: 'Lifts the map ban and gives the discovery: two lines of the script',
     } satisfies { readonly [S in Shortcut]: string },
-    notRunAction: 'The game does not run this action yet and skips it.',
-    notRunBlocks:
-      'The game cannot check this condition yet, so this rule never fires: it needs every condition known.',
-    notRunUndecided:
-      'The game cannot check this condition yet and leaves it out: the rule fires only when its other conditions are enough without it.',
     repeatLine: 'ActivateMission of this rule: the editor writes this line last, so the rule repeats.',
     optionalTip: 'An optional part, which may stay empty. Click to add it to the sentence.',
     flip: 'switch',
@@ -562,14 +557,6 @@ export const rules = {
     showCommon: 'Show the most used',
     inConditions: 'Search the conditions ({count})',
     inActions: 'Search the actions ({count})',
-    notRunConditions: counted(
-      'The game does not run one condition of the original editor, so it is not here.',
-      'The game does not run {count} conditions of the original editor, so they are not here.',
-    ),
-    notRunActions: counted(
-      'The game does not run one action of the original editor, so it is not here.',
-      'The game does not run {count} actions of the original editor, so they are not here.',
-    ),
     keys: 'The arrows move the choice, Enter adds it.',
     cancel: 'Cancel',
     changeInterval: 'Change the interval',
@@ -715,8 +702,7 @@ export const rules = {
       goodsAmountInVehiclesInArea:
         'the vehicles of the type {vehicleType} of player {seat} in area {area} carry at least {amount} × {good} in total',
       objectAtPoint: 'an object stands at point {point}',
-      constructionSignAtPoint:
-        'a construction sign of player 10 stands at point {point} (the game does not check this)',
+      constructionSignAtPoint: 'the object "player10 construction sign" stands at point {point}',
     },
     results: {
       nothing: 'do nothing',
@@ -748,7 +734,6 @@ export const rules = {
       winMatch: 'player {seat} wins',
       loseMatch: 'player {seat} loses',
       unlockMap: 'unlock map {map}',
-      lockMap: 'lock map {map} (the game does not run this)',
       revealArea: {
         area: 'reveal area {area} to player {seat}',
         wholeMap: 'reveal the whole map to player {seat}',

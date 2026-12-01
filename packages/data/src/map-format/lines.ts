@@ -7,6 +7,8 @@ import {
   type NameOf,
   type OpcodeRow,
   type ParamsOf,
+  RESULTS_NOT_RUN,
+  type ResultNotRun,
   type RowOf,
 } from '../missions/opcodes.js';
 import { MISSION_PARAMS, type MissionParamKind } from '../missions/params.js';
@@ -337,7 +339,6 @@ const LINE_OVERRIDES = {
     flag: { field: 'force', value: 'flag' },
   },
   AllowMap: { 'campaignId+mapId': SEPARATE_MAP },
-  CloseMap: { 'campaignId+mapId': SEPARATE_MAP },
   ExploreArea: { 'point+range': { field: 'area', value: 'areaOrWholeMap' } },
   SetExternalFlag: { flag: { field: 'raised', value: 'flag' } },
   SetDiplomacy: SEAT_PAIR,
@@ -584,13 +585,14 @@ type FieldValues<S extends readonly unknown[]> = {
 type AddedTo<N> = N extends keyof typeof ADDED_FIELDS ? FieldValues<(typeof ADDED_FIELDS)[N]> : object;
 type Flat<T> = { [K in keyof T]: T[K] };
 
-/** The typed lines of the original's table `R`: a `kind`-tagged union of every kind's fields. */
-type OriginalLines<R extends readonly OpcodeRow[]> = {
-  [N in NameOf<R>]: Flat<
+/** The typed lines of the original's table `R` but its opcodes `Without`: a `kind`-tagged union of
+ *  every kind's fields. */
+type OriginalLines<R extends readonly OpcodeRow[], Without extends string = never> = {
+  [N in Exclude<NameOf<R>, Without>]: Flat<
     { readonly kind: KindName<N> } & FieldValues<Specs<OverridesOf<N>, ParamsOf<RowOf<R, N>>>> &
       AddedTo<KindName<N>>
   >;
-}[NameOf<R>];
+}[Exclude<NameOf<R>, Without>];
 /** The typed lines of our own kinds, by the goal or result `T` holds each under. */
 type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>> = {
   [N in keyof T]: Flat<{ readonly kind: KindName<N> } & FieldValues<T[N]> & AddedTo<KindName<N>>>;
@@ -599,7 +601,11 @@ type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>> = {
 /** A condition of a rule. */
 export type ConditionLine = OriginalLines<typeof MISSION_GOALS> | OwnLines<typeof OWN_GOAL_FIELDS>;
 /** An action of a rule. */
-export type ActionLine = OriginalLines<typeof MISSION_RESULTS> | OwnLines<typeof OWN_RESULT_FIELDS>;
+export type ActionLine =
+  | OriginalLines<typeof MISSION_RESULTS, ResultNotRun>
+  | OwnLines<typeof OWN_RESULT_FIELDS>;
+
+const NOT_RUN: ReadonlySet<string> = new Set(RESULTS_NOT_RUN);
 
 const GOALS = lineTable<ConditionLine['kind'], MissionGoalName>(MISSION_GOALS, {
   overrides: LINE_OVERRIDES,
@@ -607,12 +613,10 @@ const GOALS = lineTable<ConditionLine['kind'], MissionGoalName>(MISSION_GOALS, {
   own: OWN_GOAL_FIELDS,
   added: ADDED_FIELDS,
 });
-const RESULTS = lineTable<ActionLine['kind'], MissionResultName>(MISSION_RESULTS, {
-  overrides: LINE_OVERRIDES,
-  names: KIND_NAMES,
-  own: OWN_RESULT_FIELDS,
-  added: ADDED_FIELDS,
-});
+const RESULTS = lineTable<ActionLine['kind'], MissionResultName>(
+  MISSION_RESULTS.filter(([name]) => !NOT_RUN.has(name)),
+  { overrides: LINE_OVERRIDES, names: KIND_NAMES, own: OWN_RESULT_FIELDS, added: ADDED_FIELDS },
+);
 /** The stored fields of every condition, by kind. */
 export const GOAL_FIELDS = GOALS.fields;
 /** The stored fields of every action, ours among them, by kind. */

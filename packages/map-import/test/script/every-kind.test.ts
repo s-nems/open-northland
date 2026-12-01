@@ -5,6 +5,7 @@ import {
   MISSION_PARAMS,
   MISSION_RESULTS,
   type MissionParamKind,
+  RESULTS_NOT_RUN,
 } from '@open-northland/data';
 import { lowerScript, RESULT_KINDS, RESULT_OPCODES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
@@ -87,13 +88,15 @@ describe('every kind of the original, lifted and lowered', () => {
     }
   });
 
-  it('gives the result the original reads of its own line', () => {
+  it('gives the result the original reads of its own line, of every result the game runs', () => {
+    const notRun: readonly string[] = RESULTS_NOT_RUN;
     for (const row of MISSION_RESULTS) {
       const tokens = lineOf(row);
       const line = written('result', tokens);
       // Two results the game runs alike are one kind, which runs as the first of them.
       const decoded = decodeOriginalResult({ key: 'result', values: tokens });
-      const opcode = RESULT_OPCODES[RESULT_KINDS[decoded.opcode]];
+      if (notRun.includes(decoded.opcode)) continue;
+      const opcode = RESULT_OPCODES[RESULT_KINDS[decoded.opcode as keyof typeof RESULT_KINDS]];
       expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, opcode }]);
     }
   });
