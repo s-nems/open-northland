@@ -495,7 +495,7 @@ const mainBriefing = {
         { kind: 'body', text: 't31', align: 'justify', color: 'red' },
         { kind: 'speech', speaker: 't32', text: 't33' },
         { kind: 'signature', text: 't34' },
-        { kind: 'voice', assets: { pol: OGG } },
+        { kind: 'voice', assets: { pol: OGG, fra: OGG } },
         { kind: 'blank', lines: 2 },
       ],
     },

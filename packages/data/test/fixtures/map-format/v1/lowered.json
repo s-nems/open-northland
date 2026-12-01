@@ -1,6 +1,30 @@
 {
   "3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40": {
     "main": {
+      "joined": {
+        "animals": {
+          "elk": 3,
+          "hare": 4
+        },
+        "buildings": {
+          "Hall 1": 1,
+          "Lodge 0": 2
+        },
+        "objects": {
+          "birch": 0,
+          "boulder": 1,
+          "palisade": 2
+        },
+        "people": {
+          "fjordfolk porter": [1, 1],
+          "fjordfolk warden": [1, 2],
+          "marshfolk porter": [2, 1],
+          "none none": [null, null]
+        },
+        "vehicles": {
+          "barrow": 1
+        }
+      },
       "pages": {
         "pg1": {
           "ger": {
@@ -1432,6 +1456,17 @@
     },
     "subMaps": {
       "s1": {
+        "joined": {
+          "animals": {},
+          "buildings": {},
+          "objects": {
+            "birch": 0
+          },
+          "people": {
+            "fjordfolk warden": [1, 2]
+          },
+          "vehicles": {}
+        },
         "pages": {
           "pg1": {
             "ger": {
@@ -1579,6 +1614,23 @@
   },
   "7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37": {
     "main": {
+      "joined": {
+        "animals": {
+          "elk": 3
+        },
+        "buildings": {
+          "Hall 0": 1
+        },
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk warden": [1, 2]
+        },
+        "vehicles": {
+          "barrow": 1
+        }
+      },
       "pages": {
         "pg1": {
           "ger": {
@@ -1675,6 +1727,10 @@
             ],
             "lang": "eng"
           }
+        },
+        "pg2": {
+          "ger": null,
+          "pol": null
         }
       },
       "script": {
@@ -5999,6 +6055,17 @@
   },
   "bare_fjord": {
     "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
       "pages": {},
       "script": {
         "entities": {
@@ -6114,6 +6181,17 @@
   },
   "cold_fjord": {
     "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
       "pages": {
         "pg3": {
           "ger": {
@@ -6367,6 +6445,11 @@
   },
   "e5b07d3a-6f21-4c9e-8a4d-2f7b1c0e9d63": {
     "main": {
+      "joined": {
+        "objects": {
+          "birch": 0
+        }
+      },
       "pages": {},
       "script": {
         "refused": "emptyField",
@@ -6480,6 +6563,17 @@
     },
     "subMaps": {
       "s1": {
+        "joined": {
+          "animals": {},
+          "buildings": {},
+          "objects": {
+            "birch": 0
+          },
+          "people": {
+            "fjordfolk porter": [1, 1]
+          },
+          "vehicles": {}
+        },
         "pages": {},
         "script": {
           "entities": {
@@ -6573,6 +6667,17 @@
   },
   "pale_fjord": {
     "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
       "pages": {},
       "script": {
         "entities": {
@@ -6744,6 +6849,17 @@
   },
   "wonder_fjord": {
     "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
       "pages": {},
       "script": {
         "entities": {

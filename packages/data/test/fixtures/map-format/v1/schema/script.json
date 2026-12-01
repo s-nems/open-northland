@@ -36,7 +36,7 @@
             "enum": ["human", "computer", "none"]
           },
           "tribe": {
-            "$ref": "#/$defs/ContentName"
+            "$ref": "#/$defs/Label"
           },
           "color": {
             "type": "string",
@@ -122,7 +122,7 @@
                   "type": "object",
                   "properties": {
                     "good": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "amount": {
                       "$ref": "#/$defs/Amount"
@@ -268,7 +268,7 @@
                     "const": "placeHouse"
                   },
                   "houseType": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "houseType"],
@@ -285,7 +285,7 @@
                     "const": "placeStockedHouse"
                   },
                   "houseType": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "houseType"],
@@ -302,7 +302,7 @@
                     "const": "buildPermit"
                   },
                   "houseType": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "houseType"],
@@ -319,7 +319,7 @@
                     "const": "learnPermit"
                   },
                   "job": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "job"],
@@ -336,7 +336,7 @@
                     "const": "producePermit"
                   },
                   "good": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "kind", "good"],
@@ -358,14 +358,14 @@
                     "$ref": "#/$defs/Seat"
                   },
                   "tribe": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "kind": {
                     "type": "string",
                     "const": "job"
                   },
                   "job": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "tribe", "kind", "job"],
@@ -378,14 +378,14 @@
                     "$ref": "#/$defs/Seat"
                   },
                   "tribe": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "kind": {
                     "type": "string",
                     "const": "houseType"
                   },
                   "houseType": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "tribe", "kind", "houseType"],
@@ -398,14 +398,14 @@
                     "$ref": "#/$defs/Seat"
                   },
                   "tribe": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "kind": {
                     "type": "string",
                     "const": "good"
                   },
                   "good": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   }
                 },
                 "required": ["seat", "tribe", "kind", "good"],
@@ -595,7 +595,7 @@
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/ContentName"
+                  "$ref": "#/$defs/Label"
                 },
                 "maxItems": 4096
               }
@@ -649,7 +649,7 @@
                       "type": "object",
                       "properties": {
                         "good": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         },
                         "amount": {
                           "$ref": "#/$defs/Amount"
@@ -662,7 +662,7 @@
                       "type": "object",
                       "properties": {
                         "good": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         },
                         "amount": {
                           "$ref": "#/$defs/Amount"
@@ -822,7 +822,7 @@
                           "vehicleType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -873,7 +873,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -924,7 +924,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -975,7 +975,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -1016,7 +1016,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -1057,7 +1057,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -1614,7 +1614,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2059,7 +2059,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2069,7 +2069,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2100,7 +2100,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2110,7 +2110,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2244,7 +2244,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2275,7 +2275,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2348,7 +2348,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.wildSeat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2358,7 +2358,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2585,7 +2585,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2636,7 +2636,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2687,7 +2687,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2738,7 +2738,7 @@
                           "vehicleType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2779,7 +2779,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.wildSeat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -2789,7 +2789,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2840,7 +2840,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2871,7 +2871,7 @@
                           "vehicleType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -2881,7 +2881,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3004,7 +3004,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3014,7 +3014,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3075,7 +3075,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3085,7 +3085,7 @@
                           "vehicleType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3113,14 +3113,7 @@
                             ]
                           },
                           "withCaptain": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "seat", "tribe", "vehicleType", "point", "vehicles", "withCaptain"],
@@ -3146,7 +3139,7 @@
                           "house": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3164,14 +3157,7 @@
                             ]
                           },
                           "built": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           },
                           "point": {
                             "anyOf": [
@@ -3217,7 +3203,7 @@
                           "object": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3235,14 +3221,7 @@
                             ]
                           },
                           "force": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "point", "object", "size", "force"],
@@ -3350,14 +3329,7 @@
                             ]
                           },
                           "current": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "page", "current"],
@@ -3538,14 +3510,7 @@
                             ]
                           },
                           "raised": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "seat", "signal", "raised"],
@@ -3610,14 +3575,7 @@
                             ]
                           },
                           "visible": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "rule", "visible"],
@@ -3880,7 +3838,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3921,7 +3879,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3931,7 +3889,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3962,7 +3920,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -3972,7 +3930,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4003,7 +3961,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4136,14 +4094,7 @@
                             ]
                           },
                           "marked": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "people", "marked"],
@@ -4169,7 +4120,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4179,7 +4130,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4210,7 +4161,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4220,7 +4171,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4262,7 +4213,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4303,7 +4254,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4344,7 +4295,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4354,7 +4305,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4385,7 +4336,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4395,7 +4346,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4475,14 +4426,7 @@
                             ]
                           },
                           "locked": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "a", "b", "locked"],
@@ -4537,14 +4481,7 @@
                             ]
                           },
                           "open": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "seat", "point", "open"],
@@ -4599,14 +4536,7 @@
                             ]
                           },
                           "active": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "seat", "behavior", "active"],
@@ -4640,14 +4570,7 @@
                             ]
                           },
                           "active": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "people", "behavior", "active"],
@@ -4726,7 +4649,7 @@
                           "seat": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.wildSeat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -4736,7 +4659,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -4746,7 +4669,7 @@
                           "age": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5033,14 +4956,7 @@
                             ]
                           },
                           "followOnly": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "people", "followOnly"],
@@ -5056,7 +4972,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5084,14 +5000,7 @@
                             ]
                           },
                           "housesFirst": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           },
                           "seat": {
                             "anyOf": [
@@ -5117,7 +5026,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5145,14 +5054,7 @@
                             ]
                           },
                           "housesFirst": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           },
                           "seat": {
                             "anyOf": [
@@ -5435,7 +5337,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5506,7 +5408,7 @@
                           "houseType": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5699,7 +5601,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5761,7 +5663,7 @@
                           "from": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.wildSeat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5771,7 +5673,7 @@
                           "species": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5801,7 +5703,7 @@
                           "to": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.wildSeat"
+                                "$ref": "#/$defs/line.seat"
                               },
                               {
                                 "type": "null"
@@ -5957,7 +5859,7 @@
                           "tribe": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -5967,7 +5869,7 @@
                           "job": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -6097,14 +5999,7 @@
                             ]
                           },
                           "shown": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "buildings", "overlay", "shown"],
@@ -6180,14 +6075,7 @@
                             ]
                           },
                           "forbidden": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "area", "forbidden"],
@@ -6252,14 +6140,7 @@
                             ]
                           },
                           "active": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "buildings", "trait", "active"],
@@ -6324,14 +6205,7 @@
                             ]
                           },
                           "withCrew": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "vehicles", "withCrew"],
@@ -6355,14 +6229,7 @@
                             ]
                           },
                           "placed": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           }
                         },
                         "required": ["kind", "point", "placed"],
@@ -6520,14 +6387,7 @@
                             ]
                           },
                           "placed": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           },
                           "step": {
                             "anyOf": [
@@ -6561,14 +6421,7 @@
                             ]
                           },
                           "placed": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.flag"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["boolean", "null"]
                           },
                           "step": {
                             "anyOf": [
@@ -6604,7 +6457,7 @@
                           "good": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/ContentName"
+                                "$ref": "#/$defs/Label"
                               },
                               {
                                 "type": "null"
@@ -6673,8 +6526,7 @@
                 "$ref": "#/$defs/Count"
               },
               "cap": {
-                "minimum": 1,
-                "$ref": "#/$defs/Count"
+                "$ref": "#/$defs/Amount"
               }
             },
             "additionalProperties": false,
@@ -6956,7 +6808,7 @@
                       "const": true
                     },
                     "houseType": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "finishedOnly": {
                       "type": "boolean",
@@ -7132,8 +6984,7 @@
                       "const": true
                     },
                     "weight": {
-                      "minimum": 1,
-                      "$ref": "#/$defs/Count"
+                      "$ref": "#/$defs/Amount"
                     },
                     "condition": {
                       "anyOf": [
@@ -7172,8 +7023,7 @@
                           "$ref": "#/$defs/Count"
                         },
                         "max": {
-                          "minimum": 1,
-                          "$ref": "#/$defs/Count"
+                          "$ref": "#/$defs/Amount"
                         }
                       },
                       "required": ["min"],
@@ -7198,8 +7048,7 @@
                       "const": true
                     },
                     "weight": {
-                      "minimum": 1,
-                      "$ref": "#/$defs/Count"
+                      "$ref": "#/$defs/Amount"
                     },
                     "condition": {
                       "anyOf": [
@@ -7238,8 +7087,7 @@
                           "$ref": "#/$defs/Count"
                         },
                         "max": {
-                          "minimum": 1,
-                          "$ref": "#/$defs/Count"
+                          "$ref": "#/$defs/Amount"
                         }
                       },
                       "required": ["min"],
@@ -7278,8 +7126,7 @@
                       "const": true
                     },
                     "weight": {
-                      "minimum": 1,
-                      "$ref": "#/$defs/Count"
+                      "$ref": "#/$defs/Amount"
                     },
                     "condition": {
                       "anyOf": [
@@ -7302,10 +7149,10 @@
                       ]
                     },
                     "tribe": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "job": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "point": {
                       "anyOf": [
@@ -7346,8 +7193,7 @@
                       "const": true
                     },
                     "weight": {
-                      "minimum": 1,
-                      "$ref": "#/$defs/Count"
+                      "$ref": "#/$defs/Amount"
                     },
                     "condition": {
                       "anyOf": [
@@ -7433,14 +7279,10 @@
               "type": "object",
               "properties": {
                 "seat": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 15
+                  "$ref": "#/$defs/Seat"
                 },
                 "houseType": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                  "$ref": "#/$defs/Label"
                 },
                 "at": {
                   "type": "object",
@@ -7469,9 +7311,7 @@
               "additionalProperties": false
             },
             "tribe": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 256
+              "$ref": "#/$defs/Label"
             },
             "jobMix": {
               "minItems": 1,
@@ -7481,9 +7321,7 @@
                 "type": "object",
                 "properties": {
                   "job": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 256
+                    "$ref": "#/$defs/Label"
                   },
                   "weight": {
                     "type": "integer",
@@ -7590,14 +7428,10 @@
                     "type": "object",
                     "properties": {
                       "seat": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 15
+                        "$ref": "#/$defs/Seat"
                       },
                       "raider": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 15
+                        "$ref": "#/$defs/Seat"
                       },
                       "at": {
                         "type": "object",
@@ -7747,9 +7581,7 @@
               "type": "object",
               "properties": {
                 "vehicleType": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                  "$ref": "#/$defs/Label"
                 },
                 "peoplePerShip": {
                   "type": "integer",
@@ -7812,9 +7644,7 @@
                   "maximum": 50
                 },
                 "vehicleType": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 256
+                  "$ref": "#/$defs/Label"
                 },
                 "at": {
                   "type": "object",
@@ -7853,9 +7683,7 @@
                     "type": "object",
                     "properties": {
                       "job": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 256
+                        "$ref": "#/$defs/Label"
                       },
                       "count": {
                         "type": "integer",
@@ -7884,9 +7712,7 @@
               "maxItems": 16,
               "type": "array",
               "items": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 15
+                "$ref": "#/$defs/Seat"
               }
             },
             "steps": {
@@ -7926,9 +7752,7 @@
                           "maxItems": 50,
                           "type": "array",
                           "items": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
+                            "$ref": "#/$defs/Label"
                           }
                         },
                         "chancePct": {
@@ -7956,14 +7780,10 @@
                       "type": "object",
                       "properties": {
                         "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
+                          "$ref": "#/$defs/Label"
                         },
                         "to": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
+                          "$ref": "#/$defs/Label"
                         }
                       },
                       "required": ["from", "to"],
@@ -7989,9 +7809,7 @@
               "maxItems": 16,
               "type": "array",
               "items": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 15
+                "$ref": "#/$defs/Seat"
               }
             }
           },
@@ -8033,12 +7851,10 @@
                 "$ref": "#/$defs/Seat"
               },
               "house": {
-                "$ref": "#/$defs/ContentName"
+                "$ref": "#/$defs/Label"
               },
               "level": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 255
+                "$ref": "#/$defs/line.landscapeSize"
               },
               "group": {
                 "$ref": "#/$defs/GroupId"
@@ -8050,7 +7866,7 @@
                   "type": "object",
                   "properties": {
                     "good": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "amount": {
                       "$ref": "#/$defs/Amount"
@@ -8102,10 +7918,10 @@
                     "not": {}
                   },
                   "tribe": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "job": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "group": {
                     "$ref": "#/$defs/GroupId"
@@ -8134,7 +7950,7 @@
                     "x-checks": ["names a bit twice"]
                   },
                   "gathers": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "home": {
                     "$ref": "#/$defs/UnitId"
@@ -8163,7 +7979,7 @@
                       "type": "object",
                       "properties": {
                         "track": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         },
                         "amount": {
                           "$ref": "#/$defs/Amount"
@@ -8178,20 +7994,20 @@
                     "type": "object",
                     "properties": {
                       "armor": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "boots": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "tool": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "misc": {
                         "minItems": 1,
                         "maxItems": 4,
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         }
                       }
                     },
@@ -8276,7 +8092,7 @@
                     "x-checks": ["names a bit twice"]
                   },
                   "gathers": {
-                    "$ref": "#/$defs/ContentName"
+                    "$ref": "#/$defs/Label"
                   },
                   "home": {
                     "$ref": "#/$defs/UnitId"
@@ -8305,7 +8121,7 @@
                       "type": "object",
                       "properties": {
                         "track": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         },
                         "amount": {
                           "$ref": "#/$defs/Amount"
@@ -8320,20 +8136,20 @@
                     "type": "object",
                     "properties": {
                       "armor": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "boots": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "tool": {
-                        "$ref": "#/$defs/ContentName"
+                        "$ref": "#/$defs/Label"
                       },
                       "misc": {
                         "minItems": 1,
                         "maxItems": 4,
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/ContentName"
+                          "$ref": "#/$defs/Label"
                         }
                       }
                     },
@@ -8381,18 +8197,10 @@
                 "maximum": 9007199254740991
               },
               "seat": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/Seat"
-                  },
-                  {
-                    "type": "string",
-                    "const": "wild"
-                  }
-                ]
+                "$ref": "#/$defs/line.seat"
               },
               "species": {
-                "$ref": "#/$defs/ContentName"
+                "$ref": "#/$defs/Label"
               },
               "group": {
                 "$ref": "#/$defs/GroupId"
@@ -8446,10 +8254,10 @@
                 "$ref": "#/$defs/Seat"
               },
               "tribe": {
-                "$ref": "#/$defs/ContentName"
+                "$ref": "#/$defs/Label"
               },
               "vehicleType": {
-                "$ref": "#/$defs/ContentName"
+                "$ref": "#/$defs/Label"
               },
               "group": {
                 "$ref": "#/$defs/GroupId"
@@ -8461,7 +8269,7 @@
                   "type": "object",
                   "properties": {
                     "good": {
-                      "$ref": "#/$defs/ContentName"
+                      "$ref": "#/$defs/Label"
                     },
                     "amount": {
                       "$ref": "#/$defs/Amount"
@@ -8558,89 +8366,217 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "MapId": {
-      "type": "string",
-      "pattern": "^[a-z0-9_-]{1,128}$"
-    },
-    "SubMapId": {
-      "type": "string",
-      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
-    },
-    "Seat": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 15
-    },
-    "ContentName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 256
-    },
-    "TextId": {
-      "type": "string",
-      "pattern": "^t-?\\d+(?:\\.\\d+)?$"
-    },
     "Amount": {
       "type": "integer",
       "minimum": 1,
       "maximum": 2147483647
     },
-    "Stance": {
-      "type": "string",
-      "enum": ["friend", "neutral", "enemy"]
-    },
-    "PointId": {
-      "type": "string",
-      "pattern": "^p-?\\d+(?:\\.\\d+)?$"
-    },
-    "Label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 256
-    },
     "AreaId": {
       "type": "string",
-      "pattern": "^a-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^a(0|[1-9][0-9]{0,8})$"
+    },
+    "CampaignPair": {
+      "type": "object",
+      "properties": {
+        "campaign": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "x-checks": ["reserved for sub-maps"]
+        },
+        "mission": {
+          "$ref": "#/$defs/Int32"
+        }
+      },
+      "required": ["campaign", "mission"],
+      "additionalProperties": false
     },
     "Count": {
       "type": "integer",
       "minimum": 0,
       "maximum": 2147483647
     },
-    "SquareId": {
+    "FolderId": {
       "type": "string",
-      "pattern": "^sq-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^f(0|[1-9][0-9]{0,8})$"
     },
     "GroupId": {
       "type": "string",
-      "pattern": "^g-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^g(0|[1-9][0-9]{0,8})$"
     },
-    "SignalId": {
-      "type": "string",
-      "pattern": "^sg-?\\d+(?:\\.\\d+)?$"
+    "Int32": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647
     },
-    "TributeId": {
+    "Label": {
       "type": "string",
-      "pattern": "^tr-?\\d+(?:\\.\\d+)?$"
+      "minLength": 1,
+      "maxLength": 256
     },
-    "FolderId": {
+    "MapId": {
       "type": "string",
-      "pattern": "^f-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^[a-z0-9_-]{1,128}$"
+    },
+    "PageId": {
+      "type": "string",
+      "pattern": "^pg(0|[1-9][0-9]{0,8})$"
+    },
+    "PointId": {
+      "type": "string",
+      "pattern": "^p(0|[1-9][0-9]{0,8})$"
     },
     "RuleId": {
       "type": "string",
-      "pattern": "^r-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^r(0|[1-9][0-9]{0,8})$"
     },
-    "line.seat": {
+    "Seat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
+    "SignalId": {
+      "type": "string",
+      "pattern": "^sg(0|[1-9][0-9]{0,8})$"
+    },
+    "SquareId": {
+      "type": "string",
+      "pattern": "^sq(0|[1-9][0-9]{0,8})$"
+    },
+    "Stance": {
+      "type": "string",
+      "enum": ["friend", "neutral", "enemy"]
+    },
+    "SubMapId": {
+      "type": "string",
+      "pattern": "^s(0|[1-9][0-9]{0,8})$"
+    },
+    "TextId": {
+      "type": "string",
+      "pattern": "^t(0|[1-9][0-9]{0,8})$"
+    },
+    "TributeId": {
+      "type": "string",
+      "pattern": "^tr(0|[1-9][0-9]{0,8})$"
+    },
+    "UnitId": {
+      "type": "string",
+      "pattern": "^u(0|[1-9][0-9]{0,8})$"
+    },
+    "line.animalTraits": {
+      "minItems": 0,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-checks": ["names no bit of the mask"],
+        "anyOf": [
+          {
+            "enum": ["fixedPlace", "neverBreeds", "staysClose", "takesNoDamage"]
+          },
+          {
+            "pattern": "^bit(0|[1-9][0-9]?)$"
+          }
+        ]
+      },
+      "maxItems": 4096,
+      "x-checks": ["names a bit twice"]
+    },
+    "line.areaOrWholeMap": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AreaId"
+        },
+        {
+          "type": "string",
+          "const": "wholeMap"
+        }
+      ]
+    },
+    "line.buildingTrait": {
+      "type": "string",
+      "x-checks": ["names no bit of the mask"],
+      "anyOf": [
+        {
+          "enum": ["indestructible"]
+        },
+        {
+          "pattern": "^bit(0|[1-9][0-9]?)$"
+        }
+      ]
+    },
+    "line.chestContents": {
+      "minItems": 0,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-checks": ["names no bit of the mask"],
+        "anyOf": [
+          {
+            "enum": [
+              "soldiers", "tower", "catapult", "goods", "buildingsAndPapers", "empty", "potions",
+              "amulets", "wolves", "armor", "lions"
+            ]
+          },
+          {
+            "pattern": "^bit(0|[1-9][0-9]?)$"
+          }
+        ]
+      },
+      "maxItems": 4096,
+      "x-checks": ["names a bit twice"]
+    },
+    "line.density": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "multipleOf": 100
+    },
+    "line.everySeat": {
       "anyOf": [
         {
           "$ref": "#/$defs/Seat"
         },
         {
           "type": "string",
-          "const": "wild"
+          "const": "every"
         }
       ]
+    },
+    "line.infoLine": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "line.landscapeSize": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "line.limit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Amount"
+        },
+        {
+          "type": "string",
+          "const": "all"
+        }
+      ]
+    },
+    "line.map": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SubMapId"
+        },
+        {
+          "$ref": "#/$defs/CampaignPair"
+        }
+      ]
+    },
+    "line.marker": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
     },
     "line.newPeople": {
       "anyOf": [
@@ -8679,17 +8615,6 @@
         }
       ]
     },
-    "line.wildSeat": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Seat"
-        },
-        {
-          "type": "string",
-          "const": "wild"
-        }
-      ]
-    },
     "line.personTraits": {
       "minItems": 0,
       "type": "array",
@@ -8713,102 +8638,6 @@
       "maxItems": 4096,
       "x-checks": ["names a bit twice"]
     },
-    "line.flag": {
-      "type": "boolean"
-    },
-    "line.landscapeSize": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 255
-    },
-    "PageId": {
-      "type": "string",
-      "pattern": "^pg-?\\d+(?:\\.\\d+)?$"
-    },
-    "CampaignPair": {
-      "type": "object",
-      "properties": {
-        "campaign": {
-          "$ref": "#/$defs/Int32",
-          "x-checks": ["reserved for sub-maps"]
-        },
-        "mission": {
-          "$ref": "#/$defs/Int32"
-        }
-      },
-      "required": ["campaign", "mission"],
-      "additionalProperties": false
-    },
-    "Int32": {
-      "type": "integer",
-      "minimum": -2147483648,
-      "maximum": 2147483647
-    },
-    "line.areaOrWholeMap": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/AreaId"
-        },
-        {
-          "type": "string",
-          "const": "wholeMap"
-        }
-      ]
-    },
-    "line.map": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/SubMapId"
-        },
-        {
-          "$ref": "#/$defs/CampaignPair"
-        }
-      ]
-    },
-    "line.chestContents": {
-      "minItems": 0,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "x-checks": ["names no bit of the mask"],
-        "anyOf": [
-          {
-            "enum": [
-              "soldiers", "tower", "catapult", "goods", "buildingsAndPapers", "empty", "potions",
-              "amulets", "wolves", "armor", "lions"
-            ]
-          },
-          {
-            "pattern": "^bit(0|[1-9][0-9]?)$"
-          }
-        ]
-      },
-      "maxItems": 4096,
-      "x-checks": ["names a bit twice"]
-    },
-    "line.animalTraits": {
-      "minItems": 0,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "x-checks": ["names no bit of the mask"],
-        "anyOf": [
-          {
-            "enum": ["fixedPlace", "neverBreeds", "staysClose", "takesNoDamage"]
-          },
-          {
-            "pattern": "^bit(0|[1-9][0-9]?)$"
-          }
-        ]
-      },
-      "maxItems": 4096,
-      "x-checks": ["names a bit twice"]
-    },
-    "line.marker": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9
-    },
     "line.pointOrClear": {
       "anyOf": [
         {
@@ -8820,58 +8649,20 @@
         }
       ]
     },
-    "line.weather": {
-      "type": "string",
-      "enum": ["rain", "snow"]
-    },
-    "line.density": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 10000,
-      "multipleOf": 100
-    },
-    "line.everySeat": {
+    "line.seat": {
       "anyOf": [
         {
           "$ref": "#/$defs/Seat"
         },
         {
           "type": "string",
-          "const": "every"
+          "const": "wild"
         }
       ]
     },
-    "line.infoLine": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 4
-    },
-    "line.limit": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Amount"
-        },
-        {
-          "type": "string",
-          "const": "all"
-        }
-      ]
-    },
-    "line.buildingTrait": {
+    "line.weather": {
       "type": "string",
-      "x-checks": ["names no bit of the mask"],
-      "anyOf": [
-        {
-          "enum": ["indestructible"]
-        },
-        {
-          "pattern": "^bit(0|[1-9][0-9]?)$"
-        }
-      ]
-    },
-    "UnitId": {
-      "type": "string",
-      "pattern": "^u-?\\d+(?:\\.\\d+)?$"
+      "enum": ["rain", "snow"]
     }
   }
 }

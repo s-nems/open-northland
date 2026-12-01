@@ -125,26 +125,26 @@
   "required": ["editorFormat", "map", "kind", "ending", "intended"],
   "additionalProperties": false,
   "$defs": {
-    "MapId": {
+    "AssetId": {
       "type": "string",
-      "pattern": "^[a-z0-9_-]{1,128}$"
+      "pattern": "^[0-9a-f]{16}$"
     },
     "FolderId": {
       "type": "string",
-      "pattern": "^f-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^f(0|[1-9][0-9]{0,8})$"
     },
-    "SubMapId": {
+    "MapId": {
       "type": "string",
-      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^[a-z0-9_-]{1,128}$"
     },
     "Seat": {
       "type": "integer",
       "minimum": 0,
       "maximum": 15
     },
-    "AssetId": {
+    "SubMapId": {
       "type": "string",
-      "pattern": "^[0-9a-f]{16}$"
+      "pattern": "^s(0|[1-9][0-9]{0,8})$"
     }
   }
 }

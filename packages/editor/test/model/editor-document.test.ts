@@ -1,7 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { MAX_EDITOR_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { corpusDirectories, SUMS_FILE, storedFileSums } from '../../../data/test/support/committed-map.js';
+import {
+  corpusDirectories,
+  digestOf,
+  SUMS_FILE,
+  storedFileSums,
+} from '../../../data/test/support/committed-map.js';
 import { SchemaCoverage } from '../../../data/test/support/map-format/coverage.js';
 import { namingViolations } from '../../../data/test/support/map-format/naming.js';
 import {
@@ -9,6 +14,7 @@ import {
   EDITOR_FORMAT,
   EditorDocument,
   RELEASED_EDITOR_FORMAT,
+  RELEASED_EDITOR_FORMATS,
   readEditorDocument,
   writeEditorDocument,
 } from '../../src/model/index.js';
@@ -93,12 +99,14 @@ describe('the editor document', () => {
 });
 
 const FIRST_EDITOR_FORMAT = 1;
+const range = (first: number, last: number) =>
+  Array.from({ length: Math.max(0, last - first + 1) }, (_, at) => first + at);
 const WRITE = 'npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts';
 const NEXT = EDITOR_FORMAT + 1;
 /** What to do when the current version's schema or documents no longer match the code. */
 const CHANGED =
   EDITOR_FORMAT <= RELEASED_EDITOR_FORMAT
-    ? `editorFormat ${EDITOR_FORMAT} is released (RELEASED_EDITOR_FORMAT), so its schema and documents are ` +
+    ? `editorFormat ${EDITOR_FORMAT} is released (RELEASED_EDITOR_FORMATS), so its schema and documents are ` +
       `frozen. To change the document, raise EDITOR_FORMAT to ${NEXT} and run ${WRITE}, which writes v${NEXT}/ ` +
       `and leaves v${EDITOR_FORMAT}/ as it is: an editor drops a document of another version by design, so ` +
       'no step lifts it and the map format does not change'
@@ -116,26 +124,51 @@ const storedDocuments = (directory: URL) =>
 describe('the editor document format', () => {
   const directories = corpusDirectories(EDITOR_DOCUMENT_CORPORA, FIRST_EDITOR_FORMAT);
 
-  it(`keeps the documents of every editorFormat to ${EDITOR_FORMAT}`, () => {
+  it(`pins every released editorFormat by its digest and keeps the documents of each to ${EDITOR_FORMAT}`, () => {
     expect(
       directories.map(([version]) => version),
       `the directories are v${FIRST_EDITOR_FORMAT} to v${EDITOR_FORMAT}: a released one is never deleted, and ${WRITE} writes the current one`,
-    ).toEqual(Array.from({ length: EDITOR_FORMAT }, (_, at) => FIRST_EDITOR_FORMAT + at));
+    ).toEqual(range(FIRST_EDITOR_FORMAT, EDITOR_FORMAT));
     expect(
-      RELEASED_EDITOR_FORMAT <= EDITOR_FORMAT && EDITOR_FORMAT <= RELEASED_EDITOR_FORMAT + 1,
-      `editorFormat ${RELEASED_EDITOR_FORMAT + 1} is unreleased, so it changes in place: set EDITOR_FORMAT to it`,
+      Object.keys(RELEASED_EDITOR_FORMATS).map(Number),
+      'RELEASED_EDITOR_FORMATS names every released editorFormat from the first on, each once',
+    ).toEqual(range(FIRST_EDITOR_FORMAT, RELEASED_EDITOR_FORMAT));
+    expect(
+      EDITOR_FORMAT >= Math.max(RELEASED_EDITOR_FORMAT, FIRST_EDITOR_FORMAT) &&
+        EDITOR_FORMAT <= RELEASED_EDITOR_FORMAT + 1,
+      'EDITOR_FORMAT is the last released editorFormat or the one after it: an unreleased one changes in place',
     ).toBe(true);
+    for (const [version, directory] of directories) {
+      const pinned = RELEASED_EDITOR_FORMATS[version];
+      if (pinned === undefined) continue;
+      expect(
+        digestOf(storedFileSums(directory)),
+        `editorFormat ${version} is released and its schema and documents are frozen at the digest ` +
+          `RELEASED_EDITOR_FORMATS pins: put v${version}/ back as it was`,
+      ).toBe(pinned);
+    }
   });
 
-  it('writes what the editor reads, and every part of it', () => {
+  it('states in its schema and documents what the editor reads and writes', () => {
     const directory = new URL(`v${EDITOR_FORMAT}/`, EDITOR_DOCUMENT_CORPORA);
     for (const [name, text] of editorDocumentFiles()) {
       const path = new URL(name, directory);
       expect(existsSync(path) ? readFileSync(path, 'utf8') : null, `${name}: ${CHANGED}`).toBe(text);
     }
+  });
+
+  it('uses every part of the document in its corpus, and holds no check a JSON Schema cannot state', () => {
     const coverage = new SchemaCoverage(EditorDocument, 'editor');
-    for (const { text } of storedDocuments(directory)) coverage.use(JSON.parse(text));
-    expect(coverage.unused(), `no document of the corpus holds these parts: ${CHANGED}`).toEqual([]);
+    for (const { text } of storedDocuments(new URL(`v${EDITOR_FORMAT}/`, EDITOR_DOCUMENT_CORPORA)))
+      coverage.use(JSON.parse(text));
+    expect(
+      coverage.unused(),
+      `no document of the corpus holds these parts: write them into one. ${CHANGED}`,
+    ).toEqual([]);
+    expect(
+      coverage.checks(),
+      'a check of its own needs documents at its boundary that the editor reads and drops, as the map format samples its checks',
+    ).toEqual([]);
   });
 
   describe.each(directories)('of editorFormat %i', (version, directory) => {

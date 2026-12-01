@@ -1,27 +1,11 @@
-import {
-  GOAL_FIELDS,
-  type LineField,
-  type LineValue,
-  RESULT_FIELDS,
-  WEATHER_DENSITY_STEP,
-} from '../../../src/map-format/lines.js';
-import {
-  ANIMAL_TRAITS,
-  BUILDING_TRAITS,
-  CHEST_CONTENTS,
-  MASK_BITS,
-  type MaskTable,
-  nameOfBit,
-  PERSON_TRAITS,
-  UNNAMED_BIT,
-} from '../../../src/map-format/masks.js';
+import { WEATHER_DENSITY_STEP } from '../../../src/map-format/lines.js';
 import { PLAYER_COLOR_NAMES } from '../../../src/schema/maps/script.js';
-import { type CorpusMap, headerOf, storedAsset, terrainOf } from './corpus.js';
+import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
 
 /**
  * Every Kind: a map made by a generator that holds every kind of rule line, each field filled, every
  * named form a field takes used at least once, the first sixteen seat colours and a WebP picture. Its
- * rules are listed one kind to a rule, conditions first, named after their kind.
+ * rules, one kind to a rule named after it, are written by hand in the corpus's `corpus-lines.json`.
  */
 const MAP = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
 const header = headerOf(MAP);
@@ -33,120 +17,14 @@ const PICTURE_SIDE = 2;
 const SEATS = 16;
 /** The seats the computer plays; the rest are closed. */
 const COMPUTER_SEATS = 8;
-/** A campaign and mission number of a separate map. */
-const CAMPAIGN = 3;
-const MISSION = 7;
 /** Weather a line lets fall at four tenths of full. */
 const DENSITY = 40 * WEATHER_DENSITY_STEP;
 const SAMPLE_SECONDS = 30;
 const SAMPLE_RANGE = 3;
-const SAMPLE_MARKER = 2;
-const SAMPLE_LIMIT = 4;
-const SAMPLE_INTEGER = -7;
 
 const picture = storedAsset(MAP, 'fc25a5eaae747296', 'image/webp');
 
-/** Every bit `table` names, and the first it does not, by the names a mask is written with. */
-function everyBit(table: MaskTable): string[] {
-  const unnamed = Array.from({ length: MASK_BITS }, (_, bit) => nameOfBit(table, bit)).find((name) =>
-    UNNAMED_BIT.test(name),
-  );
-  return [...Object.keys(table), ...(unnamed === undefined ? [] : [unnamed])];
-}
-
-/** The values a field of each kind takes in turn, every named form among them. */
-const SAMPLES: { readonly [Value in LineValue]: readonly unknown[] } = {
-  seat: [0, 'wild'],
-  wildSeat: [0, 'wild'],
-  everySeat: [0, 'every'],
-  tribe: ['fjordfolk'],
-  job: ['warden'],
-  vehicleType: ['barrow'],
-  good: ['axe'],
-  houseType: ['hall'],
-  house: ['Hall'],
-  landscape: ['birch'],
-  point: ['p1'],
-  pointOrClear: ['p1', 'clear'],
-  area: ['a1'],
-  areaOrWholeMap: ['a1', 'wholeMap'],
-  square: ['sq1'],
-  range: [SAMPLE_RANGE],
-  seconds: [SAMPLE_SECONDS],
-  people: ['g1', 'untagged'],
-  vehicles: ['g3', 'untagged'],
-  buildings: ['g2', 'untagged'],
-  animals: ['g4', 'untagged'],
-  newPeople: ['g1', 'none'],
-  newPeopleOrKeep: ['g1', 'none', 'keep'],
-  newVehicles: ['g3', 'none'],
-  newBuildings: ['g2', 'none'],
-  newAnimals: ['g4', 'none'],
-  rule: ['r0'],
-  text: ['t1'],
-  page: ['pg1'],
-  tribute: ['tr1'],
-  signal: ['sg1'],
-  map: [{ campaign: CAMPAIGN, mission: MISSION }],
-  separateMap: [{ campaign: CAMPAIGN, mission: MISSION + 1 }],
-  stance: ['friend', 'neutral', 'enemy'],
-  personTraits: [everyBit(PERSON_TRAITS)],
-  animalTraits: [everyBit(ANIMAL_TRAITS)],
-  chestContents: [everyBit(CHEST_CONTENTS)],
-  buildingTrait: everyBit(BUILDING_TRAITS),
-  flag: [true, false],
-  integer: [SAMPLE_INTEGER],
-  count: [1],
-  atLeastOne: [2],
-  limit: [SAMPLE_LIMIT, 'all'],
-  weather: ['rain', 'snow'],
-  density: [DENSITY],
-  landscapeSize: [1],
-  marker: [SAMPLE_MARKER],
-  infoLine: [1],
-};
-/** Fields that name an animal hold its species and age, which the pack names apart from people. */
-const FIELD_SAMPLES: Readonly<Record<string, readonly unknown[]>> = { species: ['elk'], age: ['grown'] };
-
-/**
- * One line of each kind of `fields`, and more of a kind whose field has samples no earlier line used,
- * until every sample is used: a line takes each field's next unused sample, or its first.
- */
-function linesOf(fields: Readonly<Record<string, readonly LineField[]>>, next: Map<string, number>) {
-  return Object.entries(fields).map(([kind, list]) => {
-    const samplesOf = (field: LineField) => FIELD_SAMPLES[field.name] ?? SAMPLES[field.value];
-    const keyOf = (field: LineField) => (field.name in FIELD_SAMPLES ? field.name : field.value);
-    const remaining = Math.max(
-      1,
-      ...list.map((field) => samplesOf(field).length - (next.get(keyOf(field)) ?? 0)),
-    );
-    const lines = Array.from({ length: remaining }, () =>
-      Object.fromEntries([
-        ['kind', kind],
-        ...list.map((field) => {
-          const samples = samplesOf(field);
-          const at = next.get(keyOf(field)) ?? 0;
-          if (at < samples.length) next.set(keyOf(field), at + 1);
-          return [field.name, samples[at < samples.length ? at : 0]];
-        }),
-      ]),
-    );
-    return { kind, lines };
-  });
-}
-
-const used = new Map<string, number>();
-const conditions = linesOf(GOAL_FIELDS, used);
-const actions = linesOf(RESULT_FIELDS, used);
-const rules = [
-  ...conditions.map(({ kind, lines }) => ({ label: kind, require: 'all', conditions: lines, actions: [] })),
-  ...actions.map(({ kind, lines }) => ({
-    label: kind,
-    require: 'all',
-    conditions: [{ kind: 'always' }],
-    actions: lines,
-  })),
-].map((rule, index) => ({ id: `r${index}`, ...rule }));
+const { everyKind: rules } = corpusLines();
 
 const script = {
   header: header('script'),
@@ -269,7 +147,11 @@ const script = {
       seat: 0,
       tribe: 'fjordfolk',
       job: 'warden',
-      behavior: everyBit(PERSON_TRAITS),
+      behavior: [
+        ...['needsFrozen', 'idle', 'passive', 'invulnerable', 'noMessages', 'uncontrollable', 'jobLocked'],
+        ...['imported', 'walksAnywhere', 'walksSlowly', 'noJobExperience', 'shoesLast', 'hiddenFromAnimals'],
+        ...['ghost', 'quietBlow', 'spawnsDefending', 'walksFast', 'ageless', 'glows', 'bit10'],
+      ],
       equipment: { armor: 'mail', boots: 'shoes' },
     },
     { id: 'u2', kind: 'building', hx: 6, hy: 2, seat: 0, house: 'Hall', level: 0 },
@@ -281,7 +163,7 @@ const script = {
       hy: 8,
       seat: 'wild',
       species: 'elk',
-      behavior: everyBit(ANIMAL_TRAITS),
+      behavior: ['fixedPlace', 'neverBreeds', 'staysClose', 'takesNoDamage', 'bit4'],
     },
     {
       id: 'u4',
@@ -305,7 +187,8 @@ const meta = {
     created: { release: '0.9.0', at: '2026-12-01T08:00:00Z' },
     saved: { release: '0.9.0', at: '2026-12-01T08:00:00Z' },
   },
-  title: { eng: 'Every Kind' },
+  title: { eng: 'Every Kind', fra: 'Chaque sorte' },
+  description: { eng: 'One rule for each kind of line.', fra: 'Une règle par sorte de ligne.' },
   language: 'eng',
   checkedAgainst: { pack: PACK },
   origin: { kind: 'generator' },
@@ -329,7 +212,10 @@ export const EVERY_KIND: CorpusMap = {
   main: {
     terrain: terrainOf(header, SIDE, SIDE, undefined, { everyLane: false, farObject: true }),
     script,
-    texts: { header: header('texts'), texts: { t1: { eng: 'A line of the rules.' } } },
+    texts: {
+      header: header('texts'),
+      texts: { t1: { eng: 'A line of the rules.', fra: 'Une ligne des règles.' } },
+    },
     briefing: {
       header: header('briefing'),
       pages: [
@@ -344,6 +230,11 @@ export const EVERY_KIND: CorpusMap = {
             { kind: 'view', shows: { kind: 'person', group: 'g1' } },
             { kind: 'view', shows: { kind: 'portrait', group: 'g1' } },
           ],
+        },
+        {
+          id: 'pg2',
+          label: 'Kronika',
+          converted: { fra: [{ kind: 'paragraph', style: 'body', words: 'Il était une fois.' }] },
         },
       ],
     },

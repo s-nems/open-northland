@@ -70,9 +70,7 @@
         "$ref": "#/$defs/LanguageCode"
       },
       "additionalProperties": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 256
+        "$ref": "#/$defs/Label"
       },
       "maxProperties": 16,
       "x-checks": ["holds no language"]
@@ -217,9 +215,7 @@
                 "$ref": "#/$defs/LanguageCode"
               },
               "additionalProperties": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256
+                "$ref": "#/$defs/Label"
               },
               "maxProperties": 16,
               "x-checks": ["holds no language"]
@@ -274,9 +270,7 @@
               "$ref": "#/$defs/LanguageCode"
             },
             "additionalProperties": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 256
+              "$ref": "#/$defs/Label"
             },
             "maxProperties": 16,
             "x-checks": ["holds no language"]
@@ -395,19 +389,17 @@
   "additionalProperties": false,
   "x-checks": ["a check of its own"],
   "$defs": {
-    "MapId": {
+    "AssetId": {
       "type": "string",
-      "pattern": "^[a-z0-9_-]{1,128}$"
-    },
-    "LanguageCode": {
-      "type": "string",
-      "pattern": "^[a-z]{3}$"
+      "pattern": "^[0-9a-f]{16}$"
     },
     "CampaignPair": {
       "type": "object",
       "properties": {
         "campaign": {
-          "$ref": "#/$defs/Int32",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
           "x-checks": ["reserved for sub-maps"]
         },
         "mission": {
@@ -422,13 +414,22 @@
       "minimum": -2147483648,
       "maximum": 2147483647
     },
-    "AssetId": {
+    "Label": {
       "type": "string",
-      "pattern": "^[0-9a-f]{16}$"
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "LanguageCode": {
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "MapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,128}$"
     },
     "SubMapId": {
       "type": "string",
-      "pattern": "^s-?\\d+(?:\\.\\d+)?$"
+      "pattern": "^s(0|[1-9][0-9]{0,8})$"
     }
   }
 }

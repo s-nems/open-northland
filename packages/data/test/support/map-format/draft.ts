@@ -1,6 +1,5 @@
-import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '../../../src/map-format/lines.js';
 import { PLAYER_COLOR_NAMES } from '../../../src/schema/maps/script.js';
-import { type CorpusMap, headerOf, smallScope, terrainOf } from './corpus.js';
+import { type CorpusMap, corpusLines, headerOf, smallScope, terrainOf } from './corpus.js';
 
 /**
  * A Draft: a scenario made in the editor and saved before it plays, so the game lists it as a draft.
@@ -20,11 +19,7 @@ const HITPOINTS = 500;
 const SCALE_PCT = 80;
 const EXPERIENCE = 3;
 
-/** One line of each kind of `fields`, every field unfilled. */
-const unfilled = (fields: Readonly<Record<string, readonly LineField[]>>) =>
-  Object.entries(fields).map(([kind, list]) =>
-    Object.fromEntries([['kind', kind], ...list.map((field) => [field.name, null])]),
-  );
+const { unfilled } = corpusLines();
 
 const script = {
   header: header('script'),
@@ -46,8 +41,8 @@ const script = {
     {
       id: 'f1',
       rules: [
-        { id: 'r0', require: 'all', conditions: unfilled(GOAL_FIELDS), actions: [] },
-        { id: 'r1', require: 'all', conditions: [], actions: unfilled(RESULT_FIELDS) },
+        { id: 'r0', require: 'all', conditions: unfilled.conditions, actions: [] },
+        { id: 'r1', require: 'all', conditions: [], actions: unfilled.actions },
       ],
     },
   ],

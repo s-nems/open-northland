@@ -14,9 +14,15 @@ import { z } from 'zod';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
 export const EDITOR_FORMAT = 1;
-/** The highest `editorFormat` a published release wrote, 0 while none has. A released one is frozen: an
- *  editor drops a document of another version, so changing the document raises {@link EDITOR_FORMAT}. */
-export const RELEASED_EDITOR_FORMAT: number = 0;
+/** Every `editorFormat` a published release wrote, each with the SHA-256 of its corpus's `SHA256SUMS`.
+ *  A released one is frozen: an editor drops a document of another version, so changing the document
+ *  raises {@link EDITOR_FORMAT}. The release that ships one adds it with the digest its writer prints. */
+export const RELEASED_EDITOR_FORMATS: Readonly<Record<number, string>> = {};
+/** The highest `editorFormat` a published release wrote, 0 while none has. */
+export const RELEASED_EDITOR_FORMAT: number = Math.max(
+  0,
+  ...Object.keys(RELEASED_EDITOR_FORMATS).map(Number),
+);
 
 /** The longest check id an intended mark holds, in characters. */
 const MAX_CHECK_CHARS = 64;

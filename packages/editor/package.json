@@ -56,6 +56,7 @@
     "@open-northland/data": "*",
     "@open-northland/map-import": "*",
     "@open-northland/render": "*",
-    "@open-northland/sim": "*"
+    "@open-northland/sim": "*",
+    "zod": "4.6.7"
   }
 }

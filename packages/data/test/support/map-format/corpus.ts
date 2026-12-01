@@ -226,3 +226,14 @@ export function smallScope(
     briefing: { header: header('briefing', subMap), pages: [] },
   };
 }
+
+/** The rule lines the corpus writes by hand, so a new kind, field or name waits for a line that holds
+ *  it: every kind with every field filled, and every kind with every field unfilled. */
+export function corpusLines(): {
+  readonly everyKind: readonly unknown[];
+  readonly unfilled: { readonly conditions: readonly unknown[]; readonly actions: readonly unknown[] };
+} {
+  return JSON.parse(
+    readFileSync(new URL('../../fixtures/map-format/corpus-lines.json', import.meta.url), 'utf8'),
+  );
+}

@@ -2042,26 +2042,39 @@ What an author may rely on from release 0.9.0 on:
 
 ## Changing the format
 
-What a released format is lives in code: `RELEASED_MAP_FORMAT` (`packages/data/src/map-format/version.ts`)
-is the highest format a published release wrote, and `packages/data/test/fixtures/map-format/v<N>/` holds
-each format's contract and corpus:
+What a release froze lives in code. `RELEASED_MAP_FORMATS` (`packages/data/src/map-format/version.ts`)
+names every format a published release wrote, each with the SHA-256 of its corpus's `SHA256SUMS`;
+`RELEASED_MAP_FORMAT` is the highest of them. `packages/data/test/fixtures/map-format/v<N>/` holds each
+format's contract and corpus:
 
-- `schema/`: the JSON Schema of every document and of the version envelope as a reader accepts them,
-  a check JSON Schema cannot state listed by its message under `x-checks` (a change of such a check's
-  logic under the same message shows only where a corpus map meets it); `contract.json`: file names,
-  limits, refusal reasons, defaults, rule line kinds with their fields, mask names, content name spaces
-  and the language order records are written in. Of the editor's document it holds only what the
-  format owns: its name, its cap, and that a map may leave it out and a reader drop it.
-- the corpus: small invented maps that together hold every kind, every enum value, every optional field
-  present and absent, every unfilled field and every mask name form, as their writers write them;
-  `SHA256SUMS` pins every file but `lowered.json`.
-- `lowered.json`: what each corpus map means to the game, read through an invented content table:
-  whether it plays, else its refusals, and every scope lowered.
+- `schema/`: the JSON Schema of every document and of the version envelope as a reader accepts
+  them, shared parts under their name in `$defs`. A text is held to its exact pattern, and each id
+  family's pattern is tried against the reader on accepted and refused samples. A check a JSON Schema
+  cannot state is listed by its message under `x-checks`, and the corpus test parses samples at its
+  boundary that the reader must accept and refuse (`test/support/map-format/check-samples.ts`).
+- `contract.json`, written with sorted keys so only a list says an order: file names, limits, refusal
+  reasons, defaults, rule line kinds with their fields in written order, mask names, content name
+  spaces and the language order records are written in. Of the editor's document it holds only what
+  the format owns: its name, its cap, and that a map may leave it out and a reader drop it.
+- the corpus: small invented maps that together hold every kind, every enum value, every optional
+  field present and absent, every unfilled field, every mask name form and a language this release
+  does not know. Their rule lines are written by hand in `test/fixtures/map-format/corpus-lines.json`,
+  so a new kind or name waits for a line that holds it.
+- `lowered.json`: whether each corpus map plays, else its refusals; each scope's script through
+  `lowerScript`, its terrain through `lowerTerrain` and its pages through `lowerBriefingPage`, against
+  an invented content table of every name space a map names; and the type id the content joins give
+  each placed building, vehicle, animal, person and landscape object. It does not hold how the app
+  reads the meta document (music, room presets, modes) or what the simulation does with the lowered
+  lines: the simulation's own tests and "Rule semantics" guard that.
+- `SHA256SUMS`: every file above.
 
-`npx tsx packages/data/test/support/map-format/write.ts` writes the current format's directory and
-refuses a released one; `--lowered` writes only `lowered.json` of every format.
-`packages/data/test/map-format/fixture.test.ts` compares them with the code and says what to do when
-they differ. Warnings and editor check ids are not in the contract: a release adds, drops or rewords a
+`npx tsx packages/data/test/support/map-format/write.ts` writes the current, unreleased format's
+directory, prints the digest a release pins, and never writes a released one.
+`packages/data/test/map-format/fixture.test.ts` fails, saying what to do, when a released directory's
+digest moves, a released corpus map stops reading or is accepted or refused otherwise, it lowers
+otherwise, or the current contract and corpus differ from the code. zod writes the JSON Schema and is
+pinned to one version: an upgrade that moves the output changes the published schema like any other
+change. Warnings and editor check ids are not in the contract: a release adds, drops or rewords a
 warning freely, and the editor shows a mark of a retired check as stale.
 
 How to make a change once the current format is released (`MAP_FORMAT_VERSION` equals
@@ -2069,27 +2082,28 @@ How to make a change once the current format is released (`MAP_FORMAT_VERSION` e
 
 | Change | What it takes |
 | --- | --- |
-| Add a kind, an enum value, a block kind or a module part | Raise `MAP_FORMAT_VERSION`; the step is the identity with the new header. The coverage test asks for the new part in a corpus map. |
+| Add a kind, an enum value, a block kind or a module part | Raise `MAP_FORMAT_VERSION`; the step is the identity with the new header. The coverage test asks for the new part in a corpus map or `corpus-lines.json`. |
 | Add an optional field | As a kind; absent means the old behaviour, and the default goes into `defaults.ts`. A rule line field added to a released kind goes into `ADDED_FIELDS` (`lines.ts`) with its default. |
 | Rename a field, a kind or a value | Raise the version; the step renames in every document that holds it, total over any JSON (`packages/data/AGENTS.md` "Map format migration"). |
-| Remove a field, a kind or a value, or lower a limit | Raise the version; the step rewrites every older document into the new accept set, or the change is not made. |
-| Raise a limit or accept more | Raise the version, so an older release reads a newer map as newer, not as damaged. |
-| Change what a stored field means | Raise the version; the step writes the old meaning out. The lowered golden fails with "behavior of existing maps changed". |
-| Change how the game plays a field, keeping its meaning | No version; `write.ts --lowered` rewrites `lowered.json` in the same commit, which names the play change. |
-| Change the editor document | No map format change: the game never reads it. Once `RELEASED_EDITOR_FORMAT` (`packages/editor/src/model/editor-document.ts`) names the current `EDITOR_FORMAT`, raise it, since an editor drops a document of another version by design; `packages/editor/test/fixtures/editor-document/v<N>/` holds its schema and documents, written by `npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts` and compared by `packages/editor/test/model/editor-document.test.ts`. |
+| Remove a field, a kind or a value, lower a limit or tighten a check | Raise the version; the step rewrites every older document into the new accept set, or the change is not made. |
+| Raise a limit, loosen a check or accept more | Raise the version, so an older release reads a newer map as newer, not as damaged. |
+| Change what a stored field means | Raise the version; the step writes the old meaning out. The corpus test fails with "behavior of existing maps changed". |
+| Change how the game plays a field, keeping its meaning | No version. A released corpus keeps its `lowered.json`: the change is acknowledged in `PLAY_CHANGES` of `fixture.test.ts` by its name and the digest the failure prints, and named in the commit. |
+| Change the editor document | No map format change: the game never reads it. Once `RELEASED_EDITOR_FORMATS` (`packages/editor/src/model/editor-document.ts`) names the current `EDITOR_FORMAT`, raise it, since an editor drops a document of another version by design; `packages/editor/test/fixtures/editor-document/v<N>/` holds its schema and documents, written by `npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts` and compared by `packages/editor/test/model/editor-document.test.ts`. |
 | Rename a content name | No version: an alias ("Content names"). |
 | Add a warning | No version. |
 
-When a release ships a format change:
+A release that ships a format change:
 
 1. The contract test failed at the first change after the last release, and `MAP_FORMAT_VERSION` was
    raised then (the freeze test allows one format above the released one).
 2. `src/map-format/migrate/v<N>.ts` lifts format `N - 1` and is listed in `FORMAT_STEPS`; the freeze
-   test fails without it, and the corpus test lifts every older corpus and compares it with its own
-   `lowered.json`.
-3. `write.ts` wrote `v<N>/`; every older directory is unchanged, as its `SHA256SUMS` proves.
+   test fails without it, and the corpus test lifts every older corpus, which must read, be accepted
+   or refused as before and lower to its own `lowered.json`.
+3. `write.ts` wrote `v<N>/`; every older directory is unchanged, as its pinned digest proves.
 4. Every new refusal reason has its text in the refused-map catalogs (the type check).
 5. This file states the new version's change.
-6. The release commit sets `RELEASED_MAP_FORMAT` to `N`, and `RELEASED_EDITOR_FORMAT` to
-   `EDITOR_FORMAT` when the editor document changed; from then each writer refuses its frozen
-   directory.
+6. The release commit adds `N: '<digest>'` to `RELEASED_MAP_FORMATS` with the digest `write.ts`
+   printed, and the same for `RELEASED_EDITOR_FORMATS` when the editor document changed; from then
+   each writer refuses its frozen directory. For 0.9.0 that edit is the whole freeze:
+   `RELEASED_MAP_FORMATS = { 1: '<digest>' }` and `RELEASED_EDITOR_FORMATS = { 1: '<digest>' }`.

@@ -103,7 +103,7 @@ player's own maps:
   version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
   omitted. A save of another release is refused with a message that says so.
 - Map documents (`packages/data/src/map-format/`) change freely until release 0.9.0, which ships the
-  editor. From then on, a released format (`RELEASED_MAP_FORMAT`) keeps its committed corpus frozen,
+  editor. From then on, a released format (`RELEASED_MAP_FORMATS`) keeps its committed corpus frozen,
   and a release that changes the documents adds one migration step from the version before, written
   before it ships ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)). Converted
   original maps are converted again.

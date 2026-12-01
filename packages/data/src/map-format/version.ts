@@ -16,10 +16,17 @@ export interface VersionEnvelope {
 /** The first format version; a document that names a lower one names none. */
 export const FIRST_MAP_FORMAT = 1;
 
-/** The highest format a published release has written, below {@link FIRST_MAP_FORMAT} while none has.
- *  A released format is frozen: its contract and corpus never change, and a later format lifts it by a
- *  step (MAP-FORMAT.md "Changing the format"). A release that ships a new format sets it here. */
-export const RELEASED_MAP_FORMAT: number = FIRST_MAP_FORMAT - 1;
+/** Every format a published release wrote, from the first on, each with the SHA-256 of its corpus's
+ *  `SHA256SUMS`, which pins its contract, schemas, maps and what they lower to. A released format is
+ *  frozen and a later format lifts it by a step (MAP-FORMAT.md "Changing the format"); the release
+ *  that ships a format adds it here with the digest the corpus writer prints. */
+export const RELEASED_MAP_FORMATS: Readonly<Record<number, string>> = {};
+
+/** The highest format a published release wrote, below {@link FIRST_MAP_FORMAT} while none has. */
+export const RELEASED_MAP_FORMAT: number = Math.max(
+  FIRST_MAP_FORMAT - 1,
+  ...Object.keys(RELEASED_MAP_FORMATS).map(Number),
+);
 
 /** The game's version string as a map names it: what a release's name may hold, and nothing a
  *  hostile file could fill a message with. */

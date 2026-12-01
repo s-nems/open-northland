@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import { isLanguage } from '../../../src/languages.js';
+import { LanguageCode } from '../../../src/map-format/canonical.js';
 import { maskTableOf, UNNAMED_BIT } from '../../../src/map-format/masks.js';
 
 type Def = { readonly type: string } & Readonly<Record<string, unknown>>;
@@ -8,6 +10,10 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 /** The tag an option of a union takes when its discriminator is absent. */
 const ABSENT_TAG = 'absent';
+/** The keys of a record by language: a language of this release, and a code a later one added. */
+const LANGUAGE_KEYS = ['a known language', 'another language'] as const;
+const languageKey = (key: string) => (isLanguage(key) ? LANGUAGE_KEYS[0] : LANGUAGE_KEYS[1]);
+
 /** The one part every name of a mask's unnamed bits stands for. */
 const UNNAMED_FORM = 'bit<n>';
 
@@ -15,7 +21,8 @@ const UNNAMED_FORM = 'bit<n>';
  * The parts of a schema a document can use, and which of them documents use. A part belongs to the
  * schema instance that owns it, so a part of a schema shared by several fields is used once any of
  * them uses it: each member of a union, each value of an enum, a boolean's two values, each name of a
- * mask and its unnamed `bit<n>` form, an optional field present and absent, a nullable value null.
+ * mask and its unnamed `bit<n>` form, an optional field present and absent, a nullable value null, a
+ * record by language keyed by a known language and by another.
  * A part is named by the path it is first met at: keys joined by `.`, a list's entries at the list's
  * path, a record's values as `.*`, a union's member as `[kind=...]`, `{key}` or `(type)`.
  */
@@ -23,6 +30,7 @@ export class SchemaCoverage {
   private readonly ids = new Map<unknown, number>();
   private readonly parts = new Map<string, string>();
   private readonly used = new Set<string>();
+  private readonly checked: { readonly site: string; readonly messages: readonly string[] }[] = [];
 
   constructor(
     private readonly schema: unknown,
@@ -34,6 +42,11 @@ export class SchemaCoverage {
   /** Marks the parts `document`, a document as stored, uses. Throws for a document the schema refuses. */
   use(document: unknown): void {
     this.useOf(this.schema, document, '');
+  }
+
+  /** Every check of its own the schema holds, by the path it is first met at and what it refuses with. */
+  checks(): readonly { readonly site: string; readonly messages: readonly string[] }[] {
+    return this.checked;
   }
 
   /** The parts no document used, by name. */
@@ -56,6 +69,8 @@ export class SchemaCoverage {
   private partsOf(schema: unknown, path: string, seen: Set<unknown>): void {
     if (seen.has(schema)) return;
     seen.add(schema);
+    const messages = refinementsOf(schema as z.core.$ZodType);
+    if (messages.length > 0) this.checked.push({ site: path, messages });
     const def = defOf(schema);
     switch (def.type) {
       case 'optional':
@@ -79,12 +94,15 @@ export class SchemaCoverage {
         }
         for (const name of [...Object.keys(table), UNNAMED_FORM])
           this.part(def.in, name, `${path} = ${name}`);
+        this.checked.push({ site: path, messages: refinementsOf(def.in as z.core.$ZodType) });
         return;
       }
       case 'array':
         this.partsOf(def.element, path, seen);
         return;
       case 'record':
+        if (def.keyType === LanguageCode)
+          for (const form of LANGUAGE_KEYS) this.part(schema, form, `${path}.* ${form}`);
         this.partsOf(def.valueType, `${path}.*`, seen);
         return;
       case 'tuple':
@@ -154,8 +172,10 @@ export class SchemaCoverage {
           this.useOf(def.element, entry, `${at}.${index}`);
         return;
       case 'record':
-        for (const [key, entry] of Object.entries(asObject(value, at)))
+        for (const [key, entry] of Object.entries(asObject(value, at))) {
+          if (def.keyType === LanguageCode) this.mark(schema, languageKey(key), at);
           this.useOf(def.valueType, entry, `${at}.${key}`);
+        }
         return;
       case 'tuple':
         for (const [index, item] of (def.items as unknown[]).entries())
@@ -258,4 +278,18 @@ function memberLabel(union: unknown, member: unknown, index: number): string {
   const keys = Object.keys(def.shape as object);
   const own = keys.filter((key) => !others.every((other) => key in (defOf(other).shape as object)));
   return `{${(own.length > 0 ? own : keys).join(',')}}`;
+}
+
+/** How a check without a message of its own is named. */
+export const UNNAMED_CHECK = 'a check of its own';
+
+/** What a JSON Schema cannot say of `schema`: each check of its own by the message it refuses with, or
+ *  {@link UNNAMED_CHECK} for one that names none. */
+export function refinementsOf(schema: z.core.$ZodType): string[] {
+  return (schema._zod.def.checks ?? []).flatMap((check) => {
+    const def = check._zod.def as { readonly check: string; readonly error?: () => unknown };
+    if (def.check !== 'custom') return [];
+    const message = def.error?.();
+    return [typeof message === 'string' ? message : UNNAMED_CHECK];
+  });
 }

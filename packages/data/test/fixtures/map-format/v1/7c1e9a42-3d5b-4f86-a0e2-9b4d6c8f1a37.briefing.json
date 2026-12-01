@@ -1,5 +1,6 @@
 {
 "header":{"document":"briefing","format":1,"map":"7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37"},
 "pages":[
-{"id":"pg1","label":"Widoki","layout":[{"kind":"title","text":"t1","align":"right","color":"dark"},{"kind":"body","text":"t1","color":"white"},{"kind":"body","text":"t1","color":"dimmed"},{"kind":"view","shows":{"kind":"node","hx":2,"hy":2}},{"kind":"view","shows":{"kind":"person","group":"g1"}},{"kind":"view","shows":{"kind":"portrait","group":"g1"}}]}]
+{"id":"pg1","label":"Widoki","layout":[{"kind":"title","text":"t1","align":"right","color":"dark"},{"kind":"body","text":"t1","color":"white"},{"kind":"body","text":"t1","color":"dimmed"},{"kind":"view","shows":{"kind":"node","hx":2,"hy":2}},{"kind":"view","shows":{"kind":"person","group":"g1"}},{"kind":"view","shows":{"kind":"portrait","group":"g1"}}]},
+{"id":"pg2","label":"Kronika","converted":{"fra":[{"kind":"paragraph","style":"body","words":"Il était une fois."}]}}]
 }

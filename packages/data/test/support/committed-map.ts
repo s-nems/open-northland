@@ -14,8 +14,8 @@ import { FIRST_MAP_FORMAT, MAP_FORMAT_VERSION } from '../../src/map-format/versi
 
 /** Where the corpus of every format version is kept, `v<N>/` each. */
 const CORPORA = new URL('../fixtures/map-format/', import.meta.url);
-/** The files of a corpus that hold no map: the SHA-256 of the others, the format's contract, and what
- *  the maps lower to, which a play change may move and the sums therefore leave out. */
+/** The files of a corpus that hold no map: the SHA-256 of the others, the format's contract and
+ *  schemas, and what the maps lower to. */
 export const SUMS_FILE = 'SHA256SUMS';
 export const CONTRACT_FILE = 'contract.json';
 export const SCHEMA_DIRECTORY = 'schema';
@@ -129,21 +129,21 @@ export function committedMap(): StoredMap {
   return map;
 }
 
-/** The SHA-256 of every file of the corpus in `directory` but the sums and what it lowers to, one
- *  `<hex>  <path>` line each in path order, as `shasum -a 256 -c` reads them. */
+/** The SHA-256 of every file of the corpus in `directory` but the sums, one `<hex>  <path>` line each in
+ *  path order, as `shasum -a 256 -c` reads them. */
 export function storedFileSums(directory: URL): string {
   const paths = (at: string): string[] =>
     readdirSync(new URL(at, directory))
       .map((name) => `${at}${name}`)
       .flatMap((path) => (statSync(new URL(path, directory)).isDirectory() ? paths(`${path}/`) : [path]));
   return paths('')
-    .filter((path) => path !== SUMS_FILE && path !== LOWERED_FILE)
+    .filter((path) => path !== SUMS_FILE)
     .sort()
-    .map(
-      (path) =>
-        `${createHash('sha256')
-          .update(readFileSync(new URL(path, directory)))
-          .digest('hex')}  ${path}\n`,
-    )
+    .map((path) => `${digestOf(readFileSync(new URL(path, directory)))}  ${path}\n`)
     .join('');
+}
+
+/** The SHA-256 of `content`, as lower-case hex. */
+export function digestOf(content: string | Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex');
 }
