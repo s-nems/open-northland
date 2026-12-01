@@ -12,7 +12,7 @@ describe('installed map writes from the renderer', () => {
     });
   });
 
-  it('accepts a picture or recording named by its asset id, and no other name or type', () => {
+  it('accepts a picture or recording named by its asset id, of any type, and no other name', () => {
     expect(parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.ogg', BYTES).suffix).toBe(
       '.asset-0123456789abcdef.ogg',
     );
@@ -20,17 +20,21 @@ describe('installed map writes from the renderer', () => {
       '.asset-0123456789abcdef.png',
     );
     expect(() => parseInstalledMapFileWrite('island', '.asset-../0001.ogg', BYTES)).toThrow(/suffix/);
-    expect(() => parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.wav', BYTES)).toThrow(
-      /suffix/,
+    expect(parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.avif', BYTES).suffix).toBe(
+      '.asset-0123456789abcdef.avif',
     );
+    expect(() => parseInstalledMapFileWrite('island', '.asset-0123.png', BYTES)).toThrow(/suffix/);
     expect(() => parseInstalledMapFileWrite('island', '.png', BYTES)).toThrow(/suffix/);
   });
 
-  it("accepts a sub-map's four documents and no meta document of its own", () => {
+  it("accepts a sub-map's documents, and a document a later map format names", () => {
     expect(parseInstalledMapFileWrite('island', '.sub-s1.script.json', BYTES).suffix).toBe(
       '.sub-s1.script.json',
     );
-    expect(() => parseInstalledMapFileWrite('island', '.sub-s1.meta.json', BYTES)).toThrow(/suffix/);
+    expect(parseInstalledMapFileWrite('island', '.sub-cave.rules.json', BYTES).suffix).toBe(
+      '.sub-cave.rules.json',
+    );
+    expect(parseInstalledMapFileWrite('island', '.rules.json', BYTES).suffix).toBe('.rules.json');
     expect(() => parseInstalledMapFileWrite('island', '.sub-../s1.json', BYTES)).toThrow(/suffix/);
   });
 

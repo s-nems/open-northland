@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assetOfSuffix,
+  documentOfSuffix,
   isMapFileSuffix,
   SUB_MAP_DOCUMENTS,
   subMapDocumentOfSuffix,
@@ -38,17 +40,32 @@ describe('map file suffixes', () => {
     }
   });
 
-  it('refuses a sub-map meta document, a malformed sub-map id and every other name', () => {
+  it('takes any file name of the syntax every format version keeps, and no other', () => {
     for (const suffix of [
+      '.rules.json',
       '.sub-s1.meta.json',
+      '.sub-cave.rules.json',
       '.sub-s01.json',
-      '.sub-x1.json',
+      '.asset-0123456789abcdef.avif',
+      '.format-1-copy.zip',
+    ]) {
+      expect(isMapFileSuffix(suffix), suffix).toBe(true);
+      expect(documentOfSuffix(suffix), suffix).toBeNull();
+      expect(assetOfSuffix(suffix), suffix).toBeNull();
+    }
+    for (const suffix of [
       '.sub-s1',
       '.sub-s1.json.png',
       '.sub-../s1.json',
       '.sub-s1/.json',
+      '.Rules.json',
+      `.${'x'.repeat(33)}.json`,
+      '.a.b.json',
       '.map.png',
       '.asset-0123.png',
+      '.asset-0123456789abcdef.',
+      '.format-01-copy.zip',
+      '.exe',
       'json',
       7,
     ]) {

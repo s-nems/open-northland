@@ -130,23 +130,31 @@ export function keptCopyFormat(suffix: string): number | null {
   return format === undefined ? null : Number(format);
 }
 
-/** What follows the map id in the name of one file a store holds of a map: a document of the map or
- *  of one of its sub-maps, an asset, or a kept copy. */
-export type MapFileSuffix =
-  | MapDocumentSuffix
-  | `.sub-${string}`
-  | `.asset-${string}`
-  | ReturnType<typeof keptCopySuffix>;
-const DOCUMENT_SUFFIX_LIST: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES);
+/**
+ * What follows the map id in the name of one file a store holds of a map. The syntax is the same in
+ * every format version, so a store keeps and hands back the files of a map of any version, whatever
+ * documents and asset types that version has:
+ * - a document, `.json` or `.<name>.json`, of the map, or after `.sub-<id>` of a sub-map;
+ * - an asset, `.asset-<16 hex digits>.<extension>`;
+ * - a kept copy, `.format-<n>-copy.zip`.
+ * A name is a lower-case letter and up to 31 more letters, digits or hyphens, a sub-map id up to 32
+ * letters, digits or hyphens, an extension up to 8 letters or digits.
+ */
+export type MapFileSuffix = `.${string}`;
+const STORED_NAME = '[a-z][a-z0-9-]{0,31}';
+const STORED_DOCUMENT = new RegExp(`^(?:\\.sub-[a-z0-9-]{1,32})?(?:\\.${STORED_NAME})?\\.json$`);
+const STORED_ASSET = new RegExp(`^\\.asset-[0-9a-f]{${ASSET_ID_HEX_DIGITS}}\\.[a-z0-9]{1,8}$`);
 
-/** Whether `value` names one of the files a map is stored and served as. */
+/** The most files a store keeps of one map of any format version: several times what this version
+ *  holds at its caps (`MAX_MAP_FILES`). */
+export const MAX_STORED_MAP_FILES = 8192;
+
+/** Whether `value` names a file a store holds of a map, by the syntax every format version keeps;
+ *  which document or asset of this version it is, if any, `documentOfSuffix` and `assetOfSuffix` say. */
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
   return (
     typeof value === 'string' &&
-    (DOCUMENT_SUFFIX_LIST.includes(value) ||
-      subMapDocumentOfSuffix(value) !== null ||
-      assetOfSuffix(value) !== null ||
-      keptCopyFormat(value) !== null)
+    (STORED_DOCUMENT.test(value) || STORED_ASSET.test(value) || keptCopyFormat(value) !== null)
   );
 }
 

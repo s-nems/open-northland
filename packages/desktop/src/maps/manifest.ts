@@ -1,6 +1,6 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { MapFileSuffix } from '@open-northland/data/map-format';
+import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/data/map-format';
 import { presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
@@ -86,12 +86,14 @@ function parseStoredMap(raw: unknown): StoredMap {
     record.mapId !== mapId ||
     typeof map.folder !== 'string' ||
     !INSTALLED_MAP_GENERATION.test(map.folder) ||
-    !Array.isArray(map.suffixes)
+    !Array.isArray(map.suffixes) ||
+    map.suffixes.length === 0 ||
+    map.suffixes.length > MAX_STORED_MAP_FILES
   )
     throw new Error('Invalid installed-map entry');
+  // Any file name of the syntax every map format keeps: a later build's map may hold other documents.
   const suffixes = map.suffixes.map(parseInstalledMapSuffix);
-  if (!suffixes.includes('.json') || new Set(suffixes).size !== suffixes.length)
-    throw new Error('Invalid installed-map files');
+  if (new Set(suffixes).size !== suffixes.length) throw new Error('Invalid installed-map files');
   return { mapId, record, folder: map.folder, suffixes };
 }
 

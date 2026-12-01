@@ -13,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_MAP_FILES } from '@open-northland/data/map-format';
+import { MAX_STORED_MAP_FILES } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import {
@@ -126,6 +126,25 @@ describe('desktop installed packs', () => {
     root = await mkdtemp(join(tmpdir(), 'on-map-store-'));
   });
   afterEach(() => rm(root, { recursive: true, force: true }));
+
+  it("keeps a later map format's documents, and reads its manifest with them beside every other map", async () => {
+    const later = {
+      record: { mapId: 'later', revision: randomUUID() },
+      files: [
+        ['.json', encode('terrain')],
+        ['.meta.json', encode('meta')],
+        ['.rules.json', encode('rules')],
+        ['.sub-cave.rules.json', encode('cave rules')],
+        ['.asset-0123456789abcdef.avif', encode('picture')],
+      ] as Files,
+    };
+    const store = createDesktopMapStore(root);
+    expect(await store.commit([], [later, pack('cn-a', 'other')])).toBe('committed');
+    const restarted = createDesktopMapStore(root);
+    expect((await restarted.list()).map((record) => record.mapId).sort()).toEqual(['cn-a', 'later']);
+    expect(byName((await restarted.readMap('later')).files)).toEqual(byName(later.files));
+    expect(await restarted.unreadableCopies()).toBe(0);
+  });
 
   it('publishes a whole pack and its records, survives restart, and removes it', async () => {
     const store = createDesktopMapStore(root);
@@ -292,10 +311,10 @@ describe('desktop installed packs', () => {
       ...(keep === undefined ? {} : { keep }),
     });
     // At the cap the batch reaches the next check, the terrain every map needs.
-    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES))])).toThrow(/terrain/);
-    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES + 1))])).toThrow(/too many files/);
+    expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES))])).toThrow(/terrain/);
+    expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES + 1))])).toThrow(/too many files/);
     const kept = { revision: old.record.revision, suffixes: ['.json'] };
-    expect(() => store.commit([], [map(pictures(MAX_MAP_FILES), kept)])).toThrow(/too many files/);
+    expect(() => store.commit([], [map(pictures(MAX_STORED_MAP_FILES), kept)])).toThrow(/too many files/);
     expect(byName((await store.readMap('cn-a')).files)).toEqual(byName(old.files));
   });
 });
