@@ -1,11 +1,10 @@
-import { ANIMAL_FLAG } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  setAnimalFlag,
   setAnimalOwner,
-  sharedAnimalFlag,
+  setAnimalTrait,
   sharedAnimalOwner,
+  sharedAnimalTrait,
 } from '../../src/objects/animal-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
@@ -17,25 +16,23 @@ const animals = (script: ScriptDocument) =>
   script.units.filter((unit): unit is Animal => unit.kind === 'animal');
 
 describe('animal fields', () => {
-  it('sets one flag on the selected animals, keeps their other flags, and drops an empty word', () => {
-    const tame: Animal = { ...BEAR, id: 'u2', behavior: ANIMAL_FLAG.TAKES_NO_DAMAGE };
+  it('gives one trait to the selected animals, keeps their other traits, and drops an empty behavior', () => {
+    const tame: Animal = { ...BEAR, id: 'u2', behavior: ['takesNoDamage'] };
     const script: ScriptDocument = { ...playersScript(), units: [BEAR, tame, { ...BEAR, id: 'u3' }] };
     const both = new Set(['u1', 'u2']) as ReadonlySet<Unit['id']>;
-    const sterile = setAnimalFlag(script, both, ANIMAL_FLAG.NEVER_BREEDS, true);
+    const sterile = setAnimalTrait(script, both, 'neverBreeds', true);
     expect(animals(sterile).map((animal) => animal.behavior)).toEqual([
-      ANIMAL_FLAG.NEVER_BREEDS,
-      ANIMAL_FLAG.NEVER_BREEDS | ANIMAL_FLAG.TAKES_NO_DAMAGE,
+      ['neverBreeds'],
+      ['neverBreeds', 'takesNoDamage'],
       undefined,
     ]);
-    expect(sharedAnimalFlag(animals(sterile).slice(0, 2), ANIMAL_FLAG.NEVER_BREEDS)).toEqual({
+    expect(sharedAnimalTrait(animals(sterile).slice(0, 2), 'neverBreeds')).toEqual({
       kind: 'same',
       value: true,
     });
-    expect(sharedAnimalFlag(animals(sterile).slice(0, 2), ANIMAL_FLAG.TAKES_NO_DAMAGE)).toEqual({
-      kind: 'mixed',
-    });
-    expect(setAnimalFlag(sterile, both, ANIMAL_FLAG.NEVER_BREEDS, true)).toBe(sterile);
-    const back = setAnimalFlag(sterile, both, ANIMAL_FLAG.NEVER_BREEDS, false);
+    expect(sharedAnimalTrait(animals(sterile).slice(0, 2), 'takesNoDamage')).toEqual({ kind: 'mixed' });
+    expect(setAnimalTrait(sterile, both, 'neverBreeds', true)).toBe(sterile);
+    const back = setAnimalTrait(sterile, both, 'neverBreeds', false);
     expect(animals(back)[0]).toEqual(BEAR);
   });
 

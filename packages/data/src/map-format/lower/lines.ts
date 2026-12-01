@@ -18,6 +18,15 @@ import {
   storedIn,
   WEATHER_DENSITY_STEP,
 } from '../lines.js';
+import {
+  ANIMAL_TRAITS,
+  BUILDING_TRAITS,
+  bitOfName,
+  CHEST_CONTENTS,
+  type MaskTable,
+  namesMask,
+  PERSON_TRAITS,
+} from '../masks.js';
 import type { Group, Place } from '../script.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
 
@@ -65,6 +74,13 @@ function groupNumber(scope: LineScope, value: string, where: string): number {
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });
+
+/** The table each list of names of a mask's bits is read by. */
+const MASK_TABLES = {
+  personTraits: PERSON_TRAITS,
+  animalTraits: ANIMAL_TRAITS,
+  chestContents: CHEST_CONTENTS,
+} as const satisfies Readonly<Record<string, MaskTable>>;
 
 /** Writes what `field` holds into the parameters it stands for. */
 function lowerField(
@@ -163,19 +179,25 @@ function lowerField(
     case 'density':
       params[first] = Number(value) / WEATHER_DENSITY_STEP;
       return;
+    case 'personTraits':
+    case 'animalTraits':
+    case 'chestContents':
+      params[first] = namesMask(MASK_TABLES[field.value], value as readonly string[]);
+      return;
+    case 'buildingTrait':
+      params[first] = bitOfName(BUILDING_TRAITS, String(value));
+      return;
     case 'house':
     case 'landscape':
     case 'stance':
     case 'flag':
     case 'range':
     case 'seconds':
-    case 'mask':
     case 'integer':
     case 'count':
     case 'atLeastOne':
     case 'landscapeSize':
     case 'marker':
-    case 'bit':
     case 'infoLine':
       params[first] = value;
       return;

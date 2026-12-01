@@ -23,8 +23,6 @@ const SECONDS_PER_HOUR = 3600;
 /** The shortest time between two waves: an hour of the largest waves, as many men as one line places,
  *  brings no more men than a map holds placed units (the format's unit cap). */
 export const MIN_WAVE_SECONDS = Math.ceil((SECONDS_PER_HOUR * MISSION_SPAWN_HUMANS) / MAX_LONG_LIST_ENTRIES);
-/** A wave's men take no behaviour trait: they fight as the attacker's computer leads them. */
-const NO_TRAITS = 0;
 
 /** Men of one profession a wave brings, and the goods each of them is given as he comes, in order. */
 export interface Troop {
@@ -120,7 +118,7 @@ export function attackWaves(
           job,
           point: spawn,
           people,
-          behavior: NO_TRAITS,
+          behavior: [],
           count: amount,
         },
         ...arming.map((good): ActionLine => ({ kind: 'equipPeople', people, good })),

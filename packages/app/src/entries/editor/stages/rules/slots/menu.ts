@@ -1,6 +1,10 @@
-import { MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import {
+  ANIMAL_TRAITS,
+  CHEST_CONTENTS,
+  maskNames,
+  namesMask,
   type PageId,
+  PERSON_TRAITS,
   type RuleId,
   storedIn,
   type TextId,
@@ -389,23 +393,30 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         );
         break;
       case 'traits':
+      case 'animalTraits':
       case 'chests': {
-        const traits = pick.kind === 'traits';
-        const bits = traits ? MISSION_BEHAVIOUR : MISSION_CHEST_KINDS;
-        const labels: Readonly<Record<string, string>> = traits
-          ? words.rules.vocabulary.traits
-          : words.rules.vocabulary.chests;
+        const { vocabulary } = words.rules;
+        const { table, labels } = {
+          traits: { table: PERSON_TRAITS, labels: vocabulary.traits },
+          animalTraits: { table: ANIMAL_TRAITS, labels: vocabulary.animalTraits },
+          chests: { table: CHEST_CONTENTS, labels: vocabulary.chests },
+        }[pick.kind];
+        const named: Readonly<Record<string, string>> = labels;
         parts.push(
           maskChecklist({
             label: target.noun,
-            value: typeof value === 'number' ? value : 0,
-            bits: Object.entries(bits).map(([name, flag]) => ({ flag, label: labels[name] ?? name })),
-            presets: traits
-              ? TRAIT_PRESETS.map(({ mask, name }) => ({ mask, label: labels[name] ?? name }))
-              : [],
+            value: Array.isArray(value) ? namesMask(table, value) : 0,
+            bits: Object.entries(table).map(([name, flag]) => ({ flag, label: named[name] ?? name })),
+            presets:
+              pick.kind === 'traits'
+                ? TRAIT_PRESETS.map(({ traits, name }) => ({
+                    mask: namesMask(table, traits),
+                    label: named[name] ?? name,
+                  }))
+                : [],
             presetsLabel: slots.presets,
             done: slots.typed.done,
-            take: (mask) => editing.put({ [target.field]: mask }),
+            take: (mask) => editing.put({ [target.field]: maskNames(table, mask) }),
           }),
         );
         break;

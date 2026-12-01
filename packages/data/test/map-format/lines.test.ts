@@ -13,6 +13,14 @@ import {
   WEATHER_DENSITY_STEP,
 } from '../../src/map-format/lines.js';
 import { type LineScope, lowerFields, lowerGoal, lowerResult } from '../../src/map-format/lower/lines.js';
+import {
+  ANIMAL_TRAITS,
+  BUILDING_TRAITS,
+  CHEST_CONTENTS,
+  maskNames,
+  nameOfBit,
+  PERSON_TRAITS,
+} from '../../src/map-format/masks.js';
 import { decodeOriginalGoal, decodeOriginalResult } from '../../src/missions/decode.js';
 import { MISSION_GOALS, MISSION_RESULTS } from '../../src/missions/opcodes.js';
 
@@ -194,7 +202,7 @@ describe('typed-line table', () => {
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
-      behavior: 0,
+      behavior: [],
     };
     expect(ActionLine.safeParse({ ...spawn, people: 'none' }).success).toBe(true);
     expect(ActionLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
@@ -234,9 +242,22 @@ describe('typed-line table', () => {
         to: 0,
       }).success;
     expect([handover(0), handover(1), handover('all')]).toEqual([false, true, true]);
-    const chest = (chestContents: number) =>
+    const chest = (chestContents: unknown) =>
       ActionLine.safeParse({ kind: 'dropChestAnywhere', chestContents }).success;
-    expect([chest(-1), chest(2 ** 32 - 1)]).toEqual([false, true]);
+    expect([chest(-1), chest(['lions', 'bit31']), chest(['bit32']), chest(['goods', 'goods'])]).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+    const shield = (bit: unknown) =>
+      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'g1', bit, active: true }).success;
+    expect([shield('indestructible'), shield('bit31'), shield('bit0'), shield(0)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -341,6 +362,10 @@ describe('lowering a typed line', () => {
     flag: true,
     weather: 'snow',
     density: NUMBER * WEATHER_DENSITY_STEP,
+    personTraits: maskNames(PERSON_TRAITS, NUMBER),
+    animalTraits: maskNames(ANIMAL_TRAITS, NUMBER),
+    chestContents: maskNames(CHEST_CONTENTS, NUMBER),
+    buildingTrait: nameOfBit(BUILDING_TRAITS, NUMBER),
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>

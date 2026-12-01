@@ -121,7 +121,7 @@ describe('copying a start', () => {
         tribe: 'viking',
         job: 'carrier',
         home: 'u1',
-        behavior: 4,
+        behavior: ['passive'],
         gathers: 'wood',
         experience: [{ track: 'fight', amount: 30 }],
       },
@@ -135,7 +135,7 @@ describe('copying a start', () => {
       kind: 'person',
       seat: 1,
       home: 'u3',
-      behavior: 4,
+      behavior: ['passive'],
       gathers: 'wood',
       experience: [{ track: 'fight', amount: 30 }],
     });

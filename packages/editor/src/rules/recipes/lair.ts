@@ -1,5 +1,4 @@
-import { ANIMAL_FLAG } from '@open-northland/data';
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { AnimalTrait, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -8,7 +7,7 @@ import { type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
 export const LAIR_RANGE = 25;
 /** A lair's animal keeps the territory it appears in, never breeds and stays close to its place, so the
  *  lair alone decides how many there are. */
-const LAIR_TRAITS = ANIMAL_FLAG.FIXED_WORK_CENTER | ANIMAL_FLAG.NEVER_BREEDS | ANIMAL_FLAG.NARROW_STAY_RANGE;
+const LAIR_TRAITS: readonly AnimalTrait[] = ['fixedPlace', 'neverBreeds', 'staysClose'];
 /** A lair's animal comes grown. */
 const GROWN = 'adult_animal';
 
@@ -86,7 +85,7 @@ export function animalLair(
             age: GROWN,
             point,
             animals: 'none',
-            behavior: LAIR_TRAITS,
+            behavior: [...LAIR_TRAITS],
           },
         ],
       },

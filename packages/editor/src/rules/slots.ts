@@ -7,10 +7,10 @@ import {
   LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineWeather,
+  MASK_BITS,
   RESULT_FIELDS,
   Stance,
   storedIn,
-  UINT32_MAX,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
@@ -27,8 +27,6 @@ import type { SentenceNames } from './sentences/values.js';
 export const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names, {@link NO_TINT} taking the tint off. */
 const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
-/** The bits of a mask a field names one of. */
-const MASK_BITS = 32;
 /** The job an animal of `spawnAnimal` takes for its age. */
 const AGE_FIELD = { kind: 'spawnAnimal', field: 'age' } as const;
 /** The good `equipPeople` gives, which a slot of a person's equipment takes. */
@@ -69,7 +67,8 @@ interface NumberPick extends Bounds {
  * also takes `all`; a weather density, stored in steps of `step` and typed as their count; a place of a kind, or the named form its field takes in a place's stead; a group of
  * a kind, with the named form that stands for no group (`none` where the line gives a group,
  * `untagged` where it picks by one); another thing of the map by id; an attitude of `stances`;
- * behaviour or chest traits; an info line of `lines`; a sub-map or a separate map's two numbers.
+ * a person's or an animal's traits, a chest's contents, or one building trait by its bit; an info line
+ * of `lines`; a sub-map or a separate map's two numbers.
  */
 export type SlotPick =
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
@@ -87,7 +86,8 @@ export type SlotPick =
     }
   | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
-  | { readonly kind: 'traits' | 'chests' }
+  | { readonly kind: 'traits' | 'animalTraits' | 'chests' }
+  | (Bounds & { readonly kind: 'buildingTrait' })
   | { readonly kind: 'infoLine'; readonly lines: number }
   | (Bounds & { readonly kind: 'map'; readonly separate: boolean });
 
@@ -105,9 +105,6 @@ const number = (min: number, max: number, fromOne = false): NumberPick => ({
 
 /** A typed value of `kind` from 0 to the largest number a field holds. */
 const upTo = <Kind extends 'time' | 'sound'>(kind: Kind) => ({ kind, min: 0, max: INT32_MAX });
-
-/** The masks that name chest kinds; every other mask names behaviour. */
-const CHESTS_FIELD = 'chestContents';
 
 /** What a count field takes: a sound or a tint by its row of the game's table, else a number, which a
  *  condition waits for from one. */
@@ -209,14 +206,16 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'map':
     case 'separateMap':
       return { kind: 'map', separate: field.value === 'separateMap', min: 0, max: INT32_MAX };
-    case 'mask':
-      if (name === CHESTS_FIELD) return { kind: 'chests' };
-      // An animal's mask has no named bit, so it is typed as one number.
-      return row.animalMasks?.includes(name) === true ? number(0, UINT32_MAX) : { kind: 'traits' };
+    case 'personTraits':
+      return { kind: 'traits' };
+    case 'animalTraits':
+      return { kind: 'animalTraits' };
+    case 'chestContents':
+      return { kind: 'chests' };
     case 'marker':
       return number(0, MISSION_GUI_MARKERS - 1);
-    case 'bit':
-      return number(0, MASK_BITS - 1);
+    case 'buildingTrait':
+      return { kind: 'buildingTrait', min: 0, max: MASK_BITS - 1 };
     case 'infoLine':
       return { kind: 'infoLine', lines: MISSION_INFO_LINES };
     case 'integer':

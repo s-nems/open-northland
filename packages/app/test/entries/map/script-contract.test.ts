@@ -220,7 +220,7 @@ describe('the rule semantics a map document relies on', () => {
       job: 'builder',
       point: 'p1',
       people,
-      behavior: 0,
+      behavior: [],
       count: 1,
     });
     const run = play(

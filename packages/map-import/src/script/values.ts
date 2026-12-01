@@ -1,4 +1,13 @@
-import { INT32_MAX, INT32_MIN, SEAT_MAX } from '@open-northland/data/map-format';
+import {
+  INT32_MAX,
+  INT32_MIN,
+  type MaskName,
+  type MaskTable,
+  maskNames,
+  SEAT_MAX,
+  UINT32_MAX,
+} from '@open-northland/data/map-format';
+import { Unstorable } from './report.js';
 
 /** Whether `value` is a number the game reads: a signed 32-bit integer. */
 export function isInt32(value: number): boolean {
@@ -18,4 +27,11 @@ export function isAmount(value: number): boolean {
 /** Whether script player `player` is a seat: 0..15, one per sim player. */
 export function isSeat(player: number): boolean {
   return Number.isInteger(player) && player >= 0 && player <= SEAT_MAX;
+}
+
+/** The names of the bits mask `mask` of `table` sets; throws {@link Unstorable} for a number that is no
+ *  32-bit mask. */
+export function namesOfMask<Table extends MaskTable>(table: Table, mask: number): MaskName<Table>[] {
+  if (!Number.isInteger(mask) || mask < 0 || mask > UINT32_MAX) throw new Unstorable('valueOutOfRange');
+  return maskNames(table, mask);
 }

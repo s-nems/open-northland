@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { CHEST_CONTENTS, maskNames, UINT32_MAX } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { stubMedia } from '../../../../../support/game-sounds.js';
@@ -54,7 +55,7 @@ function spawning() {
     job: 'carrier',
     point: 'p1',
     people: 'none',
-    behavior: 0,
+    behavior: [] as never[],
     count: 4,
   } as const;
   const actions = [...r1.actions, spawn];
@@ -354,8 +355,8 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[1]).toEqual({ kind: 'revealArea', seat: 0, area: 'a1' });
   });
 
-  it('keeps a chest mask with bits no kind names, every kind on included', async () => {
-    const every = 2 ** 32 - 1;
+  it('keeps the bits of a chest no kind names, every kind on included', async () => {
+    const every = maskNames(CHEST_CONTENTS, UINT32_MAX);
     const { model } = await openRulesStage(withActions({ kind: 'dropChestAnywhere', chestContents: every }));
     click(ruleRow(1));
     click(control('actions:3:slot:chestContents'));
@@ -366,7 +367,7 @@ describe('a slot of the opened rule', () => {
     click(buttonNamed('Gotowe'));
     expect(rulesOf(model)[0]?.actions[3]).toEqual({
       kind: 'dropChestAnywhere',
-      chestContents: every - 1,
+      chestContents: every.slice(1),
     });
   });
 

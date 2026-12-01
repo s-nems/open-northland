@@ -5,6 +5,7 @@ import {
   type TerrainEntities,
 } from '../../schema/maps/entities.js';
 import { NAMED_SEAT_PLAYER } from '../ids.js';
+import { ANIMAL_TRAITS, namesMask, PERSON_TRAITS } from '../masks.js';
 import { CATAPULT_TRACK, type Family, FIGHT_TRACK, type Group, type Person, type Unit } from '../script.js';
 import type { LoweringNames } from './names.js';
 import { byId, named, ScriptNotLowered } from './refusal.js';
@@ -111,7 +112,7 @@ export function lowerUnits(
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
-          ...(unit.behavior === undefined ? {} : { behaviourFlags: unit.behavior }),
+          ...(unit.behavior === undefined ? {} : { behaviourFlags: namesMask(PERSON_TRAITS, unit.behavior) }),
           ...(unit.gathers === undefined ? {} : { producedGood: unit.gathers }),
           ...(attach.length === 0 ? {} : { attach }),
           ...(crews === undefined
@@ -145,7 +146,7 @@ export function lowerUnits(
           hx,
           hy,
           ...missionId(unit.group, `${where}.group`),
-          ...(unit.behavior === undefined ? {} : { behaviour: unit.behavior }),
+          ...(unit.behavior === undefined ? {} : { behaviour: namesMask(ANIMAL_TRAITS, unit.behavior) }),
         });
         break;
       case 'signpost':

@@ -1,4 +1,4 @@
-import { storedIn } from '@open-northland/data/map-format';
+import { BUILDING_TRAITS, bitOfName, nameOfBit, storedIn } from '@open-northland/data/map-format';
 import type { Bounds, SlotLine, SlotPick } from '@open-northland/editor/rules';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -89,6 +89,22 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
       return spec(pick).element;
     case 'density':
       return spec(pick, { step: pick.step }).element;
+    case 'buildingTrait': {
+      // The trait is typed as its bit, which the game reads one at a time.
+      const bit = typeof value === 'string' ? (bitOfName(BUILDING_TRAITS, value) ?? null) : null;
+      const field = typedValue({
+        label: target.noun,
+        value: bit,
+        min: pick.min,
+        max: pick.max,
+        clock: false,
+        words: slots.typed,
+        done: (typed) => editing.put({ [target.field]: nameOfBit(BUILDING_TRAITS, typed) }),
+        leave: editing.leave,
+      });
+      editing.typing(field);
+      return field.element;
+    }
     case 'map':
       return pairPart(deps, editing, pick);
     default:

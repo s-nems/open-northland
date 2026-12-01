@@ -272,7 +272,9 @@ export function slotChoices(
     case 'text':
     case 'stance':
     case 'traits':
+    case 'animalTraits':
     case 'chests':
+    case 'buildingTrait':
     case 'tint':
     case 'infoLine':
       return null;

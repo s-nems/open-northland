@@ -1,4 +1,4 @@
-export { setAnimalFlag, setAnimalOwner, sharedAnimalFlag, sharedAnimalOwner } from './animal-fields.js';
+export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } from './animal-fields.js';
 export { buildingCondition, setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
   type CensusKind,
@@ -145,12 +145,12 @@ export {
   type BodyTakes,
   type ExperienceTrack,
   type SharedField,
-  setBehaviorBit,
   setBody,
   setExperience,
   setGathers,
-  sharedBit,
+  setTrait,
   sharedBody,
+  sharedTrait,
 } from './person-fields.js';
 export {
   namedPeople,

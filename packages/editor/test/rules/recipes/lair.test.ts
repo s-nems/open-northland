@@ -8,7 +8,7 @@ const NAMES = { folder: 'Legowisko', full: 'Legowisko pełne', spawn: 'Legowisko
 const SECONDS = 120;
 const MOST = 6;
 /** The fixed territory, no breeding and the narrow stay range of a lair's animal. */
-const LAIR_TRAITS = 7;
+const LAIR_TRAITS = ['fixedPlace', 'neverBreeds', 'staysClose'];
 
 describe('„Legowisko zwierząt”', () => {
   it('adds a grown wild animal at the point each pause while fewer than the most live in the area', () => {

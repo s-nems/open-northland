@@ -335,7 +335,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
             equipment: unit.equipment,
             hitpoints: unit.hitpoints,
             scalePct: unit.scalePct,
-            behavior: (unit.behavior ?? 0) & IGNORES_ORDERS,
+            behavior: unit.behavior?.filter((trait) => trait === IGNORES_ORDERS),
           };
           return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, kit };
         }

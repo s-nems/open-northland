@@ -116,6 +116,7 @@ export {
 } from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
 export { NO_PEOPLE_NAME, ofNoPeople } from './lower/units.js';
+export * from './masks.js';
 export * from './materials.js';
 export {
   LISTING_TYPE_CODES,

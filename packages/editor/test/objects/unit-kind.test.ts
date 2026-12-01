@@ -85,11 +85,11 @@ const UNITS: Unit[] = [
     tribe: 'viking',
     job: 'farmer',
     group: 'g1',
-    behavior: 1,
+    behavior: ['needsFrozen'],
     work: 'u1',
   },
   { id: 'u3', kind: 'person', hx: 4, hy: 2, seat: 0, tribe: 'viking', job: 'woman' },
-  { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behavior: 2 },
+  { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behavior: ['neverBreeds'] },
 ];
 const scriptOf = () =>
   playersScript({

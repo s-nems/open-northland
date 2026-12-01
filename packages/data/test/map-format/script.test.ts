@@ -45,7 +45,7 @@ const rule = {
       job: 'soldier',
       point: 'p1',
       people: 'g3',
-      behavior: 0,
+      behavior: [],
       count: 8,
     },
     { kind: 'setGateOpen', seat: 3, point: 'p1', open: false },
@@ -112,7 +112,7 @@ const script = blank({
       tribe: 'viking',
       job: 'woodcutter',
       group: 'g3',
-      behavior: 4,
+      behavior: ['passive'],
       work: 'u1',
       experience: [{ track: 'fight', amount: 5 }],
     },
@@ -193,8 +193,8 @@ describe('script document', () => {
     expect(accepts(blank({ lobby: { offers: [] } }))).toBe(true);
     expect(accepts(blank({ lobby: { offers: [], hidden: [] } }))).toBe(false);
     const person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' };
-    expect(accepts(blank({ units: [{ ...person, behavior: 1 }] }))).toBe(true);
-    expect(accepts(blank({ units: [{ ...person, behavior: 0 }] }))).toBe(false);
+    expect(accepts(blank({ units: [{ ...person, behavior: ['needsFrozen'] }] }))).toBe(true);
+    expect(accepts(blank({ units: [{ ...person, behavior: [] }] }))).toBe(false);
     const trained = (amount: number) => ({ ...person, experience: [{ track: 'smith_general', amount }] });
     expect(accepts(blank({ units: [trained(1)] }))).toBe(true);
     expect(accepts(blank({ units: [trained(0)] }))).toBe(false);

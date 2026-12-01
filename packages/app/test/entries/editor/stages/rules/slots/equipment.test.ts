@@ -65,7 +65,7 @@ const spawn = (people: string): ActionLine =>
     job: SOLDIER,
     point: 'p1',
     people,
-    behavior: 0,
+    behavior: [],
   }) as ActionLine;
 
 /** The fixture with the first rule giving one soldier of no group, then ten soldiers of group `g1`,

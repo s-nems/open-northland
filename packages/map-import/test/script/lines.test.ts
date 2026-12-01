@@ -1,4 +1,4 @@
-import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
+import { CHEST_CONTENTS, MAX_LABEL_CHARS, maskNames, UINT32_MAX } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
 import { liftIni, ruleOf } from '../support/script.js';
@@ -29,7 +29,7 @@ describe('typed lines', () => {
         job: 'soldier_sword_short',
         point: 'p1',
         people: 'g2',
-        behavior: 0,
+        behavior: [],
         count: 8,
       },
     ]);
@@ -72,7 +72,7 @@ describe('typed lines', () => {
         age: 'collector',
         point: 'p1',
         animals: 'none',
-        behavior: 0,
+        behavior: [],
       },
       { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't7' },
       { kind: 'setScreenMarker', marker: 2, point: 'clear' },
@@ -115,7 +115,7 @@ describe('typed lines', () => {
     expect(rule?.actions).toMatchObject([
       { kind: 'setWeather', density: 10000 },
       { kind: 'placeObject', size: 255 },
-      { kind: 'dropChestAnywhere', chestContents: 4294967295 },
+      { kind: 'dropChestAnywhere', chestContents: maskNames(CHEST_CONTENTS, UINT32_MAX) },
     ]);
     expect(lifted.report.untypedLines).toEqual({});
     expect(lifted.report.changed).toMatchObject({ neededOne: 2, clampedValue: 4, unsignedMask: 1 });

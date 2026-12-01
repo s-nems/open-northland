@@ -194,7 +194,7 @@ export function largeScript(): ScriptDocument {
           job: 'carrier',
           point: place(k),
           people: group(k),
-          behavior: 0,
+          behavior: [],
           count: 4,
         };
       case 3:

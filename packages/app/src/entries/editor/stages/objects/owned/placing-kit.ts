@@ -8,7 +8,7 @@ import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
 
 /** What „Postaw” gives each person it places of his own: his goods, hit points and size, and the
- *  behaviour bit of „Nie słucha rozkazów”, as the format writes them on a person. */
+ *  trait of „Nie słucha rozkazów”, as the format writes them on a person. */
 export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behavior'>;
 
 /** What „Postaw” gives the people it places, chosen per kind for as long as the stage is open. */
@@ -42,7 +42,7 @@ function kitOf(kit: KitFields): PersonKit | undefined {
     ...(kit.scalePct === undefined || kit.scalePct === PLACED_SCALE_FULL_PCT
       ? {}
       : { scalePct: kit.scalePct }),
-    ...(kit.behavior === undefined || kit.behavior === 0 ? {} : { behavior: kit.behavior }),
+    ...(kit.behavior === undefined || kit.behavior.length === 0 ? {} : { behavior: kit.behavior }),
   };
   return Object.keys(held).length === 0 ? undefined : held;
 }
@@ -86,10 +86,10 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     behaviourRows(
       deps.words,
       {
-        held: (bit) => ({ kind: 'same', value: ((chosen.get(entry)?.behavior ?? 0) & bit) !== 0 }),
-        set: (bit, on) => change(entry, { behavior: on ? bit : undefined }),
+        held: (trait) => ({ kind: 'same', value: chosen.get(entry)?.behavior?.includes(trait) === true }),
+        set: (trait, on) => change(entry, { behavior: on ? [trait] : undefined }),
       },
-      IGNORES_ORDERS,
+      new Set([IGNORES_ORDERS]),
     );
   function draw(): void {
     const nodes =
@@ -114,7 +114,7 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
     of: (entry) => (isPerson(entry) ? chosen.get(entry) : undefined),
     take(entry, kit) {
       const body = deps.choices.body.takes(entry.slug);
-      const behavior = (kit?.behavior ?? 0) & IGNORES_ORDERS;
+      const behavior = kit?.behavior?.filter((trait) => trait === IGNORES_ORDERS);
       keep(
         entry,
         kitOf({

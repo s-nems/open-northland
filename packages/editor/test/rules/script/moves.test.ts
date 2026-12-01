@@ -31,7 +31,7 @@ const people = ActionLine.parse({
   point: 'p1',
   people: 'g9',
   count: 10,
-  behavior: 0,
+  behavior: [],
 });
 const mead = ActionLine.parse({ kind: 'equipPeople', people: 'g9', good: 'mead' });
 

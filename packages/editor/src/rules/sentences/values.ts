@@ -1,11 +1,17 @@
-import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import {
   type ActionLine,
+  ANIMAL_TRAITS,
+  BUILDING_TRAITS,
+  bitOfName,
+  CHEST_CONTENTS,
   type ConditionLine,
   type Group,
   type LineField,
   type LineWeather,
+  type MaskTable,
   NAMED_SEAT_PLAYER,
+  namesMask,
+  PERSON_TRAITS,
   type Place,
   UNTAGGED_GROUP_NUMBER,
   WEATHER_DENSITY_STEP,
@@ -81,8 +87,6 @@ export interface SentenceContext {
 interface SlotStyle {
   /** A level the game counts from one. */
   readonly fromOne: boolean;
-  /** A mask of an animal's own bits. */
-  readonly animalMask: boolean;
 }
 
 const SECONDS_PER_MINUTE = 60;
@@ -162,30 +166,33 @@ function ruleText(id: string, context: SentenceContext): string {
   return fill(context.vocabulary.values.rule, { number: rule.number });
 }
 
-/** The words of the named bits set in `mask`, then the bits left over as one number. */
-function maskText(
-  mask: number,
-  bits: Readonly<Record<string, number>>,
+/** The words of the named bits among `names`, in order, then the bits no name of `table` stands for as
+ *  one number. */
+function namesText(
+  names: readonly string[],
+  table: MaskTable,
   words: Readonly<Record<string, string>>,
   context: SentenceContext,
 ): string {
   const { values } = context.vocabulary;
-  const parts: string[] = [];
-  let rest = mask >>> 0;
-  for (const [name, bit] of Object.entries(bits)) {
-    if ((rest & bit) === 0) continue;
-    parts.push(words[name] ?? name);
-    rest = (rest & ~bit) >>> 0;
-  }
+  const named = names.filter((name) => Object.hasOwn(table, name));
+  const rest = namesMask(
+    table,
+    names.filter((name) => !Object.hasOwn(table, name)),
+  );
+  const parts = named.map((name) => words[name] ?? name);
   if (rest !== 0) parts.push(fill(values.otherTraits, { mask: rest }));
   return parts.length === 0 ? values.none : parts.join(values.list);
 }
 
-/** A human's behaviour: a preset's name, else its traits. */
-function traitsText(mask: number, context: SentenceContext): string {
-  const preset = TRAIT_PRESETS.find((candidate) => candidate.mask === mask);
+/** A person's behavior: a preset's name, else its traits. */
+function traitsText(names: readonly string[], context: SentenceContext): string {
+  const preset = TRAIT_PRESETS.find(
+    (candidate) =>
+      candidate.traits.length === names.length && candidate.traits.every((trait, at) => trait === names[at]),
+  );
   const { traits } = context.vocabulary;
-  return preset === undefined ? maskText(mask, MISSION_BEHAVIOUR, traits, context) : traits[preset.name];
+  return preset === undefined ? namesText(names, PERSON_TRAITS, traits, context) : traits[preset.name];
 }
 
 function mapText(value: unknown, context: SentenceContext): string {
@@ -200,9 +207,6 @@ function mapText(value: unknown, context: SentenceContext): string {
   const title = context.names.subMap(id);
   return title === undefined ? id : quoted(title, context);
 }
-
-/** The mask field that names chest kinds. */
-const CHESTS_FIELD = 'chestContents';
 
 function countText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
   const { values } = context.vocabulary;
@@ -223,16 +227,23 @@ export function slotText(
   context: SentenceContext,
 ): string {
   const { names } = context;
+  if (Array.isArray(value)) {
+    const listed: readonly string[] = value;
+    switch (kind) {
+      case 'personTraits':
+        return traitsText(listed, context);
+      case 'animalTraits':
+        return namesText(listed, ANIMAL_TRAITS, context.vocabulary.animalTraits, context);
+      case 'chestContents':
+        return namesText(listed, CHEST_CONTENTS, context.vocabulary.chests, context);
+      default:
+        return '';
+    }
+  }
   if (typeof value === 'number') {
     switch (kind) {
       case 'seconds':
         return duration(value, context);
-      case 'mask':
-        if (name === CHESTS_FIELD)
-          return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
-        return style.animalMask
-          ? maskText(value, ANIMAL_FLAG, context.vocabulary.animalTraits, context)
-          : traitsText(value, context);
       case 'limit':
         return fill(context.vocabulary.values.limit, { count: value });
       case 'density':
@@ -283,6 +294,9 @@ export function slotText(
       return groupText(value, context);
     case 'limit':
       return context.vocabulary.values.all;
+    case 'buildingTrait':
+      // A building's trait reads as its bit, which the sentence's reading names where the game knows it.
+      return String(bitOfName(BUILDING_TRAITS, value) ?? value);
     case 'rule':
       return ruleText(value, context);
     case 'tribute':

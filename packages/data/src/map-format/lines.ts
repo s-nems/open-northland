@@ -27,9 +27,16 @@ import {
   TributeId,
 } from './ids.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
-import { Amount, ContentName, Count, Int32, Mask, Stance } from './values.js';
+import {
+  ANIMAL_TRAITS,
+  BUILDING_TRAITS,
+  CHEST_CONTENTS,
+  maskName,
+  maskNameList,
+  PERSON_TRAITS,
+} from './masks.js';
+import { Amount, ContentName, Count, Int32, Stance } from './values.js';
 
-const MASK_BITS = 32;
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
 /** The density the game reads as full, on the scale of the start table's weather: a larger one falls
@@ -93,7 +100,14 @@ const LINE_VALUES = {
   map: z.union([SubMapId, CampaignPair]),
   separateMap: CampaignPair,
   stance: Stance,
-  mask: Mask,
+  /** A person's behavior traits; none is an empty list. */
+  personTraits: maskNameList(PERSON_TRAITS),
+  /** An animal's own flags; none is an empty list. */
+  animalTraits: maskNameList(ANIMAL_TRAITS),
+  /** The rewards a chest draws from. */
+  chestContents: maskNameList(CHEST_CONTENTS),
+  /** One bit of a building's behavior. */
+  buildingTrait: maskName(BUILDING_TRAITS),
   flag: z.boolean(),
   /** A number the game only prints or passes on, of either sign. */
   integer: Int32,
@@ -114,12 +128,6 @@ const LINE_VALUES = {
     .int()
     .min(0)
     .max(MISSION_GUI_MARKERS - 1),
-  /** One bit of a 32-bit mask. */
-  bit: z
-    .number()
-    .int()
-    .min(0)
-    .max(MASK_BITS - 1),
   /** An info line, from the top. */
   infoLine: z
     .number()
@@ -208,7 +216,7 @@ const KIND_FIELDS = {
   tributeSlot: { field: 'tribute', value: 'tribute' },
   externalFlag: { field: 'signal', value: 'signal' },
   diplomacyName: { field: 'stance', value: 'stance' },
-  behaviourFlags: { field: 'behavior', value: 'mask' },
+  behaviourFlags: { field: 'behavior', value: 'personTraits' },
   builtFlag: { field: 'built', value: 'flag' },
   captainFlag: { field: 'withCaptain', value: 'flag' },
   /** Whether the page becomes the mission book's current page. */
@@ -269,15 +277,15 @@ const AT_LEAST_ONE = { field: 'count', value: 'atLeastOne' } as const;
 const INFO_LINE = { field: 'infoLine', value: 'infoLine' } as const;
 /** The formatter's second argument after the live count, printed where the text has a second `%d`. */
 const SECOND_NUMBER = { field: 'secondNumber', value: 'integer' } as const;
-const BEHAVIOUR = { field: 'behavior', value: 'mask' } as const;
+const BEHAVIOUR = { field: 'behavior', value: 'personTraits' } as const;
 /** Whether the behaviour a line names is in force once it ran; false takes it off. */
 const ACTIVE = { field: 'active', value: 'flag' } as const;
 /** Whether a line's markers stand once it ran; false takes them away. */
 const PLACED = { field: 'placed', value: 'flag' } as const;
 /** A `vertexcolors` palette row of the data pack. */
 const TINT = { field: 'tint', value: 'count' } as const;
-/** The reward categories a chest draws from, a bit each (`MISSION_CHEST_KINDS`). */
-const CHEST_CONTENTS = { field: 'chestContents', value: 'mask' } as const;
+/** The reward categories a chest draws from (`CHEST_CONTENTS`). */
+const CHEST_FIELD = { field: 'chestContents', value: 'chestContents' } as const;
 const STEP = { field: 'step', value: 'count' } as const;
 const HITPOINTS = { field: 'hitpoints', value: 'count' } as const;
 /** Whether the goods go to the seat's houses first; the line's `seat` matters only then. */
@@ -348,13 +356,14 @@ const LINE_OVERRIDES = {
   'Mission quit and play video': { amount: { field: 'film', value: 'count' } },
   SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
   SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
-  SetRandomChestOnRandomPos: { amount: CHEST_CONTENTS },
+  SetRandomChestOnRandomPos: { amount: CHEST_FIELD },
   SetAnimal: {
     player: WILD_SEAT,
     tribeName: SPECIES,
     /** The original's row holds the animal's age under its job kind. */
     jobName: { field: 'age', value: 'job' },
     objectId: { field: 'animals', value: 'newAnimals' },
+    behaviourFlags: { field: 'behavior', value: 'animalTraits' },
   },
   RemoveAnimals: { objectId: ANIMALS },
   ChangeHumanObjectIdInArea: { humanId: NEW_PEOPLE },
@@ -398,14 +407,14 @@ const LINE_OVERRIDES = {
     flag: { field: 'shown', value: 'flag' },
   },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
-  SetHouseBehaviourFlag: { index: { field: 'bit', value: 'bit' }, flag: ACTIVE },
+  SetHouseBehaviourFlag: { index: { field: 'bit', value: 'buildingTrait' }, flag: ACTIVE },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
   SetImportLandscapeMarker: { flag: PLACED },
   SetVertexColorOnLand: { amount: TINT },
   ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: NEW_VEHICLES },
   ChangeMissionIdOfVehicles: { index: { field: 'toVehicles', value: 'newVehicles' } },
-  SetRandomChestOnPosition: { amount: CHEST_CONTENTS },
+  SetRandomChestOnPosition: { amount: CHEST_FIELD },
   SetMapAreaMarker: { flag: PLACED, index: STEP },
   SetMapAreaMarkerMagic: { flag: PLACED, index: STEP },
 } as const satisfies Overrides;

@@ -1,5 +1,11 @@
-import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
-import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
+import {
+  ANIMAL_TRAITS,
+  CHEST_CONTENTS,
+  GOAL_FIELDS,
+  type LineField,
+  PERSON_TRAITS,
+  RESULT_FIELDS,
+} from '@open-northland/data/map-format';
 import {
   type ActionKind,
   type ConditionKind,
@@ -168,9 +174,9 @@ export function testVocabulary(): RuleVocabulary {
       otherTraits: 'other ({mask})',
       none: 'none',
     },
-    traits: named([...Object.keys(MISSION_BEHAVIOUR), 'guard', 'storyCharacter']),
-    animalTraits: named(Object.keys(ANIMAL_FLAG)),
-    chests: named(Object.keys(MISSION_CHEST_KINDS)),
+    traits: named([...Object.keys(PERSON_TRAITS), 'guard', 'storyCharacter']),
+    animalTraits: named(Object.keys(ANIMAL_TRAITS)),
+    chests: named(Object.keys(CHEST_CONTENTS)),
     categories: Object.fromEntries(RULE_CATEGORIES.map((category) => [category, `category ${category}`])),
     examples: named([
       'point',

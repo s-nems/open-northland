@@ -5,7 +5,6 @@ import type { PlaceChoice, RecipeWriter } from './writer.js';
 
 /** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
  *  commander as 143 of the corpus's 216 vehicles do. */
-const NO_TRAITS = 0;
 const NO_GROUP = 'none';
 const WITH_CAPTAIN = true;
 
@@ -63,7 +62,7 @@ export function rewardLines(
           job,
           point,
           people: NO_GROUP,
-          behavior: NO_TRAITS,
+          behavior: [],
           count: amount,
         },
       ];

@@ -34,7 +34,7 @@ describe('rule lines', () => {
       job: null,
       point: null,
       people: 'none',
-      behavior: 0,
+      behavior: [],
       count: null,
     });
     expect(blankResult('placeObject')).toMatchObject({ size: 1 });

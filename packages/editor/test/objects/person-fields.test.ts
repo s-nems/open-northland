@@ -1,14 +1,19 @@
-import { MISSION_BEHAVIOUR, PLACED_SCALE_FULL_PCT } from '@open-northland/data';
-import { FIGHT_TRACK, type ScriptDocument, type UnitId } from '@open-northland/data/map-format';
+import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
+import {
+  FIGHT_TRACK,
+  type PersonTrait,
+  type ScriptDocument,
+  type UnitId,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { setJob } from '../../src/objects/owned.js';
 import {
-  setBehaviorBit,
   setBody,
   setExperience,
   setGathers,
-  sharedBit,
+  setTrait,
   sharedBody,
+  sharedTrait,
 } from '../../src/objects/person-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
@@ -27,7 +32,7 @@ const SOLDIER: Person = {
 const CHILD: Person = { ...SOLDIER, id: 'u3', job: 'child_male' };
 const POOL = 9999;
 const SCALE_PCT = 150;
-const IGNORES_ORDERS = MISSION_BEHAVIOUR.NOT_CONTROLLABLE;
+const IGNORES_ORDERS: PersonTrait = 'uncontrollable';
 const grown = (job: string) => !job.startsWith('child');
 const scriptOf = (units: readonly Unit[]): ScriptDocument => ({ ...playersScript(), units: [...units] });
 const people = (script: ScriptDocument) =>
@@ -58,18 +63,18 @@ describe('person fields', () => {
     expect(people(setBody(tall, one, 'scalePct', PLACED_SCALE_FULL_PCT, grown))).toEqual([SOLDIER]);
   });
 
-  it('sets and clears one behavior bit, keeping the others, the mask left out once empty', () => {
-    const guarded: Person = { ...SOLDIER, behavior: MISSION_BEHAVIOUR.PASSIVE };
+  it('gives and takes one trait, keeping the others in bit order, the behavior left out once empty', () => {
+    const guarded: Person = { ...SOLDIER, behavior: ['passive', 'bit10'] };
     const script = scriptOf([guarded, CHILD]);
     const both: ReadonlySet<UnitId> = new Set(['u1', 'u3']);
-    const on = setBehaviorBit(script, both, IGNORES_ORDERS, true);
+    const on = setTrait(script, both, IGNORES_ORDERS, true);
     expect(people(on).map((person) => person.behavior)).toEqual([
-      MISSION_BEHAVIOUR.PASSIVE | IGNORES_ORDERS,
-      IGNORES_ORDERS,
+      ['passive', IGNORES_ORDERS, 'bit10'],
+      [IGNORES_ORDERS],
     ]);
-    expect(sharedBit(people(on), IGNORES_ORDERS)).toEqual({ kind: 'same', value: true });
-    expect(sharedBit(people(script), IGNORES_ORDERS)).toEqual({ kind: 'same', value: false });
-    expect(people(setBehaviorBit(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
+    expect(sharedTrait(people(on), IGNORES_ORDERS)).toEqual({ kind: 'same', value: true });
+    expect(sharedTrait(people(script), IGNORES_ORDERS)).toEqual({ kind: 'same', value: false });
+    expect(people(setTrait(on, both, IGNORES_ORDERS, false))).toEqual([guarded, CHILD]);
   });
 
   it('takes off with a change of trade the body the new trade may not take', () => {
@@ -82,7 +87,7 @@ describe('person fields', () => {
   });
 
   it('holds a gatherer to one good and frees him again, leaving his other fields', () => {
-    const collector: Person = { ...SOLDIER, job: 'collector', behavior: IGNORES_ORDERS };
+    const collector: Person = { ...SOLDIER, job: 'collector', behavior: [IGNORES_ORDERS] };
     const script = scriptOf([collector]);
     const held = setGathers(script, 'u1' as UnitId, 'wood');
     expect(people(held)).toEqual([{ ...collector, gathers: 'wood' }]);

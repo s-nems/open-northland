@@ -66,9 +66,11 @@ describe('what a slot takes', () => {
       kind: 'seat',
       form: 'every',
     });
-    expect(slotPick(action(blankResult('spawnAnimal')), 'behavior')).toMatchObject({
-      kind: 'number',
-      max: 2 ** 32 - 1,
+    expect(slotPick(action(blankResult('spawnAnimal')), 'behavior')).toEqual({ kind: 'animalTraits' });
+    expect(slotPick(action(blankResult('setBuildingBehavior')), 'bit')).toEqual({
+      kind: 'buildingTrait',
+      min: 0,
+      max: 31,
     });
     expect(() => slotPick(action(blankResult('showPage')), 'current')).toThrow('flag');
   });

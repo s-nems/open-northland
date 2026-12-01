@@ -1,5 +1,12 @@
 import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
-import type { PersonBodyField, ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import {
+  PERSON_TRAITS,
+  type PersonBodyField,
+  type PersonTrait,
+  type ScriptDocument,
+  type UnitId,
+  withMaskName,
+} from '@open-northland/data/map-format';
 
 type Person = Extract<ScriptDocument['units'][number], { readonly kind: 'person' }>;
 
@@ -31,9 +38,9 @@ export function sharedBody(
   return shared(people, (person) => person[field], undefined);
 }
 
-/** Whether every one of `people` carries behavior bit `bit`. */
-export function sharedBit(people: readonly Person[], bit: number): SharedField<boolean> {
-  return shared(people, (person) => ((person.behavior ?? 0) & bit) !== 0, false);
+/** Whether every one of `people` has trait `trait`. */
+export function sharedTrait(people: readonly Person[], trait: PersonTrait): SharedField<boolean> {
+  return shared(people, (person) => person.behavior?.includes(trait) === true, false);
 }
 
 /** `script` with each person of `ids` made by `edit`; the very script where no person changes. An id of
@@ -55,13 +62,12 @@ function editPeople(
 
 /** `person` holding `value` in `field`, the field left out for undefined; the very person where that
  *  changes nothing. */
-function withField(person: Person, field: PersonBodyField | 'behavior', value: number | undefined): Person {
+function withField(person: Person, field: PersonBodyField, value: number | undefined): Person {
   if (person[field] === value) return person;
-  const { hitpoints, scalePct, behavior, ...rest } = person;
-  const held = { hitpoints, scalePct, behavior, [field]: value };
+  const { hitpoints, scalePct, ...rest } = person;
+  const held = { hitpoints, scalePct, [field]: value };
   return {
     ...rest,
-    ...(held.behavior === undefined ? {} : { behavior: held.behavior }),
     ...(held.hitpoints === undefined ? {} : { hitpoints: held.hitpoints }),
     ...(held.scalePct === undefined ? {} : { scalePct: held.scalePct }),
   };
@@ -86,17 +92,20 @@ export function setBody(
   );
 }
 
-/** `script` with behavior bit `bit` set or cleared on every person of `ids`, the mask left out once it
- *  holds no bit. */
-export function setBehaviorBit(
+/** `script` with trait `trait` given to or taken from every person of `ids`, the behavior left out
+ *  once it holds no trait. */
+export function setTrait(
   script: ScriptDocument,
   ids: ReadonlySet<UnitId>,
-  bit: number,
+  trait: PersonTrait,
   on: boolean,
 ): ScriptDocument {
   return editPeople(script, ids, (person) => {
-    const mask = on ? (person.behavior ?? 0) | bit : (person.behavior ?? 0) & ~bit;
-    return withField(person, 'behavior', mask === 0 ? undefined : mask >>> 0);
+    const held = person.behavior ?? [];
+    if (held.includes(trait) === on) return person;
+    const traits = withMaskName(PERSON_TRAITS, held, trait, on);
+    const { behavior: _, ...rest } = person;
+    return traits.length === 0 ? rest : { ...rest, behavior: traits };
   });
 }
 

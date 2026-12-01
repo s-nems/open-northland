@@ -1,6 +1,10 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
-import { type SharedField, setBehaviorBit, sharedBit } from '@open-northland/editor/objects';
+import {
+  maskNames,
+  PERSON_TRAITS,
+  type PersonTrait,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
+import { type SharedField, setTrait, sharedTrait } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import { element, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
@@ -17,64 +21,63 @@ type GroupId = keyof BehaviourWords['groups'];
 
 /**
  * The behaviours an author may give a placed person, in the groups and the order the section lists them,
- * each with the bit of the person's mask that the game reads for it. A bit of the mask that is not listed
- * stays as the map wrote it: the marker a script's import sets, the stance a monster spawns in, and the
- * bits the game reads nowhere.
+ * each with the trait of the person's behaviour the game reads for it. A trait that is not listed stays
+ * as the map wrote it: the marker a script's import sets, the stance a monster spawns in, and the bits
+ * the game reads nowhere.
  */
 const BEHAVIOUR_GROUPS: readonly {
   readonly id: GroupId;
-  readonly items: readonly { readonly id: BehaviourId; readonly bit: number }[];
+  readonly items: readonly { readonly id: BehaviourId; readonly trait: PersonTrait }[];
 }[] = [
   {
     id: 'work',
     items: [
-      { id: 'ignoresOrders', bit: MISSION_BEHAVIOUR.NOT_CONTROLLABLE },
-      { id: 'doesNotWork', bit: MISSION_BEHAVIOUR.DOES_NOT_WORK },
-      { id: 'jobLocked', bit: MISSION_BEHAVIOUR.JOB_LOCKED },
-      { id: 'noJobExperience', bit: MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE },
+      { id: 'ignoresOrders', trait: 'uncontrollable' },
+      { id: 'doesNotWork', trait: 'idle' },
+      { id: 'jobLocked', trait: 'jobLocked' },
+      { id: 'noJobExperience', trait: 'noJobExperience' },
     ],
   },
   {
     id: 'needs',
     items: [
-      { id: 'needsFrozen', bit: MISSION_BEHAVIOUR.NEEDS_FROZEN },
-      { id: 'ageless', bit: MISSION_BEHAVIOUR.AGELESS },
-      { id: 'shoesLast', bit: MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR },
+      { id: 'needsFrozen', trait: 'needsFrozen' },
+      { id: 'ageless', trait: 'ageless' },
+      { id: 'shoesLast', trait: 'shoesLast' },
     ],
   },
   {
     id: 'fight',
     items: [
-      { id: 'invulnerable', bit: MISSION_BEHAVIOUR.INVULNERABLE },
-      { id: 'passive', bit: MISSION_BEHAVIOUR.PASSIVE },
-      { id: 'quietBlow', bit: MISSION_BEHAVIOUR.BLOW_RAISES_NO_ALARM },
-      { id: 'hiddenFromAnimals', bit: MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS },
+      { id: 'invulnerable', trait: 'invulnerable' },
+      { id: 'passive', trait: 'passive' },
+      { id: 'quietBlow', trait: 'quietBlow' },
+      { id: 'hiddenFromAnimals', trait: 'hiddenFromAnimals' },
     ],
   },
   {
     id: 'movement',
     items: [
-      { id: 'walksAnywhere', bit: MISSION_BEHAVIOUR.UNLIMITED_WALK_RANGE },
-      { id: 'walksSlowly', bit: MISSION_BEHAVIOUR.WALKS_SLOWLY },
-      { id: 'walksFast', bit: MISSION_BEHAVIOUR.WALKS_FAST },
+      { id: 'walksAnywhere', trait: 'walksAnywhere' },
+      { id: 'walksSlowly', trait: 'walksSlowly' },
+      { id: 'walksFast', trait: 'walksFast' },
     ],
   },
   {
     id: 'look',
     items: [
-      { id: 'ghost', bit: MISSION_BEHAVIOUR.GHOST },
-      { id: 'glows', bit: MISSION_BEHAVIOUR.GLOWS },
-      { id: 'noMessages', bit: MISSION_BEHAVIOUR.NO_MESSAGES },
+      { id: 'ghost', trait: 'ghost' },
+      { id: 'glows', trait: 'glows' },
+      { id: 'noMessages', trait: 'noMessages' },
     ],
   },
 ];
 
-/** The behaviour bit „Nie słucha rozkazów” sets: beyond the player's orders and every scripted task. */
-export const IGNORES_ORDERS = MISSION_BEHAVIOUR.NOT_CONTROLLABLE;
-/** Every bit the groups offer, as one mask. */
-export const OFFERED_BEHAVIOUR = BEHAVIOUR_GROUPS.flatMap((group) => group.items).reduce(
-  (mask, { bit }) => mask | bit,
-  0,
+/** The trait „Nie słucha rozkazów” gives: beyond the player's orders and every scripted task. */
+export const IGNORES_ORDERS: PersonTrait = 'uncontrollable';
+/** Every trait the groups offer. */
+export const OFFERED_BEHAVIOUR: ReadonlySet<PersonTrait> = new Set(
+  BEHAVIOUR_GROUPS.flatMap((group) => group.items.map(({ trait }) => trait)),
 );
 
 /** The key of the switches, which the keyboard finds again once they are drawn anew. */
@@ -83,13 +86,13 @@ const KEY = 'unit.behaviour';
 /** Whose behaviours the switches set: one placed person, the kind „Postaw” places, or the people of a
  *  selection. */
 export interface BehaviourHolder {
-  /** The bits the game gives every one of them whatever the map says, shown on and not to be changed;
-   *  none where left out. */
-  readonly given?: number;
-  /** Whether they carry `bit`, or that they differ. */
-  held(bit: number): SharedField<boolean>;
-  /** Set or clear `bit` on each of them. */
-  set(bit: number, on: boolean): void;
+  /** The traits the game gives every one of them whatever the map says, shown on and not to be
+   *  changed; none where left out. */
+  readonly given?: readonly PersonTrait[];
+  /** Whether they have `trait`, or that they differ. */
+  held(trait: PersonTrait): SharedField<boolean>;
+  /** Give `trait` to each of them, or take it away. */
+  set(trait: PersonTrait, on: boolean): void;
 }
 
 /** A switch a line with its name beside it; „(różne)” after the name where the holders differ. */
@@ -119,35 +122,36 @@ export function behaviourSwitch(
 export function behaviourRows(
   words: EditorMessages,
   holder: BehaviourHolder,
-  offered: number = OFFERED_BEHAVIOUR,
+  offered: ReadonlySet<PersonTrait> = OFFERED_BEHAVIOUR,
 ): HTMLElement[] {
   const own = words.objects.properties.behaviours;
-  const given = holder.given ?? 0;
+  const given = new Set(holder.given ?? []);
   const groups = switchGroups(
     BEHAVIOUR_GROUPS.map((group) => ({
       title: own.groups[group.id],
       switches: group.items
-        .filter(({ bit }) => (offered & bit) !== 0)
-        .map(({ id, bit }) =>
+        .filter(({ trait }) => offered.has(trait))
+        .map(({ id, trait }) =>
           behaviourSwitch(
             own.items[id],
             own.mixed,
             `${KEY}.${id}`,
-            holder.held(bit),
-            (on) => holder.set(bit, on),
-            (given & bit) !== 0,
+            holder.held(trait),
+            (on) => holder.set(trait, on),
+            given.has(trait),
           ),
         ),
     })),
   );
-  return (given & offered) === 0 ? groups : [inspectorNote(own.heroGiven), ...groups];
+  return [...offered].some((trait) => given.has(trait)) ? [inspectorNote(own.heroGiven), ...groups] : groups;
 }
 
 /** How many of the offered behaviours at least one of the holders has. */
 export function behavioursOn(holder: BehaviourHolder): number {
-  return BEHAVIOUR_GROUPS.flatMap((group) => group.items).filter(({ bit }) => {
-    const held = holder.held(bit);
-    return ((holder.given ?? 0) & bit) !== 0 || held.kind === 'mixed' || held.value;
+  const given = new Set(holder.given ?? []);
+  return BEHAVIOUR_GROUPS.flatMap((group) => group.items).filter(({ trait }) => {
+    const held = holder.held(trait);
+    return given.has(trait) || held.kind === 'mixed' || held.value;
   }).length;
 }
 
@@ -163,9 +167,9 @@ export function peopleBehaviour(
     // Original behavior: every hero is created with these bits beside its map's own.
     given:
       people.length > 0 && people.every((person) => person.job !== undefined && isHero(person.job))
-        ? systems.HERO_BEHAVIOUR
-        : 0,
-    held: (bit) => sharedBit(people, bit),
-    set: (bit, on) => commit(setBehaviorBit(script(), ids, bit, on)),
+        ? maskNames(PERSON_TRAITS, systems.HERO_BEHAVIOUR)
+        : [],
+    held: (trait) => sharedTrait(people, trait),
+    set: (trait, on) => commit(setTrait(script(), ids, trait, on)),
   };
 }

@@ -74,7 +74,7 @@ describe('bulk edits', () => {
         job: 'carrier',
         point: 'p1',
         people: 'none',
-        behavior: 0,
+        behavior: [] as never[],
         count: 2,
       }) as const;
     const script = withRule(rulesScript(), 'r4', (rule) => ({

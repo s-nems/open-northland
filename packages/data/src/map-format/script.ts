@@ -37,8 +37,9 @@ import {
   UnitId,
 } from './ids.js';
 import { ActionLine, ConditionLine } from './lines.js';
+import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 import { Modules } from './modules.js';
-import { Amount, ContentName, Count, Mask, Stance } from './values.js';
+import { Amount, ContentName, Count, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
 const MAX_BUILDING_LEVEL = 255;
@@ -85,8 +86,9 @@ const TributeSlot = z
   .int()
   .min(0)
   .max(MISSION_TRIBUTE_SLOTS - 1);
-/** A behavior mask, absent rather than 0. */
-const Behavior = Mask.min(1).optional();
+/** A person's and an animal's behavior: the traits it has, absent rather than none. */
+const PersonBehavior = maskNameList(PERSON_TRAITS, 1).optional();
+const AnimalBehavior = maskNameList(ANIMAL_TRAITS, 1).optional();
 /** So much of a good. */
 const Goods = z.strictObject({ good: ContentName, amount: Amount });
 
@@ -201,7 +203,7 @@ const personPlace = { id: UnitId, kind: z.literal('person'), label: Label.option
 /** What a placed person holds beside his people and trade. */
 const personDetails = {
   group: GroupId.optional(),
-  behavior: Behavior,
+  behavior: PersonBehavior,
   gathers: ContentName.optional(),
   /** The building unit he lives in. */
   home: UnitId.optional(),
@@ -265,7 +267,7 @@ export const Unit = z.discriminatedUnion('kind', [
     /** An animal tribe, with or without a living record. */
     species: ContentName,
     group: GroupId.optional(),
-    behavior: Behavior,
+    behavior: AnimalBehavior,
   }),
   z.strictObject({
     id: UnitId,

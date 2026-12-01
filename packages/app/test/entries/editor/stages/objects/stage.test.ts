@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ANIMAL_FLAG, HALF_CELLS_PER_CELL, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import {
   CATAPULT_TRACK,
   FIGHT_TRACK,
@@ -699,7 +699,7 @@ describe('the Objects stage', () => {
     expect(personAt(first)).toMatchObject({
       hitpoints: 9999,
       scalePct: 200,
-      behavior: MISSION_BEHAVIOUR.NOT_CONTROLLABLE,
+      behavior: ['uncontrollable'],
     });
     // Past its bounds a field refuses and keeps what it held.
     type(kit(), 'unit.scale', '300');
@@ -727,11 +727,11 @@ describe('the Objects stage', () => {
       undefined,
       undefined,
     ]);
-    // A behaviour's switch sets its bit on both and keeps the bits they hold.
+    // A behaviour's switch gives its trait to both and keeps the traits they have.
     block()?.querySelector<HTMLButtonElement>('[data-key="unit.behaviour.ghost"]')?.click();
     expect([personAt(first), personAt(second)].map((person) => person?.behavior)).toEqual([
-      MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
-      MISSION_BEHAVIOUR.NOT_CONTROLLABLE | MISSION_BEHAVIOUR.GHOST,
+      ['uncontrollable', 'ghost'],
+      ['uncontrollable', 'ghost'],
     ]);
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.behaviour', params: { count: 2 } });
     stage.dispose();
@@ -835,7 +835,7 @@ describe('the Objects stage', () => {
                   ...unit,
                   home: 'u9' as const,
                   experience: [{ track: 'fight', amount: 3 }],
-                  behavior: MISSION_BEHAVIOUR.IMPORTED,
+                  behavior: ['imported' as const],
                 }
               : unit,
           ),
@@ -855,7 +855,7 @@ describe('the Objects stage', () => {
     ).toEqual(['carrier (nie ma w grze)', 'człowiek', '0niebieski']);
     expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
     expect(props()?.textContent).toContain('W żadnej grupie.');
-    // The map's fight experience stands in „Walka”, and its behaviour bit no switch offers stays the map's.
+    // The map's fight experience stands in „Walka”, and its trait no switch offers stays the map's.
     expect(props()?.querySelector<HTMLInputElement>('[data-key="unit.experience.fight.count"]')?.value).toBe(
       '3',
     );
@@ -2398,7 +2398,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
     click(canvas, BEAR_AT.col, BEAR_AT.row);
     inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="animal.behaviour.neverBreeds"]')?.click();
     expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
-      behavior: ANIMAL_FLAG.NEVER_BREEDS,
+      behavior: ['neverBreeds'],
     });
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.animalBehaviour', params: { count: 1 } });
     click(canvas, 1, 1);

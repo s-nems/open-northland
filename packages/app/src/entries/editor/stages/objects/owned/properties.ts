@@ -115,8 +115,9 @@ export interface OwnedProperties {
 /** The fields `unit` carries from the map that no control edits. */
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
-    // „Zachowanie” edits the bits it offers; the others stay the map's.
-    behaviour: unit.kind === 'person' && ((unit.behavior ?? 0) & ~OFFERED_BEHAVIOUR) !== 0,
+    // „Zachowanie” edits the traits it offers; the others stay the map's.
+    behaviour:
+      unit.kind === 'person' && unit.behavior?.some((trait) => !OFFERED_BEHAVIOUR.has(trait)) === true,
   };
   return KEPT_FIELDS.filter((field) => held[field]);
 }

@@ -20,8 +20,6 @@ import {
   writeRecipe,
 } from './writer.js';
 
-/** Reinforcements' men take no behaviour trait. */
-const NO_TRAITS = 0;
 const NO_GROUP = 'none';
 
 /** How reinforcements come by ship: the ship's type and its seats beside the commander's, where it lies
@@ -186,7 +184,7 @@ function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof 
     job,
     point,
     people,
-    behavior: NO_TRAITS,
+    behavior: [],
     count: amount,
   }));
 }

@@ -1,6 +1,7 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
 import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
 import {
   entrySentence,
   goalSentence,
@@ -21,7 +22,7 @@ const spawn = {
   job: 'smith',
   point: 'p1',
   people: 'none',
-  behavior: 0,
+  behavior: [] as never[],
   count: 8,
 } as const satisfies ActionLine;
 
@@ -47,10 +48,13 @@ describe('line sentences', () => {
       ['people', false],
       ['behavior', false],
     ]);
-    const changed = resultSentence({ ...spawn, tribe: 'frank', people: 'g1', behavior: 512 }, context);
+    const changed = resultSentence(
+      { ...spawn, tribe: 'frank', people: 'g1', behavior: ['walksSlowly'] },
+      context,
+    );
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behavior=walks_slowly count=8',
+      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behavior=walksslowly count=8',
     );
   });
 
@@ -119,10 +123,13 @@ describe('line sentences', () => {
       'startEarthquake seconds=45 s',
     ]);
     const flag = { kind: 'setPeopleBehavior', people: 'g1', active: true } as const;
-    expect(result({ ...flag, behavior: 272507 })).toContain('behavior=guard');
-    expect(result({ ...flag, behavior: 512 | 8192 })).toContain('behavior=walks_slowly, hidden_from_animals');
-    expect(result({ ...flag, behavior: 2 ** 9 + 2 ** 10 + 2 ** 31 })).toContain(
-      'behavior=walks_slowly, other (2147484672)',
+    const guard = TRAIT_PRESETS.find((preset) => preset.name === 'guard')?.traits ?? [];
+    expect(result({ ...flag, behavior: [...guard] })).toContain('behavior=guard');
+    expect(result({ ...flag, behavior: ['walksSlowly', 'hiddenFromAnimals'] })).toContain(
+      'behavior=walksslowly, hiddenfromanimals',
+    );
+    expect(result({ ...flag, behavior: ['walksSlowly', 'bit10', 'bit31'] })).toContain(
+      'behavior=walksslowly, other (2147484672)',
     );
     const animal = {
       kind: 'spawnAnimal',
@@ -132,11 +139,13 @@ describe('line sentences', () => {
       point: 'p1',
       animals: 'none',
     } as const;
-    expect(result({ ...animal, behavior: 2 | 8 })).toContain('behavior=never_breeds, takes_no_damage');
-    expect(result({ kind: 'dropChestAnywhere', chestContents: 1 + 8 + 64 })).toBe(
+    expect(result({ ...animal, behavior: ['neverBreeds', 'takesNoDamage'] })).toContain(
+      'behavior=neverbreeds, takesnodamage',
+    );
+    expect(result({ kind: 'dropChestAnywhere', chestContents: ['soldiers', 'goods', 'potions'] })).toBe(
       'dropChestAnywhere chestContents=soldiers, goods, potions',
     );
-    expect(result({ kind: 'dropChestAnywhere', chestContents: 0 })).toContain('chestContents=none');
+    expect(result({ kind: 'dropChestAnywhere', chestContents: [] })).toContain('chestContents=none');
   });
 
   it("takes a building's level, a sound's name and a separate map's numbers", () => {

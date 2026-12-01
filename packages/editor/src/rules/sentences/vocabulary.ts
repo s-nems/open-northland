@@ -1,4 +1,4 @@
-import type { ANIMAL_FLAG, MISSION_CHEST_KINDS } from '@open-northland/data';
+import type { ANIMAL_TRAITS, CHEST_CONTENTS } from '@open-northland/data/map-format';
 import type {
   ActionKind,
   ConditionKind,
@@ -126,10 +126,10 @@ export interface RuleVocabulary {
     /** An empty mask of traits or chest kinds. */
     readonly none: string;
   };
-  /** A human's behaviour, by bit and by preset. */
+  /** A human's behaviour, by trait and by preset. */
   readonly traits: { readonly [T in Trait | TraitPreset]: string };
-  readonly animalTraits: { readonly [K in keyof typeof ANIMAL_FLAG]: string };
-  readonly chests: { readonly [K in keyof typeof MISSION_CHEST_KINDS]: string };
+  readonly animalTraits: { readonly [K in keyof typeof ANIMAL_TRAITS]: string };
+  readonly chests: { readonly [K in keyof typeof CHEST_CONTENTS]: string };
   readonly categories: { readonly [C in RuleCategory]: string };
   /** The names of the things a picker entry's filled example names: a point „Plaża”, a group „Fala”. */
   readonly examples: {

@@ -112,9 +112,9 @@ describe('a map folder with opennorthland.json', () => {
   it('places its people after the script’s own, a named one alone in a people group of a new number', async () => {
     const map = await convert(additions({ people: [PERSON, { ...PERSON, name: undefined, hy: 1 }] }));
     const { units, groups } = map.scriptDocument;
-    // The folder's file names the mask as the game's rows do; the document spells it `behavior`.
-    const { name, behaviour: behavior, ...rest } = PERSON;
-    const placed = { ...rest, behavior };
+    const { name, behaviour: _, ...rest } = PERSON;
+    // The file's behaviour mask is written as its traits' names, under `behavior`.
+    const placed = { ...rest, behavior: ['uncontrollable', 'glows'] };
     const [named, plain] = units.slice(-2);
     expect(named).toMatchObject({ kind: 'person', ...placed });
     expect(plain).toMatchObject({ kind: 'person', ...placed, hy: 1 });

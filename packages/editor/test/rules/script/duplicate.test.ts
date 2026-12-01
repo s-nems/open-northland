@@ -131,7 +131,7 @@ const squad = (people: string): ActionLine =>
     job: 'soldier_sword_short',
     point: 'p1',
     people,
-    behavior: 0,
+    behavior: [],
     count: 10,
   }) as ActionLine;
 const equip = (people: string, good: string): ActionLine =>

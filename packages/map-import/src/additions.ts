@@ -13,6 +13,8 @@ import {
 import {
   type Group,
   type GroupId,
+  maskNames,
+  PERSON_TRAITS,
   ScriptDocument,
   type TextId,
   type UnitId,
@@ -165,7 +167,7 @@ export function scriptWithPeople(
       tribe: person.tribe,
       job: person.job,
       ...(group === undefined ? {} : { group }),
-      ...(person.behaviour === undefined ? {} : { behavior: person.behaviour }),
+      ...(person.behaviour === undefined ? {} : { behavior: maskNames(PERSON_TRAITS, person.behaviour) }),
       ...(person.equipment === undefined ? {} : { equipment: person.equipment }),
       ...(person.hitpoints === undefined ? {} : { hitpoints: person.hitpoints }),
       ...(person.scalePct === undefined ? {} : { scalePct: person.scalePct }),

@@ -37,7 +37,6 @@ export interface RowView {
   readonly readings?: { readonly names: readonly string[]; pick(line: TypedLine): string };
   readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
   readonly fromOne?: readonly string[];
-  readonly animalMasks?: readonly string[];
 }
 
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */
@@ -80,6 +79,7 @@ interface Rendering {
 }
 
 function hides(neutral: Neutral | undefined, value: unknown, { line, context }: Rendering): boolean {
+  if (Array.isArray(neutral)) return Array.isArray(value) && value.length === 0;
   if (neutral !== SEAT_TRIBE) return value === neutral;
   const seat = storedIn(line, SEAT_FIELD);
   // A line without its seat yet has no tribe to tell apart from the seat's.
@@ -94,10 +94,7 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
     const value = storedIn(line, name);
     if (value === null || value === undefined) return { kind: 'slot', field: name, text: null };
     const level = storedIn(line, HOUSE_LEVEL_FIELD);
-    const style = {
-      fromOne: row.fromOne?.includes(name) === true,
-      animalMask: row.animalMasks?.includes(name) === true,
-    };
+    const style = { fromOne: row.fromOne?.includes(name) === true };
     // A schema-checked field holds a value of its kind.
     const filled = value as string | number | object;
     const text = slotText(field, filled, typeof level === 'number' ? level : null, style, context);

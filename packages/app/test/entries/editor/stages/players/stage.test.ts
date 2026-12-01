@@ -728,7 +728,15 @@ describe('the Players stage', () => {
   });
 
   it('a refusal names an animal in the way by its species', async () => {
-    const wolf = { id: 'u1', kind: 'animal', hx: 50, hy: 50, seat: 1, species: 'wolf', behavior: 1 };
+    const wolf = {
+      id: 'u1',
+      kind: 'animal',
+      hx: 50,
+      hy: 50,
+      seat: 1,
+      species: 'wolf',
+      behavior: ['fixedPlace'],
+    };
     const { armed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
       'scenario',

@@ -1,4 +1,3 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -65,7 +64,10 @@ const EXAMPLE_VALUES = {
   map: 's1',
   separateMap: { campaign: 2, mission: 5 },
   stance: 'enemy',
-  mask: MISSION_BEHAVIOUR.INVULNERABLE,
+  personTraits: ['invulnerable'],
+  animalTraits: ['neverBreeds'],
+  chestContents: ['goods'],
+  buildingTrait: 'indestructible',
   flag: true,
   weather: 'rain',
   integer: 8,
@@ -75,7 +77,6 @@ const EXAMPLE_VALUES = {
   density: 800,
   landscapeSize: 8,
   marker: 3,
-  bit: 0,
   infoLine: 0,
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';

@@ -153,7 +153,7 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - Object keys in the order the type in this file declares them; an optional field that is absent is
   left out, never written as `null` (an unfilled field of a typed line or a computer seat is the one
   `null`, "Typed lines" and "Computer seats"). An optional list or field holding its neutral value is
-  left out, never written empty or neutral: an empty optional list, a unit's `behavior` of 0, a
+  left out, never written empty or neutral: an empty optional list, a unit's empty `behavior`, a
   `civilians.cap` of 0, a `civilians.target` of 80 (its format default, "Defaults"), a `civilians`
   that holds neither. An `experience` row with amount 0 adds nothing and is not written. A module's
   `chancePct`, `extraChancePct` and `revealNodes` are the one exception: parsing writes their defaults
@@ -597,12 +597,12 @@ type Unit = {
       readonly group?: GroupId; readonly stock?: readonly Goods[]; readonly conditionPct?: number }  // 1..99
   | { readonly kind: 'person'; readonly seat: Seat;
       readonly noPeople?: true; readonly tribe?: string; readonly job?: string;  // `tribe` and `job`, or `noPeople` alone
-      readonly group?: GroupId; readonly behavior?: number; readonly gathers?: string;
+      readonly group?: GroupId; readonly behavior?: readonly PersonTrait[]; readonly gathers?: string;
       readonly home?: UnitId; readonly work?: UnitId; readonly crews?: { readonly vehicle: UnitId; readonly inside?: true };
       readonly experience?: readonly { readonly track: string; readonly amount: number }[];
       readonly equipment?: Equipment; readonly hitpoints?: number; readonly scalePct?: number }
   | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
-      readonly group?: GroupId; readonly behavior?: number }
+      readonly group?: GroupId; readonly behavior?: readonly AnimalTrait[] }
   | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicleType: string;
       readonly group?: GroupId; readonly stock?: readonly Goods[] }
   | { readonly kind: 'signpost'; readonly seat: Seat });
@@ -660,33 +660,39 @@ type Family =
   the one fight counter, so the importer stores them as one `fight` row of their sum (the corpus's rows
   name 72, 73 and 75), and its catapult track 76 as a `catapult` row; a sum past 2147483647 is held to
   it. `experience.amount` is 1..2147483647.
-- `behavior` is the 32-bit mask the `*BehaviourFlag` results share, by the original's bits. The
-  format reads these, a person's on the left and an animal's (the `setanimal` flags word) on the
-  right; [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what the game does with each. A bit
-  the table does not list is kept and ignored, and a flag of our own never takes a free bit: it
-  becomes a named field.
+- `behavior` is the traits a person or an animal has, at least one, a set of names from the
+  format's tables (`packages/data/src/map-format/masks.ts`), written in bit order: a person's are
+  the 32-bit mask `setSeatPeopleBehavior` and `setPeopleBehavior` share, an animal's the
+  `setanimal` flags word, and lowering writes the mask by the original's bits.
+  [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what the game does with each. A bit no
+  name stands for is written `bit<n>`, `n` its position 0..31, kept and lowered as it is and read by
+  nothing else (of these the shipped maps hold only `bit10`); `bit<n>` of a bit the table names is
+  refused, as is a name twice. A flag of our own never takes a free bit: it becomes a named field.
 
-  | Bit | Person | Animal |
-  | --- | --- | --- |
-  | 0 | needs frozen | fixed work centre |
-  | 1 | does not work | never breeds |
-  | 2 | passive | narrow stay range |
-  | 3 | invulnerable | takes no damage |
-  | 4 | raises no notices | |
-  | 5 | not controllable | |
-  | 6 | job locked | |
-  | 7 | import marker | |
-  | 8 | unlimited walk range | |
-  | 9 | walks slowly | |
-  | 11 | earns no job experience | |
-  | 12 | shoes do not wear | |
-  | 13 | hidden from animals | |
-  | 14 | ghost | |
-  | 15 | a blow raises no alarm | |
-  | 16 | a weresnake or werewolf starts defending | |
-  | 17 | walks fast | |
-  | 18 | ageless | |
-  | 19 | glows as a hero | |
+  | Bit | Person | Animal | Chest (`chestContents`) |
+  | --- | --- | --- | --- |
+  | 0 | `needsFrozen`: needs frozen | `fixedPlace`: fixed work centre | `soldiers` |
+  | 1 | `idle`: does not work | `neverBreeds` | `tower` |
+  | 2 | `passive` | `staysClose`: narrow stay range | `catapult` |
+  | 3 | `invulnerable` | `takesNoDamage` | `goods` |
+  | 4 | `noMessages`: raises no notices | | `buildingsAndPapers` |
+  | 5 | `uncontrollable` | | `empty`: places nothing |
+  | 6 | `jobLocked` | | `potions` |
+  | 7 | `imported`: import marker | | `amulets` |
+  | 8 | `walksAnywhere`: unlimited walk range | | `wolves` |
+  | 9 | `walksSlowly` | | `armor` |
+  | 10 | | | `lions` |
+  | 11 | `noJobExperience` | | |
+  | 12 | `shoesLast`: shoes do not wear | | |
+  | 13 | `hiddenFromAnimals` | | |
+  | 14 | `ghost` | | |
+  | 15 | `quietBlow`: a blow raises no alarm | | |
+  | 16 | `spawnsDefending`: a weresnake or werewolf starts defending | | |
+  | 17 | `walksFast` | | |
+  | 18 | `ageless` | | |
+  | 19 | `glows` as a hero | | |
+
+  A building's one named bit, which `setBuildingBehavior` sets alone, is 0, `indestructible`.
 - `equipment` is what a person holds from the start, our addition: no `[StaticObjects]` verb writes it,
   so the importer writes it only on a person an original folder's `opennorthland.json` adds
   ([MAP-FOLDER.md](MAP-FOLDER.md#people)). `armor`, `boots` and `tool` hold one good each, `misc` up to the four
@@ -844,7 +850,7 @@ its neutral value, and the sentence hides it while it does. A neutral value is s
 | --- | --- |
 | `people`, `vehicles`, `buildings`, `animals` in a line that creates or counts | `'none'`; in `personCount` `'keep'` |
 | `tribe` beside a `seat` | the seat's own tribe |
-| `behavior` | 0 |
+| `behavior` | `[]`, no trait |
 | `size` of `placeObject` | 1 (size 0 clears the point instead of placing; MISSIONS.md "Mutable landscape and terrain") |
 | `seat` of `spawnAnimal` | `'wild'` |
 | `age` of `spawnAnimal` | `'adult_animal'` |
@@ -871,7 +877,7 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 | `tribute`, `signal` | tribute, signal id | its slot |
 | `map` | sub-map id, or `{ campaign: number; mission: number }` for a separate map | see "World build" |
 | `stance` | `Stance` | the state |
-| `behavior`, `chestContents` | 32-bit mask, 0..4294967295 | the number |
+| `behavior`, `chestContents` | a set of trait or chest names, possibly empty ("Places, groups, units") | the mask they set |
 | a boolean (`built`, `withCaptain`, `current`, `force`, `open`, and the fields below) | boolean | the flag |
 | `weather` | `'rain'` or `'snow'` | the flag, true for snow |
 | `seconds` | seconds, 0..2147483647 | the number |
@@ -880,7 +886,8 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 | `limit` | 1..2147483647, or `'all'` | the number; 0 |
 | `density` | 0..10000 in steps of 100, the scale of `start.weather[]` with 10000 the full density; 0 clears | the density divided by 100 |
 | `size` | 0..255; 0 clears the point | the number |
-| `marker`, `bit`, `infoLine` | 0..9, 0..31, 0..4 | the number |
+| `bit` | one building trait name, `indestructible` or `bit<n>` | its bit, 0..31 |
+| `marker`, `infoLine` | 0..9, 0..4 | the number |
 | `secondNumber` | 32-bit signed integer, printed as it is | the number |
 
 The lines that give a group, and so take `'none'`: `spawnPerson`, `spawnPeople`, `spawnVehicle`, `spawnBuilding`,
@@ -928,11 +935,12 @@ Fields named for what their kind does with them:
 | `placeObject` | `object`, `size`, `force` | the object, the size it is placed at, and whether it replaces what stands there |
 | `setScreenMarker` | `marker`, `point` | the marker slot, and a point id or `'clear'`, which takes the marker away |
 | `tintArea`, `tintLandInArea` | `tint` | a row of the data pack's vertex colour palette |
-| `dropChestAnywhere`, `dropChest` | `chestContents` | the reward categories, a bit each (`MISSION_CHEST_KINDS`) |
+| `dropChestAnywhere`, `dropChest` | `chestContents` | the reward categories, as chest names |
 | `endMapWithFilm` | `film` | a campaign film number |
 | `teleportSeatFromArea` | `destination` | point id |
 | `regroupVehicles` | `toVehicles` | the group the vehicles join, or `'none'`, which takes them out of their group |
-| `setBuildingBehavior` | `bit` | 0..31 |
+| `setBuildingBehavior` | `bit` | the one building trait the line sets or clears |
+| `spawnAnimal` | `behavior` | the animal's traits, by the animal table |
 | `clearInfoLine`, `showInfoText`, the `showInfo*` actions that count | `infoLine`, `secondNumber` | the info line; the formatter's second argument after the live count, printed where the text has a second `%d` ([MISSIONS.md](MISSIONS.md) "On-screen info lines") |
 | `setAreaMarkers`, `setAreaMagicCircle`; `setBuildingOverlay` | `step`; `overlay` | every which step of the ring; an overlay slot of the house |
 | `setWeather` | `square`, `weather`, `density` | a square place; `'rain'` or `'snow'`; the density |
@@ -957,7 +965,7 @@ Three lines as the original writes them, as stored, and lowered:
 
 // result "SetHumanX" 3 "viking" "soldier_sword_short" 64 40 201 0 8
 { "kind": "spawnPeople", "seat": 3, "tribe": "viking", "job": "soldier_sword_short",
-  "point": "p4", "people": "g7", "behavior": 0, "count": 8 }
+  "point": "p4", "people": "g7", "behavior": [], "count": 8 }
 // lowered: { opcode: "SetHumanX", player: 3, tribe: "viking", job: "soldier_sword_short",
 //            point: { hx: 64, hy: 40 }, humanId: 201, behaviour: 0, amount: 8 }, each name
 //          joined to its type id at load

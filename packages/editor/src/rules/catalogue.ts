@@ -1,6 +1,4 @@
 import {
-  HOUSE_BEHAVIOUR,
-  MISSION_BEHAVIOUR,
   MISSION_REMOVED_VEHICLES,
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
@@ -9,8 +7,10 @@ import {
 } from '@open-northland/data';
 import {
   type ActionLine,
+  type BuildingTrait,
   type ConditionLine,
   GOAL_KINDS,
+  type PERSON_TRAITS,
   RESULT_KINDS,
 } from '@open-northland/data/map-format';
 
@@ -40,8 +40,12 @@ type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
 export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
+/** The behavior a spawned person or animal has at rest: no trait. */
+export const NO_TRAITS: readonly never[] = [];
+/** The building trait the catalogue reads a `setBuildingBehavior` line by. */
+const INDESTRUCTIBLE: BuildingTrait = 'indestructible';
 /** The value at which an optional part hides. */
-export type Neutral = string | number | typeof SEAT_TRIBE;
+export type Neutral = string | number | typeof SEAT_TRIBE | typeof NO_TRAITS;
 
 /** A number a template names that no field holds: a time worked out from field `field`, a count of
  *  the game's, or a count the line implies, shown as a slot the author changes into a counted line. */
@@ -76,8 +80,6 @@ interface Row<Line> {
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
   readonly fromOne?: readonly FieldOf<Line>[];
-  /** Masks of an animal's own bits (`ANIMAL_FLAG`) rather than a human's. */
-  readonly animalMasks?: readonly FieldOf<Line>[];
   /** Left out of the picker: the game does not run it, or another entry stands for it. */
   readonly picker?: 'notRun' | 'twin';
 }
@@ -102,11 +104,10 @@ const count = (value: number): Figure => ({ kind: 'count', count: value });
 /** `spawnPerson` gives one person; its count reads as `spawnPeople`'s. */
 export const ONE_PERSON = 1;
 
-/** The tribe beside a seat, a group a line gives what it makes or counts, and a behaviour mask hide at
- *  rest. */
+/** The tribe beside a seat, a group a line gives what it makes or counts, and a behavior of no trait
+ *  hide at rest. */
 const NO_GROUP = 'none';
-const NO_BEHAVIOUR = 0;
-const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behavior: NO_BEHAVIOUR } as const;
+const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL = 'adult_animal';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
@@ -278,8 +279,7 @@ export const RESULT_ROWS = {
   },
   spawnAnimal: {
     category: 'people',
-    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_BEHAVIOUR },
-    animalMasks: ['behavior'],
+    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_TRAITS },
     aliases: [...SPAWN, 'animal', 'herd'],
   },
   removePeople: { category: 'people', aliases: ['remove', 'delete'] },
@@ -388,7 +388,7 @@ export const RESULT_ROWS = {
     readings: reads(
       ['shielded', 'exposed', 'otherOn', 'otherOff'],
       (line: ResultOf<'setBuildingBehavior'>) => {
-        const known = line.bit !== null && 1 << line.bit === HOUSE_BEHAVIOUR.INDESTRUCTIBLE;
+        const known = line.bit === INDESTRUCTIBLE;
         if (line.active === false) return known ? 'exposed' : 'otherOff';
         return known ? 'shielded' : 'otherOn';
       },
@@ -716,16 +716,43 @@ export function catalogueEntries(table: 'goals' | 'results'): readonly Catalogue
   return sorted.map((kind) => ({ table, kind }) as CatalogueEntry);
 }
 
-/** One-bit masks the picker offers by their trait's name. */
-const ONE_TRAIT_PRESETS = ['WALKS_SLOWLY', 'HIDDEN_FROM_ANIMALS', 'GHOST', 'NOT_CONTROLLABLE'] as const;
-
-/** Masks the picker offers by name, from the corpus's most used ones; a one-bit
- *  preset is named by its trait. */
-export const TRAIT_PRESETS: readonly { readonly mask: number; readonly name: TraitPreset | Trait }[] = [
-  { mask: 272507, name: 'guard' },
-  { mask: 8315, name: 'storyCharacter' },
-  ...ONE_TRAIT_PRESETS.map((name) => ({ mask: MISSION_BEHAVIOUR[name], name })),
+/** One-trait behaviors the picker offers by their trait's name. */
+const ONE_TRAIT_PRESETS = ['walksSlowly', 'hiddenFromAnimals', 'ghost', 'uncontrollable'] as const;
+/** Behaviours the picker offers by name, from the corpus's most used ones; a one-trait preset is named
+ *  by its trait. Each lists its traits in bit order, as the format writes them. */
+export const TRAIT_PRESETS: readonly {
+  readonly traits: readonly Trait[];
+  readonly name: TraitPreset | Trait;
+}[] = [
+  {
+    traits: [
+      'needsFrozen',
+      'idle',
+      'invulnerable',
+      'noMessages',
+      'uncontrollable',
+      'jobLocked',
+      'noJobExperience',
+      'hiddenFromAnimals',
+      'ageless',
+    ],
+    name: 'guard',
+  },
+  {
+    traits: [
+      'needsFrozen',
+      'idle',
+      'invulnerable',
+      'noMessages',
+      'uncontrollable',
+      'jobLocked',
+      'hiddenFromAnimals',
+    ],
+    name: 'storyCharacter',
+  },
+  ...ONE_TRAIT_PRESETS.map((name) => ({ traits: [name], name })),
 ];
 /** The presets several traits make up, which have names of their own. */
 export type TraitPreset = 'guard' | 'storyCharacter';
-export type Trait = keyof typeof MISSION_BEHAVIOUR;
+/** A person's trait this release names. */
+export type Trait = keyof typeof PERSON_TRAITS;

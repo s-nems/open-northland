@@ -12,8 +12,6 @@ export const Int32 = z.number().int().min(INT32_MIN).max(INT32_MAX);
 export const Count = z.number().int().min(0).max(INT32_MAX);
 /** An amount of at least one. */
 export const Amount = z.number().int().min(1).max(INT32_MAX);
-/** A 32-bit mask of flags. */
-export const Mask = z.number().int().min(0).max(UINT32_MAX);
 
 /** Also the most characters of a terrain dictionary's name, and of the check id and the subject of an
  *  intended mark. */

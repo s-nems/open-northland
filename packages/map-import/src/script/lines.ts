@@ -7,6 +7,9 @@ import {
 } from '@open-northland/data';
 import {
   ActionLine,
+  ANIMAL_TRAITS,
+  BUILDING_TRAITS,
+  CHEST_CONTENTS,
   ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
@@ -14,8 +17,12 @@ import {
   LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineValue,
+  MASK_BITS,
+  type MaskTable,
   NAMED_SEAT_PLAYER,
+  nameOfBit,
   PageId,
+  PERSON_TRAITS,
   RESULT_FIELDS,
   RESULT_KINDS,
   type RuleId,
@@ -27,7 +34,14 @@ import {
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, type ResolvedLine, Unstorable } from './report.js';
-import { isInt32, isSeat } from './values.js';
+import { isInt32, isSeat, namesOfMask } from './values.js';
+
+/** The table each mask of a line names its bits by. */
+const MASK_TABLES = {
+  personTraits: PERSON_TRAITS,
+  animalTraits: ANIMAL_TRAITS,
+  chestContents: CHEST_CONTENTS,
+} as const satisfies Readonly<Record<string, MaskTable>>;
 
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
@@ -306,18 +320,24 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       const seconds = numberOf(value);
       return draft.key === 'goal' ? clamped(draft, seconds, 0, Math.max(seconds, 0)) : seconds;
     }
-    case 'mask': {
+    case 'personTraits':
+    case 'animalTraits':
+    case 'chestContents': {
       // The game reads a mask's bits, which a negative number holds as its unsigned twin does.
       const mask = numberOf(value);
-      if (mask >= 0 || !isInt32(mask)) return mask;
+      if (mask >= 0 || !isInt32(mask)) return namesOfMask(MASK_TABLES[field.value], mask);
       draft.changes.push('unsignedMask');
-      return mask >>> 0;
+      return namesOfMask(MASK_TABLES[field.value], mask >>> 0);
+    }
+    case 'buildingTrait': {
+      const bit = numberOf(value);
+      if (!Number.isInteger(bit) || bit < 0 || bit >= MASK_BITS) throw new Unstorable('valueOutOfRange');
+      return nameOfBit(BUILDING_TRAITS, bit);
     }
     case 'range':
     case 'flag':
     case 'integer':
     case 'marker':
-    case 'bit':
     case 'infoLine':
       return value;
   }

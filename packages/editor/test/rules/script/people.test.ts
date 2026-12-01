@@ -30,7 +30,7 @@ const one: ActionLine = {
   job: 'soldier_sword_short',
   point: 'p1',
   people: 'none',
-  behavior: 0,
+  behavior: [],
 };
 const ten = (people: string): ActionLine =>
   ({ ...one, kind: 'spawnPeople', people, count: 10 }) as ActionLine;

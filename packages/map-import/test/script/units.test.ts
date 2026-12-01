@@ -66,7 +66,7 @@ describe('units', () => {
         tribe: 'viking',
         job: 'collector',
         group: 'g3',
-        behavior: 4,
+        behavior: ['passive'],
         gathers: 'wood',
         // Each building takes the role its kind gives, whatever order the source attaches them in.
         home: 'u2',
@@ -117,7 +117,24 @@ describe('units', () => {
       ),
     );
     expect(lifted.document.units).toEqual([
-      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 3, noPeople: true, group: 'g1', behavior: 8315 },
+      {
+        id: 'u1',
+        kind: 'person',
+        hx: 4,
+        hy: 4,
+        seat: 3,
+        noPeople: true,
+        group: 'g1',
+        behavior: [
+          'needsFrozen',
+          'idle',
+          'invulnerable',
+          'noMessages',
+          'uncontrollable',
+          'jobLocked',
+          'hiddenFromAnimals',
+        ],
+      },
     ]);
     expect(lifted.report.dropped).toEqual({ unitNameUnresolved: 2 });
     expect(lifted.report.changed).toEqual({});

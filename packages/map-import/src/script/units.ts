@@ -5,6 +5,7 @@ import {
   type TerrainEntities,
 } from '@open-northland/data';
 import {
+  ANIMAL_TRAITS,
   CATAPULT_TRACK,
   type Family,
   FIGHT_TRACK,
@@ -12,6 +13,7 @@ import {
   INT32_MAX,
   MAX_LONG_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
+  PERSON_TRAITS,
   type Person,
   Unit,
   type UnitId,
@@ -19,7 +21,7 @@ import {
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type DropReason, type LiftTally, ScriptRefused, Unstorable, withinCap } from './report.js';
-import { isAmount, isSeat } from './values.js';
+import { isAmount, isSeat, namesOfMask } from './values.js';
 
 /** The size of a map's lattice, in nodes. */
 export interface Lattice {
@@ -266,7 +268,9 @@ export function liftUnits(
         seat: owned,
         ...played,
         ...group('people', h.missionId),
-        ...(h.behaviourFlags === undefined || h.behaviourFlags === 0 ? {} : { behavior: h.behaviourFlags }),
+        ...(h.behaviourFlags === undefined || h.behaviourFlags === 0
+          ? {}
+          : { behavior: namesOfMask(PERSON_TRAITS, h.behaviourFlags) }),
         ...(gathers === undefined ? {} : { gathers }),
         ...rolesOf(h.attach ?? []),
         ...(boarded === undefined || vehicle === undefined
@@ -284,7 +288,9 @@ export function liftUnits(
       species: named(names.species(a.species)),
       seat: owner(a.player),
       ...group('animals', a.missionId),
-      ...(a.behaviour === undefined || a.behaviour === 0 ? {} : { behavior: a.behaviour }),
+      ...(a.behaviour === undefined || a.behaviour === 0
+        ? {}
+        : { behavior: namesOfMask(ANIMAL_TRAITS, a.behaviour) }),
     }));
   }
   for (const guide of entities?.guides ?? []) {
