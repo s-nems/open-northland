@@ -1,5 +1,6 @@
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '../../schema/maps/terrain/file.js';
 import { PLACEMENT_STRIDE, type TerrainObjects } from '../../schema/maps/terrain/layers.js';
+import { CONTENT_NAME_ALIASES, type ContentNameAliases, currentTerrain } from '../content-aliases.js';
 import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
 import type { DecodedTerrain } from '../terrain-lanes.js';
 
@@ -9,7 +10,12 @@ import type { DecodedTerrain } from '../terrain-lanes.js';
  * one ground lattice with the document's exceptions written over them, the fish swarms and the
  * painted road nodes.
  */
-export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): TerrainMapFile {
+export function lowerTerrain(
+  stored: DecodedTerrain,
+  grounds: GroundTable,
+  aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
+): TerrainMapFile {
+  const terrain = currentTerrain(stored, aliases);
   const { width, height, ground, transitions } = terrain;
   const lattice = groundLatticeOf(width, height, ground, grounds);
   const { continents, shade, roughness } = derivedLanes(terrain, grounds, lattice.kinds);

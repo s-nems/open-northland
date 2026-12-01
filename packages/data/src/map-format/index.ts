@@ -53,6 +53,7 @@ export {
   type SignalSlots,
   signalSlots,
 } from './computer.js';
+export * from './content-aliases.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
 export * from './defaults.js';

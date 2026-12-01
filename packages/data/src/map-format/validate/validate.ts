@@ -1,3 +1,4 @@
+import { CONTENT_NAME_ALIASES, type ContentNameAliases, currentNames } from '../content-aliases.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { FORMAT_STEPS, type FormatStep } from '../migrate/steps.js';
@@ -58,13 +59,15 @@ const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };
 
 /**
  * Checks a map's files in the stages of the format, stopping at the first that refuses, against the
- * names of the running data pack; a map of an older format is lifted by `steps` first. Never throws
- * on any input, and lists a bounded number of findings.
+ * names of the running data pack, a renamed name as the name it has now (`aliases`); a map of an
+ * older format is lifted by `steps` first. Never throws on any input, and lists a bounded number of
+ * findings.
  */
 export function validateMap(
   files: MapFiles,
   content: MapContentNames,
   steps: readonly FormatStep[] = FORMAT_STEPS,
+  aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
 ): MapValidation {
   const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): MapValidation => ({
     ok: false,
@@ -85,8 +88,9 @@ export function validateMap(
   const map = parseShapes(read);
   if (map instanceof Findings) return unreadable('shape', map);
 
-  const warnings = warningsOf(map, content);
-  const [refused] = refusingStages(map, files.assets, content);
+  const named = currentNames(map, aliases);
+  const warnings = warningsOf(named, content);
+  const [refused] = refusingStages(named, files.assets, content);
   return refused === undefined ? { ok: true, map, ...warnings } : { ok: false, map, ...refused, ...warnings };
 }
 
@@ -100,7 +104,7 @@ export function mapStageRefusals(
   assets: AssetFiles,
   content: MapContentNames,
 ): StageRefusals[] {
-  return [...refusingStages(map, assets, content)];
+  return [...refusingStages(currentNames(map), assets, content)];
 }
 
 /**
@@ -108,7 +112,7 @@ export function mapStageRefusals(
  * its refusals, whether or not a stage refuses it.
  */
 export function mapDocumentWarnings(map: MapDocuments, content: MapContentNames): MapWarnings {
-  return warningsOf(map, content);
+  return warningsOf(currentNames(map), content);
 }
 
 function warningsOf(map: MapDocuments, content: MapContentNames): MapWarnings {

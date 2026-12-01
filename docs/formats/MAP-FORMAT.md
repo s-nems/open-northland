@@ -259,6 +259,37 @@ Seat values beyond the seat range have named forms, all script player 20
 A seat field holds 0..15 or a named form it accepts; a seat that `seats` does not list warns (a
 converted script may address a seat its roster lacks), and the editor offers only listed seats.
 
+### Content names
+
+A map names a record of the data pack by name, never by its type id. Each list of the names view
+(`mapContentNames`, `packages/data/src/map-format/content-names.ts`) is a name space of the format's
+API from release 0.9.0:
+
+| Space | A name is | Held in |
+| --- | --- | --- |
+| `tribes` | a tribe slug; an animal species is an animal's tribe | `tribe`, `species` |
+| `jobs` | a job slug; an animal's age is a job | `job`, `age` |
+| `goods` | a good slug | `good`, `gathers`, stock and equipment entries |
+| `vehicles` | a vehicle slug | `vehicleType` |
+| `buildings` | a house type slug | `houseType` |
+| `houses` | a `[GfxHouse]` EditName, at the levels of its chain | `house` with `level` |
+| `experienceTracks` | a `jobExperience` slug | `experience[].track` |
+| `palettes` | a `randompalette.ini` recipe | a people group's `palettes` |
+| `landscape` | a `[GfxLandscape]` EditName | `objects.names`, `landscape` |
+| `patterns` | a `GfxPattern` EditName | `ground.names` |
+| `transitions` | a `GfxPatternTransition` EditName | `transitions.names` |
+
+Modules name tribes, jobs, goods, vehicles and house types by the same slugs. The ground materials
+(`materials.names`) are editor state the editor infers again, not part of the API.
+
+Within a space each name joins one record under the folding the content joins use, and a name is
+never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
+(`packages/data/src/map-format/content-aliases.ts`): validation checks a map's names as the pack
+spells them now, lowering writes them so, and the importer's joins resolve the old name too, so a
+rename needs no format version. The names the pack retired or plays as another record
+(`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`, `LEGACY_UNITS`) serve the importer only ("Import of original
+maps").
+
 ## Terrain document
 
 ```ts
@@ -1608,8 +1639,8 @@ is refused before lowering, with the list of missing names and `meta.checkedAgai
 terrain dictionaries, the ground patterns and object types a lane uses count. A converted
 original is never refused for content: it is converted again at each content build, where a line
 naming unknown content is resolved with a warning ("Import") and a placement the game skips is dropped.
-Names are checked against the pack's slugs only; the legacy alias tables (`LEGACY_HOUSE_NAMES`,
-`LEGACY_JOBS`) serve the importer.
+Names are checked against the pack's names, a renamed one as the pack spells it now ("Content
+names"); a name only the importer's legacy tables know is refused.
 
 ## Validation
 
@@ -1985,4 +2016,6 @@ What an author may rely on from release 0.9.0 on:
   copies read by one release.
 - Migration keys on `format`, never on the game release. Saves of a match are not migrated
   ("Fingerprints and saves"). How a step is written: `packages/data/AGENTS.md` "Map format migration".
+- A renamed name of the data pack takes no step: the old name stays an alias ("Content names"), and
+  a stored map keeps the spelling it was saved with, which validation and lowering read through it.
 - Converted originals are converted again, not migrated.

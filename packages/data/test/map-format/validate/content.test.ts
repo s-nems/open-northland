@@ -156,9 +156,9 @@ describe('content name stage', () => {
       { ...PERSON, id: 'u2', equipment: { armor: 'armor_leather', boots: 'mead', misc: ['gold'] } },
     ];
     expect(refused({ units })).toEqual([
+      'contentNames.missing @ script units.1.equipment.misc.0',
       'contentNames.unfitEquipment @ script units.1.equipment.armor',
       'contentNames.unfitEquipment @ script units.1.equipment.boots',
-      'contentNames.missing @ script units.1.equipment.misc.0',
     ]);
   });
 

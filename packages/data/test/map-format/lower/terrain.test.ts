@@ -72,4 +72,23 @@ describe('terrain lowering', () => {
     expect(lowered.transitions.a1[6]).toBe(3);
     expect(lowered.lattice.kinds).toHaveLength(4 * SIDE * SIDE);
   });
+
+  it('lowers the old spelling of a renamed pattern, transition or object as the name it has now', () => {
+    const stored = terrain();
+    const old = (name: string) => `${name} before`;
+    const renamed: DecodedTerrain = {
+      ...stored,
+      ground: { ...stored.ground, names: stored.ground.names.map(old) },
+      transitions: { ...stored.transitions, names: stored.transitions.names.map(old) },
+      objects: { ...stored.objects, names: stored.objects.names.map(old) },
+    };
+    const aliases = (names: readonly string[]) => Object.fromEntries(names.map((name) => [old(name), name]));
+    expect(
+      lowerTerrain(renamed, TABLE, {
+        patterns: aliases(stored.ground.names),
+        transitions: aliases(stored.transitions.names),
+        landscape: aliases(stored.objects.names),
+      }),
+    ).toEqual(lowerTerrain(stored, TABLE));
+  });
 });

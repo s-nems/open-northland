@@ -63,6 +63,17 @@ the committed map of format version N, which `test/map-format/fixture.test.ts` r
 commit that changes the current, unreleased version's documents writes its map again in the same
 commit with `npx tsx packages/data/test/support/map-format-fixture.ts`, which keeps its two asset files.
 
+## Map-facing names
+
+The names a map document holds (`mapContentNames`, `src/map-format/content-names.ts`) are the format's
+public API from release 0.9.0: a name is never renamed or removed. A rename adds the old name to
+`CONTENT_NAME_ALIASES` (`src/map-format/content-aliases.ts`) in the same commit; validation reads a map
+through it (`currentNames`), lowering writes the current name (`currentScript`, `currentTerrain`), and
+`contentJoins` resolves it for the importer, so a pack-side rename needs no format step. Where stage 7
+finds a name,
+`forEachScriptName` (`src/map-format/validate/content.ts`) says, and the alias rewrite walks the same
+places.
+
 ## Map format migration
 
 Until release 0.9.0 ships, version 1 changes like any persisted format. From then on, a release that
@@ -85,8 +96,9 @@ A step keeps to this contract, since it runs on documents nothing has checked bu
 - Total over any JSON: it rewrites what has the shape it expects and leaves the rest as it is, for the
   shape stage to name. A step that throws refuses the map (`version.unliftable`), which stays stored
   and exportable.
-- Pure and linear in its input. It carries its own rename tables and reads neither `ir.json` nor the
-  data pack, nor an asset's bytes.
+- Pure and linear in its input. It carries its own rename tables for the format's own names and reads
+  neither `ir.json` nor the data pack, nor an asset's bytes; a content name the pack renamed is an
+  alias ("Map-facing names"), never a step.
 - Whole-map or room copy: a room copy holds no sub-map, so a step never needs one to lift the main map.
 - It may add, drop or rename a document. A document the new version adds reads as empty when the
   older map has nothing to fill it with; a dropped document's suffix keeps its meaning, so a store

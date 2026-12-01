@@ -10,6 +10,7 @@ import {
   PERSON_EQUIPMENT_SLOTS,
   type Person,
   type PersonEquipment,
+  type ScriptDocument,
 } from '../script.js';
 import {
   type ContentNameKind,
@@ -123,9 +124,9 @@ const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
 const ANY_HOUSE_TYPE = 'any';
 
 /**
- * A placed person's own goods and body, at `path`: each good is one the pack has (`missing` reports
- * one it lacks), fills its slot and is one his job may hold, and his hit points and size are a grown
- * person's.
+ * A placed person's own goods and body, at `path`: each good the pack has fills its slot and is one
+ * his job may hold, and his hit points and size are a grown person's. A good the pack lacks is refused
+ * by its name, not here.
  */
 function ownFieldRefusals(
   unit: Person,
@@ -133,14 +134,12 @@ function ownFieldRefusals(
   at: FindingDocument,
   index: ContentNameIndex,
   refusals: Findings<MapRefusal>,
-  missing: (where: FindingPath, good: string) => void,
 ): void {
   // A man of no people has no trade: he holds nothing a trade may hold, and he is a grown man.
   const job = unit.noPeople === true ? '' : unit.job;
   for (const held of heldGoods(unit.equipment ?? {})) {
-    const where = [...path, ...held.path];
-    missing(where, held.good);
     if (!index.goods.has(held.good)) continue;
+    const where = [...path, ...held.path];
     const fits = index.equipSlots.get(held.good) === held.slot;
     if (!fits || index.holders.get(job)?.has(held.good) !== true)
       refusals.push(refusal('contentNames.unfitEquipment', at, where, { job, good: held.good }));
@@ -168,13 +167,118 @@ export function ownFieldContentRefusals(
     const at: FindingDocument = { document: 'script', subMap };
     for (const [row, unit] of documents.script.units.entries()) {
       if (unit.kind !== 'person') continue;
-      ownFieldRefusals(unit, ['units', row], at, index, refusals, (where, good) => {
-        if (!index.goods.has(good))
-          refusals.push(refusal('contentNames.missing', at, where, { kind: 'good', name: good }));
-      });
+      const path = ['units', row];
+      for (const held of heldGoods(unit.equipment ?? {})) {
+        if (!index.goods.has(held.good))
+          refusals.push(
+            refusal('contentNames.missing', at, [...path, ...held.path], { kind: 'good', name: held.good }),
+          );
+      }
+      ownFieldRefusals(unit, path, at, index, refusals);
     }
   }
   return refusals;
+}
+
+/** One content name a script document holds, where it stands, and for a house the level that picks
+ *  the building on its chain, when the line holding it gives one. */
+export interface ScriptName {
+  readonly kind: ContentNameKind;
+  readonly name: string;
+  readonly path: FindingPath;
+  readonly level?: number;
+}
+
+/** Every content name `script` holds, in document order; an engine-owned experience track and a
+ *  house type of `any` are no names. */
+export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptName) => void): void {
+  const name = (path: FindingPath, kind: Exclude<ContentNameKind, 'house'>, value: string | undefined) => {
+    if (value !== undefined) visit({ kind, name: value, path });
+  };
+  for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
+  for (const [row, victory] of script.victory.entries()) {
+    if (victory.kind !== 'goods') continue;
+    for (const [entry, { good }] of victory.goods.entries())
+      name(['victory', row, 'goods', entry, 'good'], 'good', good);
+  }
+  for (const [row, group] of script.groups.entries()) {
+    const path = ['groups', row];
+    if (group.kind === 'people') {
+      for (const [entry, palette] of (group.palettes ?? []).entries()) {
+        name([...path, 'palettes', entry], 'palette', palette);
+      }
+    } else if (group.kind === 'buildings') {
+      for (const [entry, trade] of (group.trades ?? []).entries()) {
+        name([...path, 'trades', entry, 'give', 'good'], 'good', trade.give.good);
+        name([...path, 'trades', entry, 'take', 'good'], 'good', trade.take.good);
+      }
+    }
+  }
+  for (const [row, unit] of script.units.entries()) {
+    const path = ['units', row];
+    if (unit.kind === 'building')
+      visit({ kind: 'house', name: unit.house, path: [...path, 'house'], level: unit.level });
+    if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
+    if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
+    if (unit.kind === 'vehicle') name([...path, 'vehicleType'], 'vehicle', unit.vehicleType);
+    if (unit.kind === 'building' || unit.kind === 'vehicle') {
+      for (const [entry, { good }] of (unit.stock ?? []).entries()) {
+        name([...path, 'stock', entry, 'good'], 'good', good);
+      }
+    }
+    if (unit.kind !== 'person') continue;
+    name([...path, 'job'], 'job', unit.job);
+    name([...path, 'gathers'], 'good', unit.gathers);
+    for (const held of heldGoods(unit.equipment ?? {})) name([...path, ...held.path], 'good', held.good);
+    for (const [entry, { track }] of (unit.experience ?? []).entries()) {
+      if (!ENGINE_TRACKS.has(track)) name([...path, 'experience', entry, 'track'], 'experienceTrack', track);
+    }
+  }
+  for (const [row, paper] of script.start.papers.entries()) {
+    const path = ['start', 'papers', row];
+    if ('houseType' in paper) name([...path, 'houseType'], 'houseType', paper.houseType);
+    if ('job' in paper) name([...path, 'job'], 'job', paper.job);
+    if ('good' in paper) name([...path, 'good'], 'good', paper.good);
+  }
+  for (const [row, ban] of script.start.bans.entries()) {
+    const path = ['start', 'bans', row];
+    name([...path, 'tribe'], 'tribe', ban.tribe);
+    if (ban.kind === 'job') name([...path, 'job'], 'job', ban.job);
+    else if (ban.kind === 'houseType') name([...path, 'houseType'], 'houseType', ban.houseType);
+    else name([...path, 'good'], 'good', ban.good);
+  }
+  forEachRuleLine(script, ({ path, line, fields }) => {
+    const level = fields.find((field) => field.name === HOUSE_LEVEL_FIELD);
+    for (const field of fields) {
+      const value = storedIn(line, field);
+      if (typeof value !== 'string') continue;
+      const kind = LINE_NAMES[field.value];
+      if (kind !== undefined) name([...path, field.name], kind, value);
+      if (field.value !== 'house') continue;
+      const built = level === undefined ? undefined : storedIn(line, level);
+      visit({
+        kind: 'house',
+        name: value,
+        path: [...path, field.name],
+        ...(typeof built === 'number' ? { level: built } : {}),
+      });
+    }
+  });
+  for (const [seat, computer] of script.computer.entries()) {
+    for (const [row, condition] of computer.conditions.entries()) {
+      if (condition.kind === 'buildingInArea' && condition.houseType !== ANY_HOUSE_TYPE) {
+        name(['computer', seat, 'conditions', row, 'houseType'], 'houseType', condition.houseType);
+      }
+    }
+    for (const [row, task] of computer.tasks.entries()) {
+      if (task.kind !== 'spawnPeople') continue;
+      name(['computer', seat, 'tasks', row, 'tribe'], 'tribe', task.tribe);
+      name(['computer', seat, 'tasks', row, 'job'], 'job', task.job);
+    }
+  }
+  for (const { path, kind, slug } of moduleSlugs(script.modules)) {
+    name(['modules', ...path], MODULE_NAMES[kind], slug);
+  }
 }
 
 /**
@@ -225,88 +329,18 @@ export function contentNameRefusals(
       name(['ground', 'names', pattern], 'pattern', value, ground);
     for (const [objectType, value] of indexedNames(objects.names, objects.types))
       name(['objects', 'names', objectType], 'landscape', value, ground);
-    for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
-    for (const [row, victory] of script.victory.entries()) {
-      if (victory.kind !== 'goods') continue;
-      for (const [entry, { good }] of victory.goods.entries())
-        name(['victory', row, 'goods', entry, 'good'], 'good', good);
-    }
-    for (const [row, group] of script.groups.entries()) {
-      const path = ['groups', row];
-      if (group.kind === 'people') {
-        for (const [entry, palette] of (group.palettes ?? []).entries()) {
-          name([...path, 'palettes', entry], 'palette', palette);
-        }
-      } else if (group.kind === 'buildings') {
-        for (const [entry, trade] of (group.trades ?? []).entries()) {
-          name([...path, 'trades', entry, 'give', 'good'], 'good', trade.give.good);
-          name([...path, 'trades', entry, 'take', 'good'], 'good', trade.take.good);
-        }
-      }
-    }
+    forEachScriptName(script, ({ kind, name: value, path, level }) => {
+      if (kind !== 'house') name(path, kind, value);
+      else if (level !== undefined) house(path, value, level);
+    });
     for (const [row, unit] of script.units.entries()) {
-      const path = ['units', row];
-      if (unit.kind === 'building') house([...path, 'house'], unit.house, unit.level);
-      if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
-      if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
-      if (unit.kind === 'vehicle') name([...path, 'vehicleType'], 'vehicle', unit.vehicleType);
-      if (unit.kind === 'building' || unit.kind === 'vehicle') {
-        for (const [entry, { good }] of (unit.stock ?? []).entries()) {
-          name([...path, 'stock', entry, 'good'], 'good', good);
-        }
-      }
-      if (unit.kind !== 'person') continue;
-      name([...path, 'job'], 'job', unit.job);
-      name([...path, 'gathers'], 'good', unit.gathers);
-      ownFieldRefusals(unit, path, at, index, refusals, (where, good) => name(where, 'good', good));
-      for (const [entry, { track }] of (unit.experience ?? []).entries()) {
-        if (!ENGINE_TRACKS.has(track))
-          name([...path, 'experience', entry, 'track'], 'experienceTrack', track);
-      }
+      if (unit.kind === 'person') ownFieldRefusals(unit, ['units', row], at, index, refusals);
     }
-    for (const [row, paper] of script.start.papers.entries()) {
-      const path = ['start', 'papers', row];
-      if ('houseType' in paper) name([...path, 'houseType'], 'houseType', paper.houseType);
-      if ('job' in paper) name([...path, 'job'], 'job', paper.job);
-      if ('good' in paper) name([...path, 'good'], 'good', paper.good);
-    }
-    for (const [row, ban] of script.start.bans.entries()) {
-      const path = ['start', 'bans', row];
-      name([...path, 'tribe'], 'tribe', ban.tribe);
-      if (ban.kind === 'job') name([...path, 'job'], 'job', ban.job);
-      else if (ban.kind === 'houseType') name([...path, 'houseType'], 'houseType', ban.houseType);
-      else name([...path, 'good'], 'good', ban.good);
-    }
-    forEachRuleLine(script, ({ path, line, fields }) => {
+    forEachRuleLine(script, ({ path, line }) => {
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
-      const level = fields.find((field) => field.name === HOUSE_LEVEL_FIELD);
-      for (const field of fields) {
-        const value = storedIn(line, field);
-        if (typeof value !== 'string') continue;
-        const kind = LINE_NAMES[field.value];
-        if (kind !== undefined) name([...path, field.name], kind, value);
-        if (field.value !== 'house' || level === undefined) continue;
-        const built = storedIn(line, level);
-        if (typeof built === 'number') house([...path, field.name], value, built);
-      }
     });
-    for (const [seat, computer] of script.computer.entries()) {
-      for (const [row, condition] of computer.conditions.entries()) {
-        if (condition.kind === 'buildingInArea' && condition.houseType !== ANY_HOUSE_TYPE) {
-          name(['computer', seat, 'conditions', row, 'houseType'], 'houseType', condition.houseType);
-        }
-      }
-      for (const [row, task] of computer.tasks.entries()) {
-        if (task.kind !== 'spawnPeople') continue;
-        name(['computer', seat, 'tasks', row, 'tribe'], 'tribe', task.tribe);
-        name(['computer', seat, 'tasks', row, 'job'], 'job', task.job);
-      }
-    }
-    for (const { path, kind, slug } of moduleSlugs(script.modules)) {
-      name(['modules', ...path], MODULE_NAMES[kind], slug);
-    }
   }
   return refusals;
 }

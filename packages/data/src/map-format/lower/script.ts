@@ -7,6 +7,7 @@ import {
 } from '../../schema/maps/script.js';
 import type { MapText } from '../../schema/maps/strings.js';
 import { emptyScriptRows, type ScriptRows } from '../../script-lines/sections.js';
+import { CONTENT_NAME_ALIASES, type ContentNameAliases, currentScript } from '../content-aliases.js';
 import { idNumber } from '../ids.js';
 import {
   BAN_ROW_KINDS,
@@ -221,10 +222,12 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
  * a repeated id and a name `content` lacks.
  */
 export function lowerScript(
-  document: ScriptDocument,
+  stored: ScriptDocument,
   content: LoweringRows,
   surroundings: ScriptSurroundings = {},
+  aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
 ): LoweredScript {
+  const document = currentScript(stored, aliases);
   const names = loweringNames(content);
   const rows = emptyScriptRows();
   lowerRoster(document, names, surroundings.texts, rows);
