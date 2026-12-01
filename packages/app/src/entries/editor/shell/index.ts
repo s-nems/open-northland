@@ -1012,7 +1012,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
-    players: { body: players.element },
+    players: { body: players.element, stretches: true },
     rules: { body: rules.element, head: rules.head, stretches: true },
     texts: { body: texts.element, stretches: true },
     check: { body: check.element, foot: exportFoot.element },

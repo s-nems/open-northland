@@ -25,7 +25,7 @@ export interface StageContent {
   readonly body: HTMLElement;
   readonly head?: HTMLElement;
   readonly foot?: HTMLElement;
-  /** The stage is about text and lists, not the map: its panel may stretch over the whole map. */
+  /** The stage works mostly in lists and forms, not on the map: its panel may stretch over the whole map. */
   readonly stretches?: true;
 }
 
