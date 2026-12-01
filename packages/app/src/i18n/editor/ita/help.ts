@@ -106,7 +106,7 @@ export const help = {
     once: 'Una regola scatta una volta. Scatta di nuovo quando qualcosa la riattiva: "{repeat}" o un\'altra regola.',
     clock: "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita.",
     promise:
-      'A map promises what happens and when: who plays, what each starts with, which rules, computer plans and mechanics run. It does not promise how strong anything is: units, buildings and how well the computer plays change between releases of the game, so do not tune a map to a single soldier.',
+      "Una mappa promette che cosa succede e quando: chi gioca, che cosa ha ciascuno all'inizio, quali regole, piani del computer e meccaniche sono attivi. Non promette quanto sia forte qualcosa: la forza di unità ed edifici e quanto bene gioca il computer cambiano tra le versioni del gioco, quindi non tarare una mappa sul singolo soldato.",
     clipboard: "Gli appunti restano quando apri un'altra mappa.",
     mac: 'Su Mac premi Cmd al posto di Ctrl.',
   },

@@ -12,9 +12,9 @@ export const mapFile = {
   saveFailed: 'Non è stato possibile salvare il file con la mappa.',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      "Le note dell'editor di questa mappa vengono da una versione più recente, quindi sono state tralasciate: i segni «Va bene così» e la fine della partita sono stati letti di nuovo dalla mappa. Salvando la mappa verranno sostituite con le note attuali dell'editor.",
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
+      "Non è stato possibile leggere le note dell'editor di questa mappa, quindi sono state tralasciate: i segni «Va bene così» e la fine della partita sono stati letti di nuovo dalla mappa. Salvando la mappa verranno sostituite con le note attuali dell'editor.",
   },
   missing: {
     mapPicture: "Il file non è stato salvato: manca l'immagine della mappa.",
@@ -47,7 +47,8 @@ export const mapFile = {
     sameName: 'Il file contiene due voci con lo stesso nome.',
     severalMaps: 'Il file contiene due o più mappe. Carica ciascuna da un file a sé.',
     assets: "Manca un'immagine o una registrazione della mappa, oppure una di esse è danneggiata.",
-    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
+    language:
+      "I suoi testi sono scritti in una lingua che questa versione dell'editor non conosce: {language}.",
     full: 'Spazio insufficiente per questa mappa ({needs} MiB).',
     failed: 'Non è stato possibile caricare la mappa.',
     noDataPack:
@@ -92,18 +93,21 @@ export const mapFile = {
       'È stato caricato solo il terreno. Per caricare tutta la mappa, scegli la sua cartella e non il solo file map.dat.',
     draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
     lost: 'Non riportato',
-    resolved: 'Rule lines left out or replaced',
+    resolved: 'Righe delle regole tralasciate o sostituite',
     resolvedLine: {
-      dropped: 'Rule {rule}, action {line}: left out, because the game cannot act on it.',
-      always: 'Rule {rule}, condition {line}: saved as "at once", because the game always meets it.',
-      never: 'Rule {rule}, condition {line}: saved as "never", because the game never meets it.',
+      dropped: 'Regola {rule}, azione {line}: tralasciata, perché il gioco non può eseguirla.',
+      always:
+        'Regola {rule}, condizione {line}: salvata come «subito», perché per il gioco è sempre soddisfatta.',
+      never:
+        'Regola {rule}, condizione {line}: salvata come «mai», perché per il gioco non è mai soddisfatta.',
     },
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni del narratore salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',
     neverHolds:
       'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
-    roundedTimes: 'Computer plan times between two whole seconds, rounded to the nearest second: {count}.',
+    roundedTimes:
+      'Tempi dei piani del computer che non cadevano su un secondo intero, arrotondati al secondo più vicino: {count}.',
     ok: 'OK',
     whole: 'La mappa «{name}» è stata caricata come copia nel nuovo formato. È stato riportato tutto.',
   },

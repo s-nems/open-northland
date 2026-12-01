@@ -42,7 +42,7 @@ export const planVocabulary = {
     finishedOnly: ' (senza cantieri)',
     raised: " (inviato all'inizio)",
     once: ', una volta',
-    inactive: ' (off: the game does not run it)',
+    inactive: ' (disattivato: il gioco non lo esegue)',
   },
   require: {
     all: 'sono soddisfatte tutte',
@@ -66,7 +66,7 @@ export const planVocabulary = {
     anyPlayer: 'un altro giocatore',
     anyHouse: 'qualsiasi edificio',
     noSignal: 'nessun segnale',
-    noCap: 'any number of',
+    noCap: 'un numero qualsiasi di',
     ordersNone: 'nessuna modalità soldato',
     ordersFlee: 'Fuga',
   },
@@ -84,7 +84,7 @@ export const planWords = {
   unfilled: forms(
     'Da completare: {count} campo. Senza, il gioco non caricherà la mappa.',
     'Da completare: {count} campi. Senza, il gioco non caricherà la mappa.',
-    'To fill in: {count} fields. The game will not load the map without them.',
+    'Da completare: {count} campi. Senza, il gioco non caricherà la mappa.',
   ),
   blank:
     'Senza piano il computer guida il giocatore da solo. La prima modifica salva il piano e imposta il controllo «{mapAi}».',
@@ -112,7 +112,7 @@ export const planWords = {
     signalsNote: forms(
       '{count} regola invia un segnale a questo giocatore.',
       '{count} regole inviano un segnale a questo giocatore.',
-      '{count} rules send this player a signal.',
+      '{count} regole inviano un segnale a questo giocatore.',
     ),
     groups: { whole: 'Giocatore', settlement: 'Insediamento', army: 'Esercito' },
     plays: 'Il computer guida il giocatore',
@@ -133,12 +133,12 @@ export const planWords = {
     empty: 'Ancora nessuna.',
     add: 'Aggiungi una condizione',
     pickTitle: 'Aggiungi una condizione del computer',
-    uses: forms('{count} uso', '{count} usi', '{count} uses'),
+    uses: forms('{count} uso', '{count} usi', '{count} usi'),
     unused: 'inutilizzata',
     unusedTip: 'Nessuna riga del piano la usa.',
     usedBy: 'La usa {user}. Vai lì.',
     seldom: 'Il gioco verifica questa condizione ogni {seconds} s. Il raggio non comprende il suo bordo.',
-    noSignal: 'The map has no signal this condition waits for. Pick a signal.',
+    noSignal: 'La mappa non ha il segnale che questa condizione aspetta. Scegli un segnale.',
     kinds: {
       soldierCount: 'Soldati di un giocatore',
       someoneInArea: "Qualcuno in un'area",
@@ -203,7 +203,7 @@ export const planWords = {
     orders: 'modalità soldato',
     count: 'numero',
     min: 'minimo di soldati',
-    max: 'most soldiers (0: no limit)',
+    max: 'massimo di soldati (0: senza limite)',
     weight: 'peso',
     seconds: 'tempo',
     delaySeconds: 'tempo',
@@ -213,7 +213,7 @@ export const planWords = {
   name: {
     clear: 'Senza nome',
     note: 'Con questo nome i compiti scelgono la condizione. Senza, si chiama con un numero suo: spostare o togliere altre condizioni non lo cambia, la scelta di un segnale può farlo e lo dice.',
-    taskNote: 'Your own note for this task. The game does not read it, and two tasks may share one.',
+    taskNote: 'La tua nota per questo compito. Il gioco non la legge, e due compiti possono avere la stessa.',
   },
   choices: {
     always: 'soddisfatta per tutta la partita',
@@ -222,7 +222,7 @@ export const planWords = {
     combinedAdd: "Unisci un'altra condizione",
     groupNone: 'Senza gruppo',
     addSignal: 'Nuovo segnale',
-    nameAdd: 'Give this task a name',
+    nameAdd: 'Dai un nome a questo compito',
   },
   renumbered: {
     line: 'La scelta del segnale ha cambiato i numeri delle condizioni: {changes}.',
@@ -250,6 +250,9 @@ export const planWords = {
       label: 'ripeti',
       tip: 'Ripeti: i rinforzi arrivano di nuovo a ogni cambiamento di una qualsiasi condizione del piano, finché questa è soddisfatta. Disattivato: arrivano una volta sola.',
     },
-    inactive: { label: 'off', tip: 'Off: the game does not run this task. The plan keeps its weight.' },
+    inactive: {
+      label: 'disattivato',
+      tip: 'Disattivato: il gioco non esegue questo compito. Il piano conserva il suo peso.',
+    },
   },
 } as const satisfies EditorMessages['players']['plan'];

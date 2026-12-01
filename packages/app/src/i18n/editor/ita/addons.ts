@@ -50,7 +50,7 @@ export const addons = {
       from: '{label} (da {min})',
       between: '{label} (da {min} a {max})',
     },
-    units: { men: 'uomini', percent: '%', hexes: 'esagoni', nodes: 'nodes' },
+    units: { men: 'uomini', percent: '%', hexes: 'esagoni', nodes: 'nodi' },
     bounds: 'Da {min} a {max}',
     timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
     pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
@@ -77,9 +77,9 @@ export const addons = {
   },
   siege: {
     frozen:
-      "The siege is being rebuilt. Maps made in the editor cannot hold one yet: only the game's own maps have it, and they keep playing it. A copy of such a map is made without it.",
+      "L'assedio è in fase di rifacimento. Le mappe create nell'editor non possono ancora averlo: ce l'hanno solo le mappe del gioco, che continuano a giocarlo a modo loro. La copia di una di queste mappe nasce senza assedio.",
     leftOut:
-      "The copy leaves out this map's siege: maps made in the editor cannot hold one yet. The map in the game keeps it.",
+      "La copia non ha l'assedio di questa mappa: le mappe create nell'editor non possono ancora averlo. La mappa nel gioco lo conserva.",
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
     timelineLabel: 'Attacchi nella prima ora: {times}',
