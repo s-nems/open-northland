@@ -59,7 +59,6 @@ export interface RefusalParams {
   'size.assetTooLarge': OfAsset & { readonly bytes: number; readonly max: number };
   'size.documentsTooLarge': { readonly bytes: number; readonly max: number };
   /** The editor's own document, which the game reads no further. */
-  'size.editorDocumentTooLarge': { readonly bytes: number; readonly max: number };
   /** `release` is the game release that saved the map, empty when the meta document does not say. */
   'version.newer': { readonly format: number; readonly release: string };
   /** The documents are written in different formats, from `oldest` to `newest`. */
@@ -142,7 +141,6 @@ export type RefusalReason = Prefixed<keyof RefusalParams, ValidationStage>;
 const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'size.assetTooLarge': true,
   'size.documentsTooLarge': true,
-  'size.editorDocumentTooLarge': true,
   'version.newer': true,
   'version.mixed': true,
   'version.unliftable': true,

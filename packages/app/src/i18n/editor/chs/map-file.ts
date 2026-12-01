@@ -11,9 +11,9 @@ export const mapFile = {
   saveFailed: '无法保存地图文件。',
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
   },
   missing: {
     mapPicture: '未保存文件：缺少地图的图片。',

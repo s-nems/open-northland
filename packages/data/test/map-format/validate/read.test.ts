@@ -35,15 +35,9 @@ describe('size stage', () => {
     });
   });
 
-  it("caps the editor's document on its own, apart from the documents the game reads", () => {
+  it("never refuses a map for its editor's document, past its cap or not", () => {
     const files = (bytes: number) => ({ ...filesOf(draft()), editor: 'x'.repeat(bytes) });
-    expect(validateMap(files(MAX_EDITOR_DOCUMENT_BYTES), NAMES).ok).toBe(true);
-    const max = MAX_EDITOR_DOCUMENT_BYTES;
-    expect(validateMap(files(max + 1), NAMES)).toMatchObject({
-      ok: false,
-      stage: 'size',
-      refusals: [{ reason: 'size.editorDocumentTooLarge', params: { bytes: max + 1, max } }],
-    });
+    expect(validateMap(files(MAX_EDITOR_DOCUMENT_BYTES + 1), NAMES).ok).toBe(true);
   });
 });
 

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { ASSET_MAX_BYTES } from '../assets.js';
 import {
   type DocumentTexts,
-  MAX_EDITOR_DOCUMENT_BYTES,
   MAX_MAP_DOCUMENT_BYTES,
   type MapFiles,
   SUB_MAP_DOCUMENTS,
@@ -68,8 +67,8 @@ export function newerMapRefusals(files: MapFiles): Findings<MapRefusal> {
   return refusals;
 }
 
-/** Stage 1: every asset file within the cap of its type, the documents together within theirs, and the
- *  editor's document within its own. */
+/** Stage 1: every asset file within the cap of its type and the documents together within theirs. The
+ *  editor's document never refuses a map: a reader drops one too large to read. */
 export function sizeRefusals(files: MapFiles): Findings<MapRefusal> {
   const refusals = new Findings<MapRefusal>();
   for (const [asset, file] of files.assets ?? []) {
@@ -84,11 +83,6 @@ export function sizeRefusals(files: MapFiles): Findings<MapRefusal> {
   const bytes = documentBytes(texts);
   if (bytes > MAX_MAP_DOCUMENT_BYTES) {
     refusals.push(refusal('size.documentsTooLarge', WHOLE_MAP, [], { bytes, max: MAX_MAP_DOCUMENT_BYTES }));
-  }
-  const editor = files.editor === undefined ? 0 : documentBytes([files.editor]);
-  if (editor > MAX_EDITOR_DOCUMENT_BYTES) {
-    const max = MAX_EDITOR_DOCUMENT_BYTES;
-    refusals.push(refusal('size.editorDocumentTooLarge', WHOLE_MAP, [], { bytes: editor, max }));
   }
   return refusals;
 }

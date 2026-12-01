@@ -10,9 +10,9 @@ export const mapFile = {
   /** The editor's own document of the map was left out at open, by why. */
   editorDropped: {
     newer:
-      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+      'The editor notes of this map come from a newer release, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
     unreadable:
-      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew.',
+      'The editor notes of this map could not be read, so they are left out: its "Intended" marks and how the match ends are read from the map anew. Saving the map replaces them with the ones the editor has now.',
   },
   missing: {
     mapPicture: "The file was not saved: the map's picture is missing.",

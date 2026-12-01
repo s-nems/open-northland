@@ -1361,9 +1361,10 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 ## Editor document
 
 What the editor keeps of a map beside its documents: `<mapId>.editor.json`. It is no document of the
-map format. The game never reads it beyond its size: no fingerprint covers it, a room never sends it,
-and the validator refuses only one over 1 MiB (`size.editorDocumentTooLarge`). A map without it is
-whole; the editor then makes one of the map's documents. A sub-map's name is reserved,
+map format. The game never reads it: no fingerprint covers it, a room never sends it, and it never
+refuses a map, whatever it holds. A map without it is whole; the editor then makes one of the map's
+documents. A store reads it only where its listing names it, a zip's reader leaves one past its
+1 MiB cap out unread, and the editor drops one it cannot use. A sub-map's name is reserved,
 `<mapId>.sub-<id>.editor.json`; this release writes none, and a store keeps one as any file of the map.
 
 ```ts
@@ -1383,9 +1384,9 @@ interface EditorDocument {                          // packages/editor/src/model
 type Ending = 'eliminate' | 'goods' | 'inhabitants' | 'soldiers' | 'timeLimit' | 'ownRules';
 ```
 
-- The editor reads it with its own schema. One of a newer `editorFormat`, of another map, or that does
-  not read is dropped at open with a notice, and the editor makes one of the map's documents in its
-  place, which its next save writes.
+- The editor reads it with its own schema. One of a newer `editorFormat`, of another map, past its
+  1 MiB cap or that does not read is dropped at open with a notice, and the editor makes one of the
+  map's documents in its place.
 - A map the editor did not make has none. The editor reads its kind off the script: a map with a
   `lobby` table is a skirmish, any other a scenario. A skirmish's ending is a first goods or people row
   of its victory table, else the game's last-one-standing rule where no rule declares a player won or lost
@@ -1402,7 +1403,9 @@ type Ending = 'eliminate' | 'goods' | 'inhabitants' | 'soldiers' | 'timeLimit' |
   about, a rule, folder, place, group, unit, tribute, signal, text or page by id, a seat, a terrain
   cell by its index, the map, or an asset, which is map-wide. The editor drops a mark whose warning no
   longer fires when it saves, and lists a mark about something the map no longer has as a warning.
-- A save that changes only this document writes it alone and leaves the map's revision as it is.
+- Every save that writes the map writes this document, so one dropped at open is replaced at the
+  first save, which the notice says. A save that changes only this document writes it alone and
+  leaves the map's revision as it is.
 
 ## Texts document
 

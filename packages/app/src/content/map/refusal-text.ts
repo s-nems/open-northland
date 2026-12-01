@@ -91,7 +91,6 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'size.assetTooLarge':
       return reasons.assetTooLarge;
     case 'size.documentsTooLarge':
-    case 'size.editorDocumentTooLarge':
       return reasons.tooLarge;
     case 'parse.missingDocument':
       return reasons.missingFiles;

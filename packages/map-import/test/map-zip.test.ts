@@ -1,4 +1,4 @@
-import type { MapFileSuffix } from '@open-northland/data/map-format';
+import { MAX_EDITOR_DOCUMENT_BYTES, type MapFileSuffix } from '@open-northland/data/map-format';
 import { unzipSync, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -124,6 +124,25 @@ describe('a map zip', () => {
     expect(
       await refusal(encodeZip([meta, { path: `${MAP}.terrain.json`, content: bomb, declaredSize: 16 }])),
     ).toBe('damaged');
+  });
+
+  it("leaves the editor's document out unread past its cap, and counts it with no document", async () => {
+    const editorAt = (bytes: number) => ({
+      path: `${MAP}.editor.json`,
+      content: deflated(new Uint8Array(1)),
+      declaredSize: bytes,
+    });
+    const over = await readMapZip(encodeZip([meta, editorAt(MAX_EDITOR_DOCUMENT_BYTES + 1)]));
+    expect(over.ok && over.texts.has('.editor.json')).toBe(false);
+    expect(over.ok).toBe(true);
+    // With the editor's document counted among them, these documents would pass their cap.
+    const documents = 63 * MIB;
+    const full = encodeZip([
+      meta,
+      { path: `${MAP}.terrain.json`, content: deflated(new Uint8Array(1)), declaredSize: documents },
+      editorAt(MAX_EDITOR_DOCUMENT_BYTES),
+    ]);
+    expect(await refusal(full)).not.toBe('overfull');
   });
 
   it('is overfull before inflating when its entries declare more than a map holds', async () => {

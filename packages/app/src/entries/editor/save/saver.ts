@@ -122,13 +122,14 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** The intended marks of the editor's document the store holds, as the last save the store took
    *  wrote them; null for a map it holds nothing of. */
   let storedMarks: EditorDocument['intended'] | null = deps.stored ? model.editor.intended : null;
-  /** What changed since the last save the store took, the editor's document too whenever the marks a
-   *  save keeps differ from those the store holds, or the store holds none, whether or not it changed. */
+  /** What changed since the last save the store took, and the editor's document with any of it: every
+   *  save that writes the map writes it, so one the store holds and this build dropped at open is
+   *  replaced at the first. It goes alone where only the marks a save keeps differ from the store's. */
   const changes = (): PostedChange[] => {
     const edited = model.edited(savedGeneration);
     const marks = savedEditor(model.editor).intended;
     const moved = storedMarks === null || !sameMarks(marks, storedMarks);
-    const editor = moved && !edited.some(({ document }) => document === 'editor');
+    const editor = (moved || edited.length > 0) && !edited.some(({ document }) => document === 'editor');
     const posted: readonly EditedDocument[] = editor
       ? [...edited, { subMap: null, document: 'editor', lanes: [], dictionaries: [] }]
       : edited;

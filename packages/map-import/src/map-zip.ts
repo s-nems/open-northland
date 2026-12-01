@@ -6,6 +6,7 @@ import {
   EDITOR_DOCUMENT_SUFFIX,
   isMapFileSuffix,
   MAP_DOCUMENT_SUFFIXES,
+  MAX_EDITOR_DOCUMENT_BYTES,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
@@ -42,19 +43,21 @@ const ZIP_ENTRY_OVERHEAD_BYTES = 1024;
 const END_RECORD_BYTES = 22;
 const END_RECORD_SIGNATURE = 0x06054b50;
 const END_RECORD_COMMENT_LENGTH = 20;
-/** The largest zip of a map: its documents and its assets at their caps, stored without compression,
- *  under the headers of the most entries the zip may list. A larger file is refused unread. */
+/** The largest zip of a map: its documents, the editor's document and its assets at their caps, stored
+ *  without compression, under the headers of the most entries the zip may list. A larger file is
+ *  refused unread. */
 export const MAX_MAP_ZIP_BYTES =
   MAX_MAP_DOCUMENT_BYTES +
+  MAX_EDITOR_DOCUMENT_BYTES +
   MAX_MAP_ASSET_BYTES +
   MAX_MAP_ZIP_ENTRIES * ZIP_ENTRY_OVERHEAD_BYTES +
   END_RECORD_BYTES;
 
-/** What the unpacking may hold at once: every document and every asset at its cap. */
+/** What the unpacking may hold at once: every document, the editor's and every asset at its cap. */
 const MAP_ZIP_LIMITS: ImportLimits = {
   ...DEFAULT_IMPORT_LIMITS,
   archiveBytes: MAX_MAP_ZIP_BYTES,
-  unpackedBytes: MAX_MAP_DOCUMENT_BYTES + MAX_MAP_ASSET_BYTES,
+  unpackedBytes: MAX_MAP_DOCUMENT_BYTES + MAX_EDITOR_DOCUMENT_BYTES + MAX_MAP_ASSET_BYTES,
   entryBytes: MAX_MAP_DOCUMENT_BYTES,
   entries: MAX_MAP_ZIP_ENTRIES,
 };
@@ -186,6 +189,8 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
     folded.add(fold);
     const file = mapFileOf(name);
     if (file === null) return false;
+    // The editor's document never refuses a map: one past its cap is left in the zip unread.
+    if (file.suffix === EDITOR_DOCUMENT_SUFFIX) return size <= MAX_EDITOR_DOCUMENT_BYTES;
     const asset = assetOfSuffix(file.suffix);
     if (asset === null) {
       documentBytes += size;

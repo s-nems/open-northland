@@ -12,9 +12,9 @@ export const mapFile = {
   saveFailed: 'Nie udało się zapisać pliku z mapą.',
   editorDropped: {
     newer:
-      'Notatki edytora tej mapy pochodzą z nowszego wydania, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo.',
+      'Notatki edytora tej mapy pochodzą z nowszego wydania, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo. Zapisanie mapy zastąpi je obecnymi notatkami edytora.',
     unreadable:
-      'Nie udało się odczytać notatek edytora tej mapy, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo.',
+      'Nie udało się odczytać notatek edytora tej mapy, więc je pominięto: oznaczenia „Tak ma być” i zakończenie gry odczytano z mapy na nowo. Zapisanie mapy zastąpi je obecnymi notatkami edytora.',
   },
   missing: {
     mapPicture: 'Nie zapisano pliku: brakuje obrazu mapy.',

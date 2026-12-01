@@ -176,6 +176,20 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).editor?.intended).toEqual([KEPT, STALE]);
   });
 
+  it("replaces at the first save an editor's document the store holds and the open map dropped", async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const first = saverOf(model, false, () => directLink(open));
+    await first.save();
+    first.dispose();
+    // Opened again with the stored document dropped: the open map holds one of its own.
+    model.setEditor({ ...model.editor, intended: [KEPT] }, []);
+    const saver = saverOf(model, true, () => directLink(open));
+    raise(model, RAISED_HEIGHT);
+    await saver.save();
+    expect((await storedMap(storage, COPY_ID)).editor?.intended).toEqual([KEPT]);
+  });
+
   it('stores a terrain a resize put in place whole, at its new size', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
