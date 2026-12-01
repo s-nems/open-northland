@@ -246,7 +246,8 @@ async function readStored(session: Session, expected: number, restore: boolean):
     sizes.set(suffix, bytes.byteLength);
     if (documentOfSuffix(suffix) !== null) texts.set(suffix, decoder.decode(bytes));
   }
-  // A lift may leave a document of the older format out; any other listed file must be there.
+  // A map served lifted holds the documents its lift gives, not those its record lists; of any other
+  // map every listed file must be there.
   const lacking = lifted ? undefined : record.suffixes.find((suffix) => !files.has(suffix));
   if (lacking !== undefined) throw new Error(`The stored map lacks its file ${lacking}`);
   const stored = { ...storedMapOf(texts), ...(lifted ? { lifted: true as const } : {}) };

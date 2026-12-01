@@ -46,7 +46,13 @@ import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-
 const BUDGET = 100;
 /** The pack the fixture's documents say their names were checked against, which a save stamps too. */
 const PACK = 'c0ffee'.padEnd(64, '0');
-const PLAYS: SavedCheck = { pack: PACK, release: '0.9.0', build: 'build-1', refused: [] };
+const PLAYS: SavedCheck = {
+  pack: PACK,
+  release: '0.9.0',
+  build: 'build-1',
+  format: MAP_FORMAT_VERSION,
+  refused: [],
+};
 
 function record(mapId: string, entryId: string, installedAt: number, size: number): InstalledMapRecord {
   return {
@@ -98,11 +104,13 @@ describe('installed map records', () => {
     expect(installedRecord({ ...good, languages: ['pol', 'xx'] })).toBeNull();
     expect(installedRecord({ ...good, revision: undefined })).toBeNull();
     expect(installedRecord({ ...good, mapId: '../x' })).toBeNull();
-    expect(installedRecord({ ...good, suffixes: ['.meta.json'] })).toBeNull();
+    expect(installedRecord({ ...good, suffixes: [] })).toBeNull();
     expect(installedRecord({ ...good, mapFormat: undefined })).toBeNull();
     const withSubMap = { ...good, suffixes: ['.json', '.sub-s1.json'] };
     expect(installedRecord(structuredClone(withSubMap))).toEqual(withSubMap);
-    expect(installedRecord({ ...good, suffixes: ['.json', '.sub-s1.meta.json'] })).toBeNull();
+    // Any file name of the syntax every map format keeps: a later format's documents stay listed.
+    const later = { ...good, suffixes: ['.meta.json', '.rules.json', '.sub-cave.rules.json'] };
+    expect(installedRecord(structuredClone(later))).toEqual(later);
     expect(installedRecord({ ...good, suffixes: ['.json', '.exe'] })).toBeNull();
     expect(
       installedRecord({ ...good, index: { ...good.index, provenance: { kind: 'mod', folder: 'x' } } }),
@@ -162,6 +170,7 @@ describe('installed map records', () => {
       pack: null,
       release: '',
       build: null,
+      format: null,
       refused: [
         stage('contentNames', [{ ...long, params: { kind: 'tribe', name: 'x'.repeat(1024) } }]),
         stage('playable', [seat, { ...object, params: {} }], 2),
@@ -174,7 +183,7 @@ describe('installed map records', () => {
       { refused: 'many' },
       { refused: [stage('nowhere', [seat])] },
     ])
-      expect(read(broken)).toEqual({ pack: null, release: '', build: null, refused: [] });
+      expect(read(broken)).toEqual({ pack: null, release: '', build: null, format: null, refused: [] });
   });
 });
 
@@ -188,7 +197,11 @@ describe("the check an editor map's save keeps", () => {
   };
 
   it('finds nothing in a map the game plays', () => {
-    expect(savedCheck(storedFiles(), CONTENT_NAMES, stamp)).toEqual({ ...stamp, refused: [] });
+    expect(savedCheck(storedFiles(), CONTENT_NAMES, stamp)).toEqual({
+      ...stamp,
+      format: MAP_FORMAT_VERSION,
+      refused: [],
+    });
   });
 
   it('keeps every refusing stage in order, each cut to its first reasons and counted', () => {

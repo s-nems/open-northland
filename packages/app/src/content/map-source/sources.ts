@@ -185,9 +185,10 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
     const installed = source.catalog ?? source.local;
     // A shipped map's fetch is `fallback` itself.
     if (installed === undefined) return { fetch: source.fetch, rules: source.entry.fingerprint };
-    return source.stale
-      ? { fetch: fallback, rules: null }
-      : { fetch: source.fetch, rules: installed.fingerprint };
+    if (source.stale) return { fetch: fallback, rules: null };
+    // An editor map's stored fingerprint may be another build's: the map's start waits for this one's.
+    const fresh = source.editor === true ? await deps.store()?.fresh(source.entry.id) : null;
+    return { fetch: source.fetch, rules: fresh?.fingerprint ?? installed.fingerprint };
   };
   return {
     sources: () => sources(),

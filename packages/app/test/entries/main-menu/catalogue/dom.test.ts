@@ -340,6 +340,7 @@ it('offers no play of a map of the editor the game will not load, and says why',
       binnedAt: null,
       check: {
         pack: null,
+        format: 1,
         release: '0.9.0',
         // Found by this build, whose stages a list trusts.
         build: CLIENT_BUILD,
@@ -396,7 +397,7 @@ it("counts against the browser's limit only what the limit counts, and names the
       height: 4,
       copyOf: null,
       binnedAt: null,
-      check: { pack: null, release: '0.9.0', build: null, refused: [] },
+      check: { pack: null, release: '0.9.0', build: null, format: 1, refused: [] },
     },
   };
   const download: InstalledMapRecord = {

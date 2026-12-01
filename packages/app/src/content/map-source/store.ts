@@ -97,7 +97,12 @@ export interface StoredInventory {
 }
 
 export interface InstalledMapStore {
+  /** The readable records. An editor map's record whose cache of its documents is due (`listingDue`)
+   *  lists by the cache it holds, and a store with a `relist` makes it again behind the list. */
   list(): Promise<readonly InstalledMapRecord[]>;
+  /** The record of `mapId` with its cache made again if it was due, which whoever needs the map's
+   *  fingerprint or row to be this build's waits for; null for a map the store does not list. */
+  fresh(mapId: string): Promise<InstalledMapRecord | null>;
   /** The records and what they lack, read without a map's files. */
   inventory(): Promise<StoredInventory>;
   sources(): Promise<readonly LocalSourceRecord[]>;
@@ -159,7 +164,7 @@ export interface InstalledMapStoreOptions {
    *  a format in. */
   readonly formatSteps?: readonly FormatStep[];
   /** Makes again what an editor map's record caches of its documents, when a list finds it due;
-   *  without it a list shows every record as stored. */
+   *  without it every record lists as stored. */
   readonly relist?: ListingRefresh;
 }
 
@@ -234,6 +239,9 @@ export class LocalSourceChangedError extends Error {
   }
 }
 
+/** What every document's file name ends with, in every map format. */
+const DOCUMENT_EXTENSION = '.json';
+
 const STORE_LOCK = 'open-northland-installed-maps';
 let pending: Promise<void> = Promise.resolve();
 function mutate<T = void>(run: () => Promise<T>): Promise<T> {
@@ -303,17 +311,20 @@ export function createInstalledMapStore(
         });
       }
   };
-  // One rebuild per stored revision, so a list asked for again waits for the first.
+  // One rebuild per stored revision, and what each gave: a list shows it whether or not it was stored.
   const relists = new Map<string, Promise<InstalledMapRecord>>();
+  const relisted = new Map<string, InstalledMapRecord>();
+  const revisionKey = (record: InstalledMapRecord): string => `${record.mapId}:${record.revision}`;
   /** `record` with its cache made again and stored, its files as they are; as it is when its
    *  documents do not read. A record written since keeps what its writer stored. */
   const relist = async (record: InstalledMapRecord, refresh: ListingRefresh): Promise<InstalledMapRecord> => {
     if (record.editor === undefined) return record;
     try {
-      const cache = await refresh.rebuilt(record, fetchFor(record));
+      const cache = await refresh.rebuilt(record, documentFetch(record));
       if (cache === null) return record;
       const { check, ...listing } = cache;
       const next = { ...record, ...listing, editor: { ...record.editor, check } };
+      relisted.set(revisionKey(record), next);
       await mutate(async () => {
         const current = (await read()).valid.find((item) => item.mapId === record.mapId);
         if (current?.revision !== record.revision) return;
@@ -323,28 +334,32 @@ export function createInstalledMapStore(
       return next;
     } catch (error) {
       diag.warn('content', 'an editor map lists as stored', { mapId: record.mapId, error: String(error) });
-      return record;
+      return relisted.get(revisionKey(record)) ?? record;
     }
   };
-  /** The readable records, each whose cache is due with it made again. */
-  const listed = async (stored: StoredRecords): Promise<readonly InstalledMapRecord[]> => {
+  const relistOnce = (record: InstalledMapRecord, refresh: ListingRefresh): Promise<InstalledMapRecord> => {
+    const key = revisionKey(record);
+    let made = relists.get(key);
+    if (made === undefined) {
+      made = relist(record, refresh);
+      relists.set(key, made);
+    }
+    return made;
+  };
+  let relisting: Promise<unknown> = Promise.resolve();
+  /**
+   * The readable records as a list shows them at once: a record whose cache is due lists by the one
+   * it holds, or by the one already made again, and is made again behind the list, one map after
+   * another, since each costs a read of its documents. `fresh` waits for one map's.
+   */
+  const listed = (stored: StoredRecords): readonly InstalledMapRecord[] => {
     const refresh = options.relist;
     if (refresh === undefined || stored.due.size === 0) return stored.valid;
-    const records: InstalledMapRecord[] = [];
-    for (const record of stored.valid) {
-      if (!stored.due.has(record.mapId)) {
-        records.push(record);
-        continue;
-      }
-      const key = `${record.mapId}:${record.revision}`;
-      let made = relists.get(key);
-      if (made === undefined) {
-        made = relist(record, refresh);
-        relists.set(key, made);
-      }
-      records.push(await made);
-    }
-    return records;
+    const due = stored.valid.filter((record) => stored.due.has(record.mapId));
+    relisting = relisting.then(async () => {
+      for (const record of due) await relistOnce(record, refresh);
+    });
+    return stored.valid.map((record) => relisted.get(revisionKey(record)) ?? record);
   };
   const servedFiles = async (record: InstalledMapRecord): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
     const stored = await storage.readMap(record.mapId);
@@ -352,6 +367,24 @@ export function createInstalledMapStore(
     if (storedRevision(stored.record) !== record.revision)
       throw new Error('Installed map changed before loading');
     return servedMapFiles(stored.files, record.suffixes, options.formatSteps);
+  };
+  /** A fetch that serves the map's documents as `fetchFor` does and none of its other files, read
+   *  one by one: a listing reads no picture or recording. */
+  const documentFetch = (record: InstalledMapRecord): ContentFetch => {
+    let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
+    const read = async (): Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> => {
+      const suffixes = record.suffixes.filter((suffix) => suffix.endsWith(DOCUMENT_EXTENSION));
+      const files = new Map<MapFileSuffix, Uint8Array>();
+      for (const suffix of suffixes) {
+        const bytes = await storage.readFile(record.mapId, suffix);
+        if (bytes !== null) files.set(suffix, bytes);
+      }
+      return servedMapFiles(files, suffixes, options.formatSteps);
+    };
+    return storedMapFetch(record.mapId, async (suffix) => {
+      snapshot ??= read();
+      return (await snapshot).get(suffix) ?? null;
+    });
   };
   const fetchFor = (record: InstalledMapRecord): ContentFetch => {
     let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
@@ -445,10 +478,18 @@ export function createInstalledMapStore(
     async list() {
       return listed(await read());
     },
+    async fresh(mapId) {
+      const stored = await read();
+      const record = stored.valid.find((item) => item.mapId === mapId);
+      if (record === undefined) return null;
+      return options.relist !== undefined && stored.due.has(mapId)
+        ? relistOnce(record, options.relist)
+        : record;
+    },
     async inventory() {
       const [stored, present] = await Promise.all([read(), storage.fileSuffixes()]);
       const { unreadable } = stored;
-      const valid = await listed(stored);
+      const valid = listed(stored);
       if (present === null) return { maps: valid, unreadable, missing: null };
       const missing = new Map<string, readonly MapFileSuffix[]>();
       for (const record of valid) {

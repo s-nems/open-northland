@@ -4,9 +4,11 @@ import {
   isMapFileSuffix,
   isRefusalReason,
   MAP_FORMAT_VERSION,
+  MAX_STORED_MAP_FILES,
   type MapContentNames,
   type MapFileSuffix,
   type MapFiles,
+  type MapValidation,
   mapStageRefusals,
   Release,
   readsMapFormat,
@@ -67,6 +69,9 @@ export interface SavedCheck {
   /** The client build whose stages found the verdict, null for a build that does not know it; a list
    *  under another build trusts none of it, since that build may check otherwise. */
   readonly build: string | null;
+  /** The `MAP_FORMAT_VERSION` the check, and the record's row and fingerprint with it, were made
+   *  under; null when the record does not say. */
+  readonly format: number | null;
   /** Every stage that refuses the documents, in stage order; none for a map the game plays. */
   readonly refused: readonly CheckedStage[];
 }
@@ -129,16 +134,22 @@ export function inBin(record: Pick<InstalledMapRecord, 'editor'>): boolean {
 export function savedCheck(
   files: Extract<MapFiles, { readonly copy: 'whole' }>,
   names: MapContentNames,
-  stamp: Pick<SavedCheck, 'pack' | 'release' | 'build'>,
-  steps?: readonly FormatStep[],
+  stamp: CheckStamp,
 ): SavedCheck {
-  const read = validateMap(files, names, steps);
+  return checkOf(validateMap(files, names), names, stamp);
+}
+
+/** What a build stamps a check with. */
+export type CheckStamp = Pick<SavedCheck, 'pack' | 'release' | 'build'>;
+
+/** The check a record keeps of documents the loader read as `read`. */
+export function checkOf(read: MapValidation, names: MapContentNames, stamp: CheckStamp): SavedCheck {
   const stages: readonly StageRefusals[] = read.ok
     ? []
     : read.map === null
       ? [read]
       : mapStageRefusals(read.map, null, names);
-  return { ...stamp, refused: stages.map(checkedStage) };
+  return { ...stamp, format: MAP_FORMAT_VERSION, refused: stages.map(checkedStage) };
 }
 
 /** A stage that refuses a map as a record keeps it: its first reasons, as a list tells them. */
@@ -187,7 +198,10 @@ const isLanguageList = (value: unknown): value is MapTextLanguage[] =>
 const isSource = (value: unknown): value is InstalledMapSource =>
   INSTALLED_MAP_SOURCES.some((source) => source === value);
 const isSuffixList = (value: unknown): value is MapFileSuffix[] =>
-  Array.isArray(value) && value.every(isMapFileSuffix) && value.includes('.json');
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.length <= MAX_STORED_MAP_FILES &&
+  value.every(isMapFileSuffix);
 const isPositiveCount = (value: unknown): value is number => isCount(value) && value > 0;
 
 /** The editor's facts of a stored record, or null when they are not well formed; its check is read
@@ -268,7 +282,8 @@ function readCheck(raw: unknown): SavedCheck {
     const omitted = (isCount(item.omitted) ? item.omitted : 0) + listed - refusals.length;
     if (refusals.length > 0) refused.push({ stage, refusals, omitted });
   }
-  return { pack, release: release.success ? release.data : '', build, refused };
+  const format = isCount(stored.format) ? stored.format : null;
+  return { pack, release: release.success ? release.data : '', build, format, refused };
 }
 
 /** The listing row a stored record holds: null for one whose shape this build does not read, and
@@ -292,9 +307,9 @@ function unlistedRow(mapId: string, fingerprint: string): MapsIndexEntry {
 
 /**
  * Whether what an editor map's record caches of its documents has to be made again: its fingerprint,
- * row, languages and check. They are made by one build for one content version, both of which a map
- * format follows, so a record another build or content version wrote is due, and so is `raw`, the
- * record as stored, when its row does not read.
+ * row, languages and check. They are made by one build for one content version and map format, so a
+ * record another build wrote, or one made for another of either, is due, and so is `raw`, the record
+ * as stored, when its row does not read.
  */
 export function listingDue(
   record: InstalledMapRecord,
@@ -304,6 +319,7 @@ export function listingDue(
   if (record.editor === undefined) return false;
   return (
     record.editor.check.build !== running.build ||
+    record.editor.check.format !== MAP_FORMAT_VERSION ||
     record.irVersion !== running.irVersion ||
     !isRecordOf(raw) ||
     listingRow(raw) === null

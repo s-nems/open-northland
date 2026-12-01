@@ -14,6 +14,7 @@ import { storedMapOf } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMITTED_MAP_NAMES, committedMap } from '../../../../data/test/support/committed-map.js';
 import {
@@ -106,7 +107,7 @@ function olderRecord(files: ReadonlyMap<MapFileSuffix, Uint8Array>, mapFormat: n
       height: read.main.terrain.height,
       copyOf: null,
       binnedAt: null,
-      check: { pack: null, release: '0.8.0', build: OLD.build, refused: [] },
+      check: { pack: null, release: '0.8.0', build: OLD.build, format: 1, refused: [] },
     },
   };
   // Stored as it is: the storage takes what a build wrote, whatever this one reads of it.
@@ -162,18 +163,22 @@ describe('a map stored in an older format', () => {
     await storeOlderMap();
     const store = storeOf();
 
-    // The list: the row and the fingerprint are made again from the lifted documents, and kept.
-    const record = await listed(store);
+    // The list shows the map at once, by what its record holds; its row and fingerprint are made
+    // again from the lifted documents for whoever waits for them, and kept.
+    expect(await listed(store)).toMatchObject({ fingerprint: STALE_FINGERPRINT, index: { id: mapId } });
+    const record = await store.fresh(mapId);
+    if (record === null) throw new Error('the store does not list the map');
     expect(record).toMatchObject({
       fingerprint,
       irVersion: RUNNING.irVersion,
       mapFormat: REHEARSAL_FORMAT,
       index: { id: mapId, fingerprint, name: read.meta.title, provenance: { kind: 'user' } },
-      editor: { check: { build: RUNNING.build, refused: [] } },
+      editor: { check: { build: RUNNING.build, format: 1, refused: [] } },
     });
     expect(await listed(createInstalledMapStore(browserInstalledMapStorage(), { budget: null }))).toEqual(
       record,
     );
+    expect(await listed(store)).toEqual(record);
     const registry = createMapSourceRegistry({
       shipped: async () => [],
       store: () => store,
@@ -291,31 +296,70 @@ describe('a map stored in an older format', () => {
     expect(unzipped.ok && new Map(unzipped.texts)).toEqual(rehearsalTexts(committed.texts));
   });
 
-  it('is written as it is stored when a newer release made it', async () => {
-    const newer = MAP_FORMAT_VERSION + 1;
-    const files = new Map(committed.assets);
+  /** The committed map as a later format might hold it: every header in that format, and its
+   *  documents changed by `reshape`, which a store of this build must keep whatever they are. */
+  const NEWER = MAP_FORMAT_VERSION + 1;
+  const RULES: MapFileSuffix = '.rules.json';
+  const newerTexts = (reshape: (texts: Map<MapFileSuffix, string>) => void): Map<MapFileSuffix, string> => {
     const texts = new Map<MapFileSuffix, string>();
     for (const [suffix, text] of committed.texts) {
       const document = JSON.parse(text) as { header: object };
       texts.set(
         suffix,
-        JSON.stringify({ ...document, header: { ...document.header, format: newer }, added: 1 }),
+        JSON.stringify({ ...document, header: { ...document.header, format: NEWER }, added: 1 }),
       );
     }
-    for (const [suffix, text] of texts) files.set(suffix, encoder.encode(text));
-    await browserInstalledMapStorage().commit([], [{ record: olderRecord(files, newer), files }], {
-      drop: [],
-    });
-    const store = storeOf();
-    const record = await listed(store);
-    expect(validateMap((await readMapFiles(mapId, store.fetchFor(record))).files, NAMES)).toMatchObject({
-      stage: 'version',
-      refusals: [{ reason: 'version.newer', params: { format: newer } }],
-    });
-    const zip = await storedMapZip(store, record, NAMES);
-    if (!(zip instanceof Uint8Array)) throw new Error('the library wrote no zip');
-    const unzipped = await readMapZip(zip);
-    expect(unzipped.ok && new Map(unzipped.texts)).toEqual(texts);
-    expect(unzipped.ok && unzipped.assets.size).toBe(committed.assets.size);
-  });
+    reshape(texts);
+    return texts;
+  };
+
+  it.each([
+    ['in the documents of this format', () => undefined],
+    [
+      'with a document this format does not have',
+      (texts: Map<MapFileSuffix, string>) => texts.set(RULES, '{"rules":[]}'),
+    ],
+    [
+      'with a document under another name',
+      (texts: Map<MapFileSuffix, string>) => {
+        texts.set(RULES, texts.get(MAP_DOCUMENT_SUFFIXES.script) ?? '');
+        texts.delete(MAP_DOCUMENT_SUFFIXES.script);
+        texts.set('.sub-s1.rules.json', '{}');
+      },
+    ],
+  ])(
+    'made by a newer release %s is listed as that, kept whole and written as it is stored',
+    async (_name, reshape) => {
+      const texts = newerTexts(reshape);
+      const files = new Map(committed.assets);
+      for (const [suffix, text] of texts) files.set(suffix, encoder.encode(text));
+      await browserInstalledMapStorage().commit([], [{ record: olderRecord(files, NEWER), files }], {
+        drop: [],
+      });
+      const store = storeOf();
+      const { maps, unreadable } = await store.inventory();
+      expect(unreadable).toEqual([]);
+      const [record] = maps;
+      if (record === undefined) throw new Error('the store does not list the map');
+      expect([...record.suffixes].sort()).toEqual([...files.keys()].sort());
+      const registry = createMapSourceRegistry({
+        shipped: async () => [],
+        store: () => store,
+        running: RUNNING,
+      });
+      expect((await registry.find(mapId))?.refused).toEqual({ kind: 'newer', release: '0.8.0' });
+      expect(validateMap((await readMapFiles(mapId, store.fetchFor(record))).files, NAMES)).toMatchObject({
+        stage: 'version',
+        refusals: [{ reason: 'version.newer', params: { format: NEWER } }],
+      });
+      const served = await store.servedFiles(record);
+      for (const [suffix, text] of texts) expect(decoder.decode(served.get(suffix)), suffix).toBe(text);
+      const zip = await storedMapZip(store, record, NAMES);
+      if (!(zip instanceof Uint8Array)) throw new Error('the library wrote no zip');
+      // The zip is read by its entries: this build's reader of a map's zip passes a later format's
+      // documents over, and the file must hold them all the same.
+      const names = Object.keys(unzipSync(zip)).sort();
+      expect(names).toEqual([...files.keys()].map((suffix) => `${mapId}${suffix}`).sort());
+    },
+  );
 });
