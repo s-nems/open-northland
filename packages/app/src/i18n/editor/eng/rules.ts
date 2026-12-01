@@ -480,7 +480,6 @@ export const rules = {
       animals: 'animal group',
       area: 'area',
       behavior: 'behaviour',
-      bit: 'building trait',
       buildings: 'building group',
       chestContents: 'chest contents',
       density: 'density',
@@ -513,6 +512,7 @@ export const rules = {
       step: 'step',
       text: 'text',
       tint: 'tint',
+      trait: 'building trait',
       toVehicles: 'new vehicle group',
       tribe: 'species',
       tribute: 'tribute',
@@ -907,8 +907,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: 'the buildings of group {buildings} cannot be destroyed',
         exposed: 'the buildings of group {buildings} can be destroyed',
-        otherOn: 'the buildings of group {buildings} get unknown trait no. {bit}',
-        otherOff: 'the buildings of group {buildings} lose unknown trait no. {bit}',
+        otherOn: 'the buildings of group {buildings} get unknown trait no. {trait}',
+        otherOff: 'the buildings of group {buildings} lose unknown trait no. {trait}',
       },
       groupVehiclesInArea: 'the vehicles of player {seat} in area {area} join group {vehicles}',
       removeVehiclesCapped: {

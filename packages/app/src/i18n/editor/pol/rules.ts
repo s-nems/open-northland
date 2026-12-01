@@ -504,7 +504,6 @@ export const rules = {
       animals: 'grupa zwierząt',
       area: 'obszar',
       behavior: 'zachowanie',
-      bit: 'cecha budynku',
       buildings: 'grupa budynków',
       chestContents: 'zawartość skrzyni',
       density: 'natężenie',
@@ -537,6 +536,7 @@ export const rules = {
       step: 'krok',
       text: 'tekst',
       tint: 'barwa',
+      trait: 'cecha budynku',
       toVehicles: 'nowa grupa wehikułów',
       tribe: 'gatunek',
       tribute: 'trybut',
@@ -933,8 +933,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: 'budynków z grupy {buildings} nie da się zniszczyć',
         exposed: 'budynki z grupy {buildings} da się zniszczyć',
-        otherOn: 'budynki z grupy {buildings} dostają nieznaną cechę nr {bit}',
-        otherOff: 'budynki z grupy {buildings} tracą nieznaną cechę nr {bit}',
+        otherOn: 'budynki z grupy {buildings} dostają nieznaną cechę nr {trait}',
+        otherOff: 'budynki z grupy {buildings} tracą nieznaną cechę nr {trait}',
       },
       groupVehiclesInArea: 'wehikuły gracza {seat} w obszarze {area} trafiają do grupy {vehicles}',
       removeVehiclesCapped: {

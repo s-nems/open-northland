@@ -408,7 +408,7 @@ const LINE_OVERRIDES = {
     flag: { field: 'shown', value: 'flag' },
   },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
-  SetHouseBehaviourFlag: { index: { field: 'bit', value: 'buildingTrait' }, flag: ACTIVE },
+  SetHouseBehaviourFlag: { index: { field: 'trait', value: 'buildingTrait' }, flag: ACTIVE },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
   SetImportLandscapeMarker: { flag: PLACED },

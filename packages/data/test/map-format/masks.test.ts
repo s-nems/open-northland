@@ -55,16 +55,31 @@ describe('mask names', () => {
     expect([bitOfName(ANIMAL_TRAITS, 'staysClose'), bitOfName(ANIMAL_TRAITS, 'bit7')]).toEqual([2, 7]);
   });
 
-  it('refuses a name of no bit, a named bit by its position, a bit past the mask and a repeat', () => {
+  it('refuses a name of no bit, a bit past the mask and a repeat', () => {
     const list = maskNameList(PERSON_TRAITS, 1);
-    for (const names of [['bit0'], ['bit32'], ['bit07'], ['toString'], ['passive', 'passive'], []]) {
+    for (const names of [
+      ['bit32'],
+      ['bit07'],
+      ['toString'],
+      ['passive', 'passive'],
+      ['needsFrozen', 'bit0'],
+      [],
+    ]) {
       expect(list.safeParse(names).success, names.join()).toBe(false);
     }
     expect(maskNameList(PERSON_TRAITS).safeParse([]).success).toBe(true);
-    expect(maskName(BUILDING_TRAITS).safeParse('bit0').success).toBe(false);
     expect(maskName(BUILDING_TRAITS).safeParse('bit31').success).toBe(true);
     expect(() => maskNames(PERSON_TRAITS, -1)).toThrow();
     expect(() => maskNames(PERSON_TRAITS, UINT32_MAX + 1)).toThrow();
+  });
+
+  it('reads a named bit by its position too and writes it by its name', () => {
+    expect(maskName(BUILDING_TRAITS).parse('bit0')).toBe('indestructible');
+    expect(maskNameList(PERSON_TRAITS).parse(['bit10', 'bit2', 'bit0'])).toEqual([
+      'needsFrozen',
+      'passive',
+      'bit10',
+    ]);
   });
 
   it('gives and takes one name, keeping the others in bit order', () => {

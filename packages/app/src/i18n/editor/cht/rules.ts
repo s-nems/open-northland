@@ -419,7 +419,6 @@ export const rules = {
       animals: '動物群組',
       area: '區域',
       behavior: '行為',
-      bit: '建築特性',
       buildings: '建築群組',
       chestContents: '箱子內容',
       density: '強度',
@@ -452,6 +451,7 @@ export const rules = {
       step: '步長',
       text: '文字',
       tint: '色調',
+      trait: '建築特性',
       toVehicles: '新的載具群組',
       tribe: '物種',
       tribute: '貢品',
@@ -769,8 +769,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: '群組 {buildings}的建築無法被摧毀',
         exposed: '群組 {buildings}的建築可以被摧毀',
-        otherOn: '群組 {buildings}的建築獲得第 {bit} 號未知特性',
-        otherOff: '群組 {buildings}的建築失去第 {bit} 號未知特性',
+        otherOn: '群組 {buildings}的建築獲得第 {trait} 號未知特性',
+        otherOff: '群組 {buildings}的建築失去第 {trait} 號未知特性',
       },
       groupVehiclesInArea: '玩家 {seat} 在區域 {area} 內的載具加入群組 {vehicles}',
       removeVehiclesCapped: {

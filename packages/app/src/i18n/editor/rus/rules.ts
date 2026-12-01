@@ -510,7 +510,6 @@ export const rules = {
       animals: 'группа животных',
       area: 'область',
       behavior: 'поведение',
-      bit: 'свойство здания',
       buildings: 'группа зданий',
       chestContents: 'содержимое сундука',
       density: 'сила',
@@ -543,6 +542,7 @@ export const rules = {
       step: 'шаг',
       text: 'текст',
       tint: 'оттенок',
+      trait: 'свойство здания',
       toVehicles: 'новая группа машин',
       tribe: 'вид животных',
       tribute: 'дань',
@@ -951,8 +951,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: 'здания из группы {buildings} нельзя разрушить',
         exposed: 'здания из группы {buildings} можно разрушить',
-        otherOn: 'здания из группы {buildings} получают неизвестное свойство №{bit}',
-        otherOff: 'здания из группы {buildings} теряют неизвестное свойство №{bit}',
+        otherOn: 'здания из группы {buildings} получают неизвестное свойство №{trait}',
+        otherOff: 'здания из группы {buildings} теряют неизвестное свойство №{trait}',
       },
       groupVehiclesInArea: 'машины игрока {seat} в области {area} попадают в группу {vehicles}',
       removeVehiclesCapped: {

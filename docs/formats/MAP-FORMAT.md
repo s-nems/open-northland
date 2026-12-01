@@ -703,8 +703,10 @@ type Family =
   `setanimal` flags word, and lowering writes the mask by the original's bits.
   [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what the game does with each. A bit no
   name stands for is written `bit<n>`, `n` its position 0..31, kept and lowered as it is and read by
-  nothing else (of these the shipped maps hold only `bit10`); `bit<n>` of a bit the table names is
-  refused, as is a name twice. A flag of our own never takes a free bit: it becomes a named field.
+  nothing else (of these the shipped maps hold only `bit10`). `bit<n>` reads for every bit, a named
+  one too, and parses to the bit's name where the table has one, so a name a later release gives a
+  bit keeps every written `bit<n>` readable; a bit named twice is refused. A flag of our own never
+  takes a free bit: it becomes a named field.
 
   | Bit | Person | Animal | Chest (`chestContents`) |
   | --- | --- | --- | --- |
@@ -925,7 +927,7 @@ runs, in the names of `packages/data/src/missions/params.ts`:
 | `limit` | 1..2147483647, or `'all'` | the number; 0 |
 | `density` | 0..10000 in steps of 100, the scale of `start.weather[]` with 10000 the full density; 0 clears | the density divided by 100 |
 | `size` | 0..255; 0 clears the point | the number |
-| `bit` | one building trait name, `indestructible` or `bit<n>` | its bit, 0..31 |
+| `trait` | one building trait name, `indestructible` or `bit<n>` | its bit, 0..31 |
 | `marker`, `infoLine` | 0..9, 0..4 | the number |
 | `secondNumber` | 32-bit signed integer, printed as it is | the number |
 
@@ -978,7 +980,7 @@ Fields named for what their kind does with them:
 | `endMapWithFilm` | `film` | a campaign film number |
 | `teleportSeatFromArea` | `destination` | point id |
 | `regroupVehicles` | `toVehicles` | the group the vehicles join, or `'none'`, which takes them out of their group |
-| `setBuildingBehavior` | `bit` | the one building trait the line sets or clears |
+| `setBuildingBehavior` | `trait` | the one building trait the line sets or clears |
 | `spawnAnimal` | `behavior` | the animal's traits, by the animal table |
 | `clearInfoLine`, `showInfoText`, the `showInfo*` actions that count | `infoLine`, `secondNumber` | the info line; the formatter's second argument after the live count, printed where the text has a second `%d` ([MISSIONS.md](MISSIONS.md) "On-screen info lines") |
 | `setAreaMarkers`, `setAreaMagicCircle`; `setBuildingOverlay` | `step`; `overlay` | every which step of the ring; an overlay slot of the house |

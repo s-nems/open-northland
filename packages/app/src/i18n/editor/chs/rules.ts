@@ -418,7 +418,6 @@ export const rules = {
       animals: '动物群组',
       area: '区域',
       behavior: '行为',
-      bit: '建筑特性',
       buildings: '建筑群组',
       chestContents: '箱子内容',
       density: '强度',
@@ -451,6 +450,7 @@ export const rules = {
       step: '步长',
       text: '文本',
       tint: '色调',
+      trait: '建筑特性',
       toVehicles: '新的载具群组',
       tribe: '物种',
       tribute: '贡品',
@@ -768,8 +768,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: '群组 {buildings}的建筑无法被摧毁',
         exposed: '群组 {buildings}的建筑可以被摧毁',
-        otherOn: '群组 {buildings}的建筑获得第 {bit} 号未知特性',
-        otherOff: '群组 {buildings}的建筑失去第 {bit} 号未知特性',
+        otherOn: '群组 {buildings}的建筑获得第 {trait} 号未知特性',
+        otherOff: '群组 {buildings}的建筑失去第 {trait} 号未知特性',
       },
       groupVehiclesInArea: '玩家 {seat} 在区域 {area} 内的载具加入群组 {vehicles}',
       removeVehiclesCapped: {

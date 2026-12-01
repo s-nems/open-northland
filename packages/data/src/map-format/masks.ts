@@ -74,14 +74,14 @@ const UNNAMED_PREFIX = 'bit';
 /** The position of the one bit `value` sets. */
 const positionOf = (value: number): number => Math.log2(value);
 
-/** The position of the bit `name` stands for in `table`'s mask, or undefined for a name of no bit,
- *  `bit<n>` of a bit the table names among them. */
+/** The position of the bit `name` stands for in `table`'s mask, or undefined for a name of no bit.
+ *  `bit<n>` stands for bit `n` whether or not the table names it, so a name a later release gives a
+ *  bit leaves every written `bit<n>` readable. */
 export function bitOfName(table: MaskTable, name: string): number | undefined {
   const named = Object.hasOwn(table, name) ? table[name] : undefined;
   if (named !== undefined) return positionOf(named);
   const position = Number(UNNAMED_BIT.exec(name)?.[1] ?? Number.NaN);
-  if (!(position < MASK_BITS)) return undefined;
-  return Object.values(table).some((bit) => positionOf(bit) === position) ? undefined : position;
+  return position < MASK_BITS ? position : undefined;
 }
 
 /** The name of the bit at `position` of `table`'s mask. */
@@ -112,16 +112,20 @@ export function namesMask(table: MaskTable, names: readonly string[]): number {
   return mask;
 }
 
-/** One name of a bit of `table`'s mask. */
+/** The name a bit of `table`'s mask is written by: the table's own name where it has one. */
+const writtenName = <Table extends MaskTable>(table: Table, name: string): MaskName<Table> =>
+  nameOfBit(table, bitOfName(table, name) ?? Number.NaN);
+
+/** One name of a bit of `table`'s mask, parsed to the name it is written by. */
 export function maskName<Table extends MaskTable>(table: Table) {
   return z
     .string()
     .refine((name) => bitOfName(table, name) !== undefined, 'names no bit of the mask')
-    .transform((name) => name as MaskName<Table>);
+    .transform((name) => writtenName(table, name));
 }
 
 /** The bits a mask of `table` sets, as a set of their names: read in any order, each bit once,
- *  parsed in bit order; at least `min` of them. */
+ *  parsed in bit order by the names they are written by; at least `min` of them. */
 export function maskNameList<Table extends MaskTable>(table: Table, min = 0) {
   const byBit = (a: string, b: string): number => (bitOfName(table, a) ?? 0) - (bitOfName(table, b) ?? 0);
   return z

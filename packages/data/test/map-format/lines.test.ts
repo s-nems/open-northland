@@ -250,12 +250,12 @@ describe('typed-line table', () => {
       false,
       false,
     ]);
-    const shield = (bit: unknown) =>
-      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'g1', bit, active: true }).success;
+    const shield = (trait: unknown) =>
+      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'g1', trait, active: true }).success;
     expect([shield('indestructible'), shield('bit31'), shield('bit0'), shield(0)]).toEqual([
       true,
       true,
-      false,
+      true,
       false,
     ]);
   });

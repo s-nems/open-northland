@@ -484,7 +484,6 @@ export const rules = {
       animals: 'Tiergruppe',
       area: 'Gebiet',
       behavior: 'Verhalten',
-      bit: 'Gebäudeeigenschaft',
       buildings: 'Gebäudegruppe',
       chestContents: 'Inhalt der Kiste',
       density: 'Dichte',
@@ -517,6 +516,7 @@ export const rules = {
       step: 'Schritt',
       text: 'Text',
       tint: 'Tönung',
+      trait: 'Gebäudeeigenschaft',
       toVehicles: 'neue Fahrzeuggruppe',
       tribe: 'Tierart',
       tribute: 'Tribut',
@@ -922,8 +922,8 @@ export const rules = {
       setBuildingBehavior: {
         shielded: 'die Gebäude aus Gruppe {buildings} werden unzerstörbar',
         exposed: 'die Gebäude aus Gruppe {buildings} werden zerstörbar',
-        otherOn: 'die Gebäude aus Gruppe {buildings} erhalten die unbekannte Eigenschaft Nr. {bit}',
-        otherOff: 'die Gebäude aus Gruppe {buildings} verlieren die unbekannte Eigenschaft Nr. {bit}',
+        otherOn: 'die Gebäude aus Gruppe {buildings} erhalten die unbekannte Eigenschaft Nr. {trait}',
+        otherOff: 'die Gebäude aus Gruppe {buildings} verlieren die unbekannte Eigenschaft Nr. {trait}',
       },
       groupVehiclesInArea: 'die Fahrzeuge von Spieler {seat} im Gebiet {area} kommen in Gruppe {vehicles}',
       removeVehiclesCapped: {

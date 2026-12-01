@@ -393,8 +393,8 @@ const mainScript = {
               area: 'a1',
               secondNumber: 0,
             },
-            { kind: 'setBuildingBehavior', buildings: 'g2', bit: 'indestructible', active: true },
-            { kind: 'setBuildingBehavior', buildings: 'g2', bit: 'bit3', active: false },
+            { kind: 'setBuildingBehavior', buildings: 'g2', trait: 'indestructible', active: true },
+            { kind: 'setBuildingBehavior', buildings: 'g2', trait: 'bit3', active: false },
             { kind: 'dropChest', point: 'p1', chestContents: ['goods', 'armor', 'bit20'] },
             {
               kind: 'spawnAnimal',

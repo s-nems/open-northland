@@ -641,7 +641,7 @@ them (`groupPeopleInArea`). The two lists end with the lines of our own.
 | `DetachHumanFromVehicle` | `disembarkPeople` | `people` |
 | `SetHouseBuildForbiddenArea` | `setBuildBanInArea` | `area`, `forbidden` |
 | `MoveHuman` | `teleportPeople` | `people`, `point` |
-| `SetHouseBehaviourFlag` | `setBuildingBehavior` | `buildings`, `bit`, `active` |
+| `SetHouseBehaviourFlag` | `setBuildingBehavior` | `buildings`, `trait`, `active` |
 | `ChangeMissionIdOfVehiclesInRange` | `groupVehiclesInArea` | `seat`, `vehicles`, `area` |
 | `RemoveVehiclesWithMissionId` | `removeVehiclesCapped` | `vehicles`, `withCrew` |
 | `SetImportLandscapeMarker` | `setStorySign` | `point`, `placed` |

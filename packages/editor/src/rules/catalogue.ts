@@ -383,7 +383,7 @@ export const RESULT_ROWS = {
     readings: reads(
       ['shielded', 'exposed', 'otherOn', 'otherOff'],
       (line: ResultOf<'setBuildingBehavior'>) => {
-        const known = line.bit === INDESTRUCTIBLE;
+        const known = line.trait === INDESTRUCTIBLE;
         if (line.active === false) return known ? 'exposed' : 'otherOff';
         return known ? 'shielded' : 'otherOn';
       },
