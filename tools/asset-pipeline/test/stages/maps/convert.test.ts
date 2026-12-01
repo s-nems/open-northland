@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import { MAX_TEXT_CHARS, MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
@@ -63,7 +63,10 @@ describe('convertMapDatTree', () => {
       '[MissionData]\ndebuginfo "Briefing"\nresult "PlayCutscene" 0 1\n',
     );
     await writeFile(join(briefings, 'briefings.txt'), '');
-    await writeFile(join(briefings, '0000.hlt'), 'x'.repeat(DEFAULT_IMPORT_LIMITS.hypertextCharacters));
+    // Paragraphs each as long as the format holds one, an empty line (`\n\n`) between them, that
+    // together pass the public budget.
+    const paragraphs = Math.ceil(DEFAULT_IMPORT_LIMITS.hypertextCharacters / MAX_TEXT_CHARS) + 1;
+    await writeFile(join(briefings, '0000.hlt'), `${'x'.repeat(MAX_TEXT_CHARS)}\\n\\n`.repeat(paragraphs));
     const done = await shipBaseMaps({ data: game }, out, TABLES);
     expect(done.map(({ id }) => id)).toContain('forteca');
     expect((await readFile(join(out, 'maps', 'forteca.briefing.json'))).byteLength).toBeGreaterThan(
