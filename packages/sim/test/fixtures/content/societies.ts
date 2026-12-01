@@ -27,7 +27,7 @@ export const societyContent = {
         { jobType: 5, atomicId: 25, animation: 'viking_mine' },
         { jobType: 1, atomicId: 10, animation: 'viking_eat' },
         { jobType: 1, atomicId: 8, animation: 'viking_sleep' },
-        // The civilist rows the original authors (`setatomic 6 8/10/12`); every trade with no row of
+        // The civilian rows the original authors (`setatomic 6 8/10/12`); every trade with no row of
         // its own resolves its meal, its rest and its prayer through them.
         { jobType: 6, atomicId: 10, animation: 'viking_eat' },
         { jobType: 6, atomicId: 8, animation: 'viking_sleep' },
@@ -98,7 +98,7 @@ export const societyContent = {
       id: 'test_bear',
       atomicBindings: [
         { jobType: 1, atomicId: 81, animation: 'bear_attack' },
-        // A civilist row on an animal tribe, as the real `bears` tribe carries 26 of them pointing at
+        // A civilian row on an animal tribe, as the real `bears` tribe carries 26 of them pointing at
         // `byzantine_civilist_*`: a beast must not inherit it, since it is the human bodies' fallback.
         { jobType: 6, atomicId: 81, animation: 'viking_attack' },
       ],
@@ -247,7 +247,7 @@ export const societyContent = {
       interruptible: true,
       events: [
         { at: 1, type: 34, value: 35 },
-        // The outdoor civilist clip's two `event <at> 1 +4000` rest pulses, at this clip's own pace.
+        // The outdoor civilian clip's two `event <at> 1 +4000` rest pulses, at this clip's own pace.
         { at: 2, type: 1, value: 4000 },
         { at: 5, type: 1, value: 4000 },
       ],

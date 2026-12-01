@@ -849,8 +849,8 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     enlist(sim, fighter);
     const scout = ownedSettler(sim, 2, 3);
     setSettlerJob(sim.world, scout, SCOUT_JOB);
-    const civilist = ownedSettler(sim, 2, 4); // the "Civilian" row's trade-less settler
-    setSettlerJob(sim.world, civilist, CIVILIST_JOB);
+    const civilian = ownedSettler(sim, 2, 4); // the "Civilian" row's trade-less settler
+    setSettlerJob(sim.world, civilian, CIVILIST_JOB);
     const woodcutter = ownedSettler(sim, 2, 5);
     pileAt(sim, 12, 2, TOOL_IRON, 5); // more than enough: only the woodcutter may take one
     pileAt(sim, 12, 4, SHOES, 5); // one pair per settler - boots are not trade-gated
@@ -859,7 +859,7 @@ describe('assistant auto-equip - dispatch and reservation', () => {
 
     sim.run(6 * ERRAND_TICKS);
 
-    for (const e of [fighter, scout, civilist]) {
+    for (const e of [fighter, scout, civilian]) {
       expect(sim.world.get(e, Equipment).tool).toBeNull(); // no tool spent on a trade that won't use it
       expect(sim.world.get(e, Equipment).boots?.goodType).toBe(SHOES); // the other grants still land
     }

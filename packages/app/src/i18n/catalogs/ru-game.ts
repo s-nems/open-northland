@@ -1863,7 +1863,7 @@ export const ruGame = {
     child_female: 'Девочка',
     child_male: 'Мальчик',
     woman: 'Женщина',
-    civilist: 'Гражданин',
+    civilian: 'Гражданин',
   },
   heroNames: {
     hero_unarmed: 'Безоружный герой',

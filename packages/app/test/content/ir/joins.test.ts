@@ -32,7 +32,7 @@ describe('gfxAtomicProgramsByAction', () => {
     expect(byAction.get(12)?.get('pray')).toEqual({ dirFrames: [[2, 2, 3]], mode: 1 });
   });
 
-  it("carries the length of the clip the tribe binds the record's job and action to, the civilist's where the job binds none", () => {
+  it("carries the length of the clip the tribe binds the record's job and action to, the civilian's where the job binds none", () => {
     const ir: ContentIr = {
       gfxAtomics: [
         { tribe: VIKING, job: 6, action: 10, bodySeq: 'eat', dirFrames: [[0, 1]], mode: 0 },
@@ -63,9 +63,9 @@ describe('gfxAtomicProgramsByAction', () => {
     const byAction = gfxAtomicProgramsByAction(ir, VIKING);
     expect(byAction.get(10)?.get('eat')?.ticks).toBe(50);
     expect(byAction.get(10)?.get('soldier_eat')?.ticks).toBe(40);
-    expect(byAction.get(10)?.get('bow_eat')?.ticks).toBe(50); // job 40 binds none: the civilist's clip
+    expect(byAction.get(10)?.get('bow_eat')?.ticks).toBe(50); // job 40 binds none: the civilian's clip
     expect(byAction.get(12)?.get('pray')).toEqual({ dirFrames: [[2, 2, 3]], mode: 0 }); // no clip length
-    // A bound clip the IR carries no length for runs at the simulation's own default: no civilist fallback.
+    // A bound clip the IR carries no length for runs at the simulation's own default: no civilian fallback.
     expect(byAction.get(12)?.get('bow_pray')).toEqual({ dirFrames: [[2, 3]], mode: 0 });
     expect(gfxAtomicProgramsByAction(ir, 2).get(10)?.get('eat')?.ticks).toBe(60);
     // A tribe's own record for a job carries the clip ticks of the look's first job, an inherited record too.
@@ -96,7 +96,7 @@ describe('inHouseProgramLookup', () => {
     entries: [{ kind: 'walk' as const, dir: 5, goodType: 0, x, y: 10, from: 0, to: 0 }],
   });
 
-  it("gives a job with no program of its own for an action the civilist's, as its clips fall back", () => {
+  it("gives a job with no program of its own for an action the civilian's, as its clips fall back", () => {
     const lookup = inHouseProgramLookup({ gfxInHousePrograms: [pump(CIVILIST, 18), pump(BAKER, 4)] }, []);
     expect(lookup(VIKING, CARRIER, PUMP)?.entries[0]).toMatchObject({ x: 18 });
     expect(lookup(VIKING, BAKER, PUMP)?.entries[0]).toMatchObject({ x: 4 });

@@ -20,7 +20,7 @@ const dirLists = Array.from({ length: FACINGS }, (_, dir) =>
 function smithIr(): ContentIr {
   return {
     jobs: [
-      { typeId: CIVILIST, id: 'civilist' },
+      { typeId: CIVILIST, id: 'civilian' },
       { typeId: SMITH, id: 'smith', baseJob: CIVILIST },
     ],
     jobGraphics: [

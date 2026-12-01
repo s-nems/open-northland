@@ -12,7 +12,7 @@ import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**
  * Pins the loaded-gait join against the decoded content: every good the original's `[gfxwalkatomic]`
- * table gives the civilist a carry cycle for must resolve to a real ×8 cycle on its body. A break here
+ * table gives the civilian a carry cycle for must resolve to a real ×8 cycle on its body. A break here
  * means haulers silently fall back to walking empty-handed (or, before the table was extracted, to the
  * wood log every unmatched good used to draw).
  */
@@ -53,14 +53,14 @@ describe.runIf(hasRealIr())('the [gfxwalkatomic] carry table binds against decod
     expect(frames.size).toBeGreaterThan(1);
   });
 
-  it('resolves every good the civilist table names to a cycle on its body', async () => {
+  it('resolves every good the civilian table names to a cycle on its body', async () => {
     const ir = rawIrUnderTest() as ContentIr;
     const { real } = await loadContentUnderTest();
     const job = CHARACTER_SPECS.civilian.logicJob;
 
     const carrySeqs = carryWalkSeqs(ir, VIKING_ANIM_TRIBE, job);
-    // The civilist is the body that hauls the economy; a table this small means the lane went missing.
-    expect(carrySeqs.size, 'civilist carry records in ir.json gfxWalkAtomics').toBeGreaterThan(40);
+    // The civilian is the body that hauls the economy; a table this small means the lane went missing.
+    expect(carrySeqs.size, 'civilian carry records in ir.json gfxWalkAtomics').toBeGreaterThan(40);
 
     const table = carryAnimsByGood(sequencesFor(ir, BODY_IMAGELIB), carrySeqs, real.goods);
     const named = real.goods.filter((g) => carrySeqs.has(g.id));

@@ -290,7 +290,7 @@ export const SETTLERS: ArticleGroup = {
               ['Child', '{{age.childYears}}-{{age.adultYears}} years', '{{age.childTime}}-{{age.adultTime}}'],
               ['Adult', 'from {{age.adultYears}} years', 'from {{age.adultTime}}'],
             ],
-            foot: 'A year of life lasts {{age.yearSeconds}} s, and the settler panel shows age in whole years. A child walks around the dwelling. Once grown, a boy becomes a [[job:civilist|Civilian]] and a girl a [[job:woman|Woman]]. Nobody dies of old age.',
+            foot: 'A year of life lasts {{age.yearSeconds}} s, and the settler panel shows age in whole years. A child walks around the dwelling. Once grown, a boy becomes a [[job:civilian|Civilian]] and a girl a [[job:woman|Woman]]. Nobody dies of old age.',
           },
         },
         {
@@ -395,7 +395,7 @@ export const SETTLERS: ArticleGroup = {
             rows: [
               ['Daughters', 'a girl', 'married woman with a dwelling', 'at birth', 'no'],
               ['Sons', 'a boy', 'married woman with a dwelling', 'at birth', 'yes'],
-              ['Soldiers without weapons', 'a recruit', '[[job:civilist|Civilian]]', 'after drill', 'yes'],
+              ['Soldiers without weapons', 'a recruit', '[[job:civilian|Civilian]]', 'after drill', 'yes'],
               [
                 'Sword fighters, Spearmen, Archers',
                 'arms, then a recruit',

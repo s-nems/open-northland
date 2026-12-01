@@ -445,7 +445,7 @@ describe('resolveAuthoredPlacements', () => {
         // Blank names are the importer's to read; the world build joins only stored names.
         { tribe: ' ', role: ' ', player: 0, hx: 2, hy: 5 },
         { tribe: NO_PEOPLE_NAME, role: 'carpenter', player: 0, hx: 6, hy: 5 },
-        { tribe: 'civilist', role: '148', player: 0, hx: 4, hy: 5 },
+        { tribe: 'civilian', role: '148', player: 0, hx: 4, hy: 5 },
         { tribe: 'viking', role: 'carpenter', player: 0, hx: 5, hy: 5 },
       ],
       animals: [],

@@ -38,7 +38,7 @@ function content(): ContentSet {
     jobs: [
       { typeId: 0, id: 'idle' },
       { typeId: CARPENTER, id: 'carpenter' },
-      { typeId: CIVILIST, id: 'civilist' },
+      { typeId: CIVILIST, id: 'civilian' },
       { typeId: HERO, id: 'hero_saber_hatschi' },
     ],
     buildings: [

@@ -74,7 +74,7 @@ function noDoorInReach(seatDoors: readonly NodeId[], limit: NavigationLimit): bo
   return seatDoors.length > 0 && !seatDoors.some((door) => limit.allowsNode(door));
 }
 
-/** A trade the economy ladder walks somewhere for. A woman or civilist has no work to be cut off from. */
+/** A trade the economy ladder walks somewhere for. A woman or civilian has no work to be cut off from. */
 function hasWorkToReach(ctx: ContentContext, jobType: number): boolean {
   return jobCanBuild(ctx.content, jobType) || jobCanHarvest(ctx, jobType) || isCarrierJob(ctx, jobType);
 }

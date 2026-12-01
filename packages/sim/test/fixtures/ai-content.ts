@@ -13,7 +13,7 @@ import { WEAPON_MAIN_TYPE } from '../../src/systems/readviews/index.js';
  * brewery/joinery/barracks/storage/tower rows back the order's tail: the joinery's two recipes
  * drive the craft restriction, the storages the carrier staffing and the store coverage, and the
  * tower pair the coverage entry (the kind-'tower' wall row proves the id allowlist). Numeric ids
- * follow the original's job/good bands where they exist (woman 5, civilist 6, builder 7, collector
+ * follow the original's job/good bands where they exist (woman 5, civilian 6, builder 7, collector
  * 8, farmer 18, miller 19, baker 20, brewer 21, carrier 24, scout 27, and the fighter band's
  * soldier_bow_short 40); the joiner takes a free slot, 16. A case that needs ships or engines passes
  * their rows as `vehicles`.
@@ -55,7 +55,7 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
       { typeId: 3, id: 'child_female' },
       { typeId: 4, id: 'child_male' },
       { typeId: 5, id: 'woman' },
-      { typeId: 6, id: 'civilist' },
+      { typeId: 6, id: 'civilian' },
       // The builder: the house-building atomic (39) is what `builderJobOf` resolves on.
       { typeId: 7, id: 'builder', allowedAtomics: [39] },
       // The collector harvests all four collected goods (wood 24, stone 25, iron 26, mud 32).
@@ -377,7 +377,7 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
       { typeId: 4, id: 'collector_mud', jobType: 8, goodTypes: [2], experienceFactor: 100 },
       { typeId: 5, id: 'collector_stone', jobType: 8, goodTypes: [4], experienceFactor: 100 },
     ],
-    // The civilist's barracks drill: job 6 bound to EXERCISE (atomic 89), whose GET_TRAINING event
+    // The civilian's barracks drill: job 6 bound to EXERCISE (atomic 89), whose GET_TRAINING event
     // (type 29) banks the extracted `+1` per repetition. The seat reads this chain to decide whether its
     // data can school a soldier at all, so without it no garrison is hired (`workforce/garrison.ts`).
     atomicAnimations: [

@@ -229,7 +229,7 @@ export const EXPERIENCE: ArticleGroup = {
               ['[[job:builder|建筑工人]]', '不需要', '自己去工地。'],
               ['[[job:scout|侦察兵]]', '不需要', '听命令行动。'],
               ['[[job:trader|商人]]', '不需要', '跑自己的[[article:trade|路线]]。'],
-              ['[[job:civilist|平民]]', '不需要', '不工作，等待分配。'],
+              ['[[job:civilian|平民]]', '不需要', '不工作，等待分配。'],
               [
                 '[[job:collector|采集者]]、[[job:hunter|猎人]]、[[job:fisher|渔夫]]',
                 '可选',

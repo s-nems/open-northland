@@ -25,7 +25,7 @@ describe('playerChoices', () => {
       'baby_male',
       'child_female',
       'woman',
-      'civilist',
+      'civilian',
       'adult_animal',
       'vehicle_catapult',
     ])
@@ -41,7 +41,7 @@ describe('playerChoices', () => {
   it("offers a start's people the trades a ban names and the stages a start holds, no baby or hero", () => {
     const people = playerChoices(sandboxContent(), names).people.map((choice) => choice.slug);
     expect(people).toEqual(
-      expect.arrayContaining(['builder', 'collector', 'woman', 'child_male', 'civilist']),
+      expect.arrayContaining(['builder', 'collector', 'woman', 'child_male', 'civilian']),
     );
     for (const left of ['baby_female', 'baby_male', 'hero_unarmed', 'adult_animal'])
       expect(people).not.toContain(left);
@@ -55,7 +55,7 @@ describe('playerChoices', () => {
       'child_female',
       'child_male',
       'woman',
-      'civilist',
+      'civilian',
     ]);
     expect(choices.monsters.map(({ tribe, job }) => [tribe, job])).toEqual([
       ['weresnake', 'soldier_unarmed'],

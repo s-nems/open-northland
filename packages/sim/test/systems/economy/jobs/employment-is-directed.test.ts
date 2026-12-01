@@ -32,7 +32,7 @@ import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
 const VIKING = 1;
 const HUMAN = 0;
 const CARRIER = 36; // the HQ's transport slot
-const CIVILIAN = 6; // `jobtypes.ini` civilist - an assignable trade no workplace employs
+const CIVILIAN = 6; // `jobtypes.ini` civilian - an assignable trade no workplace employs
 const PLANK = 2;
 const HEADQUARTERS = 1;
 const SAWMILL = 2; // one carpenter slot, ungated in the fixture

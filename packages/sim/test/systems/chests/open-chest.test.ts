@@ -265,7 +265,7 @@ describe('the openChest order', () => {
     });
   });
 
-  it('a settlers chest stands up three civilists for the opener’s player', () => {
+  it('a settlers chest stands up three civilians for the opener’s player', () => {
     const sim = fresh();
     const chest = createChest(sim.world, sim.content, {
       kind: 'wooden',

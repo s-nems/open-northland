@@ -7,7 +7,7 @@ import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { schoolGroups } from '../../../src/view/unit-controls/panels/school-dialog.js';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
-/** The viking `trainforjob` joiner row, the `trainforgood` ship row and the civilist exercise clip. */
+/** The viking `trainforjob` joiner row, the `trainforgood` ship row and the civilian exercise clip. */
 const JOINER_POINTS = 10;
 const SHIP_POINTS = 30;
 const EXERCISE_CLIP_TICKS = 28;
@@ -101,7 +101,7 @@ it.skipIf(!hasRealIr())(
     const schoolType = content.buildings.find((row) => row.kind === 'training' && row.workers.length === 0);
     const collector = content.jobs.find((row) => row.id === 'collector');
     const smith = content.jobs.find((row) => row.id === 'smith');
-    const civilian = content.jobs.find((row) => row.id === 'civilist');
+    const civilian = content.jobs.find((row) => row.id === 'civilian');
     if (civilian === undefined) throw new Error('missing civilian');
     const goods = ['iron', 'gold', 'armor_plate'].map((id) => content.goods.find((row) => row.id === id));
     if (

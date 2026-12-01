@@ -123,7 +123,7 @@ function familyContent(): ContentSet {
       { typeId: 3, id: 'child_female' },
       { typeId: 4, id: 'child_male' },
       { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilist' },
+      { typeId: CIVILIST, id: 'civilian' },
       { typeId: WOODCUTTER, id: 'woodcutter' },
       // A smith's trade prays and needs religion, so its piety bar presses with no temple to serve it.
       { typeId: SMITH, id: 'smith', allowedAtomics: [PRAY_ATOMIC_ID], needsReligion: true },

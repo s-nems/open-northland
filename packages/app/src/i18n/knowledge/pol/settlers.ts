@@ -293,7 +293,7 @@ export const SETTLERS: ArticleGroup = {
               ],
               ['Dorosły', 'od {{age.adultYears}} roku', 'od {{age.adultTime}}'],
             ],
-            foot: 'Rok życia trwa {{age.yearSeconds}} s, a panel osadnika pokazuje wiek w pełnych latach. Dziecko chodzi wokół domu. Po dorośnięciu chłopiec zostaje [[job:civilist|Cywilem]], a dziewczynka [[job:woman|Kobietą]]. Nikt nie umiera ze starości.',
+            foot: 'Rok życia trwa {{age.yearSeconds}} s, a panel osadnika pokazuje wiek w pełnych latach. Dziecko chodzi wokół domu. Po dorośnięciu chłopiec zostaje [[job:civilian|Cywilem]], a dziewczynka [[job:woman|Kobietą]]. Nikt nie umiera ze starości.',
           },
         },
         {
@@ -398,7 +398,7 @@ export const SETTLERS: ArticleGroup = {
             rows: [
               ['Córki', 'dziewczynkę', 'mężatka z domem', 'przy narodzinach', 'nie'],
               ['Synowie', 'chłopca', 'mężatka z domem', 'przy narodzinach', 'tak'],
-              ['Żołnierze bez broni', 'rekruta', '[[job:civilist|Cywil]]', 'po szkoleniu', 'tak'],
+              ['Żołnierze bez broni', 'rekruta', '[[job:civilian|Cywil]]', 'po szkoleniu', 'tak'],
               [
                 'Miecznicy, Włócznicy, Łucznicy',
                 'uzbrojenie, potem rekruta',

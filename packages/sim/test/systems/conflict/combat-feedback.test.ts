@@ -22,7 +22,7 @@ import { grassCellMap } from '../../fixtures/terrain.js';
  * by the projectile tests; here we pin the melee `combatHit` and its miss guard.
  */
 
-/** The fixture's aggressive animal tribe, which also carries a civilist `setatomic` row. */
+/** The fixture's aggressive animal tribe, which also carries a civilian `setatomic` row. */
 const BEAR_TRIBE = 10;
 const VIKING_TRIBE = 1;
 
@@ -213,8 +213,8 @@ describe('combatSwing - the swing swoosh at the strike frame', () => {
     expect(evts.filter((ev) => ev.kind === 'combatHit')).toHaveLength(1); // the blow still lands
   });
 
-  it('swooshes for a beast rather than inheriting the civilist body’s punch', () => {
-    // The bear's tribe binds atomic 81 under the civilist job too, as the real animal tribes do, and that
+  it('swooshes for a beast rather than inheriting the civilian body’s punch', () => {
+    // The bear's tribe binds atomic 81 under the civilian job too, as the real animal tribes do, and that
     // clip sounds a human fist. Wildlife takes no clip from the human bodies, so the beast falls to the
     // generic swoosh instead of punching like a townsman.
     const sim = new Simulation({ seed: 1, content: testContent() });

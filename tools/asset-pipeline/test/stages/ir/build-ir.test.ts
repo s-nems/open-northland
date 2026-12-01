@@ -22,7 +22,7 @@ describe('buildIr / resolveIniSources', () => {
     // The carrier's `baseatomics 1` names the [jobtype] above it, so its base-job reference resolves.
     await writeFile(
       join(game, 'Data', 'logic', 'jobtypes.ini'),
-      '[jobtype]\ntype 1\nname "civilist"\nallowatomic 22\n' +
+      '[jobtype]\ntype 1\nname "civilian"\nallowatomic 22\n' +
         '[jobtype]\ntype 3\nname "carrier"\nallowatomic 5\nbaseatomics 1\n',
     );
     await writeFile(
@@ -68,7 +68,7 @@ describe('buildIr / resolveIniSources', () => {
     expect(set.manifest.generatedFrom).toEqual({ data: basename(game) });
     expect(set.goods.map((g) => g.id)).toEqual(['wood']);
     expect(set.goods[0]?.atomics.harvest).toBe(26);
-    expect(set.jobs.map((j) => j.id)).toEqual(['civilist', 'carrier']);
+    expect(set.jobs.map((j) => j.id)).toEqual(['civilian', 'carrier']);
     expect(set.jobs[1]).toMatchObject({ allowedAtomics: [5], baseJob: 1 });
     expect(set.weapons.map((w) => w.id)).toEqual(['fist']);
     expect(set.weapons[0]).toMatchObject({ typeId: 2, tribeType: 1, jobType: 3, damage: { '0': 400 } });

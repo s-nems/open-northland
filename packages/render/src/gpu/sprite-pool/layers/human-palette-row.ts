@@ -22,7 +22,7 @@ const BASE_ONLY: CharacterPalette = { body: '', head: '', random: [] };
  * is now, not built up over its life.
  * - A job's `[jobchangegraphics]` recipe (its own record's, else its base job's) applies whenever the
  *   human holds that job, not only after changing into it.
- * - The rolled `gfxpaletterandom` recipe comes from the current look's record, so a civilist turned
+ * - The rolled `gfxpaletterandom` recipe comes from the current look's record, so a civilian turned
  *   soldier rolls from the soldier's list and a child's roll switches when it grows up.
  * - The armor recipe follows the armor worn now, tier 0 for a soldier wearing none; the original applies
  *   it at the job change, with the armor worn then.

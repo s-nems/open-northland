@@ -2,7 +2,7 @@ import type { ContentSet, WeaponType } from '@open-northland/data';
 import { contentIndex } from '../../core/content-index.js';
 import { isFighterJob, isScoutJob } from './jobs.js';
 
-/** The house bow of `tribe` - the extracted `weapons.ini` type 20 (`jobtype 6`, the civilist base trade),
+/** The house bow of `tribe` - the extracted `weapons.ini` type 20 (`jobtype 6`, the civilian base trade),
  *  or undefined when the content declares none, in which case a shelter holds its people without firing.
  *  The building fires it, not a trade, so it binds by weapon id, not the `(tribe, job)` class lookup. */
 export function houseBow(content: ContentSet, tribe: number): WeaponType | undefined {

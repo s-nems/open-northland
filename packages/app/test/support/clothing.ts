@@ -8,7 +8,7 @@ export function stubClothing(looks: readonly ClothingLook[] = []): Clothing {
     looks,
     lookOf,
     nameOf: (worn) => (worn.length === 0 ? 'game' : (lookOf(worn)?.name ?? 'map')),
-    figureOf: () => ({ job: 'civilist', tribe: 'viking', colour: undefined }),
+    figureOf: () => ({ job: 'civilian', tribe: 'viking', colour: undefined }),
     paint: () => false,
   };
 }

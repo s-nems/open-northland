@@ -57,8 +57,8 @@ const content: NameContent = {
   jobs: [
     ...sandbox.jobs,
     { ...jobRow('soldier_unarmed'), typeId: HERO_JOB, id: 'hero_unarmed' },
-    { ...jobRow('civilist'), typeId: CART_JOB, id: SHARED_SLUG },
-    { ...jobRow('civilist'), typeId: OXCART_JOB, id: SHARED_SLUG },
+    { ...jobRow('civilian'), typeId: CART_JOB, id: SHARED_SLUG },
+    { ...jobRow('civilian'), typeId: OXCART_JOB, id: SHARED_SLUG },
   ],
   tribes: sandbox.tribes.filter((tribe) => tribe.typeId !== FRANK),
 };
@@ -104,7 +104,7 @@ describe('originalNameOverlay', () => {
     expect(names.goods).toEqual({ wood: 'Fixture timber', handcart: 'Fixture barrow' });
     expect(names.building?.school).toBe('Fixture academy');
     expect(names.profession).toMatchObject({ mason: 'Fixture stonecutter', idle: 'Fixture commoner' });
-    expect(names.roleNames).toMatchObject({ baby_female: 'Fixture infant', civilist: 'Fixture commoner' });
+    expect(names.roleNames).toMatchObject({ baby_female: 'Fixture infant', civilian: 'Fixture commoner' });
     expect(names.soldierClass).toEqual({ soldier_spear_wooden: 'Fixture pikeman' });
     expect(names.heroNames).toEqual({ hero_unarmed: 'Fixture bare-handed champion' });
     expect(names.trackLabels).toEqual({ collector_general: 'Fixture gathering' });

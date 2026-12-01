@@ -72,7 +72,7 @@ export function playerSwatchHex(colorId: number): string {
   return `#${(PLAYER_SWATCH_COLORS[colorId] ?? 0).toString(16).padStart(6, '0')}`;
 }
 
-/** Every look bound to `cr_hum_body_00`: civilist (`head_00..03`), scout (`head_80..83`) and druid
+/** Every look bound to `cr_hum_body_00`: civilian (`head_00..03`), scout (`head_80..83`) and druid
  *  (`head_90..93`). */
 const CIVILIAN_LOOKS = [
   'cr_hum_head_00',

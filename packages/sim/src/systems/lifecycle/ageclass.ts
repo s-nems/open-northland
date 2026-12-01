@@ -36,7 +36,7 @@ export const WOMAN_JOB = 5;
  * civilian the player re-trades, not an auto-employed jobless idler. */
 export const CIVILIST_JOB = 6;
 
-/** Whether `jobType` is a man's trade-less shape: the civilist, or none. The assistant drafts these men,
+/** Whether `jobType` is a man's trade-less shape: the civilian, or none. The assistant drafts these men,
  *  and a woman seeking a husband takes them only after every man with a trade. */
 export function isCivilianTrade(jobType: number | null): boolean {
   return jobType === CIVILIST_JOB || jobType === null;

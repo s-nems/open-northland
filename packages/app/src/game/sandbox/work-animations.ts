@@ -25,9 +25,9 @@ export const FARMER_WATER_ANIMATION = 'viking_farmer_cultivate';
 export const FARMER_WATER_LENGTH = 29;
 // The generic store-exchange animations (bound to the catalog's STORE_PICKUP/PILEUP_ATOMIC pair) and
 // their duration, transcribed from the extracted viking clips: the original binds a per-body-class
-// `viking_<class>_pickup`/`_pileup` per job (`tribetypes.ini setatomic <job> 22/23`); the civilist pair
+// `viking_<class>_pickup`/`_pileup` per job (`tribetypes.ini setatomic <job> 22/23`); the civilian pair
 // is `length 20` (`DataCnmd/atomicanimations12/atomicanimations.ini` - other body classes differ, e.g.
-// viking_woman_pickup is 30, but every sandbox trade inherits the civilist pair via `baseatomics 6`). The
+// viking_woman_pickup is 30, but every sandbox trade inherits the civilian pair via `baseatomics 6`). The
 // duration is also how long a settler stays inside a building store on an exchange (the render hides it for
 // the duration).
 export const STORE_PICKUP_ANIMATION = 'viking_pickup';
@@ -48,10 +48,10 @@ export const WELL_DRAW_ANIMATION = 'viking_civilist_produce_water';
 export const HIVE_DRAW_ANIMATION = 'viking_civilist_produce_honey';
 export const UTILITY_DRAW_LENGTH = 50;
 // The gossip talk/listen clocks - EXTRACTED from the mod's `atomicanimations12/atomicanimations.ini`:
-// civilist talk/listen 247, woman talk/listen 100. Each clip restores the company bar in five
+// civilian talk/listen 247, woman talk/listen 100. Each clip restores the company bar in five
 // channel-3 pulses (`event <at> 3 <delta>`) at the frames below; the talker's pulses are +800 each
 // (5×800 = the 4000-unit full bar), the woman's listen +100 each (her listening restores little -
-// she recovers on her talking turn; the civilist listen is +800 like his talk).
+// she recovers on her talking turn; the civilian listen is +800 like his talk).
 export const CIVILIST_TALK_ANIMATION = 'viking_civilist_talk';
 export const CIVILIST_LISTEN_ANIMATION = 'viking_civilist_listen';
 export const CIVILIST_TALK_LENGTH = 247;

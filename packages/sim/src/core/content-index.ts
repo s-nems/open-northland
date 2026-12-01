@@ -121,7 +121,7 @@ export interface ContentIndex {
   readonly mergedRecipeByBuilding: ReadonlyMap<number, Recipe>;
   /** The worn/stored weapon type key; later rows replace earlier definitions of the same type. */
   readonly weaponsByTribeAndTypeId: ReadonlyMap<number, ReadonlyMap<number, WeaponType>>;
-  /** Civilian descendants of `civilist`, excluding soldier and hero roles. */
+  /** Civilian descendants of `civilian`, excluding soldier and hero roles. */
   readonly civilianJobs: ReadonlySet<number>;
   /** Tribe-local bare hands for a civilian with no class weapon. */
   readonly fistsByTribe: ReadonlyMap<number, WeaponType>;

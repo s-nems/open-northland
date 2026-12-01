@@ -1094,12 +1094,12 @@ describe('carried vehicles', () => {
     expect(s.world.has(scout, Rider)).toBe(false);
   });
 
-  it('a civilist may crew the ship but not the cart it rides', () => {
+  it('a civilian may crew the ship but not the cart it rides', () => {
     const s = sim();
     const cart = spawn(s, HANDCART, 10, 6);
-    const civilist = spawnSettler(s, 10, 6, CIVILIST);
-    attach(s, civilist, cart);
-    expect(riderRefusals(s)).toEqual([`${civilist}:cannotEnter:${P0}`]);
+    const civilian = spawnSettler(s, 10, 6, CIVILIST);
+    attach(s, civilian, cart);
+    expect(riderRefusals(s)).toEqual([`${civilian}:cannotEnter:${P0}`]);
   });
 });
 

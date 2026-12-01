@@ -95,7 +95,7 @@ export function resolveAnimalJobLooks(
 /** Load every distinct served body once with the heads that overlay it and its cast-shadow twin; a body
  *  that 404s is left out, so its looks fall back rather than failing the sheet. */
 export async function loadLookLayers(looks: readonly ResolvedLook[]): Promise<Map<string, LoadedLook>> {
-  // Heads are keyed per body stem, since two looks on one body (civilist and scout) carry different hats.
+  // Heads are keyed per body stem, since two looks on one body (civilian and scout) carry different hats.
   const headStemsByBody = new Map<string, Set<string>>();
   // One shadow set per body; first-wins, since the records naming one body agree on its silhouettes.
   const shadowStemByBody = new Map<string, string>();

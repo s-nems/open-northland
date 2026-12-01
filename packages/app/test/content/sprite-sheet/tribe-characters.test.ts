@@ -128,7 +128,7 @@ describe('tribeCharacters', () => {
     const frankIn = inputsFor(FRANK, ['cr_hum_body_30', 'cr_hum_body_32']);
     const viking = tribeCharacters(ir, [], VIKING, vikingIn);
     const frank = tribeCharacters(ir, [], FRANK, frankIn);
-    // The civilist record's body backs the default look, and the soldier record's the soldier jobs.
+    // The civilian record's body backs the default look, and the soldier record's the soldier jobs.
     expect(viking?.default.body).toBe(vikingIn.layersByBody.get('cr_hum_body_00')?.body);
     expect(viking?.byJob[JOB_SOLDIER_UNARMED]?.body).toBe(vikingIn.layersByBody.get('cr_hum_body_05')?.body);
     expect(frank?.default.body).toBe(frankIn.layersByBody.get('cr_hum_body_30')?.body);
@@ -212,7 +212,7 @@ describe('tribeCharacters', () => {
     const inputs = inputsFor(VIKING, ['cr_hum_body_00', 'cr_hum_body_05', 'cr_hum_body_60']);
     const sequencesByBody = new Map(inputs.sequencesByBody);
     sequencesByBody.set('cr_hum_body_60', seqs(['hero_walk', 'hero_wait', 'civilist_pick_up']));
-    // The chest bend sits on the civilist, which the hero's `gfxJobs` never name: only the
+    // The chest bend sits on the civilian, which the hero's `gfxJobs` never name: only the
     // `baseJob` chain 44 -> 34 -> 31 -> 6 reaches it, and the hero's own body draws that clip.
     const jobs = [
       { typeId: JOB_HERO_SWORD, baseJob: JOB_SOLDIER_SWORD },
@@ -239,7 +239,7 @@ describe('tribeCharacters', () => {
       tribeCharacters(content, [], VIKING, { ...inputs, sequencesByBody })?.byJob[JOB_HERO_SWORD]?.binding
         .byAtomic?.[OPEN_CHEST_ATOMIC];
     expect(chest(chainIr)).toEqual({ start: 16, frameLists: [[0, 1]] });
-    // Cut the chain below the unarmed soldier and the civilist's record is out of reach.
+    // Cut the chain below the unarmed soldier and the civilian's record is out of reach.
     const cut = jobs.map((job) => (job.typeId === JOB_SOLDIER_UNARMED ? { typeId: job.typeId } : job));
     expect(chest({ ...chainIr, jobs: cut })).toBeUndefined();
   });

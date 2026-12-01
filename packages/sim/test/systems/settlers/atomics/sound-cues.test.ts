@@ -57,7 +57,7 @@ function cueContent(): ContentSet {
     // exist only so the `setatomic` rows below resolve.
     goods: [],
     jobs: [
-      { typeId: CIVILIST_JOB, id: 'civilist' },
+      { typeId: CIVILIST_JOB, id: 'civilian' },
       { typeId: COLLECTOR_JOB, id: 'collector' },
     ],
     buildings: [],
@@ -71,7 +71,7 @@ function cueContent(): ContentSet {
           { jobType: COLLECTOR_JOB, atomicId: TWO_CUE_ATOMIC, animation: 'two_cue' },
           { jobType: COLLECTOR_JOB, atomicId: OVERRUN_ATOMIC, animation: 'overrun' },
           { jobType: COLLECTOR_JOB, atomicId: EDGE_ATOMIC, animation: 'edge' },
-          // Bound on the civilist body only, the original's `baseatomics 6` inheritance.
+          // Bound on the civilian body only, the original's `baseatomics 6` inheritance.
           { jobType: CIVILIST_JOB, atomicId: CIVILIST_ONLY_ATOMIC, animation: 'inherited' },
         ],
       },
@@ -201,12 +201,12 @@ describe('atomicSystem - authored sound cues', () => {
     ]);
   });
 
-  it('sounds a clip a trade inherits from the civilist body', () => {
+  it('sounds a clip a trade inherits from the civilian body', () => {
     expect(cuesOverSwing(COLLECTOR_JOB, CIVILIST_ONLY_ATOMIC)).toEqual([{ tick: 4, soundType: VOICE }]);
   });
 
   it('sounds the clip of a trade taken up while the atomic runs, from that tick on', () => {
-    // The civilist binds no clip for this atomic, so only its end is ahead when the trade changes.
+    // The civilian binds no clip for this atomic, so only its end is ahead when the trade changes.
     const sim = new Simulation({ seed: 1, content: cueContent() });
     const e: Entity = settlerAt(sim, { jobType: CIVILIST_JOB });
     addCurrentAtomic(sim.world, e, {

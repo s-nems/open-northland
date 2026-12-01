@@ -246,7 +246,7 @@ export const EXPERIENCE: ArticleGroup = {
               ['[[job:builder|Bauarbeiter]]', 'nicht nötig', 'Geht selbst zur Baustelle.'],
               ['[[job:scout|Kundschafter]]', 'nicht nötig', 'Folgt Befehlen.'],
               ['[[job:trader|Händler]]', 'nicht nötig', 'Fährt seine [[article:trade|Route]].'],
-              ['[[job:civilist|Zivilist]]', 'nicht nötig', 'Arbeitet nicht, wartet auf Zuweisung.'],
+              ['[[job:civilian|Zivilist]]', 'nicht nötig', 'Arbeitet nicht, wartet auf Zuweisung.'],
               [
                 '[[job:collector|Abbauer]], [[job:hunter|Jäger]], [[job:fisher|Fischer]]',
                 'wahlweise',

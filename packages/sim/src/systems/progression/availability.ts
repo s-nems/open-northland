@@ -308,7 +308,7 @@ function needsExperienceForJob(definition: TribeType, jobType: number): boolean 
 /**
  * Whether the tribe's tech tree keeps a job closed until someone discovers it: under a technology table
  * a job with a `needforjob` threshold, otherwise one a `jobEnablesJob` edge opens. Every other job, the
- * life stages and the civilist among them, is open from the start, so discovering it is no news.
+ * life stages and the civilian among them, is open from the start, so discovering it is no news.
  */
 export function jobAwaitsDiscovery(ctx: ContentContext, tribe: number, jobType: number): boolean {
   const index = contentIndex(ctx.content);

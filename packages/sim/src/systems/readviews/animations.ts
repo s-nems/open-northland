@@ -179,10 +179,10 @@ export function resolvedAtomicLength(
 
 /**
  * The clip a settler actually plays for `atomicId`: its own trade's `setatomic` binding, falling back to
- * the tribe's civilist body.
+ * the tribe's civilian body.
  *
  * Approximation: `jobtypes.ini` gives each job its own `baseatomics` parent (6 for the civilian trades,
- * but 31 for armed soldiers and 33-41 for the hero bodies), so routing every gap to the civilist is a
+ * but 31 for armed soldiers and 33-41 for the hero bodies), so routing every gap to the civilian is a
  * flattening of that chain, the same join the render makes.
  */
 export function atomicClipName(
@@ -336,7 +336,7 @@ export function atomicDurationForName(content: ContentSet, animation: string | u
 /**
  * The animation name a settler's tribe binds `(jobType, atomicId)` to - the `setatomic` join key, last-wins
  * over file order, matching the original's config-override semantics. A trade that binds none resolves
- * nothing; {@link atomicClipName} is the lookup that then inherits the civilist's.
+ * nothing; {@link atomicClipName} is the lookup that then inherits the civilian's.
  */
 export function boundAtomicAnimation(
   content: ContentSet,

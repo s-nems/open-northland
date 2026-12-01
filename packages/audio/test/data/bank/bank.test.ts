@@ -96,7 +96,7 @@ describe('buildSoundIndex', () => {
   const index = buildSoundIndex(bank, gfxPatterns, terrainPatterns, [
     { typeId: 42, id: 'hero_unarmed' },
     { typeId: 47, id: 'heroine_bow_xena' },
-    { typeId: 6, id: 'civilist' },
+    { typeId: 6, id: 'civilian' },
   ]);
 
   it('indexes static groups by lower-cased name and skips nameless groups', () => {

@@ -269,7 +269,7 @@ export const LEADING_PROFESSION = JOB_BUILDER;
 
 /** The localized picker list, top to bottom: a `header` entry opens every category. */
 export function pickerEntries(locale?: Locale): PickerEntry[] {
-  // The civilist job (`jobtypes.ini` 6) is in the basic group but is not a roster row: no workplace
+  // The civilian job (`jobtypes.ini` 6) is in the basic group but is not a roster row: no workplace
   // employs it, so assigning it means the settler does nothing until re-traded.
   const entries: PickerEntry[] = [
     { kind: 'header', label: categoryLabel('basic', locale) },

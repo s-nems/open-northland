@@ -104,17 +104,17 @@ const TRADES: PeopleTrades = {
   monster: (tribe) => (tribe === 'dragon' ? 'soldier_unarmed' : undefined),
   offers: (tribe, job) =>
     job === 'woman' ||
-    job === 'civilist' ||
+    job === 'civilian' ||
     (tribe === 'viking' ? job === 'farmer' || job === 'bjarni' : job === 'hatschi'),
-  grown: (female) => (female ? 'woman' : 'civilist'),
+  grown: (female) => (female ? 'woman' : 'civilian'),
   female: (job) => job === 'woman' || job === 'xena',
 };
 
 describe('what a placed unit is', () => {
   it('keeps a trade the new people offers, a monster’s one trade, else the grown stage of his sex', () => {
     expect(jobAs('farmer', 'viking', TRADES)).toBe('farmer');
-    expect(jobAs('farmer', 'saracen', TRADES)).toBe('civilist');
-    expect(jobAs('bjarni', 'saracen', TRADES)).toBe('civilist');
+    expect(jobAs('farmer', 'saracen', TRADES)).toBe('civilian');
+    expect(jobAs('bjarni', 'saracen', TRADES)).toBe('civilian');
     expect(jobAs('xena', 'saracen', TRADES)).toBe('woman');
     expect(jobAs('woman', 'dragon', TRADES)).toBe('soldier_unarmed');
   });

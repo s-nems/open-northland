@@ -29,7 +29,7 @@ const OTHER_LOOKS = [
   'byz_woman_base',
 ] as const;
 /** Who stands for a group without a placed member: a grown viking man. An editor design value. */
-const STAND_IN = { tribe: 'viking', job: 'civilist' } as const;
+const STAND_IN = { tribe: 'viking', job: 'civilian' } as const;
 
 /** The families the offered looks are listed under, in order. */
 export const CLOTHING_FAMILIES = ['team', 'characters', 'other'] as const;

@@ -14,7 +14,7 @@ export const GfxAnimAtomic = z.strictObject({
   /** `logictribe` - the `logicdefines.inc` `TRIBE_TYPE_*` id resolving against `TribeType.typeId`. The
    *  same `(job, action)` recurs per tribe with different frame lists, so consumers must filter by tribe. */
   tribe: TypeId,
-  /** `logicjob` - the soldier/settler jobType whose atomic this animates (soldiers 31..41, civilist 6, woman 5). */
+  /** `logicjob` - the soldier/settler jobType whose atomic this animates (soldiers 31..41, civilian 6, woman 5). */
   job: TypeId,
   /** `logicatomicaction` - the atomic slot (81 = attack), the same id the sim's `setatomic` join keys. */
   action: AtomicId,

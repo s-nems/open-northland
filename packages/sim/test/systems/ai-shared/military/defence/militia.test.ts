@@ -101,11 +101,11 @@ function decisionsOver(ticks: number): number {
 function content(): ContentSet {
   const base = aiContent();
   const bow = base.weapons.find((w) => w.mainType === WEAPON_MAIN_TYPE.BOW);
-  const civilist = base.jobs.find((j) => j.typeId === CIVILIST);
-  if (bow === undefined || civilist === undefined) throw new Error('setup: the AI fixture lost its bow');
+  const civilian = base.jobs.find((j) => j.typeId === CIVILIST);
+  if (bow === undefined || civilian === undefined) throw new Error('setup: the AI fixture lost its bow');
   return parseContentSet({
     ...base,
-    jobs: [...base.jobs, { ...civilist, typeId: HUNTER, id: 'hunter', name: 'hunter' }],
+    jobs: [...base.jobs, { ...civilian, typeId: HUNTER, id: 'hunter', name: 'hunter' }],
     weapons: [
       ...base.weapons,
       { ...bow, typeId: HUNTER_BOW, id: 'hunter_bow', jobType: HUNTER, damage: { '0': HUNTER_BOW_DAMAGE } },

@@ -12,7 +12,7 @@ export const GfxWalkAtomic = z.strictObject({
   /** `logictribe` - the `logicdefines.inc` `TRIBE_TYPE_*` id (viking 1, frank 2). The same
    *  `(job, good)` recurs per tribe, so consumers must filter by tribe. */
   tribe: TypeId,
-  /** `logicjob` - the jobType doing the hauling (civilist 6, woman 5); selects the body. */
+  /** `logicjob` - the jobType doing the hauling (civilian 6, woman 5); selects the body. */
   job: TypeId,
   /** `logicgoodtype` - the `goodtypes.ini` `type` id of the hauled good; `0` is the unloaded walk. */
   goodType: TypeId,

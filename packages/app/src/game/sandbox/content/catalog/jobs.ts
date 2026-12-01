@@ -86,7 +86,7 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
     { typeId: JOB_CHILD_FEMALE, id: 'child_female' },
     { typeId: JOB_CHILD_MALE, id: 'child_male' },
     { typeId: JOB_WOMAN, id: 'woman' },
-    { typeId: JOB_CIVILIST, id: 'civilist', allowedAtomics: [PRAY_ATOMIC] },
+    { typeId: JOB_CIVILIST, id: 'civilian', allowedAtomics: [PRAY_ATOMIC] },
     // One trade on every harvest atomic, because the original's single collector fells, mines and picks.
     {
       typeId: JOB_COLLECTOR,
@@ -196,7 +196,7 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
   for (const job of extras.jobs ?? []) {
     if (!jobs.has(job.typeId)) jobs.set(job.typeId, job);
   }
-  // jobtypes.ini trades 7..30 inherit the civilist; slot jobs keep that ancestry after rebasing.
+  // jobtypes.ini trades 7..30 inherit the civilian; slot jobs keep that ancestry after rebasing.
   // Military, life-stage and vehicle rows do not acquire civilian fists through this catalog rule.
   for (const [typeId, job] of jobs) {
     const original = canonicalJobType(typeId);

@@ -16,12 +16,12 @@ export interface NeedClip {
 
 const { REST, HUNGER, PIETY } = systems.ATOMIC_EVENT_CHANNEL;
 
-/** A meal is one pulse two thirds in; the soldier and woman bodies eat the same meal as the civilist. */
+/** A meal is one pulse two thirds in; the soldier and woman bodies eat the same meal as the civilian. */
 const EAT_LENGTH = 50;
 const EAT_FRAMES = [30] as const;
 const EAT_VALUE = 4000;
 
-/** Rest arrives in equal pulses: one for the woman, two for the civilist, four for the soldier. */
+/** Rest arrives in equal pulses: one for the woman, two for the civilian, four for the soldier. */
 const SLEEP_VALUE = 4000;
 
 export const CIVILIST_EAT_ANIMATION = 'viking_civilist_eat_slot_food';

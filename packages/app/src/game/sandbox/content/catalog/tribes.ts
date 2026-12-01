@@ -128,7 +128,7 @@ export function buildSandboxTribes(
             : [{ jobType: rebaseSlotJob(JOB_BREEDER), atomicId, animation }],
         ),
       ),
-      // Bound for the woman and civilist jobs, as the original's `setatomic 5/6` rows do.
+      // Bound for the woman and civilian jobs, as the original's `setatomic 5/6` rows do.
       { jobType: JOB_WOMAN, atomicId: KISS_ATOMIC, animation: 'viking_woman_kiss' },
       { jobType: JOB_WOMAN, atomicId: KISSED_ATOMIC, animation: 'viking_woman_kissed' },
       { jobType: JOB_WOMAN, atomicId: MAKE_LOVE_ATOMIC, animation: 'viking_woman_make_love' },
@@ -138,19 +138,19 @@ export function buildSandboxTribes(
       { jobType: JOB_CIVILIST, atomicId: KISS_ATOMIC, animation: 'viking_civilist_kiss' },
       { jobType: JOB_CIVILIST, atomicId: KISSED_ATOMIC, animation: 'viking_civilist_kissed' },
       { jobType: JOB_CIVILIST, atomicId: MAKE_LOVE_ATOMIC, animation: 'viking_civilist_make_love' },
-      // The stroke rest slots; every gathering trade resolves them through the sim's civilist fallback.
+      // The stroke rest slots; every gathering trade resolves them through the sim's civilian fallback.
       ...systems.IDLE_SHORT_ATOMIC_IDS.flatMap((atomicId, slot) => {
         const animation = CIVILIST_IDLE_SHORT_ANIMATIONS[slot];
         return animation === undefined ? [] : [{ jobType: JOB_CIVILIST, atomicId, animation }];
       }),
-      // Every other trade resolves talk and listen through the sim's civilist fallback, the original's
+      // Every other trade resolves talk and listen through the sim's civilian fallback, the original's
       // `baseatomics 6` inheritance.
       { jobType: JOB_WOMAN, atomicId: TALK_ATOMIC, animation: WOMAN_TALK_ANIMATION },
       { jobType: JOB_WOMAN, atomicId: LISTEN_ATOMIC, animation: WOMAN_LISTEN_ANIMATION },
       { jobType: JOB_CIVILIST, atomicId: TALK_ATOMIC, animation: CIVILIST_TALK_ANIMATION },
       { jobType: JOB_CIVILIST, atomicId: LISTEN_ATOMIC, animation: CIVILIST_LISTEN_ANIMATION },
       // The need slots, the original's `setatomic 5/6/31 8/10/12` rows. Every working trade resolves its
-      // meal and its rest through the sim's civilist fallback, the original's `baseatomics 6` inheritance.
+      // meal and its rest through the sim's civilian fallback, the original's `baseatomics 6` inheritance.
       { jobType: JOB_WOMAN, atomicId: EAT_ATOMIC, animation: WOMAN_EAT_ANIMATION },
       { jobType: JOB_WOMAN, atomicId: SLEEP_ATOMIC, animation: WOMAN_SLEEP_ANIMATION },
       { jobType: JOB_CIVILIST, atomicId: EAT_ATOMIC, animation: CIVILIST_EAT_ANIMATION },
@@ -158,10 +158,10 @@ export function buildSandboxTribes(
       { jobType: JOB_CIVILIST, atomicId: PRAY_ATOMIC, animation: CIVILIST_PRAY_ANIMATION },
       { jobType: JOB_SOLDIER_UNARMED, atomicId: EAT_ATOMIC, animation: SOLDIER_EAT_ANIMATION },
       { jobType: JOB_SOLDIER_UNARMED, atomicId: SLEEP_ATOMIC, animation: SOLDIER_SLEEP_ANIMATION },
-      // The original's `setatomic 6 89` row; any other trade sent to train falls back to the civilist.
+      // The original's `setatomic 6 89` row; any other trade sent to train falls back to the civilian.
       { jobType: JOB_CIVILIST, atomicId: EXERCISE_ATOMIC, animation: CIVILIST_EXERCISE_ANIMATION },
       // The well and hive shelf actions (`setatomic 6 44/45`); every trade lifting there falls back to
-      // the civilist.
+      // the civilian.
       { jobType: JOB_CIVILIST, atomicId: WELL_DRAW_ATOMIC, animation: WELL_DRAW_ANIMATION },
       { jobType: JOB_CIVILIST, atomicId: HIVE_DRAW_ATOMIC, animation: HIVE_DRAW_ANIMATION },
       { jobType: JOB_SOLDIER_UNARMED, atomicId: ATTACK_ATOMIC, animation: 'viking_fist_attack' },

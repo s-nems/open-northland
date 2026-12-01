@@ -303,7 +303,7 @@ export const SETTLERS: ArticleGroup = {
               ],
               ['Adulto', 'dai {{age.adultYears}} anni', 'da {{age.adultTime}}'],
             ],
-            foot: "Un anno di vita dura {{age.yearSeconds}} s, e il pannello del colono mostra l'età in anni interi. Un bambino gira intorno all'abitazione. Da grande, un maschio diventa un [[job:civilist|Civile]] e una femmina una [[job:woman|Donna]]. Nessuno muore di vecchiaia.",
+            foot: "Un anno di vita dura {{age.yearSeconds}} s, e il pannello del colono mostra l'età in anni interi. Un bambino gira intorno all'abitazione. Da grande, un maschio diventa un [[job:civilian|Civile]] e una femmina una [[job:woman|Donna]]. Nessuno muore di vecchiaia.",
           },
         },
         {
@@ -408,7 +408,7 @@ export const SETTLERS: ArticleGroup = {
             rows: [
               ['Figlie', 'una bambina', "donna sposata con un'abitazione", 'alla nascita', 'no'],
               ['Figli', 'un bambino', "donna sposata con un'abitazione", 'alla nascita', 'sì'],
-              ['Soldati senza armi', 'una recluta', '[[job:civilist|Civile]]', "dopo l'addestramento", 'sì'],
+              ['Soldati senza armi', 'una recluta', '[[job:civilian|Civile]]', "dopo l'addestramento", 'sì'],
               [
                 'Spadaccini, lancieri, arcieri',
                 "un'arma, poi una recluta",

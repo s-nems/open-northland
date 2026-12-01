@@ -1754,7 +1754,7 @@ export const enGame = {
     child_female: 'Girl',
     child_male: 'Boy',
     woman: 'Woman',
-    civilist: 'Civilian',
+    civilian: 'Civilian',
   },
   heroNames: {
     hero_unarmed: 'Unarmed Hero',

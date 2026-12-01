@@ -644,7 +644,7 @@ describe('workforce module - the barracks and craft selections', () => {
       tribe: VIKING,
       owner: SEAT,
     });
-    spawnMen(sim, 40); // civilists, well past every post, reserve and collector tier
+    spawnMen(sim, 40); // civilians, well past every post, reserve and collector tier
     makeAiSeat(sim, SEAT);
     sim.step();
 

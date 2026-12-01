@@ -87,8 +87,8 @@ export const chestOrderSystem: System = (world, ctx) => {
     const settler = world.get(e, Settler);
     const p = world.get(chest, Position);
     const target = nodeOfPosition(p.x, p.y);
-    // `tribetypes.ini` binds the open-chest clip to the woman and civilist only; every other adult trade
-    // reaches it through its `baseatomics` parent, which the civilist fallback stands in for.
+    // `tribetypes.ini` binds the open-chest clip to the woman and civilian only; every other adult trade
+    // reaches it through its `baseatomics` parent, which the civilian fallback stands in for.
     addCurrentAtomic(world, e, {
       atomicId: OPEN_CHEST_ATOMIC_ID,
       duration: atomicDurationForName(

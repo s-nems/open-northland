@@ -72,8 +72,8 @@ describe('professionChoices', () => {
       'crockery',
     ]);
     expect(rows.find((row) => row.key === String(JOB_BUILDER))?.goodIds).toBeUndefined();
-    const civilist = rows.find((row) => row.key === String(JOB_CIVILIST));
-    expect(civilist).toBeDefined();
-    expect(civilist?.goodIds).toBeUndefined();
+    const civilian = rows.find((row) => row.key === String(JOB_CIVILIST));
+    expect(civilian).toBeDefined();
+    expect(civilian?.goodIds).toBeUndefined();
   });
 });

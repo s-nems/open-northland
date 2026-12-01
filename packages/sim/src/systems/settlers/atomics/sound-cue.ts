@@ -20,8 +20,8 @@ export interface SoundingAtomic extends ClipSpan {
 /**
  * The clip whose sounds `settler` plays for this atomic, or `undefined` when nothing placeable resolves.
  *
- * Wildlife resolves its own tribe's binding only: the civilist fallback belongs to the human bodies, and a
- * bear must not punch like a civilist. The cue frames index the clip's own clock, so an atomic spanning
+ * Wildlife resolves its own tribe's binding only: the civilian fallback belongs to the human bodies, and a
+ * bear must not punch like a civilian. The cue frames index the clip's own clock, so an atomic spanning
  * fewer clip ticks than the clip is playing something else - a settler asleep in the `_home` twin of its
  * bound sleep clip - and can place none of them.
  */

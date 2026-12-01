@@ -76,7 +76,7 @@ function content(): ContentSet {
       },
     ],
     jobs: [
-      { typeId: JOB, id: 'civilist' },
+      { typeId: JOB, id: 'civilian' },
       { typeId: WOMAN, id: 'woman' },
     ],
     buildings: [

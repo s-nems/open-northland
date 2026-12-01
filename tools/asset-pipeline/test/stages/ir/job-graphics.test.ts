@@ -6,7 +6,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { jobChangeRows, jobGraphicsRows, mergeJobGraphics } from '../../../src/stages/ir/job-graphics.js';
 
-// The mod's `types/humanstype/jobgraphics.ini` grammar: a viking civilist with four head looks, a
+// The mod's `types/humanstype/jobgraphics.ini` grammar: a viking civilian with four head looks, a
 // frank soldier with two heads and a `human_special` head palette, and one record without a tribe.
 const JOBGRAPHICS_INI = `<CULTURES_CIF_BEGIN><03FD><00000351> Don't modify this line!
 [jobbasegraphics]

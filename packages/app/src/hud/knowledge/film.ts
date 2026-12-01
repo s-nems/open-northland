@@ -233,7 +233,7 @@ function jobRecord(
   return lookup(tribe) ?? (tribe === VIKING_TRIBE ? null : lookup(VIKING_TRIBE));
 }
 
-/** The chain without its root: a civilist's or a woman's records are everyone's life, no one's trade. */
+/** The chain without its root: a civilian's or a woman's records are everyone's life, no one's trade. */
 function tradeJobs(jobs: readonly number[]): readonly number[] {
   return jobs.slice(0, -1);
 }

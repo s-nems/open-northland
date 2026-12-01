@@ -299,7 +299,7 @@ export const SETTLERS: ArticleGroup = {
               ['Kind', '{{age.childYears}}-{{age.adultYears}} Jahre', '{{age.childTime}}-{{age.adultTime}}'],
               ['Erwachsen', 'ab {{age.adultYears}} Jahren', 'ab {{age.adultTime}}'],
             ],
-            foot: 'Ein Lebensjahr dauert {{age.yearSeconds}} s, das Siedlerpanel zeigt das Alter in vollen Jahren. Ein Kind läuft ums Haus. Erwachsen wird ein Junge [[job:civilist|Zivilist]], ein Mädchen [[job:woman|Frau]]. Niemand stirbt an Altersschwäche.',
+            foot: 'Ein Lebensjahr dauert {{age.yearSeconds}} s, das Siedlerpanel zeigt das Alter in vollen Jahren. Ein Kind läuft ums Haus. Erwachsen wird ein Junge [[job:civilian|Zivilist]], ein Mädchen [[job:woman|Frau]]. Niemand stirbt an Altersschwäche.',
           },
         },
         {
@@ -404,7 +404,7 @@ export const SETTLERS: ArticleGroup = {
             rows: [
               ['Töchter', 'Mädchen', 'Ehefrau mit Wohnhaus', 'bei der Geburt', 'nein'],
               ['Söhne', 'Jungen', 'Ehefrau mit Wohnhaus', 'bei der Geburt', 'ja'],
-              ['Unbewaffnete Soldaten', 'Rekrut', '[[job:civilist|Zivilist]]', 'nach der Ausbildung', 'ja'],
+              ['Unbewaffnete Soldaten', 'Rekrut', '[[job:civilian|Zivilist]]', 'nach der Ausbildung', 'ja'],
               [
                 'Schwertkämpfer, Speerträger, Bogenschützen',
                 'Bewaffnung, dann Rekrut',

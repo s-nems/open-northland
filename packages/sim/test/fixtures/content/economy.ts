@@ -145,9 +145,9 @@ export const economyContent = {
     // The woodcutter is permitted the wood harvest atomic (24) - the planner's data-driven gate.
     { typeId: 1, id: 'woodcutter', baseJob: 6, allowedAtomics: [24] },
     { typeId: 2, id: 'carpenter' },
-    // The civilist (the original's job 6 - the no-trade adult): assignable via setJob, employed by no
+    // The civilian (the original's job 6 - the no-trade adult): assignable via setJob, employed by no
     // workplace, so a settler ordered into it stays jobless (the "Civilian" picker row).
-    { typeId: 6, id: 'civilist', allowedAtomics: [12] },
+    { typeId: 6, id: 'civilian', allowedAtomics: [12] },
     // The smith (job 13) is the fixture's `needsReligionFlag` trade - the only kind of settler
     // that leaves its work to pray.
     // It carries the wood atomic only so the pray cases can watch a praying trade fall through to

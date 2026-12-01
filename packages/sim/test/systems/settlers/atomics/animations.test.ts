@@ -93,7 +93,7 @@ describe('atomicDuration', () => {
       manifest: TEST_MANIFEST,
       goods: [{ typeId: 0, id: 'none' }],
       jobs: [
-        { typeId: CIVILIST, id: 'civilist' },
+        { typeId: CIVILIST, id: 'civilian' },
         { typeId: CARRIER, id: 'carrier', baseJob: CIVILIST },
       ],
       buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
@@ -108,18 +108,18 @@ describe('atomicDuration', () => {
     });
   }
 
-  it('plays the civilist clip length for a trade that binds none itself', () => {
+  it('plays the civilian clip length for a trade that binds none itself', () => {
     const content = boundContent();
     expect(atomicDuration(content, { tribe: VIKING, jobType: CIVILIST }, PICKUP)).toBe(20);
     expect(atomicDuration(content, { tribe: VIKING, jobType: CARRIER }, PICKUP)).toBe(20);
   });
 
-  it('keeps the unresolved default when neither the trade nor the civilist binds the atomic', () => {
-    const civilist = atomicDuration(boundContent(), { tribe: VIKING, jobType: CIVILIST }, UNBOUND_ATOMIC);
+  it('keeps the unresolved default when neither the trade nor the civilian binds the atomic', () => {
+    const civilian = atomicDuration(boundContent(), { tribe: VIKING, jobType: CIVILIST }, UNBOUND_ATOMIC);
     expect(atomicDuration(boundContent(), { tribe: VIKING, jobType: CARRIER }, UNBOUND_ATOMIC)).toBe(
-      civilist,
+      civilian,
     );
-    expect(civilist).toBeLessThan(20);
+    expect(civilian).toBeLessThan(20);
   });
 });
 

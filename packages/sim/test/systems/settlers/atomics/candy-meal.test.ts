@@ -23,7 +23,7 @@ const FOOD_SIMPLE = 3;
 const FOOD_EXTRA = 40;
 const CANDY = 41;
 const CIVILIST = 6;
-/** A soldier body: the civilist's atomics minus the candy slot, as every soldier in `jobtypes.ini`. */
+/** A soldier body: the civilian's atomics minus the candy slot, as every soldier in `jobtypes.ini`. */
 const SOLDIER = 31;
 const CANDY_CLIP = 'viking_eat_candy';
 const CANDY_CLIP_TICKS = 7;

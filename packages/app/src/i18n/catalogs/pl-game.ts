@@ -1724,7 +1724,7 @@ export const plGame = {
     child_female: 'Dziewczynka',
     child_male: 'Chłopiec',
     woman: 'Kobieta',
-    civilist: 'Cywil',
+    civilian: 'Cywil',
   },
   heroNames: {
     hero_unarmed: 'Nieuzbrojony bohater',

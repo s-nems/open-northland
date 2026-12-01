@@ -45,7 +45,7 @@ function content(): ContentSet {
       { typeId: 0, id: 'none' },
       { typeId: WATER, id: 'water' },
     ],
-    jobs: [{ typeId: CIVILIST, id: 'civilist' }],
+    jobs: [{ typeId: CIVILIST, id: 'civilian' }],
     landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
     buildings: [
       {

@@ -81,7 +81,7 @@ export type Serving =
  * good, or the plain slot for a bush's fruit. False, starting nothing, when the source no longer holds
  * the serving, so no clip feeds an eater on a unit somebody else took. The clip is the whole meal
  * (raise, chew, lower), so its length is the atomic's; most working trades bind no eat clip and play
- * the civilist's.
+ * the civilian's.
  */
 export function startMeal(
   world: World,
@@ -123,19 +123,19 @@ export function startDrink(
 
 /**
  * The sleep slot across every tribe's `setatomic <job> 8 "..._sleep"` bindings, which cover the age
- * classes and the civilist/soldier only (jobs 1-6 and 31); a working trade plays the civilist's.
+ * classes and the civilian/soldier only (jobs 1-6 and 31); a working trade plays the civilian's.
  */
 export const SLEEP_ATOMIC_ID = 8;
 
 /**
  * The original's `MAP_MOVEABLES_ATOMIC_ACTION_TYPE_PRAY = 12`, bound `setatomic 6 12 "..._pray"` for the
- * civilist job across tribes.
+ * civilian job across tribes.
  */
 export const PRAY_ATOMIC_ID = 12;
 
 /**
- * The original's EXERCISE action, bound `setatomic 6 89 "..._exercise"` for the civilist across tribes.
- * Every trade drills on this clip through the civilist fallback.
+ * The original's EXERCISE action, bound `setatomic 6 89 "..._exercise"` for the civilian across tribes.
+ * Every trade drills on this clip through the civilian fallback.
  */
 export const EXERCISE_ATOMIC_ID = 89;
 

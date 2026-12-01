@@ -506,14 +506,14 @@ export function payTribute(sim: Simulation, log: PlaytestLog, payer: number, slo
   order(sim, payer, { kind: 'payTribute', player: payer, slot });
 }
 
-/** Retrains `count` of the player's civilists through the seat command. Returns the settlers. */
+/** Retrains `count` of the player's civilians through the seat command. Returns the settlers. */
 export function setJobs(
   sim: Simulation,
   log: PlaytestLog,
   player: number,
   jobSlug: string,
   count: number,
-  fromSlug = 'civilist',
+  fromSlug = 'civilian',
 ): Entity[] {
   const pool = personsOf(sim, player, fromSlug).filter(
     (entity) => !sim.world.has(entity, components.MissionObjectId),

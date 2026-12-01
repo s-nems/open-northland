@@ -55,7 +55,7 @@ describe('worldTribes', () => {
 
   it('collects the tribes of the authored settlers and houses', () => {
     const map = entities({
-      humans: [{ tribe: 'frank', role: 'civilist', player: 0, hx: 2, hy: 2 }],
+      humans: [{ tribe: 'frank', role: 'civilian', player: 0, hx: 2, hy: 2 }],
       buildings: [{ name: 'Egypt Tower', level: 0, player: 0, hx: 4, hy: 4 }],
     });
     expect(worldTribes(null, map, rows)).toEqual([VIKING, FRANK, EGYPT]);
@@ -64,8 +64,8 @@ describe('worldTribes', () => {
   it('ignores animal species and an unresolvable name, which draw through no civilization', () => {
     const map = entities({
       humans: [
-        { tribe: 'wolves', role: 'civilist', player: 0, hx: 2, hy: 2 },
-        { tribe: 'not a tribe', role: 'civilist', player: 0, hx: 3, hy: 3 },
+        { tribe: 'wolves', role: 'civilian', player: 0, hx: 2, hy: 2 },
+        { tribe: 'not a tribe', role: 'civilian', player: 0, hx: 3, hy: 3 },
       ],
       buildings: [{ name: 'no such house', level: 0, player: 0, hx: 4, hy: 4 }],
     });
@@ -84,7 +84,7 @@ describe('worldTribes', () => {
               values: ['SetHumanX', '0', 'weresnake', 'soldier_unarmed', '20', '20', '7', '0', '3'],
             },
             { key: 'result', values: ['sethuman', '1', '6', '31', '30', '20', '8', '0'] },
-            { key: 'result', values: ['SetHuman', '1', 'wolves', 'civilist', '30', '20', '9', '0'] },
+            { key: 'result', values: ['SetHuman', '1', 'wolves', 'civilian', '30', '20', '9', '0'] },
           ],
         },
       ],

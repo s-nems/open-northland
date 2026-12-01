@@ -8,7 +8,7 @@ import type { SceneDefinition } from '../types.js';
 
 /**
  * Chests and papers: five openers are each sent to a chest at tick 0 - a sword soldier to a wooden food
- * chest, collectors to a wooden chest holding three civilists, a wooden chest holding a well paper, a
+ * chest, collectors to a wooden chest holding three civilians, a wooden chest holding a well paper, a
  * magical shoes chest that only a druid or hero may open, so its collector refuses, and a wooden chest
  * holding three long bowmen - while the seat spends a paper it already holds on a well that stands
  * finished at once. Watch four settlers walk to their chests, bend over the lid (the soldier on his own

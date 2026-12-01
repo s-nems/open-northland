@@ -57,13 +57,13 @@ describe('tribeLooks', () => {
     expect(frank.get('warrior-shortbow')?.map((l) => l.bodyBmd)).toEqual(['cr_hum_body_32']);
   });
 
-  it('composes the druid from its own head record, then the civilist behind it', () => {
+  it('composes the druid from its own head record, then the civilian behind it', () => {
     const viking = tribeLooks(ir, VIKING).get('druid');
     expect(viking?.map((l) => l.headBmds)).toEqual([
       ['cr_hum_head_90', 'cr_hum_head_91'],
       ['cr_hum_head_00', 'cr_hum_head_01'],
     ]);
-    // A tribe with no druid record has only its civilist in the chain, so its druids read as civilians.
+    // A tribe with no druid record has only its civilian in the chain, so its druids read as civilians.
     expect(
       tribeLooks(ir, FRANK)
         .get('druid')

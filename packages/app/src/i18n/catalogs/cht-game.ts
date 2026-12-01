@@ -1709,7 +1709,7 @@ export const chtGame = {
     child_female: '女孩',
     child_male: '男孩',
     woman: '婦女',
-    civilist: '平民',
+    civilian: '平民',
   },
   heroNames: {
     hero_unarmed: '徒手英雄',

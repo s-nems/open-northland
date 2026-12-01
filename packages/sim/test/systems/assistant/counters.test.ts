@@ -1297,7 +1297,7 @@ function birthContent(): ContentSet {
       { typeId: 3, id: 'child_female' },
       { typeId: 4, id: 'child_male' },
       { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilist' },
+      { typeId: CIVILIST, id: 'civilian' },
       { typeId: SOLDIER, id: 'soldier_unarmed', ignoresHomeHouse: true },
     ],
     landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],

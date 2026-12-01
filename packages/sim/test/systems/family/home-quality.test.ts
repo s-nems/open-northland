@@ -106,7 +106,7 @@ function content() {
         },
       },
     ],
-    jobs: [{ typeId: JOB, id: 'civilist', needsReligion: true }],
+    jobs: [{ typeId: JOB, id: 'civilian', needsReligion: true }],
     buildings: [
       {
         typeId: HOME,

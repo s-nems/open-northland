@@ -54,7 +54,7 @@ export const SHORT_SWORD_DAMAGE = { '0': 1600, '1': 800, '2': 1200, '3': 400, '4
 export const WOMAN_FIST_DAMAGE = { '0': 400, '1': 80, '2': 300, '3': 40, '4': 40, '6': 20, '7': 50 };
 
 export const SOLDIER_DRAIN = -20; // soldier swings carry `event 2 1 -20` + `event 2 2 -20`
-export const WOMAN_DRAIN = -100; // woman/civilist swings carry `event 2 1 -100` + `event 2 2 -100`
+export const WOMAN_DRAIN = -100; // woman/civilian swings carry `event 2 1 -100` + `event 2 2 -100`
 
 /** The REST/HUNGER channel event pair a swing carries, at frame 2 (`event 2 1 <d>` + `event 2 2 <d>`). */
 export function drainEvents(delta: number): Array<{ at: number; type: number; value: number }> {

@@ -66,7 +66,7 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       { good: 'wood', amount: 10 },
       { good: 'holy_oil', amount: 1 },
     ],
-    people: [...people('woman', 3), ...people('civilist', 6), ...people('scout', 1)],
+    people: [...people('woman', 3), ...people('civilian', 6), ...people('scout', 1)],
   },
   usual: {
     footprint: 4,
@@ -84,7 +84,7 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       ...people('woman', 4),
       ...people('child_female', 2),
       ...people('builder', 3),
-      ...people('civilist', 5),
+      ...people('civilian', 5),
       ...people('child_male', 1),
       ...people('scout', 1),
       ...people('collector', 1, 'mud'),
@@ -108,7 +108,7 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       { good: 'holy_oil', amount: 1 },
     ],
     people: [
-      ...people('civilist', 3),
+      ...people('civilian', 3),
       ...people('scout', 1),
       ...people('builder', 4),
       ...people('woman', 2),

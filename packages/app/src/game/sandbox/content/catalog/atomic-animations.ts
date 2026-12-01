@@ -163,7 +163,7 @@ export function buildSandboxAtomicAnimations(): readonly object[] {
     clip(WELL_DRAW_ANIMATION, UTILITY_DRAW_LENGTH),
     clip(HIVE_DRAW_ANIMATION, UTILITY_DRAW_LENGTH),
     // Extracted lengths from the mod's `atomicanimations12/atomicanimations.ini`. The hearts phase runs
-    // the longer civilist clock.
+    // the longer civilian clock.
     clip('viking_woman_kiss', 50),
     clip('viking_woman_kissed', 50),
     clip('viking_civilist_kiss', 50),

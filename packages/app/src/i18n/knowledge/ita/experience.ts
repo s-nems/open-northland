@@ -250,7 +250,7 @@ export const EXPERIENCE: ArticleGroup = {
                 'non serve',
                 'Segue il suo [[article:trade|percorso commerciale]].',
               ],
-              ['[[job:civilist|Civile]]', 'non serve', 'Non lavora, aspetta un posto di lavoro.'],
+              ['[[job:civilian|Civile]]', 'non serve', 'Non lavora, aspetta un posto di lavoro.'],
               [
                 '[[job:collector|Estrattore]], [[job:hunter|cacciatore]], [[job:fisher|pescatore]]',
                 'facoltativo',

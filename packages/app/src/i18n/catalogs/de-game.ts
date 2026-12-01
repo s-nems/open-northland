@@ -1874,7 +1874,7 @@ export const deGame = {
     child_female: 'Mädchen',
     child_male: 'Junge',
     woman: 'Frau',
-    civilist: 'Zivilist',
+    civilian: 'Zivilist',
   },
   heroNames: {
     hero_unarmed: 'Unbewaffneter Held',

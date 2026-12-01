@@ -350,7 +350,7 @@ function attackAnimationName(
   const own = boundAtomicAnimation(content, attacker, ATTACK_ATOMIC_ID);
   const index = contentIndex(content);
   if (own !== undefined || attacker.jobType === null || !index.civilianJobs.has(attacker.jobType)) return own;
-  const civilian = index.jobTypeBySlug.get('civilist');
+  const civilian = index.jobTypeBySlug.get('civilian');
   return civilian === undefined
     ? undefined
     : boundAtomicAnimation(content, { tribe: attacker.tribe, jobType: civilian }, ATTACK_ATOMIC_ID);

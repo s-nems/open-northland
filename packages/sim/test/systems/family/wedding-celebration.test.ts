@@ -22,7 +22,7 @@ it('celebrates only with living, free adult civilian neighbours of the wedding o
     goods: [],
     buildings: [],
     jobs: [
-      { typeId: 6, id: 'civilist' },
+      { typeId: 6, id: 'civilian' },
       { typeId: 31, id: 'soldier_unarmed' },
       { typeId: 4, id: 'child_male' },
     ],

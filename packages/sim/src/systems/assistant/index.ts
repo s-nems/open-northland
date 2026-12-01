@@ -231,7 +231,7 @@ function dispatchBirths(
  * while a bare soldier waits, armed now or not, the counter drafts no man in his place, and (owner's
  * request) no recruit waits bare for a weapon the village lacks: a class drafts a civilian only for a
  * weapon in store, and a drilled recruit whose weapon is out moves to an order that can arm him. Authored
- * rules: "free" is an unmarried, trade-less civilist with no workplace that no
+ * rules: "free" is an unmarried, trade-less civilian with no workplace that no
  * other drive owns, so nobody is pulled off a job or out of a household, and intents take turns through a
  * beat-rotated round robin, so an infinite counter cannot starve a finite one.
  */
@@ -619,7 +619,7 @@ function classUnitsInReach(
 /**
  * Whether the assistant may take `e` for a drill: `player`'s adult, unmarried, trade-less man that no
  * other drive owns and no errand occupies; `mayDrillAt` re-checks the rest
- * per house. The civilist trade implies "adult man", the `jobType: null` shape does not, so women and
+ * per house. The civilian trade implies "adult man", the `jobType: null` shape does not, so women and
  * children are excluded explicitly.
  */
 function isFreeMan(world: World, e: Entity, player: number): boolean {

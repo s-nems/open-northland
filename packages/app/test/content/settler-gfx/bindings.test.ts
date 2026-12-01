@@ -104,7 +104,7 @@ describe('carryAnimsByGood', () => {
     ['walk_odd', { name: 'walk_odd', start: 9000, length: 17 }], // not ×8 - must be skipped
   ]);
 
-  /** The `[gfxwalkatomic]` answer for the civilist: honey rides the potion cycle, wool the flour sack. */
+  /** The `[gfxwalkatomic]` answer for the civilian: honey rides the potion cycle, wool the flour sack. */
   const carrySeqs = new Map([
     ['wood', 'walk_wood'],
     ['honey', 'walk_potion'],

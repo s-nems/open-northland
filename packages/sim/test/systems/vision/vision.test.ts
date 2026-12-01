@@ -72,7 +72,7 @@ import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1;
 const WOODCUTTER = 1; // fixture job 1 - carries test_axe (band [1,2]); id 1 is a baby to the age classes
-const CIVILIST = 6; // fixture job 6 `civilist` - a civilian eye
+const CIVILIST = 6; // fixture job 6 `civilian` - a civilian eye
 const CHILD_MALE = 4; // the age-class job a boy holds
 const SOLDIER_JOB = 31; // fixture job 31 `soldier_unarmed`
 const HERO_JOB = 45; // fixture job 45 `hero_saber_hatschi`

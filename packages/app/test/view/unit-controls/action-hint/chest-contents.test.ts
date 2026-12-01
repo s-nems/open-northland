@@ -28,7 +28,7 @@ const SMITH = CONTENT.jobs.find((job) => job.id === 'smith')?.typeId ?? -1;
 const CHEST_NODE: HalfCellNode = { hx: 40, hy: 20 };
 const FAR_NODE: HalfCellNode = { hx: 80, hy: 60 };
 const TRIGGER_RANGE = 1;
-const CIVILIST = CONTENT.jobs.find((job) => job.id === 'civilist')?.typeId ?? -1;
+const CIVILIST = CONTENT.jobs.find((job) => job.id === 'civilian')?.typeId ?? -1;
 const SPAWNED = 3;
 const FIRST_SEAT = 2;
 const SECOND_SEAT = 3;

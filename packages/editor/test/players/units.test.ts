@@ -28,14 +28,14 @@ describe('units of a seat', () => {
         hy: 7,
         seat: 0,
         tribe: 'viking',
-        job: 'civilist',
+        job: 'civilian',
         crews: { vehicle: 'u2', inside: true },
       },
     ];
     const script = scriptOf(units, { families: [{ kind: 'couple', woman: 'u3', man: 'u4' }] });
     const left = withoutUnits(script, new Set(['u1', 'u2', 'u3']));
     expect(left.units).toEqual([
-      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilist' },
+      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilian' },
     ]);
     expect(left.families).toEqual([]);
   });

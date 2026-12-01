@@ -96,7 +96,7 @@ export interface CharacterSpec {
   readonly waitSeq?: string;
   /**
    * The viking `logicjob` this look hauls as, the `[gfxwalkatomic]` key for its per-good loaded gait.
-   * Civilian trades all use the civilist table, since the source authors no per-trade carry records.
+   * Civilian trades all use the civilian table, since the source authors no per-trade carry records.
    */
   readonly logicJob?: number;
   /** Prefix of this body's per-good carry cycles (`<prefix><good>`) - the floor for an IR with no
@@ -241,14 +241,14 @@ export const CHARACTER_SPECS = {
     walkSeq: 'human_man_generic_walk',
     waitSeq: 'human_man_generic_wait',
     carryPrefix: 'human_man_generic_walk_',
-    // The civilist's fist brawl (job 6) on the generic man body every civilian trade shares.
+    // The civilian's fist brawl (job 6) on the generic man body every civilian trade shares.
     attack: 'human_man_Civilian_Fight_punch',
     // The atomics this body authors a sequence for; their frame lists come from the collector/farmer/herb
     // jobs 8, 18 and 29 and the generic job-6 rows. The pick-up bend serves the deposit too, since the body
     // authors no separate put-down.
     atomics: CIVILIAN_ATOMICS,
   },
-  // Outside a cart the trader is a civilist hauling its unit, the original's rule. Driving a cart from
+  // Outside a cart the trader is a civilian hauling its unit, the original's rule. Driving a cart from
   // inside, the cart draws as the trader with it: `[gfxwalkatomic]` job 25 with the cart good drives,
   // `[gfxanimatomic]` action 2 (handcart) or 3 (ox cart) stands.
   trader: {
@@ -274,7 +274,7 @@ export const CHARACTER_SPECS = {
   },
   scout: {
     // The hatted scout record (viking `logicjob 27` binds `cr_hum_body_00` + heads 80..83); a tribe
-    // authoring none falls to its civilist record, hat included, and its scouts read as civilians. Its one
+    // authoring none falls to its civilian record, hat included, and its scouts read as civilians. Its one
     // trade action is the build-guide swing.
     gfxJobs: [JOB_SCOUT, JOB_CIVILIST],
     logicJob: JOB_CIVILIST,
@@ -296,7 +296,7 @@ export const CHARACTER_SPECS = {
   },
   druid: {
     // The pointed-cap druid record (viking `logicjob 30` binds `cr_hum_body_00` + heads 90..93); a tribe
-    // authoring none falls to its civilist record. Its trade actions (produce 71..77) are indoor programs,
+    // authoring none falls to its civilian record. Its trade actions (produce 71..77) are indoor programs,
     // the brewing pose is added to their stationary craft window.
     gfxJobs: [JOB_DRUID, JOB_CIVILIST],
     logicJob: JOB_CIVILIST,

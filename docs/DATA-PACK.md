@@ -83,6 +83,7 @@ converts an original map's spelling to the pack's (`LEGACY_SPELLINGS`,
 
 - The good `sword_shord` is `sword_short`, the tribe `deers` is `deer`, the houses `byzantine manson`
   and `saracen mosqe` are `byzantine mansion` and `saracen mosque`.
+- The job `civilist` is `civilian`, the word the English string table gives job 6.
 - The crew jobs of the vehicles, which the original names `vehicle_cart` three times and
   `vehicle_ship` twice, are named after their vehicle: `vehicle_handcart`, `vehicle_oxcart`,
   `vehicle_ship_small`, `vehicle_ship_big`, `vehicle_catapult` and `vehicle_cart_no_ox`. An old name

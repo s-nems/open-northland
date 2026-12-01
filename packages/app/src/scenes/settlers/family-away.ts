@@ -22,7 +22,7 @@ const SCOUT = { x: 17, y: 7 } as const;
 /** Past the drive threshold: he lies down on his first plan. */
 const TIRED: Fixed = fx.div(fx.fromInt(9), fx.fromInt(10));
 
-/** Two outdoor naps of the civilist clip, with room to walk between them. */
+/** Two outdoor naps of the civilian clip, with room to walk between them. */
 const RUN_TICKS = 600;
 const INITIAL_ZOOM = 1.2;
 

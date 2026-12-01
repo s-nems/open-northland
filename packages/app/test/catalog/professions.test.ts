@@ -43,7 +43,7 @@ describe('profession catalog + i18n', () => {
 
   it('builds a grouped picker list: a header opens each category, Cywil in the basic one', () => {
     const entries = pickerEntries();
-    // The civilist row assigns the original's job 6 - the no-trade adult no workplace employs.
+    // The civilian row assigns the original's job 6 - the no-trade adult no workplace employs.
     expect(entries.slice(0, 2)).toEqual([
       { kind: 'header', label: 'Podstawowe' },
       { kind: 'profession', jobType: JOB_CIVILIST, label: 'Cywil' },

@@ -261,7 +261,7 @@ export interface GfxAtomicProgram {
   readonly dirFrames: readonly (readonly number[])[];
   readonly mode?: number;
   /** The `length` of the `atomicanimations.ini` clip the tribe binds the record's job and action to
-   *  (`setatomic`, the civilist's binding where the job has none): the ticks one play of the lists spans.
+   *  (`setatomic`, the civilian's binding where the job has none): the ticks one play of the lists spans.
    *  Absent when the tribe binds no clip there. */
   readonly ticks?: number;
 }
@@ -299,7 +299,7 @@ export function gfxAtomicProgramsByAction(
 
 /**
  * `(job, action)` → the `length` of the clip `tribe` binds there, resolved as the simulation resolves a
- * settler's clip: the job's own `setatomic` binding, else the civilist's. Undefined for a job and action the
+ * settler's clip: the job's own `setatomic` binding, else the civilian's. Undefined for a job and action the
  * tribe binds no clip to, or a bound clip the IR carries no length for, which the simulation runs at its own
  * default length.
  */
@@ -352,7 +352,7 @@ export function gfxWaitProgramsBySeq(ir: ContentIr | null, tribe: number): Map<s
  * program, first record winning. `tribe` is the `logictribe` the rows carry, which the sim's tribe
  * typeId matches for the viking (both 1). The job arrives in whichever space the running set uses and is
  * read back into the source's, the space the rows are keyed in. A job with no program of its own for the
- * action takes the civilist's, as its clips do: the well pump is authored for the civilist alone.
+ * action takes the civilian's, as its clips do: the well pump is authored for the civilian alone.
  *
  * A walk's `goodType` is rewritten from the source's id space into `goods`, the running content set's,
  * because that is the space the carry-gait table is keyed in. Joined by slug, the one id that survives
@@ -474,7 +474,7 @@ export interface TribeJobSeqs {
 
 /**
  * The jobs a `(tribe, job)` clip lookup falls through, in order: each of `jobs`, then its `jobtypes.ini`
- * `baseJob` chain (hero → soldier class → unarmed soldier → civilist). That is the parent walk the
+ * `baseJob` chain (hero → soldier class → unarmed soldier → civilian). That is the parent walk the
  * original takes when a job authors no record of its own. A repeated job stops the walk.
  */
 export function clipLookupChain(ir: ContentIr | null, jobs: readonly number[]): number[] {

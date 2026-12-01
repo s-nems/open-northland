@@ -9,7 +9,7 @@ export function militaryGoodTypes(content: ContentSet): ReadonlySet<number> {
   return goods;
 }
 
-/** Civilian trades inherit bare hands from the readable `civilist` job family. This fallback is an
+/** Civilian trades inherit bare hands from the readable `civilian` job family. This fallback is an
  * approximation: `weapons.ini` supplies the fist's values but binds it only to the unarmed soldier. */
 export function civilianJobTypes(jobs: ReadonlyMap<number, JobType>): ReadonlySet<number> {
   const result = new Set<number>();
@@ -18,7 +18,7 @@ export function civilianJobTypes(jobs: ReadonlyMap<number, JobType>): ReadonlySe
     let job: JobType | undefined = row;
     const seen = new Set<number>();
     while (job !== undefined && !seen.has(job.typeId)) {
-      if (job.id === 'civilist') {
+      if (job.id === 'civilian') {
         result.add(typeId);
         break;
       }

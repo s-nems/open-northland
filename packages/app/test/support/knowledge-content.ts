@@ -78,7 +78,7 @@ export function knowledgeContent(): ContentSet {
     }),
     jobs: [
       { typeId: 5, id: 'woman' },
-      { typeId: CIVILIST_JOB, id: 'civilist' },
+      { typeId: CIVILIST_JOB, id: 'civilian' },
       { typeId: COLLECTOR_JOB, id: 'collector' },
       { typeId: SMITH_JOB, id: 'smith' },
       { typeId: CARRIER_JOB, id: 'carrier' },

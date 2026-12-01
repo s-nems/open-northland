@@ -269,7 +269,7 @@ export const SETTLERS: ArticleGroup = {
               ['兒童', '{{age.childYears}}-{{age.adultYears}}歲', '{{age.childTime}}-{{age.adultTime}}'],
               ['成人', '{{age.adultYears}}歲起', '{{age.adultTime}}起'],
             ],
-            foot: '一歲等於{{age.yearSeconds}}秒，居民面板按整歲顯示年齡。兒童在家附近活動。成年後男孩成為[[job:civilist|平民]]，女孩成為[[job:woman|婦女]]。沒有人會老死。',
+            foot: '一歲等於{{age.yearSeconds}}秒，居民面板按整歲顯示年齡。兒童在家附近活動。成年後男孩成為[[job:civilian|平民]]，女孩成為[[job:woman|婦女]]。沒有人會老死。',
           },
         },
         {
@@ -371,7 +371,7 @@ export const SETTLERS: ArticleGroup = {
             rows: [
               ['女兒', '女孩', '有住所的已婚婦女', '出生時', '否'],
               ['兒子', '男孩', '有住所的已婚婦女', '出生時', '是'],
-              ['徒手士兵', '新兵', '[[job:civilist|平民]]', '訓練完成後', '是'],
+              ['徒手士兵', '新兵', '[[job:civilian|平民]]', '訓練完成後', '是'],
               ['劍兵、矛兵、弓手', '武器，然後新兵', '徒手士兵，然後平民', '拿到武器時', '是'],
             ],
             foot: '計數器可設為0到{{assistant.counterMax}}。對單個人下的命令優先於助手。武器和護甲的順序見[[article:equip|士兵裝備]]。',

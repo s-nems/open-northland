@@ -113,7 +113,7 @@ describe('allowedActions - one settler', () => {
   });
 
   it('offers talk and prayer to the trades whose atomics allow them', () => {
-    // Prayer is inherited from the civilist; a trade's explicit prohibition wins over that grant.
+    // Prayer is inherited from the civilian; a trade's explicit prohibition wins over that grant.
     const talkative: ContentSet = {
       ...content,
       jobs: content.jobs.map((job) =>

@@ -36,7 +36,7 @@ function content(): ContentSet {
     jobs: [
       { typeId: 0, id: 'idle' },
       { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilist' },
+      { typeId: CIVILIST, id: 'civilian' },
     ],
     buildings: [{ typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: HOME_SIZE }],
   });

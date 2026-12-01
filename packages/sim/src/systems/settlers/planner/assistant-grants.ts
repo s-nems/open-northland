@@ -69,8 +69,8 @@ const UPGRADE_WORN_DIVISOR = 2;
 
 /**
  * Whether the assistant hands `jobType` a tool. Authored: a working trade takes one, a fighter sheds it
- * on enlisting, and the scout and the civilist are passed over so scarce tools go to the trades that
- * work with them, a civilist never operating a workplace. It binds only the assistant; the player may
+ * on enlisting, and the scout and the civilian are passed over so scarce tools go to the trades that
+ * work with them, a civilian never operating a workplace. It binds only the assistant; the player may
  * still equip a scout by hand.
  */
 export function toolHelpsJob(content: ContentSet, jobType: number): boolean {

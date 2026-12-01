@@ -155,7 +155,7 @@ describe('GrowthSystem - non-working settlers mature into workers', () => {
     sim.world.add(adult, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
     addPerson(sim.world, adult, {
       tribe: VIKING,
-      jobType: 6, // an adult trade (civilist)
+      jobType: 6, // an adult trade (civilian)
       hunger: fx.fromInt(0),
       fatigue: fx.fromInt(0),
       piety: fx.fromInt(0),

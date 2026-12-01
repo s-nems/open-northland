@@ -18,19 +18,19 @@ const HERO_SPEAR = 43;
 const FARMER = 18;
 const COLLECTOR = 8;
 
-/** What `soldier_unarmed` (`jobtype 31` `forbidatomic`) denies itself out of `civilist`'s grants. */
+/** What `soldier_unarmed` (`jobtype 31` `forbidatomic`) denies itself out of `civilian`'s grants. */
 const SOLDIER_DENIED = [11, 12, 13, 14, 15, 17, 20, 21, 44, 45, 78, 79];
 /** Herb's harvest atomic - what the old misreading handed the whole soldier band as its only atomic. */
 const HERB_HARVEST_ATOMIC = 31;
 
 describe.runIf(hasRealIr())('job base-atomic chain over the real IR', () => {
-  it('resolves a civilian trade to civilist plus its own grants', async () => {
+  it('resolves a civilian trade to civilian plus its own grants', async () => {
     const { real } = await loadContentUnderTest();
     const atomics = resolveJobAtomics(real.jobs);
-    const civilist = atomics.get(CIVILIST);
+    const civilian = atomics.get(CIVILIST);
     const farmer = atomics.get(FARMER);
-    expect(civilist?.size).toBeGreaterThan(0);
-    for (const atomic of civilist ?? []) expect(farmer).toContain(atomic);
+    expect(civilian?.size).toBeGreaterThan(0);
+    for (const atomic of civilian ?? []) expect(farmer).toContain(atomic);
     expect(farmer).toContain(WHEAT_HARVEST_ATOMIC); // its own `allowatomic 29`
   });
 
@@ -46,7 +46,7 @@ describe.runIf(hasRealIr())('job base-atomic chain over the real IR', () => {
     expect(armed).not.toContain(HERB_HARVEST_ATOMIC);
   });
 
-  it('gives a hero its soldier class chain up to civilist', async () => {
+  it('gives a hero its soldier class chain up to civilian', async () => {
     const { real } = await loadContentUnderTest();
     const atomics = resolveJobAtomics(real.jobs);
     expect(atomics.get(HERO_SPEAR)).toEqual(atomics.get(SOLDIER_SPEAR_IRON));

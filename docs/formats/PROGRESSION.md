@@ -26,7 +26,7 @@ profession-general and product-specific experience tracks. `DataCnmd/types/house
   anyone who is or was a soldier takes it back, though a map's armed soldiers discover only their own
   classes.
 - At the start a job with no `needforjob` row and a good no job produces count as discovered for the
-  seat's own nations. Such a job, the life stages and the civilist among them, is never recorded or
+  seat's own nations. Such a job, the life stages and the civilian among them, is never recorded or
   announced as a discovery. A computer seat earns its discoveries and meets the experience gates like
   a human; with the match's progression toggle off everything is open for every seat. The
   discovery system records discoveries after each tick's commands and mission results, and again

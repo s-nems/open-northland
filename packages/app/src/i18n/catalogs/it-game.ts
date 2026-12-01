@@ -1766,7 +1766,7 @@ export const itGame = {
     child_female: 'Ragazzina',
     child_male: 'Ragazzino',
     woman: 'Donna',
-    civilist: 'Civile',
+    civilian: 'Civile',
   },
   heroNames: {
     hero_unarmed: 'Eroe disarmato',

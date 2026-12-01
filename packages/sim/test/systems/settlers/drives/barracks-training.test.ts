@@ -52,7 +52,7 @@ import { waterColumnMap } from '../../../fixtures/terrain.js';
  * {@link BARRACKS_DRILL_TICKS}, and steps back out a soldier. The drill banks no experience stat and
  * flips the trade directly (authored rule).
  *
- * The fixture mirrors the extracted shape at fixture scale: a `training` house and the civilist's
+ * The fixture mirrors the extracted shape at fixture scale: a `training` house and the civilian's
  * exercise clip (whose `event <at> 29 1` the sim now ignores).
  */
 
