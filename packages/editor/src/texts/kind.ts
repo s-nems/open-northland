@@ -1,7 +1,7 @@
 import type { FolderId, MetaDocument, ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
-import type { EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';
+import type { EditableMeta, EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';
 import {
   EMPTY_LOBBY,
   type MapKind,
@@ -37,8 +37,8 @@ export interface ControlTurn {
 /** What a change of the map's kind writes, and what of it the author is told before it is made. */
 export interface KindChange {
   readonly kind: MapKind;
-  readonly baseMeta: MetaDocument;
-  readonly meta: MetaDocument;
+  readonly baseMeta: EditableMeta;
+  readonly meta: EditableMeta;
   readonly baseEditor: EditorDocument;
   readonly editor: EditorDocument;
   readonly base: ScriptDocument;
@@ -158,7 +158,7 @@ function withoutLobby(script: ScriptDocument): ScriptDocument {
  * id left.
  */
 export function changeKind(
-  meta: MetaDocument,
+  meta: EditableMeta,
   editor: EditorDocument,
   script: ScriptDocument,
   kind: MapKind,

@@ -12,7 +12,7 @@ export function oreYieldOf(meta: MetaDocument): OreYield | null {
 
 /** `meta` presetting `oreYield`, or leaving the room to choose with null; a preset of nothing leaves
  *  the defaults out. */
-export function setOreYield(meta: MetaDocument, oreYield: OreYield | null): MetaDocument {
+export function setOreYield<Meta extends MetaDocument>(meta: Meta, oreYield: OreYield | null): Meta {
   if (oreYieldOf(meta) === oreYield) return meta;
   const { roomDefaults: _, ...listing } = meta.listing;
   return { ...meta, listing: oreYield === null ? listing : { ...listing, roomDefaults: { oreYield } } };

@@ -17,7 +17,7 @@ import {
 import { assetUses } from '@open-northland/editor/assets';
 import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
 import { copyAsEditorMap, copyLeavesOutSiege, saveMap, storedMapOf } from '@open-northland/editor/io';
-import { openMapModel, readEditorDocument } from '@open-northland/editor/model';
+import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { mapAssetsProblem } from '../../../content/map-source/asset-check.js';
 import { assetFileSuffix } from '../../../content/map-source/files.js';
@@ -249,9 +249,11 @@ async function storeNewMap(
   if (mapAssetsProblem(map.meta.assets, held) !== null) refuse({ kind: 'assets' });
   const { store, fullOf } = into.save;
   const title = copyTitle(map.meta.title, order.taken);
+  const { meta } = map;
+  if (!editableMeta(meta)) return refuse({ kind: 'language', language: meta.language });
   const editorText = files.texts.get(editorDocumentSuffix(null));
   const editor = editorText === undefined ? null : readEditorDocument(editorText, files.mapId);
-  const copied = { ...map, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
+  const copied = { ...map, meta, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
   const model = openMapModel(
     copyAsEditorMap(copied, title === null ? order.copy : { ...order.copy, title }),
     held,

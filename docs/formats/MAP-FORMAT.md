@@ -1296,7 +1296,7 @@ interface MetaDocument {
   readonly title: MapText;                          // at least one language, each 1..256 characters; the editor offers 40
   readonly description?: MapText;                  // at least one language, each 1..4096 characters; the editor offers 240
   readonly author?: { readonly name: string };      // 1..64 characters; no contact data
-  readonly language: Language;                      // the language every text must carry
+  readonly language: string;                        // the language every text must carry, a code as a record's
   readonly checkedAgainst?: { readonly pack: string };   // 64 lowercase hex: SHA-256 of the data pack the names were checked against; absent exactly on a converted original
   readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly game?: 'asgard' | 'northland' | 'wonder';
                      readonly copyOf?: { readonly map: MapId; readonly revision?: number } };  // folder and game: originals only, the source folder or archive path and the original game it ships with, and either on another kind refuses the map; copyOf: any copy
@@ -1328,7 +1328,8 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   are the ones this release reads; a record may hold any other code a later release adds, which
   every reader passes over and the editor keeps as it is, so a new language never changes the
   format. A record is written with its known languages first, in `LANGUAGES` order, then the others
-  by code.
+  by code. `language` takes any such code too: the game plays a map of a language it does not know,
+  and the editor opens none, since it edits every text in that language, and says so.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
   emptied translation is removed. The one exception is a record of the texts document, which may
   hold no language ("Texts document"). A `title`, `description`, sub-map title or description or

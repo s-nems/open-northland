@@ -6,7 +6,7 @@ import {
   type MetaDocument,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
-import type { CatalogueText } from '../../model/index.js';
+import type { CatalogueText, EditableMeta } from '../../model/index.js';
 import { withWords } from '../../texts/records.js';
 import type { MetaScriptEdit } from '../script/edit.js';
 import { ruleEdit } from '../script/rules.js';
@@ -36,22 +36,22 @@ function modeStep(step: ModeStepName): CatalogueText {
 }
 
 /** The meta document with `mode`, or without one for null. */
-function withMode(meta: MetaDocument, mode: Mode | null): MetaDocument {
+function withMode(meta: EditableMeta, mode: Mode | null): EditableMeta {
   const { mode: _, ...listing } = meta.listing;
   return { ...meta, listing: mode === null ? listing : { ...listing, mode } };
 }
 
 function modeEdit(
   script: ScriptDocument,
-  meta: MetaDocument,
-  next: MetaDocument,
+  meta: EditableMeta,
+  next: EditableMeta,
   step: ModeStepName,
 ): ModeEdit {
   return { ...ruleEdit(script, script, modeStep(step)), baseMeta: meta, meta: next, refused: null };
 }
 
 /** The mode of `meta`; throws for a map that is no mode, which no edit of the mode is made on. */
-function modeOf(meta: MetaDocument): Mode {
+function modeOf(meta: EditableMeta): Mode {
   const mode = meta.listing.mode;
   if (mode === undefined) throw new Error('rules: the map is no mode of another map');
   return mode;
@@ -59,13 +59,13 @@ function modeOf(meta: MetaDocument): Mode {
 
 /** A mode to switch on, of map `of` (empty while the author has not picked one), named as this map is
  *  titled; by default of the map this one was copied from. */
-export function blankMode(meta: MetaDocument, of: string = meta.origin.copyOf?.map ?? ''): Mode {
+export function blankMode(meta: EditableMeta, of: string = meta.origin.copyOf?.map ?? ''): Mode {
   return { of, title: { ...meta.title } };
 }
 
 /** Switches the mode on with `mode`, which a form kept or {@link blankMode} made, or off for null; a
  *  mode that is on already stays as it is. */
-export function switchMode(script: ScriptDocument, meta: MetaDocument, mode: Mode | null): ModeEdit {
+export function switchMode(script: ScriptDocument, meta: EditableMeta, mode: Mode | null): ModeEdit {
   // A mode without a map names the map's own rules among its modes, as an imported base map may.
   if (mode?.of !== undefined) assertModeOf(meta, mode.of);
   const on = meta.listing.mode !== undefined;
@@ -74,13 +74,13 @@ export function switchMode(script: ScriptDocument, meta: MetaDocument, mode: Mod
 }
 
 /** Throws for a map this one cannot be a mode of, which the form never offers: no map id, or itself. */
-function assertModeOf(meta: MetaDocument, of: string): void {
+function assertModeOf(meta: EditableMeta, of: string): void {
   if (!MapId.safeParse(of).success || of === meta.header.map)
     throw new RangeError(`rules: no map ${of} to be a mode of`);
 }
 
 /** The map is a mode of map `of`. */
-export function setModeOf(script: ScriptDocument, meta: MetaDocument, of: string): ModeEdit {
+export function setModeOf(script: ScriptDocument, meta: EditableMeta, of: string): ModeEdit {
   assertModeOf(meta, of);
   const mode = modeOf(meta);
   return modeEdit(script, meta, mode.of === of ? meta : withMode(meta, { ...mode, of }), 'of');
@@ -93,7 +93,7 @@ export function setModeOf(script: ScriptDocument, meta: MetaDocument, of: string
  */
 export function setModeText(
   script: ScriptDocument,
-  meta: MetaDocument,
+  meta: EditableMeta,
   line: 'title' | 'description',
   language: Language,
   typed: string,

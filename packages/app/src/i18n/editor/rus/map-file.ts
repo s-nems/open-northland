@@ -46,6 +46,7 @@ export const mapFile = {
     sameName: 'В файле две записи с одинаковым именем.',
     severalMaps: 'В файле две карты или больше. Загрузите каждую из отдельного файла.',
     assets: 'В нём не хватает изображения или записи карты, или одно из них повреждено.',
+    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
     full: 'Не хватает места для этой карты ({needs} МиБ).',
     failed: 'Не удалось загрузить карту.',
     noDataPack: 'Эта версия игры не знает своего пакета данных, поэтому не загрузит карту из файла.',

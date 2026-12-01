@@ -1,7 +1,7 @@
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { type EditorDocument, openMapModel } from '../../src/model/index.js';
+import { type EditableMeta, type EditorDocument, openMapModel } from '../../src/model/index.js';
 import { seatControl } from '../../src/players/control.js';
 import { stanceOf } from '../../src/players/relations.js';
 import { readEnding, setEnding } from '../../src/rules/script/ending.js';
@@ -14,7 +14,7 @@ const LABEL = (choice: string): string => `Koniec: ${choice}`;
 const ROOM = ['human', 'computer', 'none'] as const;
 /** The meta document and the editor's of a map. */
 interface Documents {
-  readonly meta: MetaDocument;
+  readonly meta: EditableMeta;
   readonly editor: EditorDocument;
 }
 const scenario = (fields: Partial<EditorDocument> = {}): Documents => ({

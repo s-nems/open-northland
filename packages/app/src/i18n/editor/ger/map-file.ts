@@ -48,6 +48,7 @@ export const mapFile = {
     sameName: 'Die Datei enthält zwei Einträge mit demselben Namen.',
     severalMaps: 'Die Datei enthält zwei oder mehr Karten. Lade jede aus einer eigenen Datei.',
     assets: 'Ein Bild oder eine Aufnahme der Karte fehlt darin, oder eines davon ist beschädigt.',
+    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
     full: 'Nicht genug Platz für diese Karte ({needs} MiB).',
     failed: 'Die Karte ließ sich nicht laden.',
     noDataPack:

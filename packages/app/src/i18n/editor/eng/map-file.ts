@@ -44,6 +44,7 @@ export const mapFile = {
     sameName: 'The file holds two entries of the same name.',
     severalMaps: 'The file holds two maps or more. Load each from a file of its own.',
     assets: 'A picture or a recording of the map is missing from it, or one of them is damaged.',
+    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
     full: 'Not enough room for this map ({needs} MiB).',
     failed: 'The map could not be loaded.',
     noDataPack: 'This version of the game does not know its data pack, so it cannot load a map from a file.',

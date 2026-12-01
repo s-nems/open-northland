@@ -38,8 +38,8 @@ interface CopiedScope {
 
 /** A map's documents, as the format decodes them or as the editor's model holds them, with the
  *  editor's document where the map holds one. */
-interface CopiedMap<Scope extends CopiedScope> {
-  readonly meta: MetaDocument;
+interface CopiedMap<Scope extends CopiedScope, Meta extends MetaDocument = MetaDocument> {
+  readonly meta: Meta;
   readonly editor?: EditorDocument | undefined;
   readonly main: Scope;
   readonly subMaps: ReadonlyMap<SubMapId, Scope>;
@@ -59,10 +59,10 @@ export function copyLeavesOutSiege(map: CopiedMap<CopiedScope>): boolean {
  * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes and
  * leaves out a siege ({@link copyLeavesOutSiege}).
  */
-export function copyAsEditorMap<Scope extends CopiedScope>(
-  map: CopiedMap<Scope>,
+export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocument>(
+  map: CopiedMap<Scope, Meta>,
   stamp: CopyStamp,
-): CopiedMap<Scope> & { readonly editor: EditorDocument } {
+): CopiedMap<Scope, Meta> & { readonly editor: EditorDocument } {
   const under = <Document extends { readonly header: Header }>(document: Document): Document => ({
     ...document,
     header: { ...document.header, map: stamp.id },

@@ -4,6 +4,9 @@ import { cappedRecord } from './bounded.js';
 
 /** A language code a record is keyed by: three lower-case letters. */
 const LANGUAGE_CODE = /^[a-z]{3}$/;
+/** A language by its code: one of `LANGUAGES`, or another a later release added, which every reader of
+ *  this one treats as a language it does not know. */
+export const LanguageCode = z.string().regex(LANGUAGE_CODE);
 /** The most languages one record holds, those of `LANGUAGES` and others together. */
 export const MAX_RECORD_LANGUAGES = 16;
 
@@ -16,7 +19,7 @@ export type LanguageRecord<Value> = Partial<Record<Language, Value>> & {
 /** A record keyed by language code, at most {@link MAX_RECORD_LANGUAGES} of them. Read in any key
  *  order; parsed with the codes of `LANGUAGES` first, in its order, then the others by code. */
 export function languageRecord<Value extends z.ZodType>(value: Value) {
-  return cappedRecord(z.string().regex(LANGUAGE_CODE), value, MAX_RECORD_LANGUAGES).transform(
+  return cappedRecord(LanguageCode, value, MAX_RECORD_LANGUAGES).transform(
     (record): LanguageRecord<z.output<Value>> => inLanguageOrder(record),
   );
 }

@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
-import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { EditableMeta, IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitMetaScriptEdit,
   commitScriptAndTextsEdit,
@@ -73,7 +73,7 @@ export interface FormContext<Value, Refusal extends string> {
   readonly names: MapNames;
   readonly script: () => ScriptDocument;
   readonly strings: () => TextsDocument;
-  readonly meta: () => MetaDocument;
+  readonly meta: () => EditableMeta;
   /** The language the map's texts are written in, and its short tag on a text field: „PL”. */
   readonly language: Language;
   readonly languageTag: string;

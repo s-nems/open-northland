@@ -1,6 +1,6 @@
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History } from '../history/index.js';
-import type { CatalogueText, MapModel, ModelPart } from '../model/index.js';
+import type { CatalogueText, EditableMeta, MapModel, ModelPart } from '../model/index.js';
 
 /** The undo steps of the Players stage, each a key under `players.steps` of the editor catalogue. */
 export const PLAYER_STEPS = [
@@ -70,7 +70,7 @@ export function scriptSwap(
 }
 
 /** The swap that puts `next` in place of the meta document `base`. */
-export function metaSwap(base: MetaDocument, next: MetaDocument): DocumentSwap {
+export function metaSwap(base: EditableMeta, next: EditableMeta): DocumentSwap {
   return { document: 'meta', base, next, parts: SEAT_PARTS };
 }
 

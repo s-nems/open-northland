@@ -20,11 +20,13 @@ export type CopyFailure = SaveFailure | { readonly kind: 'unreadable' };
 
 /** Why a map's file was not read into the library, which is as it was: the file is no map's zip, its
  *  documents do not read as a map's (the first stage that refuses them, as a list tells it), its
- *  pictures or recordings are missing or not the files its documents list, or the store refused it. */
+ *  pictures or recordings are missing or not the files its documents list, its texts must carry a
+ *  language this build does not know, or the store refused it. */
 export type ImportFailure =
   | { readonly kind: 'zip'; readonly refusal: MapZipRefusal }
   | { readonly kind: 'unreadable'; readonly stage: CheckedStage }
   | { readonly kind: 'assets' }
+  | { readonly kind: 'language'; readonly language: string }
   | Extract<SaveFailure, { readonly kind: 'full' | 'failed' }>;
 
 /** A map read from a file into the library. */

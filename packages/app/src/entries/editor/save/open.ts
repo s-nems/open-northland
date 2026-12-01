@@ -50,9 +50,11 @@ export interface OpenedMap {
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
- *  lacks by name, or the build can stamp no copy of it. */
+ *  lacks by name, its texts must carry a language this build does not know, or the build can stamp no
+ *  copy of it. */
 export type Unopened =
   | { readonly model: null; readonly why: 'missing'; readonly missing: readonly string[] }
+  | { readonly model: null; readonly why: 'language'; readonly language: string }
   | { readonly model: null; readonly why: 'unstamped' };
 
 /**
@@ -68,7 +70,12 @@ export async function openMapForEditing(
 ): Promise<OpenedMap | Unopened> {
   const source = await findMapSource(mapId);
   const loaded = source?.editor === true ? await loadSaved(mapId) : await servedMap(mapId, content);
-  if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
+  if (loaded.map === null) {
+    const { language, missing } = loaded;
+    return language === undefined
+      ? { model: null, why: 'missing', missing }
+      : { model: null, why: 'language', language };
+  }
   const { editor } = loaded;
   const map = { ...loaded.map, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
   const dropped = editor?.kind === 'dropped' ? { editorDropped: editor.reason } : {};

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { LANGUAGES } from '../languages.js';
 import { OriginalGame } from '../map-modules/additions.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
 import { boundedLists } from './bounded.js';
+import { LanguageCode } from './canonical.js';
 import { documentHeader } from './header.js';
 import { AssetId, CampaignPair, MapId, SubMapId } from './ids.js';
 import { mapText } from './texts.js';
@@ -115,7 +115,7 @@ export const MetaShape = z
     /** The author's display name, never contact data. */
     author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
     /** The language every text must carry. */
-    language: z.enum(LANGUAGES),
+    language: LanguageCode,
     /** The SHA-256 of the data pack the map's content names were checked against. */
     checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
     origin: Origin,

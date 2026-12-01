@@ -5,14 +5,19 @@ import {
   MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
-  type MetaDocument,
   type Page,
   type PageBlock,
   type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
-import { type CatalogueText, type MapContent, type MapModel, scopeOf } from '../model/index.js';
+import {
+  type CatalogueText,
+  type EditableMeta,
+  type MapContent,
+  type MapModel,
+  scopeOf,
+} from '../model/index.js';
 import {
   type MapTextEntry,
   type MetaTextField,
@@ -98,7 +103,7 @@ const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
 const isEmpty = (words: TextWords): boolean => Object.keys(words).length === 0;
 
 /** `meta` with the meta field `field` holding `words`; an optional field without words leaves. */
-function withMetaWords(meta: MetaDocument, field: MetaTextField, words: TextWords): MetaDocument {
+function withMetaWords(meta: EditableMeta, field: MetaTextField, words: TextWords): EditableMeta {
   const empty = isEmpty(words);
   switch (field) {
     case 'title':
@@ -185,11 +190,11 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
 /** `meta` with the field `field` of every entry listing sub-map `id` holding `words`; a description
  *  without words leaves. */
 function withSubMapWords(
-  meta: MetaDocument,
+  meta: EditableMeta,
   field: SubMapTextField,
   id: SubMapId,
   words: TextWords,
-): MetaDocument {
+): EditableMeta {
   const subMaps = meta.subMaps.map((subMap) => {
     if (subMap.id !== id) return subMap;
     if (field === 'subMapTitle') return { ...subMap, title: words };
@@ -229,7 +234,7 @@ export function removeLanguage(map: MapContent, language: Language, name: string
     return next;
   };
 
-  const strip = (meta: MetaDocument, field: MetaTextField): MetaDocument => {
+  const strip = (meta: EditableMeta, field: MetaTextField): EditableMeta => {
     const words = metaWords(meta, field);
     const next = without(words, REQUIRED_FIELDS.has(field));
     return next === words ? meta : withMetaWords(meta, field, next);
@@ -344,7 +349,7 @@ export function setMusic(map: MapContent, subMap: SubMapId | null, piece: number
   }
   const base = map.meta;
   const held = (holder: { readonly music?: number | undefined }): boolean => (holder.music ?? null) === piece;
-  let next: MetaDocument = base;
+  let next: EditableMeta = base;
   if (subMap === null) {
     const { music: _, ...listing } = base.listing;
     if (!held(base.listing))

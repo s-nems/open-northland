@@ -1,8 +1,8 @@
-import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
-import { type EditorDocument, writeEditorDocument } from '../../../src/model/index.js';
+import { type EditableMeta, type EditorDocument, writeEditorDocument } from '../../../src/model/index.js';
 import type { CatalogueEntry } from '../../../src/rules/catalogue.js';
 import {
   blankDeathDrops,
@@ -231,7 +231,7 @@ type MapEdit = ScriptEdit | EndingEdit | MetaScriptEdit | TextScriptEdit;
 /** One edit of the add-ons other than the siege chosen by `draw`, as their forms make them; undefined
  *  where the script has none to edit. */
 function randomModuleEdit(
-  meta: MetaDocument,
+  meta: EditableMeta,
   script: ScriptDocument,
   strings: TextsDocument,
   draw: (bound: number) => number,
@@ -293,7 +293,7 @@ function randomModuleEdit(
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
 function randomEdit(
-  { meta, editor }: { readonly meta: MetaDocument; readonly editor: EditorDocument },
+  { meta, editor }: { readonly meta: EditableMeta; readonly editor: EditorDocument },
   script: ScriptDocument,
   strings: TextsDocument,
   draw: (bound: number) => number,

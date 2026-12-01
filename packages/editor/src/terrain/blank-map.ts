@@ -15,7 +15,13 @@ import {
 } from '@open-northland/data/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
-import { type CellSize, EDITOR_FORMAT, type EditorDocument, sideRefusal } from '../model/index.js';
+import {
+  type CellSize,
+  EDITOR_FORMAT,
+  type EditableMeta,
+  type EditorDocument,
+  sideRefusal,
+} from '../model/index.js';
 import { EMPTY_LOBBY, type MapKind } from '../players/control.js';
 import type { GroundRules } from './ground-rules.js';
 import { ruledTransitions } from './transition-bake.js';
@@ -72,7 +78,7 @@ export function blankMap(
   ground: string,
   rules: GroundRules,
   maker: BlankMapMaker,
-): MapDocuments & { readonly editor: EditorDocument } {
+): MapDocuments & { readonly meta: EditableMeta; readonly editor: EditorDocument } {
   return plannedMap(uniformPlan(size, ground), rules, maker);
 }
 
@@ -82,22 +88,25 @@ export function plannedMap(
   plan: GroundPlan,
   rules: GroundRules,
   maker: BlankMapMaker,
-): MapDocuments & { readonly editor: EditorDocument } {
+): MapDocuments & { readonly meta: EditableMeta; readonly editor: EditorDocument } {
   const { id } = maker.stamp;
   const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, map: id });
   const main = plannedScope({ map: id }, plan, rules);
   return {
-    meta: MetaDocument.parse({
-      header: header('meta'),
-      identity: { revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
-      title: maker.stamp.title,
+    meta: {
+      ...MetaDocument.parse({
+        header: header('meta'),
+        identity: { revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
+        title: maker.stamp.title,
+        language: maker.language,
+        checkedAgainst: { pack: maker.stamp.pack },
+        origin: { kind: 'editor' },
+        listing: { types: [...LISTINGS_OF_KIND[maker.kind]] },
+        subMaps: [],
+        assets: [],
+      }),
       language: maker.language,
-      checkedAgainst: { pack: maker.stamp.pack },
-      origin: { kind: 'editor' },
-      listing: { types: [...LISTINGS_OF_KIND[maker.kind]] },
-      subMaps: [],
-      assets: [],
-    }),
+    },
     editor: {
       editorFormat: EDITOR_FORMAT,
       map: id,

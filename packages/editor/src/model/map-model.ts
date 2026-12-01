@@ -1,3 +1,4 @@
+import { isLanguage, type Language } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
@@ -60,10 +61,17 @@ export interface MapScopeModel extends ScopeDocuments {
   readonly terrain: EditorTerrain;
 }
 
+/** A meta document whose required language this build knows: the editor opens no other map, since it
+ *  edits every text in that language. */
+export type EditableMeta = MetaDocument & { readonly language: Language };
+
+/** Whether the editor opens a map of `meta`: one whose required language this build knows. */
+export const editableMeta = (meta: MetaDocument): meta is EditableMeta => isLanguage(meta.language);
+
 /** A map's documents as the editor holds them, each terrain as lanes. */
 export interface MapContent {
   /** Its identity stays the one the map opened with: a save takes the store's (`saveDocuments`). */
-  readonly meta: MetaDocument;
+  readonly meta: EditableMeta;
   /** What the editor keeps of the map beside its documents, which the game never reads. */
   readonly editor: EditorDocument;
   readonly main: MapScopeModel;
@@ -117,7 +125,7 @@ export interface MapModel extends MapContent {
     document: ScopeDocuments[Kind],
     parts: readonly ModelPart[],
   ): void;
-  setMeta(meta: MetaDocument, parts: readonly ModelPart[]): void;
+  setMeta(meta: EditableMeta, parts: readonly ModelPart[]): void;
   setEditor(editor: EditorDocument, parts: readonly ModelPart[]): void;
   /**
    * Puts the sub-map of `documents` in place, listed by `meta`, which lists the sub-maps in place and
@@ -126,13 +134,13 @@ export interface MapModel extends MapContent {
    * sub-map. Throws for documents of another map, a sub-map in place already or a `meta` that lists
    * others, and while a terrain edit is open.
    */
-  addSubMap(meta: MetaDocument, documents: MapScope, step: EditStep): Change;
+  addSubMap(meta: EditableMeta, documents: MapScope, step: EditStep): Change;
   /**
    * Takes sub-map `id` off with `meta`, which lists the sub-maps in place but it, and returns that
    * change as the undo step `step`, already in effect. An undo puts the very sub-map back, so a view of
    * it stays valid. The listeners hear the meta document, then the sub-map. Throws as `addSubMap` does.
    */
-  removeSubMap(meta: MetaDocument, id: SubMapId, step: EditStep): Change;
+  removeSubMap(meta: EditableMeta, id: SubMapId, step: EditStep): Change;
 }
 
 const SCOPE_DOCUMENTS = MAP_DOCUMENTS.filter((kind): kind is SubMapDocumentKind => kind !== 'meta');
@@ -172,7 +180,9 @@ export function openMapModel(
   map: MapDocuments & { readonly editor?: EditorDocument | undefined },
   assetFiles: ReadonlyMap<AssetId, MapAssetFile> = new Map(),
 ): MapModel {
-  let meta = map.meta;
+  if (!editableMeta(map.meta))
+    throw new RangeError(`map model: no text of the map's language ${map.meta.language}`);
+  let meta: EditableMeta = map.meta;
   let editor = map.editor ?? defaultEditorDocument(map.meta.header.map, map.main.script);
   const main = scopeState(null, map.main);
   const subMaps = new Map([...map.subMaps].map(([id, scope]) => [id, scopeState(id, scope)]));
@@ -352,7 +362,7 @@ export function openMapModel(
 
   /** The step that puts `state` in place listed by `next` (`adds`), or takes it off with `next`, already
    *  in effect; its undo goes back to the meta document and the sub-maps before. */
-  function subMapStep(next: MetaDocument, state: ScopeState, step: EditStep, adds: boolean): Change {
+  function subMapStep(next: EditableMeta, state: ScopeState, step: EditStep, adds: boolean): Change {
     if (editing) throw new Error('map model: a sub-map changed while a terrain edit is open');
     assertSameHeader(meta.header, next.header);
     const id = state.subMap;
@@ -367,7 +377,7 @@ export function openMapModel(
       );
     }
     const before = meta;
-    const put = (listing: MetaDocument, held: boolean): void => {
+    const put = (listing: EditableMeta, held: boolean): void => {
       const states = new Map(subMaps);
       if (held) states.set(id, state);
       else states.delete(id);

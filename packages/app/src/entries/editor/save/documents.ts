@@ -7,7 +7,12 @@ import {
   type MapDocuments,
   validateMap,
 } from '@open-northland/data/map-format';
-import { type ReadEditorDocument, readEditorDocument } from '@open-northland/editor/model';
+import {
+  type EditableMeta,
+  editableMeta,
+  type ReadEditorDocument,
+  readEditorDocument,
+} from '@open-northland/editor/model';
 import { readMapFiles } from '../../../content/map/documents.js';
 import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
 import { readBodyCapped } from '../../../content/net.js';
@@ -16,15 +21,15 @@ import { diag } from '../../../diag/index.js';
 
 /** A map's documents as its store serves them with the files of the assets it lists by id and the
  *  editor's document as the editor reads it, null where the store holds none; or null with the files of
- *  its documents the store lacks, by name; none when the map is not there at all or its documents are
- *  there but are not a map's. */
+ *  its documents the store lacks, by name, none when the map is not there at all or its documents are
+ *  there but are not a map's, and the language its texts must carry where the editor does not know it. */
 export type MapLoad =
   | {
-      readonly map: MapDocuments;
+      readonly map: MapDocuments & { readonly meta: EditableMeta };
       readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
       readonly editor: ReadEditorDocument | null;
     }
-  | { readonly map: null; readonly missing: readonly string[] };
+  | { readonly map: null; readonly missing: readonly string[]; readonly language?: string };
 
 /**
  * Map `mapId` as its store serves it, an installed map's from its own store: the documents of the
@@ -46,14 +51,16 @@ export async function loadMapDocuments(
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage, missing });
     return { map: null, missing };
   }
+  const { meta } = read.map;
+  if (!editableMeta(meta)) return { map: null, missing: [], language: meta.language };
   const assets = await Promise.all(
-    read.map.meta.assets.map(async (asset) => {
+    meta.assets.map(async (asset) => {
       const file = await storedAsset(mapId, asset, fetchFile);
       return file === null ? null : ([asset.id, file] as const);
     }),
   );
   const editor = files.editor === undefined ? null : readEditorDocument(files.editor, mapId);
-  return { map: read.map, assets: new Map(assets.filter((entry) => entry !== null)), editor };
+  return { map: { ...read.map, meta }, assets: new Map(assets.filter((entry) => entry !== null)), editor };
 }
 
 /**

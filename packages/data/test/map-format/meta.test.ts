@@ -42,6 +42,14 @@ describe('meta document', () => {
     );
   });
 
+  it('reads a required language of any three-letter code, as its language records do', () => {
+    const valid = meta();
+    expect(MetaDocument.safeParse({ ...valid, language: 'fra' }).success).toBe(true);
+    for (const language of ['fr', 'FRA', 'fran']) {
+      expect(MetaDocument.safeParse({ ...valid, language }).success, language).toBe(false);
+    }
+  });
+
   it('gives its version envelope whatever else a newer version holds', () => {
     const newer = {
       header: { format: 7, container: 'b' },

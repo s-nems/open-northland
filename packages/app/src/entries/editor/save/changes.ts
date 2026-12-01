@@ -1,6 +1,7 @@
 import { type MetaDocument, SUB_MAP_DOCUMENTS, type SubMapId } from '@open-northland/data/map-format';
 import type {
   DocumentRef,
+  EditableMeta,
   EditedDocument,
   EditorDocument,
   EditorTerrain,
@@ -16,7 +17,7 @@ import type {
  *  as the lanes and dictionaries that changed, each whole, with its size, which a resize changes, and
  *  its fish; or a sub-map whole, every document of it changed, as one put in place since is. */
 export type PostedChange =
-  | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
+  | { readonly subMap: null; readonly document: 'meta'; readonly meta: EditableMeta }
   | { readonly subMap: null; readonly document: 'editor'; readonly editor: EditorDocument }
   | { readonly subMap: SubMapId; readonly document: 'scope'; readonly scope: MapScopeModel }
   | {

@@ -46,6 +46,7 @@ export const mapFile = {
     sameName: 'Plik zawiera dwa wpisy o tej samej nazwie.',
     severalMaps: 'W pliku są dwie mapy albo więcej. Każdą wczytaj z osobnego pliku.',
     assets: 'Brakuje w nim obrazu albo nagrania mapy albo któryś z nich jest uszkodzony.',
+    language: 'Jego teksty są pisane w języku, którego ta wersja edytora nie zna: {language}.',
     full: 'Za mało miejsca na tę mapę ({needs} MiB).',
     failed: 'Nie udało się wczytać mapy.',
     noDataPack: 'Ta wersja gry nie zna swojej paczki danych, więc nie wczyta mapy z pliku.',

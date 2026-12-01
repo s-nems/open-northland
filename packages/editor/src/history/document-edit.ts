@@ -1,12 +1,7 @@
-import type {
-  MetaDocument,
-  ScriptDocument,
-  SubMapId,
-  TextId,
-  TextsDocument,
-} from '@open-northland/data/map-format';
+import type { ScriptDocument, SubMapId, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   type CatalogueText,
+  type EditableMeta,
   type EditorDocument,
   HEAP_BYTES_PER_TEXT_CHAR,
   type MapModel,
@@ -40,8 +35,8 @@ export type DocumentSwap =
     }
   | {
       readonly document: 'meta';
-      readonly base: MetaDocument;
-      readonly next: MetaDocument;
+      readonly base: EditableMeta;
+      readonly next: EditableMeta;
       readonly parts: readonly ModelPart[];
     }
   | {

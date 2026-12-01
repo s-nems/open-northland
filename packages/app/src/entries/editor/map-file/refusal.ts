@@ -58,6 +58,8 @@ export function importFailureText(failure: ImportFailure, words: EditorMessages[
       return refusalText(failure.stage);
     case 'assets':
       return words.refusal.assets;
+    case 'language':
+      return formatMessage(words.refusal.language, { language: failure.language });
     case 'full':
       return formatMessage(words.refusal.full, { needs: mibText(failure.needs) });
     case 'failed':

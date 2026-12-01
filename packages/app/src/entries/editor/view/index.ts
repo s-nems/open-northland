@@ -186,9 +186,11 @@ export async function openMapView(
     const reason =
       opened.why === 'unstamped'
         ? words.shell.save.noDataPack
-        : opened.missing.length === 0
-          ? words.shell.mapUnavailableReason
-          : missingFilesText(opened.missing, words);
+        : opened.why === 'language'
+          ? formatMessage(words.mapFile.refusal.language, { language: opened.language })
+          : opened.missing.length === 0
+            ? words.shell.mapUnavailableReason
+            : missingFilesText(opened.missing, words);
     const map = 'request' in target ? words.shell.blankMap : target.mapId;
     showEditorNotice(canvas, words, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },

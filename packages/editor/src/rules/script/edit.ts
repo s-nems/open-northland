@@ -1,4 +1,4 @@
-import type { MetaDocument, ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   commitDocumentEdit,
   type DocumentSwap,
@@ -7,6 +7,7 @@ import {
 } from '../../history/index.js';
 import {
   type CatalogueText,
+  type EditableMeta,
   type EditorDocument,
   type MapModel,
   type ModelPart,
@@ -106,8 +107,8 @@ export interface ScriptEdit {
 /** A script edit that carries the meta document from `baseMeta` to `meta`; on a sub-map the two are
  *  the same document. */
 export type MetaScriptEdit = ScriptEdit & {
-  readonly baseMeta: MetaDocument;
-  readonly meta: MetaDocument;
+  readonly baseMeta: EditableMeta;
+  readonly meta: EditableMeta;
 };
 
 /** A script edit that carries the editor's document from `baseEditor` to `editor`. */

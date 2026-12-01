@@ -15,7 +15,7 @@ import {
   type PageBlock,
 } from '@open-northland/data/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
-import type { CatalogueText, MapContent } from '../model/index.js';
+import type { CatalogueText, EditableMeta, MapContent } from '../model/index.js';
 import { type BlockAt, setBlockPicture, setBlockVoice } from '../texts/blocks.js';
 import type { TextEdit } from '../texts/edit.js';
 import { assetUses } from './uses.js';
@@ -213,13 +213,13 @@ function assetEdit(step: CatalogueText, swaps: readonly DocumentSwap[]): Documen
   return { stage: 'texts', subMap: null, step, swaps };
 }
 
-function metaSwap(base: MetaDocument, next: MetaDocument): DocumentSwap {
+function metaSwap(base: EditableMeta, next: EditableMeta): DocumentSwap {
   return { document: 'meta', base, next, parts: ASSET_PARTS };
 }
 
 /** `meta` with its file `id` taken out of the list, or put back as `asset` in its place, and gone
  *  from the menu picture. */
-function metaWith(meta: MetaDocument, id: AssetId, asset: Asset | null): MetaDocument {
+function metaWith(meta: EditableMeta, id: AssetId, asset: Asset | null): EditableMeta {
   const assets = meta.assets.flatMap((each) => (each.id !== id ? [each] : asset === null ? [] : [asset]));
   const { picture: _, ...rest } = meta;
   return meta.picture === id ? { ...rest, assets } : { ...meta, assets };

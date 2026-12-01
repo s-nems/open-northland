@@ -47,6 +47,7 @@ export const mapFile = {
     sameName: 'Il file contiene due voci con lo stesso nome.',
     severalMaps: 'Il file contiene due o più mappe. Carica ciascuna da un file a sé.',
     assets: "Manca un'immagine o una registrazione della mappa, oppure una di esse è danneggiata.",
+    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
     full: 'Spazio insufficiente per questa mappa ({needs} MiB).',
     failed: 'Non è stato possibile caricare la mappa.',
     noDataPack:

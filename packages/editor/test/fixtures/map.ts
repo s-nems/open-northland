@@ -15,7 +15,12 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { StoredMap } from '../../src/io/index.js';
-import { EDITOR_FORMAT, type EditorDocument } from '../../src/model/index.js';
+import {
+  EDITOR_FORMAT,
+  type EditableMeta,
+  type EditorDocument,
+  editableMeta,
+} from '../../src/model/index.js';
 
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
@@ -194,11 +199,16 @@ export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
 }
 
 /** The fixture as the validator opens it, with the store's texts a save compares with. */
-export function openedFixture(): { readonly map: MapDocuments; readonly stored: StoredMap } {
+export function openedFixture(): {
+  readonly map: MapDocuments & { readonly meta: EditableMeta };
+  readonly stored: StoredMap;
+} {
   const stored = storedFiles();
   const validation = validateMap(stored, CONTENT_NAMES);
   if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
-  return { map: validation.map, stored };
+  const { meta } = validation.map;
+  if (!editableMeta(meta)) throw new Error('the fixture is written in a language the editor knows');
+  return { map: { ...validation.map, meta }, stored };
 }
 
 /** The fixture sub-map's documents under the header of sub-map `id` of map `map`, as a new sub-map

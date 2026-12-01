@@ -65,6 +65,17 @@ describe('loadMapDocuments', () => {
     expect(loaded.map?.meta.header.document).toBe('meta');
   });
 
+  it('opens no map whose texts carry a language this build does not know, and names it', async () => {
+    const documents = mainMap();
+    const meta = JSON.parse(documents.meta) as { language: string };
+    served.documents = { ...documents, meta: JSON.stringify({ ...meta, language: 'fra' }) };
+    expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({
+      map: null,
+      missing: [],
+      language: 'fra',
+    });
+  });
+
   it('opens the files of the assets the meta lists, and none it does not list', async () => {
     const picture = pngHeaded(1, 1, 1);
     const recording = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 2]);

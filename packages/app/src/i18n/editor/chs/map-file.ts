@@ -44,6 +44,7 @@ export const mapFile = {
     sameName: '文件中有两个同名条目。',
     severalMaps: '文件中有两张或更多地图。请把每张地图分别从单独的文件载入。',
     assets: '其中缺少地图的图片或录音，或其中之一已损坏。',
+    language: 'Its texts are written for a language this version of the editor does not know: {language}.',
     full: '空间不足，无法保存这张地图（{needs} MiB）。',
     failed: '无法载入地图。',
     noDataPack: '此版本的游戏不知道自己的数据包，因此无法从文件载入地图。',
