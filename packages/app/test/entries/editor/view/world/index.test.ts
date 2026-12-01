@@ -28,7 +28,7 @@ class FakeWorker {
 
 const SCRIPT = { players: [] } as unknown as MapScript;
 const WORLD = { snapshot: { tick: 0, entities: [], events: [] } } as unknown as EditorWorld;
-const built: FromEditorWorld = { kind: 'built', world: WORLD, buildMs: 1, log: [] };
+const built: FromEditorWorld = { kind: 'built', world: WORLD, build: 1, buildMs: 1, log: [] };
 
 beforeEach(() => {
   FakeWorker.made = [];
@@ -76,5 +76,18 @@ describe("the editor world's host", () => {
     expect(host.behind()).toBe(true);
     host.request();
     expect(host.behind()).toBe(false);
+  });
+
+  it('answers each question by its number from the newest world, whose build it names', async () => {
+    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
+    host.request();
+    worker.answer(built);
+    expect(host.buildOf(WORLD)).toBe(1);
+    const reach = host.ask({ about: 'reachAt', hx: 1, hy: 2 });
+    const networks = host.ask({ about: 'networks', seat: 1 });
+    worker.answer({ kind: 'unanswered', id: 2, error: wireError(new Error('no map')) });
+    worker.answer({ kind: 'answer', id: 1, build: 1, answer: null });
+    await expect(reach).resolves.toEqual({ build: 1, answer: null });
+    await expect(networks).rejects.toThrow('no map');
   });
 });

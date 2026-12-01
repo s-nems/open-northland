@@ -8,7 +8,13 @@ import {
   type TerrainMapFile,
 } from '@open-northland/data';
 import { OBSERVER_SEAT } from '@open-northland/lockstep';
-import type { LandscapeEditView, MissionScript, NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+import type {
+  LandscapeEditView,
+  MissionScript,
+  NodeFactsAnswer,
+  Simulation,
+  WorldSnapshot,
+} from '@open-northland/sim';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapSession } from '../../../../game/match/session-url.js';
 import { num } from '../../../../game/snapshot/index.js';
@@ -53,10 +59,12 @@ export interface EditorWorld {
   readonly resourceGraphics: ReadonlyMap<number, number>;
 }
 
-/** A built editor world with the terrain a later world of the same map and content takes over. */
+/** A built editor world with the terrain a later world of the same map and content takes over, and the
+ *  simulation that answers the view's questions of it. */
 export interface BuiltEditorWorld {
   readonly world: EditorWorld;
   readonly terrain: WorldTerrain | null;
+  readonly sim: Simulation;
 }
 
 /** Editor design value: the seed of every editor world, so a map's world builds the same each time. */
@@ -124,6 +132,7 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       resourceGraphics,
     },
     terrain: built.terrain,
+    sim,
   };
 }
 

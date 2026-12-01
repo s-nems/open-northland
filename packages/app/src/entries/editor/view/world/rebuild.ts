@@ -1,5 +1,6 @@
 import type { ContentSet, MapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
+import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../content/map/loader.js';
 import type { WorldTerrain } from '../../../map/world.js';
@@ -28,12 +29,12 @@ export interface EditorWorldRequest {
  * Builds the editor's world again and again for one opened map. A request without a terrain builds on
  * the lowered map, the collision terrain and the terrain graph of the build before, which a unit edit
  * leaves as they are; a request with one writes it into the builder's own copy of the terrain, lowers
- * that as a match does and makes them anew.
+ * that as a match does and makes them anew. `built` hears the simulation of each world built.
  */
-export function createEditorWorldBuilder({
-  ir,
-  content,
-}: EditorWorldContent): (request: EditorWorldRequest) => EditorWorld {
+export function createEditorWorldBuilder(
+  { ir, content }: EditorWorldContent,
+  built?: (sim: Simulation) => void,
+): (request: EditorWorldRequest) => EditorWorld {
   let terrain: EditorTerrain | null = null;
   /** The lowering of `terrain` as it stands; null once a post changed it. */
   let map: TerrainMapFile | null = null;
@@ -50,8 +51,9 @@ export function createEditorWorldBuilder({
     const adopted = kept;
     // A build that throws leaves a graph half taken over, so the next one makes its own.
     kept = undefined;
-    const built = buildEditorWorld({ map, script, entities, ir, content }, adopted);
-    kept = built.terrain ?? undefined;
-    return built.world;
+    const made = buildEditorWorld({ map, script, entities, ir, content }, adopted);
+    kept = made.terrain ?? undefined;
+    built?.(made.sim);
+    return made.world;
   };
 }

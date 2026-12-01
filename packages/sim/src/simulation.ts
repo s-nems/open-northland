@@ -62,6 +62,7 @@ import { type MapFingerprintInput, mapFingerprint, mapFingerprintInput } from '.
 import { takeSnapshot, type WorldSnapshot } from './inspect/snapshot.js';
 import { SnapshotDeltaStream, type SnapshotDeltaStreamOptions } from './inspect/snapshot-clones.js';
 import type { HalfCellNode, NodeArea } from './nav/halfcell.js';
+import type { ReachArea } from './nav/range-search.js';
 import { buildTerrainGraph, type TerrainGraph, type TerrainMap } from './nav/terrain/index.js';
 import { hashSimState } from './simulation/hash.js';
 import { type NodeFactsAnswer, nodeFactsAnswer } from './simulation/node-facts.js';
@@ -158,7 +159,12 @@ import { roadSitePlacementVersion } from './systems/roads/sites.js';
 import { type ScheduledSystem, SYSTEM_ORDER } from './systems/schedule.js';
 import { INTENT_WEAPON_CLASS } from './systems/settlers/atomics/effects/goods/weapon-class.js';
 import type { SignpostProbe } from './systems/signposts/index.js';
-import { type SignpostReachView, signpostReachKey, signpostReachView } from './systems/signposts/reach.js';
+import {
+  goodsReachAt,
+  type SignpostReachView,
+  signpostReachKey,
+  signpostReachView,
+} from './systems/signposts/reach.js';
 import {
   canAttachTradeHouse,
   canPinTradeShip,
@@ -619,6 +625,12 @@ export class Simulation {
     return this.terrain === undefined
       ? null
       : signpostReachView(this.world, this.content, this.terrain, player);
+  }
+
+  /** The goods search of a signpost raised on node `(hx, hy)`: a standing post's search and a spot's own
+   *  spend one span, so it is the area {@link signpostReach} would give the post. Null for a mapless sim. */
+  signpostReachAt(hx: number, hy: number): ReachArea | null {
+    return this.terrain === undefined ? null : goodsReachAt(this.world, this.content, this.terrain, hx, hy);
   }
 
   /**
