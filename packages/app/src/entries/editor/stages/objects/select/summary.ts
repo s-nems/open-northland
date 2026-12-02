@@ -16,7 +16,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import type { HerdEntry } from '../catalogue.js';
+import type { HerdEntry } from '../catalogue-entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import {
   createInspectorFrame,

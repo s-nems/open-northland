@@ -16,7 +16,7 @@ import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
-import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue.js';
+import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue-entries.js';
 import type { ChestRewardName } from '../chest-choices.js';
 import {
   createInspectorFrame,

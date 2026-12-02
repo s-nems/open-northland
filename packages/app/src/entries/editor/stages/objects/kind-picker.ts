@@ -10,7 +10,7 @@ import {
   type OwnedKind,
   pictureOf,
   rarelyPlaced,
-} from './catalogue.js';
+} from './catalogue-entries.js';
 import { DECOR_GROUPS, type KindGroup, OTHER_GROUPS, PLANT_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';

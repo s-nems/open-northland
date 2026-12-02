@@ -24,7 +24,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
-import type { LandscapeEntry, OwnedEntry } from '../catalogue.js';
+import type { LandscapeEntry, OwnedEntry } from '../catalogue-entries.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnedPlacing } from '../owned/placing.js';
 import type { PersonKit } from '../owned/placing-kit.js';

@@ -1,0 +1,272 @@
+import {
+  HERD_SIZE,
+  type LandscapeKind,
+  type ObjectCategory,
+  SHOAL_FISH,
+  unitCategory,
+} from '@open-northland/editor/objects';
+import { type ChestKind, systems } from '@open-northland/sim';
+import { findOf, searchWords, wordRank } from '../../../../hud/dom/parts/name-search.js';
+import type { KindGroup } from './groups.js';
+
+/**
+ * What a kind's object level means and the values a placement offers: one value for a kind of one
+ * state; else 1 to the kind's highest level as a wall's or a gate's condition, its growth, the amount of
+ * a deposit's good, a pile's pieces or its size, or a chest's contents.
+ */
+export type LevelField =
+  | { readonly kind: 'fixed' }
+  | { readonly kind: 'condition' }
+  | { readonly kind: 'growth' }
+  | { readonly kind: 'amount'; readonly good: string; readonly goodId: string }
+  | { readonly kind: 'pile' }
+  | { readonly kind: 'size' }
+  | { readonly kind: 'chest'; readonly chest: ChestKind };
+
+/** A rock's size by the ground its body takes. */
+export type RockSize = 'small' | 'medium' | 'large';
+
+/** A landscape kind the catalogue offers. */
+export interface LandscapeEntry {
+  readonly thing: 'landscape';
+  /** The kind, whose highest level a chest takes from the game's chest contents. */
+  readonly kind: LandscapeKind;
+  /** The tile's label: the game's name of the kind where no other kind shares it, else its family's
+   *  word with its number, else the graphic's own name. */
+  readonly label: string;
+  /** The game's name of what the graphic is, null where the game names it nowhere. */
+  readonly gameName: string | null;
+  readonly level: LevelField;
+  /** The part of „Rośliny”, „Inne” or „Ozdoby” it shows in; null in the other categories. */
+  readonly group: KindGroup | null;
+  /** Where it stands in „Palisady”; null for the other kinds. */
+  readonly wall: WallPlace | null;
+  /** One an author rarely places, listed last in its category under „Etapy i znaczniki”. */
+  readonly rarelyPlaced: boolean;
+  /** A rock's size; null for the other kinds. */
+  readonly size: RockSize | null;
+  /** The cells its body takes, which orders the rocks. */
+  readonly bodyCells: number;
+  /** The label of the kind whose very picture the game draws for it, where that kind is another thing:
+   *  the pack draws gold ore as the gold pile. Null for a picture of its own. */
+  readonly alike: string | null;
+  /** The game's name of the good whose pile the game draws it as, where it holds none of that good.
+   *  „Postaw” does not offer it; a placed one is named, selected and kept as any other. Null otherwise. */
+  readonly drawnAs: string | null;
+  /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
+   *  the category's words, each as folded words. */
+  readonly search: SearchWords;
+}
+
+/** An animal species, which „Postaw” places as a herd, wild or a player's. */
+export interface HerdEntry {
+  readonly thing: 'herd';
+  /** The species' IR slug, which an animal unit names. */
+  readonly species: string;
+  /** The game's name of the species. */
+  readonly label: string;
+  /** Whether it is livestock, which a player's breeder keeps; another species a player owns only fights. */
+  readonly livestock: boolean;
+  readonly search: SearchWords;
+}
+
+/** The fish shoal, the one kind of „Ławice ryb”. */
+export interface ShoalEntry {
+  readonly thing: 'shoal';
+  readonly label: string;
+  readonly search: SearchWords;
+}
+
+/** What a unit a seat owns is, which the catalogue lists in this order. */
+export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
+export type OwnedKind = (typeof OWNED_KINDS)[number];
+
+/** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
+ *  class, a life stage without a trade, a hero, a monster or a wonder. */
+export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'monster' | 'wonder';
+
+/** The groups whose kinds show whatever people the nation switch stands on: a hero, a monster and a
+ *  wonder stand for any player as the kind of their own people, as the shipped maps place them. */
+const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'monster', 'wonder']);
+
+/** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
+ *  by its type as a people raises it, a person by trade, life stage, as a hero of a people or as a monster,
+ *  a vehicle by type of a people, or the signpost. */
+export interface OwnedEntry {
+  readonly thing: 'owned';
+  readonly kind: OwnedKind;
+  /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
+  readonly slug: string;
+  /** The part of its category it shows under; null for a people's own trades, buildings and vehicles. */
+  readonly group: OwnedGroup | null;
+  /** The people's slug the unit is of, whatever people its owner is; empty for the signpost. */
+  readonly tribe: string;
+  /** The game's name of that people; empty for the signpost. */
+  readonly people: string;
+  readonly label: string;
+  readonly search: SearchWords;
+}
+
+/** A kind the catalogue offers: a landscape graphic, an animal species, the fish shoal or a kind of
+ *  unit a seat owns. */
+export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry | OwnedEntry;
+
+/** The category `entry` shows under. */
+export function categoryOf(entry: CatalogueEntry): ObjectCategory {
+  switch (entry.thing) {
+    case 'landscape':
+      return entry.kind.category;
+    case 'herd':
+      return 'animals';
+    case 'shoal':
+      return 'fish';
+    case 'owned':
+      return unitCategory(entry.kind);
+  }
+}
+
+/** Whether `entry` is one an author rarely places. */
+export function rarelyPlaced(entry: CatalogueEntry): boolean {
+  return entry.thing === 'landscape' && entry.rarelyPlaced;
+}
+
+/** Whether „Postaw” offers `entry`: not a kind the game draws as another good's pile. */
+export const offered = (entry: CatalogueEntry): boolean =>
+  entry.thing !== 'landscape' || entry.drawnAs === null;
+
+/** The landscape graphic and level `entry`'s pictures draw; null for a kind without one. */
+export function pictureOf(entry: CatalogueEntry): { readonly name: string; readonly level: number } | null {
+  return entry.thing === 'landscape' ? { name: entry.kind.name, level: defaultLevel(entry) } : null;
+}
+
+/** The words search matches an entry by, folded, in the order they rank it. */
+export interface SearchWords {
+  readonly name: readonly string[];
+  readonly graphic: readonly string[];
+  readonly category: readonly string[];
+}
+
+/** The words search matches a category by. */
+export interface CategoryWords {
+  readonly label: string;
+  readonly words: string;
+}
+
+/** The one number of a kind of unit a seat owns: a building's level is its type's. */
+const NO_LEVEL = { least: 0, most: 0 } as const;
+
+/** The number a placement of `entry` takes unless the author picks another: a landscape kind's
+ *  full-grown or full state or a chest's first contents type, a herd's size, a shoal's fish. */
+export function defaultLevel(entry: CatalogueEntry): number {
+  switch (entry.thing) {
+    case 'landscape':
+      return entry.level.kind === 'chest' ? 1 : entry.kind.highest;
+    case 'herd':
+      return HERD_SIZE.initial;
+    case 'shoal':
+      return SHOAL_FISH.initial;
+    case 'owned':
+      return NO_LEVEL.least;
+  }
+}
+
+/** The numbers a placement of `entry` takes: a landscape kind's levels, a herd's sizes, a shoal's fish. */
+export function levelRange(entry: CatalogueEntry): { readonly least: number; readonly most: number } {
+  switch (entry.thing) {
+    case 'landscape':
+      return { least: 1, most: entry.kind.highest };
+    case 'herd':
+      return HERD_SIZE;
+    case 'shoal':
+      return SHOAL_FISH;
+    case 'owned':
+      return NO_LEVEL;
+  }
+}
+
+/** Where a kind of „Palisady” stands in it: the palisade a player builds, its other post pictures, the
+ *  other wall pieces, the closed gates and the open ones. */
+export type WallPlace = 'built' | 'variant' | 'post' | 'closed' | 'open';
+
+/** The chest contents types the game's chest table has a row for, ascending (MAP-FORMAT.md "Terrain
+ *  document"): the ones a chest is offered. */
+export const CHEST_TYPES: readonly number[] = [...systems.CHEST_CONTENTS.keys()].sort((a, b) => a - b);
+
+/** The categories whose kinds are of a people, which the nation switch narrows. */
+export const NATION_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);
+
+/** Whether `entry` shows while the nation switch stands on people `nation`: a kind of no people, a hero,
+ *  a monster and a wonder always. */
+export const ofNation = (entry: CatalogueEntry, nation: string): boolean =>
+  entry.thing !== 'owned' ||
+  entry.tribe === '' ||
+  entry.tribe === nation ||
+  (entry.group !== null && EVERY_NATION.has(entry.group));
+
+/** A query's words as the catalogue reads them: split at underscores too, as graphic names are, so
+ *  „gate_01” asks what „gate 01” does. */
+export function objectSearchWords(query: string): readonly string[] {
+  return searchWords(query.replace(/_/g, ' '));
+}
+
+/** What a part of an entry weighs where it finds a query word: its name over its graphic's name over
+ *  its category's words. */
+const PART_WEIGHTS = { name: 3, graphic: 2, category: 1 } as const;
+/** The weights of a word's rank, so the kind of find outranks the part, which outranks the letters
+ *  shared (a {@link wordRank} keeps the letters below its kind's scale). */
+const FIND_WEIGHT = 1_000_000;
+const PART_WEIGHT = 1000;
+
+/** What a search finds: the entries it finds by their names, then those only their category finds. */
+export interface CatalogueHits<Entry> {
+  readonly byName: readonly Entry[];
+  readonly byCategory: readonly Entry[];
+}
+
+/**
+ * The entries `query` finds, best first, by the shared rule of {@link wordRank}: each of its words must
+ * be found in the entry's name and everyday words, its graphic's name or its category's words. An entry
+ * every word finds in its names comes first; one that needs its category comes apart. Within each, a
+ * word's start ranks above its stem above a find inside a word, then the name above the graphic above the
+ * category, then the letters shared, then the catalogue's order.
+ */
+export function searchCatalogue<Entry extends { readonly search: SearchWords }>(
+  entries: readonly Entry[],
+  query: string,
+): CatalogueHits<Entry> {
+  const words = objectSearchWords(query);
+  const ranked: {
+    readonly entry: Entry;
+    readonly rank: number;
+    readonly at: number;
+    readonly byName: boolean;
+  }[] = [];
+  for (const [at, entry] of entries.entries()) {
+    let rank = 0;
+    let byName = true;
+    for (const word of words) {
+      let best = 0;
+      let inNames = false;
+      for (const part of ['name', 'graphic', 'category'] as const) {
+        const found = wordRank(entry.search[part], word);
+        if (found === 0) continue;
+        if (part !== 'category') inNames = true;
+        const weighed =
+          findOf(found) * FIND_WEIGHT + PART_WEIGHTS[part] * PART_WEIGHT + (found % PART_WEIGHT);
+        best = Math.max(best, weighed);
+      }
+      if (best === 0) {
+        rank = -1;
+        break;
+      }
+      byName &&= inNames;
+      rank += best;
+    }
+    if (rank >= 0) ranked.push({ entry, rank, at, byName });
+  }
+  const sorted = ranked.sort((a, b) => b.rank - a.rank || a.at - b.at);
+  return {
+    byName: sorted.filter((hit) => hit.byName).map(({ entry }) => entry),
+    byCategory: sorted.filter((hit) => !hit.byName).map(({ entry }) => entry),
+  };
+}

@@ -33,7 +33,7 @@ import {
   ofNation,
   rarelyPlaced,
   type ShoalEntry,
-} from './catalogue.js';
+} from './catalogue-entries.js';
 import type { ChestRewardName } from './chest-choices.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';

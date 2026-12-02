@@ -3,7 +3,7 @@ import { type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
-import type { CatalogueEntry, LandscapeEntry, OwnedEntry } from '../catalogue.js';
+import type { CatalogueEntry, LandscapeEntry, OwnedEntry } from '../catalogue-entries.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,

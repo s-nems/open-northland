@@ -12,7 +12,7 @@ import type { MapPress } from '../../../shell/armed.js';
 import { ESCAPE_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
-import type { CatalogueEntry, OwnedEntry } from '../catalogue.js';
+import type { CatalogueEntry, OwnedEntry } from '../catalogue-entries.js';
 import type { GhostView } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnedPlacing } from '../owned/placing.js';

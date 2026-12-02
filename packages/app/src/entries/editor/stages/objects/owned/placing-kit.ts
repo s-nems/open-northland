@@ -2,7 +2,7 @@ import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import { equipmentOfJob, equipmentWith, heldAt, type NewPerson } from '@open-northland/editor/objects';
 import { element, setChildren, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
-import type { CatalogueEntry, OwnedEntry } from '../catalogue.js';
+import type { CatalogueEntry, OwnedEntry } from '../catalogue-entries.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';

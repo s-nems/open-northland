@@ -33,7 +33,7 @@ import {
   type LandscapeEntry,
   type LevelField,
   objectSearchWords,
-} from './catalogue.js';
+} from './catalogue-entries.js';
 import { type ChestRewardName, chestChoices } from './chest-choices.js';
 
 /** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether

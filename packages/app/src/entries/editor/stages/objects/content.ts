@@ -26,7 +26,8 @@ import { chestRewardLabel } from '../../../../view/unit-controls/action-hint/che
 import { creatureName } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { objectMeasure, woodTrees } from './amounts.js';
-import { type CatalogueEntry, categoryOf, objectCatalogue, unitEntries } from './catalogue.js';
+import { objectCatalogue, unitEntries } from './catalogue.js';
+import { type CatalogueEntry, categoryOf } from './catalogue-entries.js';
 import type { ChestRewardKind } from './chest-choices.js';
 import type { ObjectsContent } from './stage.js';
 

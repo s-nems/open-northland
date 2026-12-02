@@ -20,7 +20,7 @@ import {
   type LandscapeEntry,
   pictureOf,
   type ShoalEntry,
-} from '../catalogue.js';
+} from '../catalogue-entries.js';
 import type { SectionFolds, SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';

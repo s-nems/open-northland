@@ -8,7 +8,7 @@ import {
 import { textWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { SearchWords } from './catalogue.js';
+import type { SearchWords } from './catalogue-entries.js';
 import { familyWordOf } from './names.js';
 
 /** A preset as „Postaw” lists it among its mixes. */

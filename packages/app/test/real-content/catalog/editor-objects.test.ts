@@ -4,11 +4,11 @@ import { SCATTER_PRESETS } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { objectCatalogue } from '../../../src/entries/editor/stages/objects/catalogue.js';
 import {
   type LandscapeEntry,
-  objectCatalogue,
   offered,
-} from '../../../src/entries/editor/stages/objects/catalogue.js';
+} from '../../../src/entries/editor/stages/objects/catalogue-entries.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { bcp47Tag, type Locale, setActiveLocale } from '../../../src/i18n/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';

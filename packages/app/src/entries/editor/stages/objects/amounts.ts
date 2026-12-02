@@ -7,7 +7,7 @@ import { harvestGoodByObjectName } from '../../../../content/map/resources.js';
 import { GOOD_WOOD } from '../../../../game/sandbox/ids/economy/goods.js';
 import { authoredDepositUnits } from '../../../../game/sandbox/map-spawn.js';
 import type { AmountSource } from '../../layers/amounts.js';
-import type { CatalogueEntry } from './catalogue.js';
+import type { CatalogueEntry } from './catalogue-entries.js';
 
 /** The colour an amount takes by its resource, so a field of numbers reads at a glance. Editor design
  *  values; a resource without one stays white. */

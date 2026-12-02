@@ -12,7 +12,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import type { BrushSource } from './brush.js';
-import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from './catalogue.js';
+import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from './catalogue-entries.js';
 import { VARIANT_KEY } from './keys.js';
 import type { PlaceChoice } from './kind-picker.js';
 import { familyOf } from './names.js';

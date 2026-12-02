@@ -2,7 +2,7 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { HERD_SIZE } from '@open-northland/editor/objects';
 import { seatHoldings } from '@open-northland/editor/players';
 import { seatColourName } from '../../shell/seat-ink.js';
-import { type CatalogueEntry, defaultLevel, type LandscapeEntry, levelRange } from './catalogue.js';
+import { type CatalogueEntry, defaultLevel, type LandscapeEntry, levelRange } from './catalogue-entries.js';
 import type { PlaceChoice } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import type { OwnerChoice } from './options.js';

@@ -6,16 +6,18 @@ import { testContent } from '../../../../../../sim/test/fixtures/content.js';
 import type { UiString } from '../../../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import {
+  objectCatalogue,
+  ownedEntries,
+  unitEntries,
+} from '../../../../../src/entries/editor/stages/objects/catalogue.js';
+import {
   categoryOf,
   defaultLevel,
   type LandscapeEntry,
-  objectCatalogue,
   offered,
   ofNation,
-  ownedEntries,
   searchCatalogue,
-  unitEntries,
-} from '../../../../../src/entries/editor/stages/objects/catalogue.js';
+} from '../../../../../src/entries/editor/stages/objects/catalogue-entries.js';
 import { goodName, messages } from '../../../../../src/i18n/index.js';
 
 /** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no

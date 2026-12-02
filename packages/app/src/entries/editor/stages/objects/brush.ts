@@ -1,7 +1,7 @@
 import { herdSowing, kindSowing, type LandscapeKind, type Sowing } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
-import type { CatalogueEntry } from './catalogue.js';
+import type { CatalogueEntry } from './catalogue-entries.js';
 import { type PresetEntry, presetGrows } from './presets.js';
 
 /** What the brush of „Postaw” sows and how its words name it: a preset's mix, or one kind alone. */
