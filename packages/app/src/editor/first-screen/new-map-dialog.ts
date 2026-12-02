@@ -1,4 +1,4 @@
-import { type CellSize, MAP_SIDE, readSide } from '@open-northland/editor/model';
+import { type CellSize, MAP_KINDS, MAP_SIDE, readSide } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { groundPlanOf, type PictureColour } from '@open-northland/editor/terrain';
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
@@ -34,7 +34,6 @@ import {
 
 /** Design px, an editor design value: room for the legend of „Własny obraz” in four columns. */
 const DIALOG_WIDTH = 880;
-const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
 /** Where a new map's terrain comes from: one ground of a size, or the author's own picture. */
 const TERRAINS = ['plain', 'picture'] as const;
 type TerrainChoice = (typeof TERRAINS)[number];
@@ -303,7 +302,7 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   write(label, own.kind);
   const kinds = choiceRow(
     own.kind,
-    KINDS,
+    MAP_KINDS,
     (each, tile) => {
       const kindName = element('b', '');
       write(kindName, own.kinds[each].name);

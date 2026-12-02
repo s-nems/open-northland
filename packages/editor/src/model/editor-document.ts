@@ -27,6 +27,9 @@ const MAX_CHECK_CHARS = 64;
 /** The longest id an intended mark's target names, in characters: an id of the map format. */
 const MAX_TARGET_ID_CHARS = 64;
 
+/** The kinds of map the editor makes. */
+export const MAP_KINDS = ['skirmish', 'scenario'] as const;
+
 /** How the main map's match ends, as the editor offers it. */
 const ENDING_CHOICES = ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules'] as const;
 
@@ -57,7 +60,7 @@ export type IntendedMark = z.infer<typeof IntendedMark>;
 export const EditorDocument = z.strictObject({
   editorFormat: z.literal(EDITOR_FORMAT),
   map: MapId,
-  kind: z.enum(['skirmish', 'scenario']),
+  kind: z.enum(MAP_KINDS),
   ending: z.strictObject({ choice: z.enum(ENDING_CHOICES), folder: FolderId.optional() }),
   intended: z.array(IntendedMark).max(MAX_LIST_ENTRIES),
 });

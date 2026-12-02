@@ -7,6 +7,7 @@ export {
   EDITOR_FORMAT,
   EditorDocument,
   type IntendedMark,
+  MAP_KINDS,
   RELEASED_EDITOR_FORMAT,
   RELEASED_EDITOR_FORMATS,
   type ReadEditorDocument,

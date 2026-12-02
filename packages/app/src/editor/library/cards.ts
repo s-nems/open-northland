@@ -1,4 +1,5 @@
 import { MapsIndexEntry, type MapText, type MapTextLanguage } from '@open-northland/data';
+import type { MapKind } from '@open-northland/editor/players';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
@@ -11,8 +12,6 @@ import { findsWords } from '../controls/search-words.js';
 export const BIN_KEEPS_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BIN_KEEPS_MS = BIN_KEEPS_DAYS * DAY_MS;
-
-export type MapKind = 'skirmish' | 'scenario';
 
 /** A map of the library as its card shows it, read off its record alone. */
 export interface MapCard {

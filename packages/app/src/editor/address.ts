@@ -1,6 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import { readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
-import type { MapKind } from '@open-northland/editor/players';
+import { MAP_KINDS, readSide, type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import {
   EDITOR_FIX_PARAM,
   EDITOR_PARAM,
@@ -76,8 +75,6 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
   return `?${search}`;
 }
 
-const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
-
 /** The editor's address for the new map `request` asks for, with the page's carried settings `carried`;
  *  the ground of a picture stays in the page (`holdPicturePlan`), which the address names by its token. */
 export function newMapSearch(request: NewMapRequest, carried: URLSearchParams): string {
@@ -124,7 +121,7 @@ export function readNewMapRequest(
 ): NewMapRequest | NewMapRefusal | null {
   const kind = params.get(NEW_MAP_PARAMS.kind);
   if (kind === null) return null;
-  const known = KINDS.find((each) => each === kind);
+  const known = MAP_KINDS.find((each) => each === kind);
   if (known === undefined) return { refused: 'kind' };
   const ground = params.get(NEW_MAP_PARAMS.ground) ?? DEFAULT_GROUND;
   if (!grounds.includes(ground)) return { refused: 'ground' };
