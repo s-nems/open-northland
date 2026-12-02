@@ -12,8 +12,9 @@ export type KindGroup =
 type PlantGroup = (typeof PLANT_GROUPS)[number];
 type SceneryGroup = Exclude<KindGroup, PlantGroup>;
 
-/** The parts of „Rośliny” by the IR kind (`landscapetypes.ini` slug): the trees, the bushes in each look,
- *  the mushrooms, and the herbs and wheat a gatherer takes. */
+/** The IR kinds (`landscapetypes.ini` slugs) of the plants that grow in stages, which gatherers take, by
+ *  their part of „Rośliny”: the trees, the bushes in each look, the mushrooms, and the herbs and growing
+ *  wheat; not the felling stages. Editor design values. */
 const PLANT_GROUP_OF_KIND: Readonly<Record<string, PlantGroup>> = {
   tree: 'trees',
   bush: 'bushes',
@@ -24,6 +25,9 @@ const PLANT_GROUP_OF_KIND: Readonly<Record<string, PlantGroup>> = {
   herbmine: 'crops',
   wheat_growing: 'crops',
 };
+
+/** The IR kinds of the plants that grow in stages. */
+export const GROWING_KINDS: ReadonlySet<string> = new Set(Object.keys(PLANT_GROUP_OF_KIND));
 
 /** The families of „Rośliny” listed among the trees, though no tree: the stumps. Editor design values. */
 const PLANT_FAMILY_GROUPS: Readonly<Record<string, PlantGroup>> = {

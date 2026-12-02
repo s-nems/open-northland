@@ -1,4 +1,12 @@
-import { OBJECT_CATEGORIES, type ObjectCategory, type ScatterPreset } from '@open-northland/editor/objects';
+import {
+  DECOR_GROUPS,
+  type KindGroup,
+  OBJECT_CATEGORIES,
+  type ObjectCategory,
+  OTHER_GROUPS,
+  PLANT_GROUPS,
+  type ScatterPreset,
+} from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -11,7 +19,6 @@ import {
   pictureOf,
   rarelyPlaced,
 } from '../catalogue/entries.js';
-import { DECOR_GROUPS, type KindGroup, OTHER_GROUPS, PLANT_GROUPS } from '../catalogue/groups.js';
 import type { PresetEntry } from '../catalogue/presets.js';
 import type { PickerKinds } from './picker.js';
 import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';

@@ -46,6 +46,17 @@ export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.
 export { type FreeNodes, freeNodes } from './free.js';
 export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
+  DECOR_GROUPS,
+  displacementSetsOf,
+  hiddenGraphic,
+  type KindGroup,
+  OTHER_GROUPS,
+  type OtherGraphic,
+  otherGroupOf,
+  PLANT_GROUPS,
+  plantGroupOf,
+} from './kind-groups.js';
+export {
   type CategoryFilter,
   CONDITION_PCT,
   conditionLevel,

@@ -15,6 +15,7 @@ import {
 } from '@open-northland/map-format';
 import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
+import { GROWING_KINDS } from './kind-groups.js';
 import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
 /** The categories of the Objects stage's catalogue, in the order of their chips. */
@@ -54,20 +55,6 @@ export const unitCategory = (kind: keyof typeof UNIT_CATEGORY): ObjectCategory =
 /** Everything, or the objects of one category: what „Gumka” takes off and what a rectangle of „Zaznacz”
  *  takes. */
 export type CategoryFilter = 'all' | ObjectCategory;
-
-/** The IR kinds (`landscapetypes.ini` slugs) of the plants that grow in stages, which gatherers take:
- *  the standing trees, bushes, mushrooms, herbs and growing wheat, not the felling stages.
- *  „Rośliny” holds them. Editor design values. */
-const GROWING_KINDS: ReadonlySet<string> = new Set([
-  'tree',
-  'bush',
-  'bush_naked',
-  'bush_flowering',
-  'bush_with_fruits',
-  'mushroommine',
-  'herbmine',
-  'wheat_growing',
-]);
 
 /** The IR kinds „Skały” and „Złoża” take. */
 const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {

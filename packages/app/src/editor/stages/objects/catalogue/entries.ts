@@ -1,5 +1,6 @@
 import {
   HERD_SIZE,
+  type KindGroup,
   type LandscapeKind,
   type ObjectCategory,
   SHOAL_FISH,
@@ -7,7 +8,6 @@ import {
 } from '@open-northland/editor/objects';
 import { type ChestKind, systems } from '@open-northland/sim';
 import { findOf, searchWords, wordRank } from '../../../../hud/dom/parts/name-search.js';
-import type { KindGroup } from './groups.js';
 
 /**
  * What a kind's object level means and the values a placement offers: one value for a kind of one

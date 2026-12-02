@@ -1,8 +1,13 @@
 import { type ContentSet, fullStateBlockAreaCells } from '@open-northland/data';
 import {
+  displacementSetsOf,
+  hiddenGraphic,
+  type KindGroup,
   landscapeKinds,
   OBJECT_CATEGORIES,
   type ObjectCategory,
+  otherGroupOf,
+  plantGroupOf,
   unitCategory,
 } from '@open-northland/editor/objects';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
@@ -40,7 +45,6 @@ import {
   type ShoalEntry,
   type WallPlace,
 } from './entries.js';
-import { displacementSetsOf, hiddenGraphic, type KindGroup, otherGroupOf, plantGroupOf } from './groups.js';
 import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
 
 /** The most body cells of a small and of a medium rock. Editor design values over the content's rocks,
