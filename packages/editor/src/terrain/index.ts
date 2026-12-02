@@ -74,6 +74,7 @@ export {
   LAYERS_PER_CELL,
   ruledLayer,
   ruledLayers,
+  TRIANGLES,
   type TransitionRecord,
   triangleKinds,
   VOID_KIND,

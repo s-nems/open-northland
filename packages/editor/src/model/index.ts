@@ -55,6 +55,7 @@ export {
   ROW_STEP,
   regionNode,
   regionSteps,
+  regionTriangleRank,
   regionVertex,
   shapeOfCells,
   stepsOfNode,

@@ -17,12 +17,14 @@ import {
   type RegionShape,
   regionNode,
   regionSteps,
+  regionTriangleRank,
   regionVertex,
   shapeOfCells,
   vertexIndexAt,
 } from '../../src/model/index.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { copyRegion } from '../../src/terrain/region/copy.js';
+import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
 import { REGION_BOX, regionMap } from '../support/region-map.js';
 
@@ -108,6 +110,34 @@ function coveredCorners(region: Region): Map<string, string> {
 }
 
 describe('region', () => {
+  it("ranks a copied triangle by its corners' materials as the map's lane ranks it", () => {
+    const { model } = regionMap(RULES);
+    const { terrain } = model.main;
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const regionRanks = region.names.materials.map((name) => RULES.rankOf(name));
+    const mapRanks = terrain.names.materials.map((name) => RULES.rankOf(name));
+    const mapRank = { a: triangleRankA, b: triangleRankB } as const;
+    const seen = new Set<number>();
+    for (let row = 0; row < region.rows; row++) {
+      for (let column = 0; column < region.columns; column++) {
+        for (const triangle of ['a', 'b'] as const) {
+          if (!interiorTriangle(region, row, column, triangle)) continue;
+          const onMap = mapRank[triangle](
+            terrain.lanes.materials,
+            mapRanks,
+            terrain.width,
+            terrain.height,
+            REGION_BOX.minCol + column,
+            REGION_BOX.minRow + row,
+          );
+          expect(regionTriangleRank(region, regionRanks, row, column, triangle)).toBe(onMap);
+          seen.add(onMap);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
   it('a mirror twice and a half turn twice give a copied region back exactly', () => {
     const { model } = regionMap(RULES);
     const region = copyRegion(model.main, REGION_BOX, RULES);

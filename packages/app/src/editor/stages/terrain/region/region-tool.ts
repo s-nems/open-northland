@@ -8,9 +8,7 @@ import {
   placeFits,
   placeNear,
   type Region,
-  regionVertex,
-  TRIANGLE_CORNERS,
-  vertexIndexAt,
+  regionTriangleRank,
 } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
@@ -24,6 +22,7 @@ import {
   regionLoses,
   type SeatsLacking,
   seatsLacking,
+  TRIANGLES,
 } from '@open-northland/editor/terrain';
 import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
@@ -241,19 +240,15 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     const known = colours.get(region);
     if (known !== undefined) return known;
     const ranks = region.names.materials.map((name) => rules.rankOf(name));
-    const out = new Uint32Array(region.columns * region.rows * 2);
+    const out = new Uint32Array(region.columns * region.rows * TRIANGLES);
     for (let row = 0; row < region.rows; row++) {
       for (let column = 0; column < region.columns; column++) {
-        const [u, v] = regionVertex(region, row, column);
         for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
           if (!interiorTriangle(region, row, column, triangle)) continue;
-          let rank = 0;
-          for (const [du, dv] of TRIANGLE_CORNERS[triangle]) {
-            const at = vertexIndexAt(region, u + du, v + dv);
-            rank = Math.max(rank, ranks[region.vertices.materials[at] ?? 0] ?? 0);
-          }
+          const rank = regionTriangleRank(region, ranks, row, column, triangle);
           const name = rules.materials[rank]?.name ?? '';
-          out[(row * region.columns + column) * 2 + slot] = swatches.get(name)?.colour ?? UNREAD_GROUND;
+          out[(row * region.columns + column) * TRIANGLES + slot] =
+            swatches.get(name)?.colour ?? UNREAD_GROUND;
         }
       }
     }

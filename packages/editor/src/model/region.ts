@@ -238,6 +238,24 @@ export function interiorTriangle(
     : column + 1 < shape.columns && southEast < shape.columns;
 }
 
+/** The rank of triangle `triangle` of the cell of `row` and `column`: the largest of `ranks` over the
+ *  materials its corners hold, the rule `triangleRankA` and `triangleRankB` read a map's lane by. */
+export function regionTriangleRank(
+  region: Region,
+  ranks: ArrayLike<number>,
+  row: number,
+  column: number,
+  triangle: 'a' | 'b',
+): number {
+  const [u, v] = regionVertex(region, row, column);
+  let rank = 0;
+  for (const [du, dv] of TRIANGLE_CORNERS[triangle]) {
+    const at = vertexIndexAt(region, u + du, v + dv);
+    rank = Math.max(rank, ranks[region.vertices.materials[at] ?? 0] ?? 0);
+  }
+  return rank;
+}
+
 /** Calls `visit` with the steps of each node of the region: each vertex, then the middles of its edges
  *  to its east, south-east and south-west neighbours on the region, so each edge once. */
 export function forEachRegionNode(shape: RegionShape, visit: (u: number, v: number) => void): void {

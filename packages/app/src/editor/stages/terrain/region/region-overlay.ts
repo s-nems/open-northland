@@ -8,6 +8,7 @@ import {
   TRIANGLE_CORNERS,
   vertexIndexAt,
 } from '@open-northland/editor/model';
+import { TRIANGLES } from '@open-northland/editor/terrain';
 import { makeElevationField, TILE_HALF_H, TILE_HALF_W, type Viewport } from '@open-northland/render';
 import { type CellBox, cellNode } from '@open-northland/render/data';
 import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } from 'pixi.js';
@@ -240,7 +241,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
         for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
           const corners = TRIANGLE_CORNERS[triangle].map(([du, dv]) => [u + du, v + dv] as const);
           if (corners.some(([cu, cv]) => vertexIndexAt(region, cu, cv) < 0)) continue;
-          const texel = slots.get(colours[at * 2 + slot] ?? 0) ?? TEXEL_CENTRE;
+          const texel = slots.get(colours[at * TRIANGLES + slot] ?? 0) ?? TEXEL_CENTRE;
           for (const [cu, cv] of corners) {
             positions.push(...corner(cu, cv));
             uvs.push(texel, TEXEL_CENTRE);
