@@ -1,5 +1,5 @@
-import type { Language } from '@open-northland/data';
-import type { AssetId, PageView } from '@open-northland/data/map-format';
+import type { AssetId, Language } from '@open-northland/data';
+import type { PageView } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';

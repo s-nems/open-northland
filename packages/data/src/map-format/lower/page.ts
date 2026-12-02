@@ -6,6 +6,7 @@ import {
   viewCallback,
   voiceCallback,
 } from '../../schema/maps/briefing.js';
+import type { AssetId } from '../../schema/maps/ids.js';
 import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
 import {
@@ -15,7 +16,7 @@ import {
   type Page,
   viewIcon,
 } from '../briefing.js';
-import type { AssetId, PageId, TextId } from '../ids.js';
+import type { PageId, TextId } from '../ids.js';
 import type { Group } from '../script.js';
 import type { TextsDocument } from '../texts.js';
 

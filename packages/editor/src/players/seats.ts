@@ -1,5 +1,5 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
-import { type ScriptDocument, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data/map-format';
+import { PLAYER_COLOR_NAMES, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { type MapKind, planOf, seatControl, setControl } from './control.js';

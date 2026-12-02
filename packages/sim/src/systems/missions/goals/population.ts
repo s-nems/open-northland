@@ -1,4 +1,4 @@
-import { KEEP_GROUP_NUMBER } from '@open-northland/data/map-format';
+import { KEEP_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
   JobAssignment,

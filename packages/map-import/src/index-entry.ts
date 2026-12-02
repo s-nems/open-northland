@@ -1,4 +1,5 @@
 import {
+  type AssetId,
   type MapProvenance,
   type MapScriptRows,
   type MapsIndexEntry,
@@ -6,7 +7,6 @@ import {
   mapSeatRelations,
 } from '@open-northland/data';
 import {
-  type AssetId,
   type DecodedTerrain,
   LISTING_TYPE_CODES,
   type LoweringRows,

@@ -1,5 +1,5 @@
-import type { Language } from '@open-northland/data';
-import { type AssetId, isPictureAsset } from '@open-northland/data/map-format';
+import type { AssetId, Language } from '@open-northland/data';
+import { isPictureAsset } from '@open-northland/data/map-format';
 import {
   addParagraph,
   joinParagraph,

@@ -1,5 +1,11 @@
-import { LANGUAGES, type Language, textReadingOrder } from '@open-northland/data';
-import { type AssetId, lowerConvertedBlock, type SubMapId } from '@open-northland/data/map-format';
+import {
+  type AssetId,
+  LANGUAGES,
+  type Language,
+  type SubMapId,
+  textReadingOrder,
+} from '@open-northland/data';
+import { lowerConvertedBlock } from '@open-northland/data/map-format';
 import { scopeOf } from '@open-northland/editor/model';
 import { type ConvertedPage, laidLike, soleView } from '@open-northland/editor/texts';
 import { formatMessage } from '../../../../../i18n/index.js';

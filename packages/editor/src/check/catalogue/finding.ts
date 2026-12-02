@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { CatalogueText, MapContent, MapScopeModel } from '../../model/index.js';
 import { type ScriptIndex, scriptIndex } from '../../rules/script/used-by.js';
 import type { Finding } from '../checker.js';

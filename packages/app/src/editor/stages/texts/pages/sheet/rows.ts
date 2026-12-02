@@ -1,6 +1,5 @@
-import type { HypertextAlign, HypertextColor, Language } from '@open-northland/data';
+import type { AssetId, HypertextAlign, HypertextColor, Language } from '@open-northland/data';
 import {
-  type AssetId,
   type BookBlock,
   bookPictureFile,
   type Group,

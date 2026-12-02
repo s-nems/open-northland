@@ -1,3 +1,4 @@
+import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '../../missions/params.js';
 import {
   MAP_AI_INACTIVE_PRIORITY,
   MAP_AI_NO_CAP,
@@ -6,6 +7,7 @@ import {
   type MapAiSeat,
   type MapAiTask,
 } from '../../schema/maps/script.js';
+import { stanceCode } from '../../schema/maps/values.js';
 import {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE,
@@ -18,8 +20,6 @@ import {
   type ComputerSeat,
 } from '../computer.js';
 import { FORMAT_AI_UNIT_LIMIT } from '../defaults.js';
-import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '../ids.js';
-import { stanceCode } from '../values.js';
 import { type LineScope, placeOf } from './lines.js';
 import type { LoweringNames } from './names.js';
 import { filled, named } from './refusal.js';

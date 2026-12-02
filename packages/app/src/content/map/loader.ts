@@ -1,4 +1,4 @@
-import { HumanPalettes, type TerrainMapFile } from '@open-northland/data';
+import { HumanPalettes, type SubMapId, type TerrainMapFile } from '@open-northland/data';
 import {
   type DecodedTerrain,
   decodeTerrain,
@@ -20,7 +20,6 @@ import {
   ScriptDocument,
   ScriptNotLowered,
   type SubMapDocumentKind,
-  type SubMapId,
   subMapDocumentSuffix,
   TerrainDocument,
   type TextDocumentKind,

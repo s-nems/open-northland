@@ -1,4 +1,5 @@
-import type { FolderId, MetaDocument, ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { FolderId, MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { EditableMeta, EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';

@@ -1,9 +1,9 @@
+import type { SubMapId } from '@open-northland/data';
 import {
   type BookBlock,
   type Group,
   type GroupId,
   type PageView,
-  type SubMapId,
   viewIcon,
 } from '@open-northland/data/map-format';
 import { scopeOf } from '@open-northland/editor/model';

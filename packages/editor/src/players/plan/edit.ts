@@ -1,4 +1,5 @@
-import type { ComputerSeat, ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { ComputerSeat, ScriptDocument } from '@open-northland/data/map-format';
 import { blankPlan, isBlankPlan, planOf, withPlan } from '../control.js';
 import { type PlayerStep, type PlayersEdit, playerStep, scriptEdit } from '../edit.js';
 

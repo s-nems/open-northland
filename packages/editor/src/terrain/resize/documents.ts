@@ -1,5 +1,6 @@
+import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL, mapHoldsNode } from '@open-northland/data';
-import type { Place, RuleId, ScriptDocument, SubMapId, Unit } from '@open-northland/data/map-format';
+import type { Place, RuleId, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import {
   type CellSize,
   type EditorDocument,

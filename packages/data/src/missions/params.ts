@@ -1,5 +1,13 @@
 import type { MapDiplomacy } from '../schema/maps/script.js';
 
+/** The script player every named seat form stands for. */
+export const NAMED_SEAT_PLAYER = 20;
+/** The mission object id `'untagged'` stands for in a group field. */
+export const UNTAGGED_GROUP_NUMBER = 0;
+/** The mission object id `'keep'` stands for in a `BuildHumans` goal: the one id the goal leaves its
+ *  matches' ids alone for (reading). */
+export const KEEP_GROUP_NUMBER = 12345;
+
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];
 

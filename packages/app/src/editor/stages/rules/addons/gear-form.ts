@@ -1,4 +1,4 @@
-import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data/map-format';
+import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
 import {
   addGearGood,
   addGearRow,

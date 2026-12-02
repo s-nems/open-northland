@@ -1,5 +1,5 @@
+import type { AssetId } from '@open-northland/data';
 import {
-  type AssetId,
   assetIdOf,
   EDITOR_DOCUMENT_SUFFIX,
   MAP_DOCUMENT_SUFFIXES,

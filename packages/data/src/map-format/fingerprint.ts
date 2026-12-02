@@ -1,5 +1,5 @@
 import { jsonFingerprint } from '../fingerprint/json.js';
-import type { SubMapId } from './ids.js';
+import type { SubMapId } from '../schema/maps/ids.js';
 import type { ScriptDocument } from './script.js';
 import { type DecodedTerrain, encodeTerrain } from './terrain-lanes.js';
 

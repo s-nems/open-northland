@@ -1,4 +1,5 @@
-import type { RuleId, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { RuleId } from '@open-northland/data/map-format';
 import type { ScriptIndex, Use } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { MapNames } from '../names.js';

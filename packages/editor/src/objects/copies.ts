@@ -1,4 +1,5 @@
-import type { Person, ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { Person, ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { freeId } from '../model/index.js';
 import { relinked as linkedTo, storedLinks } from './links.js';
 import type { LatticeNode } from './nodes.js';

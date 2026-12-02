@@ -1,5 +1,5 @@
-import { MAP_RELATION_FLAG_KEYS } from '@open-northland/data';
-import { RELATION_FLAG_ROW_KINDS, type Seat } from '@open-northland/data/map-format';
+import { MAP_RELATION_FLAG_KEYS, type Seat } from '@open-northland/data';
+import { RELATION_FLAG_ROW_KINDS } from '@open-northland/data/map-format';
 import {
   playerStep,
   type RelationFlagKind,

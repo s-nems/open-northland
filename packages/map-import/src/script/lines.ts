@@ -1,9 +1,12 @@
 import {
   decodeOriginalGoal,
   decodeOriginalResult,
+  KEEP_GROUP_NUMBER,
   type MapScriptLine,
   type MissionDecodeWarning,
   type MissionNameRef,
+  NAMED_SEAT_PLAYER,
+  UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
   ActionLine,
@@ -13,13 +16,11 @@ import {
   ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
-  KEEP_GROUP_NUMBER,
   LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineValue,
   MASK_BITS,
   type MaskTable,
-  NAMED_SEAT_PLAYER,
   nameOfBit,
   PageId,
   PERSON_TRAITS,
@@ -27,7 +28,6 @@ import {
   RESULT_KINDS,
   type RuleId,
   TextId,
-  UNTAGGED_GROUP_NUMBER,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';

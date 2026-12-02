@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';

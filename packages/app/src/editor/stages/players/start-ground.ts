@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import {
   type BuildingGround,
   MIN_START_GAP_HEXES,

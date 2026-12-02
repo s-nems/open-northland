@@ -1,13 +1,10 @@
-import { addsLastStanding } from '@open-northland/data';
+import { AssetId, addsLastStanding, Seat, SubMapId } from '@open-northland/data';
 import {
-  AssetId,
   FolderId,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_LIST_ENTRIES,
   MapId,
   type ScriptDocument,
-  Seat,
-  SubMapId,
   VICTORY_ROW_KINDS,
 } from '@open-northland/data/map-format';
 import { z } from 'zod';

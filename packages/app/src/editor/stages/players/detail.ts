@@ -1,9 +1,5 @@
-import {
-  LOBBY_HIDDEN_KEY,
-  type ScriptDocument,
-  SEAT_LINE_KEYS,
-  type Seat,
-} from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import { LOBBY_HIDDEN_KEY, type ScriptDocument, SEAT_LINE_KEYS } from '@open-northland/data/map-format';
 import {
   emptyPlanFields,
   hiddenInMenu,

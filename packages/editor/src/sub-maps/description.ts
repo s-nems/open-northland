@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import type { MapModel } from '../model/index.js';
 import { setText } from '../texts/edit.js';

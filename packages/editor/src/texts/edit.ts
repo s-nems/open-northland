@@ -1,14 +1,12 @@
-import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
+import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
 import {
   type BriefingDocument,
   clipText,
-  MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
   MAX_TEXT_CHARS,
   MAX_TITLE_CHARS,
   type Page,
   type PageBlock,
-  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';

@@ -1,5 +1,5 @@
+import { SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import { SIEGE_BOUNDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { siegeOf } from '../../../src/rules/modules/siege.js';
 import {

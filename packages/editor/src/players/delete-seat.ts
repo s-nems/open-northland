@@ -1,9 +1,8 @@
+import type { Seat, SubMapId } from '@open-northland/data';
 import {
   computerSeats,
   type RuleId,
   type ScriptDocument,
-  type Seat,
-  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { Change, History, RecordChange } from '../history/index.js';

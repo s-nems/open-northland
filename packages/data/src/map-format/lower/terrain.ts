@@ -1,6 +1,7 @@
+import type { ContentNameAliases } from '../../content-joins.js';
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '../../schema/maps/terrain/file.js';
 import { PLACEMENT_STRIDE, type TerrainObjects } from '../../schema/maps/terrain/layers.js';
-import { CONTENT_NAME_ALIASES, type ContentNameAliases, currentTerrain } from '../content-aliases.js';
+import { CONTENT_NAME_ALIASES, currentTerrain } from '../content-aliases.js';
 import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
 import type { DecodedTerrain } from '../terrain-lanes.js';
 

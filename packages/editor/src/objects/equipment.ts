@@ -1,10 +1,6 @@
+import type { PersonEquipment, PersonEquipmentSlot } from '@open-northland/data';
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
-import type {
-  PersonEquipment,
-  PersonEquipmentSlot,
-  ScriptDocument,
-  UnitId,
-} from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 
 /** Whether a person of trade `job` may hold `good`, in the slot the good fills, from the start. */
 export type EquipmentHolds = (job: string, good: string) => boolean;

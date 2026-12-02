@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../../languages.js';
-import { AssetId, SubMapId } from '../../map-format/ids.js';
-import { MAX_SUB_MAPS } from '../../map-format/meta.js';
+import { AssetId, MAX_SUB_MAPS, SubMapId } from './ids.js';
 import { MapMeta } from './meta.js';
 import { MapProvenance } from './provenance.js';
 import { MapPlayerSlot } from './script.js';

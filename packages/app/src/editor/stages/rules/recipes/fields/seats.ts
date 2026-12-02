@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { selectControl } from '../../addons/fields.js';

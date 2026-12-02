@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import {
   editorDocumentSuffix,
   MAP_DOCUMENT_SUFFIXES,
@@ -6,7 +7,6 @@ import {
   type MapFiles,
   placedTextDocument,
   SUB_MAP_DOCUMENTS,
-  type SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { mapFilePath } from '../map-source/files.js';

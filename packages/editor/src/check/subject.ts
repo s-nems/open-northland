@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import type {
   AreaId,
   FolderId,
@@ -7,7 +8,6 @@ import type {
   RuleId,
   SignalId,
   SquareId,
-  SubMapId,
   TextId,
   TributeId,
   UnitId,

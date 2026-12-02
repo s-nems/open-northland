@@ -1,4 +1,5 @@
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
 import { nodesWithin, placeShapes, type StartGround, type StartNode } from './placing.js';

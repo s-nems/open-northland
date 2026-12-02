@@ -1,6 +1,6 @@
+import type { AssetId } from '@open-northland/data';
 import {
   type Asset,
-  type AssetId,
   assetRefusals,
   type MapAssetFile,
   type MapContentNames,

@@ -1,5 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import { PLAYER_COLOR_NAMES } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   isBlankPlan,
   MONSTER_CONTROLS,

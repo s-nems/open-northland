@@ -1,8 +1,13 @@
 import { VERTEX_PALETTE_ENTRIES } from '../schema/landscape/vertex-palette.js';
+import { SEAT_MAX } from '../schema/maps/ids.js';
 import { TRANSITION_NONE, TRANSITION_PAIRS } from '../schema/maps/terrain/encoding.js';
 import { HALF_CELLS_PER_CELL } from '../schema/maps/terrain/file.js';
-import { ROUGHNESS_MAX, SHADE_MAX } from '../schema/maps/terrain/layers.js';
-import { SEAT_MAX } from './ids.js';
+import {
+  MAX_OBJECT_LEVEL,
+  MIN_OBJECT_LEVEL,
+  ROUGHNESS_MAX,
+  SHADE_MAX,
+} from '../schema/maps/terrain/layers.js';
 import {
   decodeIndexSet,
   decodeLane,
@@ -79,9 +84,7 @@ export const TERRAIN_LANE_BOUNDS = {
   tints: { max: VERTEX_PALETTE_ENTRIES - 1 },
   shade: { max: SHADE_MAX },
   roughness: { max: ROUGHNESS_MAX },
-  /** An object's level, as its landscape class reads it (MAP-FORMAT.md "Terrain document"); no class
-   *  takes 0. */
-  objectLevel: { min: 1, max: 255 },
+  objectLevel: { min: MIN_OBJECT_LEVEL, max: MAX_OBJECT_LEVEL },
   ownerSeat: { max: SEAT_MAX },
 } as const satisfies Readonly<Record<string, LaneBound>>;
 

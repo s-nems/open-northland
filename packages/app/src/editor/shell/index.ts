@@ -1,4 +1,5 @@
-import type { MetaDocument, SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { MetaDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';

@@ -1,6 +1,6 @@
 import type { Language, MapsIndexEntry } from '@open-northland/data';
+import { type AssetId, SubMapId } from '@open-northland/data';
 import {
-  type AssetId,
   assetIdOf,
   assetOfSuffix,
   assetSuffix,
@@ -17,7 +17,6 @@ import {
   mapRulesFingerprint,
   SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
-  SubMapId,
   subMapDocumentSuffix,
   textLanguages,
 } from '@open-northland/data/map-format';

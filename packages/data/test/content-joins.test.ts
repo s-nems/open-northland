@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { ContentNameAliases } from '../src/content-joins.js';
 import { type AuthoredJoinRows, contentJoins } from '../src/content-joins.js';
-import type { ContentNameAliases } from '../src/map-format/content-aliases.js';
 
 const BYZANTINE = 3;
 const DRAGON = 42;

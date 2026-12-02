@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { MapDiplomacy } from '../schema/maps/script.js';
-import { MAX_MAP_POINT, MAX_NAME_CHARS } from './module-limits.js';
+import { MAX_MAP_POINT, MAX_NAME_CHARS } from '../../map-modules/limits.js';
+import { MapDiplomacy } from './script.js';
 
 /** The game reads a script number as a 32-bit integer: signed, or unsigned for a mask. */
 export const INT32_MIN = -(2 ** 31);

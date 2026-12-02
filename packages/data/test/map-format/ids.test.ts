@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CampaignPair,
-  MapId,
-  SquareId,
-  SUB_MAP_CAMPAIGN_ID,
-  SubMapId,
-  TextId,
-} from '../../src/map-format/ids.js';
+import { CampaignPair, MapId, SquareId, SUB_MAP_CAMPAIGN_ID, TextId } from '../../src/map-format/ids.js';
+import { SubMapId } from '../../src/schema/maps/ids.js';
 
 describe('identifiers', () => {
   it('reads a numbered id as its prefix and a number without leading zeros of at most 9 digits', () => {

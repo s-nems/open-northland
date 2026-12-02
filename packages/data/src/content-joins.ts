@@ -1,6 +1,28 @@
 import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
 import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
-import { type ContentNameAliases, type ContentNameSpace, currentName } from './map-format/content-aliases.js';
+
+/** The pack's name spaces a map names content in, as the names view lists them; a species is a tribe. */
+export type ContentNameSpace =
+  | 'tribes'
+  | 'jobs'
+  | 'goods'
+  | 'vehicles'
+  | 'buildings'
+  | 'experienceTracks'
+  | 'palettes'
+  | 'houses'
+  | 'landscape'
+  | 'patterns'
+  | 'transitions'
+  | 'materials';
+
+/** Names a map may hold that the pack spells otherwise now, by name space, each to its spelling now. */
+export type ContentNameAliases = { readonly [Space in ContentNameSpace]?: Readonly<Record<string, string>> };
+
+/** `name` of `space` as the pack spells it now. */
+export function currentName(aliases: ContentNameAliases, space: ContentNameSpace, name: string): string {
+  return aliases[space]?.[name] ?? name;
+}
 
 /** The decoded body choices of one authored house, in palette order. */
 export interface AuthoredBuildingGraphics {

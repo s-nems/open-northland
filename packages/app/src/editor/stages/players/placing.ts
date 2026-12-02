@@ -1,4 +1,5 @@
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   DEFAULT_KIT,
   KITS,

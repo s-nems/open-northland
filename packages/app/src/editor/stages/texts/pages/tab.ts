@@ -1,5 +1,5 @@
-import type { Language } from '@open-northland/data';
-import type { AssetId, RuleId, SubMapId, TextId } from '@open-northland/data/map-format';
+import type { AssetId, Language, SubMapId } from '@open-northland/data';
+import type { RuleId, TextId } from '@open-northland/data/map-format';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {

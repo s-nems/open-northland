@@ -1,9 +1,5 @@
-import {
-  CONTENT_NAME_ALIASES,
-  type ContentNameAliases,
-  type ContentNameSpace,
-  currentName,
-} from '@open-northland/data/map-format';
+import { type ContentNameAliases, type ContentNameSpace, currentName } from '@open-northland/data';
+import { CONTENT_NAME_ALIASES } from '@open-northland/data/map-format';
 
 /**
  * Names the original's maps spell that the pack spells otherwise, each to the pack's spelling of the

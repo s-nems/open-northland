@@ -5,13 +5,13 @@ import {
   BobAtlasSet,
   bobAtlasManifest,
   type ContentSet,
+  type SubMapId,
   type TerrainMapFile,
 } from '@open-northland/data';
 import {
   MAP_DOCUMENT_SUFFIXES,
   type MapConversionView,
   mapConversionView,
-  type SubMapId,
   subMapStem,
 } from '@open-northland/data/map-format';
 import type { TransitionRecord } from '@open-northland/editor/terrain';

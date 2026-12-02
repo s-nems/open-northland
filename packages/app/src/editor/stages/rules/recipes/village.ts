@@ -1,4 +1,5 @@
-import type { GroupId, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { GroupId } from '@open-northland/data/map-format';
 import { seatEligibility } from '@open-northland/editor/players';
 import { type PlaceChoice, type Taken, takeOver } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';

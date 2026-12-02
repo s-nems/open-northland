@@ -1,6 +1,5 @@
-import { isLanguage, type Language } from '@open-northland/data';
+import { type AssetId, isLanguage, type Language, type SubMapId } from '@open-northland/data';
 import {
-  type AssetId,
   type BriefingDocument,
   type Header,
   headerMismatch,
@@ -11,7 +10,6 @@ import {
   type MetaDocument,
   type ScriptDocument,
   type SubMapDocumentKind,
-  type SubMapId,
   type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { Change } from '../history/index.js';

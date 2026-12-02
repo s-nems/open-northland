@@ -1,9 +1,9 @@
+import { INT32_MAX, Seat } from '@open-northland/data';
 import {
   ConditionLine,
   type FolderId,
   GOAL_FIELDS,
   type GroupId,
-  INT32_MAX,
   type LineField,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -11,7 +11,6 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-  Seat,
   storedIn,
 } from '@open-northland/data/map-format';
 import { filledSlot, type SlotLine } from '../slots.js';

@@ -1,4 +1,5 @@
-import type { ConditionLine, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { Seat, SubMapId } from '@open-northland/data';
+import type { ConditionLine } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';

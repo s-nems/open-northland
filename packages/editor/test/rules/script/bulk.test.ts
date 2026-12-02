@@ -1,4 +1,5 @@
-import { type ConditionLine, INT32_MAX } from '@open-northland/data/map-format';
+import { INT32_MAX } from '@open-northland/data';
+import type { ConditionLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   moveRules,

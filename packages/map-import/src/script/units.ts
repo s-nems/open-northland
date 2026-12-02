@@ -1,6 +1,8 @@
 import {
   ATTACH_ROLE,
   CATAPULT_FIGHT_TRACK,
+  INT32_MAX,
+  NAMED_SEAT_PLAYER,
   PERSONAL_FIGHT_TRACK,
   type TerrainEntities,
 } from '@open-northland/data';
@@ -10,9 +12,7 @@ import {
   type Family,
   FIGHT_TRACK,
   type GroupId,
-  INT32_MAX,
   MAX_LONG_LIST_ENTRIES,
-  NAMED_SEAT_PLAYER,
   PERSON_TRAITS,
   type Person,
   Unit,

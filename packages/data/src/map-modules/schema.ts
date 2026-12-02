@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 import {
   FULL_PCT,
   MAX_CREW,
@@ -23,11 +24,10 @@ import {
   MIN_PULSE_SECONDS,
   MIN_REPEAT_SECONDS,
   MIN_TOWER_POSTS,
-} from '../map-format/module-limits.js';
-import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
+} from './limits.js';
 
-// The bounds are the map format's (`map-format/module-limits.ts`), so every module a map holds lowers
-// to rows this schema takes.
+// The map format reads the same bounds (`limits.ts`), so every module a map holds lowers to rows this
+// schema takes.
 /** The player seats a map has. */
 const MAX_SEATS = MAP_PLAYER_SLOTS;
 

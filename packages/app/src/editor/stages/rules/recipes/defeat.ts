@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { defeatOnDeath, endsByLastStanding } from '@open-northland/editor/rules';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';

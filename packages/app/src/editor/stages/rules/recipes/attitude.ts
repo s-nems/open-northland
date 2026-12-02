@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';

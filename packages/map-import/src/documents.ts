@@ -1,7 +1,6 @@
-import { briefingVoiceKey, type MapMeta, type MapProvenance } from '@open-northland/data';
+import { type AssetId, briefingVoiceKey, type MapMeta, type MapProvenance } from '@open-northland/data';
 import {
   Asset,
-  type AssetId,
   assetIdOf,
   type BriefingDocument,
   type GroupId,

@@ -4,7 +4,6 @@ import { BriefingDocument } from '../../../src/map-format/briefing.js';
 import { writeMapDocument } from '../../../src/map-format/canonical.js';
 import { assetSuffix, MAP_DOCUMENT_SUFFIXES, subMapDocumentSuffix } from '../../../src/map-format/files.js';
 import type { MapDocumentKind } from '../../../src/map-format/header.js';
-import type { SubMapId } from '../../../src/map-format/ids.js';
 import { encodeIndexSet, encodeLane } from '../../../src/map-format/lanes.js';
 import { MetaDocument } from '../../../src/map-format/meta.js';
 import { ScriptDocument } from '../../../src/map-format/script.js';
@@ -17,6 +16,7 @@ import {
 } from '../../../src/map-format/terrain-lanes.js';
 import { TextsDocument } from '../../../src/map-format/texts.js';
 import { MAP_FORMAT_VERSION } from '../../../src/map-format/version.js';
+import type { SubMapId } from '../../../src/schema/maps/ids.js';
 import { HALF_CELLS_PER_CELL } from '../../../src/schema/maps/terrain/file.js';
 import { corpusDirectories } from '../committed-map.js';
 

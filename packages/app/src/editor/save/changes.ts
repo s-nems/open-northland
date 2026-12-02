@@ -1,4 +1,5 @@
-import { type MetaDocument, SUB_MAP_DOCUMENTS, type SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import { type MetaDocument, SUB_MAP_DOCUMENTS } from '@open-northland/data/map-format';
 import type {
   DocumentRef,
   EditableMeta,

@@ -1,12 +1,7 @@
 import type { MissionGoal, MissionResult } from '../../missions/opcodes.js';
 import type { MissionNameRef, MissionPoint } from '../../missions/params.js';
-import {
-  idNumber,
-  KEEP_GROUP_NUMBER,
-  NAMED_SEAT_PLAYER,
-  SUB_MAP_CAMPAIGN_ID,
-  UNTAGGED_GROUP_NUMBER,
-} from '../ids.js';
+import { KEEP_GROUP_NUMBER, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '../../missions/params.js';
+import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import {
   type ActionLine,
   type ConditionLine,

@@ -1,4 +1,5 @@
-import type { Group, RuleId, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { Group, RuleId, UnitId } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';

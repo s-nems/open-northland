@@ -1,5 +1,5 @@
+import type { Seat } from '@open-northland/data';
 import { GROUND_LAND, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { Seat } from '@open-northland/data/map-format';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { CHEST_WATCH_RANGE, chestReward, type PlaceChoice } from '@open-northland/editor/rules';

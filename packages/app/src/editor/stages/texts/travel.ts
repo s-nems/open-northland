@@ -1,10 +1,5 @@
-import { LANGUAGES, type Language } from '@open-northland/data';
-import {
-  type MetaDocument,
-  type SubMapId,
-  TextId,
-  type TextsDocument,
-} from '@open-northland/data/map-format';
+import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
+import { type MetaDocument, TextId, type TextsDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextPlace, type TextWords } from '@open-northland/editor/texts';
 

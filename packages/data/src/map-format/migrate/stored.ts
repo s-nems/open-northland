@@ -1,3 +1,4 @@
+import { SubMapId } from '../../schema/maps/ids.js';
 import {
   documentOfSuffix,
   MAP_DOCUMENT_SUFFIXES,
@@ -6,7 +7,6 @@ import {
   subMapDocumentSuffix,
 } from '../files.js';
 import { MAP_DOCUMENTS } from '../header.js';
-import { SubMapId } from '../ids.js';
 import { MAP_FORMAT_VERSION, versionEnvelope } from '../version.js';
 import { FORMAT_STEPS, type FormatStep, liftedMap } from './steps.js';
 

@@ -1,4 +1,5 @@
-import type { AssetId, LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/data/map-format';
+import type { AssetId } from '@open-northland/data';
+import type { LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';

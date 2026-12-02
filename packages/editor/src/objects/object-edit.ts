@@ -1,5 +1,6 @@
+import type { Seat, SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroundTable, Seat, SubMapId } from '@open-northland/data/map-format';
+import type { GroundTable } from '@open-northland/data/map-format';
 import { type Change, commitDocumentEdit, type History } from '../history/index.js';
 import {
   type EditStep,

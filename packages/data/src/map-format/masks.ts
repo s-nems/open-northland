@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '../missions/masks.js';
-import { UINT32_MAX } from './values.js';
+import { UINT32_MAX } from '../schema/maps/values.js';
 
 /** The bits of a 32-bit mask the game reads. */
 export const MASK_BITS = 32;

@@ -1,13 +1,12 @@
+import type { AssetId, SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type Asset,
-  type AssetId,
   assetReferences,
   decodeTerrain,
   MapAssets,
   type MetaDocument,
   type ScriptDocument,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import { type ConvertedMap, type ConvertedSubMap, reheadedSubMap } from './convert.js';
 import { mapsIndexEntry } from './index-entry.js';

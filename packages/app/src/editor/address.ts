@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import {

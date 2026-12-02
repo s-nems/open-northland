@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { LanguageCode } from '../../../src/map-format/canonical.js';
 import * as ids from '../../../src/map-format/ids.js';
+import { AssetId, SubMapId } from '../../../src/schema/maps/ids.js';
 
 /** Texts of one id family the reader accepts and refuses, which its published pattern must agree on. */
 export interface IdSamples {
@@ -36,7 +37,7 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
     accepted: ['a', 'cold_fjord', '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40', 'x'.repeat(ids.MAP_ID_LENGTH)],
     refused: ['', 'Cold', 'a.b', 'a b', 'x'.repeat(ids.MAP_ID_LENGTH + 1)],
   },
-  SubMapId: numbered(ids.SubMapId, 's'),
+  SubMapId: numbered(SubMapId, 's'),
   RuleId: numbered(ids.RuleId, 'r'),
   FolderId: numbered(ids.FolderId, 'f'),
   PointId: numbered(ids.PointId, 'p'),
@@ -49,7 +50,7 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   TextId: numbered(ids.TextId, 't'),
   PageId: numbered(ids.PageId, 'pg'),
   AssetId: {
-    schema: ids.AssetId,
+    schema: AssetId,
     accepted: ['0123456789abcdef', 'ffffffffffffffff'],
     refused: ['0123456789abcde', '0123456789abcdef0', '0123456789ABCDEF', '0123456789abcdeg'],
   },

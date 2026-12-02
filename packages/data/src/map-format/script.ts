@@ -6,7 +6,8 @@ import {
   PlacedHitpoints,
   PlacedScalePct,
 } from '../schema/actors/body.js';
-import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
+import { PersonEquipment } from '../schema/actors/equipment.js';
+import { Seat } from '../schema/maps/ids.js';
 import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
@@ -17,6 +18,7 @@ import {
   MapWeatherRectangle,
   PLAYER_COLOR_NAMES,
 } from '../schema/maps/script.js';
+import { Amount, ContentName, Count, Int32, MapPoint, Stance } from '../schema/maps/values.js';
 import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { setOf, someSetOf } from './canonical.js';
 import { ComputerSeat, ConditionSlot } from './computer.js';
@@ -28,7 +30,6 @@ import {
   Label,
   PointId,
   RuleId,
-  Seat,
   SignalId,
   SquareId,
   seatOr,
@@ -39,7 +40,6 @@ import {
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 import { Modules } from './modules.js';
-import { Amount, ContentName, Count, Int32, MapPoint, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
 const MAX_BUILDING_LEVEL = 255;
@@ -179,26 +179,9 @@ const Group = z.discriminatedUnion('kind', [
   z.strictObject({ id: GroupId, kind: z.literal('animals'), ...group }),
 ]);
 
-/** The slots of a placed person's equipment that hold one good each. A soldier's weapon is his job's
- *  class weapon, so no slot names it. */
-export const PERSON_EQUIPMENT_SLOTS = ['armor', 'boots', 'tool'] as const;
-export type PersonEquipmentSlot = (typeof PERSON_EQUIPMENT_SLOTS)[number];
-
 /** A placed person's own body: his hit point pool and his drawn size. */
 export const PERSON_BODY_FIELDS = ['hitpoints', 'scalePct'] as const;
 export type PersonBodyField = (typeof PERSON_BODY_FIELDS)[number];
-
-/** What a placed person holds from the start: a good per slot and up to the game's carried goods in
- *  `misc`, each named as goods are elsewhere. Left out when it holds nothing. */
-export const PersonEquipment = z
-  .strictObject({
-    armor: ContentName.optional(),
-    boots: ContentName.optional(),
-    tool: ContentName.optional(),
-    misc: z.array(ContentName).min(1).max(EQUIP_MISC_PLACES).optional(),
-  })
-  .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
-export type PersonEquipment = z.infer<typeof PersonEquipment>;
 
 /** Where a placed person stands and whose he is. */
 const personPlace = {

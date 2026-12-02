@@ -4,8 +4,8 @@ import {
   type NarrationState,
   type SoundDriver,
 } from '@open-northland/audio';
-import { type BriefingVoice, briefingVoiceKey } from '@open-northland/data';
-import { type AssetId, type BriefingDocument, briefingVoices } from '@open-northland/data/map-format';
+import { type AssetId, type BriefingVoice, briefingVoiceKey } from '@open-northland/data';
+import { type BriefingDocument, briefingVoices } from '@open-northland/data/map-format';
 import { diag } from '../../diag/log.js';
 import type { ContentFetch } from '../url.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';

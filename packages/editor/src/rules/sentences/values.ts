@@ -1,3 +1,4 @@
+import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
   type ActionLine,
   ANIMAL_TRAITS,
@@ -9,11 +10,9 @@ import {
   type LineField,
   type LineWeather,
   type MaskTable,
-  NAMED_SEAT_PLAYER,
   namesMask,
   PERSON_TRAITS,
   type Place,
-  UNTAGGED_GROUP_NUMBER,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';

@@ -1,4 +1,5 @@
-import { type AssetId, encodeTerrain, type MapAssetFile } from '@open-northland/data/map-format';
+import type { AssetId } from '@open-northland/data';
+import { encodeTerrain, type MapAssetFile } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import type { EnvelopeWriter } from '../../../../content/transfer/index.js';
 import { diag } from '../../../../diag/log.js';

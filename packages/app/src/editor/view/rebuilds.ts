@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { tileToScreen } from '@open-northland/render';

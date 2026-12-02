@@ -1,4 +1,4 @@
-import { DEATH_DROPS_BOUNDS } from '@open-northland/data/map-format';
+import { DEATH_DROPS_BOUNDS } from '@open-northland/data';
 import {
   blankDeathDrops,
   type DeathDrops,

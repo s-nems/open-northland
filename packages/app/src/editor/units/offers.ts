@@ -1,4 +1,5 @@
-import { type ScriptDocument, type Seat, tradeAgreementCount } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import { type ScriptDocument, tradeAgreementCount } from '@open-northland/data/map-format';
 import {
   addOffer,
   type BuildingsGroup,

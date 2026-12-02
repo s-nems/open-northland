@@ -1,5 +1,5 @@
+import type { RoomDefaults } from '@open-northland/data';
 import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
-import type { RoomDefaults } from '@open-northland/data/map-format';
 import {
   DAY_NIGHT_MODES,
   type DayNightMode,

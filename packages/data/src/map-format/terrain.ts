@@ -1,9 +1,9 @@
 import { z } from 'zod';
+import { MAX_NAME_CHARS, MapPoint } from '../schema/maps/values.js';
 import { boundedLists, MAX_REFUSED_ENTRIES } from './bounded.js';
 import { documentHeader } from './header.js';
 import { GAP_CODING, type IndexSet, LANE_ENCODINGS, type Lane } from './lanes.js';
 import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS } from './terrain-lanes.js';
-import { MAX_NAME_CHARS, MapPoint } from './values.js';
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;

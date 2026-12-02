@@ -1,13 +1,6 @@
+import type { Seat, SubMapId } from '@open-northland/data';
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
-import type {
-  ActionLine,
-  AreaId,
-  GroupId,
-  PageId,
-  PointId,
-  Seat,
-  SubMapId,
-} from '@open-northland/data/map-format';
+import type { ActionLine, AreaId, GroupId, PageId, PointId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_GROUP } from '../catalogue.js';
 import { type Trigger, triggerLines } from './trigger.js';

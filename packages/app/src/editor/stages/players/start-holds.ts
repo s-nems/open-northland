@@ -1,4 +1,5 @@
-import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { playerStep, setStock, startEdit, unitsStart } from '@open-northland/editor/players';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../i18n/index.js';

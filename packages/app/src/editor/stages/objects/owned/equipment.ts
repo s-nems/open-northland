@@ -1,9 +1,10 @@
-import { EQUIP_MISC_PLACES, type EquipCategory } from '@open-northland/data';
 import {
+  EQUIP_MISC_PLACES,
+  type EquipCategory,
   PERSON_EQUIPMENT_SLOTS,
   type PersonEquipmentSlot,
-  type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   type EquipmentPlace,
   type OwnedUnit,

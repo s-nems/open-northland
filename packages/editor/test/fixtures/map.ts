@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import {
   BriefingDocument,
   encodeIndexSet,
@@ -9,7 +10,6 @@ import {
   type MapScope,
   MetaDocument,
   ScriptDocument,
-  type SubMapId,
   TerrainDocument,
   TextsDocument,
   validateMap,

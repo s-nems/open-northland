@@ -1,4 +1,4 @@
-import { INT32_MAX } from '@open-northland/data/map-format';
+import { INT32_MAX } from '@open-northland/data';
 import { button, element, setAttribute, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../i18n/index.js';

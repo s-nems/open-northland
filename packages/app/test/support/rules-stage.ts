@@ -1,4 +1,5 @@
-import { groundTable, type Rule, type ScriptDocument, type SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import { groundTable, type Rule, type ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { vi } from 'vitest';

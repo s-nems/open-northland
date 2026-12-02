@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ComputerSeat } from '../../src/map-format/computer.js';
-import { MAX_SCHEDULE_SECONDS } from '../../src/map-format/module-limits.js';
+import { MAX_SCHEDULE_SECONDS } from '../../src/map-modules/limits.js';
 import { computerSeat } from './computer-seat.js';
 
 const seat = computerSeat(3);

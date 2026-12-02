@@ -1,11 +1,6 @@
 import type { MapScript } from '@open-northland/data';
-import {
-  ContentName,
-  type Group,
-  type GroupId,
-  MAX_LIST_ENTRIES,
-  type TextId,
-} from '@open-northland/data/map-format';
+import { ContentName } from '@open-northland/data';
+import { type Group, type GroupId, MAX_LIST_ENTRIES, type TextId } from '@open-northland/data/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type LiftTally, type LostReason, Unstorable, withinCap } from './report.js';

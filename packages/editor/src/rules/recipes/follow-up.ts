@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, oneRule } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';

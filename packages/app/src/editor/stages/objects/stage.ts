@@ -1,5 +1,5 @@
-import type { FootprintCell } from '@open-northland/data';
-import type { GroundTable, GroupId, RuleId, Seat, TextId } from '@open-northland/data/map-format';
+import type { FootprintCell, Seat } from '@open-northland/data';
+import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {

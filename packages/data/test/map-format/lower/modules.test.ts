@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lowerModules } from '../../../src/map-format/lower/modules.js';
+import { Modules } from '../../../src/map-format/modules.js';
 import {
   FULL_PCT,
   MAX_CREW,
@@ -22,8 +23,7 @@ import {
   MIN_PULSE_SECONDS,
   MIN_REPEAT_SECONDS,
   MIN_TOWER_POSTS,
-} from '../../../src/map-format/module-limits.js';
-import { Modules } from '../../../src/map-format/modules.js';
+} from '../../../src/map-modules/limits.js';
 import { MapModules } from '../../../src/map-modules/schema.js';
 import { MAP_PLAYER_SLOTS } from '../../../src/schema/maps/terrain/layers.js';
 

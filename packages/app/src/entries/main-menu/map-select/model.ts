@@ -5,9 +5,9 @@ import type {
   MapsIndexPlayerSlot,
   MapTextLanguage,
   OriginalGame,
+  RoomDefaults,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
-import type { RoomDefaults } from '@open-northland/data/map-format';
 import { assetFileSuffix, mapFilePath, minimapUrl } from '../../../content/map-source/files.js';
 import {
   catalogEntryThumbnailUrl,

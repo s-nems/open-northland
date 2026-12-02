@@ -1,5 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { EditorTerrain } from '../../model/index.js';
 import type { BuildingGround, StartNode } from '../placing.js';
 import { stanceOf } from '../relations.js';

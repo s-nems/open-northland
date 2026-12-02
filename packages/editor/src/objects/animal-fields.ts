@@ -1,8 +1,8 @@
+import type { Seat } from '@open-northland/data';
 import {
   ANIMAL_TRAITS,
   type AnimalTrait,
   type ScriptDocument,
-  type Seat,
   type UnitId,
   withMaskName,
 } from '@open-northland/data/map-format';

@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { History } from '../history/index.js';
 import { type CatalogueText, type MapModel, scopeOf, type TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';

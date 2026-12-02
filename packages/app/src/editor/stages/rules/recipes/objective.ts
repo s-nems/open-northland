@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { type Ask, blankGoal, objective, type PlaceChoice, slotPick } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';

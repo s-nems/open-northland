@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { MapId, SubMapId } from './ids.js';
+import { SubMapId } from '../schema/maps/ids.js';
+import { MapId } from './ids.js';
 import { MAP_FORMAT_VERSION } from './version.js';
 
 export const MAP_DOCUMENTS = ['terrain', 'script', 'meta', 'texts', 'briefing'] as const;

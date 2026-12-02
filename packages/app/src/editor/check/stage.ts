@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { type Finding, type ProblemRow, problemRowKey, stageOfFix } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import type { ElevationField } from '@open-northland/render/data';

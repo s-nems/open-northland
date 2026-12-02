@@ -1,8 +1,8 @@
 import type { HypertextBlock } from '@open-northland/data';
+import { INT32_MAX } from '@open-northland/data';
 import {
   assetIdOf,
   type GroupId,
-  INT32_MAX,
   MAP_FORMAT_VERSION,
   MAX_CONVERTED_BLANK_LINES,
   MAX_TEXT_CHARS,

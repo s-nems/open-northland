@@ -1,10 +1,9 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_PER_SWARM,
   MAX_FISH_SWARMS,
   MAX_TRANSITION_RECORDS,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { Change } from '../history/index.js';
 import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';

@@ -1,4 +1,5 @@
-import type { ScriptDocument, SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { afterEach, beforeEach, vi } from 'vitest';

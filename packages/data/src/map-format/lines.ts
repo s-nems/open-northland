@@ -13,7 +13,9 @@ import {
 } from '../missions/opcodes.js';
 import { MISSION_PARAMS, type MissionParamKind } from '../missions/params.js';
 import { MISSION_GUI_MARKERS, MISSION_INFO_LINES, MISSION_WEATHER_DENSITY_SCALE } from '../missions/slots.js';
+import { SubMapId } from '../schema/maps/ids.js';
 import { MAP_WEATHER_DENSITY_FULL } from '../schema/maps/script.js';
+import { Amount, ContentName, Count, Int32, Stance } from '../schema/maps/values.js';
 import {
   AreaId,
   CampaignPair,
@@ -23,7 +25,6 @@ import {
   RuleId,
   SignalId,
   SquareId,
-  SubMapId,
   seatOr,
   TextId,
   TributeId,
@@ -37,7 +38,6 @@ import {
   maskNameList,
   PERSON_TRAITS,
 } from './masks.js';
-import { Amount, ContentName, Count, Int32, Stance } from './values.js';
 
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;

@@ -1,11 +1,5 @@
-import type {
-  Folder,
-  FolderId,
-  Rule,
-  RuleId,
-  ScriptDocument,
-  SubMapId,
-} from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import {
   addFolder,

@@ -1,4 +1,5 @@
-import type { ScriptDocument, SubMapId, TextId, TextsDocument } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   type CatalogueText,
   type EditableMeta,

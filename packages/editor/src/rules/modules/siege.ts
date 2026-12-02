@@ -1,5 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import { type MapCells, siegeAttack } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { CatalogueText } from '../../model/index.js';
 import {
   type ModuleEdit,

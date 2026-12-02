@@ -1,8 +1,7 @@
-import { MAP_TRADE_AGREEMENTS_MAX } from '@open-northland/data';
+import { MAP_TRADE_AGREEMENTS_MAX, type Seat } from '@open-northland/data';
 import {
   type GroupId,
   type ScriptDocument,
-  type Seat,
   tradeAgreementCount,
   type UnitId,
 } from '@open-northland/data/map-format';

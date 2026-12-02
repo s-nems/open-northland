@@ -1,4 +1,5 @@
-import type { Group, GroupId, RuleId, Seat, TributeId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { Group, GroupId, RuleId, TributeId } from '@open-northland/data/map-format';
 import {
   blankGoal,
   doneAtStart,

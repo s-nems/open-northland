@@ -1,11 +1,5 @@
-import type { Language } from '@open-northland/data';
-import type {
-  MetaDocument,
-  Person,
-  ScriptDocument,
-  Seat,
-  TextsDocument,
-} from '@open-northland/data/map-format';
+import type { Language, Seat } from '@open-northland/data';
+import type { MetaDocument, Person, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { EditorDocument, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type SeatHoldings,

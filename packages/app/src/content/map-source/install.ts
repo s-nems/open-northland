@@ -1,4 +1,4 @@
-import type { CatalogEntry, MapsIndexEntry } from '@open-northland/data';
+import type { CatalogEntry, MapsIndexEntry, SubMapId } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   ASSET_MAX_BYTES,
@@ -13,7 +13,6 @@ import {
   mapRulesFingerprint,
   placedTextDocument,
   SUB_MAP_DOCUMENTS,
-  type SubMapId,
   subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/data/map-format';

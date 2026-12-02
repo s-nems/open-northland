@@ -1,10 +1,5 @@
-import { GROUND_WATER } from '@open-northland/data';
-import {
-  type GroundTable,
-  MAX_FISH_PER_SWARM,
-  MAX_FISH_SWARMS,
-  type SubMapId,
-} from '@open-northland/data/map-format';
+import { GROUND_WATER, type SubMapId } from '@open-northland/data';
+import { type GroundTable, MAX_FISH_PER_SWARM, MAX_FISH_SWARMS } from '@open-northland/data/map-format';
 import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type FishShoal, type MapModel, scopeOf } from '../model/index.js';
 import { groundKindAt, onLattice } from './nodes.js';

@@ -1,10 +1,11 @@
 import {
   MAP_ADDITIONS_FILE,
   MAP_ADDITIONS_VERSION,
+  MAX_ROOM_FACTOR,
   MapModules,
   MISSION_BEHAVIOUR,
 } from '@open-northland/data';
-import { lowerScript, MAX_ROOM_FACTOR } from '@open-northland/data/map-format';
+import { lowerScript } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';

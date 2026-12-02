@@ -1,4 +1,4 @@
-import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data/map-format';
+import { GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';

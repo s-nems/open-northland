@@ -1,8 +1,8 @@
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
 
-// The bounds a map's modules and plans keep: what one beat of a map may ask of the game. The format
-// owns them and the game's module rows read the same ones, so a map the format takes lowers to rows
-// the game takes. They do not cap how many men a long match gathers.
+// The bounds a map's modules and plans keep: what one beat of a map may ask of the game. The map
+// format and the game's module rows read the same ones, so a map the format takes lowers to rows the
+// game takes. They do not cap how many men a long match gathers.
 
 /** The longest time a schedule or a plan may name, in seconds: a hundred hours of play. */
 export const MAX_SCHEDULE_SECONDS = 360_000;

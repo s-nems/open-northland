@@ -1,9 +1,8 @@
-import { LANGUAGES, type Language } from '@open-northland/data';
+import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import {
   type BriefingDocument,
   blockTexts,
   type Page,
-  type SubMapId,
   type TextsDocument,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';

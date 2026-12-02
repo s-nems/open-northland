@@ -1,5 +1,5 @@
 import { NARRATION_IDLE, type NarrationRate, type NarrationState } from '@open-northland/audio';
-import type { AssetId } from '@open-northland/data/map-format';
+import type { AssetId } from '@open-northland/data';
 import type { AssetFiles } from '@open-northland/editor/model';
 
 /** The map's files as the page shows and plays them: one object URL per file, made when first asked

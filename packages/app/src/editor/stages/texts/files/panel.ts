@@ -1,15 +1,13 @@
-import type { Language } from '@open-northland/data';
+import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
-  type AssetId,
   assetKindOf,
   type BriefingDocument,
   isPictureAsset,
   MAX_PICTURE_SIDE,
   type MetaDocument,
   type PageId,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import {
   type AssetUse,

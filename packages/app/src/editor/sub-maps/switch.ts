@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';

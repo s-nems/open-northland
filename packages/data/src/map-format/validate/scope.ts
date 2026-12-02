@@ -1,5 +1,5 @@
+import type { SubMapId } from '../../schema/maps/ids.js';
 import type { MapDocuments, MapScope } from '../files.js';
-import type { SubMapId } from '../ids.js';
 import type { Group, Unit } from '../script.js';
 
 /** Everything one script can name by id, and the seats its roster lists. */

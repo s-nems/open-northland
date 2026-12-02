@@ -1,7 +1,6 @@
-import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
+import { Amount, MAP_GOAL_GOODS_MAX, type Seat } from '@open-northland/data';
 import {
   ActionLine,
-  Amount,
   ConditionLine,
   type Folder,
   type FolderId,
@@ -11,7 +10,6 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-  type Seat,
 } from '@open-northland/data/map-format';
 import { type EditorDocument, freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';

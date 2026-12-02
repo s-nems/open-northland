@@ -1,5 +1,6 @@
+import type { ContentNameAliases } from '../content-joins.js';
 import type { EquipCategory } from '../schema/actors/equipment.js';
-import { CONTENT_NAME_ALIASES, type ContentNameAliases } from './content-aliases.js';
+import { CONTENT_NAME_ALIASES } from './content-aliases.js';
 import { type GroundRows, groundView } from './conversion-view.js';
 import { materialTable } from './materials.js';
 

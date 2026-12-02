@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_LONG_LIST_ENTRIES, MAX_REFUSED_ENTRIES } from '../../../src/map-format/bounded.js';
-import { MAX_SUB_MAPS } from '../../../src/map-format/meta.js';
 import { MAX_LISTED_FINDINGS } from '../../../src/map-format/validate/findings.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
+import { MAX_SUB_MAPS } from '../../../src/schema/maps/ids.js';
 import {
   type Draft,
   draft,

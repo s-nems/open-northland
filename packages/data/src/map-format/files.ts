@@ -1,8 +1,8 @@
+import { ASSET_ID_HEX_DIGITS, type AssetId, MAX_SUB_MAPS, SubMapId } from '../schema/maps/ids.js';
 import { ASSET_EXTENSIONS, type Asset, MAX_MAP_ASSETS } from './assets.js';
 import type { BriefingDocument } from './briefing.js';
 import { MAP_DOCUMENTS, type MapDocumentKind } from './header.js';
-import { ASSET_ID_HEX_DIGITS, type AssetId, SubMapId } from './ids.js';
-import { MAX_SUB_MAPS, type MetaDocument } from './meta.js';
+import type { MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
 import type { TextsDocument } from './texts.js';

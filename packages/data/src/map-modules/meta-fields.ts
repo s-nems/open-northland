@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// The meta fields a map folder's own file also sets: the format owns their bounds, so the file and
-// the meta document it feeds refuse the same values.
+// The meta fields a map folder's own file also sets: the file and the map format's meta document it
+// feeds read the same bounds, so both refuse the same values.
 
 /** The longest author name the format holds, in characters. */
 export const MAX_AUTHOR_CHARS = 64;

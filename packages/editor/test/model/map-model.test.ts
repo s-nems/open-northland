@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import {

@@ -1,13 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SubMapId } from '@open-northland/data';
 import {
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   MAP_FORMAT_VERSION,
   type MapFileSuffix,
   SUB_MAP_DOCUMENTS,
-  SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';

@@ -1,10 +1,10 @@
+import type { Seat } from '@open-northland/data';
 import {
   computerReferences,
   type GroupId,
   type Rule,
   type RuleId,
   type ScriptDocument,
-  type Seat,
   storedIn,
 } from '@open-northland/data/map-format';
 import type { ActionKind, ConditionKind } from '../catalogue.js';

@@ -1,4 +1,5 @@
-import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { relinked } from '../objects/links.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import type { StartGround } from './placing.js';

@@ -48,12 +48,7 @@ import {
   PERSON_TRAITS,
   UNNAMED_BIT,
 } from '../../../src/map-format/masks.js';
-import { MAX_SUB_MAPS, MetaShape } from '../../../src/map-format/meta.js';
-import {
-  DEATH_DROPS_BOUNDS,
-  GEAR_SCHEDULE_BOUNDS,
-  SIEGE_BOUNDS,
-} from '../../../src/map-format/module-limits.js';
+import { MetaShape } from '../../../src/map-format/meta.js';
 import { ScriptShape } from '../../../src/map-format/script.js';
 import { TerrainShape } from '../../../src/map-format/terrain.js';
 import {
@@ -64,8 +59,10 @@ import {
 } from '../../../src/map-format/terrain-lanes.js';
 import { TextsShape } from '../../../src/map-format/texts.js';
 import { REFUSAL_REASON_IDS, VALIDATION_STAGES } from '../../../src/map-format/validate/findings.js';
-import { Amount, ContentName, Count, Int32, Stance } from '../../../src/map-format/values.js';
 import { FIRST_MAP_FORMAT, MAP_FORMAT_VERSION, RELEASE_PATTERN } from '../../../src/map-format/version.js';
+import { DEATH_DROPS_BOUNDS, GEAR_SCHEDULE_BOUNDS, SIEGE_BOUNDS } from '../../../src/map-modules/limits.js';
+import { AssetId, MAX_SUB_MAPS, Seat, SubMapId } from '../../../src/schema/maps/ids.js';
+import { Amount, ContentName, Count, Int32, Stance } from '../../../src/schema/maps/values.js';
 import { CONTRACT_FILE, SCHEMA_DIRECTORY } from '../committed-map.js';
 import { refinementsOf } from './coverage.js';
 import { formatJson } from './json.js';
@@ -73,7 +70,7 @@ import { formatJson } from './json.js';
 /** The schemas several fields share, written once under their name in each document's `$defs`. */
 const SHARED: Readonly<Record<string, z.ZodType>> = {
   MapId: ids.MapId,
-  SubMapId: ids.SubMapId,
+  SubMapId,
   CampaignPair: ids.CampaignPair,
   RuleId: ids.RuleId,
   FolderId: ids.FolderId,
@@ -86,9 +83,9 @@ const SHARED: Readonly<Record<string, z.ZodType>> = {
   SignalId: ids.SignalId,
   TextId: ids.TextId,
   PageId: ids.PageId,
-  AssetId: ids.AssetId,
+  AssetId,
   Label: ids.Label,
-  Seat: ids.Seat,
+  Seat,
   Int32,
   Count,
   Amount,

@@ -1,4 +1,5 @@
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ErasedObjects,

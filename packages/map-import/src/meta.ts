@@ -1,4 +1,5 @@
 import {
+  type AssetId,
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/data';
 import {
   type Asset,
-  type AssetId,
   CampaignPair,
   LISTING_TYPE_CODES,
   LISTING_TYPES,

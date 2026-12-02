@@ -1,8 +1,7 @@
-import { BRIGHTNESS_NEUTRAL, SHADE_MAX } from '@open-northland/data';
+import { BRIGHTNESS_NEUTRAL, SHADE_MAX, type SubMapId } from '@open-northland/data';
 import {
   NO_OVERLAY,
   overlayValue,
-  type SubMapId,
   shadeRule,
   TRANSITION_VARIANTS,
   transitionRef,

@@ -1,14 +1,15 @@
 import { z } from 'zod';
 import { OriginalGame } from '../map-modules/additions.js';
+import { MAX_AUTHOR_CHARS, RoomDefaults } from '../map-modules/meta-fields.js';
+import { AssetId, MAX_SUB_MAPS, SubMapId } from '../schema/maps/ids.js';
 import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
+import { INT32_MAX } from '../schema/maps/values.js';
 import { MapAssets } from './assets.js';
 import { boundedLists } from './bounded.js';
 import { LanguageCode } from './canonical.js';
 import { documentHeader } from './header.js';
-import { AssetId, CampaignPair, MapId, SubMapId } from './ids.js';
-import { MAX_AUTHOR_CHARS, RoomDefaults } from './meta-fields.js';
+import { CampaignPair, MapId } from './ids.js';
 import { mapText } from './texts.js';
-import { INT32_MAX } from './values.js';
 import { RELEASE_PATTERN } from './version.js';
 
 /** The longest title and description the format holds, in characters. */
@@ -16,8 +17,6 @@ export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
 /** The longest source folder or archive path a converted original names. */
 export const MAX_SOURCE_FOLDER_CHARS = 1024;
-/** The most sub-maps one map joins; the content maps hold at most a handful. */
-export const MAX_SUB_MAPS = 256;
 
 /** The game's version string. */
 export const Release = z.string().regex(RELEASE_PATTERN);

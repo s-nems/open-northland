@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { ShellLanding, ShellNotice } from '../shell/navigation/landing.js';
 import type { MapCentre } from './camera.js';
 

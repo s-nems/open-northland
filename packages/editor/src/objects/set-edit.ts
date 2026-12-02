@@ -1,4 +1,4 @@
-import { GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { GROUND_WATER, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
@@ -6,7 +6,6 @@ import {
   MAX_FISH_SWARMS,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
-  type SubMapId,
   type UnitId,
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';

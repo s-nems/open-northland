@@ -1,12 +1,10 @@
-import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
+import { MISSION_SPAWN_HUMANS, type Seat, type SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
   type GroupId,
   MAX_LONG_LIST_ENTRIES,
   type RuleId,
-  type Seat,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import {

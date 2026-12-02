@@ -1,4 +1,4 @@
-import type { SubMapId } from '../ids.js';
+import type { SubMapId } from '../../schema/maps/ids.js';
 import { type FindingPath, type MapRefusal, refusal } from './findings.js';
 
 /** A `StartSubMission` of a sub-map's script: the sub-map holding it, the listed sub-map it starts,

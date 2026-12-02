@@ -1,5 +1,6 @@
+import type { Seat, SubMapId } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { ActionLine, RuleId, Seat, SubMapId, TextId, TributeId } from '@open-northland/data/map-format';
+import type { ActionLine, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type Trigger, triggerLines } from './trigger.js';

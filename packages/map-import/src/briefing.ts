@@ -1,4 +1,5 @@
 import {
+  type AssetId,
   type BriefingViewTarget,
   type BriefingVoice,
   callbackView,
@@ -15,7 +16,6 @@ import {
 } from '@open-northland/data';
 import {
   Asset,
-  type AssetId,
   type BriefingDocument,
   bookPictureAsset,
   type ConvertedBlock,

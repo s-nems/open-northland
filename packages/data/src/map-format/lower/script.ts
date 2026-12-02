@@ -1,3 +1,4 @@
+import type { ContentNameAliases } from '../../content-joins.js';
 import type { TerrainEntities } from '../../schema/maps/entities.js';
 import {
   type LoweredMapScript,
@@ -7,7 +8,7 @@ import {
 } from '../../schema/maps/script.js';
 import type { MapText } from '../../schema/maps/strings.js';
 import { emptyScriptRows, type ScriptRows } from '../../script-lines/sections.js';
-import { CONTENT_NAME_ALIASES, type ContentNameAliases, currentScript } from '../content-aliases.js';
+import { CONTENT_NAME_ALIASES, currentScript } from '../content-aliases.js';
 import { idNumber } from '../ids.js';
 import {
   BAN_ROW_KINDS,

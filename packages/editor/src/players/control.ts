@@ -1,10 +1,5 @@
-import { mapSlotEligibility } from '@open-northland/data';
-import {
-  type ComputerSeat,
-  type ScriptDocument,
-  SEAT_PLAYER_TYPES,
-  type Seat,
-} from '@open-northland/data/map-format';
+import { mapSlotEligibility, type Seat } from '@open-northland/data';
+import { type ComputerSeat, type ScriptDocument, SEAT_PLAYER_TYPES } from '@open-northland/data/map-format';
 import type { EditorDocument } from '../model/index.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

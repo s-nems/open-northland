@@ -1,5 +1,5 @@
+import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { SubMapId } from '@open-northland/data/map-format';
 import {
   type Bounds,
   type EditorTerrain,

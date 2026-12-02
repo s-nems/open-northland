@@ -1,6 +1,6 @@
+import type { SubMapId } from '../schema/maps/ids.js';
 import { BriefingDocument } from './briefing.js';
 import { type DocumentSchema, type PlacedDocument, placedDocument } from './header.js';
-import type { SubMapId } from './ids.js';
 import { MetaDocument } from './meta.js';
 import { TextsDocument } from './texts.js';
 

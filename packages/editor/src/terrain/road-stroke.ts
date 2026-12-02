@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import {
   GROUND_LAND,
   HALF_CELLS_PER_CELL,
@@ -6,7 +7,6 @@ import {
   hexEdgeNeighbourY,
   type NodeBox,
 } from '@open-northland/data';
-import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '../history/index.js';
 import { type CatalogueText, IN_SET, type MapModel, OUT_OF_SET, scopeOf } from '../model/index.js';
 import { beginStroke, type Stroke } from './brush-stroke.js';

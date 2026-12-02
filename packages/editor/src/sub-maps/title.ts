@@ -1,4 +1,5 @@
-import { clipText, MAX_TITLE_CHARS, type MetaDocument, type SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import { clipText, MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import type { MapModel } from '../model/index.js';
 import { setText } from '../texts/edit.js';

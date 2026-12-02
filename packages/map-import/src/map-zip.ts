@@ -1,6 +1,6 @@
+import type { AssetId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
-  type AssetId,
   assetOfSuffix,
   documentOfSuffix,
   EDITOR_DOCUMENT_SUFFIX,

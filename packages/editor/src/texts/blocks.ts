@@ -1,6 +1,12 @@
-import { type HypertextAlign, type HypertextColor, LANGUAGES, type Language } from '@open-northland/data';
 import {
   type AssetId,
+  type HypertextAlign,
+  type HypertextColor,
+  LANGUAGES,
+  type Language,
+  type SubMapId,
+} from '@open-northland/data';
+import {
   type BlockText,
   blockTexts,
   type ConvertedBlock,
@@ -8,7 +14,6 @@ import {
   type PageBlock,
   type PageId,
   type PictureAsset,
-  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';

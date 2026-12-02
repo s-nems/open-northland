@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { Language, SubMapId } from '@open-northland/data';
 import {
   type Asset,
   type AssetKind,
@@ -6,7 +6,6 @@ import {
   MAX_RECORDING_SECONDS,
   type PageId,
   type PictureType,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
 import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';

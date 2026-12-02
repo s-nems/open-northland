@@ -1,4 +1,9 @@
-import { type LoweredMapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
+import {
+  type LoweredMapScript,
+  mapLobbySlots,
+  type SubMapId,
+  type TerrainMapFile,
+} from '@open-northland/data';
 import {
   type BriefingDocument,
   decodeTerrain,
@@ -6,7 +11,6 @@ import {
   type MapDocuments,
   type MetaDocument,
   type ScriptDocument,
-  type SubMapId,
   type TextsDocument,
   validateMap,
 } from '@open-northland/data/map-format';

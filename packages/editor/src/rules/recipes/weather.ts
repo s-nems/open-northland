@@ -1,5 +1,6 @@
+import type { SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ActionLine, AreaId, Place, SquareId, SubMapId } from '@open-northland/data/map-format';
+import type { ActionLine, AreaId, Place, SquareId } from '@open-northland/data/map-format';
 import { type MapContent, scopeOf } from '../../model/index.js';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { RANGE_MAX } from '../slots.js';

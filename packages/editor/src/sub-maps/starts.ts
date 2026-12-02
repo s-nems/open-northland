@@ -1,4 +1,5 @@
-import { LINE_TARGETS, type SubMapId, storedIn, subMapReach } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import { LINE_TARGETS, storedIn, subMapReach } from '@open-northland/data/map-format';
 import type { MapContent } from '../model/index.js';
 import { forEachTypedLine } from '../rules/script/references.js';
 

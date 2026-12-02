@@ -126,13 +126,11 @@ export {
   MAX_DESCRIPTION_CHARS,
   MAX_REVISION,
   MAX_SOURCE_FOLDER_CHARS,
-  MAX_SUB_MAPS,
   MAX_TITLE_CHARS,
   MetaDocument,
   MetaShape,
   Release,
 } from './meta.js';
-export { MAX_AUTHOR_CHARS, MAX_ROOM_FACTOR, RoomDefaults } from './meta-fields.js';
 export {
   FORMAT_STEPS,
   type FormatStep,
@@ -143,12 +141,6 @@ export {
   type StepScope,
 } from './migrate/steps.js';
 export { type LiftedTexts, liftedStoredMap } from './migrate/stored.js';
-export {
-  DEATH_DROPS_BOUNDS,
-  GEAR_SCHEDULE_BOUNDS,
-  MAX_SCHEDULE_SECONDS,
-  SIEGE_BOUNDS,
-} from './module-limits.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
 export { Modules } from './modules.js';
 export {
@@ -177,11 +169,8 @@ export {
   Paper,
   type PaperKind,
   PERSON_BODY_FIELDS,
-  PERSON_EQUIPMENT_SLOTS,
   type Person,
   type PersonBodyField,
-  PersonEquipment,
-  type PersonEquipmentSlot,
   type Place,
   RELATION_FLAG_ROW_KINDS,
   RULE_REQUIREMENTS,
@@ -231,15 +220,4 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export {
-  Amount,
-  ContentName,
-  INT32_MAX,
-  INT32_MIN,
-  MapPoint,
-  Stance,
-  stanceCode,
-  stanceOfCode,
-  UINT32_MAX,
-} from './values.js';
 export * from './version.js';

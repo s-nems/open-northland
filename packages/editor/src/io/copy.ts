@@ -1,10 +1,10 @@
+import type { SubMapId } from '@open-northland/data';
 import type {
   BriefingDocument,
   Header,
   ListingType,
   MetaDocument,
   ScriptDocument,
-  SubMapId,
   TextsDocument,
 } from '@open-northland/data/map-format';
 import { defaultEditorDocument, type EditorDocument } from '../model/index.js';

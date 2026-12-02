@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { Language, Seat, SubMapId } from '@open-northland/data';
 import type {
   AreaId,
   GroupId,
@@ -6,9 +6,7 @@ import type {
   PointId,
   RuleId,
   ScriptDocument,
-  Seat,
   SquareId,
-  SubMapId,
   TextId,
   UnitId,
 } from '@open-northland/data/map-format';

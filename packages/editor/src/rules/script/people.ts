@@ -1,12 +1,16 @@
-import { EQUIP_MISC_PLACES, type EquipCategory, MISSION_SPAWN_HUMANS } from '@open-northland/data';
+import {
+  EQUIP_MISC_PLACES,
+  type EquipCategory,
+  MISSION_SPAWN_HUMANS,
+  PERSON_EQUIPMENT_SLOTS,
+  type PersonEquipment,
+} from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
   type GroupId,
   MAX_LIST_ENTRIES,
   type MetaDocument,
-  PERSON_EQUIPMENT_SLOTS,
-  type PersonEquipment,
   type Rule,
   type RuleId,
   type ScriptDocument,

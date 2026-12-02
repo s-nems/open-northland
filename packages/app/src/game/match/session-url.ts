@@ -1,5 +1,4 @@
-import { isCivilizationTribe, type MapsIndexPlayerSlot } from '@open-northland/data';
-import { SubMapId } from '@open-northland/data/map-format';
+import { isCivilizationTribe, type MapsIndexPlayerSlot, SubMapId } from '@open-northland/data';
 import {
   type ComputerDifficulty,
   DEFAULT_LOCAL_PLAYER,

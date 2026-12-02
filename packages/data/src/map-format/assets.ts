@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
-import { ASSET_ID_HEX_DIGITS, AssetId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, AssetId } from '../schema/maps/ids.js';
 import { PNG_SIGNATURE } from './picture.js';
 
 const MIB = 1024 * 1024;

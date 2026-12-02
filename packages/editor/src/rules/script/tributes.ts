@@ -1,5 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import { type Language, MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { RuleId, ScriptDocument, Seat, TextsDocument, TributeId } from '@open-northland/data/map-format';
+import type { RuleId, ScriptDocument, TextsDocument, TributeId } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';

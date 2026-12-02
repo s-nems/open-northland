@@ -1,15 +1,9 @@
-import type { MapContentNames } from './content-names.js';
+import { type ContentNameAliases, type ContentNameSpace, currentName } from '../content-joins.js';
 import type { MapDocuments, MapScope } from './files.js';
 import type { ScriptDocument } from './script.js';
 import { type DecodedTerrain, overlayValue, type TransitionLayer, transitionRef } from './terrain-lanes.js';
 import { forEachScriptName } from './validate/content.js';
 import type { ContentNameKind, FindingPath } from './validate/findings.js';
-
-/** The pack's name spaces a map names content in, as the names view lists them; a species is a tribe. */
-export type ContentNameSpace = Exclude<keyof MapContentNames, 'species' | 'equipment' | 'bodies' | 'aliases'>;
-
-/** Names a map may hold that the pack spells otherwise now, by name space, each to its spelling now. */
-export type ContentNameAliases = { readonly [Space in ContentNameSpace]?: Readonly<Record<string, string>> };
 
 /**
  * The map-facing names the pack published and then renamed. A map-facing name is never renamed or
@@ -33,11 +27,6 @@ export const NAME_SPACE: Readonly<Record<ContentNameKind, ContentNameSpace>> = {
   experienceTrack: 'experienceTracks',
   palette: 'palettes',
 };
-
-/** `name` of `space` as the pack spells it now. */
-export function currentName(aliases: ContentNameAliases, space: ContentNameSpace, name: string): string {
-  return aliases[space]?.[name] ?? name;
-}
 
 const holdsAny = (aliases: ContentNameAliases): boolean =>
   Object.values(aliases).some((table) => Object.keys(table ?? {}).length > 0);

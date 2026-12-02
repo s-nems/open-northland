@@ -1,5 +1,4 @@
-import type { NodeBox } from '@open-northland/data';
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { NodeBox, SubMapId } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type CellShift, type MapModel, type ModelChange, scopeOf } from '@open-northland/editor/model';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';

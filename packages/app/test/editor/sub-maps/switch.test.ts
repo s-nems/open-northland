@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { openMapModel } from '@open-northland/editor/model';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';

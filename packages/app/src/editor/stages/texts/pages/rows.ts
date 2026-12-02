@@ -1,10 +1,9 @@
-import type { Language } from '@open-northland/data';
+import type { Language, SubMapId } from '@open-northland/data';
 import {
   blockTexts,
   type Page,
   type PageId,
   type RuleId,
-  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { MapContent, MapScopeModel } from '@open-northland/editor/model';

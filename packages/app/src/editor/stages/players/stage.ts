@@ -1,4 +1,5 @@
-import type { RuleId, Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { RuleId, UnitId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {

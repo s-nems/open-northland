@@ -1,4 +1,5 @@
-import type { GroupId, SubMapId, UnitId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { GroupId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groupOf, withoutUnitsAndTrades } from '../players/unit-removal.js';

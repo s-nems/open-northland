@@ -1,4 +1,5 @@
-import type { Seat, UnitId } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
 import {

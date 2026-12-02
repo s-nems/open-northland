@@ -1,4 +1,5 @@
-import { MAX_SUB_MAPS, type MetaDocument, type SubMapId } from '@open-northland/data/map-format';
+import { MAX_SUB_MAPS, type SubMapId } from '@open-northland/data';
+import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History } from '../history/index.js';
 import { type CellSize, freeId, type IdRefusal, type MapModel } from '../model/index.js';
 import { ruleStep } from '../rules/script/edit.js';

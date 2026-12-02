@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';

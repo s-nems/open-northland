@@ -1,4 +1,4 @@
-import { SIEGE_BOUNDS } from '@open-northland/data/map-format';
+import { SIEGE_BOUNDS } from '@open-northland/data';
 import {
   blankSiege,
   blankSiegePart,

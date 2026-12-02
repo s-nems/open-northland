@@ -1,9 +1,5 @@
-import {
-  NAMED_SEAT_PLAYER,
-  type Place,
-  type ScriptDocument,
-  storedIn,
-} from '@open-northland/data/map-format';
+import { NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { type Place, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
 import {
   doneAtStart,
   isPeopleLine,

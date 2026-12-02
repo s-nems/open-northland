@@ -1,5 +1,5 @@
+import type { Seat } from '@open-northland/data';
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
-import type { Seat } from '@open-northland/data/map-format';
 import type { StartNode } from '../placing.js';
 
 /** The largest visit stamp before the walk's marks are cleared. */

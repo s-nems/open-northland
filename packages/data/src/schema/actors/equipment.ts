@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ContentName } from '../maps/values.js';
 import { ClassId, Provenance, TypeId } from '../record.js';
 
 /**
@@ -14,6 +15,23 @@ export type EquipCategory = z.infer<typeof EquipCategory>;
  * categories are source-pinned, but no readable data carries the place counts.
  */
 export const EQUIP_MISC_PLACES = 4;
+
+/** The slots of a placed person's equipment that hold one good each. A soldier's weapon is his job's
+ *  class weapon, so no slot names it. */
+export const PERSON_EQUIPMENT_SLOTS = ['armor', 'boots', 'tool'] as const;
+export type PersonEquipmentSlot = (typeof PERSON_EQUIPMENT_SLOTS)[number];
+
+/** What a placed person holds from the start: a good per slot and up to the game's carried goods in
+ *  `misc`, each named as goods are elsewhere. Left out when it holds nothing. */
+export const PersonEquipment = z
+  .strictObject({
+    armor: ContentName.optional(),
+    boots: ContentName.optional(),
+    tool: ContentName.optional(),
+    misc: z.array(ContentName).min(1).max(EQUIP_MISC_PLACES).optional(),
+  })
+  .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
+export type PersonEquipment = z.infer<typeof PersonEquipment>;
 
 /** What one sip of a drinkable equipment good restores, in whole percent of each bar; `healthMax` is a
  *  percent of the bearer's max hitpoints. */

@@ -1,3 +1,4 @@
+import type { Seat } from '@open-northland/data';
 import {
   GROUND_LAND,
   GROUND_VOID,
@@ -5,7 +6,6 @@ import {
   HALF_CELLS_PER_CELL,
   MISSION_SPAWN_HUMANS,
 } from '@open-northland/data';
-import type { Seat } from '@open-northland/data/map-format';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
 import { hexDistanceBetween } from '@open-northland/sim';

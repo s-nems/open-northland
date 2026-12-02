@@ -1,14 +1,15 @@
 import { z } from 'zod';
 import { HypertextAlign, HypertextColor, type HypertextUserIcon } from '../schema/gui/hypertext.js';
 import { subjectIcon, UNDRAWN_ICON } from '../schema/maps/briefing.js';
+import { AssetId } from '../schema/maps/ids.js';
+import { Int32 } from '../schema/maps/values.js';
 import { ASSET_EXTENSIONS, PICTURE_TYPES, type PictureAsset } from './assets.js';
 import { boundedLists } from './bounded.js';
 import { holdsEntries, languageRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { AssetId, GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
+import { GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 import type { Group } from './script.js';
 import { clipText, MAX_TEXT_CHARS } from './texts.js';
-import { Int32 } from './values.js';
 
 /** The most empty lines one blank block of an editor page holds. */
 export const MAX_BLANK_LINES = 20;

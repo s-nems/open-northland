@@ -1,10 +1,10 @@
+import type { SubMapId } from '@open-northland/data';
 import type {
   FindingPlace,
   GroupId,
   PageId,
   RuleId,
   ScriptDocument,
-  SubMapId,
   TextId,
 } from '@open-northland/data/map-format';
 import {

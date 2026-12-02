@@ -1,3 +1,4 @@
+import type { Seat, SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type AreaId,
@@ -14,10 +15,8 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-  type Seat,
   type SignalId,
   type SquareId,
-  type SubMapId,
   signalSlots,
   storedIn,
   type TributeId,

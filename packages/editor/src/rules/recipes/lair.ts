@@ -1,4 +1,5 @@
-import type { AnimalTrait, SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
+import type { AnimalTrait } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
 

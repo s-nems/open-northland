@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {

@@ -1,7 +1,6 @@
-import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SHADE_MAX } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SEAT_MAX, SHADE_MAX } from '@open-northland/data';
 import {
   type DecodedTerrain,
-  SEAT_MAX,
   type TerrainDocument,
   TRANSITION_VARIANTS,
 } from '@open-northland/data/map-format';

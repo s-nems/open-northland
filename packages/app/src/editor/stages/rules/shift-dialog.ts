@@ -1,4 +1,5 @@
-import { INT32_MAX, type RuleId, type ScriptDocument } from '@open-northland/data/map-format';
+import { INT32_MAX } from '@open-northland/data';
+import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import {
   type ShiftedTime,
   type ShiftedTimes,

@@ -1,17 +1,17 @@
 import {
+  type AssetId,
   HALF_CELLS_PER_CELL,
   type MapProvenance,
   type MapScript,
   type MapsIndexEntry,
+  type SubMapId,
 } from '@open-northland/data';
 import {
-  type AssetId,
   type BriefingDocument,
   decodeTerrain,
   type MapAssetFile,
   type ScriptDocument,
   ScriptNotLowered,
-  type SubMapId,
   type TerrainDocument,
   type TextsDocument,
 } from '@open-northland/data/map-format';

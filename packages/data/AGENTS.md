@@ -15,8 +15,9 @@
   Node I/O code.
 - Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
   `src/map-format/` follows `MAP_FORMAT_VERSION` ("Map format migration").
-- The map format owns its schemas and defaults and imports no IR balance constant; the IR's module
-  rows and `opennorthland.json` take their bounds from the format (`module-limits.ts`, `meta-fields.ts`).
+- The map format owns its schemas and defaults and imports no IR balance constant. The bounds and
+  base types it shares with the IR's module rows, `opennorthland.json` and the map listing live here
+  (`map-modules/limits.ts`, `map-modules/meta-fields.ts`, `schema/maps/ids.ts`, `schema/maps/values.ts`).
 - A table the format imports from outside (colour names, weather kinds, hypertext alignment, mission
   tables) is part of the format: the contract test names a change to it.
 

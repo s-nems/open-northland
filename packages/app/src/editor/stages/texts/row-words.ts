@@ -1,5 +1,5 @@
-import type { Language } from '@open-northland/data';
-import { MAX_TEXT_CHARS, type SubMapId } from '@open-northland/data/map-format';
+import type { Language, SubMapId } from '@open-northland/data';
+import { MAX_TEXT_CHARS } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/editor/texts';
 import { foldText } from '../../../hud/dom/parts/name-search.js';

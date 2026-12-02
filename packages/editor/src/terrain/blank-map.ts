@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { Language, SubMapId } from '@open-northland/data';
 import {
   BriefingDocument,
   type DecodedTerrain,
@@ -10,7 +10,6 @@ import {
   type MapScope,
   MetaDocument,
   ScriptDocument,
-  type SubMapId,
   TextsDocument,
 } from '@open-northland/data/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';

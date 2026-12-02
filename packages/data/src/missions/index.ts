@@ -28,11 +28,14 @@ export {
   type ResultNotRun,
 } from './opcodes.js';
 export {
+  KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,
   type MissionNameRef,
   type MissionParamKind,
   type MissionPoint,
+  NAMED_SEAT_PLAYER,
+  UNTAGGED_GROUP_NUMBER,
 } from './params.js';
 export {
   MISSION_GUI_MARKERS,

@@ -1,5 +1,5 @@
-import type { NodeBox } from '@open-northland/data';
-import type { MapDocumentKind, SubMapId } from '@open-northland/data/map-format';
+import type { NodeBox, SubMapId } from '@open-northland/data';
+import type { MapDocumentKind } from '@open-northland/data/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { ModelPart } from './parts.js';
 import type { CellLane, NodeLane, TerrainDictionary } from './terrain.js';

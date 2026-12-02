@@ -4,14 +4,14 @@ import {
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
   type NodeBox,
+  SEAT_MAX,
+  type SubMapId,
 } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
   nodeKindsInBox,
   type ScriptDocument,
-  SEAT_MAX,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';

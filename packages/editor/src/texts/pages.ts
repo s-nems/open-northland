@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language, textReadingOrder } from '@open-northland/data';
+import { LANGUAGES, type Language, type SubMapId, textReadingOrder } from '@open-northland/data';
 import {
   type BriefingDocument,
   type ConvertedBlock,
@@ -10,7 +10,6 @@ import {
   MAX_TEXT_CHARS,
   type Page,
   type PageId,
-  type SubMapId,
   type TextId,
   uniqueLabel,
   untitledPageLabel,

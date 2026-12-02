@@ -1,9 +1,9 @@
+import { SubMapId } from '@open-northland/data';
 import {
   assetIdOf,
   MAP_DOCUMENT_SUFFIXES,
   type MapDocumentKind,
   SUB_MAP_DOCUMENTS,
-  SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';

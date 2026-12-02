@@ -1,5 +1,4 @@
-import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
-import { MAX_AUTHOR_CHARS, type SubMapId } from '@open-northland/data/map-format';
+import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
 import type { EditorDocument, MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextWords } from '@open-northland/editor/texts';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';

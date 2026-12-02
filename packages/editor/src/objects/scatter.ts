@@ -3,6 +3,8 @@ import {
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
   type NodeBox,
+  type Seat,
+  type SubMapId,
   TRIANGLE_A_NODES,
   TRIANGLE_B_NODES,
 } from '@open-northland/data';
@@ -11,8 +13,6 @@ import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
   nodeKindsInBox,
-  type Seat,
-  type SubMapId,
 } from '@open-northland/data/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import type { Change, History } from '../history/index.js';

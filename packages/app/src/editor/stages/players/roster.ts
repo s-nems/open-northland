@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { addSeats, freeSeats, playerStep, SEAT_LIMIT, scriptEdit } from '@open-northland/editor/players';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';

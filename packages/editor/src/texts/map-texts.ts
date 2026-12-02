@@ -1,11 +1,6 @@
+import type { SubMapId } from '@open-northland/data';
 import { isLanguage, LANGUAGES, type Language } from '@open-northland/data';
-import type {
-  BriefingDocument,
-  MetaDocument,
-  SubMapId,
-  TextId,
-  TextsDocument,
-} from '@open-northland/data/map-format';
+import type { BriefingDocument, MetaDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   type MapContent,
   type MapScopeModel,

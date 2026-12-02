@@ -1,7 +1,6 @@
-import { LANGUAGES, type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
+import { LANGUAGES, type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import {
   BriefingDocument,
-  MAX_AUTHOR_CHARS,
   MAX_TEXT_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,

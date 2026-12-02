@@ -1,4 +1,4 @@
-import { SubMapId } from '@open-northland/data/map-format';
+import { SubMapId } from '@open-northland/data';
 import { isMapId } from '../content/transfer/documents.js';
 
 /** The `?editor` value naming the map to open; empty or absent opens the first screen, or the new map

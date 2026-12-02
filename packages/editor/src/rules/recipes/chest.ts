@@ -1,4 +1,4 @@
-import type { Seat, SubMapId } from '@open-northland/data/map-format';
+import type { Seat, SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { CHEST_WATCH_RANGE } from '../script/chests.js';
 import { type Outcome, outcomeLines } from './outcome.js';

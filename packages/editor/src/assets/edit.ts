@@ -1,8 +1,7 @@
-import type { Language } from '@open-northland/data';
+import type { AssetId, Language } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
-  type AssetId,
   type AssetKind,
   assetKindOf,
   type BriefingDocument,

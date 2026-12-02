@@ -7,6 +7,8 @@ import {
   type MapAiCondition,
   type MapAiSeat,
   type MapAiTask,
+  NAMED_SEAT_PLAYER,
+  stanceOfCode,
 } from '@open-northland/data';
 import {
   AI_ALWAYS_REFERENCE,
@@ -21,8 +23,6 @@ import {
   ComputerSwitch,
   FORMAT_AI_UNIT_LIMIT,
   MAX_LIST_ENTRIES,
-  NAMED_SEAT_PLAYER,
-  stanceOfCode,
 } from '@open-northland/data/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';

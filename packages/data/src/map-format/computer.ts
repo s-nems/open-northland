@@ -1,13 +1,14 @@
 import { z } from 'zod';
+import { MAX_SCHEDULE_SECONDS } from '../map-modules/limits.js';
+import { Seat } from '../schema/maps/ids.js';
 import {
   type ComputerModuleId,
   MAP_AI_COMBINED_CONDITIONS,
   MAP_AI_CONDITION_SLOTS,
 } from '../schema/maps/script.js';
+import { ContentName, Count, Stance } from '../schema/maps/values.js';
 import { someSetOf } from './canonical.js';
-import { AreaId, GroupId, Label, PointId, Seat, SignalId, seatOr } from './ids.js';
-import { MAX_SCHEDULE_SECONDS } from './module-limits.js';
-import { ContentName, Count, Stance } from './values.js';
+import { AreaId, GroupId, Label, PointId, SignalId, seatOr } from './ids.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;

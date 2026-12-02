@@ -1,5 +1,6 @@
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { z } from 'zod';
+import { MAX_SUB_MAPS, SubMapId } from '../../schema/maps/ids.js';
 import { ASSET_MAX_BYTES } from '../assets.js';
 import {
   type DocumentTexts,
@@ -9,8 +10,6 @@ import {
   type SubMapDocumentKind,
 } from '../files.js';
 import { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind } from '../header.js';
-import { SubMapId } from '../ids.js';
-import { MAX_SUB_MAPS } from '../meta.js';
 import { type FormatStep, liftedMap, type StepScope } from '../migrate/steps.js';
 import { MAP_FORMAT_VERSION, type VersionEnvelope, versionEnvelope, versionEnvelopeOf } from '../version.js';
 import {

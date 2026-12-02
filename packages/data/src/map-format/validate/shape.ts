@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 import { OWN_RESULT_NAMES } from '../../missions/opcodes.js';
+import type { SubMapId } from '../../schema/maps/ids.js';
 import { listRefusalOf } from '../bounded.js';
 import { BriefingDocument } from '../briefing.js';
 import type { MapDocuments, MapScope } from '../files.js';
-import type { SubMapId } from '../ids.js';
 import { LaneError } from '../lanes.js';
 import { RESULT_OPCODES } from '../lines.js';
 import { MetaDocument } from '../meta.js';

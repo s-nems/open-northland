@@ -1,4 +1,4 @@
-import type { AssetId } from '@open-northland/data/map-format';
+import type { AssetId } from '@open-northland/data';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,

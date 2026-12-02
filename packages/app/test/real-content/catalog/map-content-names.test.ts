@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import type { ContentNameSpace } from '@open-northland/data';
 import { type AuthoredJoinRows, contentJoins, HumanPalettes } from '@open-northland/data';
-import type { ContentNameSpace, MapContentNames } from '@open-northland/data/map-format';
+import type { MapContentNames } from '@open-northland/data/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

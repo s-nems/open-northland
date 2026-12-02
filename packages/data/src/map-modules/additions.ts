@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { Seat } from '../map-format/ids.js';
-import { MAX_AUTHOR_CHARS, RoomDefaults } from '../map-format/meta-fields.js';
-import { MAX_ID_NUMBER, MAX_NAME_CHARS } from '../map-format/module-limits.js';
-import { PersonEquipment } from '../map-format/script.js';
-import { TERRAIN_LANE_BOUNDS } from '../map-format/terrain-lanes.js';
-import { MapPoint, UINT32_MAX } from '../map-format/values.js';
 import { PLACED_SCALE_FULL_PCT, PlacedHitpoints, PlacedScalePct } from '../schema/actors/body.js';
+import { PersonEquipment } from '../schema/actors/equipment.js';
+import { Seat } from '../schema/maps/ids.js';
+import { MAX_OBJECT_LEVEL, MIN_OBJECT_LEVEL } from '../schema/maps/terrain/layers.js';
+import { MapPoint, UINT32_MAX } from '../schema/maps/values.js';
+import { MAX_ID_NUMBER, MAX_NAME_CHARS } from './limits.js';
+import { MAX_AUTHOR_CHARS, RoomDefaults } from './meta-fields.js';
 import { MapModules } from './schema.js';
 
 /** The file a map folder may hold beside the original's own: what this engine adds to the map. Its
@@ -20,8 +20,6 @@ const stringId = z.number().int().min(0).max(MAX_ID_NUMBER);
 
 /** The most landscape object edits one file may list. */
 const MAX_OBJECT_EDITS = 1000;
-/** The levels an object holds, as the map format's `objects.levels` lane bounds them. */
-const { min: MIN_OBJECT_LEVEL, max: MAX_OBJECT_LEVEL } = TERRAIN_LANE_BOUNDS.objectLevel;
 /** The most people one file may add. */
 const MAX_ADDED_PEOPLE = 50;
 /** Who made a map, as its author signs: a nickname or several joined by `&`. */

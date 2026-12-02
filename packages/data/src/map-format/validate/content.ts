@@ -1,17 +1,11 @@
 import type { MapModulesContentNames, ModuleContentKind } from '../../map-modules/fit.js';
 import type { EquipCategory } from '../../schema/actors/equipment.js';
+import { PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '../../schema/actors/equipment.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
 import { moduleSlugs } from '../module-fit.js';
-import {
-  ENGINE_TRACKS,
-  PERSON_BODY_FIELDS,
-  PERSON_EQUIPMENT_SLOTS,
-  type Person,
-  type PersonEquipment,
-  type ScriptDocument,
-} from '../script.js';
+import { ENGINE_TRACKS, PERSON_BODY_FIELDS, type Person, type ScriptDocument } from '../script.js';
 import {
   type ContentNameKind,
   type FindingDocument,

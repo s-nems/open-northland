@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { describeSubMap, renameSubMap } from '@open-northland/editor/sub-maps';

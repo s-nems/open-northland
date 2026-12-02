@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type ContentNameAliases,
-  type ContentNameSpace,
-  currentScript,
-  currentTerrain,
-} from '../../src/map-format/content-aliases.js';
+import type { ContentNameAliases, ContentNameSpace } from '../../src/content-joins.js';
+import { currentScript, currentTerrain } from '../../src/map-format/content-aliases.js';
 import type { MapContentNames } from '../../src/map-format/content-names.js';
 import type { LoweringRows } from '../../src/map-format/lower/names.js';
 import { lowerScript } from '../../src/map-format/lower/script.js';

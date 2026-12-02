@@ -1,4 +1,4 @@
-import type { Language } from '@open-northland/data';
+import type { Language, SubMapId } from '@open-northland/data';
 import {
   ActionLine,
   type AreaId,
@@ -18,7 +18,6 @@ import {
   type RuleId,
   type ScriptDocument,
   type SquareId,
-  type SubMapId,
   type TextId,
   type TextsDocument,
   type TributeId,

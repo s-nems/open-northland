@@ -1,10 +1,10 @@
+import { NAMED_SEAT_PLAYER } from '../../missions/params.js';
 import {
   ATTACH_ROLE,
   CATAPULT_FIGHT_TRACK,
   PERSONAL_FIGHT_TRACK,
   type TerrainEntities,
 } from '../../schema/maps/entities.js';
-import { NAMED_SEAT_PLAYER } from '../ids.js';
 import { ANIMAL_TRAITS, namesMask, PERSON_TRAITS } from '../masks.js';
 import { CATAPULT_TRACK, type Family, FIGHT_TRACK, type Group, type Person, type Unit } from '../script.js';
 import type { LoweringNames } from './names.js';

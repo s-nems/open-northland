@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { playerStep, scriptEdit, setTeam, teamChange, teamOf } from '@open-northland/editor/players';
 import { element, setTip } from '../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';

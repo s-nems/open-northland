@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { SubMapId } from '@open-northland/data';
 import { type ContentSet, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
-import type { DecodedTerrain, LoweredScript, MapDocuments, SubMapId } from '@open-northland/data/map-format';
+import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import {
   type CatalogueText,

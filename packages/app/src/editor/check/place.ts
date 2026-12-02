@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import type { SubMapId } from '@open-northland/data';
 import type { Finding } from '@open-northland/editor/check';
 import { type ElevationField, projectTile } from '@open-northland/render/data';
 import type { CellGrid } from '../layers/cells.js';

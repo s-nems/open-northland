@@ -1,5 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
 import { nodesWithin, type StartNode } from '../placing.js';

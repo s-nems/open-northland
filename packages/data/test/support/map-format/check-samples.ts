@@ -4,9 +4,9 @@ import type { SubMapDocumentKind } from '../../../src/map-format/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../../src/map-format/ids.js';
 import { bitOfName, MASK_BITS, PERSON_TRAITS } from '../../../src/map-format/masks.js';
 import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../../src/map-format/meta.js';
-import { MAX_LAUNCH_MEN, MAX_MAP_POINT } from '../../../src/map-format/module-limits.js';
 import { MAX_TEXT_CHARS } from '../../../src/map-format/texts.js';
-import { INT32_MAX, INT32_MIN } from '../../../src/map-format/values.js';
+import { MAX_LAUNCH_MEN, MAX_MAP_POINT } from '../../../src/map-modules/limits.js';
+import { INT32_MAX, INT32_MIN } from '../../../src/schema/maps/values.js';
 
 type Json = Record<string, unknown>;
 

@@ -1,4 +1,5 @@
-import { type ComputerSeat, type Seat, type SignalSlots, signalSlots } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import { type ComputerSeat, type SignalSlots, signalSlots } from '@open-northland/data/map-format';
 import { type PlanRefusal, seatPlan } from '@open-northland/editor/players';
 import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';

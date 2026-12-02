@@ -1,7 +1,6 @@
-import { base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
+import { AssetId, base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
 import {
   type Asset,
-  AssetId,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,

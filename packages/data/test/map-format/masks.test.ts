@@ -14,7 +14,7 @@ import {
   PERSON_TRAITS,
   withMaskName,
 } from '../../src/map-format/masks.js';
-import { UINT32_MAX } from '../../src/map-format/values.js';
+import { UINT32_MAX } from '../../src/schema/maps/values.js';
 
 const TABLES: readonly (readonly [string, MaskTable])[] = [
   ['person', PERSON_TRAITS],

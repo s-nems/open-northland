@@ -1,13 +1,6 @@
+import type { AssetId, SubMapId } from '@open-northland/data';
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type {
-  AssetId,
-  BriefingDocument,
-  GroupId,
-  PageId,
-  RuleId,
-  SubMapId,
-  TextId,
-} from '@open-northland/data/map-format';
+import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
 import type { AssetStep } from '@open-northland/editor/assets';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';

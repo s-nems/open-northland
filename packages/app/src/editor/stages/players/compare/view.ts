@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import {
   COMPARISON_RADIUS_HEXES,
   COMPARISON_RADIUS_RANGE,

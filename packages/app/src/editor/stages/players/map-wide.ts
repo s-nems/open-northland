@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import { seatControl, seatEligibility } from '@open-northland/editor/players';
 import { readEnding } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js';

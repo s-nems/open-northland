@@ -1,12 +1,12 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { SubMapId } from '@open-northland/data';
 import {
   type MapContentNames,
   type MapFileSuffix,
   type MetaDocument,
   mapStageRefusals,
-  type SubMapId,
   validateMap,
 } from '@open-northland/data/map-format';
 import { markKey } from '@open-northland/editor/check';

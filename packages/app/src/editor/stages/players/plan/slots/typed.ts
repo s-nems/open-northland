@@ -1,4 +1,5 @@
-import { AI_ATTACK_ORDERS, Stance } from '@open-northland/data/map-format';
+import { Stance } from '@open-northland/data';
+import { AI_ATTACK_ORDERS } from '@open-northland/data/map-format';
 import {
   PLAN_SECONDS,
   type PlanCondition,

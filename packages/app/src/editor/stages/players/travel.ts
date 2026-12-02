@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
 import type { CatalogueText } from '@open-northland/editor/model';
 import { PLAYER_STEPS, type PlayerStep } from '@open-northland/editor/players';
 import { ADD_OFFER_KEY } from '../../units/offers.js';

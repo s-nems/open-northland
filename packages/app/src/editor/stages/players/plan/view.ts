@@ -1,10 +1,10 @@
+import type { Seat } from '@open-northland/data';
 import {
   type ComputerSeat,
   computerReferences,
   conditionSlot,
   type Place,
   type ScriptDocument,
-  type Seat,
 } from '@open-northland/data/map-format';
 import {
   emptyPlanFields,

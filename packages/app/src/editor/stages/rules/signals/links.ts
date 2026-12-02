@@ -1,6 +1,6 @@
+import type { Seat } from '@open-northland/data';
 import {
   type ScriptDocument,
-  type Seat,
   type SignalId,
   storedIn,
   type TributeId,

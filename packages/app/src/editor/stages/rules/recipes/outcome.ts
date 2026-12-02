@@ -1,4 +1,5 @@
-import type { RuleId, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data';
+import type { RuleId } from '@open-northland/data/map-format';
 import {
   nextObjective,
   type Outcome,

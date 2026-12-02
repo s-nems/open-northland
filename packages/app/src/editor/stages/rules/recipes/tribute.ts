@@ -1,5 +1,5 @@
+import type { Seat } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { Seat } from '@open-northland/data/map-format';
 import {
   blankResult,
   type PriceGood,

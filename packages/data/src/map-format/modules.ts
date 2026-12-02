@@ -1,7 +1,4 @@
 import { z } from 'zod';
-import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
-import { MODULE_DEFAULTS } from './defaults.js';
-import { TextId } from './ids.js';
 import {
   FULL_PCT,
   MAX_CREW,
@@ -25,10 +22,13 @@ import {
   MIN_PULSE_SECONDS,
   MIN_REPEAT_SECONDS,
   MIN_TOWER_POSTS,
-} from './module-limits.js';
+} from '../map-modules/limits.js';
+import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
+import { MODULE_DEFAULTS } from './defaults.js';
+import { TextId } from './ids.js';
 
 // The format's own module schemas: the game's module rows may change with the content, these change
-// only with the map format's version. Their bounds are `module-limits.ts`.
+// only with the map format's version. Their bounds are `map-modules/limits.ts`.
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);

@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type HypertextBlock, HypertextBook, LANGUAGES, type Language } from '@open-northland/data';
+import {
+  type HypertextBlock,
+  HypertextBook,
+  LANGUAGES,
+  type Language,
+  type SubMapId,
+} from '@open-northland/data';
 import {
   BriefingDocument,
   briefingVoices,
@@ -10,7 +16,6 @@ import {
   type MapScope,
   type PageId,
   ScriptDocument,
-  type SubMapId,
   TextsDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';

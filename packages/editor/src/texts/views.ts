@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data';
 import { LANGUAGES } from '@open-northland/data';
 import type {
   ConvertedBlock,
@@ -6,7 +7,6 @@ import type {
   Page,
   PageBlock,
   PageView,
-  SubMapId,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '../model/index.js';
 import { type BlockAt, changedAt, inserted, type Relay, relaid } from './blocks.js';

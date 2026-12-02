@@ -763,8 +763,8 @@ its center when no soldier task holds, and everything the computer player does b
 ### Modules
 
 `modules` holds the mechanics a map adds, the editor's „Mechaniki”. A present module is on; an absent
-one leaves the game's standard rules. Schemas: `modules.ts`, bounds `module-limits.ts`; a change to the
-game's module rows changes no map.
+one leaves the game's standard rules. Schemas: `modules.ts`, bounds `map-modules/limits.ts` (data); a
+change to the game's module rows changes no map.
 
 - Times: seconds from match start, 0..360000. Seats 0..15. Slugs 1..256 characters. Lists 1..50
   unless stated.

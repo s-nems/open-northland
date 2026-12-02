@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
+import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots, type SubMapId } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   decodeTerrain,
@@ -8,7 +8,6 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   mapRulesFingerprint,
   ScriptDocument,
-  type SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';

@@ -1,5 +1,5 @@
-import type { Language } from '@open-northland/data';
-import type { AssetId, PageView } from '@open-northland/data/map-format';
+import type { AssetId, Language } from '@open-northland/data';
+import type { PageView } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import { element, setChildren, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';

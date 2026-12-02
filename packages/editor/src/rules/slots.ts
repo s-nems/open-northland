@@ -1,15 +1,19 @@
-import { MISSION_GUI_MARKERS, MISSION_INFO_LINES, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import {
+  INT32_MAX,
+  MISSION_GUI_MARKERS,
+  MISSION_INFO_LINES,
+  Stance,
+  VERTEX_PALETTE_ENTRIES,
+} from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
-  INT32_MAX,
   LANDSCAPE_SIZE_MAX,
   type LineField,
   type LineWeather,
   MASK_BITS,
   RESULT_FIELDS,
-  Stance,
   storedIn,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
