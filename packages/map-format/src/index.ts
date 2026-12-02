@@ -93,7 +93,7 @@ export {
   TributeId,
   UnitId,
 } from './ids.js';
-export type { LoweringRows } from './lower/names.js';
+export { type LoweringRows, loweringRowsOf } from './lower/names.js';
 export {
   type BookBlock,
   type BookParagraph,

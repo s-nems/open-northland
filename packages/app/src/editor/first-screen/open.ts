@@ -1,3 +1,4 @@
+import { loweringRowsOf } from '@open-northland/map-format';
 import { loadIr } from '../../content/ir/load.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { installedMapStore, loadMapSources } from '../../content/map-source/index.js';
@@ -9,7 +10,6 @@ import { haltOnMissingContent } from '../../view/runtime/world/bootstrap.js';
 import { newMapSearch, openingSearch } from '../address.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { listedTitles } from '../save/copy-name.js';
-import { loweringRowsOf } from '../save/lowering-rows.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
 import { createStartDialogs } from './start.js';

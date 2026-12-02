@@ -27,6 +27,7 @@ import {
   tributeReward,
 } from '@open-northland/editor/rules';
 import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/map-format';
+import { loweringRowsOf } from '@open-northland/map-format';
 import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +37,6 @@ import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
-import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';

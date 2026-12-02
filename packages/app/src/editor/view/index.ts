@@ -1,3 +1,4 @@
+import { loweringRowsOf } from '@open-northland/map-format';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../content/map/content-names.js';
@@ -15,7 +16,6 @@ import { addressedSubMap, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
-import { loweringRowsOf } from '../save/lowering-rows.js';
 import {
   copyStamp,
   type OpenedMap,

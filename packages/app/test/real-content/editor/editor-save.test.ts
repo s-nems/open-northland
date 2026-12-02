@@ -6,6 +6,7 @@ import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor
 import {
   decodeTerrain,
   encodeTerrain,
+  loweringRowsOf,
   MAP_DOCUMENT_SUFFIXES,
   mapRulesFingerprint,
   ScriptDocument,
@@ -26,7 +27,6 @@ import {
 import { mapFilePath } from '../../../src/content/map-source/files.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
-import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
 import { openMapForEditing } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';

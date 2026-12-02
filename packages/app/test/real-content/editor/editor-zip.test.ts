@@ -1,12 +1,12 @@
 import { copyAsEditorMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import type { DecodedTerrain, MapDocuments } from '@open-northland/map-format';
+import { loweringRowsOf } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
-import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
 import { servedMap } from '../../../src/editor/save/open.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { contents, libraryClientOver } from '../../editor/library/support.js';
