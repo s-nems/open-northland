@@ -407,7 +407,7 @@ local port. It checks:
 - menu map previews and both sprite URL spellings;
 - save, relaunch and load with the same tick and state hash;
 - that development starts windowed on both a fresh profile and a profile remembering fullscreen;
-- the editor's save, relaunch and play through the shell's port (`editor-save.test.ts`);
+- the editor's save, relaunch and second save through the shell's port (`editor-save.test.ts`);
 - the [editor journey](#editor-journey) with stubbed file dialogs (`editor-journey.test.ts`);
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then

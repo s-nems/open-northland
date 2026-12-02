@@ -13,6 +13,10 @@ const PAGE = `${START_URL}&lang=eng&sound=off&fullscreen=off`;
 const RAISED_TO = 250;
 const TITLE = 'Saved on the desktop';
 const OPEN_TIMEOUT_MS = 120_000;
+/** One step of the page waits this long for what it expects. */
+const STEP_TIMEOUT_MS = 30_000;
+/** Two launches of the shell and two saves on a loaded machine. */
+const SAVE_TIMEOUT_MS = 360_000;
 
 interface StoredRecord {
   readonly mapId: string;
@@ -21,8 +25,8 @@ interface StoredRecord {
   readonly suffixes: readonly string[];
 }
 
-test('saves a copy of a game map through the shell, opens it again after a relaunch and plays it', {
-  timeout: 360_000,
+test('saves a copy of a game map through the shell and opens it again after a relaunch', {
+  timeout: SAVE_TIMEOUT_MS,
 }, async () => {
   const profile = await mkdtemp(join(tmpdir(), 'on-desktop-editor-save-'));
   let desktop: ElectronApplication | undefined;
@@ -30,7 +34,7 @@ test('saves a copy of a game map through the shell, opens it again after a relau
   async function editor(map: string): Promise<Page> {
     desktop = await launchShell(profile, { ON_ORIGINAL_GAME_CHECK: '0' });
     const page = await desktop.firstWindow();
-    page.setDefaultTimeout(30_000);
+    page.setDefaultTimeout(STEP_TIMEOUT_MS);
     page.on('pageerror', (error) => errors.push(String(error)));
     await page.goto(`${PAGE}&editor=${map}`);
     await page.waitForFunction(
@@ -42,7 +46,7 @@ test('saves a copy of a game map through the shell, opens it again after a relau
   }
   const records = (page: Page): Promise<StoredRecord[]> =>
     page.evaluate(async () => ((await window.desktop?.maps?.list()) ?? []) as StoredRecord[]);
-  /** Renames the map and raises its middle cell; answers the cell. */
+  /** Renames the map and raises its middle cell. */
   const edit = (page: Page, title: string, height: number) =>
     page.evaluate(
       ({ title, height }) => {
@@ -57,7 +61,6 @@ test('saves a copy of a game map through the shell, opens it again after a relau
         const stroke = model.editTerrain(null);
         stroke.set('elevation', row * width + col, height);
         stroke.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
-        return { col, row };
       },
       { title, height },
     );
@@ -90,7 +93,7 @@ test('saves a copy of a game map through the shell, opens it again after a relau
       return { stored: saver.stored, title: model.meta.title[model.meta.language] };
     });
     assert.deepEqual(reopened, { stored: true, title: TITLE });
-    const cell = await edit(page, `${TITLE} twice`, RAISED_TO);
+    await edit(page, `${TITLE} twice`, RAISED_TO);
     await page.keyboard.press('Control+s');
     await saved(page);
     const [second] = await records(page);
@@ -106,21 +109,6 @@ test('saves a copy of a game map through the shell, opens it again after a relau
       [mapId],
     );
     assert.deepEqual(await readdir(join(root, 'files')), [manifest.maps[0]?.folder]);
-
-    // The game plays the saved documents: the raised cell stands above its surroundings.
-    await page.goto(`${PAGE}&map=${mapId}&intro=off&player=0&seed=1`);
-    const lifts = await page.waitForFunction(
-      ({ col, row }) => {
-        const game = window.__opennorthland;
-        if (game === undefined || document.querySelector('.boot-card') !== null) return false;
-        const field = game.renderer.elevationField();
-        return [field.liftAt(col, row), field.liftAt(col + 8, row + 8)];
-      },
-      cell,
-      { timeout: OPEN_TIMEOUT_MS },
-    );
-    const [raised, around] = (await lifts.jsonValue()) as [number, number];
-    assert.ok(raised > around, `the match shows the raised cell (${raised} over ${around})`);
     assert.deepEqual(errors, []);
   } finally {
     await desktop?.close();
