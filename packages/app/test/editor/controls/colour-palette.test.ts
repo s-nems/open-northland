@@ -7,7 +7,7 @@ import {
   type PaletteColour,
 } from '../../../src/editor/controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../../src/editor/shell/control-key.js';
-import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../support/keyboard-focus.js';
 
 /** The swatches a row holds in these tests, and a row's height in pixels. */
 const ACROSS = 4;

@@ -7,7 +7,7 @@ import {
   type GameSound,
 } from '../../../src/editor/shell/game-sound.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import { musicTrack, stubMedia, testSoundPlayer } from '../../support/game-sounds.js';
+import { musicTrack, stubMedia, testSoundPlayer } from '../support/game-sounds.js';
 
 const HORN: GameSound = { kind: 'sound', id: 56 };
 const BELL: GameSound = { kind: 'sound', id: 57 };

@@ -21,7 +21,7 @@ import { createPlaceTool } from '../../../../../src/editor/stages/objects/place/
 import { NOTHING_CLEARED, type ThingOn } from '../../../../../src/editor/stages/objects/replacing.js';
 import type { HeldSignpost, SignpostSpot } from '../../../../../src/editor/view/signposts.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { WORLD } from '../../../../support/players-stage.js';
+import { WORLD } from '../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({

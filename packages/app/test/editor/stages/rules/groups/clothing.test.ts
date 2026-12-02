@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { createGroupClothing } from '../../../../../src/editor/stages/rules/groups/clothing.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { stubClothing } from '../../../../support/clothing.js';
+import { stubClothing } from '../../../support/clothing.js';
 
 const BJARNI = { family: 'characters', recipes: ['hero_bjarni'], name: 'Bjarni' } as const;
 

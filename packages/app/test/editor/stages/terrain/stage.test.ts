@@ -40,7 +40,7 @@ import type { RegionOverlayView } from '../../../../src/editor/stages/terrain/re
 import { createTerrainStage } from '../../../../src/editor/stages/terrain/stage.js';
 import { TOOL_LETTERS, type ToolId } from '../../../../src/editor/stages/terrain/tools.js';
 import { editorText, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const WIDTH = 12;

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createProblemList, type ListState, type ProblemListEvents } from '../../../src/editor/check/list.js';
 import { rowSentence } from '../../../src/editor/check/sentence.js';
 import { stageMark } from '../../../src/editor/shell/marks.js';
-import { editorWordsWithFold } from '../../support/editor-words.js';
+import { editorWordsWithFold } from '../support/editor-words.js';
 
 const NO_SEATS = { number: (seat: number) => seat, name: () => undefined, editor: false };
 

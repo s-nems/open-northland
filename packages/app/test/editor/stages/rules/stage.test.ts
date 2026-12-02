@@ -12,7 +12,7 @@ import {
   searchRules as search,
   stubRulesLayout,
   listSummary as summary,
-} from '../../../support/rules-stage.js';
+} from '../../support/rules-stage.js';
 
 beforeEach(stubRulesLayout);
 afterEach(() => {

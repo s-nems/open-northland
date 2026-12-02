@@ -13,7 +13,7 @@ import {
   switchOf,
   type,
   useAddonsPage,
-} from '../../../../support/addons-tab.js';
+} from '../../../support/addons-tab.js';
 
 const MODE = 3;
 

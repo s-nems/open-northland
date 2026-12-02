@@ -5,7 +5,7 @@ import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-north
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 import {
   buttonNamed,
   click,
@@ -20,7 +20,7 @@ import {
   stubRulesLayout,
   listSummary as summary,
   VIEW_HEIGHT,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 /** Design px of a view that holds about one row of the list. */
 const ONE_ROW_VIEW = 40;

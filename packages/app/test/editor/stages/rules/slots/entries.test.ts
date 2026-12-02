@@ -5,7 +5,7 @@ import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtu
 import { ruleReading } from '../../../../../src/editor/stages/rules/reading.js';
 import { slotChoices } from '../../../../../src/editor/stages/rules/slots/entries.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { NO_CHOICES, STORED_NAMES } from '../../../../support/rules-stage.js';
+import { NO_CHOICES, STORED_NAMES } from '../../../support/rules-stage.js';
 
 const HOUSES = [
   { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },

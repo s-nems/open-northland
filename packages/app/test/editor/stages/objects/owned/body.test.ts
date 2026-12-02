@@ -6,7 +6,7 @@ import { playersScript } from '../../../../../../editor/test/fixtures/players.js
 import { bodyBlock, peopleBody } from '../../../../../src/editor/stages/objects/owned/body.js';
 import type { Person } from '../../../../../src/editor/stages/objects/owned/equipment.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { CHOICES } from '../../../../support/players-stage.js';
+import { CHOICES } from '../../../support/players-stage.js';
 
 const POOL = 9999;
 const SOLDIER: Person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'soldier' };

@@ -9,9 +9,9 @@ import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../src/con
 import { createTextsStage, type TextsStage } from '../../../../../src/editor/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../../src/editor/uploads/convert.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { testSoundPlayer } from '../../../../support/game-sounds.js';
 import { noise } from '../../../../support/noise.js';
-import { buttonNamed, click, stubRulesLayout } from '../../../../support/rules-stage.js';
+import { testSoundPlayer } from '../../../support/game-sounds.js';
+import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose as chooseFile,
   fakeUploads,
@@ -19,7 +19,7 @@ import {
   picture,
   recording,
   stepName,
-} from '../../../../support/texts-stage.js';
+} from '../../../support/texts-stage.js';
 
 /** The texts fixture's picture on page „Wstęp”. */
 const PICTURE = '0123456789abcdef';

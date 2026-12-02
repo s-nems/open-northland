@@ -15,7 +15,7 @@ import {
   ruleRows,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 /** The fixture with its places on the 6 x 4 nodes of the fixture map, area `a2` left off it. */
 function placed(): ScriptDocument {

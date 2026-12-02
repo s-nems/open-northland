@@ -11,7 +11,7 @@ import {
 } from '../../../../../editor/test/support/ground.js';
 import { openResizeDialog } from '../../../../src/editor/stages/terrain/resize-dialog.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { stubRulesLayout } from '../../../support/rules-stage.js';
+import { stubRulesLayout } from '../../support/rules-stage.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 

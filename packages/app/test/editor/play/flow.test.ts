@@ -8,7 +8,7 @@ import { createPlay, playStep } from '../../../src/editor/play/flow.js';
 import type { SaveFailure } from '../../../src/editor/save/protocol.js';
 import { editorMessages } from '../../../src/i18n/editor/pol/index.js';
 import { setActiveLocale } from '../../../src/i18n/index.js';
-import { fixtureProblems } from '../../support/map-check.js';
+import { fixtureProblems } from '../support/map-check.js';
 
 const FULL: SaveFailure = { kind: 'full', where: 'browser', needs: 1 };
 

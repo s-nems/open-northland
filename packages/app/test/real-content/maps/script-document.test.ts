@@ -39,7 +39,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { mapNames } from '../../../src/editor/stages/rules/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { pluralForm } from '../../../src/i18n/index.js';
-import { STORED_NAMES } from '../../support/rules-stage.js';
+import { STORED_NAMES } from '../../editor/support/rules-stage.js';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
   hasScriptLiftReports,

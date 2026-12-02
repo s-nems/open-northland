@@ -10,7 +10,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../support/rules-stage.js';
+} from '../../support/rules-stage.js';
 
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog');
 const primary = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');

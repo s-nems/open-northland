@@ -5,7 +5,7 @@ import { isRefusalReason } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { CHECK_WORKER_REST_MS, createGameStageCheck } from '../../../../src/editor/check/worker/link.js';
-import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../../support/map-check.js';
+import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../support/map-check.js';
 
 /** The game's own refusals among what the worker found. */
 const refusals = (findings: readonly Finding[]) =>

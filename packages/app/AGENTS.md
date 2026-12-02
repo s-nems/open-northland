@@ -243,9 +243,9 @@ Group code by user-facing concern, one feature folder each:
 
 Tests mirror `src/` under `test/` (`test/content/` holds the `src/content/` tests). `test/real-content/`
 is the opt-in real-content tier (vitest `content` project, `npm run test:content`); `test/support/` and
-`test/engines/` hold shared helpers and the cross-engine check. `test-e2e/` is the browser gate
-(`npm run test:gate`); `test-e2e/editor-journey/` holds the journey's steps, which the desktop shell's
-run takes too.
+`test/engines/` hold shared helpers and the cross-engine check, `test/editor/support/` the editor tests'
+helpers. `test-e2e/` is the browser gate (`npm run test:gate`); `test-e2e/editor-journey/` holds the
+journey's steps, which the desktop shell's run takes too.
 
 Do not extend this list with a file-by-file inventory. The tree and local barrels are the current
 source of truth.

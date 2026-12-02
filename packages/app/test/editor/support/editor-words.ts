@@ -1,4 +1,4 @@
-import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 /** A sentence whose row may fold, as a check's catalogue text writes one: by `count`, with `each`. */
 const LAVA = {

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { editorDocument, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import { editorText } from '../../../../src/i18n/editor/index.js';
-import { musicTrack, stubMedia, testSoundPlayer } from '../../../support/game-sounds.js';
+import { musicTrack, stubMedia, testSoundPlayer } from '../../support/game-sounds.js';
 import {
   buttonNamed,
   click,
@@ -19,7 +19,7 @@ import {
   stepName,
   stubTextsLayout,
   tabNamed,
-} from '../../../support/texts-stage.js';
+} from '../../support/texts-stage.js';
 
 /** The Texts stage over the texts fixture, whose English misses 8 texts, on „Teksty reguł” with
  *  English beside Polish. */

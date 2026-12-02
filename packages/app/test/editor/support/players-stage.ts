@@ -4,16 +4,16 @@ import type { ObjectMeasure } from '@open-northland/editor/players';
 import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/map-format';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map.js';
-import { playersScript } from '../../../editor/test/fixtures/players.js';
-import type { StartGhost } from '../../src/editor/marks/starts.js';
-import type { BannerPick, MapPick } from '../../src/editor/shell/armed.js';
-import type { MapPlace } from '../../src/editor/shell/map/show-on-map.js';
-import type { ToastAction } from '../../src/editor/shell/toast.js';
-import type { PlayerChoices } from '../../src/editor/stages/players/choices.js';
-import type { PlayersMap } from '../../src/editor/stages/players/context.js';
-import { createPlayersStage, type PlayersStage } from '../../src/editor/stages/players/stage.js';
-import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { editorDocument, openedFixture } from '../../../../editor/test/fixtures/map.js';
+import { playersScript } from '../../../../editor/test/fixtures/players.js';
+import type { StartGhost } from '../../../src/editor/marks/starts.js';
+import type { BannerPick, MapPick } from '../../../src/editor/shell/armed.js';
+import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
+import type { ToastAction } from '../../../src/editor/shell/toast.js';
+import type { PlayerChoices } from '../../../src/editor/stages/players/choices.js';
+import type { PlayersMap } from '../../../src/editor/stages/players/context.js';
+import { createPlayersStage, type PlayersStage } from '../../../src/editor/stages/players/stage.js';
+import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
 
 // The Gracze stage over a fixture map in jsdom: its words, model and history, and what it asked of the

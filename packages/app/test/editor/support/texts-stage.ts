@@ -2,18 +2,18 @@ import { createHistory, type History, type StepInfo } from '@open-northland/edit
 import { type EditorDocument, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapDocuments, PictureType } from '@open-northland/map-format';
 import { vi } from 'vitest';
-import { textsFixture } from '../../../editor/test/fixtures/texts.js';
-import { IN_THREAD_ENVELOPES } from '../../src/content/transfer/index.js';
-import type { MapPick } from '../../src/editor/shell/armed.js';
-import type { GameSoundPlayer } from '../../src/editor/shell/game-sound.js';
+import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
+import { IN_THREAD_ENVELOPES } from '../../../src/content/transfer/index.js';
+import type { MapPick } from '../../../src/editor/shell/armed.js';
+import type { GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
 import {
   createTextsStage,
   type RuleOpening,
   type RulesThing,
   type TextsStage,
-} from '../../src/editor/stages/texts/stage.js';
-import type { UploadConverter, UploadOutcome } from '../../src/editor/uploads/convert.js';
-import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+} from '../../../src/editor/stages/texts/stage.js';
+import type { UploadConverter, UploadOutcome } from '../../../src/editor/uploads/convert.js';
+import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { testSoundPlayer } from './game-sounds.js';
 
 /** Design px the table's view is tall: every row of the fixture fits. */

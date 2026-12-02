@@ -19,7 +19,7 @@ import {
   type ThingTab,
 } from '../../../../../src/editor/stages/rules/things/tab.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { STORED_NAMES, stubRulesLayout } from '../../../../support/rules-stage.js';
+import { STORED_NAMES, stubRulesLayout } from '../../../support/rules-stage.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
 const SECTION = { title: 'Lista', add: { icon: '', name: 'Miejsce', hint: 'Nowe miejsce.' }, none: 'Brak.' };

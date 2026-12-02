@@ -14,7 +14,7 @@ import { ownedNames } from '../../../../../src/editor/stages/objects/owned/names
 import { createOwnedPlacing } from '../../../../../src/editor/stages/objects/owned/placing.js';
 import { worldThings } from '../../../../../src/editor/stages/objects/replacing.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { CHOICES, HQ, WORLD } from '../../../../support/players-stage.js';
+import { CHOICES, HQ, WORLD } from '../../../support/players-stage.js';
 
 const SIZE = 40;
 const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;

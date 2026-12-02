@@ -15,7 +15,7 @@ import {
   switchOf,
   type,
   useAddonsPage,
-} from '../../../../support/addons-tab.js';
+} from '../../../support/addons-tab.js';
 
 const GEAR = 1;
 const gearOf = (opened: Awaited<ReturnType<typeof openAddons>>) =>

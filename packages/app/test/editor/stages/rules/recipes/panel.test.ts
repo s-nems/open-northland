@@ -18,7 +18,7 @@ import {
   pickChoice,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const CHOICES = {
   ...NO_CHOICES,

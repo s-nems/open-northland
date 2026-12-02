@@ -20,7 +20,7 @@ import {
   stepName,
   stubTextsLayout,
   tabNamed,
-} from '../../../../support/texts-stage.js';
+} from '../../../support/texts-stage.js';
 
 const showsPage = (id: Rule['id'], label: string, pages: readonly PageId[]): Rule => ({
   id,

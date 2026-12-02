@@ -2,8 +2,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createThingLists } from '../../../../../src/editor/stages/rules/things/lists.js';
-import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
-import { stubRulesLayout, VIEW_HEIGHT } from '../../../../support/rules-stage.js';
+import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
+import { stubRulesLayout, VIEW_HEIGHT } from '../../../support/rules-stage.js';
 
 type Kind = 'point' | 'area';
 const section = (title: string) => ({

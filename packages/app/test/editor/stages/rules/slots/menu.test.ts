@@ -4,7 +4,7 @@ import { UINT32_MAX } from '@open-northland/data';
 import { CHEST_CONTENTS, maskNames } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { stubMedia } from '../../../../support/game-sounds.js';
+import { stubMedia } from '../../../support/game-sounds.js';
 import {
   buttonNamed,
   click,
@@ -14,7 +14,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const control = (name: string) => {
   const found = [...document.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(

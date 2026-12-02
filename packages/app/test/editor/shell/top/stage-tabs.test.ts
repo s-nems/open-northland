@@ -3,7 +3,7 @@ import { STAGES, type StageId } from '@open-northland/editor/model';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStageTabs } from '../../../../src/editor/shell/top/stage-tabs.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
 
 const UNMARKED = { state: 'empty', count: 0 } as const;
 

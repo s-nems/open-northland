@@ -13,7 +13,7 @@ import {
   HQ,
   openPlayersStage,
   usePlayersStageDom,
-} from '../../../../support/players-stage.js';
+} from '../../../support/players-stage.js';
 
 usePlayersStageDom();
 

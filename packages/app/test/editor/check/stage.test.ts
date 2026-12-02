@@ -13,7 +13,7 @@ import type { MapProblems } from '../../../src/editor/check/problems.js';
 import { rowSentence } from '../../../src/editor/check/sentence.js';
 import { createCheckStage } from '../../../src/editor/check/stage.js';
 import { createTrail } from '../../../src/editor/shell/status/trail.js';
-import { editorWordsWithFold } from '../../support/editor-words.js';
+import { editorWordsWithFold } from '../support/editor-words.js';
 
 const MAP_WIDTH = 10;
 /** Every cell lifted alike, so a centred place shows the lift. */

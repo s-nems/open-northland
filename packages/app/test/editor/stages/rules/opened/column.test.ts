@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActiveLocale } from '../../../../../src/i18n/index.js';
-import { click, openRulesStage, ruleRow, stubRulesLayout } from '../../../../support/rules-stage.js';
+import { click, openRulesStage, ruleRow, stubRulesLayout } from '../../../support/rules-stage.js';
 
 // The English words never arrive, as offline.
 vi.mock('../../../../../src/i18n/editor/index.js', async (importOriginal) => {

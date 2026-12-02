@@ -7,7 +7,7 @@ import {
   panelMinimum,
 } from '../../../../src/editor/shell/frame/layout.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../support/keyboard-focus.js';
 
 class NoResizes {
   observe(): void {}

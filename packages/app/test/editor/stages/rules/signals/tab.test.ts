@@ -15,7 +15,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const GOODS = {
   ...NO_CHOICES,

@@ -11,7 +11,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 /** The fixture with a second people group „Fala” holding person `u3`, and an animal group sharing the
  *  buildings group's number. */

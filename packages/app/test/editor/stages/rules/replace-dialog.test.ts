@@ -8,7 +8,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../support/rules-stage.js';
+} from '../../support/rules-stage.js';
 
 /** The options of the dialog's dropdown at `at`, by their words, and a pick among them. */
 const options = (at: number) => [

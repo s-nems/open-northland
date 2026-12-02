@@ -22,8 +22,8 @@ import {
   tabs,
   type,
   useAddonsPage,
-} from '../../../../support/addons-tab.js';
-import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
+} from '../../../support/addons-tab.js';
+import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 
 /** „Dostawy uzbrojenia w czasie”, the form the shared behaviour of the forms is tried on. */
 const GEAR = 1;

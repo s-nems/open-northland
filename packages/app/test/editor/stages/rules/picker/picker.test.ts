@@ -11,7 +11,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const picker = () => document.querySelector<HTMLElement>('.editor-picker');
 const field = () => {

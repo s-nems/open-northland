@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { editorEach, editorText, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { LOCALE_CODES } from '../../../src/i18n/index.js';
-import { editorWordsWithFold } from '../../support/editor-words.js';
+import { editorWordsWithFold } from '../../editor/support/editor-words.js';
 
 const EM_DASH = '\u2014';
 

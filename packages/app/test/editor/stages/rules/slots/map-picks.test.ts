@@ -13,7 +13,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const control = (name: string) => {
   const found = [...document.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(

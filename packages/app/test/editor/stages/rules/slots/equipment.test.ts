@@ -16,7 +16,7 @@ import {
   ruleRow,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const SOLDIER = 'soldier_sword_short';
 const job = (slug: string, name: string) => ({ slug, name });

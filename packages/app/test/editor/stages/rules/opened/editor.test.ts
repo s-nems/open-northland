@@ -3,7 +3,7 @@
 import { addLine } from '@open-northland/editor/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 import {
   buttonNamed,
   click,
@@ -13,7 +13,7 @@ import {
   rulesOf,
   searchRules,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../support/rules-stage.js';
 
 const opened = () => document.querySelector<HTMLElement>('.editor-rule');
 const name = () => document.querySelector<HTMLInputElement>('.editor-rule__name');
