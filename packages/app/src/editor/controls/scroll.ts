@@ -20,3 +20,10 @@ export function edgeScrollStep(view: HTMLElement, clientY: number): number {
   if (fromBottom < EDGE_PX) return EDGE_SCROLL_PX * (1 - fromBottom / EDGE_PX);
   return 0;
 }
+
+/** Scroll `scroller` the least that brings its lines from `top` down to `bottom` wholly into view. */
+export function revealRange(scroller: HTMLElement, top: number, bottom: number): void {
+  if (top < scroller.scrollTop) scroller.scrollTop = top;
+  else if (bottom > scroller.scrollTop + scroller.clientHeight)
+    scroller.scrollTop = bottom - scroller.clientHeight;
+}

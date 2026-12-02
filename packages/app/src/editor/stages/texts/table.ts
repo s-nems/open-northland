@@ -9,6 +9,7 @@ import {
   write,
 } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
+import { revealRange } from '../../controls/scroll.js';
 import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';
 import { shownMapText } from '../../shell/map-text.js';
 import type { TextRow } from './rows.js';
@@ -328,10 +329,7 @@ export function createTextTable(
 
   /** Scroll so row `index` is wholly in view and draw it. */
   const bringIntoView = (index: number): void => {
-    const top = index * ROW_HEIGHT;
-    if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW_HEIGHT > scroller.scrollTop + scroller.clientHeight)
-      scroller.scrollTop = top + ROW_HEIGHT - scroller.clientHeight;
+    revealRange(scroller, index * ROW_HEIGHT, (index + 1) * ROW_HEIGHT);
     draw(false);
   };
 

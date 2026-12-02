@@ -1,4 +1,4 @@
-import { edgeScrollStep } from '../controls/edge-scroll.js';
+import { edgeScrollStep } from '../controls/scroll.js';
 
 /** The class of the grip a line is dragged by. */
 export const GRIP_CLASS = 'editor-rule__grip';

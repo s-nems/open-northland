@@ -1,6 +1,6 @@
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import { edgeScrollStep } from '../../../../controls/edge-scroll.js';
+import { edgeScrollStep } from '../../../../controls/scroll.js';
 import { LINE_DRAG_TYPE } from '../../../../rule-lines/line-drag.js';
 import type { ListItem } from '../layout.js';
 import { UNFOLD_AFTER_MS } from './drag.js';

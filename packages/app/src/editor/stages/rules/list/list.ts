@@ -3,6 +3,7 @@ import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map
 import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import { revealRange } from '../../../controls/scroll.js';
 import type { RuleRowView } from '../../../reading/reading.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { listKeys } from './keys.js';
@@ -293,9 +294,7 @@ export function createRuleList(
     const item = layout.items[index];
     if (top === undefined || item === undefined) return;
     const below = item.kind === 'rule' ? heights.folder : 0;
-    if (top - below < scroller.scrollTop) scroller.scrollTop = top - below;
-    else if (top + heights[item.kind] > scroller.scrollTop + scroller.clientHeight)
-      scroller.scrollTop = top + heights[item.kind] - scroller.clientHeight;
+    revealRange(scroller, top - below, top + heights[item.kind]);
   }
 
   const setLayout = (items: readonly ListItem[]): void => {

@@ -9,6 +9,7 @@ import {
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote, type Note, noteLine } from '../../../controls/note.js';
 import type { Popover } from '../../../controls/popover.js';
+import { revealRange } from '../../../controls/scroll.js';
 import { createSearchField, type SearchFieldWords } from '../../../controls/search-field.js';
 import { foldPhrase, phraseAt } from '../../../controls/search-words.js';
 import { keyboardFocusWithin, lineWalk } from '../../../controls/walk.js';
@@ -268,10 +269,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     const top = layout.tops[at];
     const line = layout.items[at];
     if (top === undefined || line === undefined) return;
-    const bottom = top + heightOf(line);
-    if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (bottom > scroller.scrollTop + scroller.clientHeight)
-      scroller.scrollTop = bottom - scroller.clientHeight;
+    revealRange(scroller, top, top + heightOf(line));
   };
 
   function focusRow(id: string): boolean {
