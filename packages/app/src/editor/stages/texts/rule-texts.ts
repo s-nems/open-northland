@@ -289,10 +289,13 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
           : formatMessage(table.missingTip, { language: names[other ?? others[0] ?? main] }),
       );
       tableView.show(listed, filter === 'missing');
-      const nothingAtAll = filter === 'rules' && searchWords(search).length === 0 && listed.length === 0;
+      const searching = searchWords(search).length > 0;
+      const nothingAtAll = filter === 'rules' && !searching && listed.length === 0;
+      const noMatch = searching && listed.length === 0;
       setHidden(tableView.element, nothingAtAll);
-      setHidden(emptyNote, !nothingAtAll);
+      setHidden(emptyNote, !nothingAtAll && !noMatch);
       if (nothingAtAll) showEmpty();
+      else if (noMatch) emptyNote.replaceChildren(noteLine(table.noMatch));
       setHidden(hint, others.length > 0);
     },
     showCount() {

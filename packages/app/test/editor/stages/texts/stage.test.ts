@@ -344,6 +344,21 @@ describe('the Texts stage', () => {
     expect(places()).toHaveLength(8);
   });
 
+  it('says so under the table when a search finds no text', async () => {
+    await open();
+    const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
+    const note = document.querySelector<HTMLElement>('.editor-texts__empty');
+    search.value = 'qqq';
+    search.dispatchEvent(new Event('input'));
+    expect(places()).toEqual([]);
+    expect(note?.hidden).toBe(false);
+    expect(note?.textContent).toBe(
+      'Żaden tekst nie pasuje do wyszukiwania. Tekstu stron odprawy szukaj w zakładce Odprawy.',
+    );
+    key(search, { key: 'Escape' });
+    expect(note?.hidden).toBe(true);
+  });
+
   it('lists in „Nieużywane” what the game will not show, and drops a text nothing names', async () => {
     const { model } = await open();
     click(buttonNamed('Nieużywane'));
