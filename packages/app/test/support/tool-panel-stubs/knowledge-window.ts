@@ -20,7 +20,6 @@ export function stubKnowledgeWindow(): KnowledgeWindow & { readonly shown: numbe
       shown.push(typeId);
       open = true;
     },
-    focus: () => undefined,
     escape: () => false,
     place: () => undefined,
     onDismiss: () => undefined,

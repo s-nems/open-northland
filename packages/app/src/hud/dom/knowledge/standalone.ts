@@ -4,8 +4,6 @@ import type { KnowledgeView } from './context.js';
 /** Knowledge with no game running, and the game's names of its objects, which it shows them by. */
 export interface StandaloneKnowledge {
   readonly view: KnowledgeView;
-  /** Shows the game's names again, as the view reads them while it shows. */
-  showNames(): void;
   /** Puts back the names the page showed before, once the view stops showing. */
   restoreNames(): void;
 }
@@ -37,17 +35,15 @@ export async function loadStandaloneKnowledge(wanted: () => boolean): Promise<St
   ]);
   if (content === null || !wanted()) return null;
   const shown = strings === null ? before : names.originalNameOverlay(strings, content);
-  const showNames = (): void => installNameOverlay(locale, shown);
   const restoreNames = (): void => installNameOverlay(locale, before);
   try {
-    showNames();
+    installNameOverlay(locale, shown);
     return {
       view: view.createKnowledgeView({
         base: base.createKnowledgeBase(content, help),
         art: art.createKnowledgeArt({ ir, goodIcon: icons.createGoodIconPainter(null, content) }),
         settlement: null,
       }),
-      showNames,
       restoreNames,
     };
   } catch (error) {
