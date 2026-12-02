@@ -415,20 +415,6 @@ export const terrain = {
       few: 'The pasted units leave out {count} links to units outside the region or to groups: {list}.',
       many: 'The pasted units leave out {count} links to units outside the region or to groups: {list}.',
     },
-    leftParts: {
-      homes: 'homes and workplaces ({count})',
-      crews: 'crews ({count})',
-      families: 'family links ({count})',
-      groups: 'groups ({count})',
-    },
-    namesLeft: {
-      one: '{count} pasted person does not have the name of the original: the name stays with it.',
-      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
-      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
-    },
-    seatless: 'Units of players this map does not have, left out: {count}.',
-    unowned: 'Walls and gates without their owner, a player this map does not have: {count}.',
-    leftJoint: ', ',
   },
   fill: {
     heading: 'Fill the selection',

@@ -423,7 +423,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       committing = false;
     }
     deps.quiet();
-    const left = leftOutText(words, edit.left, deps.shell);
+    const left = leftOutText(words.left, edit.left, deps.shell);
     if (left !== '') deps.say(left);
     if (edit.from !== null && edit.to !== null) {
       // A move ends with its drop, and what it took leaves the selection.

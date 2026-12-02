@@ -122,7 +122,7 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
     );
     return parts.length === 0
       ? []
-      : [formatMessage(words.brokenLines, { list: parts.join(words.leftJoint) })];
+      : [formatMessage(words.brokenLines, { list: parts.join(deps.shell.listJoiner) })];
   };
 
   return {

@@ -23,6 +23,21 @@ export const shell = {
   /** Between the items of a list in running text, and between two sentences (none in Chinese). */
   listJoiner: ', ',
   sentenceJoint: ' ',
+  leftOut: {
+    parts: {
+      homes: 'homes and workplaces ({count})',
+      crews: 'crews ({count})',
+      families: 'family links ({count})',
+      groups: 'groups ({count})',
+    },
+    names: {
+      one: '{count} pasted person does not have the name of the original: the name stays with it.',
+      few: '{count} pasted people do not have the names of the originals: the names stay with them.',
+      many: '{count} pasted people do not have the names of the originals: the names stay with them.',
+    },
+    seatless: 'Units of players this map does not have, left out: {count}.',
+    unowned: 'Walls and gates without their owner, a player this map does not have: {count}.',
+  },
   armedCancel: 'Cancel',
   showOnMap: 'Show on the map',
   showOnMapNamed: 'Show on the map: {name}',

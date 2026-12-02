@@ -22,6 +22,21 @@ export const shell = {
   mapFilesMore: '以及另外 {count} 个',
   listJoiner: '、',
   sentenceJoint: '',
+  leftOut: {
+    parts: {
+      homes: '住所和工作场所（{count}）',
+      crews: '乘员（{count}）',
+      families: '家庭关系（{count}）',
+      groups: '群组（{count}）',
+    },
+    names: {
+      one: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
+      few: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
+      many: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
+    },
+    seatless: '所属玩家不在这张地图上、因而未粘贴的单位：{count} 个。',
+    unowned: '所属玩家不在这张地图上、因而没有所有者的城墙和城门：{count} 个。',
+  },
   armedCancel: '取消',
   showOnMap: '在地图上显示',
   showOnMapNamed: '在地图上显示：{name}',

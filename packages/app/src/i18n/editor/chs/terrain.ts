@@ -405,20 +405,6 @@ export const terrain = {
       few: '粘贴的单位失去 {count} 条与片段外单位或与组的关联：{list}。',
       many: '粘贴的单位失去 {count} 条与片段外单位或与组的关联：{list}。',
     },
-    leftParts: {
-      homes: '住所和工作地点（{count}）',
-      crews: '乘员（{count}）',
-      families: '家庭关系（{count}）',
-      groups: '群组（{count}）',
-    },
-    namesLeft: {
-      one: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
-      few: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
-      many: '{count} 个粘贴的人没有原件的名字：名字仍留在原件上。',
-    },
-    seatless: '未粘贴的单位，其玩家不在这张地图上：{count}。',
-    unowned: '因玩家不在这张地图上而没有所有者的城墙和城门：{count} 处。',
-    leftJoint: '、',
   },
   fill: {
     heading: '填充选区',

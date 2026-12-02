@@ -424,20 +424,6 @@ export const terrain = {
       few: 'Die eingefügten Einheiten verlieren {count} Verbindungen zu Einheiten außerhalb des Ausschnitts oder zu Gruppen: {list}.',
       many: 'Die eingefügten Einheiten verlieren {count} Verbindungen zu Einheiten außerhalb des Ausschnitts oder zu Gruppen: {list}.',
     },
-    leftParts: {
-      homes: 'Zuhause und Arbeitsplätze ({count})',
-      crews: 'Besatzungen ({count})',
-      families: 'Familienbande ({count})',
-      groups: 'Gruppen ({count})',
-    },
-    namesLeft: {
-      one: '{count} eingefügte Person trägt nicht den Namen des Originals: Der Name bleibt beim Original.',
-      few: '{count} eingefügte Personen tragen nicht die Namen der Originale: Die Namen bleiben bei den Originalen.',
-      many: '{count} eingefügte Personen tragen nicht die Namen der Originale: Die Namen bleiben bei den Originalen.',
-    },
-    seatless: 'Nicht eingefügte Einheiten von Spielern, die diese Karte nicht hat: {count}.',
-    unowned: 'Mauern und Tore ohne Besitzer, weil diese Karte ihren Spieler nicht hat: {count}.',
-    leftJoint: ', ',
   },
   fill: {
     heading: 'Auswahl füllen',

@@ -23,6 +23,21 @@ export const shell = {
   mapFilesMore: 'e altri {count}',
   listJoiner: ', ',
   sentenceJoint: ' ',
+  leftOut: {
+    parts: {
+      homes: 'case e posti di lavoro ({count})',
+      crews: 'equipaggi ({count})',
+      families: 'legami familiari ({count})',
+      groups: 'gruppi ({count})',
+    },
+    names: {
+      one: "{count} persona incollata non ha il nome dell'originale: il nome resta all'originale.",
+      few: '{count} persone incollate non hanno i nomi degli originali: i nomi restano agli originali.',
+      many: '{count} persone incollate non hanno i nomi degli originali: i nomi restano agli originali.',
+    },
+    seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',
+    unowned: 'Mura e porte senza proprietario, perché questa mappa non ha il loro giocatore: {count}.',
+  },
   armedCancel: 'Annulla',
   showOnMap: 'Mostra sulla mappa',
   showOnMapNamed: 'Mostra sulla mappa: {name}',

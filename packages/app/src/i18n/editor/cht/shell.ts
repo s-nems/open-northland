@@ -22,6 +22,21 @@ export const shell = {
   mapFilesMore: '以及另外 {count} 個',
   listJoiner: '、',
   sentenceJoint: '',
+  leftOut: {
+    parts: {
+      homes: '住所和工作地點（{count}）',
+      crews: '乘員（{count}）',
+      families: '家庭關係（{count}）',
+      groups: '群組（{count}）',
+    },
+    names: {
+      one: '{count} 個貼上的人沒有原件的名字：名字仍留在原件上。',
+      few: '{count} 個貼上的人沒有原件的名字：名字仍留在原件上。',
+      many: '{count} 個貼上的人沒有原件的名字：名字仍留在原件上。',
+    },
+    seatless: '所屬玩家不在這張地圖上、因而未貼上的單位：{count} 個。',
+    unowned: '所屬玩家不在這張地圖上、因而沒有擁有者的城牆和城門：{count} 個。',
+  },
   armedCancel: '取消',
   showOnMap: '在地圖上顯示',
   showOnMapNamed: '在地圖上顯示：{name}',

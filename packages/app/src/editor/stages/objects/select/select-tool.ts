@@ -364,7 +364,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const commit = (edit: SetEdit): void => {
     commitSetEdit(model, deps.history, edit);
     map.units.hold(edit.placed);
-    const left = leftOutText(own, edit.left, deps.words.shell);
+    const left = leftOutText(own.left, edit.left, deps.words.shell);
     if (left !== '') deps.toast(left);
     setSelection(edit.landed);
   };

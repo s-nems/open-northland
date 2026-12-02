@@ -417,20 +417,6 @@ export const terrain = {
       few: 'Wklejone jednostki tracą {count} powiązania z jednostkami spoza fragmentu lub z grupami: {list}.',
       many: 'Wklejone jednostki tracą {count} powiązań z jednostkami spoza fragmentu lub z grupami: {list}.',
     },
-    leftParts: {
-      homes: 'domy i miejsca pracy ({count})',
-      crews: 'załogi ({count})',
-      families: 'więzi rodzinne ({count})',
-      groups: 'grupy ({count})',
-    },
-    namesLeft: {
-      one: '{count} wklejona osoba nie ma imienia oryginału: imię zostaje przy nim.',
-      few: '{count} wklejone osoby nie mają imion oryginałów: imiona zostają przy nich.',
-      many: '{count} wklejonych osób nie ma imion oryginałów: imiona zostają przy nich.',
-    },
-    seatless: 'Niewklejone jednostki graczy, których ta mapa nie ma: {count}.',
-    unowned: 'Mury i bramy bez właściciela, bo ta mapa nie ma ich gracza: {count}.',
-    leftJoint: ', ',
   },
   fill: {
     heading: 'Wypełnij zaznaczenie',

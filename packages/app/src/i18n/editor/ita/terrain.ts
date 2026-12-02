@@ -422,20 +422,6 @@ export const terrain = {
       few: 'Le unità incollate perdono {count} legami con unità fuori dal frammento o con gruppi: {list}.',
       many: 'Le unità incollate perdono {count} legami con unità fuori dal frammento o con gruppi: {list}.',
     },
-    leftParts: {
-      homes: 'case e posti di lavoro ({count})',
-      crews: 'equipaggi ({count})',
-      families: 'legami familiari ({count})',
-      groups: 'gruppi ({count})',
-    },
-    namesLeft: {
-      one: "{count} persona incollata non ha il nome dell'originale: il nome resta all'originale.",
-      few: '{count} persone incollate non hanno i nomi degli originali: i nomi restano agli originali.',
-      many: '{count} persone incollate non hanno i nomi degli originali: i nomi restano agli originali.',
-    },
-    seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',
-    unowned: 'Mura e porte senza proprietario, perché questa mappa non ha il loro giocatore: {count}.',
-    leftJoint: ', ',
   },
   fill: {
     heading: 'Riempi la selezione',
