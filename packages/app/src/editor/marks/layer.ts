@@ -4,6 +4,15 @@ import { nodeBounds } from '../../view/picking.js';
 import type { CellGrid } from '../layers/cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeCentre, nodeDiamond } from '../layers/grid.js';
 import { lineQuad } from '../layers/lines.js';
+import {
+  GOLD,
+  INK,
+  LABEL_BACK,
+  LABEL_FONT,
+  LABEL_PX,
+  PARCHMENT,
+  WARM_LABEL_BACK,
+} from '../layers/map-label.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from '../layers/range.js';
 import { areaRuns, covers, type NodeRun, squareRuns } from './coverage.js';
 import { membersIn, rowsOf } from './rows.js';
@@ -40,11 +49,6 @@ export interface MapMarks {
 export const NO_MARKS: MapMarks = { places: [], members: [] };
 
 /** The look of the marks, in screen px. Editor design values. */
-const GOLD = 0xffe9a8;
-const PARCHMENT = 0xf6ecd4;
-const INK = 0x14110c;
-const LABEL_BACK = 0x0f1512;
-const LIT_LABEL_BACK = 0x3a2c10;
 const LINE_HALF_PX = 1;
 const LIT_LINE_HALF_PX = 1.6;
 const INK_HALF_PX = 2.2;
@@ -56,8 +60,6 @@ const POINT_HALF_H_PX = 7;
 const MEMBER_RADIUS_PX = 6;
 const OUTLINE_PX = 1.5;
 const LIT_OUTLINE_PX = 3;
-const LABEL_FONT = 'Alegreya Sans, sans-serif';
-const LABEL_PX = 13;
 const LABEL_PAD_X_PX = 5;
 const LABEL_PAD_Y_PX = 2;
 const LABEL_GAP_PX = 16;
@@ -245,7 +247,7 @@ function createDrawing(
       const h = made.text.height + 2 * LABEL_PAD_Y_PX;
       made.back
         .rect(-w / 2, -LABEL_GAP_PX - h / 2, w, h)
-        .fill({ color: lit ? LIT_LABEL_BACK : LABEL_BACK, alpha: LABEL_BACK_ALPHA });
+        .fill({ color: lit ? WARM_LABEL_BACK : LABEL_BACK, alpha: LABEL_BACK_ALPHA });
       if (lit) made.back.stroke({ color: GOLD, width: 1 });
     }
     made.text.visible = label !== null;

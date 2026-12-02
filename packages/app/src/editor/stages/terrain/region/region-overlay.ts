@@ -15,6 +15,19 @@ import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } fro
 import { type CellGrid, groundPoint } from '../../../layers/cells.js';
 import { paletteTexture } from '../../../layers/flat.js';
 import { createTwoToneLine, REFUSED_TINT } from '../../../layers/lines.js';
+import {
+  drawLabelPlate,
+  GOLD,
+  INK,
+  LABEL_FONT,
+  LABEL_PX,
+  LIGHT,
+  NOTE_EDGE,
+  type PlateStyle,
+  REFUSED_EDGE,
+  UNTINTED,
+  WARM_LABEL_BACK,
+} from '../../../layers/map-label.js';
 
 /** What the region tool shows on the map: the selected cells with a word beside them, and the ghost
  *  of the clipboard where a click would put it, with what the click does or why it does nothing. */
@@ -43,26 +56,16 @@ export interface RegionOverlay {
 }
 
 /** The look in screen px, after the weather areas' frames and the object ghost. Editor design values. */
-const SELECTION_LINE = { light: 0xffe9a8, lightHalfPx: 1.25, inkHalfPx: 2.5 };
-const GHOST_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2 };
+const SELECTION_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: 2.5 };
+const GHOST_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: 2 };
 const GHOST_ALPHA = 0.72;
 const REFUSED_ALPHA = 0.4;
-const UNTINTED = 0xffffff;
 const MARKER_HALF = { x: 6, y: 3.5 } as const;
-const OBJECT_MARK = 0x14110c;
-const UNIT_MARK = 0xfff6de;
-const MARK_EDGE = 0x14110c;
+/** An object's mark is dark, a unit's light on a dark edge. */
+const OBJECT_MARK = INK;
+const UNIT_MARK = LIGHT;
 const MARK_EDGE_WIDTH = 1;
-const LABEL_FONT = 'Alegreya Sans, sans-serif';
-const LABEL_PX = 13;
-const LABEL_INK = 0xfff6de;
-const LABEL_BACK = 0x3a2c10;
-const LABEL_BACK_ALPHA = 0.94;
-const NOTE_EDGE = 0xb58a3f;
-const REFUSE_EDGE = 0xc4161c;
-const LABEL_PAD_X_PX = 7;
-const LABEL_PAD_Y_PX = 3;
-const LABEL_GAP_PX = 18;
+const PLATE: PlateStyle = { padX: 7, padY: 3, gap: 18, back: WARM_LABEL_BACK, backAlpha: 0.94 };
 const HALF = 0.5;
 /** A drawn ghost reaches this share of the view past each side, so a move redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
@@ -98,7 +101,7 @@ function createBadge(): Badge {
   const back = new Graphics();
   const label = new BitmapText({
     text: '',
-    style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fill: LABEL_INK },
+    style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fill: LIGHT },
   });
   label.anchor.set(HALF, 0);
   container.addChild(back, label);
@@ -108,21 +111,12 @@ function createBadge(): Badge {
       container.visible = text !== null && at !== null;
       if (text === null || at === null) return;
       if (label.text !== text) label.text = text;
-      label.position.set(0, LABEL_GAP_PX);
-      back
-        .clear()
-        .rect(
-          -label.width * HALF - LABEL_PAD_X_PX,
-          LABEL_GAP_PX - LABEL_PAD_Y_PX,
-          label.width + 2 * LABEL_PAD_X_PX,
-          label.height + 2 * LABEL_PAD_Y_PX,
-        )
-        .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-        .stroke({ color: edge, width: 1 });
+      label.position.set(0, PLATE.gap);
+      drawLabelPlate(back, label, PLATE, edge);
       container.scale.set(1 / scale);
       const [x, y] = at;
       // The word stays inside the view.
-      const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
+      const reach = (label.width * HALF + PLATE.padX) / scale;
       container.position.set(
         view === null ? x : Math.min(Math.max(x, view.minX + reach), view.maxX - reach),
         y,
@@ -285,7 +279,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
       const xy = inWindow(at);
       if (xy !== null) diamond(...xy);
     }
-    marks.fill({ color: UNIT_MARK }).stroke({ color: MARK_EDGE, width: MARK_EDGE_WIDTH });
+    marks.fill({ color: UNIT_MARK }).stroke({ color: INK, width: MARK_EDGE_WIDTH });
     drawFrame(region, lift, window);
   };
 
@@ -328,7 +322,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
     );
     ghostBadge.show(
       shownGhost?.label ?? null,
-      shownGhost?.refused === true ? REFUSE_EDGE : NOTE_EDGE,
+      shownGhost?.refused === true ? REFUSED_EDGE : NOTE_EDGE,
       shownGhost === null
         ? null
         : groundAt(Math.floor(shownGhost.pointer.hx / 2), Math.floor(shownGhost.pointer.hy / 2)),

@@ -10,10 +10,11 @@ import {
 import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
 import { REFUSED_TINT } from '../../layers/lines.js';
+import { UNTINTED } from '../../layers/map-label.js';
 import { type NodeGrid, visibleNodes } from '../../layers/range.js';
 import type { WorldBox } from '../../marks/hexagon.js';
 import { FISH_TINT } from './amounts.js';
-import { REFUSED_ALPHA, strokeCross, UNTINTED } from './ghost.js';
+import { REFUSED_ALPHA, strokeCross } from './ghost.js';
 import { NODE_RING, type RingOf } from './ring-sizes.js';
 
 /** The rings round the object „Znajdź na mapie” shows, white, and round each object „Zaznacz” selected,

@@ -1,5 +1,6 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
 import { Container, Graphics, Text } from 'pixi.js';
+import { GOLD, INK, LABEL_BACK, LABEL_FONT, LABEL_PX, LIGHT, PARCHMENT } from '../layers/map-label.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 
@@ -35,14 +36,9 @@ export interface StartGhost {
 }
 
 /** The marks' look in screen px. Editor design values. */
-const GOLD = 0xffe9a8;
-const INK = 0x14110c;
-const PARCHMENT = 0xf6ecd4;
 const REFUSED = 0xff8f7a;
 const REFUSED_FILL = 0xb3261e;
 const REFUSED_TEXT = 0xffd2c8;
-const LABEL_TEXT = 0xfff6de;
-const LABEL_BACK = 0x0f1512;
 const CLOSED_FILL_ALPHA = 0.6;
 const LABEL_BACK_ALPHA = 0.94;
 const START_RADIUS_PX = 11;
@@ -65,8 +61,6 @@ const CROSS_PX = 3;
 const GAP_LINE_PX = 1.5;
 /** The red rings round the node in a refused start's way. */
 const BLOCKER_RADII_PX = [10, 16];
-const LABEL_FONT = 'Alegreya Sans, sans-serif';
-const LABEL_PX = 13;
 const LABEL_PAD_X_PX = 6;
 const LABEL_PAD_Y_PX = 3;
 const LABEL_GAP_PX = 22;
@@ -194,7 +188,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
           )
         : at.y;
       if (start.selected || scale >= LABEL_FROM_ZOOM)
-        label(at.x, under + LABEL_GAP_PX / scale, start.label, LABEL_TEXT, true);
+        label(at.x, under + LABEL_GAP_PX / scale, start.label, LIGHT, true);
     }
     if (shown !== null) {
       // The gap every other start keeps, so the boundary is seen while the start is placed.
@@ -238,7 +232,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
         }
       }
       // Beside the pointer, wholly inside the view at every zoom, above the other marks.
-      const made = label(at.x, at.y, shown.label, refused ? REFUSED_TEXT : LABEL_TEXT, true);
+      const made = label(at.x, at.y, shown.label, refused ? REFUSED_TEXT : LIGHT, true);
       const halfW = (made.width / 2 + LABEL_PAD_X_PX) / scale;
       const halfH = (made.height / 2 + LABEL_PAD_Y_PX) / scale;
       let x = at.x + GHOST_LABEL_OFFSET_PX / scale + halfW;

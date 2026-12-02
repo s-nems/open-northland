@@ -8,6 +8,18 @@ import {
 import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
 import { REFUSED_TINT } from '../../layers/lines.js';
+import {
+  drawLabelPlate,
+  INK,
+  LABEL_BACK,
+  LABEL_FONT,
+  LABEL_PX,
+  LIGHT,
+  NOTE_EDGE,
+  type PlateStyle,
+  REFUSED_EDGE,
+  UNTINTED,
+} from '../../layers/map-label.js';
 
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
  *  kind that draws no sprite), its node, the other nodes a herd takes, the ring of its owner's colour, the
@@ -30,29 +42,17 @@ export interface GhostView {
  *  leaves a sprite its own colours. Editor design values. */
 const GHOST_ALPHA = 0.6;
 export const REFUSED_ALPHA = 0.45;
-export const UNTINTED = 0xffffff;
 const RING_RADIUS = { x: 15, y: 7.5 } as const;
 const RING_WIDTH = 2.5;
-const RING_INK = 0x14110c;
 const RING_INK_WIDTH = 4.5;
 /** The cross and the reason of a refusal, in screen px. */
 const CROSS_HALF_PX = 7;
 const CROSS_WIDTH_PX = 2.5;
 const CROSS_INK_WIDTH_PX = 5;
-const REFUSE_RED = 0xc4161c;
-const NOTE_EDGE = 0xb58a3f;
-const LIGHT = 0xfff6de;
 /** A note that warns: amber words on an amber edge. */
 const WARN_EDGE = 0xe8892a;
 const WARN_INK = 0xffc978;
-const LABEL_FONT = 'Alegreya Sans, sans-serif';
-const LABEL_PX = 13;
-const LABEL_BACK = 0x0f1512;
-const LABEL_BACK_ALPHA = 0.9;
-const LABEL_PAD_X_PX = 6;
-const LABEL_PAD_Y_PX = 3;
-const LABEL_GAP_PX = 14;
-const LABEL_EDGE_PX = 1;
+const PLATE: PlateStyle = { padX: 6, padY: 3, gap: 14, back: LABEL_BACK, backAlpha: 0.9 };
 const HALF = 0.5;
 /** Every ghost stands on its node's diamond, half a cell wide and half a cell tall, so a small or dull
  *  kind shows where it lands. */
@@ -83,7 +83,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   marker
     .poly([0, -MARKER_HALF.y, MARKER_HALF.x, 0, 0, MARKER_HALF.y, -MARKER_HALF.x, 0])
     .fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA })
-    .stroke({ color: RING_INK, width: MARKER_OUTLINE });
+    .stroke({ color: INK, width: MARKER_OUTLINE });
   const digit = amountNumber();
   /** A herd's other nodes, each on its diamond as the ghost's own. */
   const others = new Graphics();
@@ -130,17 +130,8 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     if (refused) strokeCross(cross, 0, 0, 1);
     label.text = text;
     label.tint = warns && !refused ? WARN_INK : UNTINTED;
-    label.position.set(0, LABEL_GAP_PX);
-    back.clear();
-    back
-      .rect(
-        -label.width * HALF - LABEL_PAD_X_PX,
-        LABEL_GAP_PX - LABEL_PAD_Y_PX,
-        label.width + 2 * LABEL_PAD_X_PX,
-        label.height + 2 * LABEL_PAD_Y_PX,
-      )
-      .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-      .stroke({ color: refused ? REFUSE_RED : warns ? WARN_EDGE : NOTE_EDGE, width: LABEL_EDGE_PX });
+    label.position.set(0, PLATE.gap);
+    drawLabelPlate(back, label, PLATE, refused ? REFUSED_EDGE : warns ? WARN_EDGE : NOTE_EDGE);
   };
 
   /** The owner's ring, drawn again only when the owner changes, not on every move of the pointer. */
@@ -151,7 +142,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     if (colour === null) return;
     ring
       .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
-      .stroke({ color: RING_INK, width: RING_INK_WIDTH })
+      .stroke({ color: INK, width: RING_INK_WIDTH })
       .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
       .stroke({ color: colour, width: RING_WIDTH });
   };
@@ -178,16 +169,14 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       ]);
     }
     if (view.others.length > 0)
-      others
-        .fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA })
-        .stroke({ color: RING_INK, width: MARKER_OUTLINE });
+      others.fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA }).stroke({ color: INK, width: MARKER_OUTLINE });
   };
   /** The badge and the digit keep their screen size, and the reason stays inside the view. */
   const fit = (): void => {
     badge.scale.set(1 / scale);
     digit.scale.set(1 / scale);
     digit.position.set(AMOUNT_BESIDE_X_PX / scale, AMOUNT_BESIDE_Y_PX / scale);
-    const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
+    const reach = (label.width * HALF + PLATE.padX) / scale;
     const x = container.position.x;
     badge.x =
       view === null || !badge.visible
@@ -237,7 +226,7 @@ export function strokeCross(graphics: Graphics, x: number, y: number, scale: num
       .lineTo(x + half, y + half)
       .moveTo(x - half, y + half)
       .lineTo(x + half, y - half)
-      .stroke({ color: width === CROSS_INK_WIDTH_PX ? REFUSE_RED : LIGHT, width: width / scale });
+      .stroke({ color: width === CROSS_INK_WIDTH_PX ? REFUSED_EDGE : LIGHT, width: width / scale });
   }
 }
 

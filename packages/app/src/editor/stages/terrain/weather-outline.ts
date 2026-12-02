@@ -2,6 +2,7 @@ import type { Viewport } from '@open-northland/render';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
 import { createTwoToneLine } from '../../layers/lines.js';
+import { GOLD, INK, LABEL_FONT, LIGHT, WARM_LABEL_BACK } from '../../layers/map-label.js';
 import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
 
 /** A rectangle of nodes, its corners inclusive. */
@@ -19,19 +20,14 @@ export interface WeatherOutlineView {
 }
 
 /** The look of the outlines, in screen px. Editor design values. */
-const AREA_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
-const LIT_LINE = { light: 0xffe9a8, lightHalfPx: 1.25, inkHalfPx: 2.25 };
-const LABEL_FONT = 'Alegreya Sans, sans-serif';
+const AREA_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: 2.5 };
+const LIT_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: 2.25 };
 const LABEL_PX = 12.5;
 const LABEL_PAD_X_PX = 6;
 const LABEL_PAD_Y_PX = 2;
-const LABEL_BACK = 0x3a2c10;
 const LABEL_BACK_ALPHA = 0.94;
-const LABEL_INK = 0xfff6de;
 const HANDLE_HALF_PX = 4;
 const HANDLE_INK_PX = 1.5;
-const GOLD = 0xffe9a8;
-const INK = 0x14110c;
 /** An outline runs half a node outside the nodes it holds, as their diamonds reach. */
 const HALF_NODE = 0.5;
 /** A node in the middle of an odd row lies this share of a node step east. */
@@ -133,7 +129,7 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
         back: new Graphics(),
         text: new BitmapText({
           text: '',
-          style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: LABEL_INK },
+          style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: LIGHT },
         }),
       };
       made.box.addChild(made.back, made.text);
@@ -162,7 +158,7 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     );
     placed.push(box);
     made.box.position.set(box.left, box.bottom);
-    made.back.clear().rect(0, -h, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
+    made.back.clear().rect(0, -h, w, h).fill({ color: WARM_LABEL_BACK, alpha: LABEL_BACK_ALPHA });
     if (gold) made.back.stroke({ color: GOLD, width: 1 });
   };
   const handlesOf = (rect: NodeRect): void => {

@@ -1,5 +1,6 @@
 import { WashMesh } from '@open-northland/render';
 import { Container } from 'pixi.js';
+import { INK } from './map-label.js';
 
 /** A line `half` world px either side of the segment from `(x0, y0)` to `(x1, y1)` and as far past
  *  each end, as one quad, so two lines meeting at a corner close it. */
@@ -15,8 +16,6 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
   mesh.shape.quad(ax - uy, ay + ux, bx - uy, by + ux, bx + uy, by - ux, ax + uy, ay - ux);
 }
 
-/** The dark line every two-tone line lies on. An editor design value. */
-const INK = 0x14110c;
 /** The light red of what a click would not place: a refused ghost's tint and a refused outline's line.
  *  An editor design value. */
 export const REFUSED_TINT = 0xff6a5a;
