@@ -1,5 +1,6 @@
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { lineWalk } from '../../../shell/keys.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import { createSearchField } from '../../../shell/search-field.js';
@@ -40,20 +41,8 @@ export interface PageList {
   focusCurrent(): void;
 }
 
-/** Keys that walk the rows: the row that many places on, or the first or the last. */
-const WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
-  ArrowDown: (at, count) => Math.min(count - 1, at + 1),
-  ArrowUp: (at) => Math.max(0, at - 1),
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
-
-/**
- * The list column of „Odprawy”: „Nowa strona”, „Odprawa na start”, the search
- * over the pages' names, rules and words, and a row per page with its name, its state and how many
- * rules show it. The rows are one tab stop, walked with
- * the arrows, Home and End; walking picks the row.
- */
+/** The list column of „Odprawy”. The rows are one tab stop; walking them with the arrows, Home and End
+ *  picks the row. */
 export function createPageList(words: PagesWords, events: PageListEvents): PageList {
   const root = element('div', 'editor-pages__list');
   const tools = element('div', 'editor-pages__tools');
@@ -117,11 +106,11 @@ export function createPageList(words: PagesWords, events: PageListEvents): PageL
   };
 
   items.addEventListener('keydown', (event) => {
-    const walk = WALK[event.key];
     const at = shown.findIndex((row) => row.key === current);
-    if (walk === undefined || shown.length === 0) return;
+    const to = lineWalk(event.key, Math.max(0, at), shown.length);
+    if (to === null) return;
     event.preventDefault();
-    const next = shown[walk(Math.max(0, at), shown.length)];
+    const next = shown[to];
     if (next === undefined) return;
     events.pick(next.key);
     nodes.get(next.key)?.pick.focus();
