@@ -64,7 +64,6 @@ import {
   pageTextIds,
   pageUses,
 } from './rows.js';
-import type { ActiveRow, SheetSide } from './sheet.js';
 import {
   fileBlockAt,
   type PageSheet,
@@ -73,10 +72,11 @@ import {
   pageSheet,
   type RowTarget,
   slotPlace,
-} from './sheet-rows.js';
-import { styleOf } from './sheet-tools.js';
+} from './sheet/rows.js';
+import type { ActiveRow, SheetSide } from './sheet/sheet.js';
+import { styleOf } from './sheet/tools.js';
 import './pages.css';
-import './sheet.css';
+import './sheet/sheet.css';
 
 /** The list stands beside the open page from this width of the tab on, in design px; narrower, a
  *  sheet would not fit beside it. */

@@ -28,19 +28,19 @@ import {
   type MoveTarget,
   soleView,
 } from '@open-northland/editor/texts';
-import { viewSize } from '../../../../../hud/dom/mission-book/markup.js';
-import { VIEW_BITMAPS } from '../../../../../hud/dom/mission-book/user-icons.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import type { PageFiles } from '../files/panel.js';
-import type { PageFileUse, PageSlotPlace } from '../files/session.js';
-import type { FileSlotView } from '../files/slot.js';
-import { placeKey } from '../rows.js';
-import type { StaleMarks } from '../stale.js';
-import type { AbsentLanguage } from './absent-lines.js';
-import { type ConvertedMark, convertedView, type ParagraphCell } from './converted.js';
-import type { PageRow } from './rows.js';
-import type { CellMode } from './sheet-cell.js';
+import { viewSize } from '../../../../../../hud/dom/mission-book/markup.js';
+import { VIEW_BITMAPS } from '../../../../../../hud/dom/mission-book/user-icons.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import type { PageFiles } from '../../files/panel.js';
+import type { PageFileUse, PageSlotPlace } from '../../files/session.js';
+import type { FileSlotView } from '../../files/slot.js';
+import { placeKey } from '../../rows.js';
+import type { StaleMarks } from '../../stale.js';
+import type { AbsentLanguage } from '../absent-lines.js';
+import { type ConvertedMark, convertedView, type ParagraphCell } from '../converted.js';
+import type { PageRow } from '../rows.js';
+import type { CellMode } from './cell.js';
 
 type TextsWords = EditorMessages['texts'];
 

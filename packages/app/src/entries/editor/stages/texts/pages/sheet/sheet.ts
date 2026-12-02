@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
-import { displayTitle, quotedWords } from '../../../../../hud/dom/mission-book/page-segments.js';
+import { displayTitle, quotedWords } from '../../../../../../hud/dom/mission-book/page-segments.js';
 import {
   element,
   setAttribute,
@@ -9,13 +9,13 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import type { FileWordsContext } from '../files/words.js';
+} from '../../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
+import type { FileWordsContext } from '../../files/words.js';
 import { caretLines, typeOver } from './caret.js';
-import { type CellMode, type CellPart, createSheetCell, type SheetCell } from './sheet-cell.js';
+import { type CellMode, type CellPart, createSheetCell, type SheetCell } from './cell.js';
 import {
   type KeyIntent,
   objectKeyIntent,
@@ -23,15 +23,10 @@ import {
   type SheetKey,
   textKeyIntent,
   WIDEST_GAP,
-} from './sheet-keys.js';
-import {
-  createSheetObject,
-  mirrorObject,
-  type SheetObjectPart,
-  type SheetShowOnMap,
-} from './sheet-object.js';
-import { type ReadRow, type RowLook, readSheet } from './sheet-reading.js';
-import type { SheetRow, SheetView } from './sheet-rows.js';
+} from './keys.js';
+import { createSheetObject, mirrorObject, type SheetObjectPart, type SheetShowOnMap } from './object.js';
+import { type ReadRow, type RowLook, readSheet } from './reading.js';
+import type { SheetRow, SheetView } from './rows.js';
 
 type TextsWords = EditorMessages['texts'];
 

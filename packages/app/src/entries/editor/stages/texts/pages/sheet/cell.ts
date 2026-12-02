@@ -1,8 +1,8 @@
-import { FLOURISH } from '../../../../../hud/dom/mission-book/markup.js';
-import { signatureLine, spokenLine } from '../../../../../hud/dom/mission-book/page-segments.js';
-import { element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { FLOURISH } from '../../../../../../hud/dom/mission-book/markup.js';
+import { signatureLine, spokenLine } from '../../../../../../hud/dom/mission-book/page-segments.js';
+import { element, setAttribute, setHidden, setTip, write } from '../../../../../../hud/dom/parts/dom.js';
 import { type Caret, caretOf, placeCaret } from './caret.js';
-import { type RowLook, readSheet } from './sheet-reading.js';
+import { type RowLook, readSheet } from './reading.js';
 
 /** How a cell holds its words: as typed, as a speaker's name over the words spoken, or as the words
  *  of the author's signature. An editor page stores the words as typed and the speaker's name as a

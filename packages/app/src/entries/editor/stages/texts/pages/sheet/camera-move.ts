@@ -1,6 +1,6 @@
 import type { GroupId } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
+import { GLYPH } from '../../../../../../hud/dom/icons.js';
 import {
   button,
   element,
@@ -11,11 +11,11 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import type { MoveGroup, MoveShows, SheetObject } from './sheet-rows.js';
+} from '../../../../../../hud/dom/parts/dom.js';
+import { dropdownControl } from '../../../../../../hud/dom/parts/dropdown.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import type { MoveGroup, MoveShows, SheetObject } from './rows.js';
 
 type TextsWords = EditorMessages['texts'];
 type MoveObject = Extract<SheetObject, { kind: 'move' }>;

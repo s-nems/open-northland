@@ -5,7 +5,7 @@ import {
   type SheetKey,
   type TextKeyContext,
   textKeyIntent,
-} from '../../../../../../src/entries/editor/stages/texts/pages/sheet-keys.js';
+} from '../../../../../../../src/entries/editor/stages/texts/pages/sheet/keys.js';
 
 const key = (pressed: string, more: Partial<SheetKey> = {}): SheetKey => ({
   key: pressed,

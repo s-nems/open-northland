@@ -1,6 +1,6 @@
 import type { GroupId, PageView } from '@open-northland/data/map-format';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { FIGURE_CARD_FILL } from '../../../../../hud/dom/mission-book/user-icons.js';
+import { GLYPH } from '../../../../../../hud/dom/icons.js';
+import { FIGURE_CARD_FILL } from '../../../../../../hud/dom/mission-book/user-icons.js';
 import {
   button,
   element,
@@ -11,11 +11,11 @@ import {
   setHidden,
   setTip,
   write,
-} from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import type { SheetObject, ViewShows } from './sheet-rows.js';
+} from '../../../../../../hud/dom/parts/dom.js';
+import { dropdownControl } from '../../../../../../hud/dom/parts/dropdown.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import type { SheetObject, ViewShows } from './rows.js';
 
 type TextsWords = EditorMessages['texts'];
 type ViewObject = Extract<SheetObject, { kind: 'view' }>;

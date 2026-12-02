@@ -1,5 +1,5 @@
 import type { HypertextAlign } from '@open-northland/data';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
+import { GLYPH } from '../../../../../../hud/dom/icons.js';
 import {
   button,
   element,
@@ -7,10 +7,10 @@ import {
   setDisabled,
   setTip,
   write,
-} from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+} from '../../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 
 type SheetWords = EditorMessages['texts']['pages']['sheet'];
 

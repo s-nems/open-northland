@@ -14,10 +14,10 @@ import { showStored } from '../../../shell/stored-text.js';
 import { textField } from '../field-pair.js';
 import type { FileWordsContext } from '../files/words.js';
 import { createAbsentLines } from './absent-lines.js';
-import { createSheet, type Sheet, type SheetEvents } from './sheet.js';
-import type { SheetView } from './sheet-rows.js';
-import { createSheetToolbar, type ToolbarEvents } from './sheet-toolbar.js';
-import { toolbarView } from './sheet-tools.js';
+import type { SheetView } from './sheet/rows.js';
+import { createSheet, type Sheet, type SheetEvents } from './sheet/sheet.js';
+import { createSheetToolbar, type ToolbarEvents } from './sheet/toolbar.js';
+import { toolbarView } from './sheet/tools.js';
 
 type TextsWords = EditorMessages['texts'];
 

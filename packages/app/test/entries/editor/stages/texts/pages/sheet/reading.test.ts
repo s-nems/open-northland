@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ReadRow,
   readSheet,
-} from '../../../../../../src/entries/editor/stages/texts/pages/sheet-reading.js';
+} from '../../../../../../../src/entries/editor/stages/texts/pages/sheet/reading.js';
 
 const text = (
   words: string,

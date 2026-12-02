@@ -1,18 +1,25 @@
 import type { Language } from '@open-northland/data';
 import type { AssetId, PageView } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
-import { figureBox } from '../../../../../hud/dom/mission-book/markup.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { createShowOnMap } from '../../../shell/show-on-map.js';
-import { createFileSlot, type FileSlot } from '../files/slot.js';
-import type { FileWordsContext } from '../files/words.js';
-import { createSheetMove } from './sheet-move.js';
-import type { RowLook } from './sheet-reading.js';
-import type { SheetObject, SheetVoiceSlot } from './sheet-rows.js';
-import { createSheetView, drawLens } from './sheet-view.js';
+import { figureBox } from '../../../../../../hud/dom/mission-book/markup.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setHidden,
+  setTip,
+  write,
+} from '../../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../../i18n/index.js';
+import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
+import { createShowOnMap } from '../../../../shell/show-on-map.js';
+import { createFileSlot, type FileSlot } from '../../files/slot.js';
+import type { FileWordsContext } from '../../files/words.js';
+import { createSheetMove } from './camera-move.js';
+import { createSheetView, drawLens } from './map-view.js';
+import type { RowLook } from './reading.js';
+import type { SheetObject, SheetVoiceSlot } from './rows.js';
 
 type TextsWords = EditorMessages['texts'];
 
