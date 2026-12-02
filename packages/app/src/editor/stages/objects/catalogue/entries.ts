@@ -112,6 +112,9 @@ export interface OwnedEntry {
  *  unit a seat owns. */
 export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry | OwnedEntry;
 
+export const isPersonEntry = (entry: CatalogueEntry | null): entry is OwnedEntry =>
+  entry?.thing === 'owned' && entry.kind === 'person';
+
 /** The category `entry` shows under. */
 export function categoryOf(entry: CatalogueEntry): ObjectCategory {
   switch (entry.thing) {

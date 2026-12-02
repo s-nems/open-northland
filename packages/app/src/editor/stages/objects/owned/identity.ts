@@ -30,7 +30,13 @@ import { writeStored } from '../../../shell/stored-text.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
 import { contentName } from '../../../units/names.js';
 import { createSharedTextLine } from '../../rules/opened/shared-text.js';
-import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
+import {
+  type InspectorNotes,
+  inspectorLine,
+  inspectorRow,
+  removeButton,
+  type Section,
+} from '../inspector/parts.js';
 import type { OwnedNames } from './names.js';
 import type { OwnedPlacing } from './placing.js';
 
@@ -160,16 +166,12 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     });
     const parts: HTMLElement[] = [field];
     if (name.kind === 'named') {
-      const drop = button('on-button editor-objects__link-remove', '×');
-      drop.setAttribute('aria-label', own.removeName);
-      setTip(drop, own.removeNameTip);
-      drop.setAttribute(KEY_ATTRIBUTE, KEYS.remove);
-      // The field keeps the keyboard, so a name typed and not taken yet is not written before it goes.
-      drop.addEventListener('mousedown', (event) => event.preventDefault());
-      drop.addEventListener('click', () => {
+      const drop = removeButton(own.removeName, own.removeNameTip, KEYS.remove, () => {
         removed = true;
         commit(person, removePersonName(deps.model, scope.subMap, person.id, madeHere()));
       });
+      // The field keeps the keyboard, so a name typed and not taken yet is not written before it goes.
+      drop.addEventListener('mousedown', (event) => event.preventDefault());
       parts.push(drop);
     }
     const line = inspectorLine(...parts);

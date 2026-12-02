@@ -2,7 +2,7 @@ import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import { equipmentOfJob, equipmentWith, heldAt, type NewPerson } from '@open-northland/editor/objects';
 import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
-import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
+import { type CatalogueEntry, isPersonEntry, type OwnedEntry } from '../catalogue/entries.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
@@ -23,9 +23,6 @@ export interface PlacingKit {
    *  trade may not take is left out. */
   take(entry: OwnedEntry, kit: PersonKit | undefined): void;
 }
-
-const isPerson = (entry: CatalogueEntry | null): entry is OwnedEntry =>
-  entry?.thing === 'owned' && entry.kind === 'person';
 
 /** Whether a person of `entry` is placed with goods of his own: a monster fights with what its body has,
  *  as the shipped maps place every one, without goods. */
@@ -108,10 +105,10 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
   return {
     element: root,
     show(entry) {
-      shown = isPerson(entry) ? entry : null;
+      shown = isPersonEntry(entry) ? entry : null;
       draw();
     },
-    of: (entry) => (isPerson(entry) ? chosen.get(entry) : undefined),
+    of: (entry) => (isPersonEntry(entry) ? chosen.get(entry) : undefined),
     take(entry, kit) {
       const body = deps.choices.body.takes(entry.slug);
       const behavior = kit?.behavior?.filter((trait) => trait === IGNORES_ORDERS);

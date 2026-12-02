@@ -12,7 +12,7 @@ import type { MapPress } from '../../../shell/armed.js';
 import { ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
-import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
+import { type CatalogueEntry, isPersonEntry } from '../catalogue/entries.js';
 import type { GhostView } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnedPlacing } from '../owned/placing.js';
@@ -93,8 +93,6 @@ export interface PlaceToolDeps {
 }
 
 /** Whether `entry` is a person's kind, which a drag lays as a squad. */
-const isPerson = (entry: CatalogueEntry): entry is OwnedEntry =>
-  entry.thing === 'owned' && entry.kind === 'person';
 const isSignpost = (entry: CatalogueEntry): boolean => entry.thing === 'owned' && entry.kind === 'signpost';
 
 /** The keys the mouse line names for taking a kind, for a straight run and for taking a run back, as the
@@ -186,7 +184,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     });
   /** The hint of what a drag of `entry` lays, null for a kind a drag lays nothing more of. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint | null =>
-    isPerson(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : null;
+    isPersonEntry(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : null;
   /** A click that placed nothing says why, as the ghost said before it. */
   const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));
   const trials = createPlaceTrials(deps);
@@ -420,7 +418,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           if (altHeld || hover?.offMap === true) return;
           const placing = deps.placing(at);
           // A person's press starts a squad, and a palisade's a run, which the release lays.
-          if (isPerson(placing.entry)) {
+          if (isPersonEntry(placing.entry)) {
             squad = { from: at, to: at };
             draw();
             return;

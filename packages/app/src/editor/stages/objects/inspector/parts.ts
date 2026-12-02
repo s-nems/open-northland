@@ -5,6 +5,7 @@ import {
   setChildren,
   setColourVar,
   setHidden,
+  setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
@@ -85,6 +86,17 @@ export function inspectorHeader(spec: HeaderSpec): HTMLElement {
   text.append(title, what);
   head.append(art, text);
   return head;
+}
+
+/** The × that takes a link or a name off: `label` for a screen reader, `tip` on hover, found again by
+ *  `key` once the inspector is drawn anew. */
+export function removeButton(label: string, tip: string, key: string, run: () => void): HTMLButtonElement {
+  const drop = button('on-button editor-objects__link-remove', '×');
+  drop.setAttribute('aria-label', label);
+  setTip(drop, tip);
+  drop.setAttribute(KEY_ATTRIBUTE, key);
+  drop.addEventListener('click', run);
+  return drop;
 }
 
 /** What the controls of an inspector say beside themselves, owned by the inspector that draws them. */

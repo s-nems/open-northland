@@ -24,7 +24,13 @@ import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { contentName } from '../../../units/names.js';
-import { type InspectorNotes, inspectorLine, inspectorRow, type SectionView } from '../inspector/parts.js';
+import {
+  type InspectorNotes,
+  inspectorLine,
+  inspectorRow,
+  removeButton,
+  type SectionView,
+} from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from './hit.js';
 import type { OwnedNames } from './names.js';
@@ -124,11 +130,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     const row = element('div', 'editor-objects__linked');
     const name = element('span', 'editor-objects__link-name');
     write(name, label);
-    const drop = button('on-button editor-objects__link-remove', '×');
-    drop.setAttribute('aria-label', formatMessage(own.removeLabel, { name: label }));
-    setTip(drop, own.removeTip);
-    drop.setAttribute(KEY_ATTRIBUTE, key);
-    drop.addEventListener('click', remove);
+    const drop = removeButton(formatMessage(own.removeLabel, { name: label }), own.removeTip, key, remove);
     for (const [on, marked] of [
       ['pointerenter', unit],
       ['pointerleave', null],

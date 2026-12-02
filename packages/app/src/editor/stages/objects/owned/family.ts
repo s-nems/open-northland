@@ -20,7 +20,13 @@ import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
-import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
+import {
+  type InspectorNotes,
+  inspectorLine,
+  inspectorRow,
+  removeButton,
+  type Section,
+} from '../inspector/parts.js';
 import { unitCalled } from './identity.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
@@ -102,12 +108,9 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
     );
     row.append(name, show);
     if (remove !== null) {
-      const drop = button('on-button editor-objects__link-remove', '×');
-      drop.setAttribute('aria-label', formatMessage(own.removeLabel, { name: label }));
-      setTip(drop, own.removeTip);
-      drop.setAttribute(KEY_ATTRIBUTE, `${key}.remove`);
-      drop.addEventListener('click', remove);
-      row.append(drop);
+      row.append(
+        removeButton(formatMessage(own.removeLabel, { name: label }), own.removeTip, `${key}.remove`, remove),
+      );
     }
     return row;
   }

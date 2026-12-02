@@ -253,11 +253,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 
   // ---------- catalogue and options ----------
   const block = element('div', 'editor-objects__block');
-  const kinds = new Map<string, LandscapeKind>(
-    catalogue.flatMap((entry) =>
-      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
-    ),
-  );
+  const kinds = new Map<string, LandscapeKind>([...byName].map(([name, entry]) => [name, entry.kind]));
   const nations = createNationSwitch(
     words.nations,
     deps.choices.tribes,

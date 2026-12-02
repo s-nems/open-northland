@@ -16,7 +16,7 @@ import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
-import { type InspectorNotes, inspectorRow, type SectionView } from '../inspector/parts.js';
+import { type InspectorNotes, inspectorRow, removeButton, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
@@ -75,13 +75,10 @@ export function createCrew(deps: CrewDeps): Crew {
     return row;
   }
 
-  function removeButton(person: Person, label: string, key: string, step: OwnedUnit): HTMLElement {
-    const drop = button('on-button editor-objects__link-remove', '×');
-    drop.setAttribute('aria-label', formatMessage(own.removeLabel, { name: label }));
-    setTip(drop, own.removeTip);
-    drop.setAttribute(KEY_ATTRIBUTE, key);
-    drop.addEventListener('click', () => deps.commit(leaveCrew(scope.script, person.id), 'crew', step));
-    return drop;
+  function leaveButton(person: Person, label: string, key: string, step: OwnedUnit): HTMLElement {
+    return removeButton(formatMessage(own.removeLabel, { name: label }), own.removeTip, key, () =>
+      deps.commit(leaveCrew(scope.script, person.id), 'crew', step),
+    );
   }
 
   function vehicleSection(vehicle: Vehicle, notes: InspectorNotes): SectionView | null {
@@ -98,7 +95,7 @@ export function createCrew(deps: CrewDeps): Crew {
       line.append(
         name,
         showOnMapButton(deps.words.shell, () => map.showPlace(nodePlace(person.hx, person.hy)), label),
-        removeButton(person, label, `${KEYS.remove}.${at}`, vehicle),
+        leaveButton(person, label, `${KEYS.remove}.${at}`, vehicle),
       );
       const member = element('div', 'editor-inspector__member');
       member.append(
@@ -147,7 +144,7 @@ export function createCrew(deps: CrewDeps): Crew {
         showOnMapButton(deps.words.shell, () => map.showPlace(nodePlace(vehicle.hx, vehicle.hy)), label),
       );
     }
-    line.append(removeButton(person, label, KEYS.remove, person));
+    line.append(leaveButton(person, label, KEYS.remove, person));
     const refused = member?.refused ?? (vehicle === undefined ? 'notVehicle' : null);
     return {
       id: 'crew',
