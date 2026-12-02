@@ -1,5 +1,5 @@
 import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
-import type { EditorDocument, MapModel } from '@open-northland/editor/model';
+import { type EditorDocument, MAP_KINDS, type MapModel } from '@open-northland/editor/model';
 import {
   metaWords,
   OFFERED_DESCRIPTION_CHARS,
@@ -64,9 +64,6 @@ export interface MapTabView {
   };
 }
 
-/** The kinds of map in the order „Rodzaj mapy” offers them. */
-const KINDS: readonly EditorDocument['kind'][] = ['skirmish', 'scenario'];
-
 export interface MapTabEvents {
   /** The author chose the other kind, which asks before it changes anything. */
   kind(kind: EditorDocument['kind']): void;
@@ -118,7 +115,7 @@ export function createMapTab(
   const kindChoice = element('div', 'on-segmented editor-texts__kind');
   kindChoice.setAttribute('role', 'group');
   kindChoice.setAttribute('aria-label', map.kind);
-  const kindButtons = KINDS.map((each) => {
+  const kindButtons = MAP_KINDS.map((each) => {
     const press = button('');
     write(press, kinds[each].name);
     setTip(press, kinds[each].note);
