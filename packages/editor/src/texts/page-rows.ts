@@ -1,8 +1,9 @@
 import type { Language, SubMapId } from '@open-northland/data';
-import type { MapContent, MapScopeModel } from '@open-northland/editor/model';
-import type { ScriptIndex } from '@open-northland/editor/rules';
-import { isMissing, type MapTexts } from '@open-northland/editor/texts';
 import { blockTexts, type Page, type PageId, type RuleId, type TextId } from '@open-northland/map-format';
+import type { MapContent, MapScopeModel } from '../model/index.js';
+import type { ScriptIndex } from '../rules/script/used-by.js';
+import type { MapTexts } from './map-texts.js';
+import { isMissing } from './missing.js';
 
 /** Where a page lives: its scope, the main map for null, and its id there. */
 export interface PagePlace {

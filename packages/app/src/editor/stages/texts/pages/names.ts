@@ -1,10 +1,16 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptIndex } from '@open-northland/editor/rules';
-import { hasMadeUpLabel } from '@open-northland/editor/texts';
+import {
+  hasMadeUpLabel,
+  type PagePlace,
+  type PageRow,
+  type PageUse,
+  pageTextIds,
+  pageUses,
+} from '@open-northland/editor/texts';
 import type { BriefingDocument, Group, Page } from '@open-northland/map-format';
 import { formatMessage } from '../../../../i18n/index.js';
 import { placeText } from '../row-words.js';
-import { type PagePlace, type PageRow, type PageUse, pageTextIds, pageUses } from './rows.js';
 import type { PagesTabDeps } from './tab.js';
 
 export interface PageNamesDeps extends Pick<PagesTabDeps, 'words' | 'model' | 'texts' | 'beside'> {

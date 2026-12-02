@@ -7,6 +7,13 @@ export {
   type TextLook,
 } from './blocks.js';
 export {
+  type ConvertedMark,
+  type ConvertedRow,
+  type ConvertedRows,
+  convertedView,
+  type ParagraphCell,
+} from './converted-view.js';
+export {
   commitTextEdit,
   dropText,
   type LanguageRemoval,
@@ -22,6 +29,16 @@ export { changeKind, commitKindChange, type KindChange } from './kind.js';
 export { type MapTextEntry, type MapTexts, mapTexts, metaWords, type TextPlace } from './map-texts.js';
 export { isMissing } from './missing.js';
 export { type MoveTarget, moveOf, setBlockMove } from './moves.js';
+export { type PageChange, pageChange, type SeenPages, seenPages } from './page-changes.js';
+export {
+  type PagePlace,
+  type PageRow,
+  type PageUse,
+  pageKey,
+  pageRows,
+  pageTextIds,
+  pageUses,
+} from './page-rows.js';
 export {
   addPage,
   type ConvertedPage,
@@ -45,5 +62,12 @@ export {
   swapRows,
   writeParagraphs,
 } from './sheet.js';
+export {
+  changedText,
+  firstChangedLanguage,
+  type TextChange,
+  type TextDocuments,
+  textDocuments,
+} from './text-changes.js';
 export { type TextUse, textUses } from './uses.js';
 export { groupViewsGone, setBlockView, soleView } from './views.js';

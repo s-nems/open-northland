@@ -1,7 +1,8 @@
 import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
-import type { MapContent } from '@open-northland/editor/model';
 import { type BriefingDocument, blockTexts, type Page, type TextsDocument } from '@open-northland/map-format';
-import type { PagePlace } from './rows.js';
+import type { MapContent } from '../model/index.js';
+import type { PagePlace } from './page-rows.js';
+import { firstChangedLanguage } from './text-changes.js';
 
 /** A scope's documents the pages read, as the tab last drew them. */
 export interface SeenPages {
@@ -61,7 +62,7 @@ export function pageChange(
           const was = before.texts.texts[id];
           const is = texts.texts[id];
           if (was === is) continue;
-          const language = LANGUAGES.find((each) => was?.[each] !== is?.[each]) ?? null;
+          const language = firstChangedLanguage(was, is);
           return { place: { subMap, id: page.id }, block: { at, language } };
         }
       }
@@ -88,9 +89,7 @@ function blockChange(before: Page | undefined, after: Page): PageChange['block']
     const was = before.layout[at];
     const is = after.layout[at];
     const language =
-      was?.kind === 'voice' && is?.kind === 'voice'
-        ? (LANGUAGES.find((each) => was.assets[each] !== is.assets[each]) ?? null)
-        : null;
+      was?.kind === 'voice' && is?.kind === 'voice' ? firstChangedLanguage(was.assets, is.assets) : null;
     return { at, language };
   }
   if (!('converted' in before) || !('converted' in after)) return undefined;

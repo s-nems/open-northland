@@ -82,6 +82,7 @@ export {
   combinedField,
   combinedIndex,
   DEFAULT_PEOPLE,
+  heldValue,
   INACTIVE_FIELD,
   isPlanCondition,
   isPlanFlag,

@@ -2,6 +2,7 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   addCombined,
   combinedIndex,
+  heldValue,
   type PlanChange,
   type PlanCondition,
   type PlanStep,
@@ -24,7 +25,6 @@ import type { RuleReading } from '../../../rules/reading.js';
 import '../../../rules/slots/slots.css';
 import { NAME_FIELD } from '../rows.js';
 import type { ShownPlan } from '../shown.js';
-import { heldValue } from '../values.js';
 import { openPlanWindow } from '../window.js';
 import { type Listing, pickNewPlace, slotListing } from './choices.js';
 import { typedContent } from './typed.js';

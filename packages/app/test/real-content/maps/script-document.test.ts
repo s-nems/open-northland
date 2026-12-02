@@ -4,6 +4,7 @@ import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
 import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
   heldSlots,
+  heldValue,
   isPlanCondition,
   type PlanCondition,
   type PlanTask,
@@ -35,7 +36,6 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { heldValue } from '../../../src/editor/stages/players/plan/values.js';
 import { mapNames } from '../../../src/editor/stages/rules/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { pluralForm } from '../../../src/i18n/index.js';

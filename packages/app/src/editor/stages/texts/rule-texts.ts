@@ -1,5 +1,11 @@
 import type { Language } from '@open-northland/data';
-import { dropText, type MapTextEntry, type MapTexts, type TextEdit } from '@open-northland/editor/texts';
+import {
+  dropText,
+  type MapTextEntry,
+  type MapTexts,
+  type PagePlace,
+  type TextEdit,
+} from '@open-northland/editor/texts';
 import type { TextId } from '@open-northland/map-format';
 import {
   button,
@@ -18,7 +24,6 @@ import { noteCard } from '../../shell/frame/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
 import type { MapTabText } from './map-tab.js';
-import type { PagePlace } from './pages/rows.js';
 import type { PagesTabDeps } from './pages/tab.js';
 import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
 import { createRowMaker, filteredRows, type RowFilter, type TableFilter, type TextRow } from './rows.js';

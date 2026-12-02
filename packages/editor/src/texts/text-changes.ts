@@ -1,7 +1,8 @@
 import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
-import type { MapModel } from '@open-northland/editor/model';
-import { metaWords, type TextPlace, type TextWords } from '@open-northland/editor/texts';
 import { type MetaDocument, TextId, type TextsDocument } from '@open-northland/map-format';
+import type { MapModel } from '../model/index.js';
+import { metaWords, type TextPlace } from './map-texts.js';
+import type { TextWords } from './records.js';
 
 /** The map's texts as they stood at one moment: the meta document and each scope's texts. */
 export interface TextDocuments {
@@ -21,8 +22,11 @@ export interface TextChange {
   readonly language: Language;
 }
 
-/** The first language, in registry order, in which `before` and `now` read differently. */
-function changedLanguage(before: TextWords | undefined, now: TextWords | undefined): Language | null {
+/** The first language, in registry order, in which `before` and `now` hold different values. */
+export function firstChangedLanguage(
+  before: Readonly<Partial<Record<Language, unknown>>> | undefined,
+  now: Readonly<Partial<Record<Language, unknown>>> | undefined,
+): Language | null {
   return LANGUAGES.find((language) => before?.[language] !== now?.[language]) ?? null;
 }
 
@@ -30,7 +34,7 @@ function changedLanguage(before: TextWords | undefined, now: TextWords | undefin
  *  each scope's records. The documents share what an edit left unchanged. */
 export function changedText(before: TextDocuments, now: TextDocuments): TextChange | null {
   for (const field of ['title', 'description'] as const) {
-    const language = changedLanguage(metaWords(before.meta, field), metaWords(now.meta, field));
+    const language = firstChangedLanguage(metaWords(before.meta, field), metaWords(now.meta, field));
     if (language !== null) return { place: { kind: field }, language };
   }
   for (const [subMap, texts] of now.texts) {
@@ -40,7 +44,8 @@ export function changedText(before: TextDocuments, now: TextDocuments): TextChan
     const holds = new Map<string, TextWords>(Object.entries(texts.texts));
     for (const id of new Set([...held.keys(), ...holds.keys()])) {
       const text = TextId.safeParse(id);
-      const language = held.get(id) === holds.get(id) ? null : changedLanguage(held.get(id), holds.get(id));
+      const language =
+        held.get(id) === holds.get(id) ? null : firstChangedLanguage(held.get(id), holds.get(id));
       if (text.success && language !== null)
         return { place: { kind: 'record', subMap, text: text.data }, language };
     }

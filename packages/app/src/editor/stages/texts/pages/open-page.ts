@@ -1,6 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { BlockAt } from '@open-northland/editor/texts';
-import type { PageRow } from './rows.js';
+import type { BlockAt, PageRow } from '@open-northland/editor/texts';
 import type { PageSheet, RowTarget } from './sheet/rows.js';
 import type { SheetSide } from './sheet/sheet.js';
 

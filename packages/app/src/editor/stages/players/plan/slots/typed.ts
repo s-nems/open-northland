@@ -1,5 +1,6 @@
 import { Stance } from '@open-northland/data';
 import {
+  heldValue,
   PLAN_SECONDS,
   type PlanCondition,
   type PlanPick,
@@ -15,7 +16,6 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote } from '../../../../shell/note.js';
 import { typedValue, wordRow } from '../../../rules/slots/inputs.js';
 import { NAME_FIELD } from '../rows.js';
-import { heldValue } from '../values.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 
 const ENTER = 'Enter';

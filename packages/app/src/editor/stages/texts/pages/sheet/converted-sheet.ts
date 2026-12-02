@@ -6,11 +6,17 @@ import {
   textReadingOrder,
 } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
-import { type ConvertedPage, laidLike, soleView } from '@open-northland/editor/texts';
+import {
+  type ConvertedMark,
+  type ConvertedPage,
+  convertedView,
+  laidLike,
+  type PageRow,
+  type ParagraphCell,
+  soleView,
+} from '@open-northland/editor/texts';
 import { lowerConvertedBlock } from '@open-northland/map-format';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { type ConvertedMark, convertedView, type ParagraphCell } from '../converted.js';
-import type { PageRow } from '../rows.js';
 import { moveObject, viewObject, viewShows } from './map-rows.js';
 import {
   type PageSheet,

@@ -4,15 +4,19 @@ import type { AssetStep } from '@open-northland/editor/assets';
 import { createStepWatch, type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  changedText,
   commitTextEdit,
   type MapTextEntry,
   type MissingParagraph,
   mapTexts,
   missingParagraphs,
+  type PagePlace,
   setAuthor,
   setMusic,
   setText,
+  type TextChange,
   type TextEdit,
+  textDocuments,
 } from '@open-northland/editor/texts';
 import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/map-format';
 import type { EnvelopeWriter } from '../../../content/transfer/index.js';
@@ -31,13 +35,11 @@ import { createFilesPanel } from './files/panel.js';
 import { openKindDialog } from './kind-dialog.js';
 import { createLanguages } from './languages/languages.js';
 import { createMapTab, mapTabView } from './map-tab.js';
-import type { PagePlace } from './pages/rows.js';
 import { createPagesTab, type RuleLineAt } from './pages/tab.js';
 import type { RowContext } from './row-words.js';
 import { type AddonWithTexts, placeKey } from './rows.js';
 import { createRuleTexts } from './rule-texts.js';
 import { createStaleMarks } from './stale.js';
-import { changedText, type TextChange, textDocuments } from './travel.js';
 import './texts.css';
 
 /** The tabs of the stage, in their order. */

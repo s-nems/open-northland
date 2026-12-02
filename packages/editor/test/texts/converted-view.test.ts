@@ -1,6 +1,6 @@
-import type { ConvertedPage } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
-import { type ConvertedRow, convertedView } from '../../../../../src/editor/stages/texts/pages/converted.js';
+import { type ConvertedRow, convertedView } from '../../src/texts/converted-view.js';
+import type { ConvertedPage } from '../../src/texts/index.js';
 
 const text = (style: 'title' | 'body', words: string) => ({ kind: 'paragraph', style, words }) as const;
 const picture = (id: string) => ({ kind: 'picture', asset: id }) as const;

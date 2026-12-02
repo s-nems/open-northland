@@ -1,6 +1,7 @@
 import { freeLabel } from '@open-northland/editor/model';
 import {
   combinedIndex,
+  heldValue,
   type PlanCondition,
   type PlanPick,
   type PlanTask,
@@ -24,7 +25,6 @@ import { type SlotChoice, slotChoices } from '../../../rules/slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../../../rules/slots/map-picks.js';
 import { openNameDialog } from '../../../rules/slots/name-dialog.js';
 import { refusalText } from '../../../rules/things/tab.js';
-import { heldValue } from '../values.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 
 /** Everything never given a group, which a created person's group leaves out instead. */

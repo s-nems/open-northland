@@ -1,9 +1,9 @@
 import type { Language } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
+import type { PageRow } from '@open-northland/editor/texts';
 import type { ParagraphRole, TextId } from '@open-northland/map-format';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { placeKey } from '../../rows.js';
-import type { PageRow } from '../rows.js';
 import { convertedSheet } from './converted-sheet.js';
 import { viewBlock, viewObject, viewShows } from './map-rows.js';
 import {

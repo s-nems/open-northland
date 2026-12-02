@@ -1,9 +1,9 @@
-import { createHistory } from '@open-northland/editor/history';
-import { openMapModel } from '@open-northland/editor/model';
-import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
-import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
-import { changedText, textDocuments } from '../../../../src/editor/stages/texts/travel.js';
+import { createHistory } from '../../src/history/index.js';
+import { openMapModel } from '../../src/model/index.js';
+import { commitTextEdit, mapTexts, setText } from '../../src/texts/index.js';
+import { changedText, textDocuments } from '../../src/texts/text-changes.js';
+import { textsFixture } from '../fixtures/texts.js';
 
 /** The texts fixture's map, and a write of the text at `place` in `language`. */
 function opened() {

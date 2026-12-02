@@ -1,5 +1,6 @@
-import { createHistory } from '@open-northland/editor/history';
-import { openMapModel } from '@open-northland/editor/model';
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
+import { openMapModel } from '../../src/model/index.js';
 import {
   addPage,
   commitTextEdit,
@@ -13,11 +14,10 @@ import {
   setText,
   swapRows,
   type TextEdit,
-} from '@open-northland/editor/texts';
-import { describe, expect, it } from 'vitest';
-import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
-import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
-import { pageChange, seenPages } from '../../../../../src/editor/stages/texts/pages/changes.js';
+} from '../../src/texts/index.js';
+import { pageChange, seenPages } from '../../src/texts/page-changes.js';
+import { SUB_MAP } from '../fixtures/map.js';
+import { textsFixture } from '../fixtures/texts.js';
 
 /** The texts fixture: the main map's pages „Wstęp” (`pg1`, title `t10`, text `t11`) and „Stara
  *  strona” (`pg2`, converted), the sub-map's „Strona 1”. */

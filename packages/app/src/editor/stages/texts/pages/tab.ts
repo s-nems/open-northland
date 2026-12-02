@@ -6,7 +6,14 @@ import {
   deletePage,
   type MapTextEntry,
   type MapTexts,
+  type PageChange,
+  type PagePlace,
+  type PageRow,
+  pageChange,
+  pageKey,
+  pageRows,
   renamePage,
+  seenPages,
   startPageTranslation,
   type TextEdit,
 } from '@open-northland/editor/texts';
@@ -24,14 +31,12 @@ import type { PageFiles } from '../files/panel.js';
 import type { PageFileUse, PageSlotPlace } from '../files/session.js';
 import { placeText } from '../row-words.js';
 import type { StaleMarks } from '../stale.js';
-import { type PageChange, pageChange, seenPages } from './changes.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
 import { createPageEditor, type PageEditorView } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
 import { createMapPicks } from './map-picks.js';
 import { pageNames } from './names.js';
 import { openPage } from './open-page.js';
-import { type PagePlace, type PageRow, pageKey, pageRows } from './rows.js';
 import { pageSheet } from './sheet/page-sheet.js';
 import { fileBlockAt, type PageSheet, PENDING_KEY, type RowTarget, slotPlace } from './sheet/rows.js';
 import { createSheetEdits, type WaitingObject } from './sheet-edits.js';

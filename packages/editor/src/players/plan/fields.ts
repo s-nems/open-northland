@@ -242,6 +242,16 @@ export function combinedIndex(field: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
+ *  condition, a task's soldiers without a cap as the number that says so, else the field. */
+export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
+  const joined = combinedIndex(field);
+  if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
+  if (field === 'max' && (row.kind === 'defend' || row.kind === 'attack'))
+    return row.soldiers.max ?? NO_SOLDIER_CAP;
+  return planValue(row, field);
+}
+
 const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'activeSeconds', 'inactiveSeconds']);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
