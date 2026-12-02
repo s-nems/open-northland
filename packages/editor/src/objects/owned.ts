@@ -1,8 +1,8 @@
-import { MILITARY_ROW_SPACING, type Seat } from '@open-northland/data';
+import { type MapNode, MILITARY_ROW_SPACING, type Seat } from '@open-northland/data';
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import { freeId, freeIds, type IdRefusal } from '../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../players/kits.js';
-import { nodesWithin, placeShapes, type StartGround, type StartNode } from '../players/placing.js';
+import { nodesWithin, placeShapes, type StartGround } from '../players/placing.js';
 import { type Start, startOf } from '../players/start-units.js';
 import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
@@ -48,7 +48,7 @@ export type Sails = (vehicle: string) => boolean;
 
 /** The units within {@link NEAR_NODES} of a node, and maybe a few more: those that can block a unit put
  *  there or be pushed aside by it. */
-export type UnitsNear = (at: StartNode) => readonly Unit[];
+export type UnitsNear = (at: MapNode) => readonly Unit[];
 
 /** What a unit's edit reads besides the script: the map's ground with the take of the leaving units
  *  waived, the start the unit joins there, which vehicles sail, and the units near its node. */
@@ -96,12 +96,12 @@ export type NewPerson = Extract<NewOwnedUnit, { readonly kind: 'person' }>;
  * ({@link MILITARY_ROW_SPACING} node rows, so every rank has the same half-node shift). The rank of `from`
  * comes first, and each rank from `from`'s side.
  */
-export function formationCells(from: StartNode, to: StartNode): StartNode[] {
+export function formationCells(from: MapNode, to: MapNode): MapNode[] {
   const across = to.hx >= from.hx ? 1 : -1;
   const down = to.hy >= from.hy ? MILITARY_ROW_SPACING : -MILITARY_ROW_SPACING;
   const files = Math.abs(to.hx - from.hx) + 1;
   const ranks = Math.floor(Math.abs(to.hy - from.hy) / MILITARY_ROW_SPACING) + 1;
-  const cells: StartNode[] = [];
+  const cells: MapNode[] = [];
   for (let rank = 0; rank < ranks; rank++)
     for (let file = 0; file < files; file++)
       cells.push({ hx: from.hx + file * across, hy: from.hy + rank * down });
@@ -118,7 +118,7 @@ export function formationCells(from: StartNode, to: StartNode): StartNode[] {
 export function placePeople(
   script: ScriptDocument,
   person: NewPerson,
-  cells: readonly StartNode[],
+  cells: readonly MapNode[],
 ): { readonly script: ScriptDocument; readonly placed: readonly Unit[] } | OwnedRefused {
   if (script.units.length + cells.length > MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };
   const ids = freeIds(
@@ -162,7 +162,7 @@ export function startReach(
  * surroundings, as `startOf` takes a unit no group holds and no line names; null outside it or without a
  * start.
  */
-export function joinedStart(reach: StartReach | null, at: StartNode): Start | null {
+export function joinedStart(reach: StartReach | null, at: MapNode): Start | null {
   return reach?.around.has(at.hy * reach.width + at.hx) ? reach.start : null;
 }
 
@@ -189,7 +189,7 @@ export function ownedRefusal(
 export function placeOwned(
   script: ScriptDocument,
   unit: NewOwnedUnit,
-  at: StartNode,
+  at: MapNode,
   scope: OwnedScope,
 ): OwnedChange {
   if (script.units.length >= MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };

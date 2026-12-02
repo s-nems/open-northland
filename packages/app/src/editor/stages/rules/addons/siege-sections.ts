@@ -1,5 +1,5 @@
+import type { MapNode } from '@open-northland/data';
 import {
-  type ModuleNode,
   type Siege,
   type SiegeNumber,
   type SiegePart,
@@ -228,7 +228,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
       const row = siege.attacks.targets[at];
       return row?.at;
     },
-    (value: ModuleNode, note: Note) =>
+    (value: MapNode, note: Note) =>
       ctx.commit(setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }), note),
   );
   const landingTable = table(ctx, {

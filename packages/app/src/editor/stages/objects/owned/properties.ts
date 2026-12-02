@@ -1,5 +1,6 @@
+import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import type { LatticeNode, OwnedUnit } from '@open-northland/editor/objects';
+import type { OwnedUnit } from '@open-northland/editor/objects';
 import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
@@ -101,7 +102,7 @@ export interface OwnedPropertiesDeps
   readonly select: (id: UnitId) => void;
   /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
    *  in words, or null once it moved or a question asks first. */
-  readonly move: (unit: OwnedUnit, to: LatticeNode) => string | null;
+  readonly move: (unit: OwnedUnit, to: MapNode) => string | null;
   readonly showPlace: ShowPlace;
 }
 

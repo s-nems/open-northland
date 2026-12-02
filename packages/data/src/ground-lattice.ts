@@ -59,6 +59,12 @@ export const TRIANGLE_NODE_SPAN = (() => {
   };
 })();
 
+/** A node of the half-cell lattice. */
+export interface MapNode {
+  readonly hx: number;
+  readonly hy: number;
+}
+
 /** An inclusive box of half-cell nodes. */
 export interface NodeBox {
   readonly minHx: number;

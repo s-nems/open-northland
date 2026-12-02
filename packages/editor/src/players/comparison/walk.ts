@@ -1,6 +1,10 @@
-import type { Seat } from '@open-northland/data';
-import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
-import type { StartNode } from '../placing.js';
+import {
+  HEX_EDGE_COUNT,
+  hexEdgeNeighbourX,
+  hexEdgeNeighbourY,
+  type MapNode,
+  type Seat,
+} from '@open-northland/data';
 
 /** The largest visit stamp before the walk's marks are cleared. */
 const MAX_STAMP = 0xffff_ffff;
@@ -16,7 +20,7 @@ export interface WalkingGround {
 }
 
 /** A place a walk looks for: the seat it is of and one of its nodes. */
-export interface WalkGoal extends StartNode {
+export interface WalkGoal extends MapNode {
   readonly seat: Seat;
 }
 
@@ -34,7 +38,7 @@ export interface WalkFlood {
    * whatever `enters` says of it; give `enters` the nodes of the buildings the route starts and ends in.
    * Its cost is the ground the walk covers before it reaches the nearest goal.
    */
-  nearest(ground: WalkingGround, from: StartNode, goals: readonly WalkGoal[]): WalkRoute | null;
+  nearest(ground: WalkingGround, from: MapNode, goals: readonly WalkGoal[]): WalkRoute | null;
   /** Let go of the scratch; the next walk takes it anew. */
   release(): void;
 }

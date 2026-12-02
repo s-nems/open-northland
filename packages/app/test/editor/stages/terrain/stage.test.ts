@@ -1,6 +1,6 @@
+import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY, type MapNode } from '@open-northland/data';
 // @vitest-environment jsdom
 
-import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import {
   halfTurnedRegion,
@@ -24,7 +24,7 @@ import {
   GROUND_VIEW,
   openGround,
 } from '../../../../../editor/test/support/ground.js';
-import type { OutlineCentre, OutlineShape } from '../../../../src/editor/brush/outline.js';
+import type { OutlineShape } from '../../../../src/editor/brush/outline.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import type { MapPick } from '../../../../src/editor/shell/armed.js';
 import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../src/editor/shell/keys.js';
@@ -76,8 +76,8 @@ async function stage(tool: ToolId = 'ground') {
   canvas.setPointerCapture = () => {};
   const seen: {
     mouse: ToolMouse | null;
-    outline: { at: OutlineCentre | null; shape: OutlineShape } | null;
-    footprint: readonly OutlineCentre[];
+    outline: { at: MapNode | null; shape: OutlineShape } | null;
+    footprint: readonly MapNode[];
     roads: boolean;
     pick: MapPick | null;
     revealed: NodeRange[];

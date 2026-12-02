@@ -3,6 +3,7 @@ import {
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
+  type MapNode,
 } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
@@ -15,7 +16,7 @@ import {
 } from '../model/index.js';
 import { shownUnits } from './census.js';
 import type { LandscapeKind } from './landscape.js';
-import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { nodeIndex, onLattice } from './nodes.js';
 import { namedPeople } from './person-name.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -51,7 +52,7 @@ export function placeOfNode(hx: number, hy: number): RegionPlace {
 
 /** Node `(hx, hy)` shifted by `by` steps; `by` keeps nodes on nodes when its `du` and `dv` are both even
  *  or both odd, as a shift between two nodes is. */
-export function shiftedNode(hx: number, hy: number, by: StepShift): LatticeNode {
+export function shiftedNode(hx: number, hy: number, by: StepShift): MapNode {
   const { u, v } = placeOfNode(hx, hy);
   return placedNode({ u, v }, by.du, by.dv);
 }
@@ -63,7 +64,7 @@ export interface StepShift {
 }
 
 /** The shift that takes node `from` to node `to`. */
-export function shiftBetween(from: LatticeNode, to: LatticeNode): StepShift {
+export function shiftBetween(from: MapNode, to: MapNode): StepShift {
   const a = placeOfNode(from.hx, from.hy);
   const b = placeOfNode(to.hx, to.hy);
   return { du: b.u - a.u, dv: b.v - a.v };
@@ -177,8 +178,8 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
   const { terrain, script } = scope;
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const nodeOf = (node: number): LatticeNode => ({ hx: node % nodeWidth, hy: Math.floor(node / nodeWidth) });
-  const landscape: { readonly at: LatticeNode; readonly thing: CopiedLandscape }[] = [];
+  const nodeOf = (node: number): MapNode => ({ hx: node % nodeWidth, hy: Math.floor(node / nodeWidth) });
+  const landscape: { readonly at: MapNode; readonly thing: CopiedLandscape }[] = [];
   for (const node of set.nodes) {
     const type = lanes.objectType[node] ?? NO_OBJECT;
     const name = type === NO_OBJECT ? undefined : names.objects[type];
@@ -210,13 +211,7 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
   // A node's steps across are even on an even row and odd on an odd one.
   const middle = (box.minU + box.maxU) / 2;
   const u = STEPS_PER_NODE * Math.round((middle - (v & 1)) / STEPS_PER_NODE) + (v & 1);
-  const shift = <Thing>({
-    at,
-    thing,
-  }: {
-    readonly at: LatticeNode;
-    readonly thing: Thing;
-  }): Copied<Thing> => {
+  const shift = <Thing>({ at, thing }: { readonly at: MapNode; readonly thing: Thing }): Copied<Thing> => {
     const place = placeOfNode(at.hx, at.hy);
     return { du: place.u - u, dv: place.v - v, thing };
   };
@@ -243,7 +238,7 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
 
 /** Whether every thing of `copied` lands on the lattice of a scope `width` by `height` cells when its
  *  anchor lands on node `at`. Its cost is constant. */
-export function copyFits(copied: CopiedObjects, at: LatticeNode, width: number, height: number): boolean {
+export function copyFits(copied: CopiedObjects, at: MapNode, width: number, height: number): boolean {
   const { u, v } = placeOfNode(at.hx, at.hy);
   const { minU, maxU, minV, maxV } = copied.reach;
   const nodeWidth = width * HALF_CELLS_PER_CELL;

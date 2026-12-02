@@ -4,24 +4,19 @@ import {
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
+  type MapNode,
 } from '@open-northland/data';
-
-/** A node of the half-cell lattice. */
-export interface StartNode {
-  readonly hx: number;
-  readonly hy: number;
-}
 
 /** The nodes a building takes with its anchor on a node: the ground it keeps clear, its walls included,
  *  and the walls it stands on; its door, which no settler may stand on; the nodes of which one must be
  *  grass, for a building that needs grass under its walls; and for a building without a footprint its
  *  anchor, the one node it stands on. They may lie off the map. */
 export interface BuildingGround {
-  readonly kept: readonly StartNode[];
-  readonly walls: readonly StartNode[];
-  readonly door?: StartNode;
-  readonly grass: readonly StartNode[];
-  readonly anchor?: StartNode;
+  readonly kept: readonly MapNode[];
+  readonly walls: readonly MapNode[];
+  readonly door?: MapNode;
+  readonly grass: readonly MapNode[];
+  readonly anchor?: MapNode;
 }
 
 /**
@@ -34,7 +29,7 @@ export interface StartGround {
   readonly height: number;
   /** The ground building `house` at `level` takes with its anchor at `at`; null for a building the
    *  content gives no footprint, which stands anywhere on the map. */
-  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
   /** Whether a building may keep node `(hx, hy)` clear: ground that takes one, which nothing else keeps
    *  clear or stands on. */
   keeps(hx: number, hy: number): boolean;
@@ -59,7 +54,7 @@ export type PlacedShape =
 /** A unit to stand as near `at` as the ground lets it. */
 interface PlaceRequest {
   readonly shape: PlacedShape;
-  readonly at: StartNode;
+  readonly at: MapNode;
 }
 
 /** How many rings round its own node a unit looks for a node to stand on before the edit is refused. An
@@ -208,19 +203,19 @@ function fit(
 }
 
 /** The node `cell` names from `anchor`: a footprint cell's offset, in the even-row frame. */
-export function offsetNode(anchor: StartNode, cell: FootprintCell): StartNode {
+export function offsetNode(anchor: MapNode, cell: FootprintCell): MapNode {
   return { hx: anchor.hx + footprintCellDx(anchor.hy, cell), hy: anchor.hy + cell.dy };
 }
 
 /** The nodes of a `width` x `height` lattice within `range` hexes of `centre`, as `hy * width + hx`:
  *  the rings of the six neighbours out from it, which is how a script's range counts hexes. */
-export function nodesWithin(centre: StartNode, range: number, width: number, height: number): Set<number> {
+export function nodesWithin(centre: MapNode, range: number, width: number, height: number): Set<number> {
   const inside = (hx: number, hy: number) => hx >= 0 && hy >= 0 && hx < width && hy < height;
   const within = new Set<number>();
-  let ring: StartNode[] = [centre];
+  let ring: MapNode[] = [centre];
   const seen = new Set<number>([centre.hy * width + centre.hx]);
   for (let rings = 0; rings <= range && ring.length > 0; rings++) {
-    const next: StartNode[] = [];
+    const next: MapNode[] = [];
     for (const node of ring) {
       if (inside(node.hx, node.hy)) within.add(node.hy * width + node.hx);
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
@@ -254,7 +249,7 @@ export function placeShapes(
   standing: readonly StandingUnit[],
   exactFirst = false,
 ):
-  | { readonly nodes: readonly StartNode[]; readonly pushed: ReadonlyMap<number, StartNode> }
+  | { readonly nodes: readonly MapNode[]; readonly pushed: ReadonlyMap<number, MapNode> }
   | { readonly unplaced: number; readonly blocker: number | null } {
   const pushable = new Set(
     standing.flatMap((unit, at) => (unit.pushable && unit.shape.kind !== 'building' ? [at] : [])),
@@ -273,13 +268,13 @@ export function placeShapes(
     if (held.walls === true) for (const node of held.stood) taken.walls.add(node);
     if (held.door !== undefined) taken.doors.add(held.door);
   };
-  const index = (node: StartNode) => node.hy * ground.width + node.hx;
+  const index = (node: MapNode) => node.hy * ground.width + node.hx;
   // What stands is put back as it stands, whatever the ground says of it now.
   for (const [at, unit] of standing.entries()) {
     if (!inMap(ground, unit.at.hx, unit.at.hy)) continue;
     const { shape } = unit;
     const footprint = shape.kind === 'building' ? ground.footprint(shape.house, shape.level, unit.at) : null;
-    const onMap = (node: StartNode) => inMap(ground, node.hx, node.hy);
+    const onMap = (node: MapNode) => inMap(ground, node.hx, node.hy);
     const door = footprint?.door;
     take(
       {
@@ -292,7 +287,7 @@ export function placeShapes(
     );
     if (shape.kind === 'person' || shape.kind === 'animal') taken.settlers.set(index(unit.at), at);
   }
-  const nodes: StartNode[] = [];
+  const nodes: MapNode[] = [];
   const shoved: number[] = [];
   for (const [at, request] of requests.entries()) {
     const found = nearest(ground, request, taken, exactFirst && at === 0);
@@ -302,7 +297,7 @@ export function placeShapes(
     nodes.push(found.node);
   }
   // The units the walls pushed stand anew once every request stands.
-  const pushed = new Map<number, StartNode>();
+  const pushed = new Map<number, MapNode>();
   for (const at of shoved) {
     const unit = standing[at];
     if (unit === undefined || pushed.has(at)) continue;
@@ -321,7 +316,7 @@ function nearest(
   { shape, at }: PlaceRequest,
   taken: Taken,
   exact: boolean,
-): { readonly node: StartNode; readonly held: Held } | { readonly blocker: number | null } {
+): { readonly node: MapNode; readonly held: Held } | { readonly blocker: number | null } {
   if (exact) {
     const tried = fit(ground, shape, at.hx, at.hy, taken);
     return 'held' in tried ? { node: at, held: tried.held } : tried;
@@ -331,9 +326,9 @@ function nearest(
     hy: Math.min(Math.max(at.hy, 0), ground.height - 1),
   };
   const seen = new Set<number>([from.hy * ground.width + from.hx]);
-  let ring: StartNode[] = [from];
+  let ring: MapNode[] = [from];
   for (let rings = 0; rings <= FREE_NODE_RINGS && ring.length > 0; rings++) {
-    const next: StartNode[] = [];
+    const next: MapNode[] = [];
     for (const node of ring) {
       const tried = fit(ground, shape, node.hx, node.hy, taken);
       if ('held' in tried) return { node, held: tried.held };

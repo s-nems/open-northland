@@ -1,5 +1,5 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { LatticeNode } from '@open-northland/editor/objects';
+import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
+
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
@@ -11,11 +11,11 @@ export interface PositionRowSpec {
   readonly words: EditorMessages;
   /** The map's size in cells. */
   readonly terrain: { readonly width: number; readonly height: number };
-  readonly at: LatticeNode;
+  readonly at: MapNode;
   /** The keys of the two fields, which the keyboard finds again once they are drawn anew. */
   readonly keys: { readonly x: string; readonly y: string };
   /** Move the thing to node `to`, as the map lets it. */
-  readonly move: (to: LatticeNode) => void;
+  readonly move: (to: MapNode) => void;
   readonly showPlace: ShowPlace;
   /** What the last move said, shown under the fields. */
   readonly said: HTMLElement;
@@ -26,13 +26,7 @@ export interface PositionRowSpec {
 export function positionRow(spec: PositionRowSpec): HTMLElement {
   const own = spec.words.objects.properties;
   const { at } = spec;
-  const axis = (
-    key: string,
-    label: string,
-    cells: number,
-    value: number,
-    moved: (to: number) => LatticeNode,
-  ) => {
+  const axis = (key: string, label: string, cells: number, value: number, moved: (to: number) => MapNode) => {
     const most = cells * HALF_CELLS_PER_CELL - 1;
     const number = createNumberField(
       label,

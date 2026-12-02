@@ -72,13 +72,7 @@ export {
   setOffer,
 } from './offers.js';
 export { MONSTER_CONTROLS, type MonsterTest, monsterTest, setPeople } from './peoples.js';
-export {
-  type BuildingGround,
-  offsetNode,
-  type PlacedShape,
-  type StartGround,
-  type StartNode,
-} from './placing.js';
+export { type BuildingGround, offsetNode, type PlacedShape, type StartGround } from './placing.js';
 export { type PlanStep, planEdit, seatPlan } from './plan/edit.js';
 export {
   blankCondition,

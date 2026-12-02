@@ -1,8 +1,7 @@
-import type { Seat } from '@open-northland/data';
+import type { MapNode, Seat } from '@open-northland/data';
 import type { Person, ScriptDocument, UnitId } from '@open-northland/map-format';
 import { freeId } from '../model/index.js';
 import { relinked as linkedTo, storedLinks } from './links.js';
-import type { LatticeNode } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
 type Family = ScriptDocument['families'][number];
@@ -105,7 +104,7 @@ function relinked(
  * copies. What a field of the format stores and no link names stays. Null once the ids run out.
  */
 export function pastedUnits(
-  copied: readonly { readonly unit: Unit; readonly at: LatticeNode }[],
+  copied: readonly { readonly unit: Unit; readonly at: MapNode }[],
   families: readonly Family[],
   taken: readonly string[],
   named: ReadonlySet<string> = new Set(),

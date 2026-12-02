@@ -1,9 +1,8 @@
-import type { Seat } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
-import { nodesWithin, type StartNode } from '../placing.js';
+import { nodesWithin } from '../placing.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -80,7 +79,7 @@ export interface Surroundings {
  */
 export function surroundingsOf(
   terrain: EditorTerrain,
-  centre: StartNode,
+  centre: MapNode,
   builds: (node: number) => boolean,
   measure: ObjectMeasure,
   radius: number,

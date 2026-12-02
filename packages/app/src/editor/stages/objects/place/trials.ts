@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import { IN_SET, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -8,7 +8,6 @@ import {
   herdNodes,
   herdRefusal,
   type LandscapeRefusal,
-  type LatticeNode,
   landscapeRefusal,
   type NewOwnedUnit,
   NO_COVER,
@@ -97,7 +96,7 @@ export interface PlaceTrials {
   ownedTrial(at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried;
   /** The nodes a click of a herd of `count` on `at` puts its animals on as `trial` found it: over what
    *  „Zastępuj” takes off, the first on that very node and the rest round it. */
-  herdPlan(at: Tile, count: number, trial: Trial): LatticeNode[];
+  herdPlan(at: Tile, count: number, trial: Trial): MapNode[];
   /** Why a herd or a shoal is not placed, in words. */
   unitRefusal(refusal: HerdRefusal | ShoalRefusal): string;
   /** The words of a landscape object's `refusal` on node `at`, naming what stands there, and where the
@@ -142,9 +141,9 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     return units.nodes;
   };
   /** The nodes a herd of `count` placed at `at` takes. */
-  const herdAt = (at: Tile, count: number): LatticeNode[] =>
+  const herdAt = (at: Tile, count: number): MapNode[] =>
     herdNodes(terrain, takenByUnits(), { hx: at.col, hy: at.row }, count, map.walkable);
-  const herdPlan = (at: Tile, count: number, trial: Trial): LatticeNode[] => {
+  const herdPlan = (at: Tile, count: number, trial: Trial): MapNode[] => {
     if (trial.cleared === NOTHING_CLEARED) return herdAt(at, count);
     const node = { hx: at.col, hy: at.row };
     const taken = new Set([...takenByUnits(), at.row * nodeWidth + at.col]);

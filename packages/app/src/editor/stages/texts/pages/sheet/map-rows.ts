@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { MapNode, SubMapId } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import {
@@ -45,9 +45,6 @@ export type MoveShows =
 export interface MoveGroupChoice extends ViewGroupChoice {
   readonly number: number;
 }
-
-/** A node of the page's map. */
-export type MapNode = { readonly hx: number; readonly hy: number };
 
 /** The people groups of scope `subMap`, which a view of a person picks from. */
 function peopleGroups(deps: SheetRowsDeps, subMap: SubMapId | null): readonly Group[] {

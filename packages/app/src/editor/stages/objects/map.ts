@@ -1,7 +1,8 @@
+import type { MapNode } from '@open-northland/data';
 import type { UnitId } from '@open-northland/map-format';
 import type { ElevationField } from '@open-northland/render';
 import type { Tile } from '../../../view/picking.js';
-import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
+import type { OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
@@ -67,7 +68,7 @@ export interface ObjectsMap {
   /** Whether the map waits for a pick, which takes the left button. */
   armed(): boolean;
   /** Outline `shape` round node `at`, red where the brush would place nothing; null shows no outline. */
-  outline(at: OutlineCentre | null, shape: OutlineShape, refused?: boolean): void;
+  outline(at: MapNode | null, shape: OutlineShape, refused?: boolean): void;
   /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and what
    *  „Zaznacz” selected with the rectangle it drags, the shoals while the shoal is chosen and the ghosts of
    *  what a stroke of „Rozsiej” sows. */

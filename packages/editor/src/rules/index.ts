@@ -47,7 +47,7 @@ export {
   setModeText,
   switchMode,
 } from './modules/mode.js';
-export type { Bounds, ModuleEdit, ModuleNode } from './modules/module.js';
+export type { Bounds, ModuleEdit } from './modules/module.js';
 export type { ModuleNotice } from './modules/notice.js';
 export type { SeatListRefusal } from './modules/seats.js';
 export {

@@ -1,4 +1,5 @@
-import type { Bounds, ModuleNode } from '@open-northland/editor/rules';
+import type { MapNode } from '@open-northland/data';
+import type { Bounds } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
@@ -169,13 +170,13 @@ export function numberControl<Value>(
 export interface PointOptions<Value> {
   readonly key: string;
   readonly label: string;
-  readonly read: (value: Value) => ModuleNode | undefined;
+  readonly read: (value: Value) => MapNode | undefined;
   /** The largest node of the map on each axis. */
-  readonly last: ModuleNode;
+  readonly last: MapNode;
   readonly tip: string;
   readonly note: Note;
   readonly texts: TypedTexts;
-  readonly write: (point: ModuleNode) => void;
+  readonly write: (point: MapNode) => void;
   /** Whether the form filled the point in and the author has not set it yet, and the mark that says
    *  so. */
   readonly unset: () => boolean;
@@ -190,9 +191,9 @@ export interface PointOptions<Value> {
  *  keyboard `back` once it ended. */
 export interface PointPick {
   readonly label: string;
-  readonly run: (write: (point: ModuleNode) => void, back: () => void) => void;
+  readonly run: (write: (point: MapNode) => void, back: () => void) => void;
   /** „Pokaż na mapie” of the point, which a form the author cannot change offers too. */
-  readonly show: (point: ModuleNode) => void;
+  readonly show: (point: MapNode) => void;
   readonly shell: EditorMessages['shell'];
 }
 
@@ -204,7 +205,7 @@ export interface UnsetMark {
 
 /** The two fields of a point as the form names them, and the field of the node each edits. */
 type Axis = 'x' | 'y';
-const AXIS_FIELDS = { x: 'hx', y: 'hy' } as const satisfies Readonly<Record<Axis, keyof ModuleNode>>;
+const AXIS_FIELDS = { x: 'hx', y: 'hy' } as const satisfies Readonly<Record<Axis, keyof MapNode>>;
 
 /** A node of the map, x and y in hexes; either field takes a pasted „x, y”, and „Wskaż na mapie” the
  *  node clicked. */
@@ -213,9 +214,9 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
   const mark = element('span', 'editor-addon__unset');
   write(mark, options.unsetMark.text);
   setTip(mark, options.unsetMark.tip);
-  let held: ModuleNode | undefined;
+  let held: MapNode | undefined;
   const lastOf = (name: Axis): Bounds => ({ min: 0, max: options.last[AXIS_FIELDS[name]] });
-  const put = (point: ModuleNode) => {
+  const put = (point: MapNode) => {
     options.write(point);
     options.settled();
   };

@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -22,7 +23,7 @@ import { type EditorMessages, joinSentences } from '../../../../i18n/editor/inde
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
-import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../../brush/outline.js';
+import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { FISH_TINT, PLAIN_TINT } from '../amounts.js';
@@ -123,7 +124,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     free: deps.free,
     stands: map.walkable,
   };
-  let hovered: OutlineCentre | null = null;
+  let hovered: MapNode | null = null;
   let stroke: { readonly sowing: Sowing; readonly scatter: ScatterStroke; ghosts: number } | null = null;
   /** Whether the outline and the word at the pointer are shown, so a tool put away hides them once. */
   let shown = false;
@@ -149,10 +150,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   const counted = (source: BrushSource, count: number): string => source.counted(count, tag);
   /** What a click at `at` sows about, or why it sows nothing, read again only when something it reads
    *  changed. */
-  const estimate = (
-    at: OutlineCentre,
-    sowing: Sowing,
-  ): { readonly text: string; readonly refused: boolean } => {
+  const estimate = (at: MapNode, sowing: Sowing): { readonly text: string; readonly refused: boolean } => {
     const { source, options } = sowing;
     const key = `${at.hx},${at.hy}|${source.key}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${options.replace}|${[...options.parts].join(',')}|${model.generation}`;
     if (estimated?.key === key) return estimated;

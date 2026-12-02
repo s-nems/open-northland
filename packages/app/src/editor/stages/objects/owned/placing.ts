@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import type { MapNode, Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -19,7 +19,7 @@ import {
   type UnitsNear,
   unitsNear,
 } from '@open-northland/editor/objects';
-import type { PlacedShape, StartNode } from '@open-northland/editor/players';
+import type { PlacedShape } from '@open-northland/editor/players';
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import { localizedMapText } from '../../../../game/map/strings.js';
@@ -51,15 +51,15 @@ export interface OwnedPlacing {
   /** Why `unit`, new, may not stand on `at` for its seat, in words, or null where it may: what a pointer
    *  asks on every node it passes, which costs the units near the node. What `cleared` takes off in the
    *  same step stands in nobody's way. */
-  refusalAt(unit: NewOwnedUnit, at: StartNode, cleared?: ErasedObjects): string | null;
+  refusalAt(unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): string | null;
   /** `unit`, new, on `at` for its seat, where nothing `cleared` takes off stands in its way. */
-  place(unit: NewOwnedUnit, at: StartNode, cleared?: ErasedObjects): OwnedTrial;
+  place(unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): OwnedTrial;
   /** What „Zastępuj” takes off for `unit`, new, to stand on `at`: what the world and the documents name in
    *  its way, a building's whole footprint at once; and why it still may not stand there, in words, null
    *  where it then may. */
   clearing(
     unit: NewOwnedUnit,
-    at: StartNode,
+    at: MapNode,
   ): { readonly cleared: ErasedObjects; readonly refusal: string | null };
   /** `unit`, held by the map under its id, as it is given: moved, or on another level of its chain. */
   restand(unit: OwnedUnit): OwnedTrial;
@@ -133,7 +133,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     world: ReturnType<OwnedPlacingDeps['world']>,
     ground: ReturnType<typeof startGround>,
     shape: PlacedShape,
-    at: StartNode,
+    at: MapNode,
   ): Blocked | null => {
     // A vehicle's ground is the water a ship sails or the land a cart drives, which the edit checks.
     if (shape.kind === 'vehicle') return null;
@@ -208,7 +208,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
    *  start it joins and of what `cleared` takes off waived; or why its node is off the map or its ground
    *  takes no such unit, in words, with the thing in the way. */
   const scopeOf = (
-    unit: NewOwnedUnit & StartNode,
+    unit: NewOwnedUnit & MapNode,
     leaving: readonly Unit[],
     cleared: ErasedObjects = NOTHING_CLEARED,
   ): { readonly scope: OwnedScope } | Blocked => {
@@ -244,7 +244,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   };
   /** The edit `edit` makes of `unit` in the scope of its node, or why not in words. */
   const trial = (
-    unit: NewOwnedUnit & StartNode,
+    unit: NewOwnedUnit & MapNode,
     leaving: readonly Unit[],
     edit: (scope: OwnedScope) => OwnedChange | null,
     cleared: ErasedObjects = NOTHING_CLEARED,
@@ -257,7 +257,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   };
   /** Why `unit`, new, may not stand on `at` past what `cleared` takes off, with the thing in its way;
    *  null where it may. */
-  const blockedAt = (unit: NewOwnedUnit, at: StartNode, cleared?: ErasedObjects): Blocked | null => {
+  const blockedAt = (unit: NewOwnedUnit, at: MapNode, cleared?: ErasedObjects): Blocked | null => {
     const placed = { ...unit, id: PREVIEW_UNIT_ID, ...at };
     const scoped = scopeOf(placed, [], cleared);
     if ('refusal' in scoped) return scoped;
@@ -315,7 +315,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       if (unit.kind === 'building') {
         const { hexes } = deps.world();
         const shape = choices.footprint(unit.house, unit.level, at);
-        const needs = (nodes: readonly StartNode[], fact: number): void => {
+        const needs = (nodes: readonly MapNode[], fact: number): void => {
           for (const { hx, hy } of nodes) {
             const inside = hx >= 0 && hy >= 0 && hx < hexes.width && hy < hexes.height;
             if (inside && ((hexes.facts[hy * hexes.width + hx] ?? 0) & fact) === 0)

@@ -1,6 +1,7 @@
+import type { MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { LatticeNode } from '@open-northland/editor/objects';
+
 import {
   addChestOpenedRule,
   chestWatchers,
@@ -33,7 +34,7 @@ export interface ChestRulesDeps {
 export interface ChestRules {
   /** „Po otwarciu”: that a rule may decide what the chest on node `at` does, the rules that wait for it
    *  and the way to add one. */
-  section(at: LatticeNode): SectionView;
+  section(at: MapNode): SectionView;
 }
 
 /**
@@ -49,7 +50,7 @@ export function createChestRules(deps: ChestRulesDeps): ChestRules {
   /** A name the format takes, or none. */
   const fitting = (name: string): string | undefined => (Label.safeParse(name).success ? name : undefined);
 
-  function add(at: LatticeNode, refused: (text: string) => void): void {
+  function add(at: MapNode, refused: (text: string) => void): void {
     const script = scope.script;
     const folder = script.folders.at(-1);
     if (folder === undefined) return;

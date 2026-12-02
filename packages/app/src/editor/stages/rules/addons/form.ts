@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type Language, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { EditableMeta, IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -7,7 +7,6 @@ import {
   commitScriptEdit,
   type MetaScriptEdit,
   type ModuleEdit,
-  type ModuleNode,
   type ModuleNotice,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
@@ -44,16 +43,16 @@ export interface AddonFormDeps {
 /** A point of a form and its name, as the map draws it while the form shows. */
 export interface FormPoint {
   readonly label: string;
-  readonly point: ModuleNode;
+  readonly point: MapNode;
 }
 
 /** The map a form picks its points on. */
 export interface FormMap {
   /** Arm the map for the point `label` names; `write` takes the node clicked, and `back` gives the
    *  keyboard back once the pick ended. */
-  pick(label: string, write: (point: ModuleNode) => void, back: () => void): void;
+  pick(label: string, write: (point: MapNode) => void, back: () => void): void;
   /** Move the view to `point`, as „Pokaż na mapie” does. */
-  showPoint(point: ModuleNode): void;
+  showPoint(point: MapNode): void;
 }
 
 /** An edit a form commits: of a module, of a module and the map's texts, refused once a new text found

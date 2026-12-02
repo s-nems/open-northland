@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type MapCells } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapCells, type MapNode } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { CatalogueText } from '../../model/index.js';
 import type { ScriptEdit } from '../script/edit.js';
@@ -16,12 +16,6 @@ export const SECONDS_PER_MINUTE = 60;
 
 /** An edit of a module, or why the script stayed as it was. */
 export type ModuleEdit<Refusal extends string> = ScriptEdit & { readonly refused: Refusal | null };
-
-/** A node of the half-cell lattice, as a module names its points. */
-export interface ModuleNode {
-  readonly hx: number;
-  readonly hy: number;
-}
 
 /** The least and the most a number may hold. */
 export interface Bounds {
@@ -98,7 +92,7 @@ export function assertWithin(value: number, { min, max }: Bounds): void {
 }
 
 /** A node the module schemas take, at most `last` on each axis; a form keeps it on the map. */
-export function assertNode({ hx, hy }: ModuleNode, last: number): void {
+export function assertNode({ hx, hy }: MapNode, last: number): void {
   assertWithin(hx, { min: 0, max: last });
   assertWithin(hy, { min: 0, max: last });
 }
@@ -117,6 +111,6 @@ export function sameRow(a: object, b: object): boolean {
 }
 
 /** The node in the middle of a map of `cells`. */
-export function middleNode(cells: MapCells): ModuleNode {
+export function middleNode(cells: MapCells): MapNode {
   return { hx: (cells.width * HALF_CELLS_PER_CELL) / 2, hy: (cells.height * HALF_CELLS_PER_CELL) / 2 };
 }

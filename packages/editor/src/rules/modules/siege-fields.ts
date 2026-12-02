@@ -1,13 +1,6 @@
-import { SIEGE_BOUNDS } from '@open-northland/data';
+import { type MapNode, SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
-import {
-  assertNode,
-  assertSlug,
-  assertWithin,
-  type Bounds,
-  type ModuleNode,
-  SECONDS_PER_MINUTE,
-} from './module.js';
+import { assertNode, assertSlug, assertWithin, type Bounds, SECONDS_PER_MINUTE } from './module.js';
 import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit, siegeOf } from './siege.js';
 
 /** What a number of the siege counts. */
@@ -228,7 +221,7 @@ const NAMES: Readonly<Record<SiegeName, Lens<string>>> = {
   },
 };
 
-const PLACES: Readonly<Record<SiegePlace, Lens<ModuleNode>>> = {
+const PLACES: Readonly<Record<SiegePlace, Lens<MapNode>>> = {
   keepPoint: {
     read: (siege) => siege.stronghold.at,
     write: (siege, { hx, hy }) => stronghold(siege, { at: { hx, hy } }),
@@ -263,7 +256,7 @@ export function siegeName(siege: Siege, field: SiegeName): string | undefined {
   return NAMES[field].read(siege);
 }
 
-export function siegePlace(siege: Siege, field: SiegePlace): ModuleNode | undefined {
+export function siegePlace(siege: Siege, field: SiegePlace): MapNode | undefined {
   return PLACES[field].read(siege);
 }
 
@@ -283,7 +276,7 @@ export function setSiegeName(script: ScriptDocument, field: SiegeName, slug: str
   return siegeEdit(script, slug === siegeName(siege, field) ? siege : NAMES[field].write(siege, slug), field);
 }
 
-export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: ModuleNode): SiegeEdit {
+export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: MapNode): SiegeEdit {
   assertNode(point, mapPoint);
   const siege = siegeOf(script);
   const old = siegePlace(siege, field);

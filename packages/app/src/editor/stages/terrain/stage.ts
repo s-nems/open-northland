@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
@@ -7,7 +7,7 @@ import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
-import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../brush/outline.js';
+import { brushOutlineShape, type OutlineShape } from '../../brush/outline.js';
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
@@ -57,9 +57,9 @@ export interface TerrainMap {
   /** The view's scale. */
   zoom(): number;
   /** Outline `shape` round the node `at` on the map; null shows no outline. */
-  outline(at: OutlineCentre | null, shape: OutlineShape): void;
+  outline(at: MapNode | null, shape: OutlineShape): void;
   /** Outline the hexes of `nodes`, which a road's stamp covers. */
-  outlineNodes(nodes: readonly OutlineCentre[]): void;
+  outlineNodes(nodes: readonly MapNode[]): void;
   /** Whether the road's nodes are marked on the map. */
   roads(shown: boolean): void;
   /** What keeps the game from laying a road on a node in the shown world; null where a walker may

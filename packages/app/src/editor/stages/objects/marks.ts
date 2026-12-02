@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { FishShoal } from '@open-northland/editor/model';
 import {
   drawUnitSelectionRing,
@@ -53,8 +54,8 @@ const LINK_INK_WIDTH_PX = 3.5;
 /** What the link lines show: each line's two ends, and the unit the panel points at. A selection holds
  *  one person's links or one building's people, so they are few and drawn whole. */
 export interface LinkMarks {
-  readonly lines: readonly { readonly from: Node; readonly to: Node }[];
-  readonly marked: Node | null;
+  readonly lines: readonly { readonly from: MapNode; readonly to: MapNode }[];
+  readonly marked: MapNode | null;
 }
 
 /** A thing a stroke has sown so far or a run would lay: its node, and its picture with the frame's offset
@@ -72,12 +73,6 @@ export interface SownMark {
   readonly refused: boolean;
 }
 
-/** A node of the half-cell lattice. */
-interface Node {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 /**
  * What the Obiekty stage draws over every sprite besides the ghost: a red cross over each object a stroke
  * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows and those round what „Zaznacz”
@@ -91,7 +86,7 @@ export interface ObjectMarks {
   /** Cross out the objects on `nodes`, indexes into the node lanes; none with null. */
   erasing(nodes: ReadonlySet<number> | null): void;
   /** Ring the object on node `at`; none with null. */
-  found(at: Node | null): void;
+  found(at: MapNode | null): void;
   /** Ring what „Zaznacz” selected, on `nodes`, indexes into the node lanes; none with null. */
   selected(nodes: ReadonlySet<number> | null): void;
   /** Outline the rectangle of the nodes of `box` a drag of „Zaznacz” covers; none with null. */
@@ -132,7 +127,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid, ri
   const spare: BitmapText[] = [];
   let shoalList: readonly FishShoal[] | null = null;
   let marked: ReadonlySet<number> | null = null;
-  let ringed: Node | null = null;
+  let ringed: MapNode | null = null;
   let chosen: ReadonlySet<number> | null = null;
   let box: WorldBox | null = null;
   let view: Viewport | null = null;

@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import {
   GOAL_FIELDS,
   type RuleId,
@@ -8,13 +9,7 @@ import {
 import { freeId, type IdRefusal } from '../model/index.js';
 import { storedLinks } from '../objects/links.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';
-import {
-  type PlacedShape,
-  placeShapes,
-  type StandingUnit,
-  type StartGround,
-  type StartNode,
-} from './placing.js';
+import { type PlacedShape, placeShapes, type StandingUnit, type StartGround } from './placing.js';
 import { withoutUnits } from './unit-removal.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -29,7 +24,7 @@ export type NewUnit = Unit extends infer Each
 /** A unit to add and the node it should stand on, or as near it as the ground lets it. */
 export interface WantedUnit {
   readonly unit: NewUnit;
-  readonly at: StartNode;
+  readonly at: MapNode;
 }
 
 /** Why an edit of a start changed nothing: the units' ids ran out, a unit found no node to stand on, a
@@ -67,9 +62,9 @@ interface PlaceOptions {
 export function withPushed(
   units: readonly Unit[],
   standing: readonly Unit[],
-  pushed: ReadonlyMap<number, StartNode>,
+  pushed: ReadonlyMap<number, MapNode>,
 ): { readonly units: Unit[]; readonly moved: Unit[] } {
-  const moves = new Map<Unit, StartNode>();
+  const moves = new Map<Unit, MapNode>();
   for (const [at, node] of pushed) {
     const unit = standing[at];
     if (unit !== undefined) moves.set(unit, node);
@@ -95,7 +90,7 @@ export function placementRefusal(
 }
 
 /** What `unit` asks of the ground; a vehicle sails where it stands on water. */
-export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: StartNode): PlacedShape {
+export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: MapNode): PlacedShape {
   switch (unit.kind) {
     case 'building':
       return { kind: 'building', house: unit.house, level: unit.level };
@@ -182,6 +177,6 @@ export function replaceUnits(
   return { script: { ...kept, units: [...shoved.units, ...placed] }, placed: [...shoved.moved, ...placed] };
 }
 
-function placedUnit(unit: NewUnit, id: UnitId, { hx, hy }: StartNode): Unit {
+function placedUnit(unit: NewUnit, id: UnitId, { hx, hy }: MapNode): Unit {
   return { ...unit, id, hx, hy };
 }

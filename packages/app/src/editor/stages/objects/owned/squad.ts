@@ -1,17 +1,18 @@
+import type { MapNode } from '@open-northland/data';
 import { formationCells, type NewPerson } from '@open-northland/editor/objects';
-import type { StartNode } from '@open-northland/editor/players';
+
 import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import type { OwnedPlacing } from './placing.js';
 
 /** What a drag of „Postaw” with a person lays: the nodes a person stands on, in ranks, and why none does
  *  or why the map takes none of them, null where they stand. */
 export interface SquadPlan {
-  readonly cells: readonly StartNode[];
+  readonly cells: readonly MapNode[];
   readonly refusal: string | null;
 }
 
 /** Plans the people a drag lays from one node to another. */
-export type SquadPlanner = (person: NewPerson, from: StartNode, to: StartNode) => SquadPlan;
+export type SquadPlanner = (person: NewPerson, from: MapNode, to: MapNode) => SquadPlan;
 
 /**
  * The planner of a squad: each node of {@link formationCells} where `placing` lets the person stand, the
@@ -33,7 +34,7 @@ export function squadPlanner(
     const now = script();
     if (kept?.script !== now || kept.person !== person) kept = { script: now, person, answers: new Map() };
     const { answers } = kept;
-    const answer = (at: StartNode): string | null => {
+    const answer = (at: MapNode): string | null => {
       const key = `${at.hx},${at.hy}`;
       let said = answers.get(key);
       if (said === undefined) {
@@ -42,7 +43,7 @@ export function squadPlanner(
       }
       return said;
     };
-    const cells: StartNode[] = [];
+    const cells: MapNode[] = [];
     let first: string | null = null;
     for (const at of formationCells(from, to)) {
       const refusal = answer(at);

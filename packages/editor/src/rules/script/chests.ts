@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, type MapNode } from '@open-northland/data';
 import type { AreaId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import type { ConditionKind } from '../catalogue.js';
@@ -17,15 +17,9 @@ const CHEST_LIES = 'chestInArea' satisfies ConditionKind;
  *  so a chest nudged by one node still counts. An editor design value; the original maps use 0 or 1. */
 export const CHEST_WATCH_RANGE = 1;
 
-/** A spot of the half-cell lattice. */
-interface Spot {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 /** The rules of `script` whose condition „an unopened chest lies in area …” names an area that holds
  *  node `at`, each once, in run order. */
-export function chestWatchers(script: ScriptDocument, index: ScriptIndex, at: Spot): RuleId[] {
+export function chestWatchers(script: ScriptDocument, index: ScriptIndex, at: MapNode): RuleId[] {
   const rules = new Set<RuleId>();
   for (const place of script.places) {
     if (place.kind !== 'area' || hexDistanceBetween(place.hx, place.hy, at.hx, at.hy) > place.range) continue;
@@ -51,7 +45,7 @@ interface ChestRuleNames {
 export function addChestOpenedRule(
   script: ScriptDocument,
   place: RulePlace,
-  at: Spot,
+  at: MapNode,
   names: ChestRuleNames,
 ): ScriptEdit & { readonly rule: RuleId | null; readonly refused: ThingRefusal | IdRefusal | null } {
   const step = ruleStep('chestRule');

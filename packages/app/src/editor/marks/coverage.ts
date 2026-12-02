@@ -1,4 +1,5 @@
-import { type HalfCellNode, rowReachLeft, rowReachRight } from '@open-northland/sim';
+import type { MapNode } from '@open-northland/data';
+import { rowReachLeft, rowReachRight } from '@open-northland/sim';
 import type { NodeGrid, NodeRange } from '../layers/range.js';
 
 /** The nodes of one row from column `from` to column `to`. */
@@ -12,7 +13,7 @@ export interface NodeRun {
  * The nodes of the `nodes` lattice within `range` hexes of `centre`, row by row: the hexagon every rule
  * range tests, its edge included (the sim's `hexDistance`). A row the map cuts away has no run.
  */
-export function areaRuns(centre: HalfCellNode, range: number, nodes: NodeGrid): NodeRun[] {
+export function areaRuns(centre: MapNode, range: number, nodes: NodeGrid): NodeRun[] {
   const runs: NodeRun[] = [];
   const last = Math.min(nodes.height - 1, centre.hy + range);
   for (let hy = Math.max(0, centre.hy - range); hy <= last; hy++) {
@@ -27,7 +28,7 @@ export function areaRuns(centre: HalfCellNode, range: number, nodes: NodeGrid): 
  * The nodes of the `nodes` lattice a square of half side `half` round `centre` covers: `half` nodes
  * either way on both axes, as the game lays a `setWeather` rectangle.
  */
-export function squareRuns(centre: HalfCellNode, half: number, nodes: NodeGrid): NodeRun[] {
+export function squareRuns(centre: MapNode, half: number, nodes: NodeGrid): NodeRun[] {
   const from = Math.max(0, centre.hx - half);
   const to = Math.min(nodes.width - 1, centre.hx + half);
   if (from > to) return [];

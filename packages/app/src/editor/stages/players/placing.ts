@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import type { MapNode, Seat } from '@open-northland/data';
 import {
   DEFAULT_KIT,
   KITS,
@@ -10,7 +10,6 @@ import {
   playerStep,
   type StartChange,
   type StartGround,
-  type StartNode,
   seatControl,
   startEdit,
 } from '@open-northland/editor/players';
@@ -148,7 +147,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   const trial = (
     view: PlayersView,
     seat: Seat,
-    at: StartNode,
+    at: MapNode,
   ): { readonly refusal: StartRefusal | string } | { readonly change: StartChange } => {
     const moving = view.starts.has(seat);
     const ground = groundOf(view, seat);
@@ -220,7 +219,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   /** The node in the way of a refused start: what takes it or its ground, or the unit an edit names. */
   const blockerOf = (
     tried: { readonly refusal: StartRefusal | string } | { readonly change: StartChange },
-  ): StartNode | null => {
+  ): MapNode | null => {
     if ('refusal' in tried) {
       const { refusal } = tried;
       return typeof refusal !== 'string' && (refusal.kind === 'taken' || refusal.kind === 'ground')
@@ -232,7 +231,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   };
 
   /** The headquarters a refused start shows red at `at`. */
-  const refusedStart = (view: PlayersView, seat: Seat, at: StartNode): Unit[] => {
+  const refusedStart = (view: PlayersView, seat: Seat, at: MapNode): Unit[] => {
     const house = headquartersFor(view, seat);
     return house === undefined
       ? []

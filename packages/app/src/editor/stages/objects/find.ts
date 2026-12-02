@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
@@ -5,7 +6,6 @@ import {
   type FindTarget,
   findHits,
   type LandscapeKind,
-  type LatticeNode,
   OBJECT_CATEGORIES,
   type ObjectCategory,
   type OwnedKindOf,
@@ -79,7 +79,7 @@ function findsUnits(target: FindTarget): boolean {
 
 /** Where `hit` falls in `hits`, which run in reading order: its index, or the index of the first hit
  *  after it less one half where it is gone. */
-function placeOf(hits: readonly LatticeNode[], hit: LatticeNode): number {
+function placeOf(hits: readonly MapNode[], hit: MapNode): number {
   const after = hits.findIndex((other) => other.hy > hit.hy || (other.hy === hit.hy && other.hx >= hit.hx));
   if (after === -1) return hits.length - HALF;
   const found = hits[after];
@@ -110,7 +110,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const counts = createObjectCounts(deps.scope(), deps.kinds, deps.ownedKind);
   let targets = new Map<string, FindTarget>();
   let target: FindTarget | null = null;
-  let hits: readonly LatticeNode[] = [];
+  let hits: readonly MapNode[] = [];
   /** The hit shown, an index into the hits; a half lies between two hits, where a shown one went. */
   let at = -1;
   let open = false;

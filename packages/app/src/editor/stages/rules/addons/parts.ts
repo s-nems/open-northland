@@ -1,5 +1,5 @@
-import { INT32_MAX } from '@open-northland/data';
-import type { Bounds, ModuleNode, ModuleNotice } from '@open-northland/editor/rules';
+import { INT32_MAX, type MapNode } from '@open-northland/data';
+import type { Bounds, ModuleNotice } from '@open-northland/editor/rules';
 import type { TextId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -56,8 +56,8 @@ export function pointField<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,
   key: string,
   label: string,
-  read: (value: Value) => ModuleNode | undefined,
-  write: (point: ModuleNode, note: Note) => void,
+  read: (value: Value) => MapNode | undefined,
+  write: (point: MapNode, note: Note) => void,
 ): HTMLElement {
   const { form } = ctx;
   const note = createNote();

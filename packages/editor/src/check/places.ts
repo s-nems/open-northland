@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { MapNode, SubMapId } from '@open-northland/data';
 import type {
   FindingPlace,
   GroupId,
@@ -14,7 +14,7 @@ import {
   type StageId,
   scopeOf,
 } from '../model/index.js';
-import type { NodeAt } from './checker.js';
+
 import type { AddonName, Fix, FixPlace } from './fix.js';
 import type { ProblemSubject } from './subject.js';
 
@@ -30,7 +30,7 @@ export interface Located {
   /** Where its fix lands; null where no stage shows it. */
   readonly to: FixPlace | null;
   /** Its node on the map, which the view moves to. */
-  readonly node?: NodeAt;
+  readonly node?: MapNode;
 }
 
 /** The script's lists the Gracze stage edits; every other list of the script is a rule's. */

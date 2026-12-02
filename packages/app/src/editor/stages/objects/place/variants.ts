@@ -1,6 +1,6 @@
+import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
-  type LatticeNode,
   type ScatterContent,
   type ScatterOptions,
   type ScatterRefusal,
@@ -61,7 +61,7 @@ export function presetVariantsAt(
   deps: PresetVariantsDeps,
   entry: PresetEntry,
   options: ScatterOptions,
-  at: LatticeNode | null,
+  at: MapNode | null,
 ): readonly CatalogueEntry[] | ScatterRefusal {
   const { preset } = entry;
   const partsOn = <Part>(parts: readonly Part[]): Part[] =>

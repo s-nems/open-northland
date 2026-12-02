@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { Brush, BrushShape } from '@open-northland/editor/terrain';
 import { Container } from 'pixi.js';
 import type { CellGrid } from '../layers/cells.js';
@@ -21,12 +22,6 @@ const SIDE_POINTS = 12;
 /** The rows a cell's width spans on ground whose vertices are equally far apart. */
 const ROWS_PER_CELL = 2 / Math.sqrt(3);
 
-/** A node of the half-cell lattice an outline stands round. */
-export interface OutlineCentre {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 /** How far an outline runs from its centre, in cells, and its shape. */
 export interface OutlineShape {
   readonly reach: number;
@@ -41,9 +36,9 @@ export function brushOutlineShape({ size, shape }: Brush): OutlineShape {
 export interface BrushOutline {
   readonly container: Container;
   /** Outline `shape` round the node `at`, red where `refused`; null shows nothing. */
-  show(at: OutlineCentre | null, shape: OutlineShape, refused?: boolean): void;
+  show(at: MapNode | null, shape: OutlineShape, refused?: boolean): void;
   /** Outline the diamond of each of `nodes`, the hexes a road covers, in place of a brush. */
-  showNodes(nodes: readonly OutlineCentre[]): void;
+  showNodes(nodes: readonly MapNode[]): void;
   /** The view's scale, which the line widths follow. */
   setScale(scale: number): void;
   /** The ground was drawn again: the outline takes its lift. */
@@ -89,13 +84,13 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
   let lifts = new Float32Array(0);
   let evened = new Float32Array(0);
   let shown:
-    | { readonly at: OutlineCentre; readonly shape: OutlineShape }
-    | { readonly nodes: readonly OutlineCentre[] }
+    | { readonly at: MapNode; readonly shape: OutlineShape }
+    | { readonly nodes: readonly MapNode[] }
     | null = null;
   const diamond = new Float32Array(2 * DIAMOND_CORNERS);
   let scale = 1;
   /** Writes the corners of `shape` round `at` into `points`, in world px. */
-  const place = (at: OutlineCentre, shape: OutlineShape): void => {
+  const place = (at: MapNode, shape: OutlineShape): void => {
     if (cornersFor?.reach !== shape.reach || cornersFor.shape !== shape.shape) {
       cornersFor = shape;
       corners = cornersOf(shape);

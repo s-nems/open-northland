@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { CatalogueText, ModelPart, StageId } from '../model/index.js';
 import type { Fix } from './fix.js';
 import { CHECKS, type CheckId, type EditorCheckId } from './ids.js';
@@ -21,13 +22,7 @@ export interface Finding {
    *  id names its stage. */
   readonly stage?: StageId;
   /** The node of its scope the view moves to for it, where its subject is no cell. */
-  readonly node?: NodeAt;
-}
-
-/** A node of the half-cell lattice. */
-export interface NodeAt {
-  readonly hx: number;
-  readonly hy: number;
+  readonly node?: MapNode;
 }
 
 /** One pass over a model that may report several check ids; it reruns when a part they read changes. */

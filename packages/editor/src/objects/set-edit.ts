@@ -1,4 +1,4 @@
-import { GROUND_WATER, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
+import { GROUND_WATER, HALF_CELLS_PER_CELL, type MapNode, type SubMapId } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
@@ -25,7 +25,7 @@ import { type LeftOut, NOTHING_LEFT_OUT, pastedUnits, seatedUnits } from './copi
 import type { BuildingOn } from './erase.js';
 import { type AnimalStands, unitNodes } from './herd.js';
 import { type LandscapeKind, type LandscapeRefusal, landscapeRefusal } from './landscape.js';
-import { groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 import {
   isOwnedUnit,
   type OwnedRefused,
@@ -50,7 +50,7 @@ type Family = ScriptDocument['families'][number];
 /** An edit of a map by a set of objects: a paste puts a copy's anchor on node `at`; a move shifts
  *  the objects of `set` by `by`, its units keeping their ids, groups and links. */
 export type SetRequest =
-  | { readonly kind: 'paste'; readonly copied: CopiedObjects; readonly at: LatticeNode }
+  | { readonly kind: 'paste'; readonly copied: CopiedObjects; readonly at: MapNode }
   | { readonly kind: 'move'; readonly set: ObjectSet; readonly by: StepShift };
 
 /** What a set edit reads besides the documents: the ground of the content's patterns, the landscape
@@ -90,7 +90,7 @@ export type SetRefusal =
   | {
       readonly refused: 'stand';
       readonly thing: SetThing;
-      readonly at: LatticeNode;
+      readonly at: MapNode;
       readonly why: StandWhy;
     };
 
@@ -119,7 +119,7 @@ export interface SetEdit {
 
 /** A thing as a set edit puts it: where it lands, and for a move where it stood. */
 interface Landing<Thing> {
-  readonly to: LatticeNode;
+  readonly to: MapNode;
   readonly thing: Thing;
 }
 
@@ -136,10 +136,10 @@ interface Placements {
 /** What a paste of `copied` at `at` puts where on a map of `script`: its units under new ids, outside
  *  their groups, without the ties to units not copied and without the units of a seat the map lacks, its
  *  walls of such a seat without an owner; null once the ids run out. */
-function pastePlacements(script: ScriptDocument, copied: CopiedObjects, at: LatticeNode): Placements | null {
+function pastePlacements(script: ScriptDocument, copied: CopiedObjects, at: MapNode): Placements | null {
   const place = placeOfNode(at.hx, at.hy);
   const seats = new Set(script.seats.map((entry) => entry.seat));
-  const land = (shift: StepShift): LatticeNode => placedNode(place, shift.du, shift.dv);
+  const land = (shift: StepShift): MapNode => placedNode(place, shift.du, shift.dv);
   let unowned = 0;
   const landscape = copied.landscape.map(({ thing, ...shift }) => {
     const owned = thing.owner === null || seats.has(thing.owner);
@@ -233,7 +233,7 @@ export function planSetEdit(
       : movePlacements(scope, request.set, request.by);
   if (placements === null) return { refused: 'noFreeId' };
   const { landscape, shoals, units } = placements;
-  const landings: readonly LatticeNode[] = [
+  const landings: readonly MapNode[] = [
     ...landscape.map(({ to }) => to),
     ...shoals.map(({ to }) => to),
     ...units.map(({ unit }) => unit),
@@ -248,7 +248,7 @@ export function planSetEdit(
   const fresh = new Set(landscape.flatMap(({ thing }) => (known.has(thing.name) ? [] : [thing.name])));
   if (known.size + fresh.size > MAX_DICTIONARY_NAMES) return { refused: 'noFreeKind' };
 
-  const refused = (thing: SetThing, at: LatticeNode, why: StandWhy): SetRefusal => ({
+  const refused = (thing: SetThing, at: MapNode, why: StandWhy): SetRefusal => ({
     refused: 'stand',
     thing,
     at,

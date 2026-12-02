@@ -1,12 +1,7 @@
-import type { FootprintCell, Seat } from '@open-northland/data';
+import type { FootprintCell, MapNode, Seat } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import {
-  type CensusKind,
-  freeNodes,
-  type LandscapeKind,
-  type LatticeNode,
-} from '@open-northland/editor/objects';
+import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/map-format';
@@ -828,11 +823,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 }
 
 /** The nodes of the units one list holds and the other does not, or null where both hold the same. */
-function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {
+function movedUnits(before: readonly MapNode[], after: readonly MapNode[]): NodeRange | null {
   const held = new Set(before);
   const kept = new Set(after);
   let box: NodeRange | null = null;
-  const grow = (unit: LatticeNode): void => {
+  const grow = (unit: MapNode): void => {
     box =
       box === null
         ? { x0: unit.hx, x1: unit.hx, y0: unit.hy, y1: unit.hy }

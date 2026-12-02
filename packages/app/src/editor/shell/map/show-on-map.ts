@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { Viewport } from '@open-northland/render';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, setAttribute, setTip } from '../../../hud/dom/parts/dom.js';
@@ -10,17 +11,11 @@ import type { MapPoint } from './place-marker.js';
 /** How much room a framed place leaves around it, as a share of its size. An editor design value. */
 const FRAME_MARGIN = 1.25;
 
-/** A node of the map's half-cell lattice. */
-interface Node {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 /** A place the view can be moved to, in half-cell nodes: one node, or the nodes an area, a square or the
  *  members of a group cover, centred on `centre` where the place has one, else on the box's middle. */
 export type MapPlace =
-  | ({ readonly kind: 'node' } & Node)
-  | { readonly kind: 'nodes'; readonly box: NodeRange; readonly centre?: Node };
+  | ({ readonly kind: 'node' } & MapNode)
+  | { readonly kind: 'nodes'; readonly box: NodeRange; readonly centre?: MapNode };
 
 /** Move the view to `place` and ring it. Nothing else changes: the selection, the tool, the open form and
  *  the history stay as they are. */
@@ -29,7 +24,7 @@ export type ShowPlace = (place: MapPlace) => void;
 export const nodePlace = (hx: number, hy: number): MapPlace => ({ kind: 'node', hx, hy });
 
 /** The box of nodes holding every one of `nodes`; null for none. */
-export function placeAround(nodes: readonly Node[]): MapPlace | null {
+export function placeAround(nodes: readonly MapNode[]): MapPlace | null {
   const [first, ...rest] = nodes;
   if (first === undefined) return null;
   if (rest.length === 0) return nodePlace(first.hx, first.hy);
@@ -58,7 +53,7 @@ export interface PlaceShowerDeps {
 export function createPlaceShower(deps: PlaceShowerDeps): ShowPlace {
   return (place) => {
     deps.giveMap();
-    const nodeBox = ({ hx, hy }: Node): NodeRange => ({ x0: hx, x1: hx, y0: hy, y1: hy });
+    const nodeBox = ({ hx, hy }: MapNode): NodeRange => ({ x0: hx, x1: hx, y0: hy, y1: hy });
     const shown = deps.worldBox(place.kind === 'node' ? nodeBox(place) : place.box);
     if (place.kind === 'nodes') {
       const view = deps.camera.uncoveredView();

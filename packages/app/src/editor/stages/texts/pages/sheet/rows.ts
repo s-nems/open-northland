@@ -1,4 +1,4 @@
-import type { AssetId, HypertextAlign, HypertextColor, Language } from '@open-northland/data';
+import type { AssetId, HypertextAlign, HypertextColor, Language, MapNode } from '@open-northland/data';
 import type { MapContent } from '@open-northland/editor/model';
 import type { MapTexts } from '@open-northland/editor/texts';
 import {
@@ -19,7 +19,6 @@ import type { ConvertedMark } from '../converted.js';
 import type { PageRow } from '../rows.js';
 import type { CellMode } from './cell.js';
 import {
-  type MapNode,
   type MoveGroup,
   type MoveGroupChoice,
   type MoveShows,

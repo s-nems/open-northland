@@ -1,16 +1,10 @@
-import { GROUND_VOID, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { GROUND_VOID, HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import { type GroundTable, nodeKindsInBox } from '@open-northland/map-format';
 import { halfCellToScreenX } from '@open-northland/render/data';
 import type { EditorTerrain } from '../model/index.js';
 
 /** A cell's width on the screen, in px, which the spacing of herds and shoals counts in. */
 export const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
-
-/** A node of the half-cell lattice. */
-export interface LatticeNode {
-  readonly hx: number;
-  readonly hy: number;
-}
 
 /** Whether node `(hx, hy)` lies on the half-cell lattice of `terrain`. */
 export function onLattice(terrain: EditorTerrain, hx: number, hy: number): boolean {
@@ -50,7 +44,7 @@ const ROW_WEIGHT = 3;
 
 /** How far node `(hx, hy)` lies from `centre` as a share of the outline's radius of a brush `size` cells
  *  wide: 0 at the centre, under 1 inside the outline ({@link brushNodes}). */
-export function brushReach(centre: LatticeNode, hx: number, hy: number, size: number): number {
+export function brushReach(centre: MapNode, hx: number, hy: number, size: number): number {
   // Across in quarter cells, so an odd node row's quarter cell shift is whole, and down in node rows:
   // both twice the half cells and the cell rows the radius is measured in.
   const dx = 2 * hx + (hy & 1) - (2 * centre.hx + (centre.hy & 1));
@@ -64,7 +58,7 @@ export function brushReach(centre: LatticeNode, hx: number, hy: number, size: nu
  * (`terrain/brush.ts`), so the outline's radius is `size` half cells and a brush one cell wide takes its
  * node alone. Its cost is the nodes in the outline's box.
  */
-export function brushNodes(terrain: EditorTerrain, centre: LatticeNode, size: number): number[] {
+export function brushNodes(terrain: EditorTerrain, centre: MapNode, size: number): number[] {
   const rows = Math.ceil(size / Math.sqrt(ROW_WEIGHT)) * ROW_NODES;
   const nodes: number[] = [];
   for (let hy = centre.hy - rows; hy <= centre.hy + rows; hy++) {

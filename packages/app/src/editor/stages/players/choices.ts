@@ -6,6 +6,7 @@ import {
   type EquipCategory,
   type EquipClass,
   type FootprintCell,
+  type MapNode,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
 import type {
@@ -23,7 +24,6 @@ import {
   type MonsterTest,
   monsterTest,
   offsetNode,
-  type StartNode,
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { stockSlotsForType, systems } from '@open-northland/sim';
@@ -85,7 +85,7 @@ export interface PlayerChoices {
   hitpoints(house: string, level: number): number | undefined;
   /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
    *  placement reads its footprint; null for one without a footprint. */
-  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
   readonly houseWater: HouseWaterOf;
   /** What a building and a person are to a person's home and workplace link. */
   readonly linkRules: LinkRules;

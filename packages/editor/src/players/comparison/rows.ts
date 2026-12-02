@@ -1,8 +1,7 @@
-import type { Seat } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorTerrain } from '../../model/index.js';
-import type { BuildingGround, StartNode } from '../placing.js';
+import type { BuildingGround } from '../placing.js';
 import { stanceOf } from '../relations.js';
 import { startOf } from '../start-units.js';
 import type { HeadquartersTest } from '../starts.js';
@@ -32,9 +31,9 @@ export interface ComparedGround {
   builds(node: number): boolean;
   /** The ground building `house` at `level` takes with its anchor at `at`; null for one without a
    *  footprint. */
-  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
   /** The hexes from one node to another in a straight line. */
-  hexesBetween(from: StartNode, to: StartNode): number;
+  hexesBetween(from: MapNode, to: MapNode): number;
 }
 
 /** The map a comparison reads: its script, its terrain, the world over them and what the objects are. */
@@ -55,7 +54,7 @@ type RivalDistance =
 
 /** Where a seat starts: its headquarters, or without one where its units start. */
 export interface StartPlace {
-  readonly at: StartNode;
+  readonly at: MapNode;
   readonly by: 'headquarters' | 'units';
 }
 
@@ -80,7 +79,7 @@ interface SeatStart {
   readonly place: StartPlace;
   readonly building: Building | undefined;
   readonly goods: number;
-  readonly reached: readonly StartNode[];
+  readonly reached: readonly MapNode[];
 }
 
 /** Where a seat without a headquarters starts, as the game opens its view on a start: its first person
@@ -164,7 +163,7 @@ export function withRadius(
 export function compareStarts(map: ComparedMap, flood: WalkFlood, radius: number): readonly ComparedSeat[] {
   const { script, terrain, ground } = map;
   const { width, height } = ground;
-  const inside = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < width && hy < height;
+  const inside = ({ hx, hy }: MapNode) => hx >= 0 && hy >= 0 && hx < width && hy < height;
   const starts = seatStarts(map);
   // The walk enters the buildings it starts and ends in, which stand on the ground it walks.
   const through = new Set<number>();
@@ -222,7 +221,7 @@ function rivalGoals(script: ScriptDocument, seat: Seat, other: SeatStart): WalkG
 /** The rival the walk reached from `at`, else the nearest of `rivals` in a straight line. */
 function rivalOf(
   route: { readonly seat: Seat; readonly hexes: number } | null,
-  at: StartNode,
+  at: MapNode,
   rivals: readonly WalkGoal[],
   ground: ComparedGround,
 ): RivalDistance {

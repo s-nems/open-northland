@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -11,7 +11,6 @@ import {
   eraseObjects,
   heldObjects,
   type LandscapeKind,
-  type LatticeNode,
   MOST_SELECTED,
   NO_OBJECTS,
   type ObjectSet,
@@ -105,10 +104,10 @@ export interface SelectTool {
   /** The box of nodes the selection stands on, null for none. */
   box(): NodeRange | null;
   /** The node `thing` stands on, null for one the map no longer holds. */
-  nodeOfThing(thing: Thing): LatticeNode | null;
+  nodeOfThing(thing: Thing): MapNode | null;
   /** Move `thing` to node `to`, as its typed position asks; why not in words, or null once it moved or
    *  a question asks first, which says why itself. */
-  moveTo(thing: Thing, to: LatticeNode): string | null;
+  moveTo(thing: Thing, to: MapNode): string | null;
   /** The stage opened or closed, or the tool was chosen or put away: the map follows. */
   refresh(): void;
   dispose(): void;
@@ -231,7 +230,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     const { nodes, shoals, units } = selection;
     rings = setSize(selection) === 0 ? null : shoals.size + units.size === 0 ? nodes : selectedNodes();
   };
-  function nodeOfThing(thing: Thing): LatticeNode | null {
+  function nodeOfThing(thing: Thing): MapNode | null {
     const [node] = nodesOf(thingSet(thing));
     const width = nodeWidth();
     return node === undefined ? null : { hx: node % width, hy: Math.floor(node / width) };
@@ -249,7 +248,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   /** The nodes the copy or the dragged selection the pointer carries lands its things on, those the view
    *  shows; null where a paste would leave the map. Its cost is the rows the view shows and the things
    *  on them, never the whole copy. */
-  const ghostNodes = (): LatticeNode[] | null => {
+  const ghostNodes = (): MapNode[] | null => {
     if (hovered === null) return [];
     const place = placeOfNode(hovered.col, hovered.row);
     const { terrain } = scope;

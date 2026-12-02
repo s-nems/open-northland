@@ -4,7 +4,7 @@
  * column `hx/2`, a quarter column further east on an odd `hy`: original behavior, the original's own
  * map-point projection. Every integer grid coordinate inside the sim is a half-cell coordinate.
  */
-import { type FootprintCell, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx, hexDistanceBetween, type MapNode } from '@open-northland/data';
 import { type Fixed, fx, ONE, ULP, ZERO } from '../core/fixed.js';
 import { QUARTER_COLUMN, ROW_STEP, staggerShift, worldX } from './world-metric.js';
 
@@ -12,10 +12,7 @@ const TWO: Fixed = fx.fromInt(2);
 const HALF_ONE: Fixed = fx.div(ONE, TWO);
 
 /** An integer half-cell node address on the `2W×2H` navigation lattice. */
-export interface HalfCellNode {
-  readonly hx: number;
-  readonly hy: number;
-}
+export type HalfCellNode = MapNode;
 
 /** An inclusive box of half-cell nodes; its corners may lie off the map. */
 export interface NodeArea {

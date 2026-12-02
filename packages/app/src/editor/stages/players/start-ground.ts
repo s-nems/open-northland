@@ -1,10 +1,9 @@
-import { hexDistanceBetween, type Seat } from '@open-northland/data';
+import { hexDistanceBetween, type MapNode, type Seat } from '@open-northland/data';
 import {
   type BuildingGround,
   MIN_START_GAP_HEXES,
   type PlacedShape,
   type StartGround,
-  type StartNode,
 } from '@open-northland/editor/players';
 import {
   entityById,
@@ -24,7 +23,7 @@ export interface StartWorld {
 }
 
 /** The ground a building of record `house` at `level` takes with its anchor on a node. */
-export type FootprintOf = (house: string, level: number, at: StartNode) => BuildingGround | null;
+export type FootprintOf = (house: string, level: number, at: MapNode) => BuildingGround | null;
 
 /** The node facts that something stands on or keeps clear. */
 const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
@@ -38,7 +37,7 @@ export interface WorldGround extends StartGround {
  *  world gives no owner, and they stood on these nodes. */
 export interface Leaving {
   readonly seat: Seat | null;
-  readonly units: readonly StartNode[];
+  readonly units: readonly MapNode[];
   /** Whether what takes node `(hx, hy)` goes with the edit too, whoever owns it: what „Zastępuj” takes
    *  off. */
   readonly clears?: (hx: number, hy: number) => boolean;
@@ -92,17 +91,17 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
 export type StartRefusal =
   | { readonly kind: 'edge' }
   | { readonly kind: 'water' }
-  | { readonly kind: 'taken'; readonly taker: HexTaker | null; readonly at: StartNode }
+  | { readonly kind: 'taken'; readonly taker: HexTaker | null; readonly at: MapNode }
   | {
       readonly kind: 'ground';
       readonly part: 'anchor' | 'walls' | 'margin';
-      readonly at: StartNode;
+      readonly at: MapNode;
       readonly building: boolean;
     }
   | { readonly kind: 'gap'; readonly seat: Seat };
 
 /** Another seat's start, which a start keeps {@link MIN_START_GAP_HEXES} from. */
-export interface OtherStart extends StartNode {
+export interface OtherStart extends MapNode {
   readonly seat: Seat;
 }
 
@@ -114,12 +113,12 @@ export function startRefusal(
   ground: WorldGround,
   world: StartWorld,
   start: PlacedShape,
-  anchor: StartNode,
+  anchor: MapNode,
   others: readonly OtherStart[],
 ): StartRefusal | null {
   const shape = start.kind === 'building' ? ground.footprint(start.house, start.level, anchor) : null;
   const kept = shape?.kept ?? [anchor];
-  const inMap = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
+  const inMap = ({ hx, hy }: MapNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
   if (!kept.every(inMap)) return { kind: 'edge' };
   if (kept.some(({ hx, hy }) => ground.water(hx, hy))) return { kind: 'water' };
   const building = start.kind === 'building';
@@ -138,7 +137,7 @@ export function startRefusal(
         : anchor;
   if (shut !== undefined) {
     const hex = hexAt(world.hexes, shut.hx, shut.hy);
-    const same = (node: StartNode) => node.hx === shut.hx && node.hy === shut.hy;
+    const same = (node: MapNode) => node.hx === shut.hx && node.hy === shut.hy;
     // The hex line reads the anchor, so ground elsewhere says which part of the building it is.
     const part = same(anchor) ? 'anchor' : shape?.walls.some(same) ? 'walls' : 'margin';
     const at = { hx: shut.hx, hy: shut.hy };

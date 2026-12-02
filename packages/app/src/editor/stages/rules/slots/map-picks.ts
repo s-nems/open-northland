@@ -1,9 +1,8 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, type MapNode } from '@open-northland/data';
 import {
   holds,
   joinGroup,
   leaveGroup,
-  type ModuleNode,
   type NewPlace,
   PLACE_SIZE,
   type PlaceKind,
@@ -266,7 +265,7 @@ export function pickFormPoint(
   map: RulesMap,
   words: MapPickDeps['words'],
   label: string,
-  write: (point: ModuleNode) => void,
+  write: (point: MapNode) => void,
   back: () => void,
 ): void {
   map.arm({

@@ -1,5 +1,6 @@
+import type { MapNode } from '@open-northland/data';
 import { commitDocumentEdit } from '@open-northland/editor/history';
-import { type LatticeNode, placePeople } from '@open-northland/editor/objects';
+import { placePeople } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
@@ -30,7 +31,7 @@ export interface Squads {
   lay(laid: SquadDrag, entry: OwnedEntry, placing: Placing): boolean;
 }
 
-const nodeOf = (at: Tile): LatticeNode => ({ hx: at.col, hy: at.row });
+const nodeOf = (at: Tile): MapNode => ({ hx: at.col, hy: at.row });
 
 export function createSquads(deps: SquadsDeps): Squads {
   const { words, scope, map } = deps;

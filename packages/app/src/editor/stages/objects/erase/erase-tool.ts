@@ -1,3 +1,4 @@
+import type { MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -12,7 +13,7 @@ import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
-import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../../brush/outline.js';
+import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { askAboutGroups } from '../group-question.js';
@@ -73,7 +74,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const { model, scope, map } = deps;
   const words = deps.words.objects;
   const { terrain } = scope;
-  let hovered: OutlineCentre | null = null;
+  let hovered: MapNode | null = null;
   let marks: EraserMarks | null = null;
   /** Whether the outline is shown, so a tool that is put away hides it once and then leaves it be. */
   let outlined = false;

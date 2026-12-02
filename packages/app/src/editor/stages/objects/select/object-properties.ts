@@ -1,12 +1,7 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import {
-  editLandscapeObject,
-  type LandscapeKind,
-  type LatticeNode,
-  setShoalFish,
-} from '@open-northland/editor/objects';
+import { editLandscapeObject, type LandscapeKind, setShoalFish } from '@open-northland/editor/objects';
 import type { GroundTable } from '@open-northland/map-format';
 import type { ChestKind } from '@open-northland/sim';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
@@ -70,7 +65,7 @@ export interface ObjectPropertiesDeps {
     shoal(image: HTMLImageElement): boolean;
   };
   /** Move the thing on node `from` to node `to`; why not in words, or null once it moved. */
-  readonly move: (thing: Thing, to: LatticeNode) => string | null;
+  readonly move: (thing: Thing, to: MapNode) => string | null;
   readonly showPlace: ShowPlace;
 }
 
@@ -158,7 +153,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       if (shown?.kind === 'landscape' && held !== null) edit(shown.node, { ...held, owner }, 'owner');
     },
   });
-  const nodeOf = (node: number): LatticeNode => ({
+  const nodeOf = (node: number): MapNode => ({
     hx: node % nodeWidth(),
     hy: Math.floor(node / nodeWidth()),
   });
@@ -204,7 +199,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);
     return inspectorRow(own.kind, [pick.root, said(KEYS.kind)]);
   };
-  const position = (thing: Thing, at: LatticeNode): HTMLElement =>
+  const position = (thing: Thing, at: MapNode): HTMLElement =>
     positionRow({
       words,
       terrain: scope.terrain,

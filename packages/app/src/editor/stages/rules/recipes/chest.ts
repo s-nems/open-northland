@@ -1,5 +1,10 @@
-import type { Seat } from '@open-northland/data';
-import { GROUND_LAND, HALF_CELLS_PER_CELL, hexDistanceBetween } from '@open-northland/data';
+import {
+  GROUND_LAND,
+  HALF_CELLS_PER_CELL,
+  hexDistanceBetween,
+  type MapNode,
+  type Seat,
+} from '@open-northland/data';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { CHEST_WATCH_RANGE, chestReward, type PlaceChoice } from '@open-northland/editor/rules';
@@ -23,14 +28,8 @@ import type { RecipeView } from './view.js';
  *  editor design value. */
 const CHEST_FIND_REACH = 2;
 
-/** A node of the map. */
-interface Node {
-  readonly hx: number;
-  readonly hy: number;
-}
-
 interface Draft extends OutcomeDraft {
-  at: Node | null;
+  at: MapNode | null;
   player: Seat | null;
   reward: RewardDraft;
 }
@@ -73,8 +72,8 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
     return row !== undefined && row.kind !== 'nothing';
   };
   /** The chest nearest `at` within {@link CHEST_FIND_REACH} hexes; null where none stands. */
-  const nearestChest = (at: Node): Node | null => {
-    let best: { readonly at: Node; readonly distance: number } | null = null;
+  const nearestChest = (at: MapNode): MapNode | null => {
+    let best: { readonly at: MapNode; readonly distance: number } | null = null;
     for (let hy = at.hy - CHEST_FIND_REACH; hy <= at.hy + CHEST_FIND_REACH; hy++) {
       for (let hx = at.hx - 2 * CHEST_FIND_REACH; hx <= at.hx + 2 * CHEST_FIND_REACH; hx++) {
         const distance = hexDistanceBetween(hx, hy, at.hx, at.hy);

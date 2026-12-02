@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import type { MapNode, Seat } from '@open-northland/data';
 import {
   COMPARISON_RADIUS_HEXES,
   COMPARISON_RADIUS_RANGE,
@@ -6,7 +6,6 @@ import {
   lowestGoods,
   lowestOf,
   MARKED_SHARE_OF_MEDIAN,
-  type StartNode,
   type StartPlace,
   seatEligibility,
 } from '@open-northland/editor/players';
@@ -81,7 +80,7 @@ export interface CompareViewDeps {
   /** The radius the comparison measures within, for the map to draw round each start. */
   readonly reach: (hexes: number) => void;
   /** Select `seat` and show its start, on node `at`, on the map. */
-  readonly select: (seat: Seat, at: StartNode) => void;
+  readonly select: (seat: Seat, at: MapNode) => void;
   /** „Postaw start” of a seat without one. */
   readonly place: (seat: Seat) => void;
   /** „Wróć do listy graczy”. */

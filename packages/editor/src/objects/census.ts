@@ -1,9 +1,8 @@
-import type { Seat } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapNode, type NodeBox, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
-import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { nodeIndex, onLattice } from './nodes.js';
 import type { OwnedUnit } from './owned.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -214,14 +213,14 @@ export function findHits(
   kinds: ReadonlyMap<string, LandscapeKind>,
   target: FindTarget,
   ownedKind: OwnedKindOf,
-): LatticeNode[] {
+): MapNode[] {
   const { terrain, script } = scope;
   const takes = (category: ObjectCategory, kind: CensusKind): boolean =>
     target.by === 'category' ? target.category === category : sameKind(target.kind, kind);
   // The lane runs in reading order and holds one object a node, so its hits need no sorting.
-  const landscape: LatticeNode[] = [];
+  const landscape: MapNode[] = [];
   landscapeHits(terrain, (name) => takes(categoryOf(kinds, name), { thing: 'landscape', name }), landscape);
-  const hits: LatticeNode[] = [];
+  const hits: MapNode[] = [];
   if (takes('fish', { thing: 'shoal' })) hits.push(...shoalNodes(terrain));
   const shown = shownUnits(script);
   for (const unit of script.units) {
@@ -241,15 +240,15 @@ export function findHits(
 
 /** The nodes of the terrain's shoals on its lattice, each once: the view holds no shoal off it, and two
  *  shoals on one node show as one. */
-function shoalNodes(terrain: EditorTerrain): LatticeNode[] {
-  const nodes = new Map<number, LatticeNode>();
+function shoalNodes(terrain: EditorTerrain): MapNode[] {
+  const nodes = new Map<number, MapNode>();
   for (const { hx, hy } of terrain.fish)
     if (onLattice(terrain, hx, hy)) nodes.set(nodeIndex(terrain, hx, hy), { hx, hy });
   return [...nodes.values()];
 }
 
 /** Puts the node of each landscape object whose name `takes` into `hits`. */
-function landscapeHits(terrain: EditorTerrain, takes: (name: string) => boolean, hits: LatticeNode[]): void {
+function landscapeHits(terrain: EditorTerrain, takes: (name: string) => boolean, hits: MapNode[]): void {
   const taken = terrain.names.objects.map(takes);
   if (!taken.includes(true)) return;
   const width = terrain.width * HALF_CELLS_PER_CELL;

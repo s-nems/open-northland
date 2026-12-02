@@ -1,8 +1,8 @@
-import type { Seat } from '@open-northland/data';
+import type { MapNode, Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
-import { nodesWithin, placeShapes, type StartGround, type StartNode } from './placing.js';
+import { nodesWithin, placeShapes, type StartGround } from './placing.js';
 import type { HeadquartersTest } from './starts.js';
 import { groupOf, withoutUnitsAndTrades } from './unit-removal.js';
 import {
@@ -88,7 +88,7 @@ export function startOf(
 }
 
 /** The kit's people of `tribe` for a start on `anchor`, each to stand on the free ground nearest it. */
-function kitPeople(kit: Kit, seat: Seat, tribe: string, anchor: StartNode): WantedUnit[] {
+function kitPeople(kit: Kit, seat: Seat, tribe: string, anchor: MapNode): WantedUnit[] {
   return kit.people.map(({ job, gathers }) => ({
     unit: { kind: 'person' as const, seat, tribe, job, ...(gathers === undefined ? {} : { gathers }) },
     at: anchor,
@@ -111,7 +111,7 @@ export function placeStart(
   seat: Seat,
   kit: KitId,
   houses: HouseOf,
-  anchor: StartNode,
+  anchor: MapNode,
   ground: StartGround,
 ): StartChange | null {
   const tribe = tribeOf(script, seat);
@@ -132,7 +132,7 @@ export function placeStart(
 export function moveStart(
   script: ScriptDocument,
   seat: Seat,
-  anchor: StartNode,
+  anchor: MapNode,
   ground: StartGround,
   isHeadquarters: HeadquartersTest,
 ): StartChange | null {
@@ -148,7 +148,7 @@ export function moveStart(
   const shift = shiftBetween(headquarters, anchor);
   const targets = order.map((unit) => shiftedNode(unit.hx, unit.hy, shift));
   // A unit is never moved to the edge of the map in place of a node past it.
-  const onMap = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
+  const onMap = ({ hx, hy }: MapNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
   if (!targets.every(onMap)) return { refused: 'edge' };
   const leaving = new Set(order);
   const standing = script.units.filter((unit) => !leaving.has(unit));

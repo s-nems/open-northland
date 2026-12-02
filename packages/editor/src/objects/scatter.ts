@@ -2,6 +2,7 @@ import {
   GROUND_LAND,
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
+  type MapNode,
   type NodeBox,
   type Seat,
   type SubMapId,
@@ -28,7 +29,7 @@ import { SHOAL_FISH } from './fish.js';
 import type { FreeNodes, NodeTaker } from './free.js';
 import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
 import type { LandscapeKind } from './landscape.js';
-import { brushNodes, brushReach, CELL_PX, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { brushNodes, brushReach, CELL_PX, nodeIndex, onLattice } from './nodes.js';
 import {
   DENSITY_FACTORS,
   GROUND_NAMES,
@@ -110,7 +111,7 @@ export type ScatterWriteRefusal = 'unitsFull' | 'noFreeId' | 'noFreeKind';
 /** One stroke of „Rozsiej”. */
 export interface ScatterStroke {
   /** Sow under a stamp of the brush centred on node `at`. */
-  stamp(at: LatticeNode): void;
+  stamp(at: MapNode): void;
   /** What it sowed so far, in order. */
   readonly sown: readonly Sown[];
   /** How many things it sowed, as the count says them: objects, herds or shoals. */
@@ -419,7 +420,7 @@ export function beginScatter(
  *  waited for the brush to leave it, and the fallback sows the one a stroke that sowed nothing may still
  *  sow. */
 interface Stamper {
-  stamp(at: LatticeNode): number;
+  stamp(at: MapNode): number;
   finish(): number;
   fallback(): number;
 }
@@ -457,7 +458,7 @@ function landscapeStamper(
   const seen = new Set<number>();
   const covered = new Map<number, Covered>();
   /** The free node nearest the first stamp's centre that takes something, for a stroke that sows none. */
-  let first: LatticeNode | null = null;
+  let first: MapNode | null = null;
   let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
     null;
   /** Sow one thing of the parts growing on `ground` on `node`; false where none of its graphics is in the
@@ -647,7 +648,7 @@ export function scatterEstimate(
   content: ScatterContent,
   sowing: Sowing,
   options: ScatterOptions,
-  at: LatticeNode,
+  at: MapNode,
 ): { readonly count: number; readonly refusal: ScatterRefusal | null } {
   if (sowing.sows !== 'landscape') {
     // A click sows one herd or one shoal round its centre; a stroke with a fixed draw says whether it can.
@@ -692,7 +693,7 @@ export function sownKindsAt(
   content: ScatterContent,
   sowing: LandscapeSowing,
   options: ScatterOptions,
-  at: LatticeNode,
+  at: MapNode,
 ): readonly LandscapeKind[] | ScatterRefusal {
   if (!onLattice(scope.terrain, at.hx, at.hy)) return { reason: 'outsideMap' };
   const spots = landscapeSpots(scope, content, sowing, options);

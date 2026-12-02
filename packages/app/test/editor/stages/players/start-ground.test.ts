@@ -1,4 +1,5 @@
-import { offsetNode, type StartNode } from '@open-northland/editor/players';
+import type { MapNode } from '@open-northland/data';
+import { offsetNode } from '@open-northland/editor/players';
 import {
   GROUND_FACT,
   NO_TAKER,
@@ -17,7 +18,7 @@ import {
 const SIZE = 40;
 const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
 /** A headquarters of the fixture: walls on its anchor, a margin one node either way along its row. */
-const FOOTPRINT = (_house: string, _level: number, at: StartNode) => ({
+const FOOTPRINT = (_house: string, _level: number, at: MapNode) => ({
   kept: [-1, 0, 1].map((dx) => offsetNode(at, { dx, dy: 0 })),
   walls: [at],
   grass: [],
@@ -31,7 +32,7 @@ const TREE = 7;
  *  its entity, a unit of seat {@link OWNER} standing there, or a landscape of type {@link TREE} where its
  *  entity is null. */
 function worldOf(
-  set: readonly (StartNode & {
+  set: readonly (MapNode & {
     readonly facts: number;
     readonly ground?: number;
     readonly entity?: number;
@@ -125,7 +126,7 @@ describe('where a start may stand', () => {
     };
     const hut = { hx: 31, hy: 15, facts: NODE_FACT.blocked, entity: 6 };
     const world = worldOf([held, rock, hut]);
-    const leaving = (...units: StartNode[]) => ({ seat: OWNER, units });
+    const leaving = (...units: MapNode[]) => ({ seat: OWNER, units });
     expect(startRefusal(startGround(world, FOOTPRINT, null), world, PERSON, held, [])).toEqual({
       kind: 'taken',
       taker: { kind: 'entity', id: 4 },

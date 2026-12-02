@@ -1,9 +1,5 @@
-import {
-  type BuildingGround,
-  offsetNode,
-  type StartGround,
-  type StartNode,
-} from '../../src/players/placing.js';
+import type { MapNode } from '@open-northland/data';
+import { type BuildingGround, offsetNode, type StartGround } from '../../src/players/placing.js';
 
 /** A building of the test ground: walls on its anchor and the node east of it, a kept ring one node round. */
 const WALLS = [
@@ -16,8 +12,8 @@ const KEPT = [...WALLS, { dx: -1, dy: 0 }, { dx: 2, dy: 0 }, { dx: 0, dy: -1 }, 
 export function testGround(
   width: number,
   height: number,
-  closed: readonly StartNode[] = [],
-  water: readonly StartNode[] = [],
+  closed: readonly MapNode[] = [],
+  water: readonly MapNode[] = [],
 ): StartGround {
   const key = (hx: number, hy: number) => `${hx},${hy}`;
   const shut = new Set(closed.map(({ hx, hy }) => key(hx, hy)));

@@ -1,9 +1,9 @@
-import { GROUND_WATER, type Seat, type SubMapId } from '@open-northland/data';
+import { GROUND_WATER, type MapNode, type Seat, type SubMapId } from '@open-northland/data';
 import { type GroundTable, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, freeId, type MapModel, scopeOf } from '../model/index.js';
-import { CELL_PX, groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { CELL_PX, groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
 type AnimalUnit = Extract<Unit, { readonly kind: 'animal' }>;
@@ -34,7 +34,7 @@ export type HerdRefusal = 'outsideMap' | 'water' | 'noWay' | 'count' | 'noRoom' 
 export function herdRefusal(
   terrain: EditorTerrain,
   grounds: GroundTable,
-  at: LatticeNode,
+  at: MapNode,
   count: number,
   stands: AnimalStands,
 ): HerdRefusal | null {
@@ -60,16 +60,15 @@ export function unitNodes(terrain: EditorTerrain, units: readonly Unit[]): Reado
 export function herdNodes(
   terrain: EditorTerrain,
   taken: ReadonlySet<number>,
-  at: LatticeNode,
+  at: MapNode,
   count: number,
   stands: AnimalStands,
-): LatticeNode[] {
+): MapNode[] {
   const reachX = Math.ceil(HERD_REACH_PX / halfCellToScreenX(1, 0));
   const reachY = Math.ceil(HERD_REACH_PX / ROW_PX);
   const x0 = halfCellToScreenX(at.hx, at.hy);
   const y0 = halfCellToScreenY(at.hy);
-  const near: { readonly node: LatticeNode; readonly x: number; readonly y: number; readonly far: number }[] =
-    [];
+  const near: { readonly node: MapNode; readonly x: number; readonly y: number; readonly far: number }[] = [];
   for (let hy = at.hy - reachY; hy <= at.hy + reachY; hy++) {
     for (let hx = at.hx - reachX; hx <= at.hx + reachX; hx++) {
       if (!onLattice(terrain, hx, hy)) continue;
@@ -92,7 +91,7 @@ export function herdNodes(
 }
 
 /** One animal to place: its species, its node and the player it belongs to, wild where absent. */
-interface PlacedAnimal extends LatticeNode {
+interface PlacedAnimal extends MapNode {
   readonly species: string;
   readonly seat?: Seat | undefined;
 }

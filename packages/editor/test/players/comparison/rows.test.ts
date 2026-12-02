@@ -4,12 +4,13 @@ import {
   type GroundKind,
   groundLattice,
   HALF_CELLS_PER_CELL,
+  type MapNode,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { COMPARISON_RADIUS_HEXES as RADIUS } from '../../../src/players/comparison/measure.js';
 import { type ComparedGround, compareStarts } from '../../../src/players/comparison/rows.js';
 import { createWalkFlood } from '../../../src/players/comparison/walk.js';
-import type { StartNode } from '../../../src/players/placing.js';
+
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { openGround, uniformGround } from '../../support/ground.js';
 
@@ -33,7 +34,7 @@ function groundOver(kinds: readonly GroundKind[]): ComparedGround {
   };
 }
 const MEADOW = groundOver(new Array<GroundKind>(CELLS.width * CELLS.height).fill(GROUND_LAND));
-const headquarters = (id: string, seat: number, at: StartNode) => ({
+const headquarters = (id: string, seat: number, at: MapNode) => ({
   id,
   kind: 'building',
   seat,

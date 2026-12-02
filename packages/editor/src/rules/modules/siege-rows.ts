@@ -1,6 +1,6 @@
-import { type Seat, SIEGE_BOUNDS } from '@open-northland/data';
+import { type MapNode, type Seat, SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
-import { assertNode, assertWithin, type Bounds, type ModuleNode } from './module.js';
+import { assertNode, assertWithin, type Bounds } from './module.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import {
   refusedSiegeEdit,
@@ -43,13 +43,13 @@ export type SiegeCell =
       readonly column: 'landPeople' | 'ships';
       readonly value: number;
     }
-  | { readonly table: 'targets'; readonly row: number; readonly column: 'march'; readonly value: ModuleNode }
+  | { readonly table: 'targets'; readonly row: number; readonly column: 'march'; readonly value: MapNode }
   | {
       readonly table: 'landings';
       readonly target: number;
       readonly row: number;
       readonly column: 'sea' | 'shore';
-      readonly value: ModuleNode;
+      readonly value: MapNode;
     };
 
 /** A number column of the tables: a trade's weight, a tower post's count, a launch's time, an attack's
@@ -307,8 +307,8 @@ function withNewRow(script: ScriptDocument, siege: Siege, table: SiegeTable): Si
 /** The node a row holds once moved to `to`: the node it held where that is `to`, so a row that stays
  *  where it stood is the same row. */
 const movedNode =
-  ({ hx, hy }: ModuleNode) =>
-  (held: ModuleNode): ModuleNode =>
+  ({ hx, hy }: MapNode) =>
+  (held: MapNode): MapNode =>
     held.hx === hx && held.hy === hy ? held : { hx, hy };
 
 function lastOf<Row>(rows: readonly Row[]): Row {
