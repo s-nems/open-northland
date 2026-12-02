@@ -23,11 +23,12 @@ import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';
 import { createNote, noteLine } from '../../shell/note.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel, groupTitle, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
 import { OBJECTS_KEY, STOCK_ADD_KEY, startHolds } from './start-holds.js';
-import { buildingName, contentName, type PlayersView, seatText } from './view.js';
+import { buildingName, contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Start['headquarters'];
@@ -290,7 +291,7 @@ export function createStartBlock(
           : own.kitAskText;
     askFirst(ctx, scale(), {
       title: own.kitAskTitle,
-      subtitle: seatText(ctx.words.players, view, seat, true),
+      subtitle: seatText(ctx.words.shell, seat, seatNaming(view, seat), 'start'),
       lines: [
         noteLine(formatMessage(text, { ...counts, kit: own.kits[choice].name })),
         // „Sama kwatera” says its store empties in its own words.
@@ -314,7 +315,7 @@ export function createStartBlock(
     const { emptied } = removalEffects(view.script, new Set(headquarters.map((unit) => unit.id)));
     askFirst(ctx, scale(), {
       title: own.noneAskTitle,
-      subtitle: seatText(ctx.words.players, view, seat, true),
+      subtitle: seatText(ctx.words.shell, seat, seatNaming(view, seat), 'start'),
       lines: [
         noteLine(joinSentences(ctx.words.shell, [gone, stock])),
         noteLine(own.noneAskStays),
@@ -355,14 +356,14 @@ export function createStartBlock(
       }
       askFirst(ctx, scale(), {
         title: own.copyAskTitle,
-        subtitle: seatText(ctx.words.players, now, seat, true),
+        subtitle: seatText(ctx.words.shell, seat, seatNaming(now, seat), 'start'),
         lines: [
           noteLine(own.copyAskText),
           ...targets.map((target) => {
             const counts = startCounts(ctx, target.start);
             return noteLine(
               formatMessage(counts.other === 0 ? own.copyAskSeatPeople : own.copyAskSeat, {
-                player: seatText(ctx.words.players, now, target.seat),
+                player: seatText(ctx.words.shell, target.seat, seatNaming(now, target.seat)),
                 ...counts,
               }),
             );
@@ -384,7 +385,11 @@ export function createStartBlock(
       ctx.map.units.hold(change.placed);
       const tag = bcp47Tag();
       const given = others - change.unplaced.length;
-      const parts = [formatMessage(own.copied, { player: seatText(ctx.words.players, now, seat) })];
+      const parts = [
+        formatMessage(own.copied, {
+          player: seatText(ctx.words.shell, seat, seatNaming(now, seat)),
+        }),
+      ];
       if (given > 0) parts.push(countText(own.copiedGiven, given, tag));
       const unplaced = change.unplaced.length;
       if (unplaced > 0) parts.push(countText(own.copiedUnplaced, unplaced, tag));

@@ -8,9 +8,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const players = {
   name: 'Giocatori',
   summary: 'Chi gioca, con che cosa e dove comincia.',
-  seat: 'giocatore {seat} ({name})',
-  seatStart: 'Giocatore {seat} ({name})',
-  missingSeat: 'non è sulla mappa',
   chip: '{seat} {name}',
   startMark: 'Partenza: {player}',
   startMarkClosed: 'Partenza: {player} (chiuso)',

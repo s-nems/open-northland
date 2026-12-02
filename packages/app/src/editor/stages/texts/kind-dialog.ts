@@ -8,8 +8,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../players/seat-row.js';
-import { seatName } from '../players/view.js';
 import { endingName } from '../rules/ending/choices.js';
 
 /** Design px, an editor design value. */
@@ -47,11 +47,8 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
     if (change.fixedColors) changes.push(own.fixedColoursGone);
     if (change.victoryRows > 0) changes.push(countText(own.goalsGone, change.victoryRows, tag));
   }
-  const seatOf = (seat: number): string => {
-    const entry = change.script.seats.find((row) => row.seat === seat);
-    const view = { texts: model.main.texts, language: model.meta.language };
-    return formatMessage(words.shell.seat, { seat, name: entry === undefined ? '' : seatName(view, entry) });
-  };
+  const names = { script: change.script, texts: model.main.texts, language: model.meta.language };
+  const seatOf = (seat: number): string => seatText(words.shell, seat, seatNaming(names, seat));
   const turnedTo = new Map<SeatControl, number[]>();
   for (const turn of change.controls) turnedTo.set(turn.to, [...(turnedTo.get(turn.to) ?? []), turn.seat]);
   for (const [control, seats] of turnedTo) {

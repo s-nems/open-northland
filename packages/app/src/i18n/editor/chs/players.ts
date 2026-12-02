@@ -8,9 +8,6 @@ const counted = (form: string) => ({ one: form, few: form, many: form });
 export const players = {
   name: '玩家',
   summary: '谁来玩、用什么玩、从哪里开始。',
-  seat: '玩家 {seat}（{name}）',
-  seatStart: '玩家 {seat}（{name}）',
-  missingSeat: '不在地图上',
   chip: '{seat} {name}',
   startMark: '起点：{player}',
   startMarkClosed: '起点：{player}（已关闭）',

@@ -7,6 +7,7 @@ export const shell = {
   noFreeId: 'Номера этого вида на карте закончились: ничего нового добавить нельзя.',
   seat: 'игрок {seat} ({name})',
   seatOblique: 'игрока {seat} ({name})',
+  seatStart: 'Игрок {seat} ({name})',
   missingSeat: 'нет на карте',
   preview: {
     play: 'Воспроизвести: {name}',

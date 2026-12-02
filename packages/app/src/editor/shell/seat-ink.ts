@@ -1,7 +1,9 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { type Language, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
 import { teamSwatch } from '../../view/accessibility/team-colour.js';
+import { shownMapText } from './map-text.js';
 
 const INK = 0x14110c;
 const LIGHT_INK = 0xfff6de;
@@ -59,12 +61,31 @@ export interface SeatNaming {
   readonly colour: SeatColor;
 }
 
-/** How a seat's words bend: as the subject, or as a preposition takes them („Desanty na gracza 4”). */
-export type SeatCase = 'subject' | 'oblique';
+/** A scope's seats and texts, and the language its players' names are written in. */
+export interface SeatNames {
+  readonly script: Pick<ScriptDocument, 'seats'>;
+  readonly texts: TextsDocument;
+  readonly language: Language;
+}
+
+/** How seat `seat` is named: its authored name, shown safely, undefined without one, and its colour;
+ *  undefined for a seat the roster lacks. */
+export function seatNaming(names: SeatNames, seat: number): SeatNaming | undefined {
+  const entry = names.script.seats.find((row) => row.seat === seat);
+  if (entry === undefined) return undefined;
+  const typed = entry.name === undefined ? '' : (names.texts.texts[entry.name]?.[names.language] ?? '');
+  return { name: typed === '' ? undefined : shownMapText(typed), colour: entry.color };
+}
+
+/** How a seat's words bend: as the subject, as a preposition takes them („Desanty na gracza 4”), or at
+ *  the start of a sentence. */
+export type SeatCase = 'subject' | 'oblique' | 'start';
+const SEAT_WORDS = { subject: 'seat', oblique: 'seatOblique', start: 'seatStart' } as const;
 
 /** A seat in running text, as every part of the editor names it: „gracz 2 (Rhodes)” by its authored
  *  name, „gracz 8 (czarny)” by its lobby colour without one, so two seats of one colour stay apart, and
- *  „gracz 4 (nie ma na mapie)” for a seat the roster lacks (undefined); oblique „gracza 4 (…)”. */
+ *  „gracz 4 (nie ma na mapie)” for a seat the roster lacks (undefined); oblique „gracza 4 (…)”, at the
+ *  start „Gracz 4 (…)”. */
 export function seatText(
   words: EditorMessages['shell'],
   seat: number,
@@ -72,5 +93,5 @@ export function seatText(
   grammar: SeatCase = 'subject',
 ): string {
   const name = naming === undefined ? words.missingSeat : (naming.name ?? seatColourName(naming.colour));
-  return formatMessage(grammar === 'subject' ? words.seat : words.seatOblique, { seat, name });
+  return formatMessage(words[SEAT_WORDS[grammar]], { seat, name });
 }

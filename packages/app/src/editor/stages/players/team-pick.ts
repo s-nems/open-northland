@@ -5,8 +5,9 @@ import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dro
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import type { PlayersContext } from './context.js';
-import { type PlayersView, seatText } from './view.js';
+import type { PlayersView } from './view.js';
 
 const NO_TEAM = 'none';
 const TEAM_PREFIX = 'team.';
@@ -62,7 +63,9 @@ export function createTeamPick(ctx: PlayersContext, seat: Seat, key: string): Te
           .filter((entry) => entry.seat !== seat && teamOf(view.teams, entry.seat) === undefined)
           .map((entry) => ({
             id: `${WITH_PREFIX}${entry.seat}`,
-            label: formatMessage(own.team.with, { player: seatText(own, view, entry.seat) }),
+            label: formatMessage(own.team.with, {
+              player: seatText(ctx.words.shell, entry.seat, seatNaming(view, entry.seat)),
+            }),
           })),
       ];
       dropdown.setEntries(entries);
@@ -77,7 +80,7 @@ export function teamNotice(all: EditorMessages, before: PlayersView, after: Play
   const words = all.players;
   const change = teamChange(before.teams, after.teams);
   const players = (view: PlayersView, team: readonly Seat[]) =>
-    team.map((seat) => seatText(words, view, seat)).join(words.bans.joiner);
+    team.map((seat) => seatText(all.shell, seat, seatNaming(view, seat))).join(words.bans.joiner);
   return joinSentences(all.shell, [
     ...change.formed.map((team) => formatMessage(words.team.formed, { players: players(after, team) })),
     ...change.broken.map((team) => formatMessage(words.team.broken, { players: players(before, team) })),

@@ -7,9 +7,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const players = {
   name: 'Gracze',
   summary: 'Kto gra, czym i gdzie zaczyna.',
-  seat: 'gracz {seat} ({name})',
-  seatStart: 'Gracz {seat} ({name})',
-  missingSeat: 'nie ma na mapie',
   chip: '{seat} {name}',
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (zamknięty)',

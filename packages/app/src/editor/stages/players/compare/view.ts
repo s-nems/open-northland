@@ -15,9 +15,10 @@ import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i1
 import { createStepper } from '../../../controls/stepper.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
+import { seatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';
-import { type PlayersView, seatName, seatText } from '../view.js';
+import { type PlayersView, seatName } from '../view.js';
 import type { StartComparison } from './rows.js';
 import './compare.css';
 
@@ -221,7 +222,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     if (column === 'rival') {
       const { rival } = row;
       if (rival.kind === 'none') return valueCell(own.noRival, '', []);
-      const player = seatText(ctx.words.players, view, rival.seat);
+      const player = seatText(ctx.words.shell, rival.seat, seatNaming(view, rival.seat));
       const hexes = counted(own.hexes, rival.hexes);
       return rival.kind === 'walk'
         ? valueCell(hexes, formatMessage(own.rival, { player }), low ? [own.nearest] : [])

@@ -3,9 +3,9 @@ import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/ed
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../shell/note.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { groupTitle, type PlayersContext, ruleName } from './context.js';
 import { askFirst } from './start-asks.js';
-import { seatText } from './view.js';
 
 /** How many rules the question names before it counts the rest. An editor design
  *  value. */
@@ -48,7 +48,7 @@ export function removeSeat(
   const view = ctx.read();
   const entry = view.script.seats.find((row) => row.seat === seat);
   if (entry === undefined) return;
-  const player = seatText(ctx.words.players, view, seat);
+  const player = seatText(ctx.words.shell, seat, seatNaming(view, seat));
   const asked = deleteSeat(ctx.scope, seat);
   // The deletion is made from the documents as they stand when the author confirms it.
   const run = (): void => {

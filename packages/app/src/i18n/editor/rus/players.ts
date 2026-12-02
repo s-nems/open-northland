@@ -7,9 +7,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const players = {
   name: 'Игроки',
   summary: 'Кто играет, чем и где начинает.',
-  seat: 'игрок {seat} ({name})',
-  seatStart: 'Игрок {seat} ({name})',
-  missingSeat: 'нет на карте',
   chip: '{seat} {name}',
   startMark: 'Старт: {player}',
   startMarkClosed: 'Старт: {player} (закрыт)',

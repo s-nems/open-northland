@@ -7,6 +7,7 @@ export const shell = {
   noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
   seat: 'giocatore {seat} ({name})',
   seatOblique: 'il giocatore {seat} ({name})',
+  seatStart: 'Giocatore {seat} ({name})',
   missingSeat: 'non è sulla mappa',
   preview: {
     play: 'Riproduci: {name}',

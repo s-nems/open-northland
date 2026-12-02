@@ -9,9 +9,6 @@ export const players = {
   name: 'Players',
   summary: 'Who plays, with what, and where they start.',
   /** A player in running text, by number and by the name the author gave it or its lobby colour. */
-  seat: 'player {seat} ({name})',
-  seatStart: 'Player {seat} ({name})',
-  missingSeat: 'not on the map',
   chip: '{seat} {name}',
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (closed)',

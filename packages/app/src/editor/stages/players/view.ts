@@ -102,19 +102,6 @@ export function seatName(view: Pick<PlayersView, 'texts' | 'language'>, entry: S
   return typed === '' ? seatColourName(entry.color) : shownMapText(typed);
 }
 
-/** A player in running text, „gracz 2 (czerwony)”, or at the start of a sentence; a seat the roster
- *  lacks as „gracz 4 (nie ma na mapie)”. */
-export function seatText(
-  words: EditorMessages['players'],
-  view: PlayersView,
-  seat: Seat,
-  start = false,
-): string {
-  const entry = view.script.seats.find((row) => row.seat === seat);
-  const name = entry === undefined ? words.missingSeat : seatName(view, entry);
-  return formatMessage(start ? words.seatStart : words.seat, { seat, name });
-}
-
 /** A content name as the game names it, or one the content lacks as „<slug> (nie ma w grze)”. */
 export function contentName(
   words: EditorMessages,

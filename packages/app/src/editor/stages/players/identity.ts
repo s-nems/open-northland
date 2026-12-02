@@ -29,13 +29,13 @@ import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote, noteLine } from '../../shell/note.js';
-import { type SeatColor, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { type SeatColor, seatChipOf, seatColourName, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { showStored, writeStored } from '../../shell/stored-text.js';
 import { lifts, liftsOf } from './bans.js';
 import { noticeLine, type PlayersContext, switchRow, withHeld } from './context.js';
 import { controlName, rowKey } from './seat-row.js';
 import { createTeamPick } from './team-pick.js';
-import { contentName, type PlayersView, seatText, typedName } from './view.js';
+import { contentName, type PlayersView, typedName } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -221,7 +221,7 @@ export function createIdentity(
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
     if (next === 'closed' && entry.control !== 'none') beforeClosing.set(seat, entry.control);
     const after = ctx.read();
-    const player = seatText(own, after, seat, true);
+    const player = seatText(ctx.words.shell, seat, seatNaming(after, seat), 'start');
     // What else the change did, each undone with it.
     const alsoDid = [
       ...(change.removedPlan !== null && !isBlankPlan(change.removedPlan)
@@ -253,7 +253,7 @@ export function createIdentity(
       const entry = view.script.seats.find((row) => row.seat === seat);
       const reads = entry === undefined ? 'computer' : seatControl(view.script, entry);
       return formatMessage(own.toasts.demoted, {
-        player: seatText(own, view, seat, true),
+        player: seatText(ctx.words.shell, seat, seatNaming(view, seat), 'start'),
         control: controlName(ctx, reads),
       });
     });
@@ -281,7 +281,7 @@ export function createIdentity(
       const reads = entry === undefined ? 'computer' : seatControl(after.script, entry);
       ctx.toast(
         formatMessage(own.toasts.reopened, {
-          player: seatText(own, after, seat, true),
+          player: seatText(ctx.words.shell, seat, seatNaming(after, seat), 'start'),
           control: controlName(ctx, reads),
         }),
       );

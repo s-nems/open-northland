@@ -18,9 +18,10 @@ import { formatMessage, messages } from '../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { rovingGrid } from '../../shell/grid.js';
 import { noteLine } from '../../shell/note.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel, noticeLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
-import { type PlayersView, seatName, seatText } from './view.js';
+import { type PlayersView, seatName } from './view.js';
 
 const STANCES: readonly Stance[] = ['friend', 'neutral', 'enemy'];
 /** The locks the author switches, in the order the pair editor lists them. */
@@ -141,8 +142,8 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     const team = teamOf(view.teams, from);
     const together = team?.includes(to) === true;
     const label = formatMessage(own.cell, {
-      from: seatText(ctx.words.players, view, from, true),
-      to: seatText(ctx.words.players, view, to),
+      from: seatText(ctx.words.shell, from, seatNaming(view, from), 'start'),
+      to: seatText(ctx.words.shell, to, seatNaming(view, to)),
       stance: ctx.choices.stance(stance),
     });
     const said = together ? `${label} ${own.cellTeam}` : label;
@@ -169,8 +170,8 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     }
     const { from, to } = selected;
     const players = {
-      a: seatText(ctx.words.players, view, from, true),
-      b: seatText(ctx.words.players, view, to),
+      a: seatText(ctx.words.shell, from, seatNaming(view, from), 'start'),
+      b: seatText(ctx.words.shell, to, seatNaming(view, to)),
     };
     const title = element('p', 'editor-players__pairtitle');
     write(title, formatMessage(own.pair, players));
@@ -232,7 +233,10 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   }
 
   function directionWords(view: PlayersView, a: Seat, b: Seat) {
-    return { from: seatText(ctx.words.players, view, a, true), to: seatText(ctx.words.players, view, b) };
+    return {
+      from: seatText(ctx.words.shell, a, seatNaming(view, a), 'start'),
+      to: seatText(ctx.words.shell, b, seatNaming(view, b)),
+    };
   }
 
   function locks(view: PlayersView, a: Seat, b: Seat): HTMLElement {

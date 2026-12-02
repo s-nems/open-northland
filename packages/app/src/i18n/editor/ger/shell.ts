@@ -7,6 +7,7 @@ export const shell = {
   noFreeId: 'Die Nummern dieser Art sind auf der Karte aufgebraucht: Neues lässt sich nicht hinzufügen.',
   seat: 'Spieler {seat} ({name})',
   seatOblique: 'Spieler {seat} ({name})',
+  seatStart: 'Spieler {seat} ({name})',
   missingSeat: 'nicht auf der Karte',
   preview: {
     play: 'Abspielen: {name}',

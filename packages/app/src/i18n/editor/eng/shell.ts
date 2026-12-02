@@ -7,6 +7,7 @@ export const shell = {
   noFreeId: "The map's numbers for this kind ran out: nothing new can be added.",
   seat: 'player {seat} ({name})',
   seatOblique: 'player {seat} ({name})',
+  seatStart: 'Player {seat} ({name})',
   missingSeat: 'not on the map',
   preview: {
     play: 'Play: {name}',

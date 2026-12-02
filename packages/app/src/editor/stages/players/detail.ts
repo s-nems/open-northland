@@ -18,7 +18,7 @@ import { joinSentences } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
-import { seatChipOf } from '../../shell/seat-ink.js';
+import { seatChipOf, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import { createOffersBlock } from '../../units/offers.js';
 import { createBansBlock } from './bans.js';
@@ -29,7 +29,7 @@ import type { StartPlacing } from './placing.js';
 import { PLAN_TABS, type PlanTab } from './plan/view.js';
 import { controlName, rowKey } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
-import { buildingName, type PlayersView, seatText } from './view.js';
+import { buildingName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -214,7 +214,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
     setStyleVar(badge, '--editor-seat-fill', chip.fill);
     setStyleVar(badge, '--editor-seat-ink', chip.ink);
     write(badge, String(seat));
-    write(heading, seatText(ctx.words.players, view, seat, true));
+    write(heading, seatText(ctx.words.shell, seat, seatNaming(view, seat), 'start'));
     remove.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'remove'));
     const removeLabel = formatMessage(ctx.words.players.remove.label, { seat });
     remove.setAttribute('aria-label', removeLabel);

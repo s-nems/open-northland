@@ -17,6 +17,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
 import type { PlayersContext } from './context.js';
 import {
@@ -26,7 +27,7 @@ import {
   startRefusal,
   type WorldGround,
 } from './start-ground.js';
-import { contentName, type PlayersView, personName, seatName, seatText } from './view.js';
+import { contentName, type PlayersView, personName, seatName } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -113,7 +114,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
             : own.reasons.groundMargin;
       case 'gap':
         return formatMessage(own.reasons.gap, {
-          player: seatText(ctx.words.players, view, refusal.seat),
+          player: seatText(ctx.words.shell, refusal.seat, seatNaming(view, refusal.seat)),
           gap: MIN_START_GAP_HEXES,
         });
     }
@@ -123,7 +124,10 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   const takenText = (view: PlayersView, thing: string, owner: number | null): string =>
     owner === null || !view.script.seats.some((entry) => entry.seat === owner)
       ? formatMessage(own.reasons.taken, { thing })
-      : formatMessage(own.reasons.takenOwned, { thing, player: seatText(ctx.words.players, view, owner) });
+      : formatMessage(own.reasons.takenOwned, {
+          thing,
+          player: seatText(ctx.words.shell, owner, seatNaming(view, owner)),
+        });
 
   /** The starts of the other seats, which a start keeps its gap from. */
   const othersOf = (view: PlayersView, seat: Seat): OtherStart[] =>
@@ -299,7 +303,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     if (from !== null) armedFrom = from;
     const view = ctx.read();
     const moving = view.starts.has(seat);
-    const player = seatText(ctx.words.players, view, seat);
+    const player = seatText(ctx.words.shell, seat, seatNaming(view, seat));
     const mouse = formatMessage(moving ? own.moveMouse : own.placeMouse, { player });
     // The pick armed before gives way without ending: the keyboard stays with the banner.
     armedSeat = null;
