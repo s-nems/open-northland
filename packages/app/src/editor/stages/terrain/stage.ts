@@ -3,6 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import { type Cell, type GroundRules, NO_TINT, roadFootprint } from '@open-northland/editor/terrain';
+import { type CellBox, cellNode } from '@open-northland/render/data';
 import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
@@ -173,9 +174,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells') {
-      const { minCol, maxCol, minRow, maxRow } = change.box;
-      const nodes = { x0: 2 * minCol, x1: 2 * maxCol + 1, y0: 2 * minRow, y1: 2 * maxRow };
-      changed = joinedRange(changed, nodes);
+      changed = joinedRange(changed, vertexNodes(change.box));
     } else if (change.kind === 'nodes' && change.lane === 'roads') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = joinedRange(changed, { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
@@ -438,9 +437,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const at = vertexOf(node);
     const cell = at.row * terrain.width + at.column;
     const material =
-      map.materialAt({ col: 2 * at.column + (at.row & 1), row: 2 * at.row }) ??
-      terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ??
-      '';
+      map.materialAt(nodeOfVertex(at)) ?? terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ?? '';
     if (TOOL_PICKS[tool] === 'height') {
       choose({ height: terrain.lanes.elevation[cell] ?? options.height });
       return;
@@ -545,14 +542,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     resizeBrush: (direction) => choose(steppedSize(options, direction)),
     framed() {
       const cells = options.tool === 'select' ? region.selection() : null;
-      if (cells === null) return null;
-      // A cell's vertex stands on node `(2c + (r & 1), 2r)`: the box reaches the odd rows' half step.
-      return {
-        x0: HALF_CELLS_PER_CELL * cells.minCol,
-        x1: HALF_CELLS_PER_CELL * cells.maxCol + 1,
-        y0: HALF_CELLS_PER_CELL * cells.minRow,
-        y1: HALF_CELLS_PER_CELL * cells.maxRow,
-      };
+      return cells === null ? null : vertexNodes(cells);
     },
     dispose() {
       lifetime.abort();
@@ -565,7 +555,19 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   };
 }
 
+/** The nodes the vertices of `cells` stand on: a vertex stands on node `(2c + (r & 1), 2r)`, so the
+ *  box reaches the odd rows' half step. */
+function vertexNodes({ minCol, maxCol, minRow, maxRow }: CellBox): NodeRange {
+  return {
+    x0: HALF_CELLS_PER_CELL * minCol,
+    x1: HALF_CELLS_PER_CELL * maxCol + 1,
+    y0: HALF_CELLS_PER_CELL * minRow,
+    y1: HALF_CELLS_PER_CELL * maxRow,
+  };
+}
+
 /** The node a cell's vertex stands on. */
 function nodeOfVertex({ column, row }: Vertex): Tile {
-  return { col: HALF_CELLS_PER_CELL * column + (row & 1), row: HALF_CELLS_PER_CELL * row };
+  const [col, nodeRow] = cellNode(column, row);
+  return { col, row: nodeRow };
 }
