@@ -15,10 +15,10 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { clockText, readClock } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import type { Note } from '../../../shell/note.js';
+import { shownValue, typedNumber } from '../slots/inputs.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one
@@ -90,7 +90,6 @@ function showText(input: HTMLInputElement, text: string, enabled: boolean): void
 }
 
 const clamp = (value: number, { min, max }: Bounds): number => Math.min(max, Math.max(min, value));
-const WHOLE = /^\s*-?\d+\s*$/;
 /** Two whole numbers apart, as a pasted „x, y” holds them. */
 const PAIR = /^\s*(\d+)\s*[,;\s]\s*(\d+)\s*$/;
 
@@ -125,8 +124,7 @@ export function numberControl<Value>(
   const { clock = false, note, texts } = options;
   let held: number | undefined;
   let bounds: Bounds = { min: 0, max: 0 };
-  const show = (value: number | undefined) =>
-    value === undefined ? '' : clock ? clockText(value) : String(value);
+  const show = (value: number | undefined) => (value === undefined ? '' : shownValue({ clock }, value));
   const input = typedInput(
     options.key,
     options.label,
@@ -139,7 +137,7 @@ export function numberControl<Value>(
         options.pair(Number(both[1]), Number(both[2]));
         return;
       }
-      const typed = clock ? readClock(text) : WHOLE.test(text) ? Number(text) : null;
+      const typed = typedNumber(text, clock);
       if (typed === null) {
         const shown = show(held);
         node.value = shown;

@@ -25,6 +25,7 @@ import { field, HOME_ATTRIBUTE, numberControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading/reading.js';
+import { typedNumber } from '../slots/inputs.js';
 import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
 import type { ThingActions } from '../things/tab.js';
@@ -32,7 +33,6 @@ import { createLineUses } from '../things/uses.js';
 
 /** The numbers of a place the form edits, each its field's key. */
 type Spot = 'hx' | 'hy' | 'size';
-const WHOLE = /^\s*-?\d+\s*$/;
 
 export interface PlaceFormDeps {
   readonly words: EditorMessages['rules'];
@@ -195,7 +195,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   function typed(place: Place): PlaceSpot {
     const read = (spot: Spot): number => {
       const text = inputs.get(spot)?.value ?? '';
-      return WHOLE.test(text) ? Number(text) : numberOf(place, spot);
+      return typedNumber(text, false) ?? numberOf(place, spot);
     };
     const size = Math.min(bounds.size.max, Math.max(bounds.size.min, read('size')));
     return { hx: read('hx'), hy: read('hy'), size };

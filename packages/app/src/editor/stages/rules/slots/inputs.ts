@@ -35,13 +35,17 @@ export interface TypedBounds {
 export type Typed = { readonly value: number } | { readonly refused: string };
 
 /** How a value of `bounds` shows: as a match time or a whole number. */
-export const shownValue = (bounds: TypedBounds, value: number): string =>
+export const shownValue = (bounds: Pick<TypedBounds, 'clock'>, value: number): string =>
   bounds.clock ? clockText(value) : String(value);
 
-/** What `text` holds as a whole number, or a time as `mm:ss`, `h:mm:ss` or plain seconds, inside
- *  `bounds`; the refusal names the reason. */
+/** What `text` holds as a whole number, or where `clock` as a time in `mm:ss`, `h:mm:ss` or plain
+ *  seconds; null for neither. */
+export const typedNumber = (text: string, clock: boolean): number | null =>
+  clock ? readClock(text) : WHOLE.test(text) ? Number(text) : null;
+
+/** What `text` holds (`typedNumber`) inside `bounds`; the refusal names the reason. */
 export function readTyped(text: string, bounds: TypedBounds, words: TypedWords): Typed {
-  const read = bounds.clock ? readClock(text) : WHOLE.test(text) ? Number(text) : null;
+  const read = typedNumber(text, bounds.clock);
   if (read === null) return { refused: bounds.clock ? words.notTime : words.notWhole };
   if (read < bounds.min)
     return { refused: formatMessage(words.below, { min: shownValue(bounds, bounds.min) }) };
