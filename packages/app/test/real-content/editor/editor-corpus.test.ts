@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import {
   type GroundTable,
   groundLatticeOf,
@@ -56,8 +56,7 @@ import {
  * Every content map as the editor opens it, read once for both parts of this file. The editor's
  * check: a map the game ships has no row that blocks play, and the copy the editor opens of it blocks
  * play exactly where the game refuses that copy once saved, its documents read through every stage of
- * the loader. `ON_CHECK_COUNTS=<file>` writes how many maps and findings each check gives. The
- * journey: the copy takes one edit per stage, is saved over its first save and opened
+ * the loader. The journey: the copy takes one edit per stage, is saved over its first save and opened
  * again, and holds exactly those edits; a handful of the edited copies build, from what they saved,
  * the world the editor's documents build, and play.
  */
@@ -264,8 +263,6 @@ async function readEveryMap(): Promise<Corpus> {
     if (PLAYED_MAPS.includes(id))
       played.set(id, { files, facts: worldFacts(modelWorld(copy, { ir, content: merge.content })) });
   }
-  const out = process.env.ON_CHECK_COUNTS;
-  if (out !== undefined) writeFileSync(out, `${JSON.stringify(countsOf(checked), null, 1)}\n`);
   return { checked, journeyed, played };
 }
 
