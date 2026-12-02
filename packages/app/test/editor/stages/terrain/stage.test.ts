@@ -1078,7 +1078,8 @@ describe('the Terrain stage', () => {
   });
 
   it('selects with a drag under „Zaznacz”, copies, pastes where a click lands as one step, until Esc', async () => {
-    const { key, chosenTool, seen, pointer, click, terrain, history, stepName, clipboard } = await stage();
+    const { view, key, chosenTool, seen, pointer, click, terrain, history, stepName, clipboard } =
+      await stage();
     key('s');
     expect(chosenTool()).toBe('select');
     expect(seen.mouse?.left).toBe('zaznacza prostokąt');
@@ -1087,6 +1088,9 @@ describe('the Terrain stage', () => {
     pointer('pointermove', 10, 10);
     pointer('pointerup', 10, 10, { buttons: 0 });
     expect(seen.region?.selection?.cells).toEqual({ minCol: 8, maxCol: 10, minRow: 8, maxRow: 10 });
+    // F frames the cells corner to corner: an even row's south-west corner at node 2 * 8 - 1, the odd
+    // row's north-east one at 2 * 10 + 1 + 2, the last row's south edge at 2 * 10 + 2.
+    expect(view.framed()).toEqual({ x0: 15, x1: 23, y0: 16, y1: 22 });
     key('c', { ctrlKey: true });
     expect(clipboard.held?.region).toMatchObject({ columns: 3, rows: 3 });
     key('v', { ctrlKey: true });
@@ -1121,7 +1125,7 @@ describe('the Terrain stage', () => {
       minRow: 0,
       maxRow: WIDTH - 1,
     });
-    expect(view.framed()).toEqual({ x0: 0, x1: 2 * WIDTH - 1, y0: 0, y1: 2 * (WIDTH - 1) });
+    expect(view.framed()).toEqual({ x0: 0, x1: 2 * WIDTH - 1, y0: 0, y1: 2 * WIDTH - 1 });
     key('q');
     expect(view.framed()).toBeNull();
   });

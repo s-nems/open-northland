@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { Cell } from '@open-northland/editor/terrain';
 import { type CellBox, cellNode, type NodeXY, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import type { NodeRange } from '../../../layers/range.js';
@@ -34,16 +35,26 @@ export function cellCorners({ column, row }: Cell): Readonly<Record<CellCorner, 
   };
 }
 
-/** The nodes the cells of `box` cover, corner to corner. Odd rows stand half a cell east, so the box
- *  looks at a row of each parity it holds. */
-export function cellBoxNodes({ minCol, maxCol, minRow, maxRow }: CellBox): NodeRange {
+/** The nodes the cells of `box` cover, corner to corner, on the lattice of a map of `size` cells. Odd
+ *  rows stand half a cell east, so the box looks at a row of each parity it holds. */
+export function cellBoxNodes(
+  { minCol, maxCol, minRow, maxRow }: CellBox,
+  size: { readonly width: number; readonly height: number },
+): NodeRange {
   const rows = new Set([minRow, Math.min(minRow + 1, maxRow), maxRow]);
   const nodes = [...rows].flatMap((row) =>
     [minCol, maxCol].flatMap((column) => Object.values(cellCorners({ column, row }))),
   );
   const xs = nodes.map(([x]) => x);
   const ys = nodes.map(([, y]) => y);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  const lastX = HALF_CELLS_PER_CELL * size.width - 1;
+  const lastY = HALF_CELLS_PER_CELL * size.height - 1;
+  return {
+    x0: Math.max(0, Math.min(...xs)),
+    x1: Math.min(lastX, Math.max(...xs)),
+    y0: Math.max(0, Math.min(...ys)),
+    y1: Math.min(lastY, Math.max(...ys)),
+  };
 }
 
 /** The corners of a cell an overlay of `pair` covers on its triangle `triangle`. */

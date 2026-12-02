@@ -9,7 +9,7 @@ import {
   type RegionClipboard,
   roadFootprint,
 } from '@open-northland/editor/terrain';
-import { type CellBox, cellNode } from '@open-northland/render/data';
+import { cellNode } from '@open-northland/render/data';
 import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
@@ -181,7 +181,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells') {
-      changed = joinedRange(changed, cellBoxNodes(change.box));
+      changed = joinedRange(changed, cellBoxNodes(change.box, terrain));
     } else if (change.kind === 'nodes' && change.lane === 'roads') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = joinedRange(changed, { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
@@ -548,7 +548,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     resizeBrush: (direction) => choose(steppedSize(options, direction)),
     framed() {
       const cells = options.tool === 'select' ? region.selection() : null;
-      return cells === null ? null : vertexNodes(cells);
+      return cells === null ? null : cellBoxNodes(cells, terrain);
     },
     dispose() {
       lifetime.abort();
@@ -558,17 +558,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       region.dispose();
       stopListening();
     },
-  };
-}
-
-/** The nodes the vertices of `cells` stand on: a vertex stands on node `(2c + (r & 1), 2r)`, so the
- *  box reaches the odd rows' half step. */
-function vertexNodes({ minCol, maxCol, minRow, maxRow }: CellBox): NodeRange {
-  return {
-    x0: HALF_CELLS_PER_CELL * minCol,
-    x1: HALF_CELLS_PER_CELL * maxCol + 1,
-    y0: HALF_CELLS_PER_CELL * minRow,
-    y1: HALF_CELLS_PER_CELL * maxRow,
   };
 }
 
