@@ -117,7 +117,6 @@ export const texts = {
         house: '游戏视角移到群组 {id} 号的建筑',
       },
       inFiles: '在“文件”中显示',
-      /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: '几个游戏画面并排显示。你自己的页面也能这样做：用“地图视图”按钮上下插入几个视图，任务之书会把它们并排显示。',
         voice: '旁白从这里开始朗读这一页。在你自己的页面上，用“录音”按钮插入录音。',
@@ -133,7 +132,6 @@ export const texts = {
     usedBy: '规则 {rule}',
     usedByMore: '规则 {rule} 等',
     named: '{label}（{where}）',
-    /** The sheet the author types a page into, and its toolbar. */
     sheet: {
       toolbar: '段落格式',
       style: '段落样式',

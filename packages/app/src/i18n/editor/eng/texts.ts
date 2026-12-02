@@ -91,7 +91,7 @@ export const texts = {
   },
   tabsLabel: 'Parts of the texts and files',
   tabs: { map: 'Map', ruleTexts: 'Rule texts', pages: 'Briefings', files: 'Files' },
-  /** The tab „Odprawy”. */
+  /** The tab "Briefings". */
   pages: {
     listLabel: 'Briefing pages',
     newPage: 'New page',
@@ -273,7 +273,7 @@ export const texts = {
       confirm: 'Delete page',
     },
   },
-  /** The tab „Mapa”. */
+  /** The tab "Map". */
   map: {
     kind: 'Map kind',
     kinds: { skirmish: 'Skirmish', scenario: 'Scenario' },
@@ -360,7 +360,7 @@ export const texts = {
     clipped: 'The text was longer than the map holds there and was cut.',
     joinTooLong: 'The joined paragraph would be longer than the map holds, so the paragraphs stay apart.',
   },
-  /** The tab „Pliki” and the file slot of the other tabs. */
+  /** The tab "Files" and the file slot of the other tabs. */
   files: {
     budget: 'Files: {used} of {max}',
     budgetLabel: "Space the map's files take",
@@ -487,7 +487,7 @@ export const texts = {
       converting: 'Converting…',
     },
   },
-  /** The tab „Teksty reguł”. */
+  /** The tab "Rule texts". */
   table: {
     search: 'Search texts and rule names',
     searchLabel: 'Search the texts',
@@ -550,7 +550,7 @@ export const texts = {
       ),
     },
   },
-  /** The „Gdzie” column. */
+  /** The "Where" column. */
   where: {
     rule: '#{number} "{label}"',
     ruleNumber: '#{number}',

@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Le parole di „Porównanie startów” nella fase Gracze. */
 export const compareWords = {
   open: 'Confronta le partenze',
   title: 'Confronta le partenze',

@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Le frasi del piano del computer di un giocatore. */
 export const planVocabulary = {
   conditions: {
     always: 'sempre',
@@ -73,7 +72,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-/** Le parole del piano del computer nella fase Giocatori. */
 export const planWords = {
   notOffered: 'Questo giocatore non lo controlla il computer, quindi non ha un piano.',
   keptPlan: "La mappa conserva il suo piano così com'è (condizioni: {conditions}, compiti: {tasks}).",

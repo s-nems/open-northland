@@ -126,7 +126,6 @@ export const texts = {
         house: 'Die Spielansicht schwenkt auf die Gebäude der Gruppe {id}',
       },
       inFiles: 'In Dateien zeigen',
-      /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Mehrere Ansichten des Spiels nebeneinander. Deine eigene Seite kann das auch: Füge mit „Kartenansicht“ mehrere Ansichten untereinander ein, und das Buch stellt sie nebeneinander.',
         voice:
@@ -145,7 +144,6 @@ export const texts = {
     usedBy: 'Regel {rule}',
     usedByMore: 'Regel {rule} und weitere',
     named: '{label} ({where})',
-    /** The sheet the author types a page into, and its toolbar. */
     sheet: {
       toolbar: 'Absatzformat',
       style: 'Absatzstil',

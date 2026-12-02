@@ -14,7 +14,6 @@ export const shell = {
     stop: '停止：{name}',
     failed: '無法播放「{name}」：遊戲資料中沒有這段錄音，或無法載入它。',
   },
-  /** The title of a blank map until the author names it. */
   blankMap: '空白地圖',
   mapUnavailable: '無法開啟地圖「{map}」。',
   mapUnavailableReason: '地圖不存在或已損壞。',

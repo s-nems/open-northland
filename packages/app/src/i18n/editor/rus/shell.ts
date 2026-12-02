@@ -14,7 +14,6 @@ export const shell = {
     stop: 'Остановить: {name}',
     failed: 'Не удалось воспроизвести «{name}»: в данных игры нет этой записи или её не удалось загрузить.',
   },
-  /** The title of a blank map until the author names it. */
   blankMap: 'Пустая карта',
   mapUnavailable: 'Не удалось открыть карту «{map}».',
   mapUnavailableReason: 'Карты нет или она повреждена.',

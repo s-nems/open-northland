@@ -130,7 +130,6 @@ export const texts = {
         house: 'Widok gry przesuwa się na budynki z grupy {id}',
       },
       inFiles: 'Pokaż w Plikach',
-      /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Kilka widoków z gry obok siebie. Własna strona robi to samo: wstaw przyciskiem „Widok mapy” kilka widoków jeden pod drugim, a księga postawi je obok siebie.',
         voice:
@@ -151,7 +150,6 @@ export const texts = {
     usedBy: 'reguła {rule}',
     usedByMore: 'reguła {rule} i inne',
     named: '{label} ({where})',
-    /** The sheet the author types a page into, and its toolbar. */
     sheet: {
       toolbar: 'Formatowanie akapitu',
       style: 'Styl akapitu',

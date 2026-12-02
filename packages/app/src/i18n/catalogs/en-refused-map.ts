@@ -1,6 +1,6 @@
 /** Why the game does not play a map, in the lists that show it and when a start refuses it. */
 export const enRefusedMap = {
-  /** The tags after a refused map's name, beside „From editor”. */
+  /** The tags after a refused map's name, beside "From the editor". */
   draftTag: 'draft',
   newerTag: 'from a newer version of the game',
   title: 'The game will not load this map.',

@@ -15,7 +15,6 @@ export const shell = {
     failed:
       'Impossibile riprodurre «{name}»: i dati del gioco non hanno questa registrazione o non è stato possibile caricarla.',
   },
-  /** The title of a blank map until the author names it. */
   blankMap: 'Mappa vuota',
   mapUnavailable: 'Impossibile aprire la mappa «{map}».',
   mapUnavailableReason: 'La mappa manca o è danneggiata.',

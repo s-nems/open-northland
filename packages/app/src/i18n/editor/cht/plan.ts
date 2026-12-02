@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** 玩家電腦計畫的句子。 */
 export const planVocabulary = {
   conditions: {
     always: '始終',
@@ -71,7 +70,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-/** 玩家階段中電腦計畫的文字。 */
 export const planWords = {
   notOffered: '這位玩家不由電腦操控，所以沒有計畫。',
   keptPlan: '地圖原樣保留其計畫（條件：{conditions}，任務：{tasks}）。',

@@ -17,7 +17,7 @@ const hexes = (before: string, after: string) =>
 export const rules = {
   name: 'Scripts',
   summary: 'What happens during the match and how it ends.',
-  /** Undo steps, in words that complete „Undo: …”. */
+  /** Undo steps, in words that complete "Undo: …". */
   steps: {
     newRule: 'new rule',
     deleteRules: plural('deleting a rule', 'deleting {count} rules'),
@@ -105,6 +105,7 @@ export const rules = {
       addons: 'Mechanics',
     },
     toolsLabel: 'Rule list tools',
+    /** The forms of the seat word the rule search knows a seat by, a comma list. */
     seatWords: 'player',
     search: 'Search, #41',
     searchLabel: 'Search the rules',

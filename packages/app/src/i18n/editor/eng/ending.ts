@@ -1,6 +1,6 @@
 import { plural } from '../plural.js';
 
-/** The select of „How the match ends” over the Rules tabs, its details and what it says when it writes. */
+/** The select of "How the match ends" over the Rules tabs, its details and what it says when it writes. */
 export const ending = {
   waiting: 'waiting for players',
   unwritten: 'not written',

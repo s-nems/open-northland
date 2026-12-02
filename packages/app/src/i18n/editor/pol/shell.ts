@@ -15,7 +15,6 @@ export const shell = {
     failed:
       'Nie udało się odtworzyć „{name}”: tego nagrania nie ma w danych gry albo nie dało się go wczytać.',
   },
-  /** The title of a blank map until the author names it. */
   blankMap: 'Pusta mapa',
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',
   mapUnavailableReason: 'Mapy nie ma albo jest uszkodzona.',

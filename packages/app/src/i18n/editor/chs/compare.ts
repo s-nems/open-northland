@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** 玩家阶段“起点对比”的用词。 */
 export const compareWords = {
   open: '起点对比',
   title: '起点对比',

@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Слова «Porównanie startów» на этапе Gracze. */
 export const compareWords = {
   open: 'Сравнение стартов',
   title: 'Сравнение стартов',

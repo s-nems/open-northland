@@ -126,7 +126,6 @@ export const texts = {
         house: 'La vista di gioco si sposta sugli edifici del gruppo {id}',
       },
       inFiles: 'Mostra nella scheda File',
-      /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: "Più viste del gioco affiancate. La tua pagina fa lo stesso: con «Vista della mappa» inserisci più viste una sotto l'altra, e il libro le affianca.",
         voice:
@@ -148,7 +147,6 @@ export const texts = {
     usedBy: 'regola {rule}',
     usedByMore: 'regola {rule} e altre',
     named: '{label} ({where})',
-    /** The sheet the author types a page into, and its toolbar. */
     sheet: {
       toolbar: 'Formattazione del paragrafo',
       style: 'Stile del paragrafo',

@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Предложения плана компьютера игрока. */
 export const planVocabulary = {
   conditions: {
     always: 'всегда',
@@ -73,7 +72,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-/** Слова плана компьютера на этапе «Игроки». */
 export const planWords = {
   notOffered: 'Этим игроком не управляет компьютер, поэтому плана у него нет.',
   keptPlan: 'Карта сохраняет его план без изменений (условия: {conditions}, задачи: {tasks}).',

@@ -1,6 +1,6 @@
 import { plural } from '../plural.js';
 
-/** The words of „Porównanie startów” in the Gracze stage. */
+/** The words of "Compare starts" in the Players stage. */
 export const compareWords = {
   open: 'Compare starts',
   title: 'Compare starts',

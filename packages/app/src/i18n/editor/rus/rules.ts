@@ -17,7 +17,7 @@ const hexes = (before: string, after: string) =>
     `${before} {range} гексов ${after}`,
   );
 
-/** «не менее 1 дикого животного, 2 диких животных вида …»: после «не менее» глагол стоит в единственном числе. */
+/** After "не менее" the verb stays singular for every count. */
 const wildAnimals = (where: string) =>
   plural(
     `${where} живёт не менее {count} дикого животного вида {species}`,

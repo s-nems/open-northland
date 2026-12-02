@@ -1,6 +1,6 @@
 import { plural } from '../plural.js';
 
-/** „Recipes” of the Skrypty stage: the list of recipes in the right column and each recipe's form. */
+/** "Recipes" of the Scripts stage: the list of recipes in the right column and each recipe's form. */
 export const recipes = {
   title: 'Recipes',
   lead: 'A few questions, and the editor writes ordinary rules into a folder of their own. You then change them like any other.',

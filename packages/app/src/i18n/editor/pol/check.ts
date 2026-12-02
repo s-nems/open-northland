@@ -272,7 +272,6 @@ export const check = {
       },
     },
   },
-  /** What converting an original-format map could not carry over, a row each. */
   conversion: {
     noScript: 'Mapa nie ma skryptu: graczy, budynków, ludzi ani reguł.',
     noTexts: 'Mapa nie ma tekstów: opisu, tekstów reguł ani stron odprawy.',

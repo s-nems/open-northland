@@ -15,7 +15,6 @@ export const shell = {
     failed:
       '„{name}“ ließ sich nicht abspielen: Den Spieldaten fehlt diese Aufnahme, oder sie ließ sich nicht laden.',
   },
-  /** The title of a blank map until the author names it. */
   blankMap: 'Leere Karte',
   mapUnavailable: 'Die Karte „{map}“ ließ sich nicht öffnen.',
   mapUnavailableReason: 'Die Karte fehlt oder ist beschädigt.',

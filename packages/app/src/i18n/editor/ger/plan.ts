@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Die Sätze des Computerplans eines Spielers. */
 export const planVocabulary = {
   conditions: {
     always: 'immer',
@@ -73,7 +72,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-/** Die Wörter des Computerplans im Abschnitt Spieler. */
 export const planWords = {
   notOffered: 'Der Computer steuert diesen Spieler nicht, also hat er keinen Plan.',
   keptPlan: 'Die Karte behält ihren Plan unverändert (Bedingungen: {conditions}, Aufgaben: {tasks}).',

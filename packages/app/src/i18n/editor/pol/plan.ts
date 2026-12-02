@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Zdania planu komputera. */
 export const planVocabulary = {
   conditions: {
     always: 'zawsze',
@@ -73,7 +72,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-/** Słowa planu komputera w etapie Gracze. */
 export const planWords = {
   notOffered: 'Tym graczem nie steruje komputer, więc planu nie ma.',
   keptPlan: 'Mapa zachowuje jego plan bez zmian (warunki: {conditions}, zadania: {tasks}).',

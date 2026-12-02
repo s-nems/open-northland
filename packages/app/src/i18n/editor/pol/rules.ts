@@ -17,7 +17,6 @@ const hexes = (before: string, after: string) =>
     `${before} {range} hexów ${after}`,
   );
 
-/** „1 zwierzę, 2 zwierzęta, 5 zwierząt gatunku …” z czasownikiem w formie, której wymaga liczba. */
 const wildAnimals = (where: string) =>
   plural(
     `${where} żyje dziko co najmniej {count} zwierzę gatunku {species}`,
@@ -124,7 +123,6 @@ export const rules = {
       addons: 'Mechaniki',
     },
     toolsLabel: 'Narzędzia listy reguł',
-    // The forms of the seat word the rule search knows a seat by, a comma list.
     seatWords: 'gracz, gracza, graczowi, graczem, graczu',
     search: 'Szukaj, #41',
     searchLabel: 'Szukaj reguł',

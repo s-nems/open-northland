@@ -1,7 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { plural } from '../plural.js';
 
-/** Die Wörter von „Porównanie startów“ in der Stufe Gracze. */
 export const compareWords = {
   open: 'Starts vergleichen',
   title: 'Starts vergleichen',

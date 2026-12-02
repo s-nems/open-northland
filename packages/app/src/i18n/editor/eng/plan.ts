@@ -73,7 +73,7 @@ export const planVocabulary = {
   },
 } satisfies PlanVocabulary;
 
-/** The words of the plan tab of the Gracze stage. */
+/** The words of the plan tab of the Players stage. */
 export const planWords = {
   notOffered: 'The computer does not run this player, so it has no plan.',
   keptPlan: 'The map keeps its plan as it is (conditions: {conditions}, tasks: {tasks}).',

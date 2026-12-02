@@ -131,7 +131,6 @@ export const texts = {
         house: 'Игровой вид перемещается на здания группы {id}',
       },
       inFiles: 'Показать на вкладке «Файлы»',
-      /** What a block of a converted page does for the player, and how an author's own page does it. */
       explain: {
         view: 'Несколько видов из игры рядом. Ваша страница умеет то же: вставьте кнопкой «Вид карты» несколько видов один под другим, и книга поставит их рядом.',
         voice: 'С этого места диктор читает страницу. На своей странице запись вставляется кнопкой «Запись».',
@@ -151,7 +150,6 @@ export const texts = {
     usedBy: 'правило {rule}',
     usedByMore: 'правило {rule} и другие',
     named: '{label} ({where})',
-    /** The sheet the author types a page into, and its toolbar. */
     sheet: {
       toolbar: 'Форматирование абзаца',
       style: 'Стиль абзаца',
