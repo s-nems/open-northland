@@ -5,14 +5,13 @@ import {
   combinedIndex,
   type PlanChange,
   type PlanCondition,
-  type PlanRefusal,
   type PlanStep,
   type PlanTask,
   planPick,
   setConditionField,
   setTaskField,
 } from '@open-northland/editor/players';
-import type { PlanNames, ScriptIndex } from '@open-northland/editor/rules';
+import type { ScriptIndex } from '@open-northland/editor/rules';
 import { button, element, write } from '../../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../../../i18n/index.js';
@@ -24,6 +23,7 @@ import type { GuardedMap, RuleMarks } from '../../../rules/map-marks.js';
 import type { RuleReading } from '../../../rules/reading.js';
 import '../../../rules/slots/slots.css';
 import { NAME_FIELD } from '../rows.js';
+import type { ShownPlan } from '../shown.js';
 import { heldValue } from '../values.js';
 import { openPlanWindow } from '../window.js';
 import { type Listing, pickNewPlace, slotListing } from './choices.js';
@@ -60,14 +60,10 @@ export interface PlanSlotDeps {
   readonly frame: () => HTMLElement;
   readonly area: () => HTMLElement;
   readonly scale: () => number;
-  /** The plan shown, as the script holds it, or blank. */
-  readonly plan: () => ComputerSeat;
-  readonly names: () => PlanNames;
+  readonly shown: ShownPlan;
   /** Put `plan` in place as step `step` of row `at`, with `made`, the script a thing the row names was
    *  made in first, as one undo step. */
   readonly commit: (plan: ComputerSeat, step: PlanStep, at: number, made?: ScriptDocument) => void;
-  /** The words of a refusal of the plan. */
-  readonly refusal: (change: PlanRefusal) => string;
   readonly toast: (text: string) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
@@ -93,18 +89,13 @@ export interface PlanSlots {
 
 /** How a slot's popover and window write into the plan. */
 export interface PlanSlotEditing {
-  /** Commit what `change` makes of the plan, the keyboard back on the slot; a refusal is said in a
-   *  toast and keeps the plan. */
   edit(target: PlanSlotTarget, change: (plan: ComputerSeat) => PlanChange, made?: ScriptDocument): void;
-  /** `field` of the target's row holding `value`, as a plan change. */
   setField(target: PlanSlotTarget, field: string, value: unknown): (plan: ComputerSeat) => PlanChange;
-  /** The target's field takes `value` as one step; a value it holds already is no step. */
   put(target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void;
-  /** Close the slot's popover and window. */
   close(): void;
-  /** Keep `typed` as the open popover's value, taken when the author leaves it. */
+  /** Keep `typed` as the open popover's typed value. */
   hold(typed: { changed(): boolean; take(): boolean }): void;
-  /** The dialog a slot opened, which takes the keys while it stands; null once it closed. */
+  /** Keep `open` as the slot's dialog while it stands; null once it closed. */
   dialog(open: { close(): void } | null): void;
 }
 
@@ -140,7 +131,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
 
   /** The target's row as the plan holds it now, or null once another row stands at its index. */
   const rowOf = (target: PlanSlotTarget): PlanCondition | PlanTask | null => {
-    const plan = deps.plan();
+    const plan = deps.shown.plan();
     const row = target.list === 'conditions' ? plan.conditions[target.index] : plan.tasks[target.index];
     return row === undefined || row.kind !== target.kind ? null : row;
   };
@@ -154,9 +145,9 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   ) => {
     closeMenu();
     if (rowOf(target) === null) return;
-    const result = change(deps.plan());
+    const result = change(deps.shown.plan());
     if ('plan' in result) deps.commit(result.plan, stepOf(target), target.index, made);
-    else deps.toast(deps.refusal(result));
+    else deps.toast(deps.shown.refusal(result));
     if (!leaving) target.refocus();
   };
   /** `field` of the target's row holding `value`, as a plan change. */
@@ -200,7 +191,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   function leaveOut(target: PlanSlotTarget, className: string): HTMLButtonElement {
     const control = button(className);
     write(control, target.field === GROUP ? own.choices.groupNone : slots.leaveOut);
-    const rest = target.field === TRIBE ? reading.names.seatTribe(deps.plan().seat) : undefined;
+    const rest = target.field === TRIBE ? reading.names.seatTribe(deps.shown.plan().seat) : undefined;
     control.addEventListener('click', () => edit(target, setField(target, target.field, rest)));
     return control;
   }

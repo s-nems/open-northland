@@ -17,13 +17,10 @@ function pathKey(path: readonly (string | number)[]): string {
 }
 
 export interface PlanFocusDeps {
-  /** The first node of the plan `selector` finds, on any tab. */
   readonly find: (selector: string) => HTMLElement | null;
-  /** Open the tab that holds `node`. */
   readonly reveal: (node: HTMLElement) => void;
 }
 
-/** The keyboard's way to a control or a line of the plan, on whichever tab holds it. */
 export interface PlanFocus {
   /** Open the tab of the control of `key`, bring the control into view and give it the keyboard;
    *  whether the plan shows one. */
@@ -35,7 +32,6 @@ export interface PlanFocus {
   /** Land on the field `path` names, coming from afar, and outline its line, or the control outside a
    *  line, for a moment. */
   path(path: readonly (string | number)[]): void;
-  /** Land on line `at` of `list` from afar, outlined for a moment. */
   jump(list: LineList, at: number): void;
   dispose(): void;
 }

@@ -2,8 +2,6 @@ import {
   type ComputerSeat,
   conditionSlot,
   type ScriptDocument,
-  type Seat,
-  type SignalSlots,
   signalSlots,
 } from '@open-northland/data/map-format';
 import {
@@ -17,7 +15,6 @@ import {
   moveCondition,
   moveTask,
   type PlanChange,
-  type PlanRefusal,
   type PlanStep,
   planFlag,
   type RowDefaults,
@@ -29,19 +26,12 @@ import {
   TASK_KINDS,
   type TaskKind,
 } from '@open-northland/editor/players';
-import {
-  type PlanNames,
-  planConditionSentence,
-  planTaskSentence,
-  sentenceText,
-} from '@open-northland/editor/rules';
+import { planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { createNote } from '../../../shell/note.js';
-import type { ContentChoices } from '../../rules/addons/choices.js';
-import type { RuleMarks } from '../../rules/map-marks.js';
 import {
   createLineList,
   type LineActions,
@@ -50,15 +40,15 @@ import {
   slotNoun,
 } from '../../rules/opened/line-view.js';
 import type { LineList, LineView } from '../../rules/opened/lines.js';
-import { GAP, type RuleReading } from '../../rules/reading.js';
+import { GAP } from '../../rules/reading.js';
 import { choiceList } from '../../rules/slots/choice-list.js';
-import type { PlayersContext } from '../context.js';
 import type { PlanFocus } from './focus.js';
 import { conditionViews, leadSlot, type PlanLinks, type PlanReading, taskViews } from './rows.js';
-import type { PlanSlots } from './slots/slots.js';
+import type { ShownPlan } from './shown.js';
+import type { PlanSlotDeps, PlanSlots } from './slots/slots.js';
+import type { PlanViewDeps } from './view.js';
 import { openPlanWindow } from './window.js';
 
-/** The control under each list that adds a line to it. */
 export const ADD_KEYS: Readonly<Record<LineList, string>> = {
   conditions: 'conditions:add',
   actions: 'actions:add',
@@ -70,46 +60,27 @@ const ROW_STEPS: Readonly<Record<LineList, Readonly<Record<RowEdit, PlanStep>>>>
   actions: { remove: 'taskRemove', move: 'taskMove', change: 'task' },
 };
 
-export interface PlanListsDeps {
-  readonly ctx: PlayersContext;
-  readonly reading: RuleReading;
-  readonly choices: ContentChoices;
-  readonly marks: RuleMarks;
-  readonly scale: () => number;
-  /** The plan shown, as the script holds it, or blank. */
-  readonly plan: () => ComputerSeat;
-  readonly names: () => PlanNames;
-  readonly signals: () => SignalSlots;
-  /** The seat whose plan shows. */
-  readonly seat: () => Seat | null;
-  /** Put `next` in place as the shown seat's plan as step `step` of row `at`, with `made`, the script a
-   *  thing the row names was made in first, then draw it. */
-  readonly commit: (next: ComputerSeat, step: PlanStep, at?: number, made?: ScriptDocument) => void;
-  /** The words of a refusal of the plan. */
-  readonly refusal: (change: PlanRefusal) => string;
+export interface PlanListsDeps
+  extends Pick<PlanViewDeps, 'ctx' | 'reading' | 'choices' | 'marks' | 'scale'>,
+    Pick<PlanSlotDeps, 'commit' | 'area'> {
+  readonly shown: ShownPlan;
   readonly slots: PlanSlots;
   readonly links: PlanLinks;
   readonly focus: PlanFocus;
-  /** The open tab's pane, where a slot's popover stands. */
-  readonly area: () => HTMLElement;
 }
 
-/** „Warunki” and „Zadania”: the plan's conditions and tasks as lines of the Rules stage's own line
- *  list, and under each list the button that adds a line. */
 export interface PlanLists {
-  /** What each list's tab holds over its „Oryginalne nazwy”. */
   readonly conditions: readonly HTMLElement[];
   readonly tasks: readonly HTMLElement[];
-  /** Draw the lines of `current` as `read` reads them. */
   show(current: ComputerSeat, read: PlanReading): void;
-  /** The window that adds a line, while it is open. */
   adding(): EditorDialog | null;
   /** Close the window that adds a line, for a pick, which hands the keyboard on itself. */
   closeAdding(): void;
 }
 
 export function createPlanLists(deps: PlanListsDeps): PlanLists {
-  const { ctx, reading, focus, plan } = deps;
+  const { ctx, reading, focus, shown } = deps;
+  const { plan } = shown;
   const { words } = ctx;
   const own = words.players.plan;
   const hud = messages().hud;
@@ -129,10 +100,10 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       const current = plan();
       const change: PlanChange =
         line.list === 'conditions'
-          ? removeCondition(current, line.index, deps.signals())
+          ? removeCondition(current, line.index, shown.signals())
           : { plan: removeTask(current, line.index) };
       if (!('plan' in change)) {
-        notes[line.list].say(deps.refusal(change));
+        notes[line.list].say(shown.refusal(change));
         return;
       }
       deps.commit(change.plan, step(line.list, 'remove'), line.index);
@@ -225,7 +196,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   /** What a new row reads off the map, and the script a new signal condition's signal was made in. */
   const defaults = (): { readonly row: RowDefaults; readonly made: ScriptDocument } => {
     const { script } = ctx.scope;
-    const seat = deps.seat() ?? 0;
+    const seat = shown.seat() ?? 0;
     const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
     const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
     const job = deps.choices.soldiers[0]?.slug ?? deps.choices.jobs[0]?.slug ?? '';
@@ -240,8 +211,8 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   function openAdding(list: LineList): void {
     const current = plan();
     const made = defaults().row;
-    const named = deps.names();
-    const signals = deps.signals();
+    const named = shown.names();
+    const signals = shown.signals();
     const example = (kind: ConditionKind | TaskKind): string => {
       if (list === 'actions')
         return sentenceText(
@@ -295,7 +266,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
         ? addCondition(current, kind as ConditionKind, row, signalSlots(made.signals))
         : addTask(current, kind as TaskKind, row);
     if (!('plan' in change)) {
-      notes[list].say(deps.refusal(change));
+      notes[list].say(shown.refusal(change));
       focus.control(ADD_KEYS[list]);
       return;
     }

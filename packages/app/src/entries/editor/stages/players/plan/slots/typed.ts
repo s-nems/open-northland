@@ -21,7 +21,7 @@ const ENTER = 'Enter';
 /** The ways a combined condition joins its conditions that the author picks; `never` is only read. */
 const MODES = ['all', 'any', 'not', 'either'] as const;
 
-type TypedDeps = Pick<PlanSlotDeps, 'words' | 'reading' | 'plan' | 'names' | 'refusal'>;
+type TypedDeps = Pick<PlanSlotDeps, 'words' | 'reading' | 'shown'>;
 
 /** The name of a condition or of a task: a line of text, „Gotowe” and „Bez nazwy”; a refused name is
  *  said under it. */
@@ -47,13 +47,13 @@ function nameField(
   const name = (typed: string): boolean => {
     const change =
       target.list === 'conditions'
-        ? setConditionLabel(deps.plan(), target.index, typed)
-        : setTaskLabel(deps.plan(), target.index, typed);
+        ? setConditionLabel(deps.shown.plan(), target.index, typed)
+        : setTaskLabel(deps.shown.plan(), target.index, typed);
     if (!('plan' in change)) {
-      refused.say(deps.refusal(change));
+      refused.say(deps.shown.refusal(change));
       return false;
     }
-    if (change.plan === deps.plan() || typed.trim() === (typeof held === 'string' ? held : '')) {
+    if (change.plan === deps.shown.plan() || typed.trim() === (typeof held === 'string' ? held : '')) {
       editing.close();
       target.refocus();
       return true;
@@ -178,7 +178,7 @@ export function typedContent(
     case 'stance':
       return [words(Stance.options.map((value) => ({ label: reading.names.stance(value), value })))];
     case 'orders': {
-      const names = deps.names();
+      const names = deps.shown.names();
       const label = (value: (typeof AI_ATTACK_ORDERS)[number]): string =>
         value === 'none'
           ? vocabulary.plan.values.ordersNone

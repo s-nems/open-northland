@@ -138,8 +138,8 @@ export function slotListing(
     };
   };
   const conditionEntries = (withFixed: boolean): SlotChoice[] => {
-    const plan = deps.plan();
-    const names = deps.names();
+    const plan = deps.shown.plan();
+    const names = deps.shown.names();
     const fixed: SlotChoice[] = withFixed
       ? [
           { label: vocabulary.plan.values.always, detail: own.choices.always, value: 'always' },
@@ -264,7 +264,7 @@ export function slotListing(
     case 'signal': {
       // A signal another condition of the plan waits for holds its slot already.
       const waited = new Set(
-        deps
+        deps.shown
           .plan()
           .conditions.flatMap((other, at) =>
             other.kind === 'signalRaised' && at !== target.index ? [other.signal] : [],

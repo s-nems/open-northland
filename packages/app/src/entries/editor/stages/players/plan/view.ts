@@ -5,19 +5,15 @@ import {
   type Place,
   type ScriptDocument,
   type Seat,
-  signalSlots,
 } from '@open-northland/data/map-format';
 import {
   emptyPlanFields,
-  type PlanRefusal,
   type PlanStep,
   planEdit,
   planOf,
-  seatPlan,
   setSoldiersPost,
 } from '@open-northland/editor/players';
-import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
-import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { conditionNames } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
@@ -30,20 +26,15 @@ import type { PlayersContext } from '../context.js';
 import { createPlanFocus } from './focus.js';
 import { createPlanLinks } from './links.js';
 import { ADD_KEYS, createPlanLists } from './lists.js';
-import { planRefusalText } from './refusals.js';
-import type { PlanReading } from './rows.js';
+import { type ShownPlan, shownPlan } from './shown.js';
 import { createPlanSlots } from './slots/slots.js';
 import { createSwitches, SWITCH_CONTROL_KEYS } from './switches.js';
 import './plan.css';
 
-/** The seconds between two checks of a range condition: the game's turns between scans, each a round
- *  of the seats' handlers. */
-const SELDOM_SECONDS = (systems.RANGE_SCAN_TURNS * systems.AI_HANDLER_ROUND_TICKS) / TICKS_PER_SECOND;
 /** The plan's parts, a tab of the player's detail each: what the computer does, its named conditions
  *  and its tasks. */
 export const PLAN_TABS = ['computer', 'conditions', 'tasks'] as const;
 export type PlanTab = (typeof PLAN_TABS)[number];
-/** The control that leads to what the plan must still fill in. */
 const UNFILLED_KEY = 'plan.unfilled';
 
 export interface PlanViewDeps {
@@ -61,12 +52,10 @@ export interface PlanViewDeps {
 }
 
 /** The plan of one computer-run seat, shown on three tabs of its detail. */
-export interface PlanView {
+export interface PlanView extends Pick<ShownPlan, 'seat'> {
   readonly panes: Readonly<Record<PlanTab, HTMLElement>>;
   /** Show `seat`'s plan with tab `tab` open, drawn anew from the documents in place. */
   show(seat: Seat, tab: PlanTab): void;
-  /** The seat whose plan shows. */
-  seat(): Seat | null;
   /** Draw the shown plan again from the documents in place, keeping the keyboard where it is. */
   refresh(): void;
   /** Put the keyboard on control `key` of the plan, a line's own or the form's, else on the add button
@@ -118,37 +107,14 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     if (tab !== undefined && tab !== open) deps.openTab(tab);
   };
   const focus = createPlanFocus({ find, reveal });
-  let shown: Seat | null = null;
+  let seat: Seat | null = null;
   /** Whether the shown seat held a plan when it was shown: a plan an edit makes blank again goes, for
    *  a seat that held none. */
   let heldWhenShown = true;
   let originals = false;
 
-  const plan = (): ComputerSeat => seatPlan(ctx.scope.script, shown ?? 0);
-  const hud = messages().hud;
-  const slotsOf = () => signalSlots(ctx.scope.script.signals);
-  const names = (): PlanNames => {
-    const current = plan();
-    const { signals } = ctx.scope.script;
-    return {
-      condition: conditionNames(current, reading.context, slotsOf()),
-      signal: (id) => {
-        const signal = signals.find((each) => each.id === id);
-        return signal === undefined ? undefined : { label: signal.label, number: signal.slot };
-      },
-      orders: (orders) => hud[orders],
-    };
-  };
-  const planReading = (): PlanReading => ({
-    context: reading.context,
-    names: names(),
-    signals: slotsOf(),
-    words: own,
-    seldomSeconds: SELDOM_SECONDS,
-    tag,
-  });
-  const refusalOf = (change: PlanRefusal): string =>
-    planRefusalText(own.refusals, change, plan(), names(), words.rules.vocabulary.values.list);
+  const shown = shownPlan(ctx, reading, () => seat);
+  const { plan } = shown;
   /** Put `next` in place as the shown seat's plan, then draw it at once, so the keyboard lands on the
    *  control drawn anew. A change of a row that gave conditions other numbers says which, with
    *  „Cofnij”. */
@@ -161,7 +127,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   /** Each condition without a name whose number a change of a row moved, in the words before and
    *  after it, said in a toast with „Cofnij”. */
   function sayRenumbered(before: ComputerSeat, after: ComputerSeat): void {
-    const signals = slotsOf();
+    const signals = shown.signals();
     const was = conditionNames(before, reading.context, signals);
     const now = conditionNames(after, reading.context, signals);
     const changes = after.conditions.flatMap((row, at) => {
@@ -223,26 +189,21 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     frame: deps.frame,
     area: openPane,
     scale: deps.scale,
-    plan,
-    names,
+    shown: shown,
     commit: (next, step, at, made) => commit(next, step, at, made),
-    refusal: refusalOf,
     toast: (text) => ctx.toast(text),
     map: deps.map,
     marks: deps.marks,
     nodes: nodeBounds(ctx.scope.terrain),
   });
   const links = createPlanLinks({
-    words,
+    ctx,
     reading,
     scale: deps.scale,
-    plan,
-    names,
-    planReading,
-    signals: slotsOf,
+    trail: deps.trail,
+    shown: shown,
     focus,
     area: openPane,
-    trail: deps.trail,
   });
   const lists = createPlanLists({
     ctx,
@@ -250,12 +211,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     choices: deps.choices,
     marks: deps.marks,
     scale: deps.scale,
-    plan,
-    names,
-    signals: slotsOf,
-    seat: () => shown,
+    shown: shown,
     commit,
-    refusal: refusalOf,
     slots,
     links: links.links,
     focus,
@@ -305,7 +262,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   }
 
   function refresh(): void {
-    if (shown === null) return;
+    if (seat === null) return;
     const view = ctx.read();
     const current = plan();
     setHidden(blank, planOf(view.script, current.seat) !== undefined);
@@ -313,24 +270,24 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     setHidden(unfilled, empty === 0);
     write(unfilledText, formatMessage(pluralForm(empty, own.unfilled, tag), { count: empty }));
     switches.show(current);
-    lists.show(current, planReading());
+    lists.show(current, shown.planReading());
     showPlaces(current);
   }
 
-  function show(seat: Seat, tab: PlanTab): void {
-    if (seat !== shown || tab !== open) slots.close();
-    shown = seat;
+  function show(next: Seat, tab: PlanTab): void {
+    if (next !== seat || tab !== open) slots.close();
+    seat = next;
     open = tab;
     // What is left to fill in stands over whichever tab is open.
     panes[tab].prepend(unfilled);
-    heldWhenShown = planOf(ctx.scope.script, seat) !== undefined;
+    heldWhenShown = planOf(ctx.scope.script, next) !== undefined;
     refresh();
   }
 
   return {
     panes,
     show,
-    seat: () => shown,
+    seat: shown.seat,
     refresh,
     focus(key) {
       if (focus.control(key) || focus.lineKey(key) !== null) return;
