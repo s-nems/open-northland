@@ -344,10 +344,11 @@ describe('the Texts stage', () => {
     expect(places()).toHaveLength(8);
   });
 
-  it('says so under the table when a search finds no text', async () => {
+  it('says so when a search finds no text', async () => {
     await open();
     const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
-    const note = document.querySelector<HTMLElement>('.editor-texts__empty');
+    const note = document.querySelector<HTMLElement>('.editor-texts__nomatch');
+    expect(note?.hidden).toBe(true);
     search.value = 'qqq';
     search.dispatchEvent(new Event('input'));
     expect(places()).toEqual([]);

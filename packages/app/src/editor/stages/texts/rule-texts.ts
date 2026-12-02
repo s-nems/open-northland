@@ -153,7 +153,8 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     if (beside !== null) deps.openMissingParagraph(beside);
   });
   pagesLine.append(pagesCount, pagesOpen);
-  tools.append(searchField.element, missingButton, unusedButton, countLine, pagesLine);
+  const noMatch = noteLine(table.noMatch, 'editor-note editor-texts__nomatch');
+  tools.append(searchField.element, missingButton, unusedButton, countLine, noMatch, pagesLine);
   const tableView = createTextTable(table, words.shell, {
     describe: (row) => rowView(row, currentEntry(row), context()),
     commit(row, language, value, joined) {
@@ -291,11 +292,10 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       tableView.show(listed, filter === 'missing');
       const searching = searchWords(search).length > 0;
       const nothingAtAll = filter === 'rules' && !searching && listed.length === 0;
-      const noMatch = searching && listed.length === 0;
       setHidden(tableView.element, nothingAtAll);
-      setHidden(emptyNote, !nothingAtAll && !noMatch);
+      setHidden(emptyNote, !nothingAtAll);
       if (nothingAtAll) showEmpty();
-      else if (noMatch) emptyNote.replaceChildren(noteLine(table.noMatch));
+      setHidden(noMatch, !searching || listed.length > 0);
       setHidden(hint, others.length > 0);
     },
     showCount() {
