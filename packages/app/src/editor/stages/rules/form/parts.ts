@@ -83,7 +83,7 @@ export function pointField<Value, Refusal extends string>(
 
 /** What a line of the map's texts shows: its text in the map's language, or what a reader falls back to
  *  while it has none there. */
-export function textOf<Value, Refusal extends string>(
+function textOf<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,
   id: TextId | undefined,
 ): { readonly text: string; readonly fallback: string } {

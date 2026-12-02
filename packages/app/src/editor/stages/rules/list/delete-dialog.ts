@@ -10,7 +10,7 @@ import { cappedList } from './capped-list.js';
 /** Design px of a deletion dialog's width, an editor design value. */
 export const DELETE_DIALOG_WIDTH = 560;
 /** Editor design value: the things and lines a deletion dialog names before it counts the rest. */
-export const DELETE_DIALOG_LISTED = 8;
+const DELETE_DIALOG_LISTED = 8;
 
 export interface DeleteDialogDeps {
   readonly words: EditorMessages['rules']['list']['delete'];

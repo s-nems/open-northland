@@ -11,7 +11,7 @@ import { showStored, writeStored } from '../../../shell/stored-text.js';
 import { DUPLICATE_KEYS } from '../list/keys.js';
 
 /** The focus key of the name field. */
-export const NAME_KEY = 'name';
+const NAME_KEY = 'name';
 /** The focus keys of the state row's controls and of the select of how many conditions must hold. */
 export const STATE_KEYS = {
   active: 'active',

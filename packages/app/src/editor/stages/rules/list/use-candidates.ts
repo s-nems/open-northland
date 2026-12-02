@@ -15,7 +15,7 @@ export interface UseCandidate {
 }
 
 /** Editor design value: the matches the field lists at once. */
-export const MAX_USE_HITS = 7;
+const MAX_USE_HITS = 7;
 
 /** The script's seats, points, areas and groups by name, a seat as running text names it and a thing
  *  without a name as a sentence does, so two areas round one centre stay apart by their ranges. */
