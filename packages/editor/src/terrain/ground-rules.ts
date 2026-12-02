@@ -42,7 +42,7 @@ export interface GroundRules {
 export function groundRules(view: GroundView, records: readonly TransitionRecord[]): GroundRules {
   const table = materialTable(view);
   const grounds = groundTable(view);
-  const voidRank = table.names.length - 1;
+  const voidRank = table.voidMaterial;
   const patterns: string[][] = table.names.map(() => []);
   for (const { editName } of view.patterns) {
     if (editName === undefined) continue;
