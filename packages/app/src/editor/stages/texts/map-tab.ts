@@ -1,6 +1,11 @@
 import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
 import type { EditorDocument, MapModel } from '@open-northland/editor/model';
-import { metaWords, type TextWords } from '@open-northland/editor/texts';
+import {
+  metaWords,
+  OFFERED_DESCRIPTION_CHARS,
+  OFFERED_NAME_CHARS,
+  type TextWords,
+} from '@open-northland/editor/texts';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import {
   type DropdownChoice,
@@ -22,10 +27,6 @@ import { showStored } from '../../shell/stored-text.js';
 import { createFieldPair, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
 
-/** The longest map name and description the editor offers, editor design values;
- *  the format holds longer ones, which a converted map keeps. */
-export const OFFERED_NAME_CHARS = 40;
-export const OFFERED_DESCRIPTION_CHARS = 240;
 const DESCRIPTION_ROWS = 5;
 /** The music select's choice of no piece. */
 const NO_MUSIC = 'none';

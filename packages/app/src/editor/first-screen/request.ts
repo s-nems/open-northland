@@ -1,9 +1,9 @@
 import type { CellSize } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import type { GroundPlan } from '@open-northland/editor/terrain';
+import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import { clipText } from '@open-northland/map-format';
 import { typedMapName } from '../shell/map-text.js';
-import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
  *  default one; or the ground of the author's own picture in place of the one ground, its size the

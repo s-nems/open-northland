@@ -26,7 +26,15 @@ export {
   textStep,
 } from './edit.js';
 export { changeKind, commitKindChange, type KindChange } from './kind.js';
-export { type MapTextEntry, type MapTexts, mapTexts, metaWords, type TextPlace } from './map-texts.js';
+export {
+  type MapTextEntry,
+  type MapTexts,
+  mapTexts,
+  metaWords,
+  OFFERED_DESCRIPTION_CHARS,
+  OFFERED_NAME_CHARS,
+  type TextPlace,
+} from './map-texts.js';
 export { isMissing } from './missing.js';
 export { type MoveTarget, moveOf, setBlockMove } from './moves.js';
 export { type PageChange, pageChange, type SeenPages, seenPages } from './page-changes.js';

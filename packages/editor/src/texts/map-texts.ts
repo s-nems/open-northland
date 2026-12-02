@@ -12,6 +12,11 @@ import { isMissing } from './missing.js';
 import type { TextWords } from './records.js';
 import { showsText, type TextUse, textUses } from './uses.js';
 
+/** The longest map name and description the editor offers, editor design values;
+ *  the format holds longer ones, which a converted map keeps. */
+export const OFFERED_NAME_CHARS = 40;
+export const OFFERED_DESCRIPTION_CHARS = 240;
+
 /** A text of the meta document that a map holds at most once. */
 export type MetaTextField = 'title' | 'description' | 'modeTitle' | 'modeDescription';
 

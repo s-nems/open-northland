@@ -1,5 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
+import { OFFERED_DESCRIPTION_CHARS } from '@open-northland/editor/texts';
 import { MAX_TITLE_CHARS } from '@open-northland/map-format';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
@@ -9,7 +10,6 @@ import { formatMessage } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { createNote, noteLine } from '../shell/note.js';
 import { showStored, writeStored } from '../shell/stored-text.js';
-import { OFFERED_DESCRIPTION_CHARS } from '../stages/texts/map-tab.js';
 import type { SubMapActions } from './actions.js';
 import './sub-maps.css';
 

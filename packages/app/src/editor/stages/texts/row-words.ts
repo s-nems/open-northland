@@ -1,12 +1,17 @@
 import type { Language, SubMapId } from '@open-northland/data';
 import type { MapContent } from '@open-northland/editor/model';
-import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/editor/texts';
+import {
+  isMissing,
+  type MapTextEntry,
+  OFFERED_DESCRIPTION_CHARS,
+  OFFERED_NAME_CHARS,
+  type TextWords,
+} from '@open-northland/editor/texts';
 import { MAX_TEXT_CHARS } from '@open-northland/map-format';
 import { foldText } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
-import { OFFERED_DESCRIPTION_CHARS, OFFERED_NAME_CHARS } from './map-tab.js';
 import { filteredRows, holdsLines, type RowWhere, type TableFilter, type TextRow } from './rows.js';
 import type { StaleMarks } from './stale.js';
 import type { CellView, RowView } from './table.js';

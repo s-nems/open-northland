@@ -1,6 +1,7 @@
 import { type CellSize, MAP_SIDE, readSide } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { groundPlanOf, type PictureColour } from '@open-northland/editor/terrain';
+import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import {
   button,
   element,
@@ -18,7 +19,6 @@ import { sideRefusalText } from '../controls/side.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { createNote } from '../shell/note.js';
 import { groundName } from '../stages/terrain/options.js';
-import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { createPicturePanel, type ReadPicture } from './picture/panel.js';
 import {

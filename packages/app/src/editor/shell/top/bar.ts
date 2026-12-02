@@ -1,9 +1,9 @@
+import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { OFFERED_NAME_CHARS } from '../../stages/texts/map-tab.js';
 import { SHELL_GLYPH } from '../glyphs.js';
 import { typedMapName } from '../map-text.js';
 import { showStored, writeStored } from '../stored-text.js';
