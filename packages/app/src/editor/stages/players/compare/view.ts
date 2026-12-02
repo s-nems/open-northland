@@ -161,9 +161,8 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   write(restCell, own.rest);
   restHeading.append(restCell);
   table.append(thead, tbody);
-  const note = element('p', 'editor-note');
   const share = new Intl.NumberFormat(tag, { style: 'percent' }).format(MARKED_SHARE_OF_MEDIAN);
-  write(note, formatMessage(own.note, { share }));
+  const note = noteLine(formatMessage(own.note, { share }));
   body.append(empty, table, note);
   root.append(head, body);
 

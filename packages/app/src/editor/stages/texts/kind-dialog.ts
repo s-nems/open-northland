@@ -8,6 +8,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
+import { noteLine } from '../../shell/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../../units/names.js';
 import { endingName } from '../rules/ending/choices.js';
@@ -175,15 +176,16 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
     }
     return [heading, list];
   };
-  const note = element('p', 'editor-note');
   if (change.refused !== null) {
-    write(note, words.shell.noFreeId);
     setDisabled(dialog.primary, true);
-    dialog.body.append(note);
+    dialog.body.append(noteLine(words.shell.noFreeId));
     return dialog;
   }
   const lines = kindChangeLines(change, model, words);
-  write(note, own.undo);
-  dialog.body.append(...section(own.changes, lines.changes), ...section(own.stays, lines.stays), note);
+  dialog.body.append(
+    ...section(own.changes, lines.changes),
+    ...section(own.stays, lines.stays),
+    noteLine(own.undo),
+  );
   return dialog;
 }

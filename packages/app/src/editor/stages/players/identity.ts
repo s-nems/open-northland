@@ -25,7 +25,7 @@ import { dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote, noteLine } from '../../shell/note.js';
@@ -310,7 +310,7 @@ export function createIdentity(
           const [first] = wearers;
           if (first === undefined) return { id, ...seatChipOf(id), name: named };
           // Information only: several players may share a colour. The swatch holds the lowest number.
-          const worn = formatMessage(pluralForm(wearers.length, own.row.colourWorn, bcp47Tag()), {
+          const worn = countText(own.row.colourWorn, wearers.length, bcp47Tag(), {
             seats: wearers.join(', '),
           });
           return {
