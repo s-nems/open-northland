@@ -11,7 +11,6 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import type { Vertex } from '../../brush/path.js';
 import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
@@ -23,15 +22,10 @@ const ENTER_KEY = 'Enter';
 
 export interface TerrainControlsDeps {
   readonly words: EditorMessages['terrain'];
-  /** Arm the map for a pick. */
   readonly arm: (pick: MapPick) => void;
-  /** The vertex a node of the map stands nearest. */
-  readonly vertexOf: (node: Tile) => Vertex;
-  /** The height of the map at a vertex. */
-  readonly heightAt: (at: Vertex) => number | undefined;
-  /** The options as they stand. */
+  /** The height of the map at the vertex nearest a node. */
+  readonly heightAt: (node: Tile) => number | undefined;
   readonly options: () => TerrainOptions;
-  /** Take a choice of the author's. */
   readonly choose: (next: Partial<TerrainOptions>) => void;
 }
 
@@ -93,7 +87,7 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
   const pickHeight = button('on-button editor-terrain__pick');
   write(pickHeight, words.pickHeight);
   setTip(pickHeight, words.pickHeightTip);
-  const takeHeight = (at: Vertex): void => {
+  const takeHeight = (at: Tile): void => {
     choose({ height: deps.heightAt(at) ?? deps.options().height });
     focusBack(pickHeight);
   };
@@ -103,8 +97,8 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
       mouse: words.mouse.pickHeight,
       drag: null,
       stays: false,
-      picked: (at) => takeHeight(deps.vertexOf(at)),
-      enter: (at) => takeHeight(deps.vertexOf(at)),
+      picked: (at) => takeHeight(at),
+      enter: (at) => takeHeight(at),
       cancelled: () => focusBack(pickHeight),
     }),
   );

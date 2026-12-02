@@ -23,7 +23,7 @@ import type { Replacement } from './replacement.js';
 import { createRuns, type Run, runsAsLine } from './run.js';
 import { createSquads, type SquadDrag } from './squad.js';
 import { type OwnedAt, type Taken, takenAt } from './take.js';
-import { createPlaceTrials, plainTrial, type Unit } from './trials.js';
+import { createPlaceTrials, plainTrial } from './trials.js';
 
 /** What one click of „Postaw” places on a node: the kind, its level and its owner, a person's kit, and
  *  why what the author chose takes nothing there before the node's own rules ask, null where it takes
@@ -34,6 +34,16 @@ export interface Placing {
   readonly owner: number | null;
   readonly kit?: PersonKit | undefined;
   readonly refusal: string | null;
+}
+
+export type Unit = MapModel['main']['script']['units'][number];
+
+/** How a drag of the tool reports back: the left button's hint, why a press laid nothing, and its edit
+ *  of the map as the tool's own, which hands back what the edit returned. */
+export interface DragFeedback {
+  readonly tell: (left: string) => void;
+  readonly refused: (reason: string) => void;
+  readonly ownEdit: <T>(edit: () => T) => T;
 }
 
 export interface PlaceToolDeps {
@@ -47,8 +57,6 @@ export interface PlaceToolDeps {
   readonly free: FreeNodes;
   /** How a building, a person, a vehicle or a signpost is put on the map. */
   readonly owned: OwnedPlacing;
-  /** The kind of an owned unit standing on node `(hx, hy)` of the documents, as the catalogue lists it:
-   *  its kind, slug and owner; null for none. */
   readonly ownedAt: OwnedAt;
   readonly map: ObjectsMap;
   /** The sprite the map's loader gives a kind at a level. */

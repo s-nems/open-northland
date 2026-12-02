@@ -2,13 +2,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
-import {
-  brushFootprint,
-  type Cell,
-  type GroundRules,
-  NO_TINT,
-  roadFootprint,
-} from '@open-northland/editor/terrain';
+import { type Cell, type GroundRules, NO_TINT, roadFootprint } from '@open-northland/editor/terrain';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -93,6 +87,9 @@ export interface TerrainMap {
   region(view: RegionOverlayView | null): void;
 }
 
+/** Whether the stage is open and its map free: no pick armed, no popover or dialog holding the keys. */
+export type MapFree = () => boolean;
+
 export interface TerrainStageDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -170,7 +167,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   let tintTable: readonly number[] | null = null;
   let open = false;
   let hovered: Tile | null = null;
-  let footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
   /** The nodes the model changed since the stage last looked, which an undo brings into view. */
   let changed: NodeRange | null = null;
   const stopListening = model.listen((change) => {
@@ -250,8 +246,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const controls = createTerrainControls({
     words,
     arm: (pick) => map.arm(pick),
-    vertexOf,
-    heightAt: (at) => terrain.lanes.elevation[at.row * terrain.width + at.column],
+    heightAt: (node) => {
+      const at = vertexOf(node);
+      return terrain.lanes.elevation[at.row * terrain.width + at.column];
+    },
     options: () => options,
     choose: (next) => choose(next),
   });
@@ -425,8 +423,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       commonGrounds = paintedByCount();
       showTintsOn(tintsShownOn);
     }
-    if (before.size !== options.size || before.shape !== options.shape)
-      footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
     quiet();
     show();
   }
@@ -464,6 +460,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     else say(formatMessage(words.unpaintable, { ground: groundName(words, material) }));
   };
 
+  const free: MapFree = () => open && !map.armed() && !deps.busy();
   const strokes = createStrokes({
     words: deps.words,
     model,
@@ -472,10 +469,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     rules,
     map,
     options: () => options,
-    footprint: () => footprint,
     fix,
-    open: () => open,
-    busy: () => deps.busy(),
+    free,
     vertexOf,
     pick(at) {
       if (options.tool === 'fix') fix.choose(at);
@@ -497,12 +492,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   /** Whether the tool has a size to step: a brush's, or the road's width. */
   const sized = (): boolean => isBrushTool(options.tool) || options.tool === 'road';
 
-  keepKeyboardOnPanel(map.canvas, root, () => open && !map.armed() && !deps.busy(), lifetime.signal);
+  keepKeyboardOnPanel(map.canvas, root, free, lifetime.signal);
   listenStageKeys(
     {
-      open: () => open,
-      busy: () => deps.busy(),
-      armed: () => map.armed(),
+      free,
       tool: () => options.tool,
       choose: (tool) => choose({ tool }),
       paste: () => region.paste(),

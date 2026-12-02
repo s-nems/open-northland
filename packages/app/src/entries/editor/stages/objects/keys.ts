@@ -26,21 +26,16 @@ export const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace'])
 export const SELECTION_LETTERS = { copy: 'c', cut: 'x', paste: 'v', duplicate: 'd', all: 'a' } as const;
 
 export interface StageKeysDeps {
-  /** Whether the stage is open. */
-  readonly open: () => boolean;
-  /** Whether a popover or a dialog holds the keys. */
-  readonly busy: () => boolean;
+  /** Whether the stage is open and no popover or dialog holds the keys. */
+  readonly listens: () => boolean;
   readonly tool: () => ToolId;
   readonly mode: () => PlaceMode;
   readonly chooseTool: (id: ToolId) => void;
   /** The pointer's selection and clipboard. */
   readonly selection: Pick<SelectTool, 'selected' | 'copy' | 'paste' | 'remove' | 'selectAll'>;
-  /** Whether the tool has a brush whose size steps. */
   readonly sized: () => boolean;
   readonly resizeBrush: (direction: 1 | -1) => void;
-  /** R steps to the next variant single placing shows, Shift + R to the one before. */
   readonly stepVariant: (by: 1 | -1) => void;
-  /** „Postaw” places as `mode` says from now on, taken up. */
   readonly pickMode: (mode: PlaceMode) => void;
 }
 
@@ -55,7 +50,7 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!deps.open() || event.altKey || isFieldKey(event) || deps.busy()) return;
+      if (!deps.listens() || event.altKey || isFieldKey(event)) return;
       const tool = deps.tool();
       if (event.ctrlKey || event.metaKey) {
         const letter = letterOf(event);

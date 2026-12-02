@@ -15,6 +15,7 @@ import type { BrushSource } from './brush.js';
 import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from './catalogue-entries.js';
 import { VARIANT_KEY } from './keys.js';
 import type { PlaceChoice } from './kind-picker.js';
+import type { KindSettings } from './kind-settings.js';
 import { familyOf } from './names.js';
 import type { Placing } from './place/place-tool.js';
 import type { PresetEntry } from './presets.js';
@@ -96,8 +97,7 @@ export interface VariantStepperDeps {
   readonly options: () => ScatterOptions;
   /** The brush of the choice, whose words say why a node takes none of a preset's variants. */
   readonly brush: () => BrushSource;
-  /** The level a click of single placing puts a kind at. */
-  readonly placedLevelOf: (entry: CatalogueEntry) => number;
+  readonly placedLevelOf: KindSettings['placedLevelOf'];
   /** Whether „Postaw” is chosen and places singly. */
   readonly single: () => boolean;
   readonly toast: (text: string) => void;
@@ -134,7 +134,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
   /** The family of the kind last asked for, read again only for another kind: the mouse line asks at
    *  every node the pointer crosses. */
   let familyRead: { readonly of: CatalogueEntry; readonly kinds: readonly CatalogueEntry[] } | null = null;
-  const familyOf = (entry: CatalogueEntry): readonly CatalogueEntry[] => {
+  const familyKinds = (entry: CatalogueEntry): readonly CatalogueEntry[] => {
     if (familyRead?.of !== entry) familyRead = { of: entry, kinds: familyVariants(deps.placeable, entry) };
     return familyRead.kinds;
   };
@@ -142,7 +142,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
    *  the kind chosen; or why the preset takes none there. */
   const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
     const chosen = deps.chosen();
-    if (chosen.thing !== 'preset') return familyOf(chosen);
+    if (chosen.thing !== 'preset') return familyKinds(chosen);
     return presetVariantsAt(
       deps.presets,
       chosen,
@@ -175,7 +175,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
     const showing = deps.single() && offered && count > 1 && shown !== null;
     setHidden(variantLine, !showing);
     if (!showing || shown === null) return;
-    const family = chosen.thing === 'preset' ? shownVariants : familyOf(chosen);
+    const family = chosen.thing === 'preset' ? shownVariants : familyKinds(chosen);
     write(
       variantLine,
       formatMessage(words.variant.line, {
@@ -218,7 +218,7 @@ export function createVariantStepper(deps: VariantStepperDeps): VariantStepper {
         deps.stepped();
         return;
       }
-      const family = familyOf(chosen);
+      const family = familyKinds(chosen);
       const next = family[mod(family.indexOf(chosen) + by, family.length)];
       if (next === undefined) return;
       deps.stepTo(next);

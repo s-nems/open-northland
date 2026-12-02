@@ -14,7 +14,6 @@ export interface ShelfDeps {
   /** The stage's panel, whose room a selection's inspector takes. */
   readonly panel: HTMLElement;
   readonly tool: () => ToolId;
-  /** How many things the pointer holds selected. */
   readonly selected: () => number;
   /** „Pojedynczo” or „Pędzlem” was pressed. */
   readonly pickMode: (mode: PlaceMode) => void;

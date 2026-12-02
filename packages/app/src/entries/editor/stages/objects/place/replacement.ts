@@ -17,7 +17,7 @@ export interface Replacement {
   readonly failed: () => void;
 }
 
-export interface ReplacingDeps {
+export interface AskingReplacementDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
   readonly scope: MapScopeModel;
@@ -31,7 +31,7 @@ export interface ReplacingDeps {
 
 /** Run a replacement's placement and take off what it clears as one undo step, asking first where a unit
  *  goes as „Gumka” asks. */
-export function replacing(deps: ReplacingDeps): (replacement: Replacement) => void {
+export function askingReplacement(deps: AskingReplacementDeps): (replacement: Replacement) => void {
   const { model, scope } = deps;
   return ({ cleared, step: name, unit, place, placed, failed }) => {
     const step = { name, stage: 'objects' } as const;

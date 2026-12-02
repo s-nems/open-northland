@@ -1,15 +1,12 @@
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { commitDocumentEdit } from '@open-northland/editor/history';
 import { type LatticeNode, placePeople } from '@open-northland/editor/objects';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { OwnedEntry } from '../catalogue-entries.js';
 import type { ObjectsMap } from '../map.js';
-import type { OwnedPlacing } from '../owned/placing.js';
 import { squadPlanner } from '../owned/squad.js';
-import type { Placing } from './place-tool.js';
+import type { DragFeedback, PlaceToolDeps, Placing } from './place-tool.js';
 import type { PlaceTrials } from './trials.js';
 
 /** A drag laying people in ranks: the node pressed and the one the pointer is on. */
@@ -18,22 +15,11 @@ export interface SquadDrag {
   readonly to: Tile;
 }
 
-export interface SquadsDeps {
-  readonly words: EditorMessages['objects'];
-  readonly model: MapModel;
-  readonly scope: MapScopeModel;
-  readonly history: History;
-  /** How a person is put on the map. */
-  readonly owned: OwnedPlacing;
-  readonly map: Pick<ObjectsMap, 'units' | 'ghost' | 'ownerColour'>;
-  readonly ownedTrial: PlaceTrials['ownedTrial'];
-  /** Say what the left button does now. */
-  readonly tell: (left: string) => void;
-  /** A release that laid nothing says why. */
-  readonly refused: (reason: string) => void;
-  /** Run `edit`, the tool's own change of the map, and hand back what it returned. */
-  readonly ownEdit: <T>(edit: () => T) => T;
-}
+export type SquadsDeps = Pick<PlaceToolDeps, 'words' | 'model' | 'scope' | 'history' | 'owned'> &
+  DragFeedback & {
+    readonly map: Pick<ObjectsMap, 'units' | 'ghost' | 'ownerColour'>;
+    readonly ownedTrial: PlaceTrials['ownedTrial'];
+  };
 
 /** A person's drag of „Postaw”, which lays a squad in ranks over the rectangle it spans. */
 export interface Squads {

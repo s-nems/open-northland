@@ -1,15 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroundTable } from '@open-northland/data/map-format';
-import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import {
-  type GroundCover,
-  type LandscapeRefusal,
-  landscapeRefusals,
-  placeLandscapeObjects,
-} from '@open-northland/editor/objects';
+import { NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { landscapeRefusals, placeLandscapeObjects } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import {
@@ -23,7 +15,8 @@ import type { CatalogueEntry, LandscapeEntry } from '../catalogue-entries.js';
 import { textureOf } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';
 import type { SownMark } from '../marks.js';
-import type { Placing } from './place-tool.js';
+import type { DragFeedback, PlaceToolDeps, Placing } from './place-tool.js';
+import type { PlaceTrials } from './trials.js';
 
 /** The most steps a run takes from its press: a drag across the view at the scale it opens at. An editor
  *  design value; the game's own wall line, which builders raise, takes twenty. */
@@ -43,29 +36,16 @@ export interface Run {
   to: Tile;
 }
 
-export interface RunsDeps {
-  readonly words: EditorMessages['objects'];
-  readonly model: MapModel;
-  readonly scope: MapScopeModel;
-  readonly history: History;
-  readonly grounds: GroundTable;
-  /** The landscape graphics the game builds as a line, one post a node. */
-  readonly linePosts: ReadonlySet<string>;
-  /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
-  readonly wallCover: GroundCover;
-  readonly map: Pick<ObjectsMap, 'marks' | 'ghost' | 'ownerColour'>;
-  /** The words of a landscape object's refusal on a node, as a click there says it. */
-  readonly landscapeText: (at: Tile, refusal: LandscapeRefusal | null) => string | null;
-  /** The sprite the ghost shows of the kind and level chosen, null while none is drawn. */
-  readonly ghostSprite: () => MapObjectSprite | null;
-  /** Say what the left button does now. */
-  readonly tell: (left: string) => void;
-  /** A press that laid nothing says why. */
-  readonly refused: (reason: string) => void;
-  readonly toast: (text: string) => void;
-  /** Run `edit`, the tool's own change of the map, and hand back what it returned. */
-  readonly ownEdit: <T>(edit: () => T) => T;
-}
+export type RunsDeps = Pick<
+  PlaceToolDeps,
+  'words' | 'model' | 'scope' | 'history' | 'grounds' | 'linePosts' | 'wallCover' | 'toast'
+> &
+  DragFeedback & {
+    readonly map: Pick<ObjectsMap, 'marks' | 'ghost' | 'ownerColour'>;
+    readonly landscapeText: PlaceTrials['landscapeText'];
+    /** The sprite the ghost shows of the kind and level chosen, null while none is drawn. */
+    readonly ghostSprite: () => MapObjectSprite | null;
+  };
 
 /** A drag of a palisade's kind laying a run from the press to the pointer, as the game's wall line routes
  *  it, Shift keeping it straight. */

@@ -1,29 +1,18 @@
-import type { GroundTable } from '@open-northland/data/map-format';
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { commitDocumentEdit } from '@open-northland/editor/history';
 import { placeAnimals, placeLandscapeObject, placeShoal } from '@open-northland/editor/objects';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { ObjectsMap } from '../map.js';
-import type { OwnedPlacing } from '../owned/placing.js';
-import type { Placing } from './place-tool.js';
+import type { PlaceToolDeps, Placing } from './place-tool.js';
 import type { PlaceTrials, Trial } from './trials.js';
 
-export interface PlacementDeps {
-  readonly words: EditorMessages['objects'];
-  readonly model: MapModel;
-  readonly scope: MapScopeModel;
-  readonly history: History;
-  readonly grounds: GroundTable;
-  /** How a building, a person, a vehicle or a signpost is put on the map. */
-  readonly owned: OwnedPlacing;
+export type PlacementDeps = Pick<
+  PlaceToolDeps,
+  'words' | 'model' | 'scope' | 'history' | 'grounds' | 'owned' | 'replaces' | 'toast'
+> & {
   readonly map: Pick<ObjectsMap, 'units'>;
-  /** Whether „Zastępuj” is on: a shoal takes the place of the shoal on its node. */
-  readonly replaces: () => boolean;
   readonly trials: Pick<PlaceTrials, 'ownedTrial' | 'herdPlan' | 'unitRefusal' | 'landscapeText'>;
-  readonly toast: (text: string) => void;
-}
+};
 
 /** Place what `placing` names at `at` as `found` found it, as one undo step; why it placed nothing in
  *  words, null where it placed. */

@@ -1,15 +1,13 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
-import { IN_SET, type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import { IN_SET, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
   EVERY_OBJECT,
-  type FreeNodes,
   type GroundCover,
   type HerdRefusal,
   herdNodes,
   herdRefusal,
-  type LandscapeKind,
   type LandscapeRefusal,
   type LatticeNode,
   landscapeRefusal,
@@ -20,13 +18,11 @@ import {
   shownUnits,
   unitNodes,
 } from '@open-northland/editor/objects';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { LandscapeEntry, OwnedEntry } from '../catalogue-entries.js';
 import type { ObjectsMap } from '../map.js';
-import type { OwnedPlacing } from '../owned/placing.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 import {
   groundWalks,
@@ -35,14 +31,11 @@ import {
   type Replaced,
   replacedOf,
   replacedWords,
-  type ThingOn,
   unitsOnNode,
   withThing,
 } from '../replacing.js';
-import type { Placing } from './place-tool.js';
+import type { PlaceToolDeps, Placing, Unit } from './place-tool.js';
 import { runsAsLine } from './run.js';
-
-export type Unit = MapModel['main']['script']['units'][number];
 
 /** A trial of an owned unit on a node for the chosen kind and owner, with „Zastępuj” on or off: why it
  *  would not stand there, null where it would, what it takes off to stand there, and the unit a click
@@ -78,30 +71,21 @@ export const plainTrial = (refusal: string | null, cover: GroundCover = NO_COVER
   replaced: null,
 });
 
-export interface PlaceTrialsDeps {
-  readonly words: EditorMessages['objects'];
-  readonly scope: MapScopeModel;
-  readonly grounds: GroundTable;
-  /** Which nodes are free for a landscape object. */
-  readonly free: FreeNodes;
-  /** How a building, a person, a vehicle or a signpost is put on the map. */
-  readonly owned: OwnedPlacing;
-  readonly map: Pick<ObjectsMap, 'walkable' | 'world' | 'buildingAt'>;
-  /** Whether „Zastępuj” is on: a click takes off whatever stands in the way of what it places. */
-  readonly replaces: () => boolean;
-  /** What of the documents takes a node in the world the view shows. */
-  readonly thingOn: ThingOn;
-  /** Every landscape kind of the content by name, whose category the words of a replacement count. */
-  readonly kinds: ReadonlyMap<string, LandscapeKind>;
-  /** The label of the kind of a graphic name, the graphic name itself where the catalogue lacks it. */
-  readonly labelOf: (name: string) => string;
-  /** A unit by the game's name for what it is. */
-  readonly unitLabel: (unit: Unit) => string;
-  /** The landscape graphics the game builds as a line, whose posts stand over the wall's cover. */
-  readonly linePosts: ReadonlySet<string>;
-  /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
-  readonly wallCover: GroundCover;
-}
+export type PlaceTrialsDeps = Pick<
+  PlaceToolDeps,
+  | 'words'
+  | 'scope'
+  | 'grounds'
+  | 'free'
+  | 'owned'
+  | 'replaces'
+  | 'thingOn'
+  | 'kinds'
+  | 'labelOf'
+  | 'unitLabel'
+  | 'linePosts'
+  | 'wallCover'
+> & { readonly map: Pick<ObjectsMap, 'walkable' | 'world' | 'buildingAt'> };
 
 /** What a click of „Postaw” would do on a node, read before it places. */
 export interface PlaceTrials {

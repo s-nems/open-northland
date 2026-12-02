@@ -1,44 +1,30 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  type Brush,
   beginBrushStroke,
   beginRoadStroke,
-  type brushFootprint,
-  type GroundRules,
+  brushFootprint,
   groundFits,
   type RoadStroke,
   roadFootprint,
 } from '@open-northland/editor/terrain';
-import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
 import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex } from '../../brush/path.js';
 import type { FixTool } from './fix-tool.js';
-import { brushToolOf, roadModeOf, strokeName, type TerrainOptions } from './options.js';
+import { brushOf, brushToolOf, roadModeOf, strokeName, type TerrainOptions } from './options.js';
 import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
-import type { TerrainMap } from './stage.js';
+import type { MapFree, TerrainMap, TerrainStageDeps } from './stage.js';
 import { ADDING_TOOLS, type BrushToolId, isBrushTool, STAMP_REPEAT_MS } from './tools.js';
 
-export interface StrokesDeps {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly history: History;
-  readonly rules: GroundRules;
-  readonly map: Pick<TerrainMap, 'canvas' | 'nodeAt' | 'cellAt' | 'spaceGrabs' | 'armed' | 'roadBlocker'>;
-  /** The options as they stand. */
+export type StrokesDeps = Pick<TerrainStageDeps, 'words' | 'model' | 'scope' | 'history' | 'rules'> & {
+  readonly map: Pick<TerrainMap, 'canvas' | 'nodeAt' | 'cellAt' | 'spaceGrabs' | 'roadBlocker'>;
   readonly options: () => TerrainOptions;
-  /** The stamps of the brush the options hold. */
-  readonly footprint: () => ReturnType<typeof brushFootprint>;
   /** „Popraw pole”, whose cell a press chooses. */
   readonly fix: Pick<FixTool, 'choice' | 'choose' | 'back'>;
-  /** Whether the stage is open. */
-  readonly open: () => boolean;
-  /** Whether a popover or a dialog holds the keys. */
-  readonly busy: () => boolean;
+  readonly free: MapFree;
   /** The vertex a node of the map stands nearest. */
   readonly vertexOf: (node: Tile) => Vertex;
   /** Alt + click on a vertex, or on the node of „Droga”, or the cell of „Popraw pole”. */
@@ -49,7 +35,7 @@ export interface StrokesDeps {
   readonly began: (tool: BrushToolId) => void;
   /** A stroke ended or was taken back: the panel follows. */
   readonly ended: () => void;
-}
+};
 
 /** The brush of the Terrain stage on the map: what a press of each tool paints, and what its end says. */
 export interface Strokes {
@@ -71,6 +57,18 @@ export function createStrokes(deps: StrokesDeps): Strokes {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells' && change.lane === 'tints') tintedSome = true;
   });
+  /** The stamps of the brush the last stroke painted with, made again once its size or shape changed. */
+  let footprint: {
+    readonly brush: Brush;
+    readonly stamps: ReturnType<typeof brushFootprint>;
+  } | null = null;
+  const stampsOf = (options: TerrainOptions): ReturnType<typeof brushFootprint> => {
+    if (footprint?.brush.size !== options.size || footprint.brush.shape !== options.shape) {
+      const brush = brushOf(options);
+      footprint = { brush, stamps: brushFootprint(brush, terrain.width, terrain.height) };
+    }
+    return footprint.stamps;
+  };
   /** The noise strokes begun, which seeds each its own patterns. */
   let noiseStrokes = 0;
   /** The road stroke in progress, whose skipped water nodes its end tells of. */
@@ -129,7 +127,7 @@ export function createStrokes(deps: StrokesDeps): Strokes {
       { protectHandPicked: options.protect },
       strokeName(options, tool, words, button),
     );
-    const stamps = deps.footprint();
+    const stamps = stampsOf(options);
     const adds = ADDING_TOOLS.has(tool);
     const spacing = stampSpacing(options.size);
     return {
@@ -181,13 +179,11 @@ export function createStrokes(deps: StrokesDeps): Strokes {
     paints: (button) => {
       const { tool } = deps.options();
       return (
-        deps.open() &&
+        deps.free() &&
         tool !== 'pointer' &&
         tool !== 'weather' &&
         tool !== 'select' &&
-        (button === 'main' || tool === 'height' || tool === 'road') &&
-        !map.armed() &&
-        !deps.busy()
+        (button === 'main' || tool === 'height' || tool === 'road')
       );
     },
     pick: deps.pick,

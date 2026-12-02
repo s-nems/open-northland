@@ -49,7 +49,7 @@ import { createNationSwitch } from './owned/nations.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Placing } from './place/place-tool.js';
-import { replacing } from './place/replacement.js';
+import { askingReplacement } from './place/replacement.js';
 import { type Taken, takenEntry } from './place/take.js';
 import { createPresetArt } from './preset-art.js';
 import { presetEntries } from './presets.js';
@@ -501,7 +501,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     thingOn,
     kinds,
     unitLabel: (unit) => (unit.kind === 'animal' ? content.speciesLabel(unit.species) : owned.unitName(unit)),
-    replace: replacing({
+    replace: askingReplacement({
       words: deps.words,
       model,
       scope,
@@ -737,8 +737,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 
   listenStageKeys(
     {
-      open: () => open,
-      busy: () => deps.busy(),
+      listens: () => open && !deps.busy(),
       tool: () => tool,
       mode: () => mode,
       chooseTool,

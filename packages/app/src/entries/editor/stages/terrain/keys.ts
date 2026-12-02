@@ -1,23 +1,17 @@
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { brushStepOf, letterOf } from '../../shell/keys.js';
+import type { MapFree } from './stage.js';
 import { TOOL_IDS, TOOL_LETTERS, type ToolId } from './tools.js';
 
 const PASTE_LETTER = 'v';
 
 export interface StageKeysDeps {
-  /** Whether the stage is open. */
-  readonly open: () => boolean;
-  /** Whether a popover or a dialog holds the keys. */
-  readonly busy: () => boolean;
-  /** Whether the map waits for a pick. */
-  readonly armed: () => boolean;
+  readonly free: MapFree;
   readonly tool: () => ToolId;
   readonly choose: (tool: ToolId) => void;
   /** „Wklej” of „Zaznacz”. */
   readonly paste: () => void;
-  /** Whether the tool has a size to step. */
   readonly sized: () => boolean;
-  /** One step of that size, larger (1) or smaller (-1). */
   readonly resize: (direction: 1 | -1) => void;
 }
 
@@ -27,8 +21,7 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!deps.open() || event.isComposing || event.altKey) return;
-      if (isFieldKey(event) || deps.busy() || deps.armed()) return;
+      if (!deps.free() || event.isComposing || event.altKey || isFieldKey(event)) return;
       // A dialog of the stage keeps its keys: a letter on its controls chooses no tool.
       if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
       if (event.ctrlKey || event.metaKey) {

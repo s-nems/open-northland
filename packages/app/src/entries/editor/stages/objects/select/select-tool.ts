@@ -34,7 +34,6 @@ import { joinedRange, type NodeRange } from '../../../layers/range.js';
 import type { WorldBox } from '../../../marks/hexagon.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
-
 import { leftOutText } from '../../../units/left-out.js';
 import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap, WorldPoint } from '../map.js';
@@ -46,7 +45,6 @@ import { type ShiftRows, shiftRows } from './shift-rows.js';
 /** How long the pointer rests on a node before a paste or a drop there is planned, so that a pointer
  *  crossing the map plans nothing and a spot that refuses says why before the click. */
 const REST_BEFORE_PLAN_MS = 150;
-/** The node lanes of a landscape object: its kind, level and owner. */
 /** A box of the whole world, which every node's place lies in. */
 const EVERYWHERE: WorldBox = {
   minX: Number.NEGATIVE_INFINITY,
@@ -54,7 +52,7 @@ const EVERYWHERE: WorldBox = {
   minY: Number.NEGATIVE_INFINITY,
   maxY: Number.POSITIVE_INFINITY,
 };
-
+/** The node lanes of a landscape object: its kind, level and owner. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectOwner']);
 
 export interface SelectToolDeps {
