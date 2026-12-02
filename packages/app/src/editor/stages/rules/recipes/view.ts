@@ -11,8 +11,6 @@ export const RECIPE_GROUPS = {
 } as const;
 export type RecipeGroup = keyof typeof RECIPE_GROUPS;
 export type RecipeId = (typeof RECIPE_GROUPS)[RecipeGroup][number];
-/** The recipes in the order the stage lists them. */
-export const RECIPES: readonly RecipeId[] = Object.values(RECIPE_GROUPS).flat();
 
 /** One recipe's form over its draft, which the form keeps for the editor session. */
 export interface RecipeView {
