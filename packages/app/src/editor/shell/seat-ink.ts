@@ -41,7 +41,8 @@ export interface SeatChip {
 
 const HEX_RADIX = 16;
 const HEX_DIGITS = 6;
-const cssColour = (colour: number): string => `#${colour.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
+export const cssColour = (colour: number): string =>
+  `#${colour.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
 
 /** The chip of a seat in `colour`, as the team colour setting shows it. */
 export function seatChipOf(colour: SeatColor): SeatChip {

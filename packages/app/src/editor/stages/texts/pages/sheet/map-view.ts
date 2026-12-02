@@ -15,6 +15,7 @@ import {
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { cssColour } from '../../../../shell/seat-ink.js';
 import type { ViewShows } from './map-rows.js';
 import type { SheetObject } from './rows.js';
 
@@ -54,7 +55,7 @@ export function drawLens(host: HTMLElement, object: ViewObject): void {
   const lens = element('span', 'on-book__lens editor-sheet__lens', box.card ? GLYPH.people : GLYPH.map);
   lens.style.width = `${box.w}px`;
   lens.style.height = `${box.h}px`;
-  if (box.card) lens.style.background = `#${FIGURE_CARD_FILL.toString(16).padStart(6, '0')}`;
+  if (box.card) lens.style.background = cssColour(FIGURE_CARD_FILL);
   const label = element('span', 'editor-sheet__lensname editor-maptext');
   write(label, object.label);
   mat.append(lens);
