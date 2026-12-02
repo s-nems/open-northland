@@ -44,6 +44,8 @@ export interface MaterialTable {
   /** `GfxPattern` edit group names, highest priority first, so a smaller index outranks a larger
    *  one; void is last. */
   readonly names: readonly string[];
+  /** The index of void in `names`: the last. */
+  readonly voidMaterial: number;
   /** The index into `names` of the material of the pattern named `editName`; undefined for a name
    *  the content lacks or a pattern of no material. */
   materialOf(editName: string): number | undefined;
@@ -118,6 +120,7 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
   const voidMaterial = names.length - 1;
   return {
     names,
+    voidMaterial,
     materialOf: (editName) => {
       const material = materialByPattern.get(editName);
       if (material !== undefined) return index.get(material);
@@ -196,8 +199,7 @@ function bestMaterialAt(
 
 /** Each of `ground`'s patterns' material, void for a pattern the content lacks. */
 function patternMaterials(ground: GroundPatterns, table: MaterialTable): number[] {
-  const voidMaterial = table.names.length - 1;
-  return ground.names.map((name) => table.materialOf(name) ?? voidMaterial);
+  return ground.names.map((name) => table.materialOf(name) ?? table.voidMaterial);
 }
 
 /**
@@ -209,7 +211,7 @@ function patternMaterials(ground: GroundPatterns, table: MaterialTable): number[
  */
 export function inferMaterials(ground: GroundPatterns, table: MaterialTable): DecodedTerrain['materials'] {
   const { width, height } = ground;
-  const voidMaterial = table.names.length - 1;
+  const { voidMaterial } = table;
   const ofPattern = patternMaterials(ground, table);
   const best = new Uint16Array(width * height);
   const used = new Uint8Array(table.names.length);
@@ -235,5 +237,5 @@ export function inferMaterials(ground: GroundPatterns, table: MaterialTable): De
  * triangles touching it, as {@link inferMaterials} gives a cell's vertex. An index into `table.names`.
  */
 export function nodeMaterial(ground: GroundPatterns, table: MaterialTable, hx: number, hy: number): number {
-  return bestMaterialAt(ground, patternMaterials(ground, table), table.names.length - 1, hx, hy);
+  return bestMaterialAt(ground, patternMaterials(ground, table), table.voidMaterial, hx, hy);
 }

@@ -104,7 +104,7 @@ function backdropColour(
   patternColours: readonly (number | undefined)[],
   materials: MaterialTable,
 ): number | undefined {
-  const voidMaterial = materials.names.length - 1;
+  const { voidMaterial } = materials;
   const materialOf = ground.patterns.map((name) => materials.materialOf(name));
   return dominantGroupColour(
     ground,
