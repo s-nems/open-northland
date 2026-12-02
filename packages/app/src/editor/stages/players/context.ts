@@ -1,23 +1,18 @@
 import type { Seat } from '@open-northland/data';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
-import type { RuleId, UnitId } from '@open-northland/map-format';
-import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import type { RuleId } from '@open-northland/map-format';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { StartGhost, StartMark } from '../../marks/starts.js';
 import type { MapPick } from '../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import { shownMapText } from '../../shell/map-text.js';
-import type { ToastActions } from '../../shell/toast.js';
-import type { PlayerChoices } from '../../units/choices.js';
 import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
+import type { PlayersStageDeps } from './stage.js';
 import type { PlayersView } from './view.js';
 
 /** What the stage does on the map: its armed pick, the starts' marks and the ghost of the one being
@@ -35,12 +30,22 @@ export interface PlayersMap {
 }
 
 /** What the parts of the Players stage read and do. */
-export interface PlayersContext {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly choices: PlayerChoices;
+export interface PlayersContext
+  extends Pick<
+    PlayersStageDeps,
+    | 'words'
+    | 'model'
+    | 'scope'
+    | 'choices'
+    | 'toast'
+    | 'showPlace'
+    | 'undo'
+    | 'openRule'
+    | 'openUnfilled'
+    | 'openUnit'
+    | 'map'
+    | 'goodIcons'
+  > {
   /** What names what in the shown script, which the stage reads the rules through. */
   readonly rules: ScriptIndex;
   /** The shown scope as it stands now. */
@@ -55,24 +60,10 @@ export interface PlayersContext {
   tell(at: string, text: string): void;
   /** What is said beside the control of key `at`; empty for nothing. */
   told(at: string): string;
-  /** Undo the last step, as Ctrl + Z does. */
-  undo(): void;
-  toast(text: string, actions?: ToastActions): void;
-  /** Move the view to `place` and ring it, as „Pokaż na mapie” does. */
-  showPlace: ShowPlace;
-  /** Open rule `rule` in Reguły, leaving the way back here. */
-  openRule(rule: RuleId): void;
-  /** Open Reguły on the rules with a field left empty, leaving the way back here. */
-  openUnfilled(): void;
-  /** Select unit `id` in Obiekty and bring it into view, leaving the way back here. */
-  openUnit(id: UnitId): void;
   /** Select `seat` with its detail on the computer's plan. */
   openPlan(seat: Seat): void;
   /** Open „Porównanie startów” in place of the stage's columns. */
   openCompare(): void;
-  readonly map: PlayersMap;
-  /** Paints a good's icon from the game's art. */
-  readonly goodIcons: GoodIconPainter;
 }
 
 /** Rule `rule` by its number and label: „#12 „Atak””. */
