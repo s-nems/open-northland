@@ -3,9 +3,11 @@ import {
   assetOfSuffix,
   documentOfSuffix,
   isMapFileSuffix,
+  mapIdOfStem,
   SUB_MAP_DOCUMENTS,
   subMapDocumentOfSuffix,
   subMapDocumentSuffix,
+  subMapStem,
 } from '../../src/map-format/files.js';
 
 describe('map file suffixes', () => {
@@ -26,6 +28,11 @@ describe('map file suffixes', () => {
     ]) {
       expect(isMapFileSuffix(suffix), suffix).toBe(true);
     }
+  });
+
+  it('reads the map back from a map`s and a sub-map`s stem', () => {
+    expect(mapIdOfStem('walhalla')).toBe('walhalla');
+    expect(mapIdOfStem(subMapStem('walhalla', 's12'))).toBe('walhalla');
   });
 
   it('reads the sub-map and its document back from a suffix, and nothing from any other', () => {

@@ -1,5 +1,5 @@
 import type { MapsIndexEntry, MapText, MapTextLanguage } from '@open-northland/data';
-import { subMapStem } from '@open-northland/data/map-format';
+import { mapIdOfStem, subMapStem } from '@open-northland/data/map-format';
 import type { SaveGameHeader } from '@open-northland/sim';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
@@ -16,13 +16,6 @@ export type SavedWorld = Pick<SaveGameHeader, 'mapId' | 'subMapId'>;
  *  and for a sub-map the name its documents are served under, its map's id first. */
 export function worldTokenOf({ mapId, subMapId }: SavedWorld): string | null {
   return mapId === null || subMapId === null ? mapId : subMapStem(mapId, subMapId);
-}
-
-/** The map a map world's token names: a sub-map's token names its map first, and a map id holds no
- *  dot. */
-function mapOfToken(token: string): string {
-  const dot = token.indexOf('.');
-  return dot < 0 ? token : token.slice(0, dot);
 }
 
 /** A world's display name from its token and, for a sub-map, the title its saves recorded. */
@@ -50,7 +43,7 @@ export function worldNamesOf(
       const id = token.slice(SCENE_TOKEN_PREFIX.length);
       return sceneCopy(id)?.title ?? id;
     }
-    return byId.get(mapOfToken(token)) ?? token;
+    return byId.get(mapIdOfStem(token)) ?? token;
   };
 }
 

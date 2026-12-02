@@ -10,6 +10,7 @@ import {
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
+  mapIdOfStem,
   ScriptDocument,
   TextsDocument,
 } from '@open-northland/data/map-format';
@@ -23,14 +24,7 @@ import { matchParticipants, neverDiesSeats } from '../../src/game/match/particip
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
 import { mapScriptWorld } from '../../src/game/world/index.js';
-import {
-  contentDir,
-  loadContentUnderTest,
-  mapIds,
-  mapOfStem,
-  rawIrUnderTest,
-  servedTerrain,
-} from './helpers.js';
+import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from './helpers.js';
 
 /**
  * The one headless build of a REAL decoded map - the `?map=<id>&computer=<seats>&fog=<mode>` world through the
@@ -103,7 +97,7 @@ export function realLoweredScript(stem: string): LoweredScript | null {
   const ir = rawIrUnderTest() as ContentIr;
   return lowerMapScript(document, ir, {
     texts: servedDocument(stem, 'texts', TextsDocument),
-    meta: realMapMeta(mapOfStem(stem)),
+    meta: realMapMeta(mapIdOfStem(stem)),
   });
 }
 

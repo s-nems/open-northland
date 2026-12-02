@@ -11,7 +11,7 @@ import {
   hexEdgeNeighbourY,
   MapsIndex,
 } from '@open-northland/data';
-import { MetaDocument } from '@open-northland/data/map-format';
+import { MetaDocument, mapIdOfStem } from '@open-northland/data/map-format';
 import {
   decodeFishSwarms,
   decodeMapDat,
@@ -23,7 +23,7 @@ import {
 import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr, mapIds, mapOfStem, mapsDir, servedStem, servedTerrain } from '../helpers.js';
+import { contentDir, hasRealIr, mapIds, mapsDir, servedStem, servedTerrain } from '../helpers.js';
 
 /**
  * The continents the loader computes against the `lmco` lane and the fish table of each map's
@@ -111,7 +111,7 @@ function sourceFolders(stems: readonly string[]): ReadonlyMap<string, string> {
     ),
   );
   for (const stem of stems) {
-    if (mapOfStem(stem) !== stem) continue;
+    if (mapIdOfStem(stem) !== stem) continue;
     const { origin } = MetaDocument.parse(
       JSON.parse(readFileSync(resolve(mapsDir(), `${stem}.meta.json`), 'utf8')),
     );

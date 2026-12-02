@@ -1,9 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HypertextBook } from '@open-northland/data';
-import { assetOfSuffix, BriefingDocument, type ConvertedBlock } from '@open-northland/data/map-format';
+import {
+  assetOfSuffix,
+  BriefingDocument,
+  type ConvertedBlock,
+  mapIdOfStem,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr, mapOfStem } from '../helpers.js';
+import { contentDir, hasRealIr } from '../helpers.js';
 
 /**
  * Cross-file invariants for the decoded hypertext the mission window renders: the briefing documents
@@ -77,8 +82,8 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
         // A sub-map's pages name the assets its map holds.
         const held = new Set(
           readdirSync(dir).flatMap((name) =>
-            name.startsWith(`${mapOfStem(mapId)}.`)
-              ? [assetOfSuffix(name.slice(mapOfStem(mapId).length))?.id]
+            name.startsWith(`${mapIdOfStem(mapId)}.`)
+              ? [assetOfSuffix(name.slice(mapIdOfStem(mapId).length))?.id]
               : [],
           ),
         );

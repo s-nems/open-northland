@@ -107,12 +107,6 @@ export function servedStem(mapId: string, subMap: SubMapId | null = null): strin
   return subMap === null ? mapId : subMapStem(mapId, subMap);
 }
 
-/** The map a served stem belongs to: a sub-map's stem names its map first. */
-export function mapOfStem(stem: string): string {
-  const dot = stem.indexOf('.');
-  return dot < 0 ? stem : stem.slice(0, dot);
-}
-
 /** The stems of the decoded map grids under test, sorted: every map's and every sub-map's. */
 export function mapIds(): string[] {
   return readdirSync(mapsDir())

@@ -98,6 +98,12 @@ export function subMapStem(mapId: string, subMap: string): string {
   return `${mapId}.sub-${subMap}`;
 }
 
+/** The map a served stem belongs to: itself for a map's, the map first in a sub-map's `subMapStem`. */
+export function mapIdOfStem(stem: string): string {
+  const dot = stem.indexOf('.');
+  return dot < 0 ? stem : stem.slice(0, dot);
+}
+
 const ASSET_TYPES = Object.keys(ASSET_EXTENSIONS) as Asset['type'][];
 const ASSET_SUFFIX = new RegExp(`^\\.asset-([0-9a-f]{${ASSET_ID_HEX_DIGITS}})(\\.[a-z]+)$`);
 

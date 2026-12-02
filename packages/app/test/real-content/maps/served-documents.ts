@@ -4,11 +4,12 @@ import {
   BriefingDocument,
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
+  mapIdOfStem,
   ScriptDocument,
   TextsDocument,
 } from '@open-northland/data/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
-import { mapOfStem, mapsDir } from '../helpers.js';
+import { mapsDir } from '../helpers.js';
 
 /** A served document of map `id` as its file holds it. */
 function servedText(id: string, suffix: string): string {
@@ -25,7 +26,7 @@ export function servedScript(id: string): { readonly text: string; readonly docu
  *  file's text (`files`) and as its schema parses it; a sub-map's meta is its map's. */
 export function servedTextDocuments(id: string) {
   const files = {
-    meta: servedText(mapOfStem(id), MAP_DOCUMENT_SUFFIXES.meta),
+    meta: servedText(mapIdOfStem(id), MAP_DOCUMENT_SUFFIXES.meta),
     texts: servedText(id, MAP_DOCUMENT_SUFFIXES.texts),
     briefing: servedText(id, MAP_DOCUMENT_SUFFIXES.briefing),
   };
