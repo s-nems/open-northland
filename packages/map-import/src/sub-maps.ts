@@ -9,7 +9,7 @@ import {
   type ScriptDocument,
   type SubMapId,
 } from '@open-northland/data/map-format';
-import type { ConvertedMap, ConvertedSubMap } from './convert.js';
+import { type ConvertedMap, type ConvertedSubMap, reheadedSubMap } from './convert.js';
 import { mapsIndexEntry } from './index-entry.js';
 import type { ConversionTables } from './tables.js';
 
@@ -168,18 +168,14 @@ function joinedMap(
   const subMaps = new Map<SubMapId, ConvertedSubMap>();
   const listing: MetaDocument['subMaps'][number][] = [];
   for (const [target, id] of ids) {
-    const header = <Header extends { readonly map: string }>(header: Header) => ({
-      ...header,
-      map: parent.id,
-      subMap: id,
-    });
     const { terrainDocument, scriptDocument, documents } = target;
-    subMaps.set(id, {
-      terrainDocument: { ...terrainDocument, header: header(terrainDocument.header) },
-      scriptDocument: { ...scriptDocument, header: header(scriptDocument.header) },
-      texts: { ...documents.texts, header: header(documents.texts.header) },
-      briefing: { ...documents.briefing, header: header(documents.briefing.header) },
-    });
+    subMaps.set(
+      id,
+      reheadedSubMap(
+        { terrainDocument, scriptDocument, texts: documents.texts, briefing: documents.briefing },
+        { map: parent.id, subMap: id },
+      ),
+    );
     const { title, description, listing: own } = documents.meta;
     listing.push({
       id,

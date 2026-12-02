@@ -181,36 +181,44 @@ export interface ConvertedSubMap {
   readonly briefing: BriefingDocument;
 }
 
+/** `subMap`'s documents with `header`'s fields laid over their headers. */
+export function reheadedSubMap(
+  subMap: ConvertedSubMap,
+  header: { readonly map: string; readonly subMap?: SubMapId },
+): ConvertedSubMap {
+  const reheaded = <Doc extends ConvertedSubMap[keyof ConvertedSubMap]>(document: Doc): Doc => ({
+    ...document,
+    header: { ...document.header, ...header },
+  });
+  return {
+    terrainDocument: reheaded(subMap.terrainDocument),
+    scriptDocument: reheaded(subMap.scriptDocument),
+    texts: reheaded(subMap.texts),
+    briefing: reheaded(subMap.briefing),
+  };
+}
+
 /** `map` under the id `id`: its index row and its documents' headers take the id too, its
  *  sub-maps' included. */
 export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
-  const { terrainDocument, scriptDocument } = map;
   const { meta, texts, briefing } = map.documents;
-  const placed = <Doc extends { readonly header: { readonly map: string } }>(document: Doc): Doc => ({
-    ...document,
-    header: { ...document.header, map: id },
-  });
+  const own = reheadedSubMap(
+    { terrainDocument: map.terrainDocument, scriptDocument: map.scriptDocument, texts, briefing },
+    { map: id },
+  );
   return {
     ...map,
     id,
     index: { ...map.index, id },
-    terrainDocument: placed(terrainDocument),
-    scriptDocument: placed(scriptDocument),
+    terrainDocument: own.terrainDocument,
+    scriptDocument: own.scriptDocument,
     documents: {
-      meta: placed(meta),
-      texts: placed(texts),
-      briefing: placed(briefing),
+      meta: { ...meta, header: { ...meta.header, map: id } },
+      texts: own.texts,
+      briefing: own.briefing,
     },
     subMaps: new Map(
-      [...map.subMaps].map(([subMap, documents]) => [
-        subMap,
-        {
-          terrainDocument: placed(documents.terrainDocument),
-          scriptDocument: placed(documents.scriptDocument),
-          texts: placed(documents.texts),
-          briefing: placed(documents.briefing),
-        },
-      ]),
+      [...map.subMaps].map(([subMap, documents]) => [subMap, reheadedSubMap(documents, { map: id })]),
     ),
   };
 }
