@@ -1,0 +1,432 @@
+// @vitest-environment jsdom
+
+import type { Page } from '@open-northland/data/map-format';
+import { createHistory, type History } from '@open-northland/editor/history';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
+import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../src/content/transfer/index.js';
+import { createTextsStage, type TextsStage } from '../../../../../src/editor/stages/texts/stage.js';
+import type { UploadOutcome } from '../../../../../src/editor/uploads/convert.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { testSoundPlayer } from '../../../../support/game-sounds.js';
+import { noise } from '../../../../support/noise.js';
+import { buttonNamed, click, stubRulesLayout } from '../../../../support/rules-stage.js';
+import {
+  choose as chooseFile,
+  fakeUploads,
+  later,
+  picture,
+  recording,
+  stepName,
+} from '../../../../support/texts-stage.js';
+
+/** The texts fixture's picture on page „Wstęp”. */
+const PICTURE = '0123456789abcdef';
+const VOICE_PL = '1111111111111111';
+
+interface Opened {
+  readonly model: MapModel;
+  readonly history: History;
+  readonly toasts: string[];
+  readonly answers: Map<string, Promise<UploadOutcome>>;
+  readonly stage: TextsStage;
+}
+
+/** Bytes standing in for the fixture's files, which the session holds when a test asks. */
+const HELD_FILES = new Map([
+  [PICTURE, { type: 'image/png' as const, bytes: new Uint8Array([1, 2, 3]) }],
+  ['1111111111111111', { type: 'audio/ogg' as const, bytes: new Uint8Array([4, 5]) }],
+  ['2222222222222222', { type: 'audio/ogg' as const, bytes: new Uint8Array([6, 7]) }],
+]);
+const MIB = 1024 * 1024;
+
+async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPES): Promise<Opened> {
+  const words = await loadEditorMessages('pol');
+  const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
+  const history = createHistory();
+  const toasts: string[] = [];
+  const { answers, converter } = fakeUploads();
+  const stage = createTextsStage({
+    words,
+    model,
+    scope: model.main,
+    history,
+    frame: () => document.body,
+    scale: () => 1,
+    openRule: () => {},
+    arm: () => {},
+    release: () => {},
+    showNodes: () => {},
+    openRuleIn: () => {},
+    openInRules: () => {},
+    openPlayer: () => {},
+    toast: (text) => toasts.push(text),
+    uploads: converter,
+    envelopes,
+    sounds: testSoundPlayer(),
+  });
+  document.body.append(stage.element);
+  return { model, history, toasts, answers, stage };
+}
+
+const tabNamed = (name: string) => {
+  const found = [...document.querySelectorAll('.on-tab')].find((tab) => tab.textContent?.startsWith(name));
+  if (found === undefined) throw new Error(`no tab ${name}`);
+  return found;
+};
+/** Drops `files` on the drop area of „Pliki”. */
+function drop(...files: File[]): void {
+  const area = document.querySelector('.editor-files__drop');
+  if (area === null) throw new Error('no drop area');
+  const event = new Event('drop', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: { files } });
+  area.dispatchEvent(event);
+}
+const names = () =>
+  [...document.querySelectorAll('.editor-files__row')].map((row) => row.querySelector('b')?.textContent);
+/** The row of the file shown as `name`. */
+const row = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('.editor-files__row')].find(
+    (each) => each.querySelector('b')?.textContent === name,
+  );
+/** The button `label` of the row of `name`. */
+const rowButton = (name: string, label: string) => {
+  const found = [...(row(name)?.querySelectorAll('button') ?? [])].find((each) => each.textContent === label);
+  if (found === undefined) throw new Error(`no „${label}” for ${name}`);
+  return found;
+};
+/** Picks `file` in the hidden file input `selector`. */
+const choose = (selector: string, file: File) =>
+  chooseFile(document.querySelector<HTMLInputElement>(selector), file);
+const text = (selector: string) => document.querySelector(selector)?.textContent;
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  stubRulesLayout();
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, { createObjectURL: () => 'blob:picture', revokeObjectURL: () => {} }),
+  );
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe('the „Pliki” tab', () => {
+  it('enters a batch in the order it was picked, lists each refusal by name and ends with one toast', async () => {
+    const { model, history, toasts, answers } = await open();
+    click(tabNamed('Pliki'));
+    expect(text('.editor-files__budget')).toContain('Plików: 3 z 512');
+    const slow = later();
+    answers.set('wioska.png', slow.answer);
+    answers.set('wstep.wav', Promise.resolve(recording(40)));
+    answers.set('zdjecie.jpg', Promise.resolve(picture(1024, 683, { width: 3000, height: 2000 })));
+    answers.set(
+      'notatki.txt',
+      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'unknown' } }),
+    );
+    answers.set(
+      'skan.tiff',
+      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'picture' } }),
+    );
+    drop(
+      new File([new Uint8Array(4)], 'wioska.png', { type: 'image/png' }),
+      new File([new Uint8Array(4096)], 'wstep.wav', { type: 'audio/wav' }),
+      new File([new Uint8Array(4)], 'zdjecie.jpg', { type: 'image/jpeg' }),
+      new File([new Uint8Array(4)], 'notatki.txt', { type: 'text/plain' }),
+      new File([new Uint8Array(4)], 'skan.tiff', { type: 'image/tiff' }),
+    );
+    await settled();
+    expect(text('.editor-files__converting')).toContain('Konwertuję 5 plików…');
+    // The first file converts last, yet enters first.
+    slow.settle(picture(64, 64, { width: 64, height: 64 }));
+    await settled();
+    expect(names().slice(3)).toEqual(['wioska.png', 'wstep.wav', 'zdjecie.jpg']);
+    expect(
+      [...document.querySelectorAll('.editor-files__errorlist li')].map((item) => item.textContent),
+    ).toEqual([
+      'Nie umiem odczytać pliku „notatki.txt”. Edytor przyjmuje obrazy (PNG, JPG, GIF, BMP, WEBP) i nagrania (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+      'Nie umiem odczytać pliku „skan.tiff”. Zapisz go jako PNG albo JPG.',
+    ]);
+    expect(toasts).toEqual(['Dodano 3 z 5 plików.']);
+    expect(row('zdjecie.jpg')?.textContent).toContain('zmniejszony z 3000 × 2000 px');
+    expect(row('wstep.wav')?.textContent).toContain('przed konwersją 4 KiB');
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newFile', params: { name: 'zdjecie.jpg' } });
+    const listed = document.querySelector<HTMLElement>('.editor-files__box > .editor-files__error');
+    click(listed?.querySelector('button') ?? document.body);
+    expect(listed?.hidden).toBe(true);
+    expect(document.activeElement?.textContent).toBe('Dodaj plik');
+    expect(model.meta.assets).toHaveLength(6);
+  });
+
+  it('says of one refused file that it was not added, and brings its reason into view under the keyboard', async () => {
+    const { toasts, answers } = await open();
+    click(tabNamed('Pliki'));
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    answers.set(
+      'notatki.txt',
+      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'unknown' } }),
+    );
+    drop(new File([new Uint8Array(4)], 'notatki.txt', { type: 'text/plain' }));
+    await settled();
+    expect(toasts).toEqual(['Nie dodano pliku „notatki.txt”.']);
+    const listed = document.querySelector<HTMLElement>('.editor-files__box > .editor-files__error');
+    expect(scrolled.mock.contexts).toContain(listed);
+    expect(document.activeElement).toBe(listed?.querySelector('button'));
+  });
+
+  it('names a file by the page that uses it, by its place among several, and by its number when nothing does', async () => {
+    const { model } = await open();
+    const briefing = model.main.briefing;
+    const shown = (id: string) => ({ kind: 'picture', asset: id }) as const;
+    const pages = briefing.pages.map(
+      (each): Page =>
+        each.id !== 'pg2'
+          ? { id: each.id, label: each.label, layout: [] }
+          : { id: each.id, label: each.label, converted: { pol: [shown(VOICE_PL), shown(PICTURE)] } },
+    );
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
+    click(tabNamed('Pliki'));
+    expect(names()).toEqual(['Stara strona: obraz 2 z 2', 'Stara strona: obraz 1 z 2', 'nagranie nr 3']);
+  });
+
+  it('keeps a converting recording as a row without actions, scrolled into view, until its step lands', async () => {
+    const { model, answers } = await open();
+    click(tabNamed('Pliki'));
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const slow = later();
+    answers.set('wstep.wav', slow.answer);
+    drop(new File([new Uint8Array(4096)], 'wstep.wav', { type: 'audio/wav' }));
+    await settled();
+    const pending = document.querySelector('.editor-files__row--pending');
+    expect(pending?.textContent).toContain('Konwertuję nagranie…');
+    expect(pending?.querySelectorAll('button')).toHaveLength(0);
+    expect(scrolled).toHaveBeenCalled();
+    slow.settle(recording(100));
+    await settled();
+    expect(document.querySelector('.editor-files__row--pending')).toBeNull();
+    expect(model.meta.assets).toHaveLength(4);
+  });
+
+  it('says what a new file that replaced another was stored as', async () => {
+    const { toasts, answers } = await open();
+    click(tabNamed('Pliki'));
+    answers.set('nowy.jpg', Promise.resolve(picture(64, 64, { width: 64, height: 64 }, 'image/webp')));
+    click(rowButton('Wstęp: obraz', 'Zastąp'));
+    choose(
+      '.editor-files__drop input:not([multiple])',
+      new File([new Uint8Array(4)], 'nowy.jpg', { type: 'image/jpeg' }),
+    );
+    await settled();
+    expect(toasts.at(-1)).toBe(
+      'Zastąpiono: miejsca pliku „Wstęp: obraz” używają teraz pliku „nowy.jpg”. Obraz „nowy.jpg” zapisano jako WebP: 1 KiB.',
+    );
+  });
+
+  it('replaces a file with one the map has, says so, and puts the keyboard on the row left', async () => {
+    const { model, history, toasts, answers, stage } = await open();
+    click(tabNamed('Pliki'));
+    answers.set('nowy.wav', Promise.resolve(recording(30)));
+    drop(new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }));
+    await settled();
+    // A second upload of the same bytes replaces the Polish recording of page „Wstęp”.
+    answers.set('kopia.wav', Promise.resolve(recording(30)));
+    click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
+    choose(
+      '.editor-files__drop input:not([multiple])',
+      new File([new Uint8Array(4)], 'kopia.wav', { type: 'audio/wav' }),
+    );
+    expect(row('Wstęp: nagranie (Polski)')?.textContent).toContain('Konwertuję nagranie…');
+    await settled();
+    expect(toasts.at(-1)).toBe(
+      'Zastąpiono: miejsca pliku „Wstęp: nagranie (Polski)” używają teraz pliku „nowy.wav”.',
+    );
+    // The file now in the place bears the place's name, over the name it came under.
+    expect(names()).not.toContain('nowy.wav');
+    expect(row('Wstęp: nagranie (Polski)')?.querySelector('.editor-files__uploaded')?.textContent).toBe(
+      'nowy.wav',
+    );
+    expect(document.activeElement).toBe(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.replaceFile',
+      params: { name: 'Wstęp: nagranie (Polski)' },
+    });
+    // The undo stays on „Pliki”, the keyboard on the row of the file that came back.
+    click(tabNamed('Mapa'));
+    stage.travelled(stepName(history.undo()));
+    expect(model.meta.assets.map((asset) => asset.id)).toContain('1111111111111111');
+    expect(tabNamed('Pliki').getAttribute('aria-selected')).toBe('true');
+    expect((document.activeElement as HTMLElement | null)?.dataset.asset).toBe('1111111111111111');
+  });
+
+  it('puts the keyboard on the row of a file just added, scrolled into view', async () => {
+    const { answers } = await open();
+    click(tabNamed('Pliki'));
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    answers.set('wioska.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
+    drop(new File([new Uint8Array(4)], 'wioska.png', { type: 'image/png' }));
+    await settled();
+    expect(document.activeElement).toBe(row('wioska.png'));
+    expect(scrolled.mock.contexts.map((node) => (node as HTMLElement).textContent)).toContain(
+      row('wioska.png')?.textContent,
+    );
+  });
+
+  it('adds a replacement as a file of its own when the file it was for went meanwhile', async () => {
+    const { model, answers } = await open();
+    click(tabNamed('Pliki'));
+    const slow = later();
+    answers.set('nowy.wav', slow.answer);
+    click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
+    choose(
+      '.editor-files__drop input:not([multiple])',
+      new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }),
+    );
+    model.setMeta(
+      { ...model.meta, assets: model.meta.assets.filter((asset) => asset.id !== '1111111111111111') },
+      [],
+    );
+    slow.settle(recording(30));
+    await settled();
+    expect(names()).toContain('nowy.wav');
+    expect(document.querySelector('.editor-files__row--pending')).toBeNull();
+  });
+
+  it('asks before removing a file a page uses, moves the keyboard to the next row and to none of its buttons, and toasts „Usuń nieużywane”', async () => {
+    const { model, toasts, answers } = await open();
+    click(tabNamed('Pliki'));
+    click(rowButton('Wstęp: obraz', 'Usuń'));
+    expect(document.querySelector('dialog')?.textContent).toContain(
+      'Używa go: odprawa „Wstęp”. Te miejsca zostaną puste.',
+    );
+    click(buttonNamed('Usuń plik'));
+    await settled();
+    expect(model.meta.assets.map((asset) => asset.id)).not.toContain(PICTURE);
+    // The next row takes the keyboard itself, so a key held down removes no other file.
+    expect(document.activeElement).toBe(row('Wstęp: nagranie (Polski)'));
+
+    answers.set('a.jpg', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
+    drop(new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' }));
+    await settled();
+    expect(row('a.jpg')?.textContent).toContain('nieużywany');
+    click(buttonNamed('Usuń nieużywane'));
+    await settled();
+    expect(names()).not.toContain('a.jpg');
+    expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
+  });
+
+  it('says in the row that a file whose bytes the session lacks is missing, and offers no preview of it', async () => {
+    await open();
+    click(tabNamed('Pliki'));
+    const look = rowButton('Wstęp: obraz', 'Podgląd');
+    expect(look.getAttribute('aria-disabled')).toBe('true');
+    expect(look.dataset.tip).toBe('Tego pliku nie ma w edytorze, więc nie da się go obejrzeć ani odsłuchać.');
+    expect(row('Wstęp: obraz')?.querySelector('.editor-files__missing')?.textContent).toBe(
+      'Plik nie wczytał się z mapy: zastąp go albo usuń.',
+    );
+  });
+
+  it('measures what a room sends a joining player, again once a file enters', async () => {
+    const { answers } = await open(true);
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    expect(line()).toBe('Pokój: liczę rozmiar po kompresji…');
+    // The fixture's documents and its three held files gzip to a few KiB.
+    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+    expect(note()?.textContent).toBe(
+      'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
+    );
+    // A mebibyte gzip cannot shrink travels at its size.
+    const ogg = noise(MIB);
+    answers.set('lektor.ogg', Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg } }));
+    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
+    await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
+  });
+
+  it('measures the documents alone while a listed file is missing, and says so', async () => {
+    // The files each measure covered.
+    const measured: number[] = [];
+    const { answers } = await open(false, {
+      ...IN_THREAD_ENVELOPES,
+      measure: (mapId, documents, files) => {
+        measured.push(files.size);
+        return IN_THREAD_ENVELOPES.measure(mapId, documents, files);
+      },
+    });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+    expect(note()?.textContent).toBe('Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.');
+    // The room would send no file, so a held recording added beside the missing ones is not measured.
+    answers.set(
+      'lektor.ogg',
+      Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise(MIB) } }),
+    );
+    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
+    await vi.waitFor(() => expect(measured.length).toBeGreaterThan(1));
+    expect(measured).toEqual(measured.map(() => 0));
+  });
+
+  it('says the size could not be measured when the measure fails before any ended', async () => {
+    await open(false, { ...IN_THREAD_ENVELOPES, measure: async () => null });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    await vi.waitFor(() => expect(line()).toBe('Pokój: nie udało się policzyć rozmiaru po kompresji.'));
+  });
+
+  it('keeps the „Podgląd” a preview gives the keyboard back to when a measure lands while it is open', async () => {
+    let land = (_: number | null) => {};
+    await open(true, {
+      ...IN_THREAD_ENVELOPES,
+      measure: () =>
+        new Promise((resolve) => {
+          land = resolve;
+        }),
+    });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const look = rowButton('Wstęp: obraz', 'Podgląd');
+    look.focus();
+    click(look);
+    expect(document.querySelector('.editor-files__preview')).not.toBeNull();
+    land(MIB);
+    await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
+    expect(look.isConnected).toBe(true);
+  });
+});
+
+describe('the map picture slot', () => {
+  it('uploads a picture into the slot in one step, names the picture it leaves unused, and refuses beside itself', async () => {
+    const { model, history, toasts, answers } = await open();
+    const slot = '.editor-files__slot input[type="file"]';
+    answers.set('mapa.png', Promise.resolve(picture(300, 200, { width: 300, height: 200 })));
+    choose(slot, new File([new Uint8Array(1)], 'mapa.png', { type: 'image/png' }));
+    await settled();
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.mapPicture', params: { name: 'mapa.png' } });
+    expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe('blob:picture');
+    answers.set('druga.png', Promise.resolve(picture(200, 200, { width: 200, height: 200 }, 'image/webp')));
+    choose(slot, new File([new Uint8Array(1)], 'druga.png', { type: 'image/png' }));
+    await settled();
+    expect(toasts.at(-1)).toBe(
+      'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa.png” zostaje w zakładce Pliki jako nieużywany.',
+    );
+
+    answers.set('lektor.wav', Promise.resolve(recording(20)));
+    choose(slot, new File([new Uint8Array(1)], 'lektor.wav', { type: 'audio/wav' }));
+    await settled();
+    expect(tabNamed('Mapa').getAttribute('aria-selected')).toBe('true');
+    expect(text('.editor-files__slotbox .editor-files__error')).toContain(
+      'Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.',
+    );
+    expect(document.activeElement?.textContent).toBe('Rozumiem');
+    expect(model.meta.picture).toBeDefined();
+  });
+});

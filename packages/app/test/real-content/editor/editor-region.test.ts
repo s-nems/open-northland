@@ -51,9 +51,9 @@ import {
   mapContentNamesOf,
 } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
-import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
-import { playerChoices } from '../../../src/entries/editor/stages/players/choices.js';
-import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
+import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { playerChoices } from '../../../src/editor/stages/players/choices.js';
+import { groundRulesOf } from '../../../src/editor/view/scene.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {

@@ -1,0 +1,132 @@
+import { isRefusalReason } from '@open-northland/data/map-format';
+import type { Finding } from '@open-northland/editor/check';
+import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { describe, expect, it, vi } from 'vitest';
+import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
+import { CHECK_WORKER_REST_MS, createGameStageCheck } from '../../../../src/editor/check/worker/link.js';
+import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../../support/map-check.js';
+
+/** The game's own refusals among what the worker found. */
+const refusals = (findings: readonly Finding[]) =>
+  findings.filter((finding) => isRefusalReason(finding.check));
+
+function takeUnits(model: MapModel): void {
+  commitDocumentEdit(model, createHistory(), {
+    stage: 'players',
+    subMap: null,
+    step: { key: 'players.steps.deleteUnits', params: {} },
+    swaps: [
+      {
+        document: 'script',
+        subMap: null,
+        base: model.main.script,
+        next: { ...model.main.script, units: [] },
+        parts: ['units'],
+      },
+    ],
+  });
+}
+
+describe('the check worker', () => {
+  it("reads the map through the game's stages, kept up with what changed since the last check", async () => {
+    const model = openMapModel(openedFixture().map);
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck);
+    await check.check();
+    expect([refusals(check.findings), check.checkedAt]).toEqual([[], model.generation]);
+    takeUnits(model);
+    await check.check();
+    expect(refusals(check.findings).map((finding) => [finding.check, finding.subject])).toEqual([
+      ['playable.personSeatWithoutUnit', { subMap: null, thing: { kind: 'seat', seat: 0 } }],
+    ]);
+    expect(check.checkedAt).toBe(model.generation);
+  });
+
+  it('starts a worker that died again with the map as it stands, and keeps the last findings meanwhile', async () => {
+    const model = openMapModel(openedFixture().map);
+    const links: { failed: (error: Error) => void }[] = [];
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
+      const link = inThreadCheck();
+      return {
+        ...link,
+        listen(take, failed) {
+          link.listen(take, failed);
+          links.push({ failed });
+        },
+      };
+    });
+    takeUnits(model);
+    await check.check();
+    links[0]?.failed(new Error('gone'));
+    await check.check();
+    expect([links.length, refusals(check.findings).map((finding) => finding.check)]).toEqual([
+      2,
+      ['playable.personSeatWithoutUnit'],
+    ]);
+  });
+
+  it('ends its worker once the map rests, and starts one with the map as it stands at the next check', async () => {
+    vi.useFakeTimers();
+    try {
+      const model = openMapModel(openedFixture().map);
+      let starts = 0;
+      let ends = 0;
+      const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
+        starts += 1;
+        return {
+          ...inThreadCheck(),
+          close: () => {
+            ends += 1;
+          },
+        };
+      });
+      await check.check();
+      vi.advanceTimersByTime(CHECK_WORKER_REST_MS - 1);
+      await check.check();
+      vi.advanceTimersByTime(CHECK_WORKER_REST_MS - 1);
+      expect([starts, ends]).toEqual([1, 0]);
+      vi.advanceTimersByTime(1);
+      expect(ends).toBe(1);
+      takeUnits(model);
+      await check.check();
+      expect([starts, refusals(check.findings).map((finding) => finding.check)]).toEqual([
+        2,
+        ['playable.personSeatWithoutUnit'],
+      ]);
+      check.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves the editor as it was when no worker starts, says the check did not run, and starts one later', async () => {
+    const model = openMapModel(openedFixture().map);
+    let starts = 0;
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
+      starts += 1;
+      if (starts === 1) throw new Error('the host dropped the worker');
+      return inThreadCheck();
+    });
+    await check.check();
+    expect([check.failed, check.findings, check.checkedAt]).toEqual([true, [], null]);
+    await check.check();
+    expect([check.failed, check.checkedAt]).toEqual([false, model.generation]);
+  });
+
+  it('ends the checks a worker still held once a post to it is refused', async () => {
+    const model = openMapModel(openedFixture().map);
+    let checks = 0;
+    // A worker that never answers, and whose second check the browser refuses to post.
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => ({
+      post(request) {
+        if (request.kind === 'check' && ++checks === 2) throw new Error('could not be cloned');
+      },
+      listen: () => undefined,
+      close: () => undefined,
+    }));
+    const ended: string[] = [];
+    void check.check().then(() => ended.push('held'));
+    await check.check().then(() => ended.push('refused'));
+    expect([ended, check.failed]).toEqual([['held', 'refused'], true]);
+  });
+});

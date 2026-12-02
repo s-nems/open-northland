@@ -2,10 +2,10 @@ import { mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
-import { createMapProblems, type MapProblems } from '../../src/entries/editor/check/problems.js';
-import { type CheckLink, createGameStageCheck } from '../../src/entries/editor/check/worker/link.js';
-import type { CheckResponse } from '../../src/entries/editor/check/worker/protocol.js';
-import { type CheckPort, serveChecks } from '../../src/entries/editor/check/worker/serve.js';
+import { createMapProblems, type MapProblems } from '../../src/editor/check/problems.js';
+import { type CheckLink, createGameStageCheck } from '../../src/editor/check/worker/link.js';
+import type { CheckResponse } from '../../src/editor/check/worker/protocol.js';
+import { type CheckPort, serveChecks } from '../../src/editor/check/worker/serve.js';
 
 /** The editor fixture's content for the check: every pattern walks as land, no house is a
  *  headquarters. */

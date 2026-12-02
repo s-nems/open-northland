@@ -13,13 +13,13 @@ import type { LocalMapInput } from '../../../src/content/local-import/input.js';
 import { loadMapScript, loadTerrainMap, mapContentNamesOf } from '../../../src/content/map/loader.js';
 import { mapFilePath } from '../../../src/content/map-source/files.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
-import { loadOriginal } from '../../../src/entries/editor/map-file/original.js';
-import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
-import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
-import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
-import { playerChoices } from '../../../src/entries/editor/stages/players/choices.js';
-import { libraryClientOver } from '../../entries/editor/library/support.js';
-import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
+import { loadOriginal } from '../../../src/editor/map-file/original.js';
+import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
+import { createMapSaver } from '../../../src/editor/save/saver.js';
+import { playerChoices } from '../../../src/editor/stages/players/choices.js';
+import { libraryClientOver } from '../../editor/library/support.js';
+import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
 import {
   conversionViewUnderTest,
   hasRealIr,

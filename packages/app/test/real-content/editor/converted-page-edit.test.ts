@@ -19,7 +19,7 @@ import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { commitTextEdit, setConvertedText } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
-import { convertedView } from '../../../src/entries/editor/stages/texts/pages/converted.js';
+import { convertedView } from '../../../src/editor/stages/texts/pages/converted.js';
 import { pageSegments } from '../../../src/hud/dom/mission-book/page-segments.js';
 import { contentDir, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 import { servedScript, servedTextDocuments } from '../maps/served-documents.js';

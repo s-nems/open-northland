@@ -1,0 +1,256 @@
+import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
+import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
+import type { LoadedMapObjects, MapObjectsData } from '../../../src/content/object-gfx/objects.js';
+import { createDrawnLandscape, type LandscapeSurface } from '../../../src/editor/view/landscape.js';
+
+const WIDTH = 8;
+const HEIGHT = 6;
+const NODE_WIDTH = WIDTH * 2;
+/** How far the widest walk footprint of the test's content reaches, in nodes. */
+const REACH = 3;
+const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
+const node = (hx: number, hy: number): number => hy * NODE_WIDTH + hx;
+
+/** A sprite as the test's loader places it: its node in `x` and `y`, its type and level in `phase`
+ *  and `scale`, the height of its cell as its lift. */
+interface Shown {
+  readonly hx: number;
+  readonly hy: number;
+  readonly type: string;
+  readonly level: number;
+  readonly lift: number;
+}
+
+/** A layer that holds what the landscape put on it, and counts how each sprite got there. */
+function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
+  const sprites = new Set<MapObjectSprite>();
+  const calls = { added: 0, removed: 0, moved: 0, loads: 0, listed: 0 };
+  const surface: LandscapeSurface = {
+    addMapObjects(objects) {
+      calls.added += objects.length;
+      for (const object of objects) sprites.add(object);
+    },
+    removeMapObject(object) {
+      calls.removed++;
+      sprites.delete(object);
+    },
+    moveMapObjects(moves) {
+      calls.moved += moves.size;
+      for (const [from, to] of moves) {
+        if (sprites.delete(from)) sprites.add(to);
+      }
+    },
+  };
+  const loader = async (objects: MapObjectsData): Promise<LoadedMapObjects> => {
+    calls.loads++;
+    calls.listed += objects.placements.length / 3;
+    const byPlacement = new Map<number, MapObjectSprite>();
+    for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
+      const [hx = 0, hy = 0, type = 0] = objects.placements.slice(ordinal * 3, ordinal * 3 + 3);
+      const name = objects.types[type] ?? '';
+      // A type whose record draws nothing.
+      if (name === 'block') continue;
+      const cell = Math.floor(hy / 2) * WIDTH + Math.floor(hx / 2);
+      const sprite = {
+        x: hx,
+        y: hy,
+        scale: objects.levels?.[ordinal] ?? 0,
+        lift: terrain.lanes.elevation[cell] ?? 0,
+        // A walk footprint that reaches REACH nodes east: the height there stands in for its shade.
+        brightness: terrain.lanes.elevation[Math.floor(hy / 2) * WIDTH + Math.floor((hx + REACH) / 2)] ?? 0,
+        frames: [],
+        decor: false,
+        phase: 0,
+      } as unknown as MapObjectSprite;
+      typeOf.set(sprite, name);
+      byPlacement.set(ordinal, sprite);
+    }
+    return { sprites: [...byPlacement.values()], byPlacement };
+  };
+  const shown = (): Shown[] =>
+    [...sprites]
+      .map((s) => ({ hx: s.x, hy: s.y, type: typeOf.get(s) ?? '', level: s.scale, lift: s.lift ?? 0 }))
+      .sort((a, b) => node(a.hx, a.hy) - node(b.hx, b.hy));
+  return { surface, loader, shown, calls, sprites };
+}
+
+/** A flat map with a tree at (2, 2), a stone of level 3 at (9, 4) and an invisible block at (5, 5). */
+function openMap(): { model: MapModel; terrain: EditorTerrain } {
+  const opened = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
+  const edit = opened.model.editTerrain(null);
+  for (const [hx, hy, name, level] of [
+    [2, 2, 'tree', 0],
+    [9, 4, 'stone', 3],
+    [5, 5, 'block', 0],
+  ] as const) {
+    edit.set('objectType', node(hx, hy), edit.nameIndex('objects', name));
+    edit.set('objectLevel', node(hx, hy), level);
+  }
+  edit.finish(STEP);
+  return opened;
+}
+
+function drawn() {
+  const { model, terrain } = openMap();
+  const fake = layer(terrain, new Map());
+  const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH);
+  model.listen((change) => {
+    if (change.kind === 'nodes') landscape.objectsChanged(change.box);
+    else if (change.kind === 'cells' && change.lane === 'elevation') landscape.groundChanged(change.box);
+  });
+  return { model, terrain, landscape, ...fake };
+}
+
+const TREE = { hx: 2, hy: 2, type: 'tree', level: 0, lift: 0 };
+const STONE = { hx: 9, hy: 4, type: 'stone', level: 3, lift: 0 };
+
+describe('the landscape objects of the editor terrain on the renderer', () => {
+  it('draws every object of the map that has a picture, and lists them all in node order', async () => {
+    const { landscape, shown } = drawn();
+    const objects = await landscape.load();
+    expect(shown()).toEqual([TREE, STONE]);
+    expect(objects).toEqual({
+      types: ['tree', 'stone', 'block'],
+      placements: [2, 2, 0, 9, 4, 1, 5, 5, 2],
+      levels: [0, 3, 0],
+    });
+  });
+
+  it('places only the objects of a changed box again: a new one, a changed one, a removed one', async () => {
+    const { model, landscape, shown, calls } = drawn();
+    await landscape.load();
+    const before = { ...calls };
+    const edit = model.editTerrain(null);
+    edit.set('objectType', node(10, 4), edit.nameIndex('objects', 'bush'));
+    edit.set('objectLevel', node(9, 4), 1);
+    const change = edit.finish(STEP);
+    await landscape.settled();
+    expect(shown()).toEqual([
+      TREE,
+      { ...STONE, level: 1 },
+      { hx: 10, hy: 4, type: 'bush', level: 0, lift: 0 },
+    ]);
+    // The tree, outside every changed box, was neither listed nor touched.
+    expect(calls.listed - before.listed).toBeLessThanOrEqual(4);
+    expect(calls.added - before.added).toBe(2);
+    expect(calls.removed - before.removed).toBe(1);
+    change?.revert();
+    await landscape.settled();
+    expect(shown()).toEqual([TREE, STONE]);
+  });
+
+  it('removes an object whose node was emptied', async () => {
+    const { model, landscape, shown } = drawn();
+    await landscape.load();
+    const edit = model.editTerrain(null);
+    edit.set('objectType', node(2, 2), NO_OBJECT);
+    edit.finish(STEP);
+    await landscape.settled();
+    expect(shown()).toEqual([STONE]);
+  });
+
+  it('moves the objects standing on raised ground in place and leaves the others', async () => {
+    const { model, landscape, shown, calls } = drawn();
+    await landscape.load();
+    const edit = model.editTerrain(null);
+    edit.set('elevation', 1 * WIDTH + 1, 40);
+    edit.finish(STEP);
+    await landscape.settled();
+    expect(shown()).toEqual([{ ...TREE, lift: 40 }, STONE]);
+    expect(calls).toMatchObject({ moved: 1, removed: 0, added: 2 });
+  });
+
+  it('places an object again when the ground under the far end of its walk footprint changed', async () => {
+    const { model, landscape, sprites } = drawn();
+    await landscape.load();
+    const shadeOfStone = () => [...sprites].find((sprite) => sprite.x === STONE.hx)?.brightness;
+    expect(shadeOfStone()).toBe(0);
+    // The cell REACH nodes east of the stone's node, two cells from the cell it stands on.
+    const edit = model.editTerrain(null);
+    edit.set('elevation', Math.floor(STONE.hy / 2) * WIDTH + Math.floor((STONE.hx + REACH) / 2), 70);
+    edit.finish(STEP);
+    await landscape.settled();
+    expect(shadeOfStone()).toBe(70);
+  });
+
+  it('keeps the objects on bare nodes off the layer and brings back the ones a later world frees', async () => {
+    const { model, landscape, shown } = drawn();
+    await landscape.load();
+    landscape.setBare(new Set([node(2, 2), node(9, 4)]));
+    await landscape.settled();
+    expect(shown()).toEqual([]);
+    // Changed while its node is bare: it comes back as it then stands.
+    const edit = model.editTerrain(null);
+    edit.set('objectLevel', node(9, 4), 2);
+    edit.finish(STEP);
+    landscape.setBare(new Set([node(2, 2)]));
+    await landscape.settled();
+    expect(shown()).toEqual([{ ...STONE, level: 2 }]);
+    landscape.setBare(new Set());
+    await landscape.settled();
+    expect(shown()).toEqual([TREE, { ...STONE, level: 2 }]);
+  });
+
+  it('draws the changes in the order they were told while the art of an earlier one still loads', async () => {
+    const { model, terrain } = openMap();
+    const fake = layer(terrain, new Map());
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let first = true;
+    const landscape = createDrawnLandscape(
+      terrain,
+      fake.surface,
+      async (objects) => {
+        const waits = first;
+        first = false;
+        const loaded = await fake.loader(objects);
+        if (waits) await held;
+        return loaded;
+      },
+      REACH,
+    );
+    const loading = landscape.load();
+    const edit = model.editTerrain(null);
+    edit.set('objectType', node(2, 2), NO_OBJECT);
+    edit.finish(STEP);
+    landscape.objectsChanged({ minHx: 2, maxHx: 2, minHy: 2, maxHy: 2 });
+    release();
+    await loading;
+    await landscape.settled();
+    expect(fake.shown()).toEqual([STONE]);
+  });
+
+  it('picks a picture that reaches rows below its node', async () => {
+    const { terrain } = openMap();
+    // Every object stands as a picture 20 px wide whose top lies 60 px below its feet.
+    const below = { offsetX: -10, offsetY: 60, width: 20, height: 20, x: 0, y: 0 };
+    const loader = async (objects: MapObjectsData): Promise<LoadedMapObjects> => {
+      const byPlacement = new Map<number, MapObjectSprite>();
+      for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
+        const [hx = 0, hy = 0] = objects.placements.slice(ordinal * 3, ordinal * 3 + 2);
+        byPlacement.set(ordinal, {
+          x: halfCellToScreenX(hx, hy),
+          y: halfCellToScreenY(hy),
+          scale: 1,
+          lift: 0,
+          frames: [below],
+          decor: false,
+          phase: 0,
+          source: { resource: null, pixelWidth: 0, pixelHeight: 0 },
+        } as unknown as MapObjectSprite);
+      }
+      return { sprites: [...byPlacement.values()], byPlacement };
+    };
+    const surface: LandscapeSurface = { addMapObjects() {}, removeMapObject() {}, moveMapObjects() {} };
+    const landscape = createDrawnLandscape(terrain, surface, loader, REACH);
+    await landscape.load();
+    // The tree at (2, 2): its picture spans 60 to 80 px below its feet.
+    const x = halfCellToScreenX(TREE.hx, TREE.hy);
+    const y = halfCellToScreenY(TREE.hy) + 70;
+    expect(landscape.objectAt(x, y, 0)).toBe(node(TREE.hx, TREE.hy));
+  });
+});

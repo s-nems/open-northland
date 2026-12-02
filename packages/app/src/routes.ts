@@ -76,7 +76,7 @@ const ROUTES: readonly Route[] = [
   {
     id: 'editor',
     matches: (params) => params.has('editor'),
-    load: () => import('./entries/editor/index.js').then((m) => m.loadEditor()),
+    load: () => import('./entries/editor.js').then((m) => m.loadEditor()),
   },
   {
     id: 'map',

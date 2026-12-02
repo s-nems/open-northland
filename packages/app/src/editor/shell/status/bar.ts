@@ -1,0 +1,237 @@
+import { GLYPH } from '../../../hud/dom/icons.js';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setTip,
+  write,
+} from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { nodeBounds } from '../../../view/picking.js';
+import { EDITOR_ZOOM_RANGE } from '../../view/camera.js';
+import { SHELL_GLYPH } from '../glyphs.js';
+import { BLOCKING_SIGN, type ProblemSummary, paintMark } from '../marks.js';
+import { writeRich } from '../rich-text.js';
+import type { HexLine } from './hex-line.js';
+import { createMouseLine, type ToolHint } from './mouse-line.js';
+import { type CursorPosition, createPositionReadout } from './position.js';
+
+/** Cells across and down. */
+interface MapSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The readout shows whole percent; a zoom stands at a bound of the range once the readout shows it. */
+const PERCENT = 100;
+
+export interface StatusBarActions {
+  readonly undo: () => void;
+  readonly redo: () => void;
+  readonly openCheck: () => void;
+  readonly zoom: (direction: 1 | -1) => void;
+  /** The map's size was pressed: it opens „Zmień rozmiar mapy”. */
+  readonly resize: () => void;
+}
+
+/**
+ * The status bar: undo and redo, the problem summary that opens Check, the trail,
+ * the mouse line, the map's size, which opens the resize, the cursor's position with the hex line, the
+ * view's layers, the minimap's buttons and the zoom.
+ */
+export interface StatusBar {
+  readonly element: HTMLElement;
+  /** The view's layers, which `shell/view-bar/bar.ts` fills. */
+  readonly view: HTMLElement;
+  /** Where the minimap's buttons stand, beside the zoom under it, which `shell/map/minimap.ts` fills. */
+  readonly minimap: HTMLElement;
+  /** The next steps to undo and redo, named in their tooltips; null when there is none. */
+  setHistory(undo: string | null, redo: string | null): void;
+  setSummary(summary: ProblemSummary): void;
+  showPosition(position: CursorPosition): void;
+  /** The hex line after the position; empty while the cursor is on no hex. */
+  showHexLine(line: HexLine | null): void;
+  /** The editor world lags the map, or is the map's again: what a hex allows dims meanwhile. */
+  setWorldStale(stale: boolean): void;
+  setZoom(scale: number): void;
+  /** What the left button does now, and the keys of the stage's tool after it; null on a stage without
+   *  a tool of its own. */
+  setMouse(left: string | null, tool: readonly ToolHint[]): void;
+  /** What the wheel over the map does now. */
+  setWheel(does: string): void;
+  /** The stage's tool armed by its name, which Esc puts down; null for the pointer. */
+  setArmed(name: string | null): void;
+  dispose(): void;
+}
+
+export function createStatusBar(
+  words: EditorMessages['shell'],
+  size: MapSize,
+  trail: HTMLElement,
+  actions: StatusBarActions,
+): StatusBar {
+  const bar = element('footer', 'on-bar editor-status');
+  const undo = button('on-button editor-status__step', SHELL_GLYPH.undo);
+  undo.setAttribute('aria-label', words.undo);
+  undo.addEventListener('click', actions.undo);
+  const redo = button('on-button editor-status__step', SHELL_GLYPH.redo);
+  redo.setAttribute('aria-label', words.redo);
+  redo.addEventListener('click', actions.redo);
+
+  const summary = button('editor-status__link editor-summary');
+  setTip(summary, words.openCheck);
+  const summaryMark = element('span', 'editor-mark');
+  const summaryText = element('span', '');
+  summary.append(summaryMark, summaryText);
+  summary.addEventListener('click', actions.openCheck);
+
+  const mouse = createMouseLine(words.mouse);
+
+  // In cells, as the map is made, and in the hexes „Pozycja” counts; it opens the resize.
+  const cells = button('editor-status__link editor-status__item editor-status__size');
+  cells.addEventListener('click', actions.resize);
+  // One flex item, so the link's gap stands round the reading and never between its words.
+  const cellsText = element('span', '');
+  cells.append(cellsText);
+  const nodes = nodeBounds(size);
+  const tag = bcp47Tag();
+  writeRich(
+    cellsText,
+    words.size,
+    {
+      width: size.width,
+      height: size.height,
+      cells: pluralForm(size.height, words.cells, tag),
+      hexWidth: nodes.width,
+      hexHeight: nodes.height,
+      hexes: pluralForm(nodes.height, words.hexes, tag),
+    },
+    ['width', 'height', 'hexWidth', 'hexHeight'],
+  );
+  setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
+  const position = createPositionReadout(words, nodes);
+  const hexLine = element('span', 'editor-status__item editor-hexline');
+  const hexWhat = element('span', '');
+  const hexState = element('span', 'editor-hexline__state');
+  hexLine.append(hexWhat, hexState);
+  const writeHexLine = (line: HexLine | null): void => {
+    write(hexWhat, line?.what ?? '');
+    write(hexState, line?.state ?? '');
+  };
+
+  const zoom = element('div', 'editor-zoom');
+  const zoomOut = button('on-medallion', GLYPH.minus);
+  zoomOut.setAttribute('aria-label', words.zoomOut);
+  zoomOut.addEventListener('click', () => {
+    if (!isDisabled(zoomOut)) actions.zoom(-1);
+  });
+  const zoomIn = button('on-medallion', GLYPH.plus);
+  zoomIn.setAttribute('aria-label', words.zoomIn);
+  zoomIn.addEventListener('click', () => {
+    if (!isDisabled(zoomIn)) actions.zoom(1);
+  });
+  const percent = element('span', 'editor-zoom__value');
+  setTip(percent, words.zoomTip);
+  zoom.append(zoomOut, percent, zoomIn);
+  const percentFormat = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
+
+  const view = element('div', 'editor-viewbar');
+  const minimap = element('div', 'editor-minimap-controls');
+
+  bar.append(
+    undo,
+    redo,
+    summary,
+    trail,
+    mouse.element,
+    cells,
+    position.element,
+    hexLine,
+    view,
+    minimap,
+    zoom,
+  );
+  // A narrow bar drops whole parts, never a cut word: the constant mouse hints from
+  // the right, then the tool's keys from the right, then the map's size, the left button's hint, last the
+  // way back to the pointer and the armed tool's name.
+  let toolHints: readonly HTMLElement[] = [];
+  const fit = (): void => {
+    const leaving = [
+      ...[...mouse.constants].reverse(),
+      ...[...toolHints].reverse(),
+      cells,
+      mouse.left,
+      ...mouse.armed,
+    ];
+    for (const part of leaving) part.hidden = false;
+    for (const part of leaving) {
+      if (mouse.element.scrollWidth <= mouse.element.clientWidth) return;
+      part.hidden = true;
+    }
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(mouse.element);
+
+  let scale = 1;
+  /** A zoom button refuses at its bound of the range. */
+  const showZoom = (): void => {
+    const shown = Math.round(scale * PERCENT);
+    const atMin = shown <= Math.round(EDITOR_ZOOM_RANGE.min * PERCENT);
+    const atMax = shown >= Math.round(EDITOR_ZOOM_RANGE.max * PERCENT);
+    setDisabled(zoomOut, atMin);
+    setDisabled(zoomIn, atMax);
+    const bound = (template: string, at: number): string =>
+      formatMessage(template, { zoom: percentFormat.format(at) });
+    setTip(zoomOut, atMin ? bound(words.zoomMin, EDITOR_ZOOM_RANGE.min) : words.zoomOut);
+    setTip(zoomIn, atMax ? bound(words.zoomMax, EDITOR_ZOOM_RANGE.max) : words.zoomIn);
+    write(percent, percentFormat.format(scale));
+  };
+  const step = (control: HTMLButtonElement, next: string | null, template: string, none: string): void => {
+    setDisabled(control, next === null);
+    setTip(control, next === null ? none : formatMessage(template, { step: next }));
+  };
+  return {
+    element: bar,
+    view,
+    minimap,
+    setHistory(nextUndo, nextRedo) {
+      step(undo, nextUndo, words.undoStep, words.nothingToUndo);
+      step(redo, nextRedo, words.redoStep, words.nothingToRedo);
+    },
+    setSummary({ state, text }) {
+      paintMark(summaryMark, state, state === 'blocking' ? BLOCKING_SIGN : '');
+      write(summaryText, text);
+      setAttribute(summary, 'aria-label', `${text}. ${words.openCheck}`);
+    },
+    showPosition(at) {
+      position.show(at);
+    },
+    showHexLine(line) {
+      writeHexLine(line);
+    },
+    setWorldStale(stale) {
+      hexState.classList.toggle('editor-hexline__state--stale', stale);
+    },
+    setZoom(next) {
+      scale = next;
+      showZoom();
+    },
+    setMouse(left, tool) {
+      const said = mouse.setLeft(left);
+      const hints = mouse.setTool(tool);
+      if (!said && hints === toolHints) return;
+      toolHints = hints;
+      fit();
+    },
+    setWheel(does) {
+      if (mouse.setWheel(does)) fit();
+    },
+    setArmed(name) {
+      if (mouse.setArmed(name)) fit();
+    },
+    dispose: () => observer.disconnect(),
+  };
+}

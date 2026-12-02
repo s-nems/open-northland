@@ -323,8 +323,8 @@ async function measureStrokes(page) {
       row.roadWidth !== undefined
         ? { spacing: 1, steps: row.roadWidth - 1 }
         : await page.evaluate(async (size) => {
-            const { stampSpacing } = await import('/src/entries/editor/brush/path.ts');
-            const { steppedSize } = await import('/src/entries/editor/stages/terrain/options.ts');
+            const { stampSpacing } = await import('/src/editor/brush/path.ts');
+            const { steppedSize } = await import('/src/editor/stages/terrain/options.ts');
             const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
             let steps = 0;
             for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
@@ -566,10 +566,8 @@ try {
   await cdp.send('Performance.enable');
   await page.goto(url.origin);
   const { zooms, hardware } = await page.evaluate(async () => {
-    const { EDITOR_ZOOM_RANGE } = await import('/src/entries/editor/view/camera.ts');
-    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM } = await import(
-      '/src/entries/editor/layers/catalogue.ts'
-    );
+    const { EDITOR_ZOOM_RANGE } = await import('/src/editor/view/camera.ts');
+    const { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM } = await import('/src/editor/layers/catalogue.ts');
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     return {

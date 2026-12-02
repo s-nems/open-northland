@@ -1,0 +1,306 @@
+import {
+  type ContentSet,
+  firstByTypeId,
+  HALF_CELLS_PER_CELL,
+  type LoweredMapScript,
+  type NodeBox,
+  type TerrainEntities,
+} from '@open-northland/data';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
+import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
+import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
+import type { WorldSnapshot } from '@open-northland/sim';
+import type { ContentIr } from '../../content/ir/rows.js';
+import { wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisade-rows.js';
+import { diag } from '../../diag/index.js';
+import type { PresentationPack } from '../../presentation/pack.js';
+import type { SessionHost } from '../../session/index.js';
+import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';
+import { ambientCreatureSprites } from '../../view/map-objects/landscape.js';
+import { tintParam, weatherParam } from '../../view/params.js';
+import type { WorldBodySheet } from '../../view/runtime/world-sheet.js';
+import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../view/script/tints.js';
+import { readStoredSettings } from '../../view/settings/store.js';
+import { createWeatherFeed } from '../../view/weather-feed.js';
+import type { DrawnLandscape } from './landscape.js';
+import type { EditorWorld } from './world/build.js';
+import type { EditorWorldRequest } from './world/rebuild.js';
+import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
+import { drawUnitEdits, joinUnits, type UnitJoin } from './world/unit-edits.js';
+import { drawWallEdits, joinWalls, type WallJoin } from './world/wall-edits.js';
+
+type Unit = ScriptDocument['units'][number];
+
+/** A world of the map with the script it was built from, as the view's readers take it. */
+export interface ShownWorld {
+  readonly world: EditorWorld;
+  /** What the view draws: the world's snapshot with the units the documents edited since its build
+   *  where they now stand ({@link drawUnitEdits}). */
+  readonly snapshot: WorldSnapshot;
+  /** The units {@link snapshot} draws by those edits rather than as the world placed them. */
+  readonly edited: ReadonlySet<UnitId>;
+  /** The lowered script, null for a map drawn without one. */
+  readonly script: LoweredMapScript | null;
+  readonly entities: TerrainEntities | null;
+  /** The world's building types. */
+  readonly buildings: ContentSet['buildings'];
+}
+
+/**
+ * The editor world on the renderer. Each world the view is given replaces the one before: the authored
+ * building bodies are joined to its entity ids, the landscape objects it draws itself or builds over
+ * leave the static layer and the ones it frees come back, and the map's weather areas, tints and
+ * ambient swarms are laid again from its script. Until the next world is built, the units the documents
+ * edit are drawn over the one shown where they now stand, and the road they lay or lift, so an edit
+ * shows on the next frame.
+ */
+export interface DrawnWorld {
+  shown(): ShownWorld;
+  /** Draw `world`, built from `request` of the documents whose units were `units`, in place of the one
+   *  shown, with the units edited since. */
+  show(world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void;
+  /** The documents' units changed: the world shown draws them as they now stand. */
+  unitsChanged(): void;
+  /** The tints of the cells of `box` changed in the map: they light the ground at once. */
+  tintsChanged(box: CellBox): void;
+  /** The road of the nodes of `box` changed in the map: the world shown draws it as it now stands. */
+  roadsChanged(box: NodeBox): void;
+  /** The objects of the nodes of `box` changed in the map: the world shown draws its walls and gates
+   *  there at the condition their levels now give. */
+  wallsChanged(box: NodeBox): void;
+  /** Calls `listener` after every later world is shown, `rebuilt` for a world built anew and not for
+   *  units drawn anew over the same world; the returned function stops it. */
+  listen(listener: (shown: ShownWorld, rebuilt: boolean) => void): () => void;
+  /** Whether the scene light of the first world can fall to a night. */
+  canShowNight(): Promise<boolean>;
+  dispose(): void;
+}
+
+export interface DrawnWorldDeps {
+  readonly renderer: WorldRenderer;
+  readonly terrain: EditorTerrain;
+  readonly elevation: ElevationField;
+  readonly landscape: DrawnLandscape;
+  readonly bodies: WorldBodySheet;
+  readonly ir: ContentIr;
+  readonly content: ContentSet | null;
+  readonly pack: PresentationPack | null;
+  readonly params: URLSearchParams;
+  /** The documents' units of the scope the view draws, as they stand. */
+  readonly units: () => readonly Unit[];
+  /** Those units lowered as a world is built from them, null where the content cannot lower them. */
+  readonly lowered: () => TerrainEntities | null;
+}
+
+type Light = Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>;
+
+/** The world's light as a match's host answers it at the start: the map's tints and the script's
+ *  whole-map tint writes, with no siege to bring an attack night. The tints are the map's as they
+ *  stand, which the world built next starts with, so a stroke lights the ground before it is built. */
+function startLight(world: EditorWorld, terrain: EditorTerrain): Light {
+  return {
+    missions: world.missions,
+    landscapeEdits: async () => ({
+      ...world.landscapeEdits,
+      tints: terrain.lanes.tints,
+      tintColumns: terrain.width,
+    }),
+    mapEscalation: () => null,
+  };
+}
+
+export function createDrawnWorld(
+  deps: DrawnWorldDeps,
+  firstWorld: EditorWorld,
+  firstRequest: EditorWorldRequest,
+  firstUnits: readonly Unit[],
+): DrawnWorld {
+  const { renderer, terrain, elevation, landscape, ir, pack, params } = deps;
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  const paintedRoads = { has: (node: number): boolean => terrain.lanes.roads[node] === IN_SET };
+  const settings = readStoredSettings();
+  const lightOptions = {
+    pinnedIndex: tintParam(params),
+    dayNight: DEFAULT_DAY_NIGHT_MODE,
+    dayNightShown: settings.dayNight,
+  };
+  const listeners = new Set<(shown: ShownWorld, rebuilt: boolean) => void>();
+  let tints: ScriptTints | null = null;
+  let ambient: readonly MapObjectSprite[] = [];
+  /** Counts the worlds shown, so what an earlier one still loads is dropped. */
+  let generation = 0;
+  let disposed = false;
+  /** The world shown, and its entities joined to the units it was built from. */
+  let built: {
+    readonly world: EditorWorld;
+    readonly request: EditorWorldRequest;
+    readonly join: UnitJoin;
+    readonly roads: RoadJoin;
+    readonly walls: WallJoin;
+  };
+  let current: ShownWorld;
+  /** The nodes whose road the documents changed since the world shown was built. */
+  const roadsTouched = new Set<number>();
+  /** Counts the road edits drawn below zero, where no counter of a built world lies. */
+  let roadRevision = 0;
+  /** The nodes of the world's walls whose objects the documents changed since it was built. */
+  const wallsTouched = new Set<number>();
+  const wallScales = wallStrengthScales(ir);
+  const wallNames = new Map((ir.landscapeGfx ?? []).map((gfx) => [gfx.index, gfx.editName]));
+  /** The hit points the level on `node` gives the wall of `gfxIndex` standing there, as the game's map
+   *  load reads it; null where the node holds another object now. */
+  const wallHitpointsAt = (node: number, gfxIndex: number): number | null => {
+    const { lanes, names } = terrain;
+    const name = names.objects[lanes.objectType[node] ?? NO_OBJECT];
+    if (name === undefined || name !== wallNames.get(gfxIndex)) return null;
+    return Math.max(1, wallLevelHitpoints(lanes.objectLevel[node] ?? 0, wallScales.get(gfxIndex) ?? 1));
+  };
+
+  /** The nodes whose landscape objects the world draws itself or stands on. */
+  const bareNodes = ({ world, snapshot, buildings }: ShownWorld): Set<number> => {
+    const bare = new Set<number>(world.pooledNodes);
+    forEachBareNode(snapshot, firstByTypeId(buildings), paintedRoads, nodeWidth, (hx, hy) => {
+      if (hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight) bare.add(hy * nodeWidth + hx);
+    });
+    return bare;
+  };
+
+  const layTints = async (world: EditorWorld, at: number): Promise<void> => {
+    const mounted = await mountScriptTints(startLight(world, terrain), renderer, {
+      ...lightOptions,
+      weatherShown: settings.weather,
+      tick: world.snapshot.tick,
+    });
+    if (disposed || at !== generation) {
+      mounted.dispose();
+      return;
+    }
+    tints?.dispose();
+    tints = mounted;
+  };
+
+  const layAmbient = async (entities: TerrainEntities | null, at: number): Promise<void> => {
+    const sprites = await ambientCreatureSprites(entities ?? undefined, ir, elevation, pack);
+    if (disposed || at !== generation) return;
+    for (const sprite of ambient) renderer.removeMapObject(sprite);
+    ambient = sprites;
+    renderer.addMapObjects(sprites);
+  };
+
+  /** `snapshot` with the roads and the walls the documents changed since the build. */
+  const withMapEdits = (snapshot: WorldSnapshot): WorldSnapshot => {
+    const paved =
+      roadsTouched.size === 0
+        ? snapshot
+        : drawRoadEdits(snapshot, built.roads, terrain.lanes.roads, roadsTouched, --roadRevision);
+    return wallsTouched.size === 0 ? paved : drawWallEdits(paved, built.walls, wallsTouched, wallHitpointsAt);
+  };
+
+  /** The world built and the documents' units as they stand. */
+  const withUnits = (): ShownWorld => {
+    const { world, request, join } = built;
+    const { snapshot, edited } = drawUnitEdits(join, deps.units());
+    return {
+      world,
+      snapshot: withMapEdits(snapshot),
+      edited,
+      script: request.script,
+      entities: request.entities,
+      buildings: world.sandboxBuildings ?? deps.content?.buildings ?? [],
+    };
+  };
+
+  /** Join the authored building bodies to the buildings `shown` draws. A building the documents edited
+   *  since the build stands where they now place it, so their units are lowered for it. */
+  const bindBodies = (shown: ShownWorld): void => {
+    const edited = deps.units().some((unit) => unit.kind === 'building' && shown.edited.has(unit.id));
+    const entities = edited ? deps.lowered() : shown.entities;
+    deps.bodies.bind(entities ?? undefined, shown.snapshot);
+  };
+
+  const showUnits = (): void => {
+    const next = withUnits();
+    if (next.snapshot === current.snapshot) return;
+    current = next;
+    bindBodies(current);
+    landscape.setBare(bareNodes(current));
+    for (const listener of listeners) listener(current, false);
+  };
+
+  const show = (world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void => {
+    const { script, entities } = request;
+    generation++;
+    const at = generation;
+    // A world drawn without its script placed none of its units.
+    built = {
+      world,
+      request,
+      join: joinUnits(world.snapshot, script === null ? [] : units),
+      roads: joinRoads(world.snapshot, world.hexes),
+      walls: joinWalls(world.snapshot, nodeWidth),
+    };
+    // The world is built from the documents as they stand, roads and walls and all.
+    roadsTouched.clear();
+    wallsTouched.clear();
+    current = withUnits();
+    // Each world is built anew, so its road counters and entity ids say nothing of the world drawn before.
+    renderer.worldReplaced();
+    bindBodies(current);
+    landscape.setBare(bareNodes(current));
+    // The map's own weather areas, as the match lays them at load; no script runs to write more. A
+    // script that lost its last area lays none, so the areas of the world before go first.
+    renderer.setWeatherField(null);
+    createWeatherFeed(terrain, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
+      script?.weather ?? [],
+    );
+    layTints(world, at).catch((error: unknown) => {
+      diag.warn('content', `the map's tints were not laid (${String(error)})`);
+    });
+    layAmbient(entities, at).catch((error: unknown) => {
+      diag.warn('content', `ambient creatures unavailable: ${String(error)}`);
+    });
+  };
+
+  show(firstWorld, firstRequest, firstUnits);
+  return {
+    shown: () => current,
+    show(world, request, units) {
+      show(world, request, units);
+      for (const listener of listeners) listener(current, true);
+    },
+    unitsChanged: showUnits,
+    tintsChanged: (box) => tints?.cellsChanged(terrain.lanes.tints, box),
+    // Only the picture changes: what reads the world's units has nothing new to read.
+    roadsChanged(box) {
+      for (let hy = box.minHy; hy <= box.maxHy; hy++)
+        for (let hx = box.minHx; hx <= box.maxHx; hx++) roadsTouched.add(hy * nodeWidth + hx);
+      current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
+    },
+    // By the world's walls rather than the box's nodes, which an edit of the whole map makes millions.
+    wallsChanged(box) {
+      let walled = false;
+      for (const node of built.walls.keys()) {
+        const hx = node % nodeWidth;
+        const hy = Math.floor(node / nodeWidth);
+        if (hx < box.minHx || hx > box.maxHx || hy < box.minHy || hy > box.maxHy) continue;
+        wallsTouched.add(node);
+        walled = true;
+      }
+      if (walled)
+        current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
+    },
+    listen(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    // The world never runs its script, so only the tint it starts with can bring a night.
+    canShowNight: () =>
+      worldCanShowNight({ ...startLight(firstWorld, terrain), missions: undefined }, lightOptions),
+    dispose() {
+      disposed = true;
+      tints?.dispose();
+    },
+  };
+}

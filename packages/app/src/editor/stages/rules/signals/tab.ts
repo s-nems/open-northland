@@ -1,0 +1,343 @@
+import {
+  type Folder,
+  type FolderId,
+  Label,
+  type RuleId,
+  type ScriptDocument,
+  type SignalId,
+  signalSlots,
+  TributeId,
+} from '@open-northland/data/map-format';
+import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
+import { signalWaitUsers } from '@open-northland/editor/players';
+import {
+  addRuleWith,
+  addSignal,
+  addTribute,
+  addTributeOpening,
+  conditionNames,
+  hasFreeSlot,
+  type LinedRuleStep,
+  type ListedLine,
+  type ScriptEdit,
+  type ScriptIndex,
+  type TextScriptEdit,
+  type TributeOpening,
+} from '@open-northland/editor/rules';
+import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { noteCard } from '../../../shell/frame/panels.js';
+import type { Note } from '../../../shell/note.js';
+import type { TributeGoodChoice } from '../addons/choices.js';
+import { THING_GLYPH } from '../kind-glyphs.js';
+import { GAP, type RuleReading } from '../reading.js';
+import type { PlanUse, ThingLine } from '../things/lines.js';
+import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
+import type { UseCandidate } from '../uses.js';
+import { askWords, signalWaits, tributeAsks } from './links.js';
+import { createSignalForm } from './signal-form.js';
+import { createTributeForm } from './tribute-form.js';
+import './signals.css';
+
+/** The two kinds the tab lists, in its order, and the script list of each. */
+type Kind = 'tribute' | 'signal';
+const KINDS: readonly Kind[] = ['tribute', 'signal'];
+const LISTS = { tribute: 'tributes', signal: 'signals' } as const satisfies Record<
+  Kind,
+  keyof ScriptDocument
+>;
+
+type Tribute = ScriptDocument['tributes'][number];
+type Thing = Tribute | ScriptDocument['signals'][number];
+const isTribute = (thing: Thing): thing is Tribute => TributeId.safeParse(thing.id).success;
+
+export interface SignalsTabDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  /** The goods a tribute may ask for. */
+  readonly goods: readonly TributeGoodChoice[];
+  readonly commit: (edit: ScriptEdit) => void;
+  readonly commitText: (edit: TextScriptEdit) => void;
+  readonly toast: (text: string) => void;
+  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
+  readonly scale: () => number;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
+  /** Show this tab, before the keyboard goes into it. */
+  readonly reveal: () => void;
+  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
+  readonly openLine: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
+  /** Show on the Reguły tab the rules that name `candidate`. */
+  readonly showUsers: (candidate: UseCandidate) => void;
+  /** The folder a new rule goes into unless the author picks another. */
+  readonly folder: () => FolderId | undefined;
+  /** How the rule list names folder `folder`, the `at`-th. */
+  readonly folderName: (folder: Folder, at: number) => string;
+}
+
+/**
+ * The „Trybuty i sygnały” tab: the tributes and the signals of the main map, each list
+ * with „Dodaj” and, per row, the name, the number the game knows it by and „14 reguł” or „bez reguł”;
+ * the chosen one's form beside them. A tribute no rule opens yet opens on its opening rule's first field.
+ */
+export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
+  const { words, model, reading, index } = deps;
+  const own = words.rules.signals;
+  const { slots } = words.rules;
+  const { values } = words.rules.vocabulary;
+  const { scope } = deps;
+  const script = (): ScriptDocument => scope.script;
+  const kindOf = (thing: Thing): Kind => (isTribute(thing) ? 'tribute' : 'signal');
+  /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
+  const titleOf = (thing: Thing): string | null =>
+    isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
+
+  /** What deleting signal `id` at `slot` does to the computer plans: the conditions that wait for it
+   *  go and what waited for them is left to fill in; refused while a delay counts from one of them. */
+  function signalDeletion(
+    id: SignalId,
+    slot: number,
+  ): { readonly notes: readonly string[]; readonly refused?: string } {
+    const current = script();
+    const slots = signalSlots(current.signals);
+    const delays: string[] = [];
+    const emptied: string[] = [];
+    for (const plan of current.computer) {
+      const users = signalWaitUsers(plan, id, slots);
+      const seat = reading.names.seatText(plan.seat);
+      const named = conditionNames(plan, reading.context, slots);
+      // A combined condition and a delay hold a slot of their own.
+      const condition = (at: number) => {
+        const row = plan.conditions[at];
+        const held = row === undefined || row.kind === 'signalRaised' ? undefined : named(row.slot);
+        return formatMessage(own.deleting.seatRow, { seat, row: held ?? GAP });
+      };
+      delays.push(...users.delays.map(condition));
+      emptied.push(
+        ...users.joined.map(condition),
+        ...users.tasks.map((at) =>
+          formatMessage(own.deleting.seatRow, {
+            seat,
+            row: formatMessage(words.players.plan.taskName, { number: at + 1 }),
+          }),
+        ),
+      );
+    }
+    if (delays.length > 0)
+      return { notes: [], refused: formatMessage(own.deleting.counted, { rows: delays.join(values.list) }) };
+    const waits = signalWaits(current, id).map((wait) =>
+      formatMessage(own.wait, { seat: reading.names.seatText(wait.seat), slot }),
+    );
+    if (waits.length === 0) return { notes: [] };
+    return {
+      notes: [
+        formatMessage(own.deleting.waits, { conditions: waits.join(values.list) }),
+        ...(emptied.length === 0
+          ? []
+          : [formatMessage(own.deleting.emptied, { rows: emptied.join(values.list) })]),
+      ],
+    };
+  }
+
+  /** A tribute or a signal as running text names it: „„Okup””, or „nr 3” without a name. */
+  const nameOf = (thing: Thing): string =>
+    thing.label === undefined
+      ? formatMessage(slots.slot, { slot: thing.slot })
+      : formatMessage(values.quoted, { text: thing.label });
+  const kindWords = {
+    tribute: {
+      full: slots.noFreeTribute,
+      proposed: slots.tributeProposed,
+      unnamed: slots.tributeUnnamed,
+      section: {
+        title: own.tributes,
+        add: { ...own.addMenu.tribute, icon: THING_GLYPH.tribute },
+        none: own.noTributes,
+      },
+    },
+    signal: {
+      full: slots.noFreeSignal,
+      proposed: slots.signalProposed,
+      unnamed: slots.signalUnnamed,
+      section: {
+        title: own.signals,
+        add: { ...own.addMenu.signal, icon: THING_GLYPH.signal },
+        none: own.noSignals,
+      },
+    },
+  } as const satisfies Record<Kind, unknown>;
+
+  return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
+    const detail = element('div', 'editor-thing-detail');
+    const intro = noteCard(own.introTitle, own.intro);
+    const tributes = createTributeForm({
+      words: words.rules,
+      reading,
+      index,
+      goods: deps.goods,
+      script,
+      languageTag: bcp47Tag(model.meta.language).toUpperCase(),
+      rename: actions.rename,
+      delete: actions.delete,
+      open: deps.openLine,
+      showAll: (tribute) => showAll('tribute', tribute),
+      folder: deps.folder,
+      folderName: deps.folderName,
+      addOpening,
+      addWaiting: (tribute) =>
+        addLinedRule(
+          formatMessage(own.paidRuleName, { name: nameOf(tribute) }),
+          { list: 'conditions', line: { kind: 'tributePaid', tribute: tribute.id } },
+          'paidRule',
+        ),
+    });
+    const signals = createSignalForm({
+      words: words.rules,
+      reading,
+      index,
+      script,
+      rename: actions.rename,
+      delete: actions.delete,
+      open: deps.openLine,
+      openPlan: deps.openPlan,
+      showAll: (signal) => showAll('signal', signal),
+      addSending: (signal) =>
+        addLinedRule(
+          formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
+          { list: 'actions', line: { kind: 'setSignal', seat: null, signal: signal.id, raised: true } },
+          'sendingRule',
+        ),
+    });
+    detail.append(intro, tributes.element, signals.element);
+    let shown: Kind | null = null;
+
+    function showAll(kind: Kind, thing: Thing): void {
+      deps.showUsers({ referent: thing.id, kind, name: thing.label ?? kindWords[kind].unnamed });
+    }
+    /** Write the opening rule of `opening.tribute`; the rule made, or null, said in a toast, once the
+     *  rule or text ids ran out. */
+    function addOpening(opening: TributeOpening, folder: FolderId): RuleId | null {
+      const current = script();
+      const at = current.folders.findIndex((each) => each.id === folder);
+      const holder = current.folders[at];
+      const tribute = current.tributes.find((each) => each.id === opening.tribute);
+      const label =
+        tribute === undefined ? undefined : formatMessage(own.opening.ruleName, { name: nameOf(tribute) });
+      // A name a rule cannot carry whole leaves the rule unnamed.
+      const named = label !== undefined && Label.safeParse(label).success ? label : undefined;
+      const place = { folder, at: holder?.rules.length ?? 0 };
+      const edit = addTributeOpening(current, scope.texts, model.meta.language, opening, place, named);
+      if (edit.rule === null) {
+        deps.toast(words.shell.noFreeId);
+        return null;
+      }
+      deps.commitText(edit);
+      const folderText =
+        holder === undefined ? '' : formatMessage(values.quoted, { text: deps.folderName(holder, at) });
+      deps.toast(formatMessage(own.opening.added, { rule: reading.title(edit.rule), folder: folderText }));
+      return edit.rule;
+    }
+
+    /** A new rule at the end of the folder a new rule goes into, named `label` where a rule can carry
+     *  it, holding `line` alone; opened on the Reguły tab with the keyboard on that line. */
+    function addLinedRule(label: string, line: ListedLine, step: LinedRuleStep): void {
+      const current = script();
+      const folder = current.folders.find((each) => each.id === deps.folder()) ?? current.folders.at(-1);
+      if (folder === undefined) return;
+      const named = Label.safeParse(label).success ? label : undefined;
+      const edit = addRuleWith(current, { folder: folder.id, at: folder.rules.length }, named, line, step);
+      if (edit.rule === null) {
+        deps.toast(words.shell.noFreeId);
+        return;
+      }
+      deps.commit(edit);
+      deps.openLine({ rule: edit.rule, list: line.list, index: 0, skipped: false });
+    }
+
+    /** A new tribute or signal under the first „Trybut n” no other has. */
+    function addThing(kind: Kind, note: Note, made: (id: Thing['id']) => void): void {
+      const proposed = freeLabel(script()[LISTS[kind]], (number) =>
+        formatMessage(kindWords[kind].proposed, { number }),
+      );
+      const edit = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
+      if (edit.id === null) {
+        if (edit.refused === 'noFreeSlot') note.say(kindWords[kind].full);
+        else if (edit.refused !== null) deps.toast(refusalText(words, edit.refused));
+        return;
+      }
+      deps.commit(edit);
+      made(edit.id);
+    }
+
+    return {
+      label: own.introTitle,
+      kinds: KINDS,
+      sections: { tribute: kindWords.tribute.section, signal: kindWords.signal.section },
+      sources: (of) => [of.tributes, of.signals],
+      kindOf,
+      row: (thing) => ({
+        name: thing.label ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
+        detail: formatMessage(slots.slot, { slot: thing.slot }),
+      }),
+      // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
+      refusal: (of: ScriptDocument, kind: Kind) =>
+        hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full,
+      add: addThing,
+      detail: {
+        element: detail,
+        show(thing) {
+          shown = thing === null ? null : kindOf(thing);
+          setHidden(intro, thing !== null);
+          setHidden(tributes.element, shown !== 'tribute');
+          setHidden(signals.element, shown !== 'signal');
+          if (thing === null) return;
+          if (isTribute(thing)) tributes.show(thing);
+          else signals.show(thing);
+        },
+        focusOpened(thing) {
+          if (!isTribute(thing)) signals.focusName();
+          else if (tributes.opened()) tributes.focusName();
+          else tributes.focusOpening();
+        },
+        focusName: (thing) => (isTribute(thing) ? tributes : signals).focusName(),
+        focusChanged: (_was, thing) => (isTribute(thing) ? tributes : signals).focusName(),
+        focusRule: (rule) =>
+          shown === 'tribute' ? tributes.focusRule(rule) : shown === 'signal' && signals.focusRule(rule),
+      },
+      changed(before, now) {
+        for (const kind of KINDS) {
+          const was: readonly Thing[] = before[LISTS[kind]];
+          const is: readonly Thing[] = now[LISTS[kind]];
+          if (was !== is) return listChange(was, is);
+        }
+        return null;
+      },
+      deleting(thing) {
+        const tribute = isTribute(thing);
+        const leaning = isTribute(thing) ? null : signalDeletion(thing.id, thing.slot);
+        return {
+          title: formatMessage(tribute ? own.deleting.tribute : own.deleting.signal, { name: nameOf(thing) }),
+          confirm: tribute ? own.deleting.confirmTribute : own.deleting.confirmSignal,
+          deleted: formatMessage(tribute ? own.deleting.deletedTribute : own.deleting.deletedSignal, {
+            name: nameOf(thing),
+          }),
+          lines: own.deleting.lines,
+          notes: leaning?.notes ?? [],
+          ...(leaning?.refused === undefined ? {} : { refused: leaning.refused }),
+        };
+      },
+      documents: () => [scope.texts, scope.briefing],
+      forget: (thing) => {
+        if (isTribute(thing)) tributes.forget(thing);
+      },
+    };
+  });
+}

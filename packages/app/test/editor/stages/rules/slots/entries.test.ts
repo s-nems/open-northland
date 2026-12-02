@@ -1,0 +1,159 @@
+import { type ActionLine, ScriptDocument } from '@open-northland/data/map-format';
+import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
+import { describe, expect, it } from 'vitest';
+import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import { ruleReading } from '../../../../../src/editor/stages/rules/reading.js';
+import { slotChoices } from '../../../../../src/editor/stages/rules/slots/entries.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { NO_CHOICES, STORED_NAMES } from '../../../../support/rules-stage.js';
+
+const HOUSES = [
+  { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },
+  { slug: 'frank hq', level: 0, tribe: 'frank', name: 'Zamek' },
+  { slug: 'frank hq', level: 1, tribe: 'frank', name: 'Zamek (poziom 2)' },
+];
+
+async function source(script = rulesScript()) {
+  const words = await loadEditorMessages('pol');
+  const { model } = openWithScript(script);
+  const index = scriptIndex(model.main);
+  const reading = ruleReading(model, model.main, index, STORED_NAMES, words);
+  return {
+    script: model.main.script,
+    index,
+    pages: [],
+    subMaps: [],
+    choices: { ...NO_CHOICES, houses: HOUSES },
+    reading,
+    words: words.rules,
+  };
+}
+
+describe('the entries of a slot list', () => {
+  it('offers „już zadziałała” no rule the game reads as done from the start, saying why', async () => {
+    const script = rulesScript();
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, conditions: [] } : rule)),
+    }));
+    const from = await source(ScriptDocument.parse({ ...script, folders }));
+    const done = slotChoices({ kind: 'rule' }, from, {
+      list: 'conditions',
+      line: blankGoal('ruleLastHeld'),
+    });
+    expect(done?.map((entry) => [entry.value, entry.refused])).toEqual([
+      ['r1', undefined],
+      ['r2', 'nie ma warunków: gra uzna ją za spełnioną od razu'],
+      ['r3', undefined],
+      ['r4', undefined],
+      ['r5', undefined],
+    ]);
+    // Switching such a rule on is another matter: every rule is offered.
+    const on = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('switchOnRule') });
+    expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
+  });
+
+  it('offers each sub-map of the map, one a start of would lead back refused with its reason', async () => {
+    const from = {
+      ...(await source()),
+      subMaps: [{ id: 's1' }, { id: 's2', refused: 'prowadzi z powrotem' }],
+    };
+    const maps = slotChoices({ kind: 'map', separate: false, min: 0, max: 1 }, from, {
+      list: 'actions',
+      line: blankResult('travelToMap'),
+    });
+    expect(maps?.map((entry) => [entry.value, entry.refused])).toEqual([
+      ['s1', undefined],
+      ['s2', 'prowadzi z powrotem'],
+    ]);
+  });
+
+  it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
+    const from = await source();
+    const house = (seat: number | null) =>
+      slotChoices({ kind: 'house' }, from, {
+        list: 'actions',
+        line: { ...blankResult('spawnBuilding'), seat } as ActionLine,
+      });
+    expect(house(2)).toEqual([
+      { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
+      { label: 'Zamek (poziom 2)', value: 'frank hq', with: { level: 1 } },
+    ]);
+    expect(house(null)?.map((entry) => entry.detail)).toEqual(['viking', 'frank', 'frank']);
+  });
+
+  it('adds the named form of player 20 only where the field takes it', async () => {
+    const from = await source();
+    const every = slotChoices({ kind: 'seat', form: 'every' }, from);
+    expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
+    expect(slotChoices({ kind: 'seat', form: null }, from)).toHaveLength(3);
+  });
+
+  it('tells two content entries of one name apart by their own names', async () => {
+    const from = await source();
+    const jobs = [
+      { slug: 'soldier_sword_short', name: 'Wojownik' },
+      { slug: 'soldier_sword_long', name: 'Wojownik' },
+      { slug: 'carrier', name: 'Tragarz' },
+    ];
+    const listed = slotChoices(
+      { kind: 'content', content: 'job' },
+      { ...from, choices: { ...from.choices, jobs } },
+    );
+    expect(listed?.map((entry) => entry.detail)).toEqual([
+      'soldier_sword_short',
+      'soldier_sword_long',
+      undefined,
+    ]);
+  });
+
+  it("lists a kind's groups by the number the script knows them by", async () => {
+    const from = await source();
+    const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
+    const listed = slotChoices(
+      { kind: 'group', group: 'people', keep: false, noGroup: 'untagged' },
+      { ...from, script: { ...from.script, groups } },
+    );
+    expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
+  });
+
+  it('lists the sub-maps by the names that tell them apart', async () => {
+    const from = await source();
+    const titles: Readonly<Record<string, string>> = { s1: 'Jaskinia (1)', s2: 'Jaskinia (2)' };
+    const reading = { ...from.reading, names: { ...from.reading.names, subMap: (id: string) => titles[id] } };
+    const listed = slotChoices(
+      { kind: 'map', separate: false, min: 0, max: 0 },
+      { ...from, reading, subMaps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] },
+    );
+    expect(listed).toEqual([
+      { label: 'Jaskinia (1)', value: 's1' },
+      { label: 'Jaskinia (2)', value: 's2' },
+      { label: 's3', value: 's3' },
+    ]);
+  });
+
+  it('names a tribute by its name or what it asks, a signal by its name, the number beside it', async () => {
+    const from = await source();
+    expect(slotChoices({ kind: 'tribute' }, from)).toEqual([
+      { label: 'Trybut bez nazwy', detail: 'nr 0', value: 'tr1' },
+    ]);
+    // Asked for goods, the tribute without a name is titled by them, each good once.
+    const base = rulesScript();
+    const asks = (good: string, amount: number) => ({
+      kind: 'addTributeGoods',
+      tribute: 'tr1',
+      good,
+      amount,
+    });
+    const [first, ...rest] = base.folders;
+    const [rule, ...others] = first?.rules ?? [];
+    if (first === undefined || rule === undefined) throw new Error('no rule');
+    const actions = [...rule.actions, asks('wood', 20), asks('stone', 5), asks('wood', 9)];
+    const asking = ScriptDocument.parse({
+      ...base,
+      folders: [{ ...first, rules: [{ ...rule, actions }, ...others] }, ...rest],
+    });
+    expect(slotChoices({ kind: 'tribute' }, await source(asking))?.[0]?.label).toBe('20 × wood, 5 × stone');
+    expect(slotChoices({ kind: 'signal' }, from)).toEqual([{ label: 'Atak', detail: 'nr 3', value: 'sg1' }]);
+  });
+});

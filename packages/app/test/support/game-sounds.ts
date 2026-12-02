@@ -1,7 +1,7 @@
 import type { MusicManifest } from '@open-northland/audio';
 import { vi } from 'vitest';
-import { createGameSoundPlayer, type GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
-import type { SoundChoice } from '../../src/entries/editor/stages/rules/addons/choices.js';
+import { createGameSoundPlayer, type GameSoundPlayer } from '../../src/editor/shell/game-sound.js';
+import type { SoundChoice } from '../../src/editor/stages/rules/addons/choices.js';
 
 /** A rendered track of the music manifest at `file`, its loop and loudness the ones a test ignores. */
 export function musicTrack(file: string): MusicManifest['tracks'][string] {

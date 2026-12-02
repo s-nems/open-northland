@@ -1,0 +1,103 @@
+import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
+import type { LabelRefusal } from '@open-northland/editor/rules';
+import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { createNote } from '../../../shell/note.js';
+import { showStored, writeStored } from '../../../shell/stored-text.js';
+
+/** What the head of a thing's form names and does. */
+export interface ThingHeadDeps {
+  readonly deleteLabel: string;
+  /** What the note under the field says of an emptied name and of a name another one has. */
+  readonly empty: string;
+  readonly taken: string;
+  /** Write the typed name; why the map refused it, or null. */
+  readonly rename: (typed: string) => LabelRefusal | null;
+  readonly delete: () => void;
+  /** Where Esc in the name field leaves the keyboard. */
+  readonly home: () => HTMLElement;
+}
+
+/** What the head shows of a thing: the name field's own name („Nazwa trybutu”), the thing's name, what
+ *  the field shows while it has none („Trybut bez nazwy”), the number the game knows it by beside the
+ *  name, if any, and the line under the head. */
+export interface HeadView {
+  readonly field: string;
+  readonly label: string | undefined;
+  readonly unnamed: string;
+  readonly number: string | null;
+  readonly about: string;
+}
+
+export interface ThingHead {
+  readonly element: HTMLElement;
+  show(view: HeadView): void;
+  /** Put the keyboard in the name, its text selected for typing over. */
+  focusName(): void;
+}
+
+/**
+ * The head of a thing's form: the name field,
+ * the number the game knows it by and „Usuń”, then a line on who sees the name. Enter or leaving the
+ * field keeps a typed name; an emptied name and a name another of its kind has are refused with a note
+ * under the field, which shows the name the map holds again; Esc puts back the name and leaves the field.
+ */
+export function createThingHead(deps: ThingHeadDeps): ThingHead {
+  const root = element('div', 'editor-thing__top');
+  const head = element('header', 'editor-thing__head');
+  const name = quietTextField(element('input', 'editor-textfield editor-rule__name editor-thing__name'));
+  name.type = 'text';
+  name.maxLength = MAX_LABEL_CHARS;
+  const number = element('span', 'editor-thing__slot');
+  const remove = button('on-button');
+  write(remove, deps.deleteLabel);
+  remove.addEventListener('click', () => deps.delete());
+  head.append(name, number, remove);
+  const note = createNote(true);
+  note.clearsOnLeaving(name);
+  const about = element('p', 'editor-note editor-thing__about');
+  root.append(head, note.element, about);
+
+  let held = '';
+  const settle = (): void => {
+    const typed = name.value.trim();
+    if (typed === '') {
+      writeStored(name, held);
+      note.say(deps.empty);
+      return;
+    }
+    if (typed === held || deps.rename(typed) !== 'taken') {
+      writeStored(name, typed);
+      setHidden(note.element, true);
+      return;
+    }
+    writeStored(name, held);
+    note.say(deps.taken);
+  };
+  name.addEventListener('change', settle);
+  name.addEventListener('keydown', (event) => {
+    // An input method's Enter takes its candidate, not the name.
+    if (event.isComposing) return;
+    if (event.key === 'Enter') settle();
+    if (event.key !== 'Escape') return;
+    writeStored(name, held);
+    deps.home().focus({ preventScroll: true });
+  });
+
+  return {
+    element: root,
+    show(view) {
+      held = view.label ?? '';
+      showStored(name, held);
+      name.placeholder = view.unnamed;
+      name.setAttribute('aria-label', view.field);
+      write(number, view.number ?? '');
+      setHidden(number, view.number === null);
+      write(about, view.about);
+    },
+    focusName() {
+      name.focus();
+      name.select();
+    },
+  };
+}

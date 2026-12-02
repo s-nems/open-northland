@@ -1,0 +1,157 @@
+import type { ContentSet, LoweredMapScript } from '@open-northland/data';
+import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/data/map-format';
+import { entityById, type WorldSnapshot } from '@open-northland/sim';
+import type { UiString } from '../../content/gui/gfx.js';
+import { playerColour } from '../../game/map/roster.js';
+import {
+  chestKindOf,
+  isBuilding,
+  isPalisade,
+  isSettler,
+  isSignpost,
+  isVehicle,
+  isWildlife,
+  num,
+  ownerPlayerOf,
+  type SnapshotEntity,
+  settlerJobType,
+  settlerTribeOf,
+} from '../../game/snapshot/index.js';
+import { buildingTitleAndTier } from '../../hud/details-panel/model/building.js';
+import { jobDisplayName, vehicleTitle } from '../../hud/details-panel/model/context.js';
+import { palisadeTitle } from '../../hud/hover-card/palisade.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../i18n/index.js';
+import { chestName, creatureName, resourceName } from '../../view/unit-controls/action-hint/nature-name.js';
+import { contentLookups } from '../../view/unit-controls/right-click/context.js';
+import type { HexTaker } from '../layers/hexes.js';
+
+/** What a thing that takes a hex is: a tree or another plant, a deposit, a building, or anything else. */
+export type ThingKind = 'plant' | 'deposit' | 'building' | 'other';
+
+/** A thing that takes a hex, named as the game names it. */
+export interface NamedThing {
+  readonly name: string;
+  /** Its owner's script number; null for a thing without one. */
+  readonly owner: number | null;
+}
+
+/** What the hex line names: the things of the editor world and the map's ground. */
+export interface HexNames {
+  thing(taker: HexTaker): NamedThing | null;
+  /** What the thing is: a resource by its good, a living or farmed one a plant, another a deposit. */
+  kind(taker: HexTaker): ThingKind;
+  /** The landscape graphic the thing stands as, by its content index: a placement's own, a resource
+   *  node's; null for another thing. */
+  graphic(taker: HexTaker): number | null;
+  /** The ground node `(hx, hy)` shows; null on a map without ground lanes. */
+  ground(hx: number, hy: number): string | null;
+  /** The content's name of the material that ground is, which a tool paints by. */
+  material(hx: number, hy: number): string | null;
+  /** An owner's lobby colour as running text names it. */
+  ownerColour(player: number): string;
+  /** A unit of the documents of `kind`, of species or vehicle `slug`, by the name the line gives it in
+   *  the world; null for a slug the content lacks. */
+  unitName(kind: 'animal' | 'vehicle' | 'signpost', slug: string): string | null;
+}
+
+export interface HexNamesDeps {
+  readonly world: WorldSnapshot;
+  /** The goods of the resource nodes the snapshot leaves to the static layer, and the landscape graphics
+   *  they stand as. */
+  readonly resourceGoods: ReadonlyMap<number, number>;
+  readonly resourceGraphics: ReadonlyMap<number, number>;
+  /** The name the Obiekty stage gives a landscape graphic by its content index; null for none. */
+  readonly graphicLabel: (index: number) => string | null;
+  readonly content: ContentSet;
+  readonly uiString: UiString;
+  readonly script: Pick<LoweredMapScript, 'players'> | null;
+  /** The map's ground with its material table; null without ground lanes or the content's patterns. */
+  readonly ground: { readonly patterns: GroundPatterns; readonly materials: MaterialTable } | null;
+  readonly words: EditorMessages;
+}
+
+export function createHexNames({
+  world,
+  resourceGoods,
+  resourceGraphics,
+  graphicLabel,
+  content,
+  uiString,
+  script,
+  ground,
+  words,
+}: HexNamesDeps): HexNames {
+  const hud = messages().hud;
+  const tag = bcp47Tag();
+  const grounds: Readonly<Record<string, string | undefined>> = words.terrain.grounds;
+  /** A thing of the world by the game's name for it, a building with its level; null for a kind the
+   *  hex line does not name. */
+  const entityName = (thing: SnapshotEntity): string | null => {
+    if (isBuilding(thing)) {
+      const { title, tier } = buildingTitleAndTier(content, thing);
+      return tier === null
+        ? title
+        : formatMessage(words.shell.hexLine.level, { building: title, level: tier });
+    }
+    if (isPalisade(thing)) return palisadeTitle(thing);
+    if (isSignpost(thing)) return hud.signpost;
+    if (isVehicle(thing))
+      return vehicleTitle(content, num((thing.components.Vehicle as { vehicleType?: unknown }).vehicleType));
+    const chest = chestKindOf(thing);
+    if (chest !== undefined) return chestName(uiString, chest);
+    const tribe = settlerTribeOf(thing);
+    if (isWildlife(thing) && tribe !== undefined) return creatureName(content, tribe);
+    return isSettler(thing) ? jobDisplayName(content, settlerJobType(thing)) : null;
+  };
+  const tribeIds = new Map(content.tribes.map((row) => [row.id, row.typeId]));
+  const vehicleIds = new Map(content.vehicles.map((row) => [row.id, row.typeId]));
+  const materialAt = (hx: number, hy: number): string | null =>
+    ground === null
+      ? null
+      : (ground.materials.names[nodeMaterial(ground.patterns, ground.materials, hx, hy)] ?? null);
+  return {
+    thing(taker) {
+      if (taker.kind === 'landscape')
+        return { name: graphicLabel(taker.typeId) ?? words.shell.hexLine.landscape, owner: null };
+      const graphic = resourceGraphics.get(taker.id);
+      const label = graphic === undefined ? null : graphicLabel(graphic);
+      if (label !== null) return { name: label, owner: null };
+      const good = resourceGoods.get(taker.id);
+      if (good !== undefined) return { name: resourceName(content, uiString, good), owner: null };
+      const thing = entityById(world, taker.id);
+      const name = thing === undefined ? null : entityName(thing);
+      return thing === undefined || name === null ? null : { name, owner: ownerPlayerOf(thing) ?? null };
+    },
+    graphic: (taker) =>
+      taker.kind === 'landscape' ? taker.typeId : (resourceGraphics.get(taker.id) ?? null),
+    kind(taker) {
+      if (taker.kind === 'landscape') return 'other';
+      const good = resourceGoods.get(taker.id);
+      if (good !== undefined) {
+        const row = contentLookups(content).goods.get(good);
+        return row?.gathering?.bioLandscape === true || row?.farming !== undefined ? 'plant' : 'deposit';
+      }
+      const thing = entityById(world, taker.id);
+      return thing !== undefined && (isBuilding(thing) || isPalisade(thing)) ? 'building' : 'other';
+    },
+    ground(hx, hy) {
+      const material = materialAt(hx, hy);
+      return material === null ? null : (grounds[material] ?? material);
+    },
+    material: materialAt,
+    unitName(kind, slug) {
+      if (kind === 'signpost') return hud.signpost;
+      if (kind === 'animal') {
+        const tribe = tribeIds.get(slug);
+        return tribe === undefined ? null : creatureName(content, tribe);
+      }
+      const vehicle = vehicleIds.get(slug);
+      return vehicle === undefined ? null : vehicleTitle(content, vehicle);
+    },
+    ownerColour(player) {
+      const colour = playerColour(script, player);
+      return (messages().animation.playerColors[colour] ?? String(colour)).toLocaleLowerCase(tag);
+    },
+  };
+}

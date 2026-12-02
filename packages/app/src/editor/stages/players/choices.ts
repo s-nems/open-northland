@@ -1,0 +1,558 @@
+import {
+  BUILDING_KIND,
+  buildingFootprintFor,
+  buildingHitpointsFor,
+  type ContentSet,
+  type EquipCategory,
+  type EquipClass,
+  type FootprintCell,
+} from '@open-northland/data';
+import type { HouseWaterOf } from '@open-northland/editor/check';
+import type {
+  BodyTakes,
+  CrewRules,
+  EquipmentHolds,
+  FamilyRules,
+  LinkRules,
+} from '@open-northland/editor/objects';
+import {
+  type BanKind,
+  type BuildingGround,
+  type HeadquartersTest,
+  type HouseOf,
+  type MonsterTest,
+  monsterTest,
+  offsetNode,
+  type StartNode,
+} from '@open-northland/editor/players';
+import type { SentenceNames } from '@open-northland/editor/rules';
+import { stockSlotsForType, systems } from '@open-northland/sim';
+import { MONSTER_TRIBES } from '../../../catalog/creatures.js';
+import {
+  JOB_BABY_FEMALE,
+  JOB_BABY_MALE,
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_CIVILIST,
+  JOB_SOLDIER_UNARMED,
+  JOB_WOMAN,
+} from '../../../catalog/jobs.js';
+import { PROFESSIONS } from '../../../catalog/professions.js';
+import { heroFigures } from '../../../content/settler-gfx/hero-figures.js';
+import { WEAPON_GOOD_SLUG_BY_JOB } from '../../../game/sandbox/ids/weapons.js';
+import { compareLabels, tribeName } from '../../../i18n/index.js';
+
+/** A content name the stage offers: its slug and its name in the shown language, with the slug as a
+ *  detail where another record of the list has the same name. */
+export interface NamedSlug {
+  readonly slug: string;
+  readonly name: string;
+  readonly detail?: string;
+}
+
+/** What the Players stage offers and names from the content, the same on every map. */
+export interface PlayerChoices {
+  /** The civilizations a player may be, by name. */
+  readonly tribes: readonly NamedSlug[];
+  /** Whether a player may be of people `tribe` as a monster people, which only the map's plan plays. */
+  readonly isMonster: MonsterTest;
+  /** What a ban of a player of `tribe` can act on, each kind by name: the trades a settler takes up, the
+   *  buildings and the goods made or gathered, of those the tribe has. A tribe the content lacks has none. */
+  bansOf(tribe: string): Readonly<Record<BanKind, readonly NamedSlug[]>>;
+  /** The buildings a paper of a player of `tribe` may put up, by name. */
+  buildingsOf(tribe: string): readonly NamedSlug[];
+  readonly isHeadquarters: HeadquartersTest;
+  /** Whether a building of house record `house` at `level` is a vehicle's house, which the game stands
+   *  on the map as its vehicle. */
+  readonly isVehicleHouse: HeadquartersTest;
+  /** The house records a start's buildings stand as for each tribe. */
+  readonly houses: HouseOf;
+  /** The building of house record `house` at `level` and the tribe the record is of; undefined for a
+   *  record the content lacks. */
+  houseType(house: string, level: number): HouseType | undefined;
+  /** The people a building of house record `house` at `level` is of; undefined for a record the content
+   *  lacks. */
+  houseTribe(house: string, level: number): string | undefined;
+  /** The house record `tribe` puts building `slug` up as, at the building's first level; a wonder at its
+   *  last, the finished wonder, whose lower levels are its ruin and building stages. */
+  houseOfType(slug: string, tribe: string): HouseRecord | undefined;
+  /** The goods a building of house record `house` at `level` stores, each with what its slot holds as the
+   *  game reads it before a lobby's storage rule multiplies a store's; undefined for a record the content
+   *  lacks. */
+  stockSlots(house: string, level: number): ReadonlyMap<string, number> | undefined;
+  /** The hit points a building of house record `house` at `level` has in full, as the game gives its
+   *  type for the record's people; undefined for a record the content lacks or a type without any. */
+  hitpoints(house: string, level: number): number | undefined;
+  /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
+   *  placement reads its footprint; null for one without a footprint. */
+  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  readonly houseWater: HouseWaterOf;
+  /** What a building and a person are to a person's home and workplace link. */
+  readonly linkRules: LinkRules;
+  /** What a person is to a marriage and a child. */
+  readonly familyRules: FamilyRules;
+  /** What a person may be, by name: a life stage, a trade or a soldier class. */
+  readonly people: readonly NamedSlug[];
+  /** The heroes a person of people `tribe` may be, by name: those it draws with the hero's own figure. */
+  heroesOf(tribe: string): readonly NamedSlug[];
+  /** The life stages a person may stand in without a trade, youngest first: babies, children, a woman
+   *  and a man. */
+  readonly lifeStages: readonly NamedSlug[];
+  /** The monsters a person may be, by the monster's name. */
+  readonly monsters: readonly Monster[];
+  /** The wonders, by name, each with the people whose house records draw it. */
+  readonly wonders: readonly (NamedSlug & { readonly tribe: string })[];
+  readonly body: BodyChoices;
+  /** The goods a person of trade `job` may be held to gather off the map, by name: those the game's work
+   *  flag takes for the trade. None for a trade that gathers nothing by a flag. */
+  gatherGoods(job: string): readonly NamedSlug[];
+  /** What vehicle type `vehicle` carries: the goods it takes, and how many units in all. Undefined for a
+   *  type that carries nothing or that the content lacks. */
+  cargo(vehicle: string): { readonly room: number; readonly goods: ReadonlySet<string> } | undefined;
+  /** The tracks of work experience a placed person may start with: each by the trade it belongs to and
+   *  by what it is experience in, the goods it counts or nothing for the trade's general one. */
+  readonly experienceTracks: readonly ExperienceTrackChoice[];
+  /** Whether trade `job` is a hero's, whom the game gives no experience from the map. */
+  isHero(job: string): boolean;
+  /** Whom each vehicle type seats, as the game's attach gate does. */
+  readonly crewRules: CrewRules;
+  /** Every good, by name. */
+  readonly goods: readonly NamedSlug[];
+  readonly equipment: EquipmentChoices;
+  /** A tribe, profession, building or good as the game names it; undefined for one the content lacks. */
+  name(kind: NamedKind, slug: string): string | undefined;
+  /** An attitude as the game names it. */
+  readonly stance: SentenceNames['stance'];
+}
+
+/** A track of work experience: its slug, its trade's slug and name, and the names of the goods whose
+ *  making it counts, none for the trade's general track. */
+export interface ExperienceTrackChoice {
+  readonly slug: string;
+  readonly job: string;
+  readonly jobName: string;
+  readonly goods: readonly string[];
+}
+
+/** A monster as a map places it: a person of the monster's people in its one trade. */
+export interface Monster {
+  readonly tribe: string;
+  readonly job: string;
+  readonly name: string;
+}
+
+/** What a placed person may hold, by the game's rule of who holds what. */
+export interface EquipmentChoices {
+  /** The goods a person of trade `job` may hold in `slot` from the start, by name. */
+  held(job: string, slot: EquipCategory): readonly NamedSlug[];
+  readonly holds: EquipmentHolds;
+  /** What a person of trade `job` is to his gear: a hero with fixed arms, a fighter whose trade gives
+   *  his weapon, or a civilian, who holds no arms. */
+  wearer(job: string): 'hero' | 'fighter' | 'civilian';
+  /** The weapon good a person of trade `job` holds by his class; undefined for a trade without one. */
+  classWeapon(job: string): NamedSlug | undefined;
+}
+
+/** What a placed person may be given of his own. */
+export interface BodyChoices {
+  readonly takes: BodyTakes;
+  /** The hit points a person of people `tribe` has without his own. */
+  pool(tribe: string): number;
+}
+
+/** The kinds of content name the stage shows. */
+export type NamedKind = 'tribe' | 'job' | 'houseType' | 'good';
+
+/** A house record and the level a placed building of it stands at. */
+export interface HouseRecord {
+  readonly house: string;
+  readonly level: number;
+}
+
+/** The building a house record is of: its slug and type, and the record's tribe by type. */
+export interface HouseType {
+  readonly building: string;
+  readonly typeId: number;
+  readonly tribe: number;
+}
+
+/** The life stages a start's people stand in besides their trades: children, women and men without a
+ *  trade; never babies, which only a placed person starts as. */
+const START_STAGES: ReadonlySet<number> = new Set([
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_WOMAN,
+  JOB_CIVILIST,
+]);
+/** Every life stage a placed person may stand in without a trade, youngest first. */
+const LIFE_STAGES: readonly number[] = [
+  JOB_BABY_FEMALE,
+  JOB_BABY_MALE,
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_WOMAN,
+  JOB_CIVILIST,
+];
+
+/** The one seat a vehicle keeps for its commander. */
+const COMMANDER_SEATS = 1;
+
+const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], houseType: [], good: [] };
+/** The tribe type no people has, which a tribe the content lacks reads as. */
+const NO_TRIBE = -1;
+
+interface Typed {
+  readonly typeId: number;
+  readonly id: string;
+}
+
+export function playerChoices(
+  content: ContentSet,
+  names: Pick<SentenceNames, 'content' | 'stance'>,
+): PlayerChoices {
+  const compare = compareLabels();
+  const named = (kind: NamedKind, rows: readonly Typed[]): NamedSlug[] => {
+    const listed = rows.map((row) => ({ slug: row.id, name: names.content(kind, row.id) }));
+    const counts = new Map<string, number>();
+    for (const { name } of listed) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return listed
+      .map((row) => ((counts.get(row.name) ?? 0) > 1 ? { ...row, detail: row.slug } : row))
+      .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
+  };
+  // A job ban stops a settler taking up the trade: the roster's trades, a workplace's or a tribe's
+  // trades and the soldier classes. Life stages, heroes, animals and vehicles take up none.
+  const trades = new Set([
+    ...PROFESSIONS.map((profession) => profession.jobType),
+    ...content.buildings.flatMap((building) => building.workers.map((worker) => worker.jobType)),
+    ...content.tribes.flatMap((tribe) =>
+      tribe.jobEnables.flatMap((edge) => (edge.kind === 'job' ? [edge.targetId] : [])),
+    ),
+  ]);
+  const jobs = content.jobs.filter(
+    (job) => trades.has(job.typeId) || systems.isSoldierJob(content, job.typeId),
+  );
+  // A good ban stops a house making it and a settler gathering it.
+  const made = new Set([
+    ...content.buildings.flatMap((building) => building.produces),
+    ...content.gatheringPipeline.map((gathered) => gathered.goodType),
+  ]);
+  const goods = content.goods.filter((good) => made.has(good.typeId));
+  const tribes = new Map(content.tribes.map((tribe) => [tribe.id, tribe]));
+  const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  const jobRows = new Map(content.jobs.map((job) => [job.typeId, job]));
+  const heroRows = new Map<number, Typed[]>();
+  for (const { tribe, job } of heroFigures(content)) {
+    const row = jobRows.get(job);
+    if (row !== undefined) heroRows.set(tribe, [...(heroRows.get(tribe) ?? []), row]);
+  }
+  const heroesOf = new Map([...heroRows].map(([tribe, rows]) => [tribe, named('job', rows)]));
+  const known: Readonly<Record<NamedKind, ReadonlySet<string>>> = {
+    tribe: new Set(tribes.keys()),
+    job: new Set(content.jobs.map((row) => row.id)),
+    houseType: new Set(content.buildings.map((row) => row.id)),
+    good: new Set(content.goods.map((row) => row.id)),
+  };
+  const has = (allowed: readonly number[] | undefined) => (row: Typed) =>
+    allowed?.includes(row.typeId) ?? true;
+
+  const bans = new Map<string, Readonly<Record<BanKind, readonly NamedSlug[]>>>();
+  const bansOf = (slug: string) => {
+    const tribe = tribes.get(slug);
+    if (tribe === undefined) return NO_BANS;
+    let held = bans.get(slug);
+    if (held === undefined) {
+      const allowed = tribe.permissions;
+      held = {
+        job: named('job', jobs.filter(has(allowed?.job))),
+        houseType: named('houseType', content.buildings.filter(has(allowed?.house))),
+        good: named('good', goods.filter(has(allowed?.good))),
+      };
+      bans.set(slug, held);
+    }
+    return held;
+  };
+
+  const buildings = new Map(content.buildings.map((row) => [row.typeId, row]));
+  const buildingBySlug = new Map(content.buildings.map((row) => [row.id, row]));
+  const recordKey = (house: string, level: number) => `${house}\u0000${level}`;
+  /** Each record's building and tribe, and each tribe's first record of a building at a level. */
+  const types = new Map<string, HouseType>();
+  const records = new Map<string, HouseRecord>();
+  for (const { editName, level, typeId, tribeId } of content.buildingBobs) {
+    const building = buildings.get(typeId);
+    if (editName === undefined || building === undefined) continue;
+    const key = recordKey(editName, level);
+    if (!types.has(key)) types.set(key, { building: building.id, typeId, tribe: tribeId });
+    const placed = `${tribeId}\u0000${typeId}\u0000${level}`;
+    if (!records.has(placed)) records.set(placed, { house: editName, level });
+  }
+  const recordOf = (typeId: number, tribe: string, level: number): HouseRecord | undefined => {
+    const tribeId = tribes.get(tribe)?.typeId;
+    return tribeId === undefined ? undefined : records.get(`${tribeId}\u0000${typeId}\u0000${level}`);
+  };
+  const houseOfType = (slug: string, tribe: string): HouseRecord | undefined => {
+    const building = buildingBySlug.get(slug);
+    if (building === undefined) return undefined;
+    const tribeId = tribes.get(tribe)?.typeId;
+    const levels = content.buildingBobs
+      .filter((row) => row.typeId === building.typeId && row.tribeId === tribeId)
+      .map((row) => row.level);
+    if (levels.length === 0) return undefined;
+    const wonder = building.kind === BUILDING_KIND.wonder;
+    return recordOf(building.typeId, tribe, wonder ? Math.max(...levels) : Math.min(...levels));
+  };
+  const houseType = (house: string, level: number) => types.get(recordKey(house, level));
+  const goodSlugs = new Map(content.goods.map((good) => [good.typeId, good.id]));
+  const slotsByType = new Map<number, ReadonlyMap<string, number>>();
+  const stockSlots = (house: string, level: number): ReadonlyMap<string, number> | undefined => {
+    const type = houseType(house, level);
+    if (type === undefined) return undefined;
+    let slots = slotsByType.get(type.typeId);
+    if (slots === undefined) {
+      const held = new Map<string, number>();
+      for (const [goodType, capacity] of stockSlotsForType(content, type.typeId)) {
+        const slug = goodSlugs.get(goodType);
+        if (slug !== undefined && capacity > 0) held.set(slug, capacity);
+      }
+      slots = held;
+      slotsByType.set(type.typeId, slots);
+    }
+    return slots;
+  };
+  const isHeadquarters: HeadquartersTest = (house, level) =>
+    houseType(house, level)?.building === systems.HEADQUARTERS_BUILDING_ID;
+  const isVehicleHouse: HeadquartersTest = (house, level) => {
+    const type = houseType(house, level);
+    return type !== undefined && buildings.get(type.typeId)?.kind === BUILDING_KIND.vehicle;
+  };
+  return {
+    tribes: named('tribe', systems.playableTribes(content)),
+    isMonster: monsterTest(content.tribes),
+    bansOf,
+    buildingsOf: (slug) => bansOf(slug).houseType,
+    isHeadquarters,
+    isVehicleHouse,
+    houses: {
+      headquarters: (tribe) => houseOfType(systems.HEADQUARTERS_BUILDING_ID, tribe),
+      forTribe(house, level, tribe) {
+        const type = houseType(house, level);
+        return type === undefined ? undefined : recordOf(type.typeId, tribe, level);
+      },
+    },
+    houseType,
+    houseTribe(house, level) {
+      const tribe = houseType(house, level)?.tribe;
+      return tribe === undefined ? undefined : tribeSlugs.get(tribe);
+    },
+    houseOfType,
+    stockSlots,
+    hitpoints(house, level) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      return building === undefined || type === undefined
+        ? undefined
+        : buildingHitpointsFor(building, type.tribe);
+    },
+    houseWater(house, level) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      if (type === undefined || building === undefined || building.ignoreContinents) return null;
+      return { door: buildingFootprintFor(building, type.tribe, house)?.door ?? null };
+    },
+    footprint(house, level, at) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      if (building === undefined || type === undefined) return null;
+      const footprint = buildingFootprintFor(building, type.tribe, house);
+      const placed = (cells: readonly FootprintCell[]) => cells.map((cell) => offsetNode(at, cell));
+      // The game's rule: a well or a hive needs grass under its walls, or under its anchor without them.
+      const grass =
+        building.buildOnBioPattern !== true ? [] : footprint === undefined ? [at] : placed(footprint.blocked);
+      if (footprint === undefined) return { kept: [], walls: [], grass, anchor: at };
+      const door = footprint.door === undefined ? {} : { door: offsetNode(at, footprint.door) };
+      return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass, ...door };
+    },
+    linkRules: linkRulesOf(content, (house, level) => {
+      const type = houseType(house, level);
+      return type === undefined ? undefined : buildings.get(type.typeId);
+    }),
+    familyRules: familyRulesOf(content),
+    // The trades a ban names, which leave out heroes, animals and vehicles, and the stages a start holds.
+    people: named(
+      'job',
+      content.jobs.filter((job) => jobs.includes(job) || START_STAGES.has(job.typeId)),
+    ),
+    heroesOf(slug) {
+      const tribe = tribes.get(slug)?.typeId;
+      return heroesOf.get(tribe ?? NO_TRIBE) ?? [];
+    },
+    lifeStages: LIFE_STAGES.flatMap((typeId) => {
+      const row = jobRows.get(typeId);
+      return row === undefined ? [] : [{ slug: row.id, name: names.content('job', row.id) }];
+    }),
+    monsters: monstersOf(content),
+    wonders: wondersOf(content, names),
+    body: {
+      takes: systems.mayTakeOwnBody,
+      pool: (slug) => systems.unitHitpoints(content, tribes.get(slug)?.typeId ?? NO_TRIBE),
+    },
+    gatherGoods(job) {
+      const jobType = content.jobs.find((row) => row.id === job)?.typeId;
+      if (jobType === undefined) return [];
+      return named(
+        'good',
+        content.goods.filter((good) => systems.jobCanHarvestGood({ content }, jobType, good.typeId)),
+      );
+    },
+    cargo(vehicle) {
+      const type = content.vehicles.find((row) => row.id === vehicle);
+      if (type === undefined) return undefined;
+      const room = systems.vehicleLineCap(type);
+      const carried = new Set(type.cargoGoods);
+      const goods = new Set(content.goods.flatMap((good) => (carried.has(good.typeId) ? [good.id] : [])));
+      return room === 0 || goods.size === 0 ? undefined : { room, goods };
+    },
+    experienceTracks: content.jobExperience.flatMap((track) => {
+      const job = jobRows.get(track.jobType);
+      if (job === undefined) return [];
+      const goods = track.goodTypes.flatMap((typeId) => {
+        const good = content.goods.find((row) => row.typeId === typeId);
+        return good === undefined ? [] : [names.content('good', good.id)];
+      });
+      return [{ slug: track.id, job: job.id, jobName: names.content('job', job.id), goods }];
+    }),
+    isHero: (job) => systems.isHeroJobRow({ id: job }),
+    crewRules: {
+      vehicle(vehicle) {
+        const type = content.vehicles.find((row) => row.id === vehicle);
+        if (type === undefined || type.passengerJobs.length === 0) return undefined;
+        const admitted = new Set(type.passengerJobs);
+        return {
+          // Original behavior: the commander's seat stands beside the type's passenger seats.
+          seats: type.passengerSlots + COMMANDER_SEATS,
+          admits: (job) => {
+            const row = content.jobs.find((each) => each.id === job);
+            return row !== undefined && admitted.has(row.typeId);
+          },
+          boarded: systems.isShipVehicle(type),
+        };
+      },
+    },
+    goods: named('good', content.goods),
+    equipment: equipmentChoices(content, named('good', content.goods)),
+    name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),
+    stance: names.stance,
+  };
+}
+
+/** Original behavior: the shipped maps place every monster as a fighter without arms of the monster's
+ *  people, whatever people its owner is. */
+function monstersOf(content: ContentSet): Monster[] {
+  const job = content.jobs.find((row) => row.typeId === JOB_SOLDIER_UNARMED)?.id;
+  if (job === undefined) return [];
+  return content.tribes
+    .filter((tribe) => MONSTER_TRIBES.has(tribe.typeId))
+    .map((tribe) => ({ tribe: tribe.id, job, name: tribeName(tribe.typeId) }));
+}
+
+/** The wonders of `content` that a house record draws, each with the record's people: the game stands a
+ *  map's wonder as a building of that people, whatever people its owner is. */
+function wondersOf(
+  content: ContentSet,
+  names: Pick<SentenceNames, 'content'>,
+): (NamedSlug & { readonly tribe: string })[] {
+  const slugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  return content.buildings.flatMap((building) => {
+    if (building.kind !== BUILDING_KIND.wonder) return [];
+    const record = content.buildingBobs.find(
+      (row) => row.typeId === building.typeId && row.editName !== undefined,
+    );
+    const tribe = record === undefined ? undefined : slugs.get(record.tribeId);
+    return tribe === undefined
+      ? []
+      : [{ slug: building.id, name: names.content('houseType', building.id), tribe }];
+  });
+}
+
+/**
+ * The links' reading of `content`, as the game's start binds a person's home and workplace: a building of
+ * kind `home` houses its `homeSize` families, every other building employs its worker posts; a grown
+ * person who is no hero may take a home, and a grown man of a trade who is no hero a workplace.
+ */
+function linkRulesOf(
+  content: ContentSet,
+  buildingOf: (house: string, level: number) => ContentSet['buildings'][number] | undefined,
+): LinkRules {
+  const jobs = new Map(content.jobs.map((job) => [job.id, job]));
+  const slugs = new Map(content.jobs.map((job) => [job.typeId, job.id]));
+  return {
+    building(house, level) {
+      const building = buildingOf(house, level);
+      if (building === undefined) return undefined;
+      if (building.kind === BUILDING_KIND.home) return { kind: 'home', families: building.homeSize };
+      const posts = new Map<string, number>();
+      for (const worker of building.workers) {
+        const slug = slugs.get(worker.jobType);
+        // The game reads a trade's first post only.
+        if (slug !== undefined && !posts.has(slug)) posts.set(slug, worker.count);
+      }
+      return { kind: 'work', posts };
+    },
+    person(slug) {
+      const job = jobs.get(slug);
+      if (job === undefined) return { home: false, work: false };
+      const grown = !systems.isNonWorkingAge(job.typeId) && !systems.isHeroJob(content, job.typeId);
+      return { home: grown, work: grown && !systems.isFemaleJobId(slug) };
+    },
+  };
+}
+
+/** The family lines' reading of `content`, as the game's start weds and parents its people: by the sex
+ *  and age of a trade, and whether it is a soldier's, a hero's or the scout's, who never wed. */
+function familyRulesOf(content: ContentSet): FamilyRules {
+  const jobs = new Map(content.jobs.map((job) => [job.id, job.typeId]));
+  return {
+    person(slug) {
+      const job = jobs.get(slug);
+      if (job === undefined) return undefined;
+      return {
+        female: systems.isFemaleJobId(slug),
+        grown: !systems.isNonWorkingAge(job),
+        fighter: systems.isOnMission(content, job),
+      };
+    },
+  };
+}
+
+function equipmentChoices(content: ContentSet, goods: readonly NamedSlug[]): EquipmentChoices {
+  const classes = new Map<string, EquipClass>();
+  for (const good of content.goods) if (good.equip !== undefined) classes.set(good.id, good.equip);
+  const jobs = new Map(content.jobs.map((job) => [job.id, job.typeId]));
+  const holds: EquipmentHolds = (job, good) => {
+    const equip = classes.get(good);
+    return equip !== undefined && systems.mayStartWith(job, equip);
+  };
+  const held = new Map<string, readonly NamedSlug[]>();
+  return {
+    held(job, slot) {
+      const key = `${job}\u0000${slot}`;
+      let listed = held.get(key);
+      if (listed === undefined) {
+        listed = goods.filter((good) => classes.get(good.slug)?.category === slot && holds(job, good.slug));
+        held.set(key, listed);
+      }
+      return listed;
+    },
+    holds,
+    wearer(job) {
+      const jobType = jobs.get(job) ?? null;
+      if (systems.isHeroJob(content, jobType)) return 'hero';
+      return systems.isFighterJob(content, jobType) ? 'fighter' : 'civilian';
+    },
+    classWeapon(job) {
+      const jobType = jobs.get(job);
+      const slug = jobType === undefined ? undefined : WEAPON_GOOD_SLUG_BY_JOB[jobType];
+      return goods.find((good) => good.slug === slug);
+    },
+  };
+}

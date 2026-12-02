@@ -1,6 +1,6 @@
 import { groundRules, TILING_BLOCKS } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
-import { type GroundPlayRows, groundPlays } from '../../../src/entries/editor/stages/terrain/ground-play.js';
+import { type GroundPlayRows, groundPlays } from '../../../src/editor/stages/terrain/ground-play.js';
 import {
   conversionViewUnderTest,
   hasRealIr,

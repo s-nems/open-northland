@@ -33,11 +33,16 @@ const FIRST_DOWNLOAD_ENTRIES = [MENU_ENTRY, MAP_ENTRY, RELAY_ENTRY];
 /** The JavaScript Ogg Opus decoder, a chunk of its own fetched only where a browser decodes no Ogg Opus. */
 const OPUS_DECODER_ENTRY = 'src/content/audio/opus-decoder.ts';
 const OPUS_DECODER_SOURCES = [`${APP}${OPUS_DECODER_ENTRY}`, 'packages/formats/src/audio/opus.ts'];
-const EDITOR_DIR = 'src/entries/editor/';
-const EDITOR_ENTRY = `${EDITOR_DIR}index.ts`;
+const EDITOR_ENTRY = 'src/entries/editor.ts';
+const EDITOR_DIR = 'src/editor/';
 /** The editor entry, its catalogue and the editor package, which the app bundles into the editor's own
  *  chunks. */
-const EDITOR_SOURCE_PREFIXES = [`${APP}${EDITOR_DIR}`, `${APP}src/i18n/editor/`, 'packages/editor/'];
+const EDITOR_SOURCE_PREFIXES = [
+  `${APP}${EDITOR_ENTRY}`,
+  `${APP}${EDITOR_DIR}`,
+  `${APP}src/i18n/editor/`,
+  'packages/editor/',
+];
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 

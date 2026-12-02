@@ -1,0 +1,197 @@
+import {
+  type ContentSet,
+  type FootprintCell,
+  footprintCellMaxAbsDx,
+  type LandscapeBlockArea,
+  levelBlockAreaCells,
+} from '@open-northland/data';
+import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { systems } from '@open-northland/sim';
+import type { UiString } from '../../../content/gui/gfx.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
+import { mapGroundTable } from '../../../content/map/loader.js';
+import { wallCoverNames, wallPostNames } from '../../../content/map/palisade-rows.js';
+import { vehicleTitle } from '../../../hud/details-panel/model/context.js';
+import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
+import { createKnowledgeArt, createUnitPictures, type UnitPictures } from '../../../hud/dom/knowledge/art.js';
+import { tribeEmblem } from '../../../hud/dom/tribe-emblems.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, messages } from '../../../i18n/index.js';
+import { buildingLabelsFromContent } from '../../../view/game-tool-panel.js';
+import { chestRewardLabel } from '../../../view/unit-controls/action-hint/chest-contents.js';
+import { creatureName } from '../../../view/unit-controls/action-hint/nature-name.js';
+import type { DrawnLandscape } from '../../view/landscape.js';
+import { objectMeasure, woodTrees } from './amounts.js';
+import { objectCatalogue, unitEntries } from './catalogue/catalogue.js';
+import { type CatalogueEntry, categoryOf } from './catalogue/entries.js';
+import type { ChestRewardKind } from './options/chest-choices.js';
+import type { ObjectsContent } from './stage.js';
+
+/** The group of „Zawartość skrzyni” each kind of the game's chest rewards is listed under: a workshop's
+ *  paper among the papers. */
+const REWARD_GROUP: Readonly<
+  Record<Exclude<ReturnType<typeof systems.resolveChestReward>['kind'], 'nothing'>, ChestRewardKind>
+> = {
+  goods: 'goods',
+  paper: 'papers',
+  workshop: 'papers',
+  settlers: 'settlers',
+  animals: 'animals',
+  vehicle: 'vehicles',
+};
+
+/** What the Obiekty stage reads of the content and of the map's drawn landscape. A chest's reward
+ *  names a paper as the game would hand it out with papers allowed. */
+export function objectsContent(
+  ir: ContentIr,
+  content: ContentSet,
+  uiString: UiString,
+  landscape: Pick<DrawnLandscape, 'sprite'>,
+  words: EditorMessages['objects'],
+): ObjectsContent {
+  let buildings: ReadonlyMap<number, string> | null = null;
+  let units: UnitPictures | null = null;
+  const unitPictures = (): UnitPictures => (units ??= createUnitPictures(ir));
+  const naming = {
+    content,
+    uiString,
+    buildingLabel: (typeId: number) => {
+      buildings ??= buildingLabelsFromContent(content);
+      return buildings.get(typeId);
+    },
+    papersBanned: () => false,
+  };
+  const kinds = objectCatalogue({ ir, content, uiString }, words, bcp47Tag());
+  // The animals and the swarm fish as the Knowledge window and the goods draw them, from the game's art.
+  const goodIcon = createGoodIconPainter(null, content);
+  const art = createKnowledgeArt({ ir, goodIcon });
+  const fishGood = content.goods.find((good) => good.typeId === systems.fishGoodOf(content))?.id;
+  const labels = new Map(kinds.map((entry) => [entry.kind.name, entry.label]));
+  // The animals and the shoal between the deposits and the effects, as the chips stand.
+  const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(categoryOf(entry));
+  const catalogue = [...kinds, ...unitEntries(content, words, bcp47Tag())].sort(
+    (a, b) => order(a) - order(b),
+  );
+  const tribeTypes = new Map(content.tribes.map((tribe) => [tribe.id, tribe.typeId]));
+  const names = new Map(
+    content.landscapeGfx.flatMap(({ index, editName }) =>
+      editName === undefined ? [] : [[index, editName]],
+    ),
+  );
+  return {
+    catalogue,
+    grounds: mapGroundTable(ir),
+    measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
+    sprite: (name, level) => landscape.sprite(name, level),
+    chestReward(kind, contents) {
+      const reward = systems.resolveChestReward(content, kind, contents).kind;
+      const label = chestRewardLabel(naming, kind, contents);
+      return reward === 'nothing' || label === null ? null : { kind: REWARD_GROUP[reward], label };
+    },
+    graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
+    graphicName: (index) => names.get(index) ?? null,
+    graphicCells: graphicCells(content),
+    landscapeReach: landscapeReach(content),
+    speciesLabel(species) {
+      const tribe = content.tribes.find((row) => row.id === species);
+      return tribe === undefined ? species : creatureName(content, tribe.typeId);
+    },
+    animalPicture(image, species, boxPx) {
+      const tribe = content.tribes.find((row) => row.id === species);
+      return tribe !== undefined && art.animalPicture(image, tribe.typeId, boxPx);
+    },
+    fishPicture(frame, boxPx) {
+      if (fishGood !== undefined) goodIcon(frame, fishGood, boxPx);
+    },
+    vehicleName(slug) {
+      const vehicle = content.vehicles.find((row) => row.id === slug);
+      return vehicle === undefined ? null : vehicleTitle(content, vehicle.typeId);
+    },
+    vehicles: content.vehicles.map((row) => ({ slug: row.id, sails: systems.isShipVehicle(row) })),
+    signpost: messages().hud.signpost,
+    linePosts: wallPostNames(ir),
+    wallCover: wallCoverNames(ir),
+    houseLevels(house) {
+      const levels = new Set(
+        content.buildingBobs.flatMap((row) => (row.editName === house ? [row.level] : [])),
+      );
+      return [...levels].sort((a, b) => a - b);
+    },
+    tribeTypes,
+    nationEmblem(tribe) {
+      const typeId = tribeTypes.get(tribe);
+      return typeId === undefined ? null : tribeEmblem(typeId, 'editor-objects__emblem');
+    },
+    ownedPicture(image, kind, slug, people, boxPx) {
+      const tribe = tribeTypes.get(people);
+      switch (kind) {
+        case 'building': {
+          const building = content.buildings.find((row) => row.id === slug);
+          // The building as its people draws it, else as the first people that raises it.
+          const raiser =
+            tribe ?? content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
+          return (
+            building !== undefined &&
+            raiser !== undefined &&
+            art.buildingThumb(image, building.typeId, boxPx, raiser)
+          );
+        }
+        case 'person': {
+          const job = content.jobs.find((row) => row.id === slug);
+          return (
+            job !== undefined && tribe !== undefined && unitPictures().person(image, job.typeId, tribe, boxPx)
+          );
+        }
+        case 'vehicle': {
+          const vehicle = content.vehicles.find((row) => row.id === slug);
+          return (
+            vehicle !== undefined &&
+            tribe !== undefined &&
+            unitPictures().vehicle(image, vehicle.typeId, tribe, boxPx)
+          );
+        }
+        case 'signpost':
+          return unitPictures().signpost(image, boxPx);
+      }
+    },
+  };
+}
+
+/** The walk and build cells of a landscape graphic's rows up to `level`, as the world stamps a placement
+ *  of it. */
+const cellsUpTo = (
+  graphic: {
+    readonly walkBlockAreas: readonly LandscapeBlockArea[];
+    readonly buildBlockAreas: readonly LandscapeBlockArea[];
+  },
+  level: number,
+): FootprintCell[] => [
+  ...levelBlockAreaCells(graphic.walkBlockAreas, level),
+  ...levelBlockAreaCells(graphic.buildBlockAreas, level),
+];
+
+/** The cells a placement of the landscape graphic of content index `index` at `level` blocks or keeps
+ *  clear, each graphic and level read once. */
+function graphicCells(content: ContentSet): ObjectsContent['graphicCells'] {
+  const graphics = new Map(content.landscapeGfx.map((graphic) => [graphic.index, graphic]));
+  const read = new Map<string, readonly FootprintCell[]>();
+  return (index, level) => {
+    const key = `${index}:${level}`;
+    const held = read.get(key);
+    if (held !== undefined) return held;
+    const graphic = graphics.get(index);
+    const cells = graphic === undefined ? [] : cellsUpTo(graphic, level);
+    read.set(key, cells);
+    return cells;
+  };
+}
+
+/** How far, in nodes, the walk or build cells of any landscape graphic of `content` reach from its own
+ *  node at any level, on either parity of its row. */
+function landscapeReach(content: ContentSet): number {
+  let reach = 0;
+  for (const graphic of content.landscapeGfx)
+    for (const cell of cellsUpTo(graphic, Number.POSITIVE_INFINITY))
+      reach = Math.max(reach, footprintCellMaxAbsDx(cell), Math.abs(cell.dy));
+  return reach;
+}

@@ -30,9 +30,9 @@ import {
   mapContentNamesOf,
 } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
-import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
-import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
-import { drawnScript } from '../../../src/entries/editor/view/world/drawn-script.js';
+import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { groundRulesOf } from '../../../src/editor/view/scene.js';
+import { drawnScript } from '../../../src/editor/view/world/drawn-script.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {

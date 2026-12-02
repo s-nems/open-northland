@@ -670,7 +670,7 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
-| The editor (`packages/app/src/entries/editor`) or the main menu (`packages/app/src/entries/main-menu`) | standard gates plus `npm run test:gate` ([browser gate](#browser-gate)), with local content for the editor journey and the map list |
+| The editor (`packages/app/src/editor`) or the main menu (`packages/app/src/entries/main-menu`) | standard gates plus `npm run test:gate` ([browser gate](#browser-gate)), with local content for the editor journey and the map list |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
 | How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:gate` |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |

@@ -1,0 +1,438 @@
+// @vitest-environment jsdom
+
+import { CHEST_CONTENTS, maskNames, UINT32_MAX } from '@open-northland/data/map-format';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import { stubMedia } from '../../../../support/game-sounds.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  NO_CHOICES,
+  openRulesStage,
+  ruleRow,
+  rulesOf,
+  stubRulesLayout,
+} from '../../../../support/rules-stage.js';
+
+const control = (name: string) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(
+    (node) => node.dataset.focus === name,
+  );
+  if (found === undefined) throw new Error(`no control ${name}`);
+  return found;
+};
+const menu = () => document.querySelector<HTMLElement>('.editor-slot-menu:not([hidden])');
+const entries = () =>
+  [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].map((entry) =>
+    entry.textContent?.trim(),
+  );
+const entry = (label: string) => {
+  const found = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].find(
+    (each) => each.querySelector('span')?.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no entry ${label}`);
+  return found;
+};
+const typeInto = (input: HTMLInputElement | null | undefined, text: string) => {
+  if (input === null || input === undefined) throw new Error('no field');
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+  key(input, { key: 'Enter' });
+};
+
+/** The fixture's script with an action that spawns people, its tribe and group parts at rest. */
+function spawning() {
+  const script = rulesScript();
+  const [start, end] = script.folders;
+  if (start === undefined || end === undefined) throw new Error('no folders');
+  const [r1, ...rest] = start.rules;
+  if (r1 === undefined) throw new Error('no rule');
+  const spawn = {
+    kind: 'spawnPeople',
+    seat: 0,
+    tribe: 'viking',
+    job: 'carrier',
+    point: 'p1',
+    people: 'none',
+    behavior: [] as never[],
+    count: 4,
+  } as const;
+  const actions = [...r1.actions, spawn];
+  return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
+}
+
+/** The fixture's first rule with `actions` added to its own. */
+function withActions(...added: readonly Record<string, unknown>[]) {
+  const script = rulesScript();
+  const [start, end] = script.folders;
+  if (start === undefined || end === undefined) throw new Error('no folders');
+  const [r1, ...rest] = start.rules;
+  if (r1 === undefined) throw new Error('no rule');
+  const actions = [...r1.actions, ...added] as typeof r1.actions;
+  return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
+}
+
+beforeEach(stubRulesLayout);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe('a slot of the opened rule', () => {
+  it('lists the points by name, fills the empty one picked as one undo step and keeps the keyboard there', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    expect(entries()).toEqual(['Plaża10, 12']);
+    click(entry('Plaża'));
+    expect(menu()).toBeNull();
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({ kind: 'sendPeople', people: 'untagged', point: 'p1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
+    expect(document.activeElement).toBe(control('actions:2:slot:point'));
+    // A filled slot is named by what it is, not only by what it holds.
+    expect(control('actions:2:slot:point').getAttribute('aria-label')).toBe('punkt: „Plaża”');
+  });
+
+  it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {
+    const { map } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    const moves = map.revealed().length;
+    entry('Plaża').dispatchEvent(new Event('pointerenter'));
+    expect(map.previewed()).toEqual({ kind: 'point', hx: 10, hy: 12, size: 0, label: 'Plaża', lit: true });
+    // The pointer passing over an entry never moves the view.
+    expect(map.revealed()).toHaveLength(moves);
+    menu()?.querySelector('.editor-choices__list')?.dispatchEvent(new Event('pointerleave'));
+    expect(map.previewed()).toBeNull();
+  });
+
+  it('brings the place the keyboard rests on into view after a while, and back once Esc closes', async () => {
+    vi.useFakeTimers();
+    const { map, stage } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    const moves = map.revealed().length;
+    entry('Plaża').focus();
+    expect(map.previewed()?.label).toBe('Plaża');
+    vi.advanceTimersByTime(399);
+    expect(map.revealed()).toHaveLength(moves);
+    vi.advanceTimersByTime(1);
+    expect(map.revealed().at(-1)).toEqual([5, 3]);
+    // Esc reaches the popover through the shell, which closes the one the stage has open.
+    stage.openPopover()?.close();
+    expect([menu(), map.viewsBack()]).toEqual([null, 1]);
+    // A choice keeps the view where the author looked.
+    click(control('actions:2:slot:point'));
+    entry('Plaża').focus();
+    vi.advanceTimersByTime(400);
+    click(entry('Plaża'));
+    expect(map.viewsBack()).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it('puts the keyboard on the entry a slot holds, not on the typed way beside its list', async () => {
+    await openRulesStage(withActions({ kind: 'travelToMap', map: 's1' }));
+    click(ruleRow(1));
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) =>
+      node.dataset.focus?.endsWith(':slot:map'),
+    );
+    click(slot as Element);
+    expect(menu()?.querySelector('input[type="text"]')).not.toBeNull();
+    expect(document.activeElement).toBe(entry('Jaskinia'));
+  });
+
+  it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
+    const { history } = await openRulesStage(spawning());
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    const time = menu()?.querySelector('input');
+    typeInto(time, time?.value ?? '');
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    click(entry('Plaża'));
+    click(control('actions:2:slot:point'));
+    click(entry('Plaża'));
+    // One step in all: the point chosen first.
+    expect(history.undo()?.name.key).toBe('rules.steps.changeAction');
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('lists the roster by number and name, and the tribe left out follows the seat picked', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    click(control('actions:3:slot:seat'));
+    expect(entries()).toEqual([
+      'gracz 0 (niebieski)viking · człowiek',
+      'gracz 1 (czerwony)viking · komputer',
+      'gracz 2 (żółty)frank · komputer',
+    ]);
+    click(entry('gracz 2 (żółty)'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, tribe: 'frank' });
+  });
+
+  it('makes a new group named in a dialog and sets it, both in one undo step', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Nowa grupa'));
+    const field = document.querySelector<HTMLInputElement>('dialog input');
+    // One people group stands already, under a name of its own.
+    expect(field?.value).toBe('Grupa 2');
+    typeInto(field, 'Zwiad');
+    expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendPeople', people: 'g3', point: 'p1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
+    history.undo();
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
+    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ people: 'g1' });
+  });
+
+  it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
+    const { model, history, opens } = await openRulesStage();
+    const pages = model.main.briefing.pages.length;
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    click(buttonNamed('Nowa strona odprawy'));
+    const made = model.main.briefing.pages.at(-1);
+    expect(model.main.briefing.pages).toHaveLength(pages + 1);
+    expect(made?.label).toBe(`Strona ${pages + 1}`);
+    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ kind: 'showPage', page: made?.id });
+    expect(opens).toEqual([`texts:${made?.id}`]);
+    expect(history.nextUndo?.name.key).toBe('texts.steps.newPage');
+    history.undo();
+    expect(model.main.briefing.pages).toHaveLength(pages);
+    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ page: 'pg1' });
+  });
+
+  it('opens the page a slot names from its first entry and from the button beside it, trailing back', async () => {
+    const { opens, travels } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    const first = menu()?.querySelector('h3 + *');
+    expect(first?.textContent).toBe('Otwórz tę odprawę');
+    click(first as HTMLButtonElement);
+    expect([menu(), opens]).toEqual([null, ['texts:pg1']]);
+    expect(travels.map(({ trail }) => trail)).toEqual(['#1 „Odprawa”']);
+    travels[0]?.back();
+    expect(document.activeElement).toBe(control('actions:0:slot:page'));
+
+    const beside = control('actions:0:lead:page');
+    expect(beside.getAttribute('aria-label')).toBe('Otwórz tę odprawę');
+    click(beside);
+    expect(opens).toEqual(['texts:pg1', 'texts:pg1']);
+    travels[1]?.back();
+    expect(document.activeElement).toBe(beside);
+  });
+
+  it('opens a text slot in Teksty i pliki after writing what the author typed', async () => {
+    const { model, opens, travels } = await openRulesStage();
+    click(ruleRow(2));
+    expect(document.querySelector('[data-focus="actions:0:lead:text"]')).toBeNull();
+    click(control('actions:0:slot:text'));
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === null || field === undefined) throw new Error('no field');
+    field.value = 'Zapłać za most';
+    field.dispatchEvent(new Event('input'));
+    const toTexts = [...(menu()?.querySelectorAll('button') ?? [])].at(-1);
+    expect(toTexts?.textContent).toBe('Przetłumacz w Tekstach');
+    click(toTexts as HTMLButtonElement);
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    expect([menu(), opens, travels.map(({ trail }) => trail)]).toEqual([null, ['text:t1'], ['#2']]);
+  });
+
+  it('makes no page and writes no slot text once the map has no text id left, saying so', async () => {
+    const { model, toasts, opens } = await openRulesStage(
+      withActions({ kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: null }),
+    );
+    const strings = model.main.texts;
+    model.setDocument(null, 'texts', { ...strings, texts: { ...strings.texts, t999999999: {} } }, ['texts']);
+    const pages = model.main.briefing.pages.length;
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    click(buttonNamed('Nowa strona odprawy'));
+    expect([model.main.briefing.pages.length, opens]).toEqual([pages, []]);
+    expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+    click(control('actions:3:slot:text'));
+    const before = model.main.script;
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), 'Nowy opis');
+    expect([toasts.length, model.main.script]).toEqual([2, before]);
+  });
+
+  it('takes a time as minutes and seconds, and refuses a count past its bound saying why', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    typeInto(menu()?.querySelector('input'), '1:30');
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 90 });
+    click(ruleRow(1));
+    click(control('actions:3:slot:count'));
+    const amount = menu()?.querySelector('input');
+    // A line gives at most as many people as the game places from one line.
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Od 1 do 500.');
+    typeInto(amount, '99999999999');
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ count: 4 });
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Najwięcej 500.');
+    typeInto(amount, 'dużo');
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ count: 4 });
+  });
+
+  it('writes a text slot into the map texts in its language, in the same step as the line', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('actions:0:slot:text'));
+    expect(menu()?.querySelector('.editor-slot-menu__tag')?.textContent).toBe('PL');
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    expect(field?.value).toBe('Witaj');
+    typeInto(field, 'Zapłać za most');
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    history.undo();
+    expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
+  });
+
+  it('offers a slot whose text other places share a copy of its own, which the field then writes', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('actions:0:slot:text'));
+    const line = () => menu()?.querySelector<HTMLElement>('.editor-shared');
+    expect(line()?.hidden).toBe(false);
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === null || field === undefined) throw new Error('no field');
+    field.value = 'Zapłać za most';
+    click(line()?.querySelector('button') as HTMLButtonElement);
+    expect([line()?.hidden, document.activeElement, field.value]).toEqual([true, field, 'Zapłać za most']);
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't2' });
+    expect([model.main.texts.texts.t1, model.main.texts.texts.t2]).toEqual([
+      { pol: 'Witaj' },
+      { pol: 'Zapłać za most' },
+    ]);
+  });
+
+  it('fills an optional part from its chip and leaves it out again', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    click(control('actions:3:chip:people'));
+    click(entry('Bjarni'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'g1' });
+    click(control('actions:3:slot:people'));
+    click(buttonNamed('Usuń to pole ze zdania'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'none' });
+  });
+
+  it('switches a weather line between snow and rain as one step an undo takes back', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(5));
+    const weather = () => rulesOf(model)[4]?.actions[0];
+    click(control('actions:0:flip:weather'));
+    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 5000 });
+    click(control('actions:0:flip:weather'));
+    expect(weather()).toMatchObject({ weather: 'snow' });
+    history.undo();
+    expect(weather()).toMatchObject({ weather: 'rain' });
+    history.undo();
+    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 });
+  });
+
+  it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
+    const { model, toasts } = await openRulesStage();
+    click(ruleRow(1));
+    // The chip names the words the flip adds; a press says how the line reads now.
+    expect(control('actions:0:flip:current').textContent).toBe('księga misji będzie się na niej otwierać');
+    click(control('actions:0:flip:current'));
+    expect(rulesOf(model)[0]?.actions[0]).toEqual({ kind: 'showPage', page: 'pg1', current: true });
+    expect(toasts.at(-1)).toContain('Linia brzmi teraz: pokaż odprawę');
+    expect(control('actions:0:flip:current').textContent).toBe(
+      'bez: księga misji będzie się na niej otwierać',
+    );
+    click(control('actions:1:chip:area'));
+    expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
+    click(entry('Wioska'));
+    expect(rulesOf(model)[0]?.actions[1]).toEqual({ kind: 'revealArea', seat: 0, area: 'a1' });
+  });
+
+  it('keeps the bits of a chest no kind names, every kind on included', async () => {
+    const every = maskNames(CHEST_CONTENTS, UINT32_MAX);
+    const { model } = await openRulesStage(withActions({ kind: 'dropChestAnywhere', chestContents: every }));
+    click(ruleRow(1));
+    click(control('actions:3:slot:chestContents'));
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'dropChestAnywhere', chestContents: every });
+    click(control('actions:3:slot:chestContents'));
+    click(menu()?.querySelector<HTMLInputElement>('input[type="checkbox"]') as HTMLInputElement);
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
+      kind: 'dropChestAnywhere',
+      chestContents: every.slice(1),
+    });
+  });
+
+  it("refuses a separate map's pair while either number is not one", async () => {
+    const { model } = await openRulesStage(withActions({ kind: 'unlockMap', map: null }));
+    click(ruleRow(1));
+    click(control('actions:3:slot:map'));
+    const [campaign, mission] = [...(menu()?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+    if (campaign === undefined || mission === undefined) throw new Error('no pair');
+    campaign.value = 'abc';
+    typeInto(mission, '3');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: null });
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
+    typeInto(campaign, '2');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: { campaign: 2, mission: 3 } });
+  });
+
+  it('takes a value typed when the author leaves the popover, and stays open on one it refuses', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === undefined || field === null) throw new Error('no field');
+    field.value = 'później';
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(menu()).not.toBeNull();
+    field.value = '2:00';
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(menu()).toBeNull();
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 120 });
+  });
+
+  it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
+    const media = stubMedia();
+    const sounds = [
+      { id: 56, name: 'Magic Horn', clips: ['static/horn.wav'] },
+      { id: 58, name: 'Quiet', clips: [] },
+    ];
+    const { stage, words, model } = await openRulesStage(
+      withActions({ kind: 'playSound', sound: 56, point: 'p1' }),
+      {
+        ...NO_CHOICES,
+        sounds,
+      },
+    );
+    const play = (name: string) => {
+      const found = entry(name).parentElement?.querySelector<HTMLButtonElement>('.editor-preview');
+      if (found === null || found === undefined) throw new Error(`no play button of ${name}`);
+      return found;
+    };
+    click(ruleRow(1));
+    click(control('actions:3:slot:sound'));
+    expect(play('Quiet').getAttribute('aria-disabled')).toBe('true');
+    expect(play('Quiet').dataset.tip).toBe(words.rules.slots.soundSilent);
+    click(play('Magic Horn'));
+    expect(media.playing()?.getAttribute('src')).toMatch(/horn\.flac$/);
+    expect(play('Magic Horn').getAttribute('aria-label')).toBe('Zatrzymaj: Magic Horn');
+    stage.openPopover()?.close();
+    expect(media.playing()).toBeNull();
+    click(control('actions:3:slot:sound'));
+    click(play('Magic Horn'));
+    stage.left();
+    expect(media.playing()).toBeNull();
+    click(play('Magic Horn'));
+    // Picking an entry closes the popover, and the sound with it.
+    click(entry('Quiet'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ sound: 58 });
+    expect(media.playing()).toBeNull();
+  });
+});

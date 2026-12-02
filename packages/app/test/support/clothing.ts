@@ -1,4 +1,4 @@
-import type { Clothing, ClothingLook } from '../../src/entries/editor/units/clothing.js';
+import type { Clothing, ClothingLook } from '../../src/editor/units/clothing.js';
 
 /** Looks for a test: `looks` offered, none pictured, each named as its looks list names it. */
 export function stubClothing(looks: readonly ClothingLook[] = []): Clothing {

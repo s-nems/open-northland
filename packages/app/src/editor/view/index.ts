@@ -1,0 +1,155 @@
+import { loadIr } from '../../content/ir/load.js';
+import type { ContentIr } from '../../content/ir/rows.js';
+import { mapContentNamesOf, mapGroundRows } from '../../content/map/loader.js';
+import { loadMapSources } from '../../content/map-source/index.js';
+import { diag } from '../../diag/index.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { currentLocale, formatMessage, mapTextLanguage } from '../../i18n/index.js';
+import { type BootProgress, dismissBootProgress } from '../../view/boot/progress.js';
+import { webglAvailable } from '../../view/platform/browser-support.js';
+import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
+import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
+import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world-bootstrap.js';
+import { addressedSubMap, withSubMap } from '../address.js';
+import type { NewMapRequest } from '../first-screen/request.js';
+import { createLibraryClient, workerLibraryLink } from '../library/client.js';
+import { showEditorNotice } from '../notice.js';
+import { loweringRowsOf } from '../save/lowering-rows.js';
+import {
+  copyStamp,
+  type OpenedMap,
+  openBlankMap,
+  openMapForEditing,
+  servedMap,
+  type Unopened,
+} from '../save/open.js';
+import { mapChoices } from '../stages/rules/addons/choices.js';
+import { type ListedMaps, showMapView } from './map-view.js';
+import { groundRulesOf } from './scene.js';
+import { openEditorSession } from './session.js';
+
+/** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
+const MISSING_FILES_SHOWN = 4;
+
+/** The missing files as the notice names them: the first few, then how many more. */
+export function missingFilesText(missing: readonly string[], words: EditorMessages): string {
+  const shown = missing.slice(0, MISSING_FILES_SHOWN).join(words.shell.listJoiner);
+  const more = missing.length - MISSING_FILES_SHOWN;
+  const files = more > 0 ? `${shown} ${formatMessage(words.shell.mapFilesMore, { count: more })}` : shown;
+  return formatMessage(words.shell.mapFilesMissing, { files });
+}
+
+/** What the view opens: a map the game or the library holds, by its id, or a new map. */
+export type MapViewTarget = { readonly mapId: string } | { readonly request: NewMapRequest };
+
+/**
+ * Open `target` in the editor's view: drawn as a match draws it, its authored units and weather
+ * included, panned and zoomed by the editor's mouse and keys, with the cursor's position in
+ * the script's units. The loading card's tip says how to move the map, and its steps show a large new
+ * map's progress. A map the editor cannot open shows a notice with the way back to the menu.
+ */
+export async function openMapView(
+  canvas: HTMLCanvasElement,
+  params: URLSearchParams,
+  target: MapViewTarget,
+  words: EditorMessages,
+  boot: BootProgress,
+): Promise<void> {
+  await boot.begin('map');
+  const maps = loadMapSources();
+  const ir = await loadIr();
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) {
+    haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
+    return;
+  }
+  const loweringRows = loweringRowsOf(ir);
+  const revision = (): string => crypto.randomUUID();
+  // Started with the map, which a map of the library opens through; it makes the library's copies after.
+  const library = createLibraryClient({
+    connect: workerLibraryLink,
+    content: loweringRows,
+    names,
+    desktopPort: desktopMapsPort,
+    revision,
+  });
+  // A worker that fails leaves the map to the page's own thread, so the author's map always opens.
+  const opened =
+    'request' in target
+      ? newMap(target.request, ir, words)
+      : await openMapForEditing(target.mapId, names, copyStamp, (id) =>
+          library.load(id).catch((error: unknown) => {
+            diag.warn('content', `map ${id} opens on the page's thread: the library worker failed`, {
+              error: String(error),
+            });
+            return servedMap(id, names);
+          }),
+        );
+  if (opened.model === null) {
+    library.dispose();
+    dismissBootProgress();
+    const reason =
+      opened.why === 'unstamped'
+        ? words.shell.save.noDataPack
+        : opened.why === 'language'
+          ? formatMessage(words.mapFile.refusal.language, { language: opened.language })
+          : opened.missing.length === 0
+            ? words.shell.mapUnavailableReason
+            : missingFilesText(opened.missing, words);
+    const map = 'request' in target ? words.shell.blankMap : target.mapId;
+    showEditorNotice(canvas, words, [
+      { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },
+      { kind: 'note', text: reason },
+    ]);
+    return;
+  }
+  const mapId = opened.model.meta.header.map;
+  await boot.begin('graphics');
+  if (!webglAvailable()) {
+    haltOnMissingGraphics();
+    return;
+  }
+  const listed = maps.then((sources): ListedMaps => {
+    const known = sources.map((source) => source.entry);
+    const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
+    return {
+      ruleMaps: mapChoices(known, mapTextLanguage(currentLocale())),
+      gameMapName: (id) => gameNames.get(id),
+    };
+  });
+  const session = openEditorSession(opened, {
+    loweringRows,
+    names,
+    ground: mapGroundRows(ir),
+    library,
+    revision,
+  });
+  const addressed = new URLSearchParams(window.location.search);
+  const { subMap, missing } = addressedSubMap(addressed, opened.model.subMaps.keys());
+  if (missing) replaceEntryUrl(withSubMap(window.location.href, null));
+  const notice = missing ? { text: words.subMaps.missing, undo: false } : null;
+  let shown = false;
+  try {
+    const setup = { params, mapId, words, ir, session, listed };
+    const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
+    session.waitFor(showing.then(() => undefined));
+    shown = await showing;
+  } finally {
+    if (!shown) session.dispose();
+  }
+}
+
+/** The new map `request` asks for, titled in the editor's language with the name it gives or the
+ *  default one, or why it does not open: a build that stamps no map, or a ground the content lacks. */
+function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): OpenedMap | Unopened {
+  const language = mapTextLanguage(currentLocale());
+  const title = { [language]: request.name === '' ? words.shell.blankMap : request.name };
+  try {
+    return (
+      openBlankMap({ ...request, title }, groundRulesOf(ir), language) ?? { model: null, why: 'unstamped' }
+    );
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { model: null, why: 'missing', missing: [] };
+  }
+}

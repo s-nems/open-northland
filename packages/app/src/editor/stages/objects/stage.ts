@@ -1,0 +1,849 @@
+import type { FootprintCell } from '@open-northland/data';
+import type { GroundTable, GroupId, RuleId, Seat, TextId } from '@open-northland/data/map-format';
+import type { History } from '@open-northland/editor/history';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import {
+  type CensusKind,
+  freeNodes,
+  type LandscapeKind,
+  type LatticeNode,
+} from '@open-northland/editor/objects';
+import type { ObjectMeasure } from '@open-northland/editor/players';
+import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+import type { MapObjectSprite } from '@open-northland/render';
+import type { ChestKind } from '@open-northland/sim';
+import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import { element, setHidden } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { formatMessage } from '../../../i18n/index.js';
+import type { Tile } from '../../../view/picking.js';
+import type { AmountSource } from '../../layers/amounts.js';
+import type { NodeRange } from '../../layers/range.js';
+import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
+import type { Clothing } from '../../units/clothing.js';
+import type { PlayerChoices } from '../players/choices.js';
+import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
+import {
+  type CatalogueEntry,
+  categoryOf,
+  type HerdEntry,
+  NATION_CATEGORIES,
+  offered,
+  ofNation,
+  rarelyPlaced,
+  type ShoalEntry,
+} from './catalogue/entries.js';
+import { presetEntries } from './catalogue/presets.js';
+import { createEraseOptions } from './erase/erase-options.js';
+import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
+import { createFindFoot } from './find.js';
+import { createHiddenLine } from './hidden-line.js';
+import { createSectionFolds } from './inspector/parts.js';
+import type { ObjectsMap } from './map.js';
+import type { ChestRewardName } from './options/chest-choices.js';
+import { createKindSettings, ownerChoices } from './options/kind-settings.js';
+import { createPlaceOptions } from './options/options.js';
+import { createNationSwitch } from './owned/nations.js';
+import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
+import {
+  choiceCategory,
+  type OwnedPicture,
+  type PlaceChoice,
+  placePickerKinds,
+} from './picker/kind-picker.js';
+import { createPicker } from './picker/picker.js';
+import { createPresetArt } from './picker/preset-art.js';
+import { createShelf } from './picker/shelf.js';
+import { createPlaceTool, type Placing } from './place/place-tool.js';
+import { askingReplacement } from './place/replacement.js';
+import { type Taken, takenEntry } from './place/take.js';
+import { createVariantStepper } from './place/variants.js';
+import { worldThings } from './replacing.js';
+import { type BrushSource, kindBrush, presetBrush } from './scatter/brush.js';
+import { createScatterBlock } from './scatter/scatter-block.js';
+import { createSelectBlock } from './select/block.js';
+import type { ObjectClipboard } from './select/clipboard.js';
+import type { Thing } from './select/hit.js';
+import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
+import { createToolRow } from './tools/tool-row.js';
+import './objects.css';
+
+const LEFT_BUTTON = 0;
+/** „Rozmiar gumki” as the stage opens. An editor design value. */
+const ERASER_SIZE = 5;
+
+/** What the stage reads of the content and the view. */
+export interface ObjectsContent {
+  /** Every landscape kind of the content, in the catalogue's order. */
+  readonly catalogue: readonly CatalogueEntry[];
+  /** The kinds of the map's ground patterns. */
+  readonly grounds: GroundTable;
+  /** What each landscape object is to „Porównanie startów”. */
+  readonly measure: ObjectMeasure;
+  /** The sprite the map's loader gives a kind at a level. */
+  readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
+  /** What a chest of `kind` with contents type `contents` hands out, null for nothing. */
+  readonly chestReward: (kind: ChestKind, contents: number) => ChestRewardName | null;
+  /** The label of the landscape graphic of content index `index`, which the hex line names it by; null
+   *  for one the catalogue lacks. */
+  readonly graphicLabel: (index: number) => string | null;
+  /** The name of the landscape graphic of content index `index`, as the terrain's dictionary holds it;
+   *  null for none. */
+  readonly graphicName: (index: number) => string | null;
+  /** The cells a placement of the landscape graphic of content index `index` at `level` blocks or keeps
+   *  clear, as steps from its node. */
+  readonly graphicCells: (index: number, level: number) => readonly FootprintCell[];
+  /** How far, in nodes, any landscape graphic's walk or build cells reach from its own node. */
+  readonly landscapeReach: number;
+  /** The game's name of an animal species by its slug, the slug where the content lacks it. */
+  readonly speciesLabel: (species: string) => string;
+  /** Paint the game's picture of a species into `image`, `boxPx` square; false where it has none. */
+  readonly animalPicture: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
+  /** Fill a good icon's frame with the swarm fish, `boxPx` square. */
+  readonly fishPicture: (frame: HTMLElement, boxPx: number) => void;
+  /** The game's name of a vehicle type by its slug; null for one the content lacks. */
+  readonly vehicleName: (slug: string) => string | null;
+  /** Every vehicle type by its slug, and whether it sails, as a ship does. */
+  readonly vehicles: readonly { readonly slug: string; readonly sails: boolean }[];
+  /** The game's name of a signpost. */
+  readonly signpost: string;
+  /** Paint the game's picture of a unit of `kind` and type `slug` as people `tribe` draws it into
+   *  `image`, `boxPx` square: a building type, a trade, a vehicle type or the signpost; false where it has
+   *  none. */
+  readonly ownedPicture: OwnedPicture;
+  /** Each people's type number by its slug. */
+  readonly tribeTypes: ReadonlyMap<string, number>;
+  /** The emblem of people `tribe`, null for one the content cannot draw. */
+  readonly nationEmblem: (tribe: string) => HTMLElement | null;
+  /** The levels the chain of house record `house` has, from the lowest. */
+  readonly houseLevels: (house: string) => readonly number[];
+  /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
+  readonly linePosts: ReadonlySet<string>;
+  /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */
+  readonly wallCover: ReadonlySet<string>;
+}
+
+export interface ObjectsStageDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
+  readonly history: History;
+  readonly content: ObjectsContent;
+  /** What the Players stage names and offers from the content, which the units a seat owns read. */
+  readonly choices: PlayerChoices;
+  /** The looks a people group may wear, which a person's „Strój” shows. */
+  readonly clothing: Clothing;
+  readonly map: ObjectsMap;
+  readonly toast: (text: string) => void;
+  /** Paints a good's icon from the game's art. */
+  readonly goodIcons: GoodIconPainter;
+  /** Open player `seat` in the Players stage, leaving the way back here. */
+  readonly openSeat: (seat: Seat) => void;
+  /** Open the Players stage with `seat`'s start armed, leaving the way back here. */
+  readonly placeStart: (seat: Seat) => void;
+  /** Open the Players stage, leaving the way back here. */
+  readonly openPlayers: () => void;
+  /** Open group `id` in Reguły, leaving the way back here. */
+  readonly openGroup: (id: GroupId) => void;
+  /** Open rule `id` in Reguły, leaving the way back here. */
+  readonly openRule: (id: RuleId) => void;
+  /** Open text `text`'s row in Teksty i pliki, leaving the way back here. */
+  readonly openText: (text: TextId) => void;
+  /** The objects copied, which outlives the open map. */
+  readonly clipboard: ObjectClipboard;
+  /** Whether a popover or a dialog holds the keys. */
+  readonly busy: () => boolean;
+}
+
+/** The Obiekty stage. */
+export interface ObjectsStage {
+  readonly element: HTMLElement;
+  /** The stage opened: its chosen tool takes up the map again. */
+  opened(): void;
+  /** Another stage opened: the tool lets go of the map. */
+  left(): void;
+  /** An undo or a redo stepped through this stage: what it changed comes into view. */
+  travelled(): void;
+  /** The node under the pointer, or null off the map. */
+  hover(node: Tile | null): void;
+  /** „Zaznacz” with `thing` selected and brought into view, as a click on it in another stage asks. */
+  showThing(thing: Thing): void;
+  /** What `thing` is, as its properties name it. */
+  nameOf(thing: Thing): string;
+  /** Back from Reguły, where a link of the properties led: the selection and the keyboard return. */
+  returned(): void;
+  /** Esc with nothing of the tool's own left to undo: an armed tool goes down for the
+   *  pointer. False where the pointer was chosen already. */
+  putDown(): boolean;
+  /** Whether the stage is open with a tool whose brush has a size, which the wheel may change. */
+  brushed(): boolean;
+  /** One step of that brush's size, larger (1) or smaller (-1), as `]` and `[` take. */
+  resizeBrush(direction: 1 | -1): void;
+  /** The nodes of the pointer's selection while the pointer is chosen, which F frames; else null. */
+  framed(): NodeRange | null;
+  /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
+  readonly amounts: AmountSource;
+  dispose(): void;
+}
+
+/**
+ * The Obiekty stage: the pointer, which selects, „Postaw” and „Gumka”; the catalogue of the presets and
+ * the content's kinds, which shows under the pointer's selection too, where a click on a kind takes up
+ * „Postaw” with it; how „Postaw” places, singly or with the brush, and the options of the choice, and
+ * for „Gumka” what it takes off and its width. Choosing a single kind places singly, a preset brushes;
+ * P and B switch. What the author chooses, the catalogue's place among it, lives for the session; every
+ * placement and every stroke is one undo step.
+ */
+export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
+  const { model, scope, content } = deps;
+  const words = deps.words.objects;
+  const lifetime = new AbortController();
+  const catalogue: readonly CatalogueEntry[] = [
+    ...content.catalogue,
+    ...ownedCatalogue(deps.choices, content, words),
+  ];
+  const byName = new Map(
+    catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
+  );
+  const amounts = depositAmounts(scope.terrain, catalogue);
+  // What „Postaw” places and Alt + click takes up; the whole catalogue names and selects what a map holds.
+  const placeable = catalogue.filter(offered);
+  const root = element('div', 'editor-stage__body editor-objects');
+  const first =
+    placeable.find((entry) => categoryOf(entry) === 'plants' && !rarelyPlaced(entry)) ?? placeable[0];
+  if (first === undefined)
+    return {
+      element: root,
+      opened: () => {},
+      left: () => {},
+      travelled: () => {},
+      hover: () => {},
+      showThing: () => {},
+      nameOf: () => '',
+      returned: () => {},
+      putDown: () => false,
+      brushed: () => false,
+      resizeBrush: () => {},
+      framed: () => null,
+      amounts,
+      dispose: () => {},
+    };
+  const presets = presetEntries(words, content.speciesLabel);
+  const choices: readonly PlaceChoice[] = [...presets, ...placeable];
+  const herdEntries = new Map(
+    catalogue.flatMap((entry): [string, HerdEntry][] =>
+      entry.thing === 'herd' ? [[entry.species, entry]] : [],
+    ),
+  );
+  const shoalEntry = catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal');
+
+  /** What the author chose, for the session. */
+  let tool: ToolId = 'pointer';
+  let mode: PlaceMode = 'single';
+  let open = false;
+  /** How far the catalogue's tiles were scrolled as the author left the stage. */
+  let catalogueScroll = 0;
+  /** How many things the pointer holds selected. */
+  let selectedCount = 0;
+  let chosen: PlaceChoice = first;
+  /** Whether the author chose the armed kind himself, rather than a category or the nation switch. */
+  let chosenByHand = false;
+  /** „Zastępuj” of single placing: whether a click takes off whatever stands in the way of what it places. */
+  let replace = true;
+  const settings = createKindSettings(scope);
+  let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
+
+  const tools = createToolRow(deps.words, (id) => chooseTool(id));
+
+  // ---------- catalogue and options ----------
+  const block = element('div', 'editor-objects__block');
+  const kinds = new Map<string, LandscapeKind>(
+    catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
+    ),
+  );
+  const nations = createNationSwitch(
+    words.nations,
+    deps.choices.tribes,
+    content.nationEmblem,
+    settings.ownerTribe(),
+    nationChanged,
+  );
+  const options = createPlaceOptions({
+    words,
+    owners: () => ownerChoices(scope, deps.map),
+    chestReward: content.chestReward,
+    // The options show only while a single kind is chosen.
+    onLevel(level) {
+      if (chosen.thing !== 'preset') settings.keepLevel(chosen, level);
+      show();
+    },
+    onOwner(next) {
+      settings.setOwner(chosen.thing, next);
+      if (chosen.thing === 'owned') followOwner();
+      show();
+    },
+    onReplace(on) {
+      replace = on;
+      show();
+    },
+    starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
+  });
+  const picker = createPicker({
+    words,
+    catalogue: choices,
+    owner: options.owner,
+    narrow: {
+      element: nations.element,
+      offers: (entry) => entry.thing === 'preset' || ofNation(entry, nations.nation()),
+      heads: (category) => NATION_CATEGORIES.has(category),
+    },
+    kinds: placePickerKinds(
+      words,
+      {
+        sprite: content.sprite,
+        owned: content.ownedPicture,
+        animal: content.animalPicture,
+        fish: content.fishPicture,
+        emblem: content.nationEmblem,
+      },
+      createPresetArt({
+        sprite: content.sprite,
+        kinds,
+        animal: content.animalPicture,
+        fish: content.fishPicture,
+      }),
+      () => mode === 'brush',
+      () => nations.nation(),
+    ),
+    label: words.catalogue,
+    onChoose(entry, remembered) {
+      // A kind of another people, from „Ostatnie”, takes the switch to its people.
+      if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
+      // A category arms its first kind itself while „Postaw” is taken up, and only chooses it under the
+      // pointer; every other choice is the author's and takes up „Postaw”.
+      chosenByHand = remembered;
+      if (remembered) picker.remember(entry);
+      select(entry, remembered || tool === 'place');
+    },
+  });
+  const shelf = createShelf({
+    words,
+    picker,
+    panel: root,
+    tool: () => tool,
+    selected: () => selectedCount,
+    pickMode: (next) => pickMode(next),
+  });
+  const eraseOptions = createEraseOptions(words, (next) => {
+    eraser = { ...eraser, ...next };
+    show();
+  });
+  root.append(tools.element, block);
+  // One answer for every tool whether a node is free for a landscape object; a building's walls come from
+  // the world the view shows.
+  const free = freeNodes(scope, (hx, hy) => deps.map.buildingAt(hx, hy) !== null);
+  const eraseTool = createEraseTool({
+    words: deps.words,
+    model,
+    scope,
+    history: deps.history,
+    kinds,
+    map: deps.map,
+    options: () => eraser,
+    isHeadquarters: deps.choices.isHeadquarters,
+    erases: () => open && tool === 'erase' && !deps.busy(),
+    // „Postaw” erases its own category under the right button: one node placing singly, the brush's
+    // width with the brush. A pick armed over the brush takes the button; placing singly arms the map
+    // itself, and any other pick puts it down.
+    opposite: () => {
+      if (!open || tool !== 'place' || deps.busy() || (mode === 'brush' && deps.map.armed())) return null;
+      const size = mode === 'brush' ? scatter.optionsOf(brush).size : BRUSH_SIZE.least;
+      return { filter: choiceCategory(chosen), size };
+    },
+    toast: deps.toast,
+    keyboardBack: () => root.focus({ preventScroll: true }),
+  });
+  const fishingEntry = presets.find((entry) => entry.preset.sows === 'shoals');
+  if (fishingEntry === undefined) throw new Error('objects stage: no fishing preset');
+  const fishing = presetBrush(fishingEntry, words, kinds);
+  /** What the brush sows of the choice; the reason a choice is placed singly only. */
+  const brushOf = (choice: PlaceChoice): BrushSource | { readonly refusal: string } =>
+    choice.thing === 'preset'
+      ? presetBrush(choice, words, kinds)
+      : kindBrush(choice, settings.levelOf(choice), settings.ownerOf(choice), words, fishing);
+  /** The brush of the choice; one placed singly only never brushes, so it stands for none. */
+  let brush: BrushSource = fishing;
+  const scatter = createScatterBlock({
+    words: deps.words,
+    model,
+    scope,
+    history: deps.history,
+    content,
+    kinds,
+    free,
+    map: deps.map,
+    toast: deps.toast,
+    source: () => brush,
+    scatters: () => open && tool === 'place' && mode === 'brush' && !deps.busy(),
+    chose: () => show(),
+  });
+  const thingOn = worldThings({
+    scope,
+    world: () => deps.map.world(),
+    unitOfEntity: (id) => deps.map.unitOfEntity(id),
+    graphicName: content.graphicName,
+    graphicCells: content.graphicCells,
+    reach: content.landscapeReach,
+  });
+  const folds = createSectionFolds();
+  const ownedUnits = createOwnedUnits({
+    words: deps.words,
+    model,
+    scope,
+    history: deps.history,
+    choices: deps.choices,
+    content,
+    map: deps.map,
+    thingOn,
+    goodIcons: deps.goodIcons,
+    folds,
+    owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
+    links: (unit) => selectBlock.links(unit),
+    select: (id) => selectBlock.showThing({ kind: 'unit', id }),
+    clothing: deps.clothing,
+    openGroup: (id, at) => selectBlock.openGroup(id, at),
+    move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
+    openText: deps.openText,
+  });
+  const owned = ownedUnits.names;
+  options.element.append(ownedUnits.placingKit.element);
+  const foot = createFindFoot({
+    words,
+    scope: () => scope,
+    kinds,
+    ownedKind: owned.kindOf,
+    labelOf: (kind: CensusKind) => {
+      switch (kind.thing) {
+        case 'landscape':
+          return byName.get(kind.name)?.label ?? kind.name;
+        case 'herd':
+          return content.speciesLabel(kind.species);
+        case 'owned':
+          return owned.label(kind.kind);
+        case 'shoal':
+          return words.shoal;
+      }
+    },
+    map: deps.map,
+  });
+  const hidden = createHiddenLine(words, deps.openSeat);
+  foot.element.append(hidden.element);
+  hidden.show(scope.script);
+  root.append(foot.element);
+
+  const variants = createVariantStepper({
+    words,
+    placeable,
+    first,
+    // What a stroke and a preset's variants read besides the map.
+    presets: {
+      scope,
+      content: { grounds: content.grounds, kinds, free, stands: deps.map.walkable },
+      byName,
+      herds: herdEntries,
+      shoal: shoalEntry,
+    },
+    chosen: () => chosen,
+    options: () => scatter.placingOptionsOf(brush, replace),
+    brush: () => brush,
+    placedLevelOf: settings.placedLevelOf,
+    single: () => tool === 'place' && mode === 'single',
+    toast: deps.toast,
+    stepped: () => placeTool.refresh(),
+    stepTo(next) {
+      chosen = next;
+      picker.reveal(next);
+      show();
+    },
+  });
+  /** What a click of single placing puts on node `at`, off the map with null. */
+  const placingAt = (at: Tile | null): Placing =>
+    chosen.thing === 'preset'
+      ? variants.placingAt(at)
+      : {
+          entry: chosen,
+          level: settings.placedLevelOf(chosen),
+          owner: settings.ownerOf(chosen),
+          kit: ownedUnits.placingKit.of(chosen),
+          refusal: null,
+        };
+  const placeTool = createPlaceTool({
+    words,
+    model,
+    scope,
+    history: deps.history,
+    grounds: content.grounds,
+    free,
+    owned: ownedUnits.placing,
+    ownedAt: (hx, hy) => ownedUnits.takenAt(hx, hy),
+    map: deps.map,
+    sprite: content.sprite,
+    labelOf: (name) => byName.get(name)?.label ?? name,
+    amount: ({ entry, level }) => {
+      if (entry.thing !== 'landscape')
+        return { text: String(level), tint: entry.thing === 'shoal' ? FISH_TINT : PLAIN_TINT };
+      return entry.level.kind === 'amount'
+        ? { text: String(depositUnits(entry.kind, level)), tint: resourceTint(entry.level.goodId) }
+        : null;
+    },
+    toast: deps.toast,
+    placing: placingAt,
+    linePosts: content.linePosts,
+    wallCover: content.wallCover,
+    replaces: () => replace,
+    thingOn,
+    kinds,
+    unitLabel: (unit) => (unit.kind === 'animal' ? content.speciesLabel(unit.species) : owned.unitName(unit)),
+    replace: askingReplacement({
+      words: deps.words,
+      model,
+      scope,
+      history: deps.history,
+      isHeadquarters: deps.choices.isHeadquarters,
+      scale: () => deps.map.scale(),
+      keyboardBack: () => root.focus({ preventScroll: true }),
+    }),
+    keys: () => variants.keys(),
+    took,
+    putDown: () => chooseTool('pointer'),
+  });
+
+  // ---------- „Zaznacz” ----------
+  const selectBlock = createSelectBlock({
+    words: deps.words,
+    model,
+    scope,
+    history: deps.history,
+    content,
+    map: deps.map,
+    clipboard: deps.clipboard,
+    catalogue,
+    kinds,
+    owned: ownedUnits,
+    folds,
+    owners: () => ownerChoices(scope, deps.map),
+    isHeadquarters: deps.choices.isHeadquarters,
+    openGroup: deps.openGroup,
+    openRule: deps.openRule,
+    toast: deps.toast,
+    // A link's pick armed from the properties takes the click a selection would.
+    selects: () => open && tool === 'pointer' && !deps.busy() && !ownedUnits.peopleLinks.picking(),
+    open: () => open,
+    panel: root,
+    changed(count) {
+      selectedCount = count;
+      shelf.lay();
+    },
+  });
+  const selectTool = selectBlock.tool;
+  block.append(
+    selectBlock.element,
+    shelf.element,
+    variants.element,
+    options.element,
+    options.replace,
+    eraseOptions.element,
+    scatter.options,
+  );
+
+  /** Alt + click took the object standing on a node: its kind is chosen, with its level and owner. */
+  function took(taken: Taken): void {
+    const entry = takenEntry(catalogue, byName, taken, words);
+    if ('refusal' in entry) {
+      deps.toast(entry.refusal);
+      return;
+    }
+    settings.take(taken, entry);
+    if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
+    if (taken.thing === 'owned' && entry.thing === 'owned') ownedUnits.placingKit.take(entry, taken.kit);
+    chosenByHand = true;
+    picker.remember(entry);
+    select(entry);
+    picker.reveal(entry);
+    deps.toast(formatMessage(words.picked, { kind: entry.label }));
+  }
+  /** The tools, the catalogue and the options as the author's choices stand. */
+  function show(): void {
+    // Read before anything hides, as the page lets go of a control that hides.
+    const held = document.activeElement;
+    tools.show(tool);
+    const placing = tool === 'place';
+    const single = placing && mode === 'single';
+    const brushing = placing && mode === 'brush';
+    const kind = chosen.thing === 'preset' ? null : chosen;
+    shelf.lay();
+    // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
+    options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
+    eraseOptions.element.hidden = tool !== 'erase';
+    selectBlock.element.hidden = tool !== 'pointer';
+    selectTool.refresh();
+    selectBlock.marksAgain();
+    picker.show(chosen, placing);
+    const found = brushOf(chosen);
+    if (!('refusal' in found)) brush = found;
+    shelf.showModes(mode, 'refusal' in found ? found.refusal : null);
+    if (kind !== null) options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single);
+    options.showReplace(single ? replace : null);
+    ownedUnits.placingKit.show(single ? kind : null);
+    // The owner stands over the tiles, out of the options' block, and goes with the options.
+    if (options.element.hidden) setHidden(options.owner, true);
+    eraseOptions.show(eraser);
+    placeTool.refresh();
+    eraseTool.refresh();
+    scatter.show(brushing);
+    variants.show();
+    showShoals();
+    if (open) tellTool();
+    // A control the tool took with it hands the keyboard to the tool's tile, never to the page.
+    if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
+      tools.focus(tool);
+  }
+  /** The status bar names the tool armed, the pointer none. */
+  function tellTool(): void {
+    deps.map.tool(tool === 'pointer' ? null : tool === 'place' ? words.tools.place : words.tools.erase);
+  }
+  /** While „Postaw” places the shoal or brushes shoals, every shoal shows with its fish: the world draws
+   *  them only as fish swimming, which a shoal of few fish hardly shows. */
+  function showShoals(): void {
+    const placing =
+      open &&
+      tool === 'place' &&
+      ((mode === 'single' && chosen.thing === 'shoal') || (mode === 'brush' && scatter.sowsShoals()));
+    deps.map.marks.shoals(placing ? scope.terrain.fish : null);
+  }
+  /** Whether the tool has a brush whose size steps: „Gumka”, and „Postaw” brushing. */
+  function sized(): boolean {
+    return tool === 'erase' || (tool === 'place' && mode === 'brush');
+  }
+  /** One step of the brush of the tool, larger (1) or smaller (-1), within its range. */
+  function resizeBrush(direction: 1 | -1): void {
+    const step = direction * BRUSH_SIZE.step;
+    if (tool === 'place') scatter.resize(step);
+    else
+      eraser = { ...eraser, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, eraser.size + step)) };
+    show();
+  }
+  function chooseTool(id: ToolId): void {
+    tool = id;
+    if (open && !(id === 'place' && mode === 'single')) placeTool.release();
+    show();
+    if (id === 'place') picker.reveal(chosen);
+    if (open && id === 'place' && mode === 'single') placeTool.arm();
+  }
+  /** „Postaw” places from now on as `next` says, taken up; a choice placed singly only refuses the brush,
+   *  saying why where the author asked for it. Whether `next` took. */
+  function chooseMode(next: PlaceMode, asked: boolean): boolean {
+    const found = brushOf(chosen);
+    const refused = next === 'brush' && 'refusal' in found;
+    if (refused && asked) deps.toast(found.refusal);
+    mode = refused ? 'single' : next;
+    chooseTool('place');
+    return !refused;
+  }
+  /** The way the author chose with the switch or P and B, which the catalogue's next choices keep; null
+   *  until then, when a kind places singly and a mix with the brush. */
+  let modePicked: PlaceMode | null = null;
+  function pickMode(next: PlaceMode): void {
+    if (chooseMode(next, true)) modePicked = next;
+  }
+  /** The nation switch follows the owner's people, unless the author chose the armed kind of a people
+   *  himself: that kind stays what he chose, whoever owns it. */
+  function followOwner(): void {
+    if (chosenByHand && chosen.thing === 'owned' && chosen.tribe !== '') return;
+    nations.follow(settings.ownerTribe());
+  }
+  /** The nation switch moved: the people's art loads, the catalogue shows its kinds, and an armed kind of
+   *  another people gives way to the same kind of this one, else the category's first. */
+  function nationChanged(): void {
+    const tribe = content.tribeTypes.get(nations.nation());
+    if (tribe !== undefined) deps.map.prepareTribe(tribe);
+    picker.refresh();
+    if (chosen.thing !== 'owned' || ofNation(chosen, nations.nation())) return;
+    const { kind, slug } = chosen;
+    const same = catalogue.find(
+      (entry) =>
+        entry.thing === 'owned' &&
+        entry.kind === kind &&
+        entry.slug === slug &&
+        ofNation(entry, nations.nation()),
+    );
+    const next = same ?? picker.firstOf(categoryOf(chosen));
+    if (next !== undefined) select(next, tool === 'place');
+  }
+  /** Place `choice` from now on with „Postaw”, taken up where `arm` says, the way the author chose, or
+   *  by its own: a single kind singly, a preset with the brush. */
+  function select(choice: PlaceChoice, arm = true): void {
+    chosen = choice;
+    // A hero, a monster or a wonder of another people than the switch's needs that people's art.
+    const tribe = choice.thing === 'owned' ? content.tribeTypes.get(choice.tribe) : undefined;
+    if (tribe !== undefined) deps.map.prepareTribe(tribe);
+    variants.reset();
+    if (arm) chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);
+    else show();
+  }
+
+  keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
+  // While brushing, Alt + click takes the kind of the object under the pointer, placed the way a
+  // catalogue choice of it is.
+  deps.map.canvas.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!open || tool !== 'place' || mode !== 'brush' || !event.altKey || event.button !== LEFT_BUTTON)
+        return;
+      const at = deps.map.nodeAt(event.clientX, event.clientY);
+      if (at !== null) placeTool.takeAt(at, { alt: true, clientX: event.clientX, clientY: event.clientY });
+    },
+    { signal: lifetime.signal },
+  );
+  /** The nodes the last change of the map's objects, shoals or units touched, which an undo or a redo
+   *  brings into view. */
+  let changed: NodeRange | null = null;
+  /** The units as the last change of the script left them. */
+  let units = scope.script.units;
+  const stopListening = model.listen((change) => {
+    if (change.subMap !== scope.subMap) return;
+    if (change.kind === 'document' && change.document === 'script') {
+      const before = units;
+      units = scope.script.units;
+      changed = movedUnits(before, units) ?? changed;
+      // A change of the seats shows or hides units that did not move, and a change of the seats or their
+      // headquarters changes the owners „Postaw” offers, also while another stage is open.
+      foot.changed(null);
+      hidden.show(scope.script);
+      if (change.parts.includes('seats')) followOwner();
+      if (chosen.thing !== 'preset' && change.parts.some((part) => part === 'seats' || part === 'units'))
+        options.show(
+          chosen,
+          settings.levelOf(chosen),
+          settings.ownerOf(chosen),
+          tool === 'place' && mode === 'single',
+        );
+      return;
+    }
+    if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
+      const { minHx, maxHx, minHy, maxHy } = change.box;
+      changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+      foot.changed(changed);
+    }
+    if (change.kind === 'fish') showShoals();
+  });
+
+  listenStageKeys(
+    {
+      listens: () => open && !deps.busy(),
+      tool: () => tool,
+      mode: () => mode,
+      chooseTool,
+      selection: selectTool,
+      sized,
+      resizeBrush,
+      stepVariant: (by) => variants.step(by),
+      pickMode,
+    },
+    lifetime.signal,
+  );
+
+  show();
+  return {
+    element: root,
+    opened() {
+      // The tab pressed again while the stage shows leaves the catalogue where it is.
+      if (!open) picker.scrollTo(catalogueScroll);
+      open = true;
+      followOwner();
+      foot.shown(true);
+      showShoals();
+      selectTool.refresh();
+      selectBlock.marksAgain();
+      if (tool === 'place' && mode === 'single') placeTool.arm();
+      else if (tool === 'erase') eraseTool.refresh();
+      else if (tool === 'place') scatter.refresh();
+      tellTool();
+    },
+    left() {
+      // Another stage opening while this one was not open leaves that stage's mouse line alone.
+      if (!open) return;
+      open = false;
+      // Read while the stage still shows: a hidden list scrolls nowhere.
+      if (!picker.element.hidden) catalogueScroll = picker.scrolled();
+      foot.shown(false);
+      showShoals();
+      placeTool.release();
+      selectTool.refresh();
+      selectBlock.marksAgain();
+      eraseTool.refresh();
+      scatter.refresh();
+      deps.map.setMouse(null);
+      deps.map.tool(null);
+    },
+    hover(node) {
+      eraseTool.hover(node);
+      scatter.hover(node);
+    },
+    travelled() {
+      if (changed !== null) deps.map.reveal(changed);
+      changed = null;
+    },
+    showThing(thing) {
+      if (tool !== 'pointer') chooseTool('pointer');
+      selectBlock.showThing(thing);
+    },
+    nameOf: (thing) => selectBlock.nameOf(thing),
+    returned() {
+      if (tool !== 'pointer') chooseTool('pointer');
+      selectBlock.returned();
+    },
+    putDown() {
+      if (tool === 'pointer') return false;
+      chooseTool('pointer');
+      return true;
+    },
+    brushed: () => open && sized(),
+    resizeBrush,
+    framed: () => (tool === 'pointer' ? selectTool.box() : null),
+    amounts,
+    dispose() {
+      lifetime.abort();
+      stopListening();
+      placeTool.dispose();
+      selectTool.dispose();
+      eraseTool.dispose();
+      scatter.dispose();
+      foot.dispose();
+      picker.dispose();
+    },
+  };
+}
+
+/** The nodes of the units one list holds and the other does not, or null where both hold the same. */
+function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {
+  const held = new Set(before);
+  const kept = new Set(after);
+  let box: NodeRange | null = null;
+  const grow = (unit: LatticeNode): void => {
+    box =
+      box === null
+        ? { x0: unit.hx, x1: unit.hx, y0: unit.hy, y1: unit.hy }
+        : {
+            x0: Math.min(box.x0, unit.hx),
+            x1: Math.max(box.x1, unit.hx),
+            y0: Math.min(box.y0, unit.hy),
+            y1: Math.max(box.y1, unit.hy),
+          };
+  };
+  for (const unit of before) if (!kept.has(unit)) grow(unit);
+  for (const unit of after) if (!held.has(unit)) grow(unit);
+  return box;
+}

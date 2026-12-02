@@ -4,11 +4,11 @@ import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { lowerMapScript, mapContentNamesOf } from '../../../src/content/map/loader.js';
-import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
-import { drawnScript } from '../../../src/entries/editor/view/world/drawn-script.js';
-import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
-import { drawUnitEdits, joinUnits } from '../../../src/entries/editor/view/world/unit-edits.js';
-import { unitEntitiesAt } from '../../../src/entries/editor/view/world-units.js';
+import { loadMapDocuments } from '../../../src/editor/save/documents.js';
+import { drawnScript } from '../../../src/editor/view/world/drawn-script.js';
+import { createEditorWorldBuilder } from '../../../src/editor/view/world/rebuild.js';
+import { drawUnitEdits, joinUnits } from '../../../src/editor/view/world/unit-edits.js';
+import { unitEntitiesAt } from '../../../src/editor/view/world-units.js';
 import { positionOf } from '../../../src/game/snapshot/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 

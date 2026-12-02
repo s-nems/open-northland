@@ -6,13 +6,13 @@ import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/si
 import { afterEach, beforeEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map.js';
 import { playersScript } from '../../../editor/test/fixtures/players.js';
-import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
-import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
-import type { MapPlace } from '../../src/entries/editor/shell/map/show-on-map.js';
-import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
-import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
-import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';
-import { createPlayersStage, type PlayersStage } from '../../src/entries/editor/stages/players/stage.js';
+import type { StartGhost } from '../../src/editor/marks/starts.js';
+import type { BannerPick, MapPick } from '../../src/editor/shell/armed.js';
+import type { MapPlace } from '../../src/editor/shell/map/show-on-map.js';
+import type { ToastAction } from '../../src/editor/shell/toast.js';
+import type { PlayerChoices } from '../../src/editor/stages/players/choices.js';
+import type { PlayersMap } from '../../src/editor/stages/players/context.js';
+import { createPlayersStage, type PlayersStage } from '../../src/editor/stages/players/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
 

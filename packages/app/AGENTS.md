@@ -85,8 +85,8 @@ not as a shortcut around normal UI.
 
 ## Map editor
 
-`entries/editor/` is the interface over `packages/editor`, which owns model, steps and save rules.
-Paths below are under `entries/editor/`.
+`editor/` is the interface over `packages/editor`, which owns model, steps and save rules.
+Paths below are under `editor/`.
 
 - `view/bridge.ts` is the one way from the map model to the view. No stage draws the map: a tool
   writes the model and draws only what is not the map (`brush/`).
@@ -217,7 +217,7 @@ world, then apply the recorded command log to the stored tick.
 Group code by user-facing concern, one feature folder each:
 
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
-- `entries/editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
+- `editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
   `view/`, `save/`, `library/`, `check/`, ...); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
