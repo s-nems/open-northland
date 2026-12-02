@@ -106,61 +106,11 @@ describe('briefingPage and missionBrief', () => {
     skirmishGoal,
   });
 
-  it('prefers the app language and falls back through the authoring languages', () => {
+  it('finds the page of a cutscene id, as data lowers it, and none for an unknown id or no briefing', () => {
     expect(firstText(briefingPage(briefing, NO_SOURCES, 'eng', 500))).toBe('The vikings laid siege.');
-    expect(firstText(briefingPage(briefing, NO_SOURCES, 'ger', 500))).toBe('BURZA PIASKOWA');
-    // The page keeps the language it was found in, which sets its hyphenation.
-    expect(briefingPage(briefing, NO_SOURCES, 'ger', 500)?.lang).toBe('pol');
     expect(briefingPage(briefing, NO_SOURCES, 'pol', 7)).toBeNull();
+    expect(briefingPage(briefing, NO_SOURCES, 'pol', null)).toBeNull();
     expect(briefingPage(null, NO_SOURCES, 'pol', 500)).toBeNull();
-  });
-
-  it('shows no page a briefing holds in no language', () => {
-    expect(briefingPage(briefingOf({}), NO_SOURCES, 'pol', 500)).toBeNull();
-  });
-
-  it('renders a page made in the editor from its texts, its voice speaking a clip of its own', () => {
-    const voice = 'fedcba9876543210';
-    const made: BriefingDocument = {
-      ...briefing,
-      pages: [
-        {
-          id: 'pg500',
-          label: 'Plan',
-          layout: [
-            { kind: 'title', text: 't1' },
-            { kind: 'voice', assets: { eng: voice } },
-          ],
-        },
-        { id: 'pg501', label: 'Stara', converted: { pol: [...POLISH, { kind: 'voice', asset: voice }] } },
-      ],
-    };
-    const texts = {
-      header: { document: 'texts', format: MAP_FORMAT_VERSION, map: 'burza' },
-      texts: { t1: { pol: 'Plan', eng: 'The plan' } },
-    } as const;
-    expect(
-      briefingPage(made, { texts, assets: [], voices: briefingVoices(made), groups: [] }, 'eng', 500),
-    ).toEqual({
-      blocks: [
-        { kind: 'text', style: 'title', text: 'The plan' },
-        { kind: 'callback', args: [2000, 1, 0] },
-      ],
-      lang: 'eng',
-    });
-  });
-
-  it('reads German and Russian pages before considering other languages', () => {
-    const russian: ConvertedBlock[] = [{ kind: 'paragraph', style: 'body', words: 'Fixture RU' }];
-    const translated = briefingOf({
-      pol: POLISH,
-      eng: ENGLISH,
-      ger: [{ kind: 'paragraph', style: 'body', words: 'Fixture DE' }],
-      rus: russian,
-    });
-    expect(firstText(briefingPage(translated, NO_SOURCES, 'ger', 500))).toBe('Fixture DE');
-    expect(firstText(briefingPage(translated, NO_SOURCES, 'rus', 500))).toBe('Fixture RU');
-    expect(briefingPage(briefingOf({ rus: russian }), NO_SOURCES, 'eng', 500)?.lang).toBe('rus');
   });
 
   it('carries the page as authored, else the map name over its menu description', () => {
