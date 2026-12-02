@@ -8,6 +8,7 @@ import {
   centreOf,
   changedSince,
   editorOpen,
+  frames,
   laneHash,
   mapDigest,
   type Node,
@@ -49,6 +50,9 @@ const AROUND_NODES = { side: 2, above: 2, below: 6 };
 /** Where a free node for the tree is looked for, as shares of the view: clear of the view bar above
  *  and the minimap below on the right. */
 const SCAN = { left: 0.15, right: 0.65, top: 0.2, bottom: 0.75, columns: 8, rows: 6 };
+/** The places on the minimap, as shares of its picture each way, a click moves the view to in turn
+ *  when the view a map opens on has no free node, as over open sea. */
+const MINIMAP_SHARES = [0.5, 0.25, 0.75, 0.1, 0.9];
 /** Cells the resize adds east and south, keeping the top left corner. */
 const GROWN_CELLS = 2;
 
@@ -187,6 +191,9 @@ export async function raiseGround(page: Page): Promise<void> {
   await undoRedo(page, 'the stroke', holds, { befores, clip, changed });
 }
 
+/** A node with the screen point over it. */
+type Spot = Node & { x: number; y: number };
+
 /** What the mouse line says over a node the kind in hand can take, and over one it refuses. */
 async function placeWords(language: Locale): Promise<{ places: string; refused: string }> {
   const { mouse } = (await loadEditorMessages(language)).objects;
@@ -198,10 +205,10 @@ async function placeWords(language: Locale): Promise<{ places: string; refused: 
 
 /** The free node in view the kind in hand can take with the fewest objects around it, so the least
  *  stands in front of its picture, with the screen point over it; null when the view has none. */
-async function freeSpot(page: Page, language: Locale): Promise<(Node & { x: number; y: number }) | null> {
+async function freeSpot(page: Page, language: Locale): Promise<Spot | null> {
   const view = await viewBox(page);
   const words = await placeWords(language);
-  let best: { spot: Node & { x: number; y: number }; crowd: number } | null = null;
+  let best: { spot: Spot; crowd: number } | null = null;
   for (let row = 0; row < SCAN.rows; row++) {
     for (let column = 0; column < SCAN.columns; column++) {
       const point = {
@@ -220,14 +227,32 @@ async function freeSpot(page: Page, language: Locale): Promise<(Node & { x: numb
   return best?.spot ?? null;
 }
 
-/** „Postaw” puts a beech on a free node in view, which shows, undoes and redoes. The mouse line is
+/** A free node the kind in hand can take (`freeSpot`): in the view as it stands, else in the view a
+ *  click on the minimap moves to; null when no place of `MINIMAP_SHARES` shows one. */
+async function freeSpotOnMap(page: Page, language: Locale): Promise<Spot | null> {
+  const inView = await freeSpot(page, language);
+  if (inView !== null) return inView;
+  const minimap = await page.locator('.editor-minimap__map').boundingBox();
+  assert.ok(minimap !== null, 'the minimap shows');
+  for (const down of MINIMAP_SHARES) {
+    for (const across of MINIMAP_SHARES) {
+      await page.mouse.click(minimap.x + minimap.width * across, minimap.y + minimap.height * down);
+      await frames(page);
+      const spot = await freeSpot(page, language);
+      if (spot !== null) return spot;
+    }
+  }
+  return null;
+}
+
+/** „Postaw” puts a beech on a free node of the map, which shows, undoes and redoes. The mouse line is
  *  read in `language`. */
 export async function placeTree(page: Page, language: Locale): Promise<void> {
   await openStage(page, STAGE_TABS.objects);
   await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
   await page.locator(PICKER).getByRole('option').filter({ hasText: TREE }).first().click();
-  const spot = await freeSpot(page, language);
-  assert.ok(spot !== null, 'a free node in view takes a tree');
+  const spot = await freeSpotOnMap(page, language);
+  assert.ok(spot !== null, 'a free node of the map takes a tree');
   const clip = {
     x: spot.x - TREE_CLIP_PX.left,
     y: spot.y - TREE_CLIP_PX.above,
