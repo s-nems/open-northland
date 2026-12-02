@@ -553,8 +553,6 @@ export const terrain = {
         few: '{place}：电脑计划中有 {count} 项指向它，这些项将变为空',
         many: '{place}：电脑计划中有 {count} 项指向它，这些项将变为空',
       },
-      rule: '#{number}“{label}”',
-      ruleNumber: '#{number}',
       moreRules: '另外 {count} 条',
       morePlaces: { one: '另外 {count} 处', few: '另外 {count} 处', many: '另外 {count} 处' },
       weatherRemoved: '天气区域',

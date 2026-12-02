@@ -217,8 +217,6 @@ export const players = {
     noLifting: "No rule lifts this player's bans.",
     lifting: plural("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
     more: plural(' and {count} more', ' and {count} more'),
-    rule: '#{number} “{label}”',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: 'Trade offers',

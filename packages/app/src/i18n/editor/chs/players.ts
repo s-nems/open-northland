@@ -203,8 +203,6 @@ export const players = {
     noLifting: '没有规则解除该玩家的禁令。',
     lifting: plural('{count} 条规则解除该玩家的禁令：'),
     more: plural('，另有 {count} 条'),
-    rule: '#{number}“{label}”',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: '交易报价',

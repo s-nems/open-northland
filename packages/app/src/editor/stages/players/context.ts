@@ -7,6 +7,7 @@ import type { DropdownChoice } from '../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import type { StartGhost, StartMark } from '../../marks/starts.js';
+import { ruleName } from '../../reading/names.js';
 import type { MapPick } from '../../shell/map/armed.js';
 import { shownMapText } from '../../shell/map-text.js';
 import type { StartWorld } from '../../units/start-ground.js';
@@ -67,21 +68,16 @@ export interface PlayersContext
 }
 
 /** Rule `rule` by its number and label: „#12 „Atak””. */
-export function ruleName(ctx: PlayersContext, rule: RuleId): string {
-  const own = ctx.words.players.bans;
+export function ruleNameOf(ctx: PlayersContext, rule: RuleId): string {
   const found = ctx.rules.rule(rule);
-  const number = (found?.run ?? 0) + 1;
-  const label = found?.rule.label;
-  return label === undefined
-    ? formatMessage(own.ruleNumber, { number })
-    : formatMessage(own.rule, { number, label: shownMapText(label) });
+  return ruleName(ctx.words.rules.list, (found?.run ?? 0) + 1, found?.rule.label);
 }
 
 /** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */
 export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLElement {
   const link = button('editor-players__link editor-players__rule');
   link.setAttribute(KEY_ATTRIBUTE, key);
-  write(link, ruleName(ctx, rule));
+  write(link, ruleNameOf(ctx, rule));
   link.addEventListener('click', () => ctx.openRule(rule));
   return link;
 }

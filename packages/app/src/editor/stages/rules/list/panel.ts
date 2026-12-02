@@ -23,6 +23,7 @@ import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/pa
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
+import { folderName } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
@@ -131,7 +132,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     words: list.bulk,
     frame: deps.frame,
     folders: () =>
-      script().folders.map((folder, at) => ({ id: folder.id, name: folderName(folder.label, at) })),
+      script().folders.map((folder, at) => ({ id: folder.id, name: shownFolderName(folder.label, at) })),
     allSkipped: () => [...picked].every((id) => index.rule(id)?.rule.skip === true),
     skip: (skip) => commitBulk(setRules(script(), [...picked], { setting: 'skip', value: skip })),
     move: (folder) => {
@@ -177,7 +178,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
           : String(item.total);
         const only = script().folders.length === 1;
         return {
-          name: folderName(folder?.label, item.at),
+          name: shownFolderName(folder?.label, item.at),
           typed: typedFolderName(folder?.label, item.at),
           count,
           warned,
@@ -236,7 +237,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     commitEditor: deps.commitEditor,
     toast: deps.toast,
     scale: deps.scale,
-    folderName,
+    folderName: shownFolderName,
     dialog: deps.dialog,
     focusList: () => ruleList.focus(),
   });
@@ -277,8 +278,8 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
   function typedFolderName(label: string | undefined, at: number): string {
     return label ?? formatMessage(list.folderName, { number: at + 1 });
   }
-  function folderName(label: string | undefined, at: number): string {
-    return shownMapText(typedFolderName(label, at));
+  function shownFolderName(label: string | undefined, at: number): string {
+    return folderName(list, label, at);
   }
   /** Whether the search or a filter hides one of rules `ids`. */
   function hides(ids: readonly RuleId[]): boolean {
@@ -549,7 +550,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     unfold(id) {
       folded.delete(id);
     },
-    folderName,
+    folderName: shownFolderName,
     openFolder,
     duplicate,
     delete: (ids) => dialogs.delete(ids),

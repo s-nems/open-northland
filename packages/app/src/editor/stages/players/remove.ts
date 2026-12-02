@@ -5,7 +5,7 @@ import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { groupTitle } from '../../units/names.js';
-import { type PlayersContext, ruleName } from './context.js';
+import { type PlayersContext, ruleNameOf } from './context.js';
 import { askFirst } from './start-asks.js';
 
 /** How many rules the question names before it counts the rest. An editor design
@@ -125,7 +125,7 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     const list = element('ul', 'editor-players__lost');
     const rest = lost.rules.length - SHOWN_RULES;
     const names = [
-      ...lost.rules.slice(0, SHOWN_RULES).map((rule) => ruleName(ctx, rule)),
+      ...lost.rules.slice(0, SHOWN_RULES).map((rule) => ruleNameOf(ctx, rule)),
       ...(rest > 0 ? [countText(own.rulesMore, rest, tag)] : []),
     ];
     for (const name of names) {

@@ -6,6 +6,7 @@ import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain'
 import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, formatNumber, type PluralForms } from '../../../i18n/index.js';
+import { ruleName } from '../../reading/names.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 
@@ -85,7 +86,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...[...units].flatMap(([kind, amount]) => count(lines.units[kind], amount)),
     ...count(lines.links, lost.links),
     ...count(lines.offers, lost.offers),
-    ...placeLines(words.terrain.resize, script, lost.places),
+    ...placeLines(words, script, lost.places),
     ...(siege?.off === true ? [lines.siegeOff] : []),
     ...(siege !== null && !siege.off
       ? [
@@ -126,16 +127,12 @@ export function strayLines(words: ResizeWords, strays: ResizeStrays): string[] {
 }
 
 /** A line for each cut place, at most {@link LISTED_PLACES}, then how many more. */
-function placeLines(words: ResizeWords, script: ScriptDocument, places: ResizeLosses['places']): string[] {
-  const { lines } = words;
+function placeLines(words: EditorMessages, script: ScriptDocument, places: ResizeLosses['places']): string[] {
+  const { lines } = words.terrain.resize;
   const index = scriptIndex({ script });
-  const ruleName = (id: RuleId): string => {
+  const ruleNameOf = (id: RuleId): string => {
     const at = index.rule(id);
-    const number = (at?.run ?? 0) + 1;
-    const label = at?.rule.label;
-    return label === undefined
-      ? formatMessage(lines.ruleNumber, { number })
-      : formatMessage(lines.rule, { number, label: shownMapText(label) });
+    return ruleName(words.rules.list, (at?.run ?? 0) + 1, at?.rule.label);
   };
   const placeName = (place: Place): string =>
     formatMessage(lines.place[place.kind], {
@@ -146,12 +143,12 @@ function placeLines(words: ResizeWords, script: ScriptDocument, places: ResizeLo
     });
   const items = places.slice(0, LISTED_PLACES).flatMap(({ place, rules, planFields }) => {
     const name = placeName(place);
-    const named = rules.slice(0, LISTED_RULES).map(ruleName);
+    const named = rules.slice(0, LISTED_RULES).map(ruleNameOf);
     if (rules.length > LISTED_RULES)
       named.push(formatMessage(lines.moreRules, { count: rules.length - LISTED_RULES }));
     const used =
       rules.length > 0
-        ? [counted(lines.placeUsed, rules.length, { place: name, rules: named.join(words.joiner) })]
+        ? [counted(lines.placeUsed, rules.length, { place: name, rules: named.join(words.shell.listJoiner) })]
         : [];
     const planned = planFields > 0 ? [counted(lines.placePlan, planFields, { place: name })] : [];
     return used.length + planned.length === 0

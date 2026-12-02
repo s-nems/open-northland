@@ -570,8 +570,6 @@ export const terrain = {
         few: '{place}: на это место указывают {count} поля плана компьютера, они станут пустыми',
         many: '{place}: на это место указывают {count} полей плана компьютера, они станут пустыми',
       },
-      rule: '#{number} «{label}»',
-      ruleNumber: '#{number}',
       moreRules: 'ещё {count}',
       morePlaces: { one: 'и ещё {count} место', few: 'и ещё {count} места', many: 'и ещё {count} мест' },
       weatherRemoved: 'области погоды',

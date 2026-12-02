@@ -159,6 +159,7 @@ export const rules = {
     },
     folderWarned: 'Regole con avvisi: {count}',
     number: '#{number}',
+    named: '#{number} «{label}»',
     lineDrop: {
       conditions: 'In fondo alle condizioni della regola {rule}',
       conditionsBeforePause: 'In fondo alle condizioni della regola {rule}, prima della sua pausa',

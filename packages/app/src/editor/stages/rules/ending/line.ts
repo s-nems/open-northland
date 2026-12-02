@@ -24,7 +24,7 @@ import { createNote, noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
 import type { ContentChoice } from '../../../reading/choices.js';
 import type { MapNames } from '../../../reading/names.js';
-import { shownLabel } from '../../../reading/names.js';
+import { folderName, shownLabel } from '../../../reading/names.js';
 import { paintMark } from '../../../shell/marks.js';
 import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
@@ -172,7 +172,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const at = model.main.script.folders.findIndex((folder) => folder.id === id);
     const folder = model.main.script.folders[at];
     if (folder === undefined) return null;
-    return quoted(shownLabel(folder.label) ?? formatMessage(words.rules.list.folderName, { number: at + 1 }));
+    return quoted(folderName(words.rules.list, folder.label, at));
   }
 
   // ---------- writing a choice ----------

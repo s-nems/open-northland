@@ -238,8 +238,6 @@ export const players = {
       'Запреты этого игрока снимают {count} правил:',
     ),
     more: plural(' и ещё {count}', ' и ещё {count}', ' и ещё {count}'),
-    rule: '#{number} «{label}»',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: 'Торговые предложения',

@@ -567,8 +567,6 @@ export const terrain = {
         few: '{place}: wskazują go {count} pola planu komputera, zostaną puste',
         many: '{place}: wskazuje go {count} pól planu komputera, zostaną puste',
       },
-      rule: '#{number} „{label}”',
-      ruleNumber: '#{number}',
       moreRules: 'i {count} innych',
       morePlaces: {
         one: 'i jeszcze {count} miejsce',

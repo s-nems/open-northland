@@ -4,12 +4,14 @@ import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
 import { localizedMapText } from '../../game/map/strings.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { type SeatCase, type SeatChip, seatChipOf, seatColourName, seatText } from '../shell/seat-ink.js';
 import { subMapName } from '../sub-maps/name.js';
 import type { ContentNames } from './content-names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
+type ListWords = EditorMessages['rules']['list'];
 
 /** The names a rule's sentence takes from the map, a seat's chip and a seat in running text. */
 export interface MapNames extends SentenceNames {
@@ -44,6 +46,23 @@ const withShownLabel = <Row extends { readonly label?: string | undefined }>(row
 /** An authored label as the stage shows it (`shownMapText`), undefined without one. */
 export const shownLabel = (label: string | undefined): string | undefined =>
   label === undefined ? undefined : shownMapText(label);
+
+/** A folder as the rules list names it: its label, or „Folder 3” by its place among the folders. */
+export const folderName = (
+  words: Pick<ListWords, 'folderName'>,
+  label: string | undefined,
+  at: number,
+): string => shownLabel(label) ?? formatMessage(words.folderName, { number: at + 1 });
+
+/** A rule by its number and label: „#12 „Atak””, or „#12” without a label. */
+export const ruleName = (
+  words: Pick<ListWords, 'number' | 'named'>,
+  number: number,
+  label: string | undefined,
+): string =>
+  label === undefined
+    ? formatMessage(words.number, { number })
+    : formatMessage(words.named, { number, label: shownMapText(label) });
 
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of

@@ -8,6 +8,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../controls/dialog.js';
 import { noteLine } from '../../controls/note.js';
+import { folderName } from '../../reading/names.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../../units/names.js';
@@ -23,13 +24,10 @@ export interface KindChangeLines {
   readonly stays: readonly string[];
 }
 
-/** A folder of `script` as the rules list names it: its label, or its place among the folders. */
-function folderName(script: ScriptDocument, id: FolderId, words: EditorMessages): string {
+/** A folder of `script` as the rules list names it. */
+function folderOf(script: ScriptDocument, id: FolderId, words: EditorMessages): string {
   const at = script.folders.findIndex((folder) => folder.id === id);
-  const label = script.folders[at]?.label;
-  return label === undefined
-    ? formatMessage(words.rules.list.folderName, { number: at + 1 })
-    : shownMapText(label);
+  return folderName(words.rules.list, script.folders[at]?.label, at);
 }
 
 /**
@@ -110,12 +108,12 @@ function endingLines(change: KindChange, words: EditorMessages): string[] {
     lines.push(formatMessage(change.ending.numbersLost ? own.endingNumbersLost : own.ending, { from, to }));
   const { removed, kept, waiting } = change.ending;
   if (removed !== null)
-    lines.push(formatMessage(own.endingRemoved, { folder: folderName(change.base, removed, words) }));
+    lines.push(formatMessage(own.endingRemoved, { folder: folderOf(change.base, removed, words) }));
   if (kept !== null)
-    lines.push(formatMessage(own.endingKept, { folder: folderName(change.base, kept, words) }));
+    lines.push(formatMessage(own.endingKept, { folder: folderOf(change.base, kept, words) }));
   const written = change.editor.ending.folder;
   if (written !== undefined && change.base.folders.every((folder) => folder.id !== written))
-    lines.push(formatMessage(own.endingRule, { folder: folderName(change.script, written, words) }));
+    lines.push(formatMessage(own.endingRule, { folder: folderOf(change.script, written, words) }));
   const rows = (script: ScriptDocument) =>
     script.victory.filter((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants').length;
   if (rows(change.script) > rows(change.base)) lines.push(own.endingRow);

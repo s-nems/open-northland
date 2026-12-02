@@ -161,6 +161,7 @@ export const rules = {
     },
     folderWarned: 'Rules with warnings: {count}',
     number: '#{number}',
+    named: '#{number} “{label}”',
     lineDrop: {
       conditions: 'To the end of the conditions of rule {rule}',
       conditionsBeforePause: 'To the end of the conditions of rule {rule}, before its pause',

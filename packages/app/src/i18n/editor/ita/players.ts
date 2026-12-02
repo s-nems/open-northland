@@ -229,8 +229,6 @@ export const players = {
       '{count} regole tolgono i divieti di questo giocatore:',
     ),
     more: plural(' e altre {count}', ' e altre {count}'),
-    rule: '#{number} «{label}»',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: 'Offerte commerciali',

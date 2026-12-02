@@ -182,6 +182,7 @@ export const rules = {
     },
     folderWarned: 'Правила с замечаниями: {count}',
     number: '#{number}',
+    named: '#{number} «{label}»',
     lineDrop: {
       conditions: 'В конец условий правила {rule}',
       conditionsBeforePause: 'В конец условий правила {rule}, перед его паузой',

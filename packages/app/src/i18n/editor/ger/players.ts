@@ -231,8 +231,6 @@ export const players = {
       '{count} Regeln heben Verbote dieses Spielers auf:',
     ),
     more: plural(' und {count} weitere', ' und {count} weitere'),
-    rule: '#{number} „{label}“',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: 'Handelsangebote',

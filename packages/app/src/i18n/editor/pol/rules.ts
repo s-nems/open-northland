@@ -181,6 +181,7 @@ export const rules = {
     },
     folderWarned: 'Reguły z uwagami: {count}',
     number: '#{number}',
+    named: '#{number} „{label}”',
     lineDrop: {
       conditions: 'Na koniec warunków reguły {rule}',
       conditionsBeforePause: 'Na koniec warunków reguły {rule}, przed jej przerwą',

@@ -573,8 +573,6 @@ export const terrain = {
         few: '{place}: lo indicano {count} campi del piano del computer, che resteranno vuoti',
         many: '{place}: lo indicano {count} campi del piano del computer, che resteranno vuoti',
       },
-      rule: '#{number} «{label}»',
-      ruleNumber: '#{number}',
       moreRules: 'altre {count}',
       morePlaces: {
         one: 'e ancora {count} luogo',

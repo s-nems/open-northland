@@ -144,6 +144,7 @@ export const rules = {
     },
     folderWarned: '有提示的規則：{count}',
     number: '#{number}',
+    named: '#{number}「{label}」',
     lineDrop: {
       conditions: '放到規則 {rule} 的條件末尾',
       conditionsBeforePause: '放到規則 {rule} 的條件末尾，在它的間隔之前',

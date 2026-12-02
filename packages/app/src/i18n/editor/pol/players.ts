@@ -234,8 +234,6 @@ export const players = {
       'Zakazy tego gracza zdejmuje {count} reguł:',
     ),
     more: plural(' i jeszcze {count}', ' i jeszcze {count}', ' i jeszcze {count}'),
-    rule: '#{number} „{label}”',
-    ruleNumber: '#{number}',
   },
   offers: {
     title: 'Oferty handlowe',
