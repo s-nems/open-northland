@@ -1,5 +1,5 @@
 import type { ContentNameAliases, ContentNameSpace } from '@open-northland/data';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { currentScript, currentTerrain } from '../../src/content/aliases.js';
 import type { MapContentNames } from '../../src/content/names.js';
 import type { LoweringRows } from '../../src/lower/names.js';
@@ -205,3 +205,10 @@ function namesAt(terrain: DecodedTerrain) {
     objects: of(terrain.objects.names, terrain.objects.types),
   };
 }
+
+describe('the name spaces a map names content in', () => {
+  it('are the renamable lists of the names view', () => {
+    type Renamable = Exclude<keyof MapContentNames, 'species' | 'equipment' | 'bodies' | 'aliases'>;
+    expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
+  });
+});

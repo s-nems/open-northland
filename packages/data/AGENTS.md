@@ -13,8 +13,8 @@
   when the source does.
 - This package contains data rules and pure helpers. It does not import the map format, app, sim,
   render, browser, or Node I/O code.
-- Any schema change bumps `IR_VERSION`, a new lane included; the map format follows
-  `MAP_FORMAT_VERSION` (`packages/map-format/AGENTS.md`).
+- Any change to a schema the IR holds bumps `IR_VERSION`, a new lane included; the map format and
+  the base types only it reads follow `MAP_FORMAT_VERSION` (`packages/map-format/AGENTS.md`).
 - The bounds and base types the map format shares with the IR's module rows, `opennorthland.json`
   and the map listing live here (`map-modules/limits.ts`, `map-modules/meta-fields.ts`,
   `schema/maps/ids.ts`, `schema/maps/values.ts`).
