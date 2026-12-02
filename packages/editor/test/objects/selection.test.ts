@@ -48,6 +48,14 @@ describe('a selection', () => {
     expect(copyObjects(model.main, NO_OBJECTS)).toBe('nothing');
   });
 
+  it('keeps the shape of nodes on odd and even rows across a shift by an odd number of rows', () => {
+    const from = { hx: 10, hy: 10 };
+    const to = { hx: 20, hy: 13 };
+    const shift = shiftBetween(from, to);
+    expect(shiftedNode(10, 11, shift)).toEqual({ hx: 21, hy: 14 });
+    expect(shiftedNode(from.hx, from.hy, shift)).toEqual(to);
+  });
+
   it('copies up to the most a selection holds and refuses more by name, never by a crash', () => {
     const cells = LARGE * LARGE;
     const { model } = openGround({

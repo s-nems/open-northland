@@ -1,7 +1,7 @@
 import { hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { StartGround } from '../../src/players/placing.js';
-import { offsetNode, placeShapes, shiftedNode } from '../../src/players/placing.js';
+import { offsetNode, placeShapes } from '../../src/players/placing.js';
 import { testGround } from '../fixtures/start-ground.js';
 
 const PERSON = { kind: 'person' } as const;
@@ -155,15 +155,9 @@ describe('placeShapes', () => {
 });
 
 describe('the lattice', () => {
-  it('an offset from an odd row lands where the even-row frame names it, and a move keeps the shape', () => {
+  it('an offset from an odd row lands where the even-row frame names it', () => {
     expect(offsetNode({ hx: 4, hy: 3 }, { dx: 1, dy: 1 })).toEqual({ hx: 6, hy: 4 });
     expect(offsetNode({ hx: 4, hy: 2 }, { dx: 1, dy: 1 })).toEqual({ hx: 5, hy: 3 });
-    // Two nodes beside each other on an odd and an even row stay beside each other after a move by an
-    // odd number of rows.
-    const from = { hx: 10, hy: 10 };
-    const to = { hx: 20, hy: 13 };
-    expect(shiftedNode({ hx: 10, hy: 11 }, from, to)).toEqual({ hx: 21, hy: 14 });
-    expect(shiftedNode(from, from, to)).toEqual(to);
   });
 });
 

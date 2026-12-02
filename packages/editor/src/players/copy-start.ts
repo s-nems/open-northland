@@ -1,6 +1,7 @@
 import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
 import { relinked } from '../objects/links.js';
-import { type StartGround, shiftedNode } from './placing.js';
+import { shiftBetween, shiftedNode } from '../objects/selection.js';
+import type { StartGround } from './placing.js';
 import { type HouseOf, idsOf, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
 import { type NewUnit, replaceUnits, type StartRefusal, type WantedUnit } from './units.js';
@@ -96,6 +97,7 @@ export function copyStart(
       continue;
     }
     const wanted: WantedUnit[] = [];
+    const shift = shiftBetween(source.headquarters, start.headquarters);
     for (const unit of copied) {
       const made = copiedUnit(
         unit,
@@ -106,7 +108,7 @@ export function copyStart(
         start.headquarters.id,
       );
       if (made === null) skipped += 1;
-      else wanted.push({ unit: made, at: shiftedNode(unit, source.headquarters, start.headquarters) });
+      else wanted.push({ unit: made, at: shiftedNode(unit.hx, unit.hy, shift) });
     }
     const removed = new Set(
       start.units

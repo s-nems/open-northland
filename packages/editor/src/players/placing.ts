@@ -237,13 +237,6 @@ export function nodesWithin(centre: StartNode, range: number, width: number, hei
   return within;
 }
 
-/** `node` moved as `from` moves to `to`, the lattice's shape kept: odd rows sit half a node east. */
-export function shiftedNode(node: StartNode, from: StartNode, to: StartNode): StartNode {
-  const across = (at: StartNode) => 2 * at.hx + (at.hy & 1);
-  const hy = node.hy + to.hy - from.hy;
-  return { hx: (across(node) + across(to) - across(from) - (hy & 1)) / 2, hy };
-}
-
 /**
  * The node each of `requests` stands on, in their order: its own node where the ground, the units that
  * stand and the requests before it let it, else the nearest node that does, searched outward ring by

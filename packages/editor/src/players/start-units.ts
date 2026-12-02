@@ -1,6 +1,7 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
-import { nodesWithin, placeShapes, type StartGround, type StartNode, shiftedNode } from './placing.js';
+import { nodesWithin, placeShapes, type StartGround, type StartNode } from './placing.js';
 import type { HeadquartersTest } from './starts.js';
 import {
   groupOf,
@@ -144,7 +145,8 @@ export function moveStart(
     ...rest.filter((unit) => unit.kind === 'building'),
     ...rest.filter((unit) => unit.kind !== 'building'),
   ];
-  const targets = order.map((unit) => shiftedNode(unit, headquarters, anchor));
+  const shift = shiftBetween(headquarters, anchor);
+  const targets = order.map((unit) => shiftedNode(unit.hx, unit.hy, shift));
   // A unit is never moved to the edge of the map in place of a node past it.
   const onMap = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
   if (!targets.every(onMap)) return { refused: 'edge' };
@@ -154,7 +156,7 @@ export function moveStart(
     ground,
     order.map((unit) => ({
       shape: shapeOf(unit, ground, unit),
-      at: shiftedNode(unit, headquarters, anchor),
+      at: shiftedNode(unit.hx, unit.hy, shift),
     })),
     // Every unit of the start moves with it: what stands is no one's to push.
     standingOf(standing, ground, new Set()),
