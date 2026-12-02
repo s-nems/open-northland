@@ -9,7 +9,7 @@ import {
   throttledLink,
   until,
   withRelayBeforeTheWaitingList,
-} from '../../support/relay-delivery.js';
+} from './relay-delivery-support.js';
 
 const MBIT = 1_000_000;
 /** Join, ask and leave cycles: the creator was closed at the fourth, with a copy at the cap each time. */

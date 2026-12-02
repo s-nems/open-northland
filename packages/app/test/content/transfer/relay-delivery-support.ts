@@ -4,14 +4,14 @@ import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '@open-northland/data/map-f
 import { PROTOCOL_VERSION, type RoomSettings, type ServerMessage } from '@open-northland/net-protocol';
 import { vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { LobbyTransfers } from '../../../net-server/src/relay/lobby/transfers.js';
-import type { Member, Refusal } from '../../../net-server/src/relay/member.js';
-import { TEST_COMPATIBILITY } from '../../../net-server/test/support/compatibility.js';
-import { SEATS, SETTINGS } from '../../../net-server/test/support/message-stage.js';
-import { createRoomMapTransfer, loadVerifiedMapDocuments } from '../../src/content/transfer/index.js';
-import { wordyScriptDocument } from './catalog-maps.js';
-import { filesMeta, pictureAsset, pictureOf, storedMap } from './map-envelope.js';
-import { incompressibleText } from './noise.js';
+import { LobbyTransfers } from '../../../../net-server/src/relay/lobby/transfers.js';
+import type { Member, Refusal } from '../../../../net-server/src/relay/member.js';
+import { TEST_COMPATIBILITY } from '../../../../net-server/test/support/compatibility.js';
+import { SEATS, SETTINGS } from '../../../../net-server/test/support/message-stage.js';
+import { createRoomMapTransfer, loadVerifiedMapDocuments } from '../../../src/content/transfer/index.js';
+import { wordyScriptDocument } from '../../support/catalog-maps.js';
+import { filesMeta, pictureAsset, pictureOf, storedMap } from '../../support/map-envelope.js';
+import { incompressibleText } from '../../support/noise.js';
 
 const MS_PER_SECOND = 1000;
 const BITS_PER_BYTE = 8;
