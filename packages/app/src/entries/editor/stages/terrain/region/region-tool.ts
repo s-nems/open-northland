@@ -27,13 +27,9 @@ import {
   seatsLacking,
 } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
-import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
-import { isFieldKey } from '../../../../../hud/hotkeys.js';
-import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
-import { letterOf } from '../../../shell/keys.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { createSelectInput } from '../../../shell/select-input.js';
 import { leftOutText } from '../../../units/left-out.js';
@@ -41,7 +37,6 @@ import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import {
   type ClipboardEntry,
   copiedEntry,
-  isResampled,
   type RegionClipboard,
   type RegionSource,
   type RegionTurn,
@@ -49,8 +44,10 @@ import {
   withoutKeptTurn,
 } from './clipboard.js';
 import type { FillChoices } from './fill-forms.js';
+import { listenRegionKeys } from './keys.js';
 import { createRegionFills } from './region-fills.js';
 import type { RegionOverlayView } from './region-overlay.js';
+import { createRegionPanel } from './region-panel.js';
 import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
 
 /** What the tool asks of the map view. */
@@ -111,29 +108,6 @@ export interface RegionTool {
 
 /** The colour a ground the map's pages give none is drawn in, a mid grey. An editor design value. */
 const UNREAD_GROUND = 0x808080;
-/** The letters of the tool's actions, with Ctrl or Cmd for the clipboard's. */
-const LETTERS = {
-  all: 'a',
-  copy: 'c',
-  cut: 'x',
-  paste: 'v',
-  move: 'd',
-  mirrorX: 'x',
-  mirrorY: 'y',
-  halfTurn: 'o',
-} as const;
-export const KEY_NAMES = {
-  all: 'Ctrl + A',
-  copy: 'Ctrl + C',
-  cut: 'Ctrl + X',
-  paste: 'Ctrl + V',
-  move: 'D',
-  deselect: 'Esc',
-  mirrorX: 'X',
-  mirrorY: 'Y',
-  halfTurn: 'O',
-  quarterTurn: 'Shift + O',
-} as const;
 /** The number a refusal names: the most units, family links or shoals a map holds. */
 const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
   units: MAX_LONG_LIST_ENTRIES,
@@ -178,51 +152,22 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const active = (): boolean => shown && deps.chosen() && !asking;
 
   // ---------- the panel ----------
-  const panel = element('div', 'editor-terrain__section editor-region');
-  const state = element('p', 'editor-note');
-  const actionButton = (label: string, tip: string, key: string, run: () => void) => {
-    const control = button('on-button');
-    write(control, label);
-    control.addEventListener('click', run);
-    return { control, tip: formatMessage(deps.words.toolTip, { tip, key }) };
-  };
-  const actions = {
-    copy: actionButton(words.copy, words.copyTip, KEY_NAMES.copy, () => copy()),
-    cut: actionButton(words.cut, words.cutTip, KEY_NAMES.cut, () => cut()),
-    paste: actionButton(words.paste, words.pasteTip, KEY_NAMES.paste, () => paste()),
-    move: actionButton(words.move, words.moveTip, KEY_NAMES.move, () => startMove()),
-    deselect: actionButton(words.deselect, words.deselectTip, KEY_NAMES.deselect, () => deselect()),
-  };
-  const turns = {
-    mirrorX: actionButton(words.mirrorX, words.mirrorXTip, KEY_NAMES.mirrorX, () => turn('mirrorX')),
-    mirrorY: actionButton(words.mirrorY, words.mirrorYTip, KEY_NAMES.mirrorY, () => turn('mirrorY')),
-    halfTurn: actionButton(words.halfTurn, words.halfTurnTip, KEY_NAMES.halfTurn, () => turn('halfTurn')),
-    quarterTurn: actionButton(words.quarterTurn, words.quarterTurnTip, KEY_NAMES.quarterTurn, () =>
-      turn('quarterTurn'),
-    ),
-  };
-  const actionRow = element('div', 'editor-region__actions');
-  actionRow.append(...Object.values(actions).map(({ control }) => control));
-  const layoutLabel = element('h4', 'editor-terrain__label');
-  write(layoutLabel, words.layout);
-  const turnRow = element('div', 'editor-region__actions');
-  turnRow.append(...Object.values(turns).map(({ control }) => control));
-  const copied = element('p', 'editor-note');
-  const objectsSwitch = createSwitch(
-    words.withObjects,
-    formatMessage(deps.words.toolTip, { tip: words.withObjectsTip, key: 'Enter' }),
-    (next) => {
+  const panel = createRegionPanel({
+    words: deps.words,
+    shell: deps.shell,
+    mapId: () => model.meta.header.map,
+    copy: () => copy(),
+    cut: () => cut(),
+    paste: () => paste(),
+    startMove: () => startMove(),
+    deselect: () => deselect(),
+    turn: (how) => turn(how),
+    withObjects: (next) => {
       withObjects = next;
       update();
       draw();
     },
-  );
-  const switchRow = element('div', 'editor-terrain__row');
-  const switchLabel = element('span', '');
-  write(switchLabel, words.withObjects);
-  switchRow.append(switchLabel, objectsSwitch.element);
-  const stays = element('p', 'editor-note');
-  write(stays, words.stays);
+  });
   const fills = createRegionFills({
     words: deps.words,
     shell: deps.shell,
@@ -242,48 +187,14 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     say: deps.say,
     quiet: deps.quiet,
   });
-  panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays, fills.element);
+  panel.element.append(fills.element);
 
   const entry = (): ClipboardEntry | null =>
     mode === 'move' ? moving : mode === 'paste' ? deps.clipboard.held : null;
-  const sizeOf = (box: CellBox) => ({
-    columns: box.maxCol - box.minCol + 1,
-    rows: box.maxRow - box.minRow + 1,
-  });
   /** The open map, as a region copied on it names it. */
   const source = (): RegionSource => {
     const { meta } = model;
     return { mapId: meta.header.map, title: shownMapText(mapNameOf(meta) ?? meta.header.map) };
-  };
-  /** What the clipboard holds: its size and layout, the map it came from when that is another one,
-   *  whose its units are here then, and what a quarter turn did to it. */
-  const copiedText = (held: ClipboardEntry): string => {
-    const otherMap = held.source.mapId !== model.meta.header.map;
-    const size = { columns: held.region.columns, rows: held.region.rows, layout: words.layouts[held.layout] };
-    return joinSentences(deps.shell, [
-      otherMap
-        ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
-        : formatMessage(words.copied, size),
-      ...(otherMap && held.region.units.length > 0 ? [words.seatsByNumber] : []),
-      ...(isResampled(held.layout) ? [words.resampled, ...brokenText(held)] : []),
-    ]);
-  };
-  /** Which of the region's roads and walls a quarter turn breaks into more pieces, with the counts. */
-  const brokenText = ({ quarter }: ClipboardEntry): string[] => {
-    if (quarter === null) return [];
-    const parts = (['walls', 'roads'] as const).flatMap((line) =>
-      quarter.after[line] > quarter.before[line]
-        ? [
-            formatMessage(words.brokenParts[line], {
-              before: quarter.before[line],
-              after: quarter.after[line],
-            }),
-          ]
-        : [],
-    );
-    return parts.length === 0
-      ? []
-      : [formatMessage(words.brokenLines, { list: parts.join(words.leftJoint) })];
   };
   /** What of `region` stays behind or loses its owner on the map shown, its seats lacking there: once per
    *  region and list of seats, never per move of the pointer. */
@@ -315,37 +226,15 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   };
 
   const update = (): void => {
-    const box = dragging ?? selection;
-    write(
-      state,
-      mode === 'paste'
-        ? words.pasting
-        : mode === 'move'
-          ? words.moving
-          : box === null
-            ? words.idle
-            : formatMessage(words.selected, sizeOf(box)),
-    );
     const held = deps.clipboard.held;
-    const turning = mode === 'move' ? moving : held;
-    for (const [name, { control, tip }] of Object.entries(actions)) {
-      const needsSelection = name !== 'paste';
-      const waits = needsSelection ? selection === null : held === null;
-      setDisabled(control, waits);
-      setTip(control, waits ? (needsSelection ? words.needsSelection : words.needsCopy) : tip);
-    }
-    // Without objects a cut would take nothing off: the ground has no empty state.
-    if (selection !== null && !withObjects) {
-      setDisabled(actions.cut.control, true);
-      setTip(actions.cut.control, words.cutNeedsObjects);
-    }
-    for (const { control, tip } of Object.values(turns)) {
-      setDisabled(control, turning === null);
-      setTip(control, turning === null ? words.needsCopy : tip);
-    }
-    actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
-    write(copied, held === null ? words.nothingCopied : copiedText(held));
-    objectsSwitch.update(withObjects, true);
+    panel.show({
+      mode,
+      box: dragging ?? selection,
+      selection,
+      held,
+      turning: mode === 'move' ? moving : held,
+      withObjects,
+    });
     fills.update();
     deps.moused();
   };
@@ -615,36 +504,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     },
   });
 
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (!active() || event.isComposing || event.altKey || event.repeat || isFieldKey(event)) return;
-      const letter = letterOf(event);
-      const command = event.ctrlKey || event.metaKey;
-      const act = (run: () => void): void => {
-        event.preventDefault();
-        run();
-      };
-      if (command) {
-        if (event.shiftKey) return;
-        if (letter === LETTERS.all) act(selectAll);
-        else if (letter === LETTERS.copy) act(copy);
-        else if (letter === LETTERS.cut) act(cut);
-        else if (letter === LETTERS.paste) act(paste);
-        return;
-      }
-      if (letter === LETTERS.halfTurn && event.shiftKey) {
-        act(() => turn('quarterTurn'));
-        return;
-      }
-      if (event.shiftKey) return;
-      if (letter === LETTERS.move) act(startMove);
-      else if (letter === LETTERS.mirrorX) act(() => turn('mirrorX'));
-      else if (letter === LETTERS.mirrorY) act(() => turn('mirrorY'));
-      else if (letter === LETTERS.halfTurn) act(() => turn('halfTurn'));
-    },
-    { signal: lifetime.signal },
-  );
+  listenRegionKeys({ active, selectAll, copy, cut, paste, startMove, turn }, lifetime.signal);
 
   // A move is planned from the map as it stood: another change of it ends the move.
   const stopListening = model.listen(() => {
@@ -655,7 +515,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
 
   update();
   return {
-    panel,
+    panel: panel.element,
     setShown(next) {
       if (next === shown) return;
       shown = next;

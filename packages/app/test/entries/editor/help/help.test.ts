@@ -17,7 +17,7 @@ import {
 } from '../../../../src/entries/editor/shell/keys.js';
 import { REMOVE_KEYS, SELECTION_LETTERS } from '../../../../src/entries/editor/stages/objects/keys.js';
 import { ALL_LETTER, DELETE_KEY, RENAME_KEY } from '../../../../src/entries/editor/stages/rules/list.js';
-import { KEY_NAMES as REGION_KEYS } from '../../../../src/entries/editor/stages/terrain/region/region-tool.js';
+import { KEY_NAMES as REGION_KEYS } from '../../../../src/entries/editor/stages/terrain/region/keys.js';
 import { TOOL_IDS, TOOL_LETTERS } from '../../../../src/entries/editor/stages/terrain/tools.js';
 import { EDITOR_ZOOM_RANGE } from '../../../../src/entries/editor/view/camera.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
