@@ -1,56 +1,40 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { History } from '@open-northland/editor/history';
-import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { CatalogueText } from '@open-northland/editor/model';
 import { commitTextEdit, type MapTexts, removeLanguage, textStep } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
-import type { Popover } from '../../../shell/popover.js';
-import { createLanguageBar } from './bar.js';
+import type { TextsStageDeps } from '../stage.js';
+import { createLanguageBar, type LanguageBar } from './bar.js';
 import { openRemovalDialog } from './removal-dialog.js';
 
-export interface LanguagesDeps {
+export interface LanguagesDeps extends Pick<TextsStageDeps, 'model' | 'history' | 'frame' | 'scale'> {
   readonly words: EditorMessages['texts'];
-  readonly model: MapModel;
-  readonly history: History;
   readonly texts: MapTexts;
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The one optional language shown beside the required one, a view choice of the session. */
-  readonly beside: () => Language | null;
-  readonly setBeside: (language: Language | null) => void;
-  /** The paragraphs of converted pages a reader of `language` does not read in it. */
-  readonly missingIn: (language: Language) => readonly unknown[];
-  /** „Tylko brakujące” goes off with no language beside. */
-  readonly settle: () => void;
+  /** How many paragraphs of converted pages a reader of `language` does not read in it. */
+  readonly missingCount: (language: Language) => number;
   /** Run `change` as a commit of the stage's own, which the stage does not relist for. */
   readonly quietly: (change: () => void) => void;
-  /** Draw the stage. */
   readonly render: () => void;
-  /** List the rows anew and draw the stage. */
   readonly relist: () => void;
 }
 
-/** The language bar and the languages it lists: the map's, and those the author added for the session. */
-export interface Languages {
-  readonly element: HTMLElement;
-  /** The optional languages the map's texts or the session hold. */
+export interface Languages extends Pick<LanguageBar, 'element' | 'openPopover' | 'dispose'> {
+  /** The one optional language shown beside the required one, whatever the tab; a view choice of the
+   *  session, none at the start. */
+  beside(): Language | null;
+  showBeside(language: Language | null): void;
   optional(): Language[];
   show(): void;
-  /** The dialog that asks before a language goes, while it is open. */
   dialog(): EditorDialog | null;
-  /** „Dodaj język” while it is open. */
-  openPopover(): Popover | undefined;
-  dispose(): void;
 }
 
 export function createLanguages(deps: LanguagesDeps): Languages {
   const { words, model, history, texts, names } = deps;
   /** Languages the author added that no text carries yet; they last for the session. */
   const added = new Set<Language>();
+  let beside: Language | null = null;
   let dialog: EditorDialog | null = null;
   const required = (): Language => model.meta.language;
   const optional = (): Language[] => {
@@ -64,22 +48,22 @@ export function createLanguages(deps: LanguagesDeps): Languages {
 
   const bar = createLanguageBar(words, names, deps.frame, {
     pick(language) {
-      deps.setBeside(deps.beside() === language ? null : language);
+      beside = beside === language ? null : language;
       deps.relist();
     },
     remove: askToRemove,
     add(language) {
       const step = textStep('newLanguage', { language: names[language] });
-      const previous = deps.beside();
+      const previous = beside;
       const put = (on: boolean) => {
         if (on) added.add(language);
         else added.delete(language);
         // Undoing the language shows beside what stood there before it.
-        deps.setBeside(on ? language : previous);
+        beside = on ? language : previous;
         deps.render();
       };
       added.add(language);
-      deps.setBeside(language);
+      beside = language;
       history.record(
         sessionChange(
           step,
@@ -94,8 +78,7 @@ export function createLanguages(deps: LanguagesDeps): Languages {
   function askToRemove(language: Language): void {
     const removal = removeLanguage(model, language, names[language]);
     const run = (): void => {
-      if (deps.beside() === language) deps.setBeside(null);
-      deps.settle();
+      if (beside === language) beside = null;
       const put = (on: boolean) => {
         if (on) added.delete(language);
         else added.add(language);
@@ -140,6 +123,10 @@ export function createLanguages(deps: LanguagesDeps): Languages {
 
   return {
     element: bar.element,
+    beside: () => beside,
+    showBeside(language) {
+      beside = language;
+    },
     optional,
     show() {
       const main = required();
@@ -149,9 +136,9 @@ export function createLanguages(deps: LanguagesDeps): Languages {
         optional: others.map((language) => ({
           language,
           // A paragraph of a converted page emptied in the language shows the player nothing.
-          missing: texts.missingCount(language) + deps.missingIn(language).length,
+          missing: texts.missingCount(language) + deps.missingCount(language),
         })),
-        pressed: deps.beside(),
+        pressed: beside,
         free: LANGUAGES.filter((language) => language !== main && !others.includes(language)),
       });
     },

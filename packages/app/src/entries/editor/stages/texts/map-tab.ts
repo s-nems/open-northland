@@ -353,7 +353,11 @@ export function createMapTab(
 
 /** The tab's view of the map as it stands: its texts, the session's second language with the marks
  *  „do sprawdzenia” of its translations, and the card with the menu picture at `picture`. */
-export function mapTabView(model: MapModel, context: RowContext, picture: string | null): MapTabView {
+export function mapTabView(
+  model: MapModel,
+  context: Omit<RowContext, 'unused'>,
+  picture: string | null,
+): MapTabView {
   const { words, names, required, beside, stale, localeTag } = context;
   const { map, table } = words;
   const meta = model.meta;

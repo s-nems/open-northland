@@ -159,9 +159,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   let tab: TextsTab = 'map';
   /** The tab last drawn, whose recording stops when another one opens. */
   let drawnTab: TextsTab = tab;
-  /** The one optional language shown beside the required one, whatever the tab; a view choice of the
-   *  session, none at the start. */
-  let beside: Language | null = null;
   /** Set while the stage commits a field of its own, which redraws only what the field changed. */
   let committing = false;
   let dialog: EditorDialog | null = null;
@@ -179,17 +176,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     localeTag: tag,
     frame: deps.frame,
     scale: deps.scale,
-    beside: () => beside,
-    setBeside(language) {
-      beside = language;
-    },
-    missingIn,
-    settle: () => ruleTexts.settle(),
+    missingCount,
     quietly,
     render,
     relist,
   });
-  const optional = (): Language[] => languages.optional();
   const tabs = createTabRow(TEXTS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
     render();
@@ -284,7 +275,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     texts,
     names,
     localeTag: tag,
-    beside: () => beside,
+    beside: languages.beside,
     stale,
     scale: deps.scale,
     commit: (edit) => commit(edit, null),
@@ -321,17 +312,13 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     names,
     localeTag: tag,
     panel: panels.ruleTexts,
+    languages,
     context: rowContext,
-    beside: () => beside,
-    setBeside(language) {
-      beside = language;
-    },
-    optional,
-    missingIn,
+    missingCount,
     openMissingParagraph,
     commit,
     commitText,
-    relist,
+    render,
     toast: deps.toast,
     undo: () => history.undo(),
     openRule: deps.openRule,
@@ -341,25 +328,24 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     openPage(place, text) {
       tab = 'pages';
       render();
-      pages.reveal(place, text, beside ?? required());
+      pages.reveal(place, text, languages.beside() ?? required());
     },
     openMap(field) {
       tab = 'map';
       render();
-      mapTab.focus(field, beside ?? required());
+      mapTab.focus(field, languages.beside() ?? required());
     },
   });
 
-  /** What the table's words read now. */
-  function rowContext(): RowContext {
+  /** What a row's words read now, but for „Nieużywane”, which „Teksty reguł” holds. */
+  function rowContext(): Omit<RowContext, 'unused'> {
     return {
       map: model,
       shown: scope.subMap,
       words: own,
       names,
       required: required(),
-      beside,
-      unused: ruleTexts.filter() === 'unused',
+      beside: languages.beside(),
       stale,
       localeTag: tag,
     };
@@ -368,7 +354,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   /** The text an undo or redo changed, in the language it changed in: the map's name or description on
    *  „Mapa”, a record's cell in „Teksty reguł”. */
   function showChanged({ place, language }: TextChange): void {
-    if (language !== required() && optional().includes(language)) beside = language;
+    if (language !== required() && languages.optional().includes(language)) languages.showBeside(language);
     if (place.kind === 'title' || place.kind === 'description') {
       tab = 'map';
       render();
@@ -381,11 +367,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     // A text no rule or player shows is listed among „Nieużywane”.
     ruleTexts.list(ruleTexts.ofRules(key) ? 'rules' : 'unused');
     relist();
-    ruleTexts.focus({ key, slot: language === beside ? 1 : 0 });
+    ruleTexts.focus({ key, slot: language === languages.beside() ? 1 : 0 });
   }
 
   // ---------- edits ----------
-  /** Run `change` as a commit of the stage's own, which the listener of the documents leaves be. */
   function quietly(change: () => void): void {
     committing = true;
     try {
@@ -428,11 +413,14 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       return found.map(({ page, block }) => ({ place: { subMap, id: page }, block }));
     });
   }
+  function missingCount(language: Language): number {
+    return missingIn(language).length;
+  }
   /** Open the first paragraph of a converted page `language` misses, beside the required language. */
   function openMissingParagraph(language: Language): void {
     const [first] = missingIn(language);
     if (first === undefined) return;
-    beside = language;
+    languages.showBeside(language);
     tab = 'pages';
     render();
     pages.revealParagraph(first.place, language, first.block);
@@ -480,8 +468,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       deps.sounds.stop();
     }
     drawnTab = tab;
-    const others = optional();
-    if (beside !== null && !others.includes(beside)) beside = null;
+    const others = languages.optional();
+    const beside = languages.beside();
+    if (beside !== null && !others.includes(beside)) languages.showBeside(null);
     ruleTexts.show(others);
     drawCounts();
   }
@@ -544,12 +533,12 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       relist();
       ruleTexts.focus({
         key: placeKey({ kind: 'record', subMap, text }),
-        slot: beside === null ? 0 : 1,
+        slot: languages.beside() === null ? 0 : 1,
       });
     },
     showMissing(language) {
       ruleTexts.list('missing');
-      beside = language;
+      languages.showBeside(language);
       tab = 'ruleTexts';
       relist();
       ruleTexts.focusFirstMissing();
