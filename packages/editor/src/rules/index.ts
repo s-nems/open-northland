@@ -199,7 +199,6 @@ export {
 } from './script/delete.js';
 export {
   type CopyName,
-  duplicateFolder,
   duplicateLine,
   duplicateRules,
   type LineCopy,

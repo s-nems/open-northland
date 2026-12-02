@@ -77,7 +77,6 @@ export const rules = {
     leaveGroup: '移出群組',
     duplicateRule: '複製規則',
     duplicateRules: '複製規則（{count}）',
-    duplicateFolder: '複製資料夾',
     removeFolder: '刪除資料夾',
     moveRules: '將規則移入資料夾（{count}）',
     activeRules: '開局時啟用（{count}）',

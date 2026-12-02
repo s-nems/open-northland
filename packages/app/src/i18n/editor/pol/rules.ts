@@ -94,7 +94,6 @@ export const rules = {
     leaveGroup: 'usunięcie z grupy',
     duplicateRule: 'zduplikowanie reguły',
     duplicateRules: 'zduplikowanie reguł ({count})',
-    duplicateFolder: 'powielenie folderu',
     removeFolder: 'usunięcie folderu',
     moveRules: 'przeniesienie reguł do folderu ({count})',
     activeRules: 'włączenie na starcie ({count})',

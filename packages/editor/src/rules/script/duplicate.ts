@@ -1,5 +1,4 @@
 import {
-  type FolderId,
   GOAL_FIELDS,
   type GroupId,
   Label,
@@ -14,7 +13,7 @@ import { freeId, type IdRefusal } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { ownGroups, regroupedPeopleRow } from './people.js';
 import { type Referent, replaceReferents } from './references.js';
-import { folderAt, inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
+import { inserted, ruleEdit, ruleIds, ruleOf, withRule } from './rules.js';
 import { actionRowAt } from './shortcuts.js';
 import { addGroup, type ThingRefusal } from './things.js';
 
@@ -102,27 +101,6 @@ export function duplicateRules(
     copies: pairs.map(({ source, copy }) => ({ source, copy: copy.id })),
     refused: null,
   };
-}
-
-/** A copy of folder `id` with its name and a copy of each of its rules, right after it; refused, the
- *  script as it was, once the folder or rule ids ran out. */
-export function duplicateFolder(
-  script: ScriptDocument,
-  id: FolderId,
-): ScriptEdit & { readonly folder: FolderId | null; readonly refused: IdRefusal | null } {
-  const at = folderAt(script, id);
-  const original = script.folders[at];
-  if (original === undefined) throw new Error(`rules: the script has no folder ${id}`);
-  const step = ruleStep('duplicateFolder');
-  const folder = freeId(
-    'f',
-    script.folders.map((one) => one.id),
-  );
-  const rules = copiesOf(original.rules, ruleIds(script));
-  if (folder === null || rules === null)
-    return { ...ruleEdit(script, script, step), folder: null, refused: 'noFreeId' };
-  const folders = inserted(script.folders, at + 1, { ...original, id: folder, rules }, MAX_LIST_ENTRIES);
-  return { ...ruleEdit(script, { ...script, folders }, step), folder, refused: null };
 }
 
 /** Why a line has no copy: in a repeating rule a `timePassed` paces it as its interval or its pause, and

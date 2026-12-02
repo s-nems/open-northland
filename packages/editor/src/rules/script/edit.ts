@@ -78,7 +78,6 @@ export type RuleStep =
   | 'leaveGroup'
   | 'duplicateRule'
   | 'duplicateRules'
-  | 'duplicateFolder'
   | 'moveRules'
   | 'activeRules'
   | 'inactiveRules'

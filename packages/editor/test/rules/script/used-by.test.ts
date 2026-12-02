@@ -40,7 +40,7 @@ import {
 } from '../../../src/rules/modules/siege-rows.js';
 import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
-import { duplicateFolder, duplicateRules } from '../../../src/rules/script/duplicate.js';
+import { duplicateRules } from '../../../src/rules/script/duplicate.js';
 import {
   commitEndingEdit,
   commitMetaScriptEdit,
@@ -319,7 +319,7 @@ function randomEdit(
   const rows = actionRows(rule.actions, ownGroups(script));
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
-  switch (draw(27)) {
+  switch (draw(26)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -379,43 +379,41 @@ function randomEdit(
     case 13:
       return duplicateRules(script, draw(2) === 0 ? [rule.id] : selection);
     case 14:
-      return folder.rules.length > LARGE_FOLDER ? undefined : duplicateFolder(script, folder.id);
-    case 15:
       return moveRules(script, selection, folder.id);
-    case 16:
+    case 15:
       return setRules(script, selection, {
         setting: draw(2) === 0 ? 'active' : 'skip',
         value: draw(2) === 0,
       });
-    case 17:
+    case 16:
       return replaceInRules(script, selection, draw(3), draw(3));
-    case 18:
+    case 17:
       return script.places.some((place) => place.id === 'a2') &&
         script.places.some((place) => place.id === 'a1')
         ? replaceInRules(script, selection, 'a1', 'a2')
         : undefined;
-    case 19:
+    case 18:
       return shiftTimes(script, selection, pick([-120, 60, 600]) ?? 0);
-    case 20:
+    case 19:
       return addShortcut(script, rule.id, 'bothWays', {
         kind: 'setStance',
         from: 1,
         to: 2,
         stance: 'friend',
       });
-    case 21:
+    case 20:
       return row?.shortcut === null || row === undefined
         ? undefined
         : setShortcut(script, rule.id, row.index, draw(2) === 0);
-    case 22:
+    case 21:
       return randomSiegeEdit(script, strings, draw);
-    case 23: {
+    case 22: {
       const entry = pick(ENTRIES);
       return entry === undefined ? undefined : addEntry(script, rule.id, entry);
     }
-    case 24:
+    case 23:
       return addPause(script, rule.id);
-    case 25:
+    case 24:
       return randomModuleEdit(meta, script, strings, draw);
     default: {
       const ending = pick(ENDINGS);
@@ -425,9 +423,6 @@ function randomEdit(
     }
   }
 }
-
-/** Above this many rules a folder is not copied, so a walk over the large script stays in its size. */
-const LARGE_FOLDER = 100;
 
 /**
  * Walks `steps` seeded edits, undos and redos of `script` through the map model and its history, and

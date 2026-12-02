@@ -80,7 +80,6 @@ export const rules = {
     leaveGroup: 'rimozione da un gruppo',
     duplicateRule: 'duplicazione di una regola',
     duplicateRules: 'duplicazione di regole ({count})',
-    duplicateFolder: 'duplicazione di una cartella',
     removeFolder: 'rimozione di una cartella',
     moveRules: 'spostamento di regole in una cartella ({count})',
     activeRules: "attivazione all'inizio ({count})",

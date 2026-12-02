@@ -80,7 +80,6 @@ export const rules = {
     leaveGroup: 'taking out of a group',
     duplicateRule: 'duplicating a rule',
     duplicateRules: 'duplicating rules ({count})',
-    duplicateFolder: 'duplicating a folder',
     removeFolder: 'removing a folder',
     moveRules: 'moving rules to a folder ({count})',
     activeRules: 'switching on at start ({count})',
