@@ -26,7 +26,6 @@ export interface NameDialogSpec {
   readonly proposed: string;
   readonly confirm: string;
   readonly cancel: string;
-  readonly closeLabel: string;
   readonly scale: number;
   readonly numbers?: readonly NumberField[];
   /** What the note under the numbers says while they hold what they take. */
@@ -54,7 +53,6 @@ export function openNameDialog(spec: NameDialogSpec): { close(): void } {
     ...(spec.subtitle === undefined ? {} : { subtitle: spec.subtitle }),
     width: NARROW_WIDTH,
     scale: spec.scale,
-    closeLabel: spec.closeLabel,
     closed: spec.closed,
     actions: { cancel: spec.cancel, primary: { label: spec.confirm, run: () => spec.named(nameOf()) } },
   });

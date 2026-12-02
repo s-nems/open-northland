@@ -2,7 +2,7 @@ import type { FillRun } from '@open-northland/editor/terrain';
 import { diag } from '../../../../diag/index.js';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 
@@ -55,7 +55,6 @@ export function writeFill(run: FillRun, deps: FillRunDeps): () => void {
     title: deps.title,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     closed: () => {
       if (end === null) {
         end = 'cancelled';

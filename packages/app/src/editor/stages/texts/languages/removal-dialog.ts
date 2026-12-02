@@ -1,6 +1,6 @@
 import type { LanguageRemoval } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 
@@ -36,7 +36,6 @@ export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
   const dialog = openEditorDialog({
     title: formatMessage(words.title, { language: deps.language }),
     width: DIALOG_WIDTH,
-    closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
     actions: {

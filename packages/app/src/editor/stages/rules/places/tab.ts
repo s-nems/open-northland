@@ -13,7 +13,7 @@ import {
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';
@@ -146,7 +146,6 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       marks: deps.marks,
       nodes,
       scale: deps.scale,
-      closeLabel: messages().hud.shell.close,
       taken: (kind, name) => labelTaken(actions.listed(kind), name),
       dialog: (open) => {
         naming = open;

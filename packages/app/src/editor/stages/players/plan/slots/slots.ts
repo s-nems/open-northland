@@ -15,7 +15,7 @@ import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../../controls/dialog.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
 import type { NodeGrid } from '../../../../layers/range.js';
@@ -205,7 +205,6 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       // The way out of the list first, the way to make a new choice last.
       buttons: [...left, ...shown.buttons],
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       closed: () => {
         deps.marks.peek(null);
         if (chooser === null) return;

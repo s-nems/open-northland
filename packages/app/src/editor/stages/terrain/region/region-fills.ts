@@ -13,14 +13,7 @@ import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  countText,
-  formatMessage,
-  formatNumber,
-  messages,
-  pluralForm,
-} from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../../controls/dialog.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { groundName } from '../options.js';
@@ -198,7 +191,6 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       subtitle: areaText(box),
       width: DIALOG_WIDTH,
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       closed: () => {
         stopListening();
         deps.asking(false);

@@ -18,13 +18,13 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
 import type { ContentChoice } from '../../../reading/choices.js';
 import type { MapNames } from '../../../reading/names.js';
-import { folderName, shownLabel } from '../../../reading/names.js';
+import { folderName } from '../../../reading/names.js';
 import { paintMark } from '../../../shell/marks.js';
 import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
@@ -188,7 +188,6 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       title: folder === null ? own.ask.rowsTitle : formatMessage(own.ask.title, { folder }),
       width: DELETE_DIALOG_WIDTH,
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       closed: () => {
         deps.dialog(null);
         // A cancelled choice leaves the select on the choice in place.

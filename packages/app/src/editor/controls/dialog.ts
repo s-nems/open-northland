@@ -2,6 +2,7 @@ import { button, element, isDisabled, write } from '../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
 import { createHudPlane } from '../../hud/dom/root.js';
 import { createHudWindow } from '../../hud/dom/window.js';
+import { messages } from '../../i18n/index.js';
 import { createTooltip } from '../../view/tooltip.js';
 import { LEFT_BUTTON } from './pointer-buttons.js';
 import './dialog.css';
@@ -36,7 +37,8 @@ export interface EditorDialogSpec {
   readonly width: number;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
-  readonly closeLabel: string;
+  /** The close medallion's name; „Zamknij” unless said. */
+  readonly closeLabel?: string;
   /** After the dialog closed, by its owner, its close medallion or Esc. */
   readonly closed: () => void;
   /** The foot's buttons; without them the owner fills the whole body. */
@@ -79,7 +81,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   const window = createHudWindow(plane.element, {
     title: spec.title,
     ...(spec.subtitle === undefined ? {} : { subtitle: spec.subtitle }),
-    closeLabel: spec.closeLabel,
+    closeLabel: spec.closeLabel ?? messages().hud.shell.close,
     width: spec.width,
     compact: true,
   });

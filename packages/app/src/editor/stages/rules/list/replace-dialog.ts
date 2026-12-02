@@ -37,7 +37,6 @@ export interface ReplaceDialogDeps {
   readonly names: MapNames;
   readonly context: SentenceContext;
   readonly scale: number;
-  readonly closeLabel: string;
   readonly replace: (from: Replaced, to: Replaced) => void;
   /** How many fields replacing `from` with `to` would change, said before the author applies it. */
   readonly count: (from: Replaced, to: Replaced) => string;
@@ -96,7 +95,6 @@ export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | 
     title: deps.kind === 'seat' ? bulk.changeSeat : bulk.replacePlace,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: deps.closeLabel,
     closed: deps.closed,
     actions: {
       cancel: bulk.replaceCancel,

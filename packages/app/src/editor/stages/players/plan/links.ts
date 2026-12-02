@@ -1,7 +1,7 @@
 import { isPlanCondition } from '@open-northland/editor/players';
 import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
 import { type ComputerSeat, conditionSlot } from '@open-northland/map-format';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { choiceList } from '../../../rule-lines/choice-list.js';
 import { lineKey } from '../../../rule-lines/line-view.js';
@@ -29,7 +29,6 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
   const { reading, focus, shown } = deps;
   const { words } = deps.ctx;
   const own = words.players.plan;
-  const hud = messages().hud;
 
   /** Go to line `at` of `list`, named `label`, leaving the trail back to control `from`, `fromName`. */
   const goTo = (list: LineList, at: number, label: string, from: string, fromName: string): void => {
@@ -115,7 +114,6 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
         list: choiceList(entries, words.rules.slots, own.usersTitle),
         buttons: [],
         scale: deps.scale(),
-        closeLabel: hud.shell.close,
         closed: () => {
           if (listing === null) return;
           listing = null;

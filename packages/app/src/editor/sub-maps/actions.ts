@@ -14,7 +14,7 @@ import {
 } from '@open-northland/editor/sub-maps';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages } from '../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { noteLine } from '../controls/note.js';
 import type { ToastActions } from '../controls/toast.js';
@@ -139,7 +139,6 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
         title: formatMessage(said.title, { title }),
         width: REMOVE_DIALOG_WIDTH,
         scale: deps.scale(),
-        closeLabel: messages().hud.shell.close,
         closed,
         actions: {
           cancel: said.cancel,

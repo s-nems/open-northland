@@ -18,7 +18,7 @@ import {
 } from '@open-northland/map-format';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages, type PluralForms } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, type PluralForms } from '../../../../i18n/index.js';
 import type { Note } from '../../../controls/note.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
@@ -324,7 +324,6 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     dialog = openThingDeleteDialog({
       words: words.rules,
       localeTag: bcp47Tag(),
-      closeLabel: messages().hud.shell.close,
       scale: deps.scale(),
       title: said.title,
       confirm: said.confirm,

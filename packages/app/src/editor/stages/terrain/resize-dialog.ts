@@ -23,7 +23,7 @@ import {
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../controls/dialog.js';
 import { createNote, noteLine } from '../../controls/note.js';
 import { sideRefusalText } from '../../first-screen/request.js';
@@ -69,7 +69,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     subtitle: formatMessage(own.subtitle, { ...current }),
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     closed: () => {
       stopListening();
       deps.closed();

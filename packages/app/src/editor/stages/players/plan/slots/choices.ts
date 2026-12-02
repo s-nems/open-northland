@@ -19,7 +19,7 @@ import {
 } from '@open-northland/editor/rules';
 import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
 import { type SlotChoice, slotChoices } from '../../../../rule-lines/entries.js';
 import { type MapPickDeps, pickPlace } from '../../../../rule-lines/map-picks.js';
@@ -58,7 +58,6 @@ export function pickNewPlace(
     marks: deps.marks,
     nodes: deps.nodes,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     taken: (kind, name) =>
       labelTaken(
         scope.script.places.filter((each) => each.kind === kind),
@@ -195,7 +194,6 @@ export function slotListing(
           cancel: slots.cancel,
           taken: (name) => labelTaken(scope.script.signals, name),
           words: { ...slots.typed, taken: slots.taken },
-          closeLabel: messages().hud.shell.close,
           scale: deps.scale(),
           named: (name) => {
             const made = addSignal(scope.script, name);

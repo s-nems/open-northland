@@ -6,7 +6,7 @@ import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../../i18n/index.js';
+import { countText, formatMessage } from '../../../i18n/index.js';
 import type { EditorReturn } from '../../../view/address/editor-address.js';
 import { editorSeats } from '../../check/sentence.js';
 import {
@@ -83,7 +83,6 @@ export function createPlay(deps: PlayDeps): Play {
       ...spec,
       width: DIALOG_WIDTH,
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       closed: () => {
         if (asking === dialog) asking = null;
       },

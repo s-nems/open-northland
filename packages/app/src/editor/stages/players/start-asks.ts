@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../hud/dom/parts/dom.js';
-import { bcp47Tag, countText, messages } from '../../../i18n/index.js';
+import { bcp47Tag, countText } from '../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../controls/dialog.js';
 import { noteLine } from '../../controls/note.js';
 import { type PlayersContext, ruleLink } from './context.js';
@@ -28,7 +28,6 @@ export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): AskingDi
     ...(ask.subtitle === undefined ? {} : { subtitle: ask.subtitle }),
     width: ASK_WIDTH,
     scale,
-    closeLabel: messages().hud.shell.close,
     closed: ask.back,
     actions: {
       cancel: ctx.words.players.start.askKeep,

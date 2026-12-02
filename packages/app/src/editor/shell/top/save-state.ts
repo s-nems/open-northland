@@ -3,7 +3,7 @@ import { localizedMapText } from '../../../game/map/strings.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import {
   type AskingDialog,
   type DialogActions,
@@ -196,7 +196,6 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const dialog = ask({
       title: words.openStored.title,
       width: DIALOG_WIDTH,
-      closeLabel: messages().hud.shell.close,
       scale: deps.scale(),
       actions: {
         cancel: words.openStored.cancel,
@@ -261,7 +260,6 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       title: words.leave.title,
       ...(failure === null ? {} : { subtitle: saveCause(failure, words) }),
       width: DIALOG_WIDTH,
-      closeLabel: messages().hud.shell.close,
       scale: deps.scale(),
       actions: {
         cancel: leave.stay,

@@ -8,7 +8,7 @@ import {
   shiftPlan,
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { bcp47Tag, countText, messages } from '../../../../i18n/index.js';
+import { bcp47Tag, countText } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import type { FolderActionsDeps } from './folders.js';
@@ -45,7 +45,6 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
       deps.dialog(
         openDeleteDialog({
           words: list.delete,
-          closeLabel: messages().hud.shell.close,
           scale: deps.scale(),
           deletion: deletionOf(script(), index, ids),
           title: reading.title,
@@ -68,7 +67,6 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
         names: reading.names,
         context: reading.context,
         scale: deps.scale(),
-        closeLabel: messages().hud.shell.close,
         count: (from, to) =>
           countText(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
         replace(from, to) {
@@ -94,7 +92,6 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
           plan: { ...plan, reach },
           title: reading.title,
           scale: deps.scale(),
-          closeLabel: messages().hud.shell.close,
           shift(edit, applied) {
             deps.commitBulk(edit);
             deps.toast(

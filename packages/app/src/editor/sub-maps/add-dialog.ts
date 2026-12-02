@@ -1,6 +1,5 @@
 import { setDisabled, setHidden } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';
 import { createMapFields, type MapFieldValues } from '../first-screen/new-map-dialog.js';
@@ -37,7 +36,6 @@ export function openSubMapDialog(deps: SubMapDialogDeps): { close(): void } {
     subtitle: own.subtitle,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     closed: deps.closed,
     actions: {
       cancel: words.first.newMap.cancel,

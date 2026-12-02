@@ -25,7 +25,6 @@ import {
   bcp47Tag,
   currentLocale,
   formatMessage,
-  messages,
   type PluralForms,
   pluralForm,
 } from '../../../../i18n/index.js';
@@ -302,7 +301,6 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
       search: pickerSearch(),
       context: reading.context,
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       query,
       interval: refused ? (seconds === null ? GAP : duration(seconds, reading.context)) : null,
       add(entry) {

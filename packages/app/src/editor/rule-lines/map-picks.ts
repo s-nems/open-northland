@@ -38,7 +38,6 @@ export interface MapPickDeps {
   /** The map's lattice, which bounds a typed position. */
   readonly nodes: NodeGrid;
   readonly scale: () => number;
-  readonly closeLabel: string;
   /** Whether a place of `kind` has the name already. */
   readonly taken: (kind: PlaceKind, name: string) => boolean;
   /** The dialog a pick opened, or null once it closed. */
@@ -161,7 +160,6 @@ function nameNewPlace(
     proposed,
     confirm: words.adds[kind],
     cancel: words.cancel,
-    closeLabel: deps.closeLabel,
     scale: deps.scale(),
     numbers: fields,
     hint: words.fields.hint,

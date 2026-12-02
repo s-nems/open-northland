@@ -9,7 +9,6 @@ import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/inde
 import { type EditorDialog, openEditorDialog } from '../../controls/dialog.js';
 import { noteLine } from '../../controls/note.js';
 import { folderName } from '../../reading/names.js';
-import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { controlName } from '../../units/names.js';
 import { endingName } from '../rules/ending/choices.js';
@@ -147,7 +146,6 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
     title: formatMessage(own.title, { kind: kindName }),
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     closed: () => {
       stop();
       deps.closed();

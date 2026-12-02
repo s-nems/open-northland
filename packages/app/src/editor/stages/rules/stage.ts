@@ -26,7 +26,7 @@ import {
 } from '@open-northland/map-format';
 import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
@@ -222,7 +222,6 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         marks,
         nodes: nodeBounds(scope.terrain),
         scale: deps.scale,
-        closeLabel: messages().hud.shell.close,
         taken: (kind, name) =>
           labelTaken(
             script().places.filter((place) => place.kind === kind),

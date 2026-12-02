@@ -17,7 +17,7 @@ import {
 import { addPage } from '@open-northland/editor/texts';
 import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { button, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { SlotEditing } from '../../../rule-lines/editing.js';
@@ -74,7 +74,6 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     marks: deps.marks,
     nodes: deps.nodes,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     taken: (kind, name) =>
       labelTaken(
         scope.script.places.filter((place) => place.kind === kind),
@@ -108,7 +107,6 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         cancel: slots.cancel,
         taken: (name) => labelTaken(rows, name),
         words: { ...slots.typed, taken: slots.taken },
-        closeLabel: messages().hud.shell.close,
         scale: deps.scale(),
         named: (name) => {
           const edit = make(scope.script, name);

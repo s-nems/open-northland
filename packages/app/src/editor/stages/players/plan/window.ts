@@ -17,7 +17,6 @@ export interface PlanWindowSpec {
   readonly list: HTMLElement;
   readonly buttons: readonly HTMLButtonElement[];
   readonly scale: number;
-  readonly closeLabel: string;
   /** After it closed, by a pick, its close medallion or Esc. */
   readonly closed: () => void;
 }
@@ -33,7 +32,6 @@ export function openPlanWindow(spec: PlanWindowSpec): EditorDialog {
     subtitle: spec.subtitle,
     width: spec.wide ? WIDE : NARROW,
     scale: spec.scale,
-    closeLabel: spec.closeLabel,
     closed: spec.closed,
   });
   dialog.window.classList.add('editor-plan-window');

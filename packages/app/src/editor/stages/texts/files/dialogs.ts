@@ -1,6 +1,6 @@
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 
@@ -25,7 +25,6 @@ export function openFileDialog(deps: {
   const dialog = openEditorDialog({
     title: formatMessage(words.title, { name: deps.name }),
     width: REMOVE_WIDTH,
-    closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
     actions: {

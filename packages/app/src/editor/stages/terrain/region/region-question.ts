@@ -2,7 +2,7 @@ import type { RegionEdit } from '@open-northland/editor/terrain';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { seatColourName } from '../../../shell/seat-ink.js';
@@ -66,7 +66,6 @@ export function askBeforeRegionEdit(deps: {
   const dialog = openEditorDialog({
     title: words.question[action],
     width: DIALOG_WIDTH,
-    closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
     actions: {

@@ -14,7 +14,7 @@ import {
 } from '../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../i18n/index.js';
+import { formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';
 import { groundName } from '../stages/terrain/options.js';
@@ -285,7 +285,6 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     subtitle: own.subtitle,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
     closed: deps.closed,
     actions: {
       cancel: own.cancel,

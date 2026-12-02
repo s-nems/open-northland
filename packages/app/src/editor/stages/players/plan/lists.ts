@@ -29,7 +29,7 @@ import {
 } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { choiceList } from '../../../rule-lines/choice-list.js';
@@ -82,7 +82,6 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   const { plan } = shown;
   const { words } = ctx;
   const own = words.players.plan;
-  const hud = messages().hud;
 
   const lineWords: LineWords = {
     ...words.rules.opened,
@@ -243,7 +242,6 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       list: choiceList(entries, words.rules.slots, listWords.pickTitle),
       buttons: [],
       scale: deps.scale(),
-      closeLabel: hud.shell.close,
       closed: () => {
         if (adding === null) return;
         adding = null;

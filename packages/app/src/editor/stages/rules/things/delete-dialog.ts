@@ -8,7 +8,6 @@ import { DELETE_DIALOG_WIDTH, dialogList } from '../list/delete-dialog.js';
 export interface ThingDeleteDeps {
   readonly words: EditorMessages['rules'];
   readonly localeTag: string;
-  readonly closeLabel: string;
   readonly scale: number;
   /** „Usunąć trybut „Okup”?” */
   readonly title: string;
@@ -43,7 +42,6 @@ export function openThingDeleteDialog(deps: ThingDeleteDeps): { close(): void } 
     ...(count === 0 ? {} : { subtitle: countText(deps.counted, count, deps.localeTag) }),
     width: DELETE_DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: deps.closeLabel,
     closed: deps.closed,
     actions: {
       cancel: own.cancel,

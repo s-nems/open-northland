@@ -14,7 +14,6 @@ const DELETE_DIALOG_LISTED = 8;
 
 export interface DeleteDialogDeps {
   readonly words: EditorMessages['rules']['list']['delete'];
-  readonly closeLabel: string;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
   readonly deletion: Deletion;
@@ -80,7 +79,6 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
     subtitle,
     width: DELETE_DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: deps.closeLabel,
     closed: deps.closed,
     actions: {
       cancel: words.cancel,

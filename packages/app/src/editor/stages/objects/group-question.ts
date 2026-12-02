@@ -11,7 +11,7 @@ import { scriptIndex } from '@open-northland/editor/rules';
 import type { UnitId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../controls/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
@@ -157,7 +157,6 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
             : words.storeTitle,
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
-    closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
     actions: {

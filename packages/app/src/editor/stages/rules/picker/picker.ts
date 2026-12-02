@@ -43,7 +43,6 @@ export interface PickerDeps {
   readonly search: CatalogueSearch;
   readonly context: SentenceContext;
   readonly scale: number;
-  readonly closeLabel: string;
   /** What the search field holds when the picker opens. */
   readonly query: string;
   /** The interval of a repeating rule that takes no second one, as its sentence reads its time; null
@@ -80,7 +79,6 @@ export function openPicker(deps: PickerDeps): Picker {
     subtitle: formatMessage(picker.subtitle, { count: everything.length }),
     width: PICKER_WIDTH,
     scale: deps.scale,
-    closeLabel: deps.closeLabel,
     closed: deps.closed,
     actions: {
       cancel: picker.cancel,

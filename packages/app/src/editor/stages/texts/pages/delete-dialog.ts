@@ -1,6 +1,6 @@
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownMapText } from '../../../shell/map-text.js';
@@ -38,7 +38,6 @@ export function openPageDeleteDialog(deps: PageDeleteDialogDeps): EditorDialog {
     title: formatMessage(words.title, { label: shownMapText(deps.label) }),
     subtitle: countText(words.shownBy, count, deps.localeTag),
     width: DIALOG_WIDTH,
-    closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
     actions: {

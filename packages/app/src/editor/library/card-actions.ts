@@ -122,7 +122,6 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       title,
       width: QUESTION_WIDTH,
       scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
       closed: () => undefined,
       actions: {
         cancel: own.bin.cancel,

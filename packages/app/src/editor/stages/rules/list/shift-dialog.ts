@@ -45,7 +45,6 @@ export interface ShiftDialogDeps {
   /** A rule as running text names it: „#3 „Fala””. */
   readonly title: (id: RuleId) => string;
   readonly scale: number;
-  readonly closeLabel: string;
   readonly shift: (edit: ShiftedTimes, applied: AppliedShift) => void;
   readonly closed: () => void;
 }
@@ -69,7 +68,6 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
     title: bulk.shiftTimes,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: deps.closeLabel,
     closed: deps.closed,
     actions: {
       cancel: bulk.shiftCancel,
