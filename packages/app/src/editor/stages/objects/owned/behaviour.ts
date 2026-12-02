@@ -104,7 +104,7 @@ export function behaviourSwitch(
   setTip(row, words.tip);
   // What the map has on stands out among its neighbours.
   row.toggleAttribute('data-on', given || held.kind === 'mixed' || held.value);
-  const caption = element('span', 'editor-objects__switch-name');
+  const caption = element('span', '');
   write(caption, held.kind === 'mixed' ? formatMessage(mixed, { name: words.label }) : words.label);
   const control = createSwitch(words.label, words.tip, set);
   control.update(given || (held.kind === 'same' && held.value), !given);

@@ -149,7 +149,7 @@ export function inspectorSections(
     root.dataset.section = section.id;
     const head = button('editor-inspector__section-head');
     head.setAttribute(KEY_ATTRIBUTE, sectionKey(section.id));
-    const title = element('span', 'editor-inspector__section-title');
+    const title = element('span', '');
     write(title, section.title);
     head.append(title);
     if (section.count !== undefined) {
@@ -185,7 +185,7 @@ export interface InspectorFrame {
 /** A frame whose header never scrolls away, so the author always sees what the fields under it are of. */
 export function createInspectorFrame(): InspectorFrame {
   const root = element('div', 'editor-objects__props');
-  const head = element('div', 'editor-inspector__top');
+  const head = element('div', '');
   const scroll = element('div', 'editor-inspector__scroll');
   root.append(head, scroll);
   return {

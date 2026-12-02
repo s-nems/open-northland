@@ -209,7 +209,7 @@ export function createTintPalette(
   const list = element('div', 'editor-tints__groups');
   list.setAttribute('role', 'toolbar');
   list.setAttribute('aria-label', own.palette);
-  const note = element('p', 'editor-note editor-tints__note');
+  const note = element('p', 'editor-note');
   root.append(recentLine, sampleLine, sampleRow, list, note);
 
   let colours: readonly number[] = [];

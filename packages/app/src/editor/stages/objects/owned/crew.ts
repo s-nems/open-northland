@@ -63,7 +63,7 @@ export function createCrew(deps: CrewDeps): Crew {
 
   function insideSwitch(person: Person, key: string): HTMLElement {
     const row = element('label', 'editor-objects__all');
-    const caption = element('span', 'editor-objects__switch-name');
+    const caption = element('span', '');
     write(caption, own.inside);
     setTip(row, own.insideTip);
     const control = createSwitch(own.inside, own.insideTip, (on) =>

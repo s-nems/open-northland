@@ -100,7 +100,7 @@ function bodyField(
   const line = inspectorLine(number.input);
   // Emptying a field that shows „różne” changes nothing, so the people's own comes back by this button.
   if (held.kind === 'mixed' || held.value !== undefined) {
-    const reset = button('on-button editor-objects__reset');
+    const reset = button('on-button');
     write(reset, own.reset);
     setTip(reset, own.resetTip);
     reset.setAttribute(KEY_ATTRIBUTE, `${KEYS[field]}.${RESET_KEY}`);
