@@ -83,9 +83,8 @@ describe('the rule list of the Reguły tab', () => {
       null,
     ]);
     search('odpr');
-    expect(row(1).querySelector('.editor-rules__name')?.innerHTML).toBe(
-      '<mark class="editor-rules__mark">Odpr</mark>awa',
-    );
+    const name = row(1).querySelector('.editor-rules__name');
+    expect([name?.querySelector('mark')?.textContent, name?.textContent]).toEqual(['Odpr', 'Odprawa']);
     search('#4');
     expect(numbers()).toEqual(['4']);
     expect(row(4).getAttribute('aria-current')).toBe('true');
