@@ -30,7 +30,7 @@ export interface TributeReward extends TributeOffer {
 
 /** The names the recipe writes in the author's language: its folder's, the opening rule's, the paid
  *  rule's and the new tribute's. */
-export interface TributeNames {
+interface TributeNames {
   readonly folder: string;
   readonly opening: string;
   readonly paid: string;

@@ -12,7 +12,7 @@ const none = (): Counts => ({ cut: 0, strays: 0, cutMapViews: 0, strayMapViews: 
 /** A briefing moved with its map, and what it counts of the pages' moves of the view and their map
  *  views onto a node: those the frame cuts off, which go, and those the old map did not hold, which
  *  move on with it. A converted page's view counts once however many languages hold it. */
-export interface MovedBriefing {
+interface MovedBriefing {
   readonly briefing: BriefingDocument;
   readonly cut: number;
   readonly strays: number;

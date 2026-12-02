@@ -105,7 +105,7 @@ export function duplicateRules(
 
 /** Why a line has no copy: in a repeating rule a `timePassed` paces it as its interval or its pause, and
  *  a second one would change which of them paces it; the author changes the time instead. */
-export type LineCopyRefusal = 'oneInterval';
+type LineCopyRefusal = 'oneInterval';
 
 type LineList = 'conditions' | 'actions';
 const COPIED = { conditions: 'duplicateCondition', actions: 'duplicateAction' } as const;
@@ -118,7 +118,7 @@ export function lineCopyRefused(rule: Rule, list: LineList, index: number): Line
 
 /** A copied line, where its copy starts, the group a copy of people joined, or why the script stayed
  *  as it was. */
-export type LineCopy = ScriptEdit & {
+type LineCopy = ScriptEdit & {
   readonly at: number;
   readonly group: GroupId | null;
   readonly refused: LineCopyRefusal | ThingRefusal | null;

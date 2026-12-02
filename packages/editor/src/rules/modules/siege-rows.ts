@@ -209,7 +209,7 @@ function menFit(siege: Siege, targets: number): boolean {
 
 /** How many rows `table` holds, the least and the most it may, and why a new row is refused, null
  *  when one may be added. */
-export interface TableState {
+interface TableState {
   readonly count: number;
   readonly min: number;
   readonly max: number;

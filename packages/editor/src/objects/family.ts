@@ -10,7 +10,7 @@ type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /** What a person of a trade is to a family: a woman or a man, grown or a baby or a child, and whether
  *  he is a soldier, a hero or a scout, who never weds. */
-export interface FamilyRole {
+interface FamilyRole {
   readonly female: boolean;
   readonly grown: boolean;
   readonly fighter: boolean;
@@ -61,7 +61,7 @@ export interface IgnoredLine {
 }
 
 /** The families of a script as the game binds them at start. */
-export interface FamilyIndex {
+interface FamilyIndex {
   /** Whom person `id` is wed to; null for nobody. */
   spouse(id: UnitId): UnitId | null;
   /** The child of woman `id`, or of the wife of man `id`; null for none. */

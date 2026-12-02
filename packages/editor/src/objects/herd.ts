@@ -101,7 +101,7 @@ export function herdNodes(
 }
 
 /** One animal to place: its species, its node and the player it belongs to, wild where absent. */
-export interface PlacedAnimal extends LatticeNode {
+interface PlacedAnimal extends LatticeNode {
   readonly species: string;
   readonly seat?: Seat | undefined;
 }

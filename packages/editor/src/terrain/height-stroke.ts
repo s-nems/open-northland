@@ -46,7 +46,7 @@ export type HeightTool =
     }
   | { readonly kind: 'level'; readonly height: number };
 
-export interface HeightStroke {
+interface HeightStroke {
   stamp(stamp: BrushStamp): void;
 }
 

@@ -27,7 +27,7 @@ export interface ProblemRow {
   readonly blocksPlay: boolean;
 }
 
-export interface ProblemCounts {
+interface ProblemCounts {
   readonly blocks: number;
   readonly warnings: number;
   readonly todo: number;

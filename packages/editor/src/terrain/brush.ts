@@ -26,7 +26,7 @@ export interface BrushStamp {
 }
 
 /** A brush laid out over the vertices of a map. */
-export interface BrushFootprint {
+interface BrushFootprint {
   readonly radius: number;
   /**
    * The stamp centred on the vertex of the cell `(column, row)`, which lies on the map, less the

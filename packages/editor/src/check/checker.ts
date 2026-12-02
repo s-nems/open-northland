@@ -36,7 +36,7 @@ export interface Check<Model> {
   run(model: Model): readonly Finding[];
 }
 
-export interface ProblemChecker<Model> {
+interface ProblemChecker<Model> {
   /** Marks the checks reading any of `parts` for the next refresh. */
   markChanged(parts: Iterable<ModelPart>): void;
   /** Reruns the marked checks (every check on the first call) and returns all current findings. */

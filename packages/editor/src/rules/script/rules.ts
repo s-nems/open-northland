@@ -40,7 +40,7 @@ export function ruleEdit(base: ScriptDocument, script: ScriptDocument, step: Cat
 }
 
 /** Rule `id`, its folder and where in it the rule stands. */
-export function locate(script: ScriptDocument, id: RuleId) {
+function locate(script: ScriptDocument, id: RuleId) {
   for (const [folderAt, folder] of script.folders.entries()) {
     const at = folder.rules.findIndex((rule) => rule.id === id);
     const rule = folder.rules[at];

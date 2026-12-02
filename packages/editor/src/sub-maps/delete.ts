@@ -5,14 +5,14 @@ import { clearSubMap } from '../rules/script/delete.js';
 import { ruleStep } from '../rules/script/edit.js';
 
 /** A rule whose start of a deleted sub-map stays with that field empty. */
-export interface EmptiedRule {
+interface EmptiedRule {
   /** The scope holding the rule: the main map (null) or another sub-map. */
   readonly subMap: SubMapId | null;
   readonly rule: RuleId;
 }
 
 /** What deleting a sub-map takes with it, which the question before it names. */
-export interface SubMapRemoval {
+interface SubMapRemoval {
   readonly size: CellSize;
   readonly rules: number;
   readonly pages: number;

@@ -9,9 +9,9 @@ import { type PatternTile, patternTile } from './pattern-tile.js';
 import { type TransitionRecord, type TransitionRules, transitionRules } from './transition-rule.js';
 
 /** The tool that paints a material: „Podłoże” the land materials and void, „Woda” the waters. */
-export type GroundTool = 'ground' | 'water';
+type GroundTool = 'ground' | 'water';
 
-export interface GroundMaterial {
+interface GroundMaterial {
   /** The `GfxPattern` edit group that names the material. */
   readonly name: string;
   /** Null for a material no tool paints: one of no listed ground kind (`GROUND_KINDS`) and without a

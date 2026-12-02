@@ -116,7 +116,7 @@ export function setPeople(
 }
 
 /** What a vehicle type carries: the goods it takes and how many units of them in all. */
-export interface CargoRoom {
+interface CargoRoom {
   readonly room: number;
   readonly goods: ReadonlySet<string>;
 }

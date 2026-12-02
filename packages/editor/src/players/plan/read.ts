@@ -33,7 +33,7 @@ export function soldierShares(plan: ComputerSeat): ReadonlyMap<number, number> {
 }
 
 /** A field of the plan the author has not filled, or whose place was deleted: where it lies. */
-export type EmptyField = readonly (string | number)[];
+type EmptyField = readonly (string | number)[];
 
 /** The fields of `plan` left unfilled, which keep the game from loading the map, in the plan's order. */
 export function emptyPlanFields(plan: ComputerSeat): readonly EmptyField[] {

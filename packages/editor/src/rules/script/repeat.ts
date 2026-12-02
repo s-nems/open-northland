@@ -10,7 +10,7 @@ import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 
 /** The conditions that pace a repeating rule, by index; a rule that does not repeat has neither. */
-export interface RepeatTimes {
+interface RepeatTimes {
   readonly pause: number | undefined;
   readonly interval: number | undefined;
 }
@@ -40,7 +40,7 @@ export const takesNoSecondTime = (rule: Rule): boolean =>
  * condition, so it fires at every check while its conditions hold; the editor writes no pause where
  * not every condition must hold, since there a pause alone would fire the rule.
  */
-export type PauseChange = 'added' | 'removed' | 'unpaced' | null;
+type PauseChange = 'added' | 'removed' | 'unpaced' | null;
 
 /** A rule as an edit leaves it, and how the edit changed its pace. */
 export interface Paced {

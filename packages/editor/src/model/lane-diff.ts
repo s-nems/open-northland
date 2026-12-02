@@ -2,7 +2,7 @@
  * A lane as the model holds it in memory: MAP-FORMAT.md lanes are unsigned, and the model keeps each
  * lane dense in the width fixed for its kind.
  */
-export type LaneArray = Uint8Array | Uint16Array | Uint32Array;
+type LaneArray = Uint8Array | Uint16Array | Uint32Array;
 
 /**
  * The cells an edit changed in its lanes. It holds one value per changed cell and the changed
@@ -11,7 +11,7 @@ export type LaneArray = Uint8Array | Uint16Array | Uint32Array;
  * change that replaces a lane's array (resize, widening) restores that same object on revert, and
  * a lane whose length varies goes through an ordinary `Change`.
  */
-export interface LaneDiff {
+interface LaneDiff {
   readonly bytes: number;
   apply(): void;
   revert(): void;
@@ -24,7 +24,7 @@ export interface LaneDiff {
  * as a box recompute does. Until `finish` it holds, per touched lane, a zeroed lane-length buffer
  * filled only at touched cells, so finishing walks them in index order without sorting.
  */
-export interface LaneRecorder {
+interface LaneRecorder {
   keep(lane: LaneArray, from: number, to: number): void;
   /** Throws a RangeError for a value that is not an integer the lane's width holds. */
   set(lane: LaneArray, index: number, value: number): void;

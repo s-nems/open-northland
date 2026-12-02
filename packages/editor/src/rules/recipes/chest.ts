@@ -27,7 +27,7 @@ export interface ChestReward {
 
 /** The names the recipe writes in the author's language: its folder's, its rule's, a new page's, and
  *  the area and the point it makes at the chest. */
-export interface ChestNames {
+interface ChestNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

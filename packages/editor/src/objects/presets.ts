@@ -40,7 +40,7 @@ export const GROUND_NAMES = Object.keys(GROUNDS) as readonly GroundName[];
 
 /** The words of parts whose graphics' families do not name them shortly: rocks by their size, every
  *  mushroom as one, and a meadow's herbs. */
-export type PartWord =
+type PartWord =
   | 'smallRocks'
   | 'mediumRocks'
   | 'largeRocks'
@@ -61,7 +61,7 @@ export interface LandscapePart {
 
 /** A part of a preset of animals: how often it is drawn, the species and how many animals a herd of it
  *  holds. */
-export interface HerdPart {
+interface HerdPart {
   readonly weight: number;
   readonly species: string;
   readonly herd: { readonly least: number; readonly most: number };
@@ -85,7 +85,7 @@ const PRESET_IDS = [
   'predators',
   'fishing',
 ] as const;
-export type PresetId = (typeof PRESET_IDS)[number];
+type PresetId = (typeof PRESET_IDS)[number];
 
 /** What a stroke of landscape objects sows: its catalogue category, its parts, the share of the brush's
  *  free nodes it sows at „Gęstość” 3, how strongly it gathers in clumps (0 evenly to 1 in clumps with

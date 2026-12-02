@@ -4,7 +4,7 @@ import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Porażka po śmierci postaci” asks. */
-export interface DefeatOnDeath {
+interface DefeatOnDeath {
   /** The character: a people group, or the placed person the recipe puts into a new one. */
   readonly hero: GroupChoice;
   readonly loser: Seat;
@@ -13,7 +13,7 @@ export interface DefeatOnDeath {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface DefeatNames {
+interface DefeatNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

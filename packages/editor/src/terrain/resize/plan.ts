@@ -48,7 +48,7 @@ export interface ResizePreview {
 
 /** A resize of the main map or a sub-map, made from the documents in place and put in place by
  *  {@link commitResize} as one undo step. */
-export interface MapResize extends ResizePreview {
+interface MapResize extends ResizePreview {
   readonly subMap: SubMapId | null;
   /** The documents it was made from, which must stand in place when it is committed. */
   readonly base: {

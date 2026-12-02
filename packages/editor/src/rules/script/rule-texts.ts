@@ -15,7 +15,7 @@ import { ruleEdit, ruleOf, setRule } from './rules.js';
 
 /** An edit of a text a rule names, refused, the documents as they were, when the map has no text id
  *  left for a new text. */
-export type RuleTextEdit = TextScriptEdit & { readonly refused: IdRefusal | null };
+type RuleTextEdit = TextScriptEdit & { readonly refused: IdRefusal | null };
 
 /**
  * Rule `id`'s mission objective text reads `typed` in `language`, as `writtenText` writes a text: into
@@ -35,7 +35,7 @@ export function setObjective(
 }
 
 /** Where a rule names a text: its objective, or a text field of one of its lines. */
-export type RuleText =
+type RuleText =
   | { readonly rule: RuleId; readonly at: 'goal' }
   | {
       readonly rule: RuleId;

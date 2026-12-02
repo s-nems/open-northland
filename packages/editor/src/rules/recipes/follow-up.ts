@@ -13,7 +13,7 @@ export interface FollowUp {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface FollowUpNames {
+interface FollowUpNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

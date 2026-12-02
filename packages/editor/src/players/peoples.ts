@@ -26,7 +26,7 @@ export function monsterTest(
 }
 
 /** A seat's change of people, and whether it handed the seat to the map's plan. */
-export interface PeopleChange {
+interface PeopleChange {
   readonly script: ScriptDocument;
   readonly toPlan: boolean;
 }

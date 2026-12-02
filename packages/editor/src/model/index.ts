@@ -49,11 +49,8 @@ export {
   placeNear,
   placeOfCells,
   type Region,
-  type RegionLayer,
-  type RegionNodes,
   type RegionPlace,
   type RegionShape,
-  type RegionTriangles,
   ROW_STEP,
   regionNode,
   regionSteps,
@@ -84,13 +81,7 @@ export {
 } from './resize.js';
 export { STAGES, type StageId } from './stages.js';
 export { cellOfNode, standsOnLand } from './standing.js';
-export {
-  patchStrings,
-  type RecordWrites,
-  type StringsPatch,
-  stringsPatchOf,
-  type TextRecord,
-} from './strings-patch.js';
+export { patchStrings, type StringsPatch, stringsPatchOf, type TextRecord } from './strings-patch.js';
 export {
   type CellLane,
   decodedTerrainOf,
@@ -102,7 +93,6 @@ export {
   NO_OWNER,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
-  type NodeLane,
   OUT_OF_SET,
   type TerrainDictionary,
   type TerrainLane,

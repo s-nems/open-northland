@@ -260,7 +260,7 @@ export function setSiegeSeat(script: ScriptDocument, role: SiegeRole, seat: Seat
 }
 
 /** One attack on the timeline: a launch of the table, or one of the repeats after the last. */
-export interface SiegeMark {
+interface SiegeMark {
   readonly atSeconds: number;
   readonly landPeople: number;
   readonly ships: number;

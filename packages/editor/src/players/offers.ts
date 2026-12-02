@@ -24,7 +24,7 @@ export const OFFER_AMOUNTS = { min: 1, max: 999 } as const;
 export const NEW_OFFER: Offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
 
 /** A group of buildings that holds a seat's building, its buildings of every seat and its offers. */
-export interface OfferHolder {
+interface OfferHolder {
   readonly group: BuildingsGroup;
   readonly buildings: readonly Building[];
   readonly offers: readonly Offer[];
@@ -32,10 +32,10 @@ export interface OfferHolder {
 
 /** Why an offer was not added: the map hands the game {@link OFFER_LIMIT} already, or the building's new group
  *  found no id or no room in the list. */
-export type OfferRefusal = 'full' | ThingRefusal | IdRefusal;
+type OfferRefusal = 'full' | ThingRefusal | IdRefusal;
 
 /** An offer's edit: the script it makes, or the script as it was and why. */
-export interface OfferEdit {
+interface OfferEdit {
   readonly script: ScriptDocument;
   readonly refused: OfferRefusal | null;
 }

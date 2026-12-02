@@ -29,7 +29,7 @@ export interface Takeover {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface TakeoverNames {
+interface TakeoverNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

@@ -606,7 +606,7 @@ const TWIN_ENTRIES: Readonly<Partial<Record<ActionKind, ActionKind>>> = {
 
 /** What the picker shows beside an entry: its category, the kinds it writes or stands for, the names
  *  the original's script spells those by, which search finds it by too, and its script words. */
-export interface EntryFacts {
+interface EntryFacts {
   readonly category: RuleCategory;
   readonly table: 'goals' | 'results';
   readonly kinds: readonly string[];

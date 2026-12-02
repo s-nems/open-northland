@@ -15,7 +15,6 @@ export {
 } from './comparison/rows.js';
 export { createWalkFlood } from './comparison/walk.js';
 export {
-  type ControlChange,
   isBlankPlan,
   type MapKind,
   OFFERED_CONTROLS,
@@ -55,7 +54,6 @@ export {
   DEFAULT_KIT,
   KIT_IDS,
   KITS,
-  type Kit,
   type KitId,
   MIN_START_GAP_HEXES,
   START_CHOICES,
@@ -69,19 +67,11 @@ export {
   OFFER_AMOUNTS,
   OFFER_LIMIT,
   type Offer,
-  type OfferHolder,
-  type OfferRefusal,
   offersOf,
   removeOffer,
   setOffer,
 } from './offers.js';
-export {
-  MONSTER_CONTROLS,
-  type MonsterTest,
-  monsterTest,
-  type PeopleChange,
-  setPeople,
-} from './peoples.js';
+export { MONSTER_CONTROLS, type MonsterTest, monsterTest, setPeople } from './peoples.js';
 export {
   type BuildingGround,
   offsetNode,
@@ -108,7 +98,6 @@ export {
   PLAN_SECONDS,
   type PlanCondition,
   type PlanPick,
-  type PlanRef,
   type PlanTask,
   planFlag,
   planPick,
@@ -118,12 +107,7 @@ export {
   TASK_KINDS,
   type TaskKind,
 } from './plan/fields.js';
-export {
-  type EmptyField,
-  emptyPlanFields,
-  slotUsers,
-  soldierShares,
-} from './plan/read.js';
+export { emptyPlanFields, slotUsers, soldierShares } from './plan/read.js';
 export {
   addCombined,
   addCondition,
@@ -137,7 +121,6 @@ export {
   removeCombined,
   removeCondition,
   removeTask,
-  type SignalWaitUsers,
   setCombinedRequire,
   setConditionField,
   setConditionLabel,
@@ -146,7 +129,6 @@ export {
   setTaskLabel,
   signalForCondition,
   signalWaitUsers,
-  withoutSignalWaits,
 } from './plan/rows.js';
 export {
   type PlanSwitch,
@@ -159,18 +141,16 @@ export {
 export {
   type RelationFlagKind,
   relationFlagOn,
-  rosterSeats,
   type Stance,
   setRelationFlag,
   setStance,
   setTeam,
   stanceOf,
-  type TeamChange,
   teamChange,
   teamOf,
   teamsOf,
 } from './relations.js';
-export { type OreYield, oreYieldOf, setFixedColors, setOreYield } from './room.js';
+export { oreYieldOf, setFixedColors, setOreYield } from './room.js';
 export {
   addSeats,
   freeSeats,
@@ -188,7 +168,6 @@ export {
   type BanKind,
   bannedName,
   bansOf,
-  type Indexed,
   papersOf,
   removeBan,
   removePaper,
@@ -210,13 +189,9 @@ export {
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
 export {
   groupOf,
-  type LostStart,
   removalEffects,
   type StartChange,
-  type StartRefusal,
   startsLost,
   tradedGroupsLeft,
   untaggedCounters,
-  withoutUnits,
-  withoutUnitsAndTrades,
 } from './units.js';

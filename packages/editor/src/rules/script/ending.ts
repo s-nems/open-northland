@@ -24,7 +24,7 @@ import { endingRows, endsMatch, rowsSetting, withRows, withVictory } from './vic
 export type Ending = EditorDocument['ending']['choice'];
 
 /** A good a goods ending counts, and how many of it; `amount` counts from 1. */
-export interface EndingGood {
+interface EndingGood {
   readonly good: string;
   readonly amount: number;
 }
@@ -77,7 +77,7 @@ const MIN_PLAYERS = 2;
 
 /** The seats a scenario's ending rule names: the human player who wins or loses, and the rivals it
  *  must see out; the seats allied with the human player at the start need not go. */
-export interface EndingSeats {
+interface EndingSeats {
   readonly human: Seat;
   readonly rivals: readonly Seat[];
   readonly allies: readonly Seat[];

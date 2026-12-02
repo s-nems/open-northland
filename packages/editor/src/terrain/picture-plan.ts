@@ -87,7 +87,7 @@ export type PicturePixels =
 export const UNRECOGNISED = 0xff;
 
 /** A colour of the picture no legend row stands for, and on how many cells. */
-export interface StrangeColour {
+interface StrangeColour {
   /** `0xRRGGBB`, null for an index of a picture without a palette. */
   readonly colour: number | null;
   readonly cells: number;

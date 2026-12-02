@@ -78,7 +78,7 @@ export function setBlockView(
 
 /** What deleting a group takes off the briefing of its scope: how many views of its people and moves
  *  of the game's view to it go, and the edit. */
-export interface GroupViews {
+interface GroupViews {
   readonly views: number;
   readonly moves: number;
   readonly edit: TextEdit;

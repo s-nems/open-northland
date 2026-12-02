@@ -4,7 +4,7 @@ import { type Outcome, outcomeLines } from './outcome.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Odprawa na start” asks. */
-export interface OpeningBriefing {
+interface OpeningBriefing {
   readonly page: PageChoice;
   /** The main objective the mission objectives list until the match is won; blank for none. */
   readonly objective: string;
@@ -13,7 +13,7 @@ export interface OpeningBriefing {
 }
 
 /** The names the recipe writes, in the author's language: its folder's, its rule's and a new page's. */
-export interface OpeningNames {
+interface OpeningNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

@@ -330,7 +330,7 @@ export function placeSize(place: Place): number {
 export const PLACE_SIZE = { min: 0, max: INT32_MAX } as const;
 
 /** A map's half-cell lattice, `width` by `height` nodes. */
-export interface Lattice {
+interface Lattice {
   readonly width: number;
   readonly height: number;
 }

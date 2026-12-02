@@ -30,7 +30,7 @@ function shortcutStartedBy(kind: ActionKind): Shortcut | null {
 }
 
 /** What a picker entry writes: a condition, an action, or a shortcut's two lines. */
-export type EntryWrites =
+type EntryWrites =
   | { readonly writes: 'condition'; readonly kind: ConditionKind }
   | { readonly writes: 'action'; readonly kind: ActionKind }
   | { readonly writes: 'shortcut'; readonly shortcut: Shortcut };

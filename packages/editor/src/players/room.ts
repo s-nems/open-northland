@@ -3,7 +3,7 @@ import { EMPTY_LOBBY } from './control.js';
 
 type RoomDefaults = NonNullable<MetaDocument['listing']['roomDefaults']>;
 /** An ore yield a map may preset for its room. */
-export type OreYield = NonNullable<RoomDefaults['oreYield']>;
+type OreYield = NonNullable<RoomDefaults['oreYield']>;
 
 /** The ore yield the map presets, or null where the room chooses. */
 export function oreYieldOf(meta: MetaDocument): OreYield | null {

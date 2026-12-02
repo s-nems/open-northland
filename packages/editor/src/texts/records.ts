@@ -52,7 +52,7 @@ export function writeRecord(
 
 /** A text of the map as an edit leaves it: the record it names, none, and the records it writes; or
  *  refused, naming what it did, when the map has no id left for a new text. */
-export interface WrittenText {
+interface WrittenText {
   readonly id: TextId | undefined;
   readonly records: ReadonlyMap<TextId, RecordChange>;
   readonly refused: IdRefusal | null;

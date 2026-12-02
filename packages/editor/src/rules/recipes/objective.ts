@@ -7,10 +7,7 @@ import { type PlaceChoice, type RecipeEdit, type RecipeWriter, writeRecipe } fro
 
 /** The trigger kinds an objective may ask for: someone in an area, a tribute paid, a seat out of the
  *  game, a seat met, a group killed. */
-export type AskedTrigger = Extract<
-  Trigger,
-  { readonly kind: 'reached' | 'tribute' | 'defeated' | 'met' | 'died' }
->;
+type AskedTrigger = Extract<Trigger, { readonly kind: 'reached' | 'tribute' | 'defeated' | 'met' | 'died' }>;
 
 /** What an objective asks of its seat: goods brought to an area, a number of a building, a number of
  *  inhabitants, or what a trigger waits for. */
@@ -42,7 +39,7 @@ export interface Objective {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface ObjectiveNames {
+interface ObjectiveNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

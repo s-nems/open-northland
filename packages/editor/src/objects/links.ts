@@ -31,7 +31,7 @@ export function relinked(person: Person, to: (building: UnitId) => UnitId | unde
 
 /** What a building of a house record is to the people linked to it: a home of so many families, or a
  *  workplace with its posts, the most people of each trade slug. */
-export type LinkedBuilding =
+type LinkedBuilding =
   | { readonly kind: 'home'; readonly families: number }
   | { readonly kind: 'work'; readonly posts: ReadonlyMap<string, number> };
 
@@ -66,14 +66,14 @@ export type LinkRefusal =
   | 'full';
 
 /** One link of a person, as the game reads it: the building, its role and whether the game takes it. */
-export interface PersonLink {
+interface PersonLink {
   readonly building: UnitId;
   readonly role: LinkRole;
   readonly refused: LinkRefusal | null;
 }
 
 /** The links of a script as the game binds them at start. */
-export interface LinkIndex {
+interface LinkIndex {
   /** Each link of the person, his home's first. */
   of(person: UnitId): readonly PersonLink[];
   /** The people whose link to `building` the game takes, in units order, with the role. */
@@ -156,9 +156,7 @@ function linkRoleOf(script: ScriptDocument, id: UnitId, rules: LinkRules): LinkR
 }
 
 /** A link's edit: the script it makes, or why not. */
-export type LinkChange =
-  | { readonly script: ScriptDocument }
-  | { readonly refused: LinkRefusal | 'notPerson' };
+type LinkChange = { readonly script: ScriptDocument } | { readonly refused: LinkRefusal | 'notPerson' };
 
 /** Why a link of `role` to a building of `kind` attaches nothing: a home link to no home, a work link to
  *  a home; null where the role fits. */

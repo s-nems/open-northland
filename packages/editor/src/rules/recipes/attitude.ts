@@ -7,7 +7,7 @@ import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Zmiana stosunku” asks. */
-export interface AttitudeChange {
+interface AttitudeChange {
   readonly player: Seat;
   readonly other: Seat;
   readonly stance: Stance;
@@ -19,7 +19,7 @@ export interface AttitudeChange {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface AttitudeNames {
+interface AttitudeNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

@@ -27,7 +27,7 @@ const NAME_PARTS: readonly ModelPart[] = ['units', 'rules'];
  * given him goes to his group `group`, whose number he carries first, or to a new group of his own
  * (null). `second`: person `first` carries the number of his group before him, so he can have none.
  */
-export type PersonName =
+type PersonName =
   | { readonly kind: 'named'; readonly group: GroupId; readonly text: TextId }
   | { readonly kind: 'unnamed'; readonly group: GroupId | null }
   | { readonly kind: 'second'; readonly group: GroupId; readonly first: UnitId };

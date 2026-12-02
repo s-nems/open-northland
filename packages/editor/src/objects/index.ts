@@ -1,27 +1,16 @@
 export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } from './animal-fields.js';
-export { buildingCondition, setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
+export { setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
   type CensusKind,
   createObjectCounts,
   type FindTarget,
   findHits,
   hiddenUnits,
-  type ObjectCensus,
-  type ObjectCounts,
   type OwnedKindOf,
   shownUnits,
 } from './census.js';
 export { type LeftOut, seatedOn } from './copies.js';
-export {
-  type CrewMember,
-  type CrewRefusal,
-  type CrewRules,
-  crewOf,
-  leaveCrew,
-  seatInCrew,
-  setCrewInside,
-  withoutLostCrews,
-} from './crew.js';
+export { type CrewRules, crewOf, leaveCrew, seatInCrew, setCrewInside, withoutLostCrews } from './crew.js';
 export {
   type EquipmentHolds,
   type EquipmentPlace,
@@ -33,7 +22,6 @@ export {
   sharedAt,
 } from './equipment.js';
 export {
-  type BuildingOn,
   type ErasedObjects,
   type EraserMarks,
   erasedGroups,
@@ -45,30 +33,18 @@ export {
   addChild,
   dropIgnoredFamily,
   type FamilyChange,
-  type FamilyIndex,
   type FamilyRefusal,
-  type FamilyRole,
   type FamilyRules,
   familyIndex,
   familyRole,
   type IgnoredLine,
-  ignoredLines,
   marry,
   removeChild,
   unmarry,
 } from './family.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
-export { type BuildingAt, type FreeNodes, freeNodes, type NodeTaker } from './free.js';
-export {
-  type AnimalStands,
-  HERD_SIZE,
-  type HerdRefusal,
-  herdNodes,
-  herdRefusal,
-  type PlacedAnimal,
-  placeAnimals,
-  unitNodes,
-} from './herd.js';
+export { type FreeNodes, freeNodes } from './free.js';
+export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
   type CategoryFilter,
   CONDITION_PCT,
@@ -76,9 +52,7 @@ export {
   conditionPct,
   EVERY_OBJECT,
   type GroundCover,
-  type LandscapeGround,
   type LandscapeKind,
-  type LandscapePlacement,
   type LandscapeRefusal,
   type LandscapeRows,
   landscapeKinds,
@@ -93,16 +67,12 @@ export {
 } from './landscape.js';
 export {
   freePosts,
-  type LinkChange,
-  type LinkedBuilding,
-  type LinkIndex,
   type LinkRefusal,
   type LinkRole,
   type LinkRules,
   linkIndex,
   linkRolesOf,
   linkTo,
-  type PersonLink,
   storedLinks,
   unlink,
 } from './links.js';
@@ -122,7 +92,6 @@ export {
   type NewOwnedUnit,
   type NewPerson,
   type OwnedChange,
-  type OwnedRefusal,
   type OwnedRefused,
   type OwnedScope,
   type OwnedUnit,
@@ -135,7 +104,6 @@ export {
   setJob,
   setOwner,
   startReach,
-  type TradeRules,
   type UnitsNear,
   unitsNear,
 } from './owned.js';
@@ -151,10 +119,8 @@ export {
   sharedTrait,
 } from './person-fields.js';
 export {
-  namedPeople,
   nameShares,
   ownName,
-  type PersonName,
   type PersonNameEdit,
   personName,
   removePersonName,
@@ -162,7 +128,6 @@ export {
 } from './person-name.js';
 export {
   DENSITY,
-  type HerdSowing,
   herdSowing,
   kindSowing,
   type LandscapePart,
@@ -185,8 +150,6 @@ export {
   writeScatter,
 } from './scatter.js';
 export {
-  type Copied,
-  type CopiedLandscape,
   type CopiedObjects,
   copiedCount,
   copyFits,
@@ -213,10 +176,8 @@ export {
   type StandWhy,
 } from './set-edit.js';
 export {
-  type CargoRoom,
   jobAs,
   type PeopleChange,
-  type PeopleRules,
   type PeopleTrades,
   setPeople,
   setSpecies,

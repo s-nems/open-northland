@@ -33,7 +33,7 @@ export const isOwnedUnit = (unit: Unit): unit is OwnedUnit => unit.kind !== 'ani
 /** Why an owned unit's edit changed nothing: the ids ran out, the script holds as many units as the format
  *  takes, a ship's node is no water or a land vehicle's is, the unit does not fit its node (`noRoom`), or
  *  a unit of the map stands in its way (`taken`). */
-export type OwnedRefusal = IdRefusal | 'unitsFull' | 'waterOnly' | 'landOnly' | 'noRoom' | 'taken';
+type OwnedRefusal = IdRefusal | 'unitsFull' | 'waterOnly' | 'landOnly' | 'noRoom' | 'taken';
 
 /** An owned unit's edit refused, with the unit in the way. */
 export interface OwnedRefused {

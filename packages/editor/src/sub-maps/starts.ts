@@ -4,7 +4,7 @@ import { forEachTypedLine } from '../rules/script/references.js';
 
 /** Why the script of a sub-map may not start another: it is itself, or the other's starts lead back
  *  to it. Each start nests a sub-mission, so either nests without end, and the game refuses the map. */
-export type StartLoop = 'itself' | 'loop';
+type StartLoop = 'itself' | 'loop';
 
 /** Every start of a sub-map in the scripts of `map`'s sub-maps, by the sub-map holding it. */
 function subMapStarts(map: MapContent): { readonly from: SubMapId; readonly to: string }[] {

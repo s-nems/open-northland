@@ -9,7 +9,7 @@ const CELLS_EAST = Math.ceil((TRIANGLE_NODE_SPAN.west + 1) / HALF_CELLS_PER_CELL
 const ROWS_NORTH = Math.ceil(TRIANGLE_NODE_SPAN.south / HALF_CELLS_PER_CELL);
 
 /** The ground kinds of the nodes of a box. */
-export interface BoxKinds {
+interface BoxKinds {
   /** The `GroundKind` of node `(hx, hy)`, which lies in the box. */
   kindAt(hx: number, hy: number): number;
 }

@@ -4,7 +4,7 @@ import { type Reacher, triggerLines } from './trigger.js';
 import { type PlaceChoice, type RecipeEdit, refusedRecipe, writeRecipe } from './writer.js';
 
 /** What „Wejście do mapy podrzędnej” asks. */
-export interface SubMapTrip {
+interface SubMapTrip {
   /** Who enters, and the area of the shown map they enter by. */
   readonly who: Reacher;
   readonly entrance: PlaceChoice<'area'>;
@@ -15,7 +15,7 @@ export interface SubMapTrip {
 }
 
 /** The names the recipe writes in the author's language: its folders' and the two rules'. */
-export interface SubMapTripNames {
+interface SubMapTripNames {
   readonly folder: string;
   readonly enter: string;
   readonly leave: string;

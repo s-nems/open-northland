@@ -4,7 +4,7 @@ import type { TextId, TextsDocument } from '@open-northland/data/map-format';
 export type TextRecord = TextsDocument['texts'][TextId];
 
 /** The records a patch writes; undefined removes one. */
-export type RecordWrites = ReadonlyMap<TextId, TextRecord | undefined>;
+type RecordWrites = ReadonlyMap<TextId, TextRecord | undefined>;
 
 /** A texts document a patch made: the document it was made from and the records it wrote. */
 export interface StringsPatch {

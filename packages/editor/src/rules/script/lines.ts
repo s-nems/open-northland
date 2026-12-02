@@ -98,10 +98,10 @@ function lineAt<Line>(lines: readonly Line[], index: number): Line {
  * rule paces on one interval and this one has it, so a second `timePassed` would
  * turn it into a plain condition; the author changes the interval instead.
  */
-export type LineRefusal = 'oneInterval';
+type LineRefusal = 'oneInterval';
 
 /** An added line, how it changed the rule's pace, or why the edit left the script as it was. */
-export type AddedLine = PacedEdit & { readonly refused: LineRefusal | null };
+type AddedLine = PacedEdit & { readonly refused: LineRefusal | null };
 
 /**
  * `added` as the last condition or action of rule `id`. Where the editor minds the pause, in a

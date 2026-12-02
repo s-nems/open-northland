@@ -9,7 +9,7 @@ import { nodeIndex, onLattice } from './nodes.js';
 export type NodeTaker = 'object' | 'unit' | 'building' | 'road';
 
 /** Whether a building's walls stand on node `(hx, hy)` in the world the view shows. */
-export type BuildingAt = (hx: number, hy: number) => boolean;
+type BuildingAt = (hx: number, hy: number) => boolean;
 
 /** Answers whether a node of a scope is free for a landscape object. */
 export interface FreeNodes {

@@ -33,7 +33,7 @@ export function movedConditions(rule: Rule, from: number, to: number): Rule['con
 }
 
 /** A line moved within its rule, and the line it starts at then. */
-export type MovedLine = ScriptEdit & { readonly at: number };
+type MovedLine = ScriptEdit & { readonly at: number };
 
 /** Rule `id` with condition `from` moved to place `to`, counted without it, as one step; null where
  *  {@link movedConditions} refuses the place. */
@@ -75,10 +75,10 @@ export function moveActionRow(
  * take the place of the pause the editor wrote, or a `timePassed` would be a second interval. A time
  * joining a repeating rule that nothing paces becomes its interval, as adding it there does.
  */
-export type LineTransferRefusal = 'sameRule' | 'listFull' | 'pace';
+type LineTransferRefusal = 'sameRule' | 'listFull' | 'pace';
 
 /** A line moved to another rule, or why the script stayed as it was. */
-export type LineTransfer = ScriptEdit & { readonly refused: LineTransferRefusal | null };
+type LineTransfer = ScriptEdit & { readonly refused: LineTransferRefusal | null };
 
 type LineList = ListedLine['list'];
 

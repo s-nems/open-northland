@@ -36,7 +36,7 @@ export type BrushStroke = Stroke<BrushStamp>;
 
 /** What a stroke writes through its edit: each stamp, and what follows from them once, before the edit
  *  finishes. */
-export interface StrokeWrites<Stamp> {
+interface StrokeWrites<Stamp> {
   write(stamp: Stamp): void;
   readonly upkeep: TerrainUpkeep;
 }

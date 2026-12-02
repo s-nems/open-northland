@@ -3,7 +3,7 @@ import { assertNode, assertSlug, assertWithin, type Bounds, type ModuleNode } fr
 import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit, siegeOf } from './siege.js';
 
 /** What a number of the siege counts. */
-export type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes' | 'nodes';
+type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes' | 'nodes';
 /** A content name of the siege: a building, a tribe or a vehicle by its slug. */
 export type SiegeName = 'keepHouseType' | 'tribe' | 'shipType' | 'cartType';
 /** A point of the siege. */

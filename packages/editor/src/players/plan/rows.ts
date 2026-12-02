@@ -230,7 +230,7 @@ export function removeCondition(plan: ComputerSeat, index: number, signals: Sign
 /** What leans on the conditions of a plan that wait for a signal, by index: the delays counted from
  *  one, which keep the signal from going, and the combined conditions and tasks that wait for one,
  *  which its going leaves unfilled. */
-export interface SignalWaitUsers {
+interface SignalWaitUsers {
   readonly delays: readonly number[];
   readonly joined: readonly number[];
   readonly tasks: readonly number[];

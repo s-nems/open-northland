@@ -12,11 +12,5 @@ export {
   replaceAsset,
   setMapPicture,
 } from './edit.js';
-export {
-  type FittedPicture,
-  fitPicture,
-  type PictureEncoder,
-  type PictureEncoding,
-  type PictureSides,
-} from './picture-fit.js';
+export { fitPicture, type PictureEncoder, type PictureEncoding, type PictureSides } from './picture-fit.js';
 export { type AssetUse, assetUses } from './uses.js';

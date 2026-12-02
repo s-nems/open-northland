@@ -14,7 +14,7 @@ import { computerSeats, type SeatListRefusal, toggledSeat } from './seats.js';
 // character of a withheld seat drops nothing, everything it wore and carried stays with its bones.
 
 export type DeathDrops = ModuleOf<'deathDrops'>;
-export type DeathDropsEdit = ModuleEdit<SeatListRefusal>;
+type DeathDropsEdit = ModuleEdit<SeatListRefusal>;
 
 const { seats: mostSeats, minEntries } = DEATH_DROPS_BOUNDS;
 

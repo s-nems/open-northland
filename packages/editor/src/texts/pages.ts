@@ -168,7 +168,7 @@ const EMPTY_LINE_WITHIN = /\n[^\S\n]*\n/u;
 
 /** Why a paragraph of a converted page does not take a text: it holds an empty line, which would
  *  read as two paragraphs while the page holds one block. */
-export type ParagraphRefusal = 'emptyLine';
+type ParagraphRefusal = 'emptyLine';
 
 /**
  * The map with the paragraph at `block` of converted page `id` of scope `subMap` reading `value` in

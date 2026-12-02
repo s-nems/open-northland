@@ -33,7 +33,7 @@ export interface BlockAt {
 
 /** What a heading or a paragraph is: an editor page states each, a converted page's paragraph is a
  *  `title` or a `body`. */
-export type BlockStyle = TextBlock['kind'];
+type BlockStyle = TextBlock['kind'];
 
 /** Whether two lists of blocks hold blocks of the same kinds in the same order. */
 function sameKinds(a: Blocks | undefined, b: Blocks): boolean {
@@ -141,7 +141,7 @@ export function changedAt<Item>(
 }
 
 /** `list` without the item at `at`; null where it holds none. */
-export function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
+function removedAt<Item>(list: readonly Item[], at: number): Item[] | null {
   if (list[at] === undefined) return null;
   return [...list.slice(0, at), ...list.slice(at + 1)];
 }

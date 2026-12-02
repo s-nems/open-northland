@@ -138,7 +138,7 @@ export interface CopiedLandscape {
 }
 
 /** A thing of a copy at its shift from the copy's anchor. */
-export type Copied<Thing> = StepShift & { readonly thing: Thing };
+type Copied<Thing> = StepShift & { readonly thing: Thing };
 
 /**
  * Objects copied off the map, independent of it, each at its shift from the anchor node a paste puts

@@ -12,7 +12,7 @@ const LAIR_TRAITS: readonly AnimalTrait[] = ['fixedPlace', 'neverBreeds', 'stays
 const GROWN = 'adult_animal';
 
 /** What „Legowisko zwierząt” asks. */
-export interface AnimalLair {
+interface AnimalLair {
   /** Where the animals appear. */
   readonly point: PlaceChoice<'point'>;
   /** The wild species. */
@@ -26,7 +26,7 @@ export interface AnimalLair {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its two rules' and the area's. */
-export interface LairNames {
+interface LairNames {
   readonly folder: string;
   readonly full: string;
   readonly spawn: string;

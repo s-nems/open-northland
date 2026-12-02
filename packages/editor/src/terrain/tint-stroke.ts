@@ -15,7 +15,7 @@ export interface TintTool {
   readonly landOnly: boolean;
 }
 
-export interface TintStroke {
+interface TintStroke {
   stamp(stamp: BrushStamp): void;
 }
 

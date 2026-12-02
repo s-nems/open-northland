@@ -61,7 +61,7 @@ function keptBefore(rules: readonly Rule[], chosen: ReadonlySet<RuleId>, before:
 }
 
 /** A switch of the state row set alike on every selected rule. */
-export interface BulkSetting {
+interface BulkSetting {
   readonly setting: 'active' | 'skip';
   readonly value: boolean;
 }
@@ -99,7 +99,7 @@ function kindOf(script: ScriptDocument, referent: Replaced): string {
 }
 
 /** A bulk replacement, and how many fields it made name the new referent. */
-export type Replacement = ScriptEdit & { readonly replaced: number };
+type Replacement = ScriptEdit & { readonly replaced: number };
 
 /**
  * Every field of the lines of rules `ids` that names `from` made to name `to`: a seat for a seat, or a
@@ -188,7 +188,7 @@ export interface ShiftedTime {
 }
 
 /** How far a shift may go one way, and the time that bounds it. */
-export interface ShiftLimit {
+interface ShiftLimit {
   readonly most: number;
   readonly by: ShiftedTime;
 }

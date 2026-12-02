@@ -28,7 +28,7 @@ import {
 import { textStep } from './edit.js';
 
 /** A seat whose control reads otherwise once the kind changed. */
-export interface ControlTurn {
+interface ControlTurn {
   readonly seat: Seat;
   readonly from: SeatControl;
   readonly to: SeatControl;

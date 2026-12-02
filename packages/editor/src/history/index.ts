@@ -5,10 +5,4 @@ export {
   type RecordChange,
   swapChanges,
 } from './document-edit.js';
-export {
-  type Change,
-  createHistory,
-  type History,
-  type HistoryLimits,
-  type StepInfo,
-} from './history.js';
+export { type Change, createHistory, type History, type StepInfo } from './history.js';

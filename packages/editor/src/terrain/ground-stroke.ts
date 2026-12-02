@@ -30,7 +30,7 @@ export interface GroundPaint {
  * and baking stamp by stamp gives the ground that one comparison of the map before and after the
  * stroke gives.
  */
-export interface GroundStroke {
+interface GroundStroke {
   /**
    * Paints the vertices of the cells `cells` (indexes into the cell lanes) and bakes the ground
    * around them: a triangle whose material, the lowest-priority one of its corners, changed takes

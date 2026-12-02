@@ -14,7 +14,7 @@ export interface PictureEncoding {
 }
 
 /** A picture as a map stores it: its file and its sides. */
-export interface FittedPicture extends PictureSides {
+interface FittedPicture extends PictureSides {
   readonly type: PictureType;
   readonly bytes: Uint8Array;
 }

@@ -7,7 +7,7 @@ import { subMapTitle } from './title.js';
 
 /** What „Dodaj mapę podrzędną” makes: its size in cells, the one ground it starts as, and its title in
  *  the map's required language. */
-export interface SubMapRequest {
+interface SubMapRequest {
   readonly size: CellSize;
   readonly ground: string;
   readonly title: string;
@@ -16,7 +16,7 @@ export interface SubMapRequest {
 /** Why no sub-map was added: the map lists as many as the format holds, or the ids ran out. */
 export type SubMapRefusal = 'full' | IdRefusal;
 
-export type AddedSubMap = { readonly subMap: SubMapId } | { readonly refused: SubMapRefusal };
+type AddedSubMap = { readonly subMap: SubMapId } | { readonly refused: SubMapRefusal };
 
 /** The prefix of a sub-map's id (MAP-FORMAT.md "Identifiers"). */
 const SUB_MAP_PREFIX = 's';

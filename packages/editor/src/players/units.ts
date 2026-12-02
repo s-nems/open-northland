@@ -61,7 +61,7 @@ export function standingOf(
 
 /** How a start's edit places its units: the first on its own node or none, and the ids of the start's
  *  units the new ones may push aside. */
-export interface PlaceOptions {
+interface PlaceOptions {
   readonly exactFirst?: boolean;
   readonly start?: ReadonlySet<string>;
 }
@@ -187,7 +187,7 @@ export function removalEffects(
 }
 
 /** A seat a removal leaves without a headquarters, so without a start. */
-export interface LostStart {
+interface LostStart {
   readonly seat: Seat;
   /** How many goods the stores of its removed headquarters hold. */
   readonly goods: number;

@@ -24,7 +24,7 @@ const NO_GROUP = 'none';
 
 /** How reinforcements come by ship: the ship's type and its seats beside the commander's, where it lies
  *  moored at the start, and where its men appear to walk aboard. */
-export interface ReinforcementShip {
+interface ReinforcementShip {
   readonly vehicleType: string;
   readonly seats: number;
   readonly at: PlaceChoice<'point'>;
@@ -51,7 +51,7 @@ export interface Reinforcements {
 /** The names the recipe writes in the author's language: its folder's and its rule's, a new page's, the
  *  groups of the men and of the ship that carries them, the rules that let them ashore and that see them
  *  arrive, and the area they arrive in. */
-export interface ReinforcementNames {
+interface ReinforcementNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

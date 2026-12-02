@@ -237,7 +237,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
 }
 
 /** The names a slot edit reads: the tribe a seat plays. */
-export type SeatTribes = Pick<SentenceNames, 'seatTribe'>;
+type SeatTribes = Pick<SentenceNames, 'seatTribe'>;
 
 /** The field the seat stands in whose own tribe a tribe field beside it takes. */
 const SEAT_FIELD = 'seat';

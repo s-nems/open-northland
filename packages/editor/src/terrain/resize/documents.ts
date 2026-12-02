@@ -17,7 +17,7 @@ type Siege = NonNullable<Modules['siege']>;
 
 /** A place a resize cuts off, the rules whose lines name it and the computer plans' fields that do: each
  *  of those fields goes empty with it. */
-export interface PlaceLoss {
+interface PlaceLoss {
   readonly place: Place;
   readonly rules: readonly RuleId[];
   readonly planFields: number;
@@ -25,7 +25,7 @@ export interface PlaceLoss {
 
 /** What the siege loses: all of it when its stronghold is cut off or no target is left, otherwise its
  *  targets cut off, the sea landings of the targets it keeps, and the porters' flag. */
-export interface SiegeLoss {
+interface SiegeLoss {
   readonly off: boolean;
   readonly targets: number;
   readonly landings: number;

@@ -140,7 +140,7 @@ export function pairOfCorners(triangle: 'a' | 'b', corners: number): number {
 
 /** The ground of the triangles of the cells of `box`, as {@link TransitionRules.kindOf} gives it,
  *  row-major over the box. */
-export interface TriangleKinds {
+interface TriangleKinds {
   readonly box: CellBox;
   readonly a: Uint8Array;
   readonly b: Uint8Array;

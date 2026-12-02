@@ -7,7 +7,7 @@ import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { bothWays, DEFAULT_STANCE, rosterSeats, withStances } from './relations.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
-export type SeatColor = SeatEntry['color'];
+type SeatColor = SeatEntry['color'];
 
 /** How many seats a map holds: the script numbers 0 to 15, one per sim player. */
 export const SEAT_LIMIT = SEAT_MAX + 1;
@@ -119,7 +119,7 @@ export function setHiddenInMenu(script: ScriptDocument, seat: Seat, on: boolean)
 }
 
 /** A name edit, refused once a new text found no id left. */
-export type NameEdit = PlayersEdit & { readonly refused: IdRefusal | null };
+type NameEdit = PlayersEdit & { readonly refused: IdRefusal | null };
 
 /**
  * The main map or sub-map `subMap` of `map` with `seat` named `typed` in the map's required language,

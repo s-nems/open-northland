@@ -28,7 +28,7 @@ import { ruledTransitions } from './transition-bake.js';
 import { triangleRankA, triangleRankB } from './triangles.js';
 
 /** Who makes a new map: its identity, the language every text of it must carry, and its kind. */
-export interface BlankMapMaker {
+interface BlankMapMaker {
   readonly stamp: CopyStamp & { readonly title: MetaDocument['title'] };
   readonly language: Language;
   readonly kind: MapKind;
@@ -123,7 +123,7 @@ export function plannedMap(
 }
 
 /** Whose documents a blank scope's headers name: the map, and the sub-map for a sub-map's. */
-export interface BlankScopePlace {
+interface BlankScopePlace {
   readonly map: MapId;
   readonly subMap?: SubMapId;
 }

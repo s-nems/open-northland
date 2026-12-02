@@ -26,13 +26,13 @@ const PARAGRAPH_GAP = 1;
  * joined to its own in every other language; empty lines; or a new paragraph of words `paragraph`,
  * aligned and coloured like the block at `like`.
  */
-export type SheetPiece =
+type SheetPiece =
   | { readonly keep: number; readonly text?: string; readonly absorbs?: number }
   | { readonly blank: number }
   | { readonly paragraph: string; readonly like?: number };
 
 /** A page whose sheet an edit lays out, read in `lead`. */
-export type SheetAt = Omit<BlockAt, 'at'>;
+type SheetAt = Omit<BlockAt, 'at'>;
 
 const blankOf = (lines: number) =>
   ({ kind: 'blank', lines: Math.min(MAX_BLANK_LINES, Math.max(1, Math.round(lines))) }) as const;

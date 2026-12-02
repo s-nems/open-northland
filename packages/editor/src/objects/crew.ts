@@ -18,11 +18,11 @@ export interface CrewRules {
 /** Why the game leaves a person off a vehicle's crew, or why the editor refuses to seat him: the unit
  *  named is no vehicle, the vehicle seats nobody, it is another player's, its type takes no person of his
  *  trade, or everyone before him filled it. */
-export type CrewRefusal = 'notVehicle' | 'noSeats' | 'otherOwner' | 'job' | 'full';
+type CrewRefusal = 'notVehicle' | 'noSeats' | 'otherOwner' | 'job' | 'full';
 
 /** One of a vehicle's crew as the map names them, and why the game leaves him off it, null where it
  *  seats him. */
-export interface CrewMember {
+interface CrewMember {
   readonly person: Person;
   readonly refused: CrewRefusal | null;
 }

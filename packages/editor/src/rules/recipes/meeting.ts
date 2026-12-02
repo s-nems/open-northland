@@ -5,7 +5,7 @@ import { type TributeOffer, tributeOffer } from './tribute.js';
 import { type RecipeEdit, type RecipeRule, writeRecipe } from './writer.js';
 
 /** What „Spotkanie plemienia” asks. */
-export interface Meeting {
+interface Meeting {
   readonly player: Seat;
   readonly other: Seat;
   readonly after: Outcome;
@@ -15,7 +15,7 @@ export interface Meeting {
 
 /** The names the recipe writes in the author's language: its folder's, the meeting rule's, a new
  *  page's, and the paid rule's and the new tribute's. */
-export interface MeetingNames {
+interface MeetingNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

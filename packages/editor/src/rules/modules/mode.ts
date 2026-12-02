@@ -20,7 +20,7 @@ export type Mode = NonNullable<MetaDocument['listing']['mode']>;
 /** Why an edit of the mode left the meta document as it was: its name would hold no language. */
 export type ModeRefusal = 'nameNeeded';
 
-export type ModeEdit = MetaScriptEdit & { readonly refused: ModeRefusal | null };
+type ModeEdit = MetaScriptEdit & { readonly refused: ModeRefusal | null };
 
 /** The undo steps of the mode form, each a key under `rules.addons.mode.steps`. */
 export type ModeStepName = 'on' | 'off' | 'of' | 'title' | 'description';

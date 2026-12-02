@@ -116,7 +116,7 @@ export interface TerrainLosses {
 }
 
 /** The cells of the old map a frame keeps, in the new map's columns and rows. */
-export interface Overlap {
+interface Overlap {
   readonly minCol: number;
   readonly maxCol: number;
   readonly minRow: number;

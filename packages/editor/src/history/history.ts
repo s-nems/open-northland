@@ -21,7 +21,7 @@ export interface StepInfo {
   readonly subMap: SubMapId | null;
 }
 
-export interface HistoryLimits {
+interface HistoryLimits {
   readonly maxSteps: number;
   readonly maxBytes: number;
 }

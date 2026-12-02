@@ -37,7 +37,7 @@ export interface ComparedGround {
 }
 
 /** The map a comparison reads: its script, its terrain, the world over them and what the objects are. */
-export interface ComparedMap {
+interface ComparedMap {
   readonly script: ScriptDocument;
   readonly terrain: EditorTerrain;
   readonly ground: ComparedGround;
@@ -47,7 +47,7 @@ export interface ComparedMap {
 
 /** The nearest rival of a start: none to race, one reached by the walking route, or the nearest by the
  *  straight line where the ground joins none. */
-export type RivalDistance =
+type RivalDistance =
   | { readonly kind: 'none' }
   | { readonly kind: 'walk'; readonly seat: Seat; readonly hexes: number }
   | { readonly kind: 'unreachable'; readonly seat: Seat; readonly hexes: number };

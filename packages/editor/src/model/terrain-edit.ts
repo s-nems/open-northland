@@ -67,7 +67,7 @@ export interface TerrainEdit {
 }
 
 /** What an edit asks of the model it edits. */
-export interface EditHost {
+interface EditHost {
   /** A lane changed in a box; also on every undo and redo of the edit. */
   changed(change: TerrainChange): void;
   /** A dictionary gained or lost names at its end. */

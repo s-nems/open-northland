@@ -37,7 +37,7 @@ export function chestWatchers(script: ScriptDocument, index: ScriptIndex, at: Sp
 }
 
 /** The names the new rule and its area take; one a rule cannot carry leaves it unnamed. */
-export interface ChestRuleNames {
+interface ChestRuleNames {
   readonly rule: string | undefined;
   readonly area: string | undefined;
 }

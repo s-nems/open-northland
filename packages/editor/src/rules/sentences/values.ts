@@ -21,7 +21,7 @@ import { TRAIT_PRESETS } from '../catalogue.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
-export type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType' | 'landscape';
+type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType' | 'landscape';
 
 type SlotsOf<Line> = Line extends unknown
   ? {

@@ -5,7 +5,6 @@ export {
   COMMON_RESULTS,
   type ConditionKind,
   catalogueEntries,
-  type EntryFacts,
   entryFacts,
   originalNames,
   RULE_CATEGORIES,
@@ -48,7 +47,7 @@ export {
   setModeText,
   switchMode,
 } from './modules/mode.js';
-export { type Bounds, type ModuleEdit, type ModuleNode, switchModule } from './modules/module.js';
+export type { Bounds, ModuleEdit, ModuleNode } from './modules/module.js';
 export type { ModuleNotice } from './modules/notice.js';
 export type { SeatListRefusal } from './modules/seats.js';
 export {
@@ -79,11 +78,7 @@ export {
   siegePlace,
   siegeUnit,
 } from './modules/siege-fields.js';
-export {
-  type NoticeAt,
-  setSiegeNotice,
-  siegeNotice,
-} from './modules/siege-notices.js';
+export { type NoticeAt, setSiegeNotice, siegeNotice } from './modules/siege-notices.js';
 export {
   addSiegeRow,
   deleteSiegeRow,
@@ -94,118 +89,48 @@ export {
   siegeColumnBounds,
   siegeTableState,
 } from './modules/siege-rows.js';
-export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recipes/attitude.js';
-export {
-  type ChestNames,
-  type ChestReward,
-  chestReward,
-  EMPTY_CHEST,
-} from './recipes/chest.js';
+export { attitudeChange } from './recipes/attitude.js';
+export { chestReward } from './recipes/chest.js';
 export { commitRecipe } from './recipes/commit.js';
-export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
-export { type FollowUp, type FollowUpNames, followUp } from './recipes/follow-up.js';
-export { type AnimalLair, animalLair, LAIR_RANGE, type LairNames } from './recipes/lair.js';
-export { type Meeting, type MeetingNames, meeting } from './recipes/meeting.js';
-export {
-  type Ask,
-  type AskedTrigger,
-  type Objective,
-  type ObjectiveNames,
-  objective,
-} from './recipes/objective.js';
-export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
+export { defeatOnDeath } from './recipes/defeat.js';
+export { followUp } from './recipes/follow-up.js';
+export { animalLair, LAIR_RANGE } from './recipes/lair.js';
+export { meeting } from './recipes/meeting.js';
+export { type Ask, objective } from './recipes/objective.js';
+export { openingBriefing } from './recipes/opening.js';
 export { NO_OUTCOME, nextObjective, type Outcome } from './recipes/outcome.js';
-export {
-  MAX_PASSAGE_OBJECTS,
-  type OpenPath,
-  openPath,
-  type PassageNames,
-  type PassageObjects,
-} from './recipes/passage.js';
-export {
-  LANDING_REACH,
-  type ReinforcementNames,
-  type ReinforcementShip,
-  type Reinforcements,
-  reinforcements,
-} from './recipes/reinforcements.js';
+export { MAX_PASSAGE_OBJECTS, openPath, type PassageObjects } from './recipes/passage.js';
+export { LANDING_REACH, reinforcements } from './recipes/reinforcements.js';
 export type { RevealedArea, Reward, Unlockable } from './recipes/rewards.js';
-export { type SubMapTrip, type SubMapTripNames, subMapTrip } from './recipes/sub-map.js';
-export {
-  type PriceGood,
-  type TributeNames,
-  type TributeOffer,
-  type TributeReward,
-  tributeReward,
-} from './recipes/tribute.js';
+export { subMapTrip } from './recipes/sub-map.js';
+export { type PriceGood, type TributeOffer, tributeReward } from './recipes/tribute.js';
 export { type Reacher, TRIGGER_KINDS, type Trigger } from './recipes/trigger.js';
-export { type Victory, type VictoryNames, victory } from './recipes/victory.js';
-export { type Taken, type Takeover, type TakeoverNames, takeOver } from './recipes/village.js';
-export {
-  type AttackWaves,
-  attackWaves,
-  MAX_WAVES,
-  MIN_WAVE_SECONDS,
-  type Troop,
-  type WaveNames,
-  type WavePace,
-} from './recipes/waves.js';
-export {
-  LIGHT_MOODS,
-  type LightMood,
-  type Sky,
-  type WeatherChange,
-  type WeatherNames,
-  weatherChange,
-} from './recipes/weather.js';
+export { victory } from './recipes/victory.js';
+export { type Taken, takeOver } from './recipes/village.js';
+export { attackWaves, MAX_WAVES, MIN_WAVE_SECONDS, type Troop, type WavePace } from './recipes/waves.js';
+export { LIGHT_MOODS, type LightMood, type Sky, weatherChange } from './recipes/weather.js';
 export {
   type GroupChoice,
   heldPlace,
-  type LaidObject,
   madePlace,
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,
-  type RecipeRefusal,
-  type RecipeRule,
-  type RecipeWriter,
-  writeRecipe,
 } from './recipes/writer.js';
 export {
-  type BulkSetting,
   moveRules,
   type Replaced,
   replaceInRules,
   type ShiftedTime,
   type ShiftedTimes,
-  type ShiftLimit,
   type ShiftPlan,
   setRules,
   shiftPlan,
   shiftTimes,
 } from './script/bulk.js';
-export {
-  addChestOpenedRule,
-  CHEST_WATCH_RANGE,
-  type ChestRuleNames,
-  chestWatchers,
-} from './script/chests.js';
-export {
-  type DeletedLines,
-  type DeletedRules,
-  deleteFromScript,
-  deleteRules,
-  type ScriptThing,
-} from './script/delete.js';
-export {
-  type CopyName,
-  duplicateLine,
-  duplicateRules,
-  type LineCopy,
-  type LineCopyRefusal,
-  lineCopyRefused,
-  type RuleCopy,
-} from './script/duplicate.js';
+export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
+export { type DeletedLines, deleteFromScript, deleteRules, type ScriptThing } from './script/delete.js';
+export { type CopyName, duplicateLine, duplicateRules, lineCopyRefused } from './script/duplicate.js';
 export {
   commitEndingEdit,
   commitMetaScriptEdit,
@@ -221,44 +146,32 @@ export {
 export {
   type EditedEnding,
   type Ending,
-  type EndingEdit,
-  type EndingGood,
   type EndingReading,
-  type EndingSeats,
   type EndingSetting,
   endingSeats,
   readEnding,
   setEnding,
 } from './script/ending.js';
 export {
-  type AddedLine,
   addEntry,
   addLine,
   addRuleWith,
-  addShortcut,
   blankGoal,
   blankResult,
   deleteLine,
   type LinedRuleStep,
-  type LineRefusal,
   type ListedLine,
-  moveAction,
   setLine,
   setShortcut,
 } from './script/lines.js';
 export {
-  type LineTransfer,
-  type LineTransferRefusal,
   lineTransferRefused,
-  type MovedLine,
   moveActionRow,
   moveCondition,
   movedConditions,
   moveLineToRule,
 } from './script/moves.js';
 export {
-  COUNT_FIELD,
-  countedPeople,
   EQUIPMENT_FIELD,
   type EquipmentEdit,
   type EquipmentOffer,
@@ -267,16 +180,12 @@ export {
   equipmentShared,
   equipPeople,
   equippedWith,
-  type GoodSlotOf,
   isPeopleLine,
   NO_OWN_GROUPS,
-  type Outfit,
   outfitOf,
   ownEquipmentGroup,
   ownGroups,
-  PEOPLE_COUNT,
   type PeopleLine,
-  peopleCount,
   peopleGroup,
   placedGoods,
 } from './script/people.js';
@@ -284,27 +193,23 @@ export { hasEmptyField, type Referent } from './script/references.js';
 export {
   addPause,
   type PacedEdit,
-  type PauseChange,
   pausedLast,
-  type RepeatTimes,
   repeatTimes,
   setRepeat,
   setRequire,
   takesNoSecondTime,
 } from './script/repeat.js';
-export { ownText, type RuleText, type RuleTextEdit, setObjective } from './script/rule-texts.js';
+export { ownText, setObjective } from './script/rule-texts.js';
 export {
   addFolder,
   addRule,
   doneAtStart,
   moveRule,
-  type RulePlace,
-  type RuleSetting,
   removeFolder,
   setFolderLabel,
   setRule,
 } from './script/rules.js';
-export { type ActionRow, actionRows } from './script/shortcuts.js';
+export { actionRows } from './script/shortcuts.js';
 export {
   addGroup,
   addPlace,
@@ -319,7 +224,6 @@ export {
   holds,
   joinGroup,
   type LabelRefusal,
-  type Lattice,
   labelTaken,
   leaveGroup,
   type NewPlace,
@@ -337,31 +241,13 @@ export {
   wholeMapSize,
 } from './script/things.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
-export {
-  type IndexedRule,
-  outOfPlay,
-  type RuleSituation,
-  type ScriptIndex,
-  scriptIndex,
-  type Use,
-} from './script/used-by.js';
+export { outOfPlay, type RuleSituation, type ScriptIndex, scriptIndex, type Use } from './script/used-by.js';
 export { endsByLastStanding } from './script/victory-rows.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
-export {
-  entrySentence,
-  goalSentence,
-  resultSentence,
-  shortcutSentence,
-  type TimeReading,
-} from './sentences/line.js';
-export {
-  conditionNames,
-  type PlanNames,
-  planConditionSentence,
-  planTaskSentence,
-} from './sentences/plan.js';
+export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
+export { conditionNames, type PlanNames, planConditionSentence, planTaskSentence } from './sentences/plan.js';
 export {
   actionRowSentence,
   firesAtStart,
@@ -371,15 +257,12 @@ export {
 } from './sentences/rule.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
 export {
-  type ContentKind,
   duration,
   groupText,
-  type Numbered,
   placeText,
   type SentenceContext,
   type SentenceNames,
   type SlotName,
-  seatText,
 } from './sentences/values.js';
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
 export {

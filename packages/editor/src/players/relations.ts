@@ -163,7 +163,7 @@ export function setRelationFlag(
 /** What a change of the relations did to the teams: the teams it made, the teams it broke up (a team
  *  whose members all stand in one team after, grown or not, did not break up), and whether a team that
  *  stayed took another number. */
-export interface TeamChange {
+interface TeamChange {
   readonly formed: readonly (readonly Seat[])[];
   readonly broken: readonly (readonly Seat[])[];
   readonly renumbered: boolean;

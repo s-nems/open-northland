@@ -18,7 +18,7 @@ export type Referent = string | number;
 type TypedLine = ConditionLine | ActionLine;
 
 /** A typed line of a rule, where it stands and its stored fields. */
-export interface RuleLine {
+interface RuleLine {
   readonly list: 'conditions' | 'actions';
   readonly index: number;
   readonly line: TypedLine;

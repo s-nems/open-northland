@@ -56,7 +56,7 @@ export interface AttackWaves {
 /** The names the recipe writes in the author's language: its folder's, an endless wave's rule, the
  *  first of endless waves that come first at another time, the `n`-th of a set number, and the group
  *  of the armed men of trade `job`. */
-export interface WaveNames {
+interface WaveNames {
   readonly folder: string;
   readonly wave: string;
   readonly first: string;

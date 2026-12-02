@@ -36,7 +36,7 @@ export type DeletedLines = 'clear' | 'remove';
 export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId;
 
 /** Deleted rules, and the rules the deletion left without a condition. */
-export type DeletedRules = ScriptEdit & {
+type DeletedRules = ScriptEdit & {
   /** Rules whose every condition named a deleted rule and went with it: under „wszystkie warunki
    *  naraz” such a rule now fires as soon as it is on, under „którykolwiek” never. */
   readonly withoutConditions: readonly RuleId[];

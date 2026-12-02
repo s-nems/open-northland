@@ -23,7 +23,7 @@ export interface KitStock {
 
 /** A person of a kit: the trade by its slug, which every tribe shares, and the good a gatherer
  *  brings. */
-export interface KitPerson {
+interface KitPerson {
   readonly job: string;
   readonly gathers?: string;
 }

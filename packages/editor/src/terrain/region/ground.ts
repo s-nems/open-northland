@@ -42,7 +42,7 @@ import { triangleRankA, triangleRankB } from '../triangles.js';
 /** What a region's writes leave for the settle: the triangles whose pattern they baked anew, the cells
  *  whose triangles touch a vertex they wrote, and the rule's answers before over the cells those can
  *  reach, the copied triangles' answered as where they were copied. */
-export interface WrittenRegion {
+interface WrittenRegion {
   readonly rebaked: readonly {
     readonly column: number;
     readonly row: number;

@@ -60,7 +60,7 @@ export type RegionRefusal = 'offMap' | 'units' | 'families' | 'shoals' | 'names'
  *  others in place of or cuts, the lines that name them (family links, homes, workplaces, crews), the
  *  groups left without a member, and the seats whose start, the first headquarters, goes with them,
  *  with the headquarters that is the start after (null for none). */
-export interface RegionLosses {
+interface RegionLosses {
   readonly units: readonly Unit[];
   readonly links: number;
   readonly groups: number;

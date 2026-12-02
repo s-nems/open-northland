@@ -21,7 +21,7 @@ export type OwnedKindOf = (unit: OwnedUnit) => string;
 
 /** What the map holds: how many objects of each category, animals by
  *  head, and each kind with its count. */
-export interface ObjectCensus {
+interface ObjectCensus {
   readonly categories: ReadonlyMap<ObjectCategory, number>;
   readonly kinds: readonly { readonly kind: CensusKind; readonly count: number }[];
 }
@@ -61,7 +61,7 @@ function categoryOf(kinds: ReadonlyMap<string, LandscapeKind>, name: string): Ob
 const BAND_ROWS = 32;
 
 /** The census of one scope kept up to date by the boxes its edits touched. */
-export interface ObjectCounts {
+interface ObjectCounts {
   /** The landscape objects of the nodes of `box` changed. */
   changed(box: NodeBox): void;
   /** The census as the scope stands. It counts again the node rows of the bands changed since the last

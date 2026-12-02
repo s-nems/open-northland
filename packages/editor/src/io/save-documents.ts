@@ -41,9 +41,9 @@ export interface StoredMap {
 export type SaveStamp = NonNullable<Identity['saved']>;
 
 /** One document a save writes, in canonical form. */
-export type DocumentWrite = DocumentRef & { readonly text: string };
+type DocumentWrite = DocumentRef & { readonly text: string };
 
-export interface DocumentsSave {
+interface DocumentsSave {
   /** Empty when the save writes nothing. */
   readonly writes: readonly DocumentWrite[];
   /** The map as its store holds it once the writes are done. */

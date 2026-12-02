@@ -5,7 +5,7 @@ import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
 /** What „Wygrana po celu” asks. */
-export interface Victory {
+interface Victory {
   readonly winner: Seat;
   readonly trigger: Trigger;
   /** The page shown before the win; null for none. */
@@ -13,7 +13,7 @@ export interface Victory {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface VictoryNames {
+interface VictoryNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

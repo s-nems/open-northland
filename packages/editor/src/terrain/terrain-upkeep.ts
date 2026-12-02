@@ -25,7 +25,7 @@ import { OVERLAY_REACH } from './transition-rule.js';
 import { VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
 
 /** How one terrain edit treats the cells an author corrected by hand. */
-export interface UpkeepOptions {
+interface UpkeepOptions {
   /**
    * „Chroń ręcznie poprawione pola”: on, a cell in `picks` keeps its transitions, a `shade` exception
    * and a `roughness` exception their values under the brush, the latter also where the ground under

@@ -190,7 +190,7 @@ export function equipmentOffer(
 }
 
 /** The slot of a person's equipment a good fills, by the content; undefined for a good no slot takes. */
-export type GoodSlotOf = (good: string) => EquipCategory | undefined;
+type GoodSlotOf = (good: string) => EquipCategory | undefined;
 
 const SLOTS: ReadonlySet<string> = new Set(PERSON_EQUIPMENT_SLOTS);
 type Slot = (typeof PERSON_EQUIPMENT_SLOTS)[number];
@@ -213,7 +213,7 @@ function placesOf(goods: readonly string[], slotOf: GoodSlotOf): readonly (Equip
 
 /** A line's equipment as a placed person holds goods, and the goods it hands out that no place of a
  *  placed person takes. */
-export interface Outfit {
+interface Outfit {
   readonly equipment: PersonEquipment | undefined;
   readonly others: readonly string[];
 }

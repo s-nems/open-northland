@@ -20,7 +20,7 @@ import {
 export const UNANSWERED = 0xffff;
 
 /** The transition overlays of one terrain edit. */
-export interface TransitionBake {
+interface TransitionBake {
   /**
    * Brings the overlays of the cells of `box` up to the ground as it stands. A triangle takes the
    * rule's overlays in both layers where the rule answers for either otherwise than on the map

@@ -25,7 +25,7 @@ export type PassageObjects =
   | { readonly kind: 'area'; readonly area: PlaceChoice<'area'> };
 
 /** What „Otwórz przejście” asks. */
-export interface OpenPath {
+interface OpenPath {
   readonly objects: PassageObjects;
   readonly trigger: Trigger;
   /** A sound played at a point once the way is open; null for none. */
@@ -35,7 +35,7 @@ export interface OpenPath {
 }
 
 /** The names the recipe writes in the author's language: its folder's, its rule's and a new page's. */
-export interface PassageNames {
+interface PassageNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;

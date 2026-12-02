@@ -46,7 +46,7 @@ export type GearRefusal =
   | 'sameWeapon'
   | 'weaponTwice';
 
-export type GearEdit = ModuleEdit<GearRefusal>;
+type GearEdit = ModuleEdit<GearRefusal>;
 
 /** The undo steps of the gear form, each a key under `rules.addons.gearSchedule.steps`. */
 export type GearStepName =
@@ -77,7 +77,7 @@ export type GearTable =
   | { readonly table: 'goods'; readonly step: number; readonly grant: number };
 
 /** One value of a list's row and its new value. */
-export type GearCell =
+type GearCell =
   | { readonly table: 'steps'; readonly row: number; readonly column: 'atSeconds'; readonly value: number }
   | {
       readonly table: 'grants';
@@ -95,7 +95,7 @@ export type GearCell =
     };
 
 /** A number column of the lists. */
-export type GearNumberColumn = 'atSeconds' | 'chancePct' | 'extraChancePct';
+type GearNumberColumn = 'atSeconds' | 'chancePct' | 'extraChancePct';
 
 const {
   seats: mostSeats,
@@ -278,7 +278,7 @@ function rowParams(table: GearTable, row: number) {
 
 /** How many rows a list holds, the least and the most it may, and why a new row is refused, null when
  *  one may be added. */
-export interface GearTableState {
+interface GearTableState {
   readonly count: number;
   readonly min: number;
   readonly max: number;

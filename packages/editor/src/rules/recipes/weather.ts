@@ -45,7 +45,7 @@ export interface WeatherChange {
 
 /** The names the recipe writes in the author's language: its folder's, the change's and the return's
  *  rules, and the places that cover the whole map. */
-export interface WeatherNames {
+interface WeatherNames {
   readonly folder: string;
   readonly rule: string;
   readonly back: string;

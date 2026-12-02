@@ -40,14 +40,14 @@ const ROAD_REACH: Readonly<Record<number, readonly number[]>> = {
 };
 
 /** The nodes one stamp of the road covers on a map, the centre's first. */
-export interface RoadStamp {
+interface RoadStamp {
   /** The covered nodes as indexes into the node lanes. */
   readonly nodes: Uint32Array;
   readonly box: NodeBox;
 }
 
 /** A road width laid out over the nodes of a map. */
-export interface RoadFootprint {
+interface RoadFootprint {
   /** The stamp centred on the node `(hx, hy)`, less the nodes off the map; a centre off the map is
    *  refused. Its array is written again by the next stamp. */
   stamp(hx: number, hy: number): RoadStamp;

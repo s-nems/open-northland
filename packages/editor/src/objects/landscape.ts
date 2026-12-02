@@ -162,7 +162,7 @@ export interface LandscapeRows {
 
 /** The ground a kind may stand on (`allowedoneverything`, `allowedonland`, `allowedonwater`): anywhere,
  *  or land and water by the node's kind, so void takes only a kind allowed anywhere. */
-export interface LandscapeGround {
+interface LandscapeGround {
   readonly anywhere: boolean;
   readonly land: boolean;
   readonly water: boolean;
@@ -260,7 +260,7 @@ export function conditionLevel(kind: Pick<LandscapeKind, 'highest'>, pct: number
 
 /** One object to place: its node of the half-cell lattice, its level and its owning seat, null for
  *  none. */
-export interface LandscapePlacement {
+interface LandscapePlacement {
   readonly hx: number;
   readonly hy: number;
   readonly level: number;

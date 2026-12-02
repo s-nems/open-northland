@@ -180,7 +180,7 @@ function demoteOtherPersons(
 
 /** A change of a seat's control: the script it leaves, the plan it took away, and the seats a scenario's
  *  new person's seat turned over to the computer. */
-export interface ControlChange {
+interface ControlChange {
   readonly script: ScriptDocument;
   readonly removedPlan: ComputerSeat | null;
   readonly demoted: readonly Seat[];

@@ -5,7 +5,7 @@ import type { SharedField } from './person-fields.js';
 type Building = Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>;
 
 /** The condition in percent a building starts with: its own, or full. */
-export function buildingCondition(building: Building): number {
+function buildingCondition(building: Building): number {
   return building.conditionPct ?? PLACED_CONDITION_FULL_PCT;
 }
 

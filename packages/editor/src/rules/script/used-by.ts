@@ -39,7 +39,7 @@ export interface RuleSituation {
 
 /** A rule and its run index: its place in run order from 0, the index the game's program gives it.
  *  The number shown to the author counts from 1: `run + 1`. */
-export interface IndexedRule {
+interface IndexedRule {
   readonly rule: Rule;
   readonly run: number;
 }

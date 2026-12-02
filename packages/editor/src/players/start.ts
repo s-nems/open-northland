@@ -7,7 +7,7 @@ type Start = ScriptDocument['start'];
 type HousePaper = Extract<Paper, { readonly houseType: string }>;
 
 /** A row of one of the start's lists with its place in that list, which an edit names it by. */
-export interface Indexed<Row> {
+interface Indexed<Row> {
   readonly row: Row;
   readonly index: number;
 }

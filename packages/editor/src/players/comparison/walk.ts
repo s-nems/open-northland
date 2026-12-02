@@ -21,7 +21,7 @@ export interface WalkGoal extends StartNode {
 }
 
 /** The goal a walk reached first and its steps from where it began, each step one hex. */
-export interface WalkRoute {
+interface WalkRoute {
   readonly seat: Seat;
   readonly hexes: number;
 }

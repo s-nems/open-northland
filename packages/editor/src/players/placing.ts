@@ -57,7 +57,7 @@ export type PlacedShape =
   | { readonly kind: 'person' | 'animal' | 'signpost' };
 
 /** A unit to stand as near `at` as the ground lets it. */
-export interface PlaceRequest {
+interface PlaceRequest {
   readonly shape: PlacedShape;
   readonly at: StartNode;
 }

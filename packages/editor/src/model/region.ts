@@ -33,7 +33,7 @@ const HALF_ROW = ROW_STEP / 2;
 
 /** The lanes of one triangle of every cell of the region, A or B, at the index of the cell's vertex. A
  *  triangle with a corner outside the region holds zeros: a paste bakes it where it lands. */
-export interface RegionTriangles {
+interface RegionTriangles {
   /** An index into the region's `patterns`: the pattern it was copied with. */
   readonly pattern: Uint16Array;
   /** 1 where it takes the rule's tile wherever it lands, so the ground stays seamless: where its pattern
@@ -47,7 +47,7 @@ export interface RegionTriangles {
 
 /** One layer of overlays of a triangle, its corners as a mask whose bit `i` is corner `i` (A: own,
  *  south-east, south-west; B: own, east, south-east). */
-export interface RegionLayer {
+interface RegionLayer {
   /** 0 for none, else one past an index into the region's `transitions`. */
   readonly record: Uint16Array;
   readonly corners: Uint8Array;
@@ -58,7 +58,7 @@ export interface RegionLayer {
 }
 
 /** Things on the region's nodes, each at its packed place (`regionNode`). */
-export interface RegionNodes {
+interface RegionNodes {
   readonly roads: Uint32Array;
   readonly roughness: { readonly at: Uint32Array; readonly values: Uint8Array };
   readonly objects: {
