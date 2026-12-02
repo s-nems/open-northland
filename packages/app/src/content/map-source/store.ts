@@ -129,15 +129,11 @@ export interface InstalledMapStore {
   /** Removes an entry; with `revision`, only while its map is at that revision, else rejects with
    *  `InstalledMapChangedError` and removes nothing. */
   remove(entryId: string, revision?: string): Promise<void>;
-  /** Stores `record` over the stored map at revision `base`, writing `files` and keeping the other
-   *  files `record` lists, in one step, and answers the record as stored. A stored asset is never
-   *  written again. A write whose record names a newer map format than the stored one must hold
-   *  every document, so no map is left in two formats; the store then keeps the documents as they
-   *  stood, once per older format, as a zip under `keptCopySuffix`, which the stored record lists
-   *  from then on whatever a later record says. The caller owns `record.size`, the bytes of every
-   *  file the record lists after the write but a kept copy, and the store does not check it: the web
-   *  budget counts it, so a size too small lets the store outgrow its budget and one too large
-   *  evicts downloads or refuses the write early. */
+  /** Stores `record` over the stored map at revision `base` in one step, writing `files` and keeping
+   *  the other files `record` lists, and answers the record as stored. A stored asset is never written
+   *  again. A record of a newer map format must hold every document; the store keeps the old ones,
+   *  once per older format, as a zip under `keptCopySuffix` that every later record lists. The store
+   *  trusts `record.size` (every listed file but a kept copy), which the web budget counts. */
   update(
     record: InstalledMapRecord,
     files: ReadonlyMap<MapFileSuffix, Uint8Array>,

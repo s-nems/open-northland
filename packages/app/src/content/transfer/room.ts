@@ -183,13 +183,11 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       later(TRANSFER_REQUEST_COOLDOWN_MS, generation, () => options.client.requestMap());
   }
   /**
-   * The creator's one upload of this load's documents, which the relay keeps and serves every member
-   * who asks for the map, also one who returns to the started game. A player's own map goes up as a
-   * deposit, addressed to the creator itself, once the lobby settles on it; a map every page or the
-   * catalogue server serves goes to the first member who asks. However many ask while it uploads,
-   * nothing more is sent, so the creator never has more than one map in flight; a copy the relay
-   * already keeps from this room is not sent again, and one refused for a member who had left goes
-   * again at once as a deposit, so a room costs at most two uploads.
+   * The creator's one upload of this load's documents, which the relay keeps for every member who
+   * asks, a returning one too. A player's own map goes up as a deposit once the lobby settles on it;
+   * a map every page or the catalogue serves goes to the first member who asks. One map is in flight
+   * at most, a copy the relay keeps is not sent again, and one refused for a member who left goes
+   * again as a deposit, so a room costs at most two uploads.
    */
   function upload() {
     if (

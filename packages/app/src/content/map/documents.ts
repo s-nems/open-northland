@@ -24,11 +24,9 @@ export interface ReadMapFiles {
 
 /**
  * Map `mapId`'s documents and those of every sub-map its meta document lists, as `fetchFile` serves
- * them: a whole copy for the format's validator, which refuses documents too large together and
- * bounds every size they name. Each file is read whole first, as its store serves it. The editor's
- * document is read only where `editorDocument` says the store holds it, so no read asks for a file the
- * store lacks. An id that names no single file fetches nothing, and the validator finds every
- * document missing.
+ * them: a whole copy for the format's validator, which bounds their sizes. The editor's document is
+ * read only where `editorDocument` says the store holds it. An id that names no single file fetches
+ * nothing, and the validator finds every document missing.
  */
 export async function readMapFiles(
   mapId: string,

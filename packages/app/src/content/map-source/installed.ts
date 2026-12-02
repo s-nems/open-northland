@@ -264,10 +264,9 @@ function readRefusal(raw: unknown, stage: ValidationStage): ShownRefusal[] {
 }
 
 /**
- * A stored check as this build reads it. Its reasons belong to the map format, which another build of
- * the same record version may name otherwise, and the record is the author's only copy of the map: so
- * what does not read is left out rather than the record refused. A stage left without a reason goes,
- * and a pack, release or build that does not read is unknown.
+ * A stored check as this build reads it. Another build may name reasons otherwise and the record is
+ * the author's only copy, so what does not read is left out rather than the record refused: a stage
+ * without a reason goes, and an unreadable pack, release or build is unknown.
  */
 function readCheck(raw: unknown): SavedCheck {
   const stored = isRecordOf(raw) ? raw : {};
@@ -312,10 +311,8 @@ function unlistedRow(mapId: string, fingerprint: string): MapsIndexEntry {
 }
 
 /**
- * Whether what an editor map's record caches of its documents has to be made again: its fingerprint,
- * row, languages and check. They are made by one build for one content version and map format, so a
- * record another build wrote, or one made for another of either, is due, and so is `raw`, the record
- * as stored, when its row does not read.
+ * Whether the fingerprint, row, languages and check an editor map's record caches have to be made
+ * again: under another build, content version or map format, or when `raw`'s stored row does not read.
  */
 export function listingDue(
   record: InstalledMapRecord,
@@ -419,10 +416,9 @@ export function liftedRecord(
 }
 
 /**
- * Whether a stored record this build does not read shows its map comes back without it: converted
- * from an original and either downloaded from the catalogue, downloaded again, or converted from a
- * player's file the store keeps (`keptSources`, by entry), converted again. Every other record stays,
- * an editor map's above all and one that does not say: it may be its owner's only copy.
+ * Whether a stored record this build does not read names a map that comes back without it: one
+ * converted from the catalogue, or from a player's file the store keeps (`keptSources`, by entry).
+ * Every other record, an editor map's above all, may be its owner's only copy and stays.
  */
 export function reproducibleRecord(raw: unknown, keptSources: ReadonlySet<string>): boolean {
   if (!isRecordOf(raw) || raw.source !== 'original') return false;

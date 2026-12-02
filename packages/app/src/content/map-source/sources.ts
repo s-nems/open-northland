@@ -41,10 +41,9 @@ export type ListedRefusal =
 
 /**
  * What a list tells of an editor map before its files are read: made in a newer map format, or the
- * first stage its last save found refusing it. The verdict holds only under the build that found it,
- * and a stage that reads content names only for the content the save ran with; whatever does not hold
- * is passed over, and a map nothing else refuses lists as playable, its start deciding. A converted
- * map is checked when it is installed.
+ * first stage its last save found refusing it. A verdict counts only under the build that found it,
+ * a content-names stage only for the content it ran with; otherwise the map lists as playable and its
+ * start decides.
  */
 export function listedRefusal(record: InstalledMapRecord, running: RunningContent): ListedRefusal | null {
   const check = record.editor?.check;
