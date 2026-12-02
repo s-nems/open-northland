@@ -6,10 +6,10 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { libraryHead } from '../../ownership/test/support/memory-reader.js';
 import { startAppDevServer } from './dev-server.js';
+import { SETTINGS_KEY, seedSettings } from './settings.js';
 
 /** The browser build's original-game gate, in Chromium over the app's dev server. */
 
-const SETTINGS_KEY = 'open-northland.settings';
 /** The dev server checks only when the URL asks; a release build always does. */
 const MENU_QUERY = '?lang=eng&sound=off&fullscreen=off&originalGameCheck';
 /** A cold dev server transforms the whole menu on the first load. */
@@ -35,11 +35,7 @@ afterAll(async () => {
 async function freshPage(verified: boolean): Promise<Page> {
   if (browser === undefined) throw new Error('the browser did not launch');
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  if (verified) {
-    await context.addInitScript((key) => {
-      window.localStorage.setItem(key, JSON.stringify({ originalGameVerified: true }));
-    }, SETTINGS_KEY);
-  }
+  if (verified) await seedSettings(context, { originalGameVerified: true });
   return context.newPage();
 }
 
