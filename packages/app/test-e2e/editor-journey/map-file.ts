@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/map-format';
+import { assetOfSuffix, EDITOR_DOCUMENT_SUFFIX, isPictureType } from '@open-northland/map-format';
 import { unzipSync } from 'fflate';
 import type { JourneyRun } from './journey.js';
 import { OPEN_TIMEOUT_MS } from './page.js';
@@ -37,12 +37,31 @@ function mapFiles(zip: Uint8Array, mapId: string): Record<string, string> {
   return out;
 }
 
-/** From „Moje mapy”, map `mapId`'s card writes its file, which holds exactly the files the library
- *  holds of it; read in again, it comes in as a map of its own with equal documents. */
+/** The ids of the assets the open map's meta document lists. Runs in the page. */
+const listedAssets = (): string[] => {
+  const model = window.__opennorthlandEditor?.model;
+  if (model === undefined) throw new Error('no editor');
+  return model.meta.assets.map(({ id }) => id);
+};
+
+/** From „Moje mapy”, the open map `mapId`'s card writes its file, which holds exactly the files the
+ *  library holds of it but the terrain preview, the one picture the map does not list; read in
+ *  again, it comes in as a map of its own with equal documents. */
 export async function fileRoundTrip(
   { page, files, stored, scratch }: JourneyRun,
   mapId: string,
 ): Promise<void> {
+  const listed = new Set(await page.evaluate(listedAssets));
+  const held = await stored(mapId);
+  const unlisted = held.flatMap((suffix) => {
+    const asset = assetOfSuffix(suffix);
+    return asset === null || listed.has(asset.id) ? [] : [{ suffix, type: asset.type }];
+  });
+  assert.ok(
+    unlisted.length <= 1 && unlisted.every(({ type }) => isPictureType(type)),
+    `the library holds no file of the map it does not list but its terrain preview (${unlisted.map(({ suffix }) => suffix)})`,
+  );
+  const preview = unlisted[0]?.suffix;
   const cards = page.locator('.editor-library .editor-card');
   const card = (id: string) => page.locator(`.editor-library .editor-card[data-map-id="${id}"]`);
   const listedIds = () =>
@@ -53,8 +72,11 @@ export async function fileRoundTrip(
   );
   assert.deepEqual(
     zipNames(written),
-    (await stored(mapId)).map((suffix) => `${mapId}${suffix}`).sort(),
-    'the file holds exactly the files the library holds of the map',
+    held
+      .filter((suffix) => suffix !== preview)
+      .map((suffix) => `${mapId}${suffix}`)
+      .sort(),
+    'the file holds exactly the files the library holds of the map but its terrain preview',
   );
   const path = join(scratch, `${mapId}.zip`);
   await writeFile(path, written);
