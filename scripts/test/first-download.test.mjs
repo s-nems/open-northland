@@ -35,11 +35,9 @@ const OPUS_DECODER_ENTRY = 'src/content/audio/opus-decoder.ts';
 const OPUS_DECODER_SOURCES = [`${APP}${OPUS_DECODER_ENTRY}`, 'packages/formats/src/audio/opus.ts'];
 const EDITOR_DIR = 'src/entries/editor/';
 const EDITOR_ENTRY = `${EDITOR_DIR}index.ts`;
-/** The editor entry and its catalogue, which the app bundles into the editor's own chunks. */
-const APP_EDITOR_PREFIXES = [`${APP}${EDITOR_DIR}`, `${APP}src/i18n/editor/`];
-/** Not bundled by the app yet, so no premise checks it; what the game needs from it moves to packages/data. */
-const EDITOR_PACKAGE_PREFIX = 'packages/editor/';
-const EDITOR_SOURCE_PREFIXES = [...APP_EDITOR_PREFIXES, EDITOR_PACKAGE_PREFIX];
+/** The editor entry, its catalogue and the editor package, which the app bundles into the editor's own
+ *  chunks. */
+const EDITOR_SOURCE_PREFIXES = [`${APP}${EDITOR_DIR}`, `${APP}src/i18n/editor/`, 'packages/editor/'];
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -99,7 +97,7 @@ test("the menu's, a relayed game's and a match's first downloads carry no editor
   const editorSources = [...editorKeys]
     .filter((key) => manifest[key].file.endsWith('.js'))
     .flatMap((key) => sourcesOf(manifest[key].file));
-  for (const prefix of APP_EDITOR_PREFIXES) {
+  for (const prefix of EDITOR_SOURCE_PREFIXES) {
     assert.ok(
       editorSources.some((source) => source.startsWith(prefix)),
       `the editor's chunks bundle nothing under ${prefix}`,
