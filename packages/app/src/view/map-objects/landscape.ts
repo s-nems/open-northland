@@ -53,7 +53,7 @@ export async function ambientCreatureSprites(
 
 /** Hand the renderer the map's shore waves, which only shift the ground already drawn, so they apply
  *  under a presentation pack too; they come back by placement ordinal. */
-export async function drawGroundWaves(
+async function drawGroundWaves(
   renderer: WorldRenderer,
   objects: MapObjectsData,
   ir: ContentIr,
