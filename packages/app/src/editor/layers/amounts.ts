@@ -1,5 +1,6 @@
 import { type ElevationField, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import { BitmapText, Container, TextStyle } from 'pixi.js';
+import { LABEL_FONT } from './map-label.js';
 import type { NodeRange } from './range.js';
 
 /** The amounts of the things in a range of nodes: each deposit's and shoal's node, how much it holds and
@@ -15,7 +16,6 @@ const NUMBER_PX = 13;
 const NUMBER_FILL = 0xffffff;
 const NUMBER_RIM = 0x0d100d;
 const NUMBER_RIM_PX = 3;
-const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 export const AMOUNT_BESIDE_X_PX = 9;
 export const AMOUNT_BESIDE_Y_PX = -6;
 
@@ -25,7 +25,7 @@ let sharedStyle: TextStyle | null = null;
 /** A number in the amounts' look, white for a tint. */
 export function amountNumber(): BitmapText {
   sharedStyle ??= new TextStyle({
-    fontFamily: NUMBER_FONT,
+    fontFamily: LABEL_FONT,
     fontSize: NUMBER_PX,
     fontWeight: 'bold',
     fill: NUMBER_FILL,

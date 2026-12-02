@@ -31,6 +31,9 @@ export function visibleNodes(view: Viewport, maxLift: number, nodes: NodeGrid): 
   return x0 > x1 || y0 > y1 ? null : { x0, x1, y0, y1 };
 }
 
+/** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
+export const DRAWN_MARGIN = 0.25;
+
 /** `range` grown by `share` of its size on every side, inside the map. */
 export function grownRange(range: NodeRange, share: number, nodes: NodeGrid): NodeRange {
   const dx = Math.ceil((range.x1 - range.x0 + 1) * share);

@@ -38,6 +38,7 @@ import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../hud/mini
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
+import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import { minimapSizeGlyph } from '../glyphs.js';
 import { createPreviewBake } from './preview-bake.js';
 
@@ -48,7 +49,6 @@ const MAX_VIEW_SHARE = 0.6;
 /** The panel hugs the map, at most this many times as long as it is wide, so a long thin map keeps a
  *  picture to click; past it the map centres in the panel. An editor design value. */
 const MAX_PANEL_ASPECT = 3;
-const LEFT_BUTTON = 0;
 /** The view rectangle on the map. */
 const VIEW_RECT_COLOUR = '#fff5d6';
 const VIEW_RECT_PX = 1.25;

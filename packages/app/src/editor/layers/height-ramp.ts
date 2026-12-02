@@ -1,3 +1,5 @@
+import { rgbChannels, rgbColour } from './rgb.js';
+
 /** „Wysokości”'s ramp from the land's low end to its high end, its stops evenly apart: the last nine of
  *  the ten evenly spaced samples of matplotlib's "plasma" colour map (Nathaniel J. Smith and Stéfan van
  *  der Walt, released as CC0), violet through red to yellow. Its lightness only rises, so it reads under
@@ -9,11 +11,6 @@ export const HEIGHT_RAMP: readonly number[] = [
 ];
 export const HEIGHT_WASH_ALPHA = 0.6;
 
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const BYTE = 0xff;
-const CHANNEL_SHIFTS = [RED_SHIFT, GREEN_SHIFT, 0] as const;
-
 /** The ramp's colour at `t` in [0, 1] as `0xRRGGBB`, blended between its two nearest stops. */
 export function heightRampColour(t: number): number {
   const at = Math.min(1, Math.max(0, t)) * (HEIGHT_RAMP.length - 1);
@@ -21,10 +18,9 @@ export function heightRampColour(t: number): number {
   const from = HEIGHT_RAMP[stop] ?? 0;
   const to = HEIGHT_RAMP[stop + 1] ?? from;
   const share = at - stop;
-  let colour = 0;
-  for (const shift of CHANNEL_SHIFTS) {
-    const channel = Math.round(((from >> shift) & BYTE) * (1 - share) + ((to >> shift) & BYTE) * share);
-    colour |= channel << shift;
-  }
-  return colour;
+  const low = rgbChannels(from);
+  const high = rgbChannels(to);
+  const blend = (channel: 0 | 1 | 2): number =>
+    Math.round(low[channel] * (1 - share) + high[channel] * share);
+  return rgbColour(blend(0), blend(1), blend(2));
 }

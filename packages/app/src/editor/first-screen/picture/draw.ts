@@ -5,13 +5,12 @@ import {
   UNRECOGNISED,
 } from '@open-northland/editor/terrain';
 import { encodePcx } from '@open-northland/formats/pcx';
+import { rgbChannels, rgbColour } from '../../layers/rgb.js';
 
 const CHANNELS = 4;
 const RGB = 3;
 const OPAQUE = 0xff;
 const PALETTE_ENTRIES = 0x100;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 /** What the map preview paints a cell of a colour outside the legend with: a pink no ground has. An
  *  editor design value. */
 export const STRANGE_PINK = 0xff3fb4;
@@ -27,9 +26,7 @@ function canvasOf(width: number, height: number, colourAt: (at: number) => numbe
   const { data } = image;
   for (let at = 0; at < width * height; at++) {
     const colour = colourAt(at);
-    data[at * CHANNELS] = (colour >> RED_SHIFT) & OPAQUE;
-    data[at * CHANNELS + 1] = (colour >> GREEN_SHIFT) & OPAQUE;
-    data[at * CHANNELS + 2] = colour & OPAQUE;
+    data.set(rgbChannels(colour), at * CHANNELS);
     data[at * CHANNELS + RGB] = OPAQUE;
   }
   context.putImageData(image, 0, 0);
@@ -42,22 +39,15 @@ export function pictureCanvas(pixels: PicturePixels): HTMLCanvasElement {
   const { width, height } = pixels;
   if (pixels.kind === 'rgba') {
     const { rgba } = pixels;
-    return canvasOf(
-      width,
-      height,
-      (at) =>
-        ((rgba[at * CHANNELS] ?? 0) << RED_SHIFT) |
-        ((rgba[at * CHANNELS + 1] ?? 0) << GREEN_SHIFT) |
-        (rgba[at * CHANNELS + 2] ?? 0),
+    return canvasOf(width, height, (at) =>
+      rgbColour(rgba[at * CHANNELS] ?? 0, rgba[at * CHANNELS + 1] ?? 0, rgba[at * CHANNELS + 2] ?? 0),
     );
   }
   const { palette } = pixels;
   const colours = Array.from({ length: PALETTE_ENTRIES }, (_, index) =>
     palette === undefined
-      ? (index << RED_SHIFT) | (index << GREEN_SHIFT) | index
-      : ((palette[index * RGB] ?? 0) << RED_SHIFT) |
-        ((palette[index * RGB + 1] ?? 0) << GREEN_SHIFT) |
-        (palette[index * RGB + 2] ?? 0),
+      ? rgbColour(index, index, index)
+      : rgbColour(palette[index * RGB] ?? 0, palette[index * RGB + 1] ?? 0, palette[index * RGB + 2] ?? 0),
   );
   return canvasOf(width, height, (at) => colours[pixels.pixels[at] ?? 0] ?? 0);
 }
@@ -84,10 +74,7 @@ export function templatePcx(
 ): Uint8Array<ArrayBuffer> {
   const palette = new Uint8Array(PALETTE_ENTRIES * RGB);
   for (const { index, colour } of legend) {
-    palette.set(
-      [(colour >> RED_SHIFT) & OPAQUE, (colour >> GREEN_SHIFT) & OPAQUE, colour & OPAQUE],
-      index * RGB,
-    );
+    palette.set(rgbChannels(colour), index * RGB);
   }
   const fill = legend.find((row) => row.material === ground)?.index ?? 0;
   return new Uint8Array(

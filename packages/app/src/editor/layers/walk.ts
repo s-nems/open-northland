@@ -9,14 +9,11 @@ import { type CellGrid, cellsOfNodes, latticeGeometry } from './cells.js';
 import { hexStateOf } from './hexes.js';
 import { lineQuad } from './lines.js';
 import { NODE_STEP_X, type NodeRange } from './range.js';
+import { rgbChannels } from './rgb.js';
 
 const RGBA = 4;
-const GREEN = 1;
-const BLUE = 2;
 const ALPHA = 3;
 const BYTE = 0xff;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 /** A clear texel round the wash's texture, which the lattice's vertices past the range clamp to. */
 const PAD = 1;
 const TEXEL_CENTRE = 0.5;
@@ -84,9 +81,7 @@ export function washTexels(range: NodeRange, box: TurnedBox, hexes: NodeFactsAns
       if (state === 'water') continue;
       const { colour, alpha } = HEX_WASH[state];
       const at = ((turnedB(hx, hy) - box.b0) * box.width + turnedA(hx, hy) - box.a0) * RGBA;
-      pixels[at] = (colour >> RED_SHIFT) & BYTE;
-      pixels[at + GREEN] = (colour >> GREEN_SHIFT) & BYTE;
-      pixels[at + BLUE] = colour & BYTE;
+      pixels.set(rgbChannels(colour), at);
       pixels[at + ALPHA] = Math.round(alpha * BYTE);
     }
   }

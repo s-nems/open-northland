@@ -30,6 +30,7 @@ import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
 import { createPicksLayer, type HandFixedLanes } from './picks.js';
 import {
+  DRAWN_MARGIN,
   grownRange,
   NODE_STEP_X,
   NODE_STEP_Y,
@@ -43,8 +44,6 @@ import { createSurroundingsLayer, type WorldStart } from './surroundings.js';
 import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
 
-/** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
-const DRAWN_MARGIN = 0.25;
 /** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'picks', 'wash', 'numbers', 'grid', 'amounts'];

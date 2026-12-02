@@ -1,9 +1,8 @@
 import { isFieldKey } from '../../hud/hotkeys.js';
 import type { Tile } from '../../view/picking.js';
+import { LEFT_BUTTON, LEFT_HELD } from '../controls/pointer-buttons.js';
 import { listenOnAndOff } from './brush-input.js';
 
-const LEFT_BUTTON = 0;
-const LEFT_HELD = 1;
 const RIGHT_HELD = 2;
 const ESCAPE_KEY = 'Escape';
 

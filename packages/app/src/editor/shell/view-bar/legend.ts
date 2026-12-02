@@ -16,10 +16,8 @@ import {
 } from '../../layers/catalogue.js';
 import { HEIGHT_RAMP, heightRampColour } from '../../layers/height-ramp.js';
 import type { HeightRange } from '../../layers/land-heights.js';
+import { rgbChannels } from '../../layers/rgb.js';
 
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const BYTE = 0xff;
 const HEX_DIGITS = 6;
 const LEGEND_ROWS_ID = 'editor-legend-rows';
 /** Where on the ramp land of one height takes its colour. */
@@ -36,7 +34,8 @@ function cssColour(colour: number): string {
 }
 
 function cssWash({ colour, alpha }: Wash): string {
-  return `rgb(${(colour >> RED_SHIFT) & BYTE} ${(colour >> GREEN_SHIFT) & BYTE} ${colour & BYTE} / ${alpha})`;
+  const [red, green, blue] = rgbChannels(colour);
+  return `rgb(${red} ${green} ${blue} / ${alpha})`;
 }
 
 export interface Legend {

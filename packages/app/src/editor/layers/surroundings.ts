@@ -8,6 +8,7 @@ import {
   type WorldBox,
 } from '../marks/hexagon.js';
 import { seatInk } from '../shell/seat-ink.js';
+import { INK, LABEL_FONT } from './map-label.js';
 
 /** A start of the map as the view draws it: its player's number and colour and its node. */
 export interface WorldStart {
@@ -19,12 +20,10 @@ export interface WorldStart {
 
 /** The layer's look in screen px. Editor design values. */
 const WASH_ALPHA = 0.2;
-const INK = 0x14110c;
 const LINE_PX = 2;
 const INK_PX = 2;
 const DASH_PX = 8;
 const GAP_PX = 5;
-const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const NUMBER_PX = 13;
 const BADGE_RADIUS_PX = 10;
 const HALF = 0.5;
@@ -71,7 +70,7 @@ export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): Surrou
     if (kept !== undefined) return kept;
     const number = new BitmapText({
       text: '',
-      style: { fontFamily: NUMBER_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: 0xffffff },
+      style: { fontFamily: LABEL_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: 0xffffff },
     });
     number.anchor.set(HALF);
     const made = { box: new Container(), disc: new Graphics(), number };

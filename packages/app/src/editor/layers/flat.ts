@@ -1,14 +1,10 @@
 import { BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
 import { type CellGrid, type CellRange, groundGeometry } from './cells.js';
+import { rgbChannels } from './rgb.js';
 
 const RGBA = 4;
-const GREEN = 1;
-const BLUE = 2;
 const ALPHA = 3;
 const OPAQUE = 0xff;
-const BYTE = 0xff;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 const TEXEL_CENTRE = 0.5;
 
 /**
@@ -25,9 +21,7 @@ export function paletteTexture(palette: readonly number[]): Texture {
   const pixels = new Uint8Array(Math.max(1, palette.length) * RGBA);
   palette.forEach((colour, index) => {
     const at = index * RGBA;
-    pixels[at] = (colour >> RED_SHIFT) & BYTE;
-    pixels[at + GREEN] = (colour >> GREEN_SHIFT) & BYTE;
-    pixels[at + BLUE] = colour & BYTE;
+    pixels.set(rgbChannels(colour), at);
     pixels[at + ALPHA] = OPAQUE;
   });
   return new Texture({

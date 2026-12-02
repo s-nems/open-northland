@@ -1,6 +1,5 @@
 import type { Tile } from '../../../view/picking.js';
-
-const LEFT_BUTTON = 0;
+import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 
 export interface FoldedClickDeps {
   readonly canvas: HTMLCanvasElement;

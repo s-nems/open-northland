@@ -1,6 +1,5 @@
-const LEFT_BUTTON = 0;
-/** The left button alone in a pointer event's `buttons`. */
-const LEFT_HELD = 1;
+import { LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
+
 /** A press and release this far apart on screen or nearer is a click; farther, a drag that jumps
  *  nowhere. In px. */
 const CLICK_TOLERANCE_PX = 6;

@@ -6,13 +6,11 @@ import { setCanvasCursor } from '../../../view/cursors/element.js';
 import type { CursorState } from '../../../view/cursors/model.js';
 import type { Tile } from '../../../view/picking.js';
 import { createFlash } from '../../controls/flash.js';
+import { LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
 
-const LEFT_BUTTON = 0;
 /** A banner pick's press and release this far apart on screen or nearer is a click; farther, a drag
  *  that picks nothing. In px. */
 const CLICK_TOLERANCE_PX = 6;
-/** The left button in a pointer event's `buttons`; any other bit is another button held. */
-const LEFT_HELD = 1;
 
 /** What every pick of the map answers: a press picks the node under the pointer; where `drag` names a
  *  size, the drag from it sets that size: the range in hexes of an area, or the half side of a square in

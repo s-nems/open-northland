@@ -13,7 +13,14 @@ import {
   PARCHMENT,
   WARM_LABEL_BACK,
 } from '../layers/map-label.js';
-import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from '../layers/range.js';
+import {
+  DRAWN_MARGIN,
+  grownRange,
+  type NodeGrid,
+  type NodeRange,
+  rangeCovers,
+  visibleNodes,
+} from '../layers/range.js';
 import { areaRuns, covers, type NodeRun, squareRuns } from './coverage.js';
 import { membersIn, rowsOf } from './rows.js';
 
@@ -66,8 +73,6 @@ const LABEL_GAP_PX = 16;
 const LABEL_BACK_ALPHA = 0.85;
 const HALF = 0.5;
 const SHARED_LABEL_GAP = ' · ';
-/** The marks are drawn this share of the view past each side, so a pan redraws them now and then. */
-const DRAWN_MARGIN = 0.25;
 
 /** A node's diagonal neighbours across its diamond's edges, top-right first, in the corners' order. */
 const ACROSS: readonly (readonly [number, number])[] = [

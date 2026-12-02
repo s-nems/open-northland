@@ -10,6 +10,8 @@ import { BitmapText, BufferImageSource, Container, Mesh, Texture } from 'pixi.js
 import { type CellGrid, type CellRange, latticeGeometry } from './cells.js';
 import { HEIGHT_WASH_ALPHA, heightRampColour } from './height-ramp.js';
 import { countLandHeights, type HeightRange, type LandHeights } from './land-heights.js';
+import { LABEL_FONT } from './map-label.js';
+import { rgbChannels } from './rgb.js';
 
 /** Texels of the wash's ramp from the land's low end to its high end. */
 const RAMP_TEXELS = 256;
@@ -21,9 +23,6 @@ const WATER_V = 0.75;
 const RGBA = 4;
 const ALPHA = 3;
 const OPAQUE = 0xff;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const BYTE = 0xff;
 /** A cell's two ground triangles, each half of its water. */
 const HALVES = 2;
 /** World px of a cell's height number, and its dark rim for contrast on any ground. Editor design values. */
@@ -31,7 +30,6 @@ const NUMBER_PX = 12;
 const NUMBER_FILL = 0xfff6de;
 const NUMBER_RIM = 0x0d100d;
 const NUMBER_RIM_PX = 3;
-const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 /** The middle of a number, of a texel and of the ramp. */
 const HALF = 0.5;
 /** The most the ramp bends to put the land's middle height at its middle. An editor design value. */
@@ -76,7 +74,7 @@ function rampTexture(): Texture {
     const colour = heightRampColour(texel / (RAMP_TEXELS - 1));
     for (let row = 0; row < RAMP_ROWS; row++) {
       const at = (row * RAMP_TEXELS + texel) * RGBA;
-      pixels.set([(colour >> RED_SHIFT) & BYTE, (colour >> GREEN_SHIFT) & BYTE, colour & BYTE], at);
+      pixels.set(rgbChannels(colour), at);
       pixels[at + ALPHA] = row === 0 ? Math.round(HEIGHT_WASH_ALPHA * OPAQUE) : 0;
     }
   }
@@ -156,7 +154,7 @@ export function createHeightsLayer(
     const made = new BitmapText({
       text: '',
       style: {
-        fontFamily: NUMBER_FONT,
+        fontFamily: LABEL_FONT,
         fontSize: NUMBER_PX,
         fontWeight: 'bold',
         fill: NUMBER_FILL,

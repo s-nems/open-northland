@@ -9,6 +9,7 @@ import {
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { ownerPlayerOf, positionOf } from '../../game/snapshot/index.js';
 import { seatInk } from '../shell/seat-ink.js';
+import { LABEL_FONT } from './map-label.js';
 import type { NodeRange } from './range.js';
 
 /** A pennant in screen px at every zoom: a flag on a short pole, filled with the
@@ -22,7 +23,6 @@ const OUTLINE_PX = 1.5;
 const SMALL_SCALE = 0.55;
 const WHITE = 0xffffff;
 const NUMBER_PX = 10;
-const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const HALF = 0.5;
 /** A node's tile coordinates: two nodes a cell either way. */
 const NODES_PER_TILE = 2;
@@ -96,7 +96,7 @@ export function createOwnersLayer(
     const number = new BitmapText({
       text: '',
       // White, tinted to the ink that reads on the flag.
-      style: { fontFamily: NUMBER_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: WHITE },
+      style: { fontFamily: LABEL_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: WHITE },
     });
     number.anchor.set(HALF);
     number.position.set(FLAG_W_PX / 2, -POLE_PX + FLAG_H_PX / 2);
