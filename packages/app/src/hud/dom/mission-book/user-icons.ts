@@ -1,11 +1,6 @@
 import { type HypertextUserIcon, iconSubject } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 
-/**
- * What the mission book draws for one `<usericon>` (`iconSubject`): a map view, or a figure card, which
- * stays an empty card when nobody carries the id. A map view round a human nobody carries draws nothing.
- */
-
 /** The icon bitmaps, as the original's mission window sizes them (design px): a map view's and a
  *  figure card's. */
 export const VIEW_BITMAPS = { map: { w: 280, h: 220 }, card: { w: 50, h: 80 } } as const;
@@ -34,6 +29,9 @@ export interface UserIconBox {
 /** The entity of the first human stamped with a mission id, or null when none carries it. */
 export type MissionHumanLookup = (missionId: number) => number | null;
 
+/** What the mission book draws for one `<usericon>` (`iconSubject`): a map view, or a figure card,
+ *  which stays an empty card when nobody carries the id. A map view round a human nobody carries draws
+ *  nothing. */
 export function userIconBox(icon: HypertextUserIcon, missionHuman: MissionHumanLookup): UserIconBox | null {
   const subject = iconSubject(icon);
   if (subject === null) return null;

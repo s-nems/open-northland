@@ -39,8 +39,7 @@ const OPEN_SEAT = 1;
 
 type Fields = Readonly<Record<string, unknown>>;
 
-/** A rule on from the start that needs every condition, holding `fields` over that. */
-/** A rule on at the start, or off with `off`. */
+/** A rule that needs every condition, on at the start holding `fields` over that, or off with `off`. */
 const rule = (id: string, fields: Fields | 'off' = {}) => ({
   id,
   ...(fields === 'off' ? {} : { active: true }),
