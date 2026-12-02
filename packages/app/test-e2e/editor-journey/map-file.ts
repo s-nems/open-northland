@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/data/map-format';
+import { unzipSync } from 'fflate';
+import type { JourneyRun } from './journey.js';
+import { OPEN_TIMEOUT_MS } from './page.js';
+
+/** The names of the files a zip holds, sorted. */
+const zipNames = (zip: Uint8Array): string[] => Object.keys(unzipSync(zip)).sort();
+
+/** A map's zip by the suffix of each file, the documents without what names the map they belong to:
+ *  its header's map or the editor document's `map`, and its meta document's identity, title and
+ *  origin, which a map read in takes of its own. */
+function mapFiles(zip: Uint8Array, mapId: string): Record<string, string> {
+  const decoder = new TextDecoder();
+  const out: Record<string, string> = {};
+  for (const [name, bytes] of Object.entries(unzipSync(zip))) {
+    const suffix = name.slice(mapId.length);
+    if (!name.startsWith(mapId) || !suffix.endsWith('.json')) {
+      out[suffix] = Buffer.from(bytes).toString('base64');
+      continue;
+    }
+    const {
+      identity: _identity,
+      title: _title,
+      origin: _origin,
+      ...rest
+    } = JSON.parse(decoder.decode(bytes));
+    // The editor's document names its map outside a header, and a map read in keeps it under its id.
+    out[suffix] = JSON.stringify(
+      suffix === EDITOR_DOCUMENT_SUFFIX
+        ? { ...rest, map: '' }
+        : { ...rest, header: { ...rest.header, map: '' } },
+    );
+  }
+  return out;
+}
+
+/** From „Moje mapy”, map `mapId`'s card writes its file, which holds exactly the files the library
+ *  holds of it; read in again, it comes in as a map of its own with equal documents. */
+export async function fileRoundTrip(
+  { page, files, stored, scratch }: JourneyRun,
+  mapId: string,
+): Promise<void> {
+  const cards = page.locator('.editor-library .editor-card');
+  const card = (id: string) => page.locator(`.editor-library .editor-card[data-map-id="${id}"]`);
+  const listedIds = () =>
+    cards.evaluateAll((all) => all.map((element) => element.getAttribute('data-map-id')));
+  await page.locator('.editor-top__library').click();
+  const written = await files.save(() =>
+    card(mapId).getByRole('button', { name: 'Zapisz do pliku' }).click(),
+  );
+  assert.deepEqual(
+    zipNames(written),
+    (await stored(mapId)).map((suffix) => `${mapId}${suffix}`).sort(),
+    'the file holds exactly the files the library holds of the map',
+  );
+  const path = join(scratch, `${mapId}.zip`);
+  await writeFile(path, written);
+  const before = await listedIds();
+  await files.open(() => page.locator('.editor-library__load').click(), path);
+  await cards.nth(before.length).waitFor({ timeout: OPEN_TIMEOUT_MS });
+  const readIn = (await listedIds()).find((id) => id !== null && !before.includes(id));
+  assert.ok(readIn !== undefined && readIn !== null, 'the file comes in as a map of its own');
+  const again = await files.save(() => card(readIn).getByRole('button', { name: 'Zapisz do pliku' }).click());
+  assert.deepEqual(
+    zipNames(again),
+    (await stored(readIn)).map((suffix) => `${readIn}${suffix}`).sort(),
+    'the file of the map read in holds exactly its files',
+  );
+  assert.deepEqual(
+    mapFiles(again, readIn),
+    mapFiles(written, mapId),
+    'the map read in holds equal documents',
+  );
+}

@@ -341,22 +341,6 @@ npm run test:boot -- --docker                                        # Linux Swi
 npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvmpipe, slow by design
 ```
 
-## Editor smoke
-
-`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this checkout in
-one headless Chromium page (`scripts/test-modes/editor.mjs`). It catches editor parts that pass their unit
-tests but break together in a real browser: opening, drawing, editing, saving and playing a map. Any
-console error fails it.
-
-| Option | Default |
-| --- | --- |
-| `--maps` | `walhalla` |
-| `--shots` | `bench-out/editor-smoke/`; a failure leaves `stopped.png` there |
-| `--minutes` | 10; a wedged page is ended after it |
-
-Run it once per integration round of editor work and before a merge. It needs local content and never
-runs in CI. It takes about a minute on an Apple M2 Pro under load.
-
 ## Editor journey
 
 The editor journey runs an author's path end to end: copy a game map, edit, save, reload, play, return
@@ -368,7 +352,10 @@ and the map stores. Its maps, edits and tick count live in
 | --- | --- | --- |
 | `test:content` | `test/real-content/maps/editor-corpus.test.ts`: every content map takes each edit kind and reads back with exactly those edits; five maps then build and run | local content |
 | `test:content` | `test/real-content/maps/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
-| `test:gate`, `test:desktop` | `test-e2e/editor-journey.ts`, in the browser and in the shell | `piracka_utopia_1_0`; the gate run skips without it |
+| `test:gate`, `test:desktop` | `test-e2e/editor-journey/`, in the browser and in the shell: also a folder in the old game's format read in from the first screen, every stage opened, a raised stroke and a placed tree that show on the map and undo, a resize and a new sub-map that redraw the view, and the question before „Nowa mapa” leaves unsaved changes; any console error fails it | `piracka_utopia_1_0`; the gate run skips without it |
+
+`ON_JOURNEY_MAPS=walhalla,magiczny_las` runs the browser and shell journeys once per named map instead,
+and fails on a named map the content lacks.
 
 ## Map list pass
 
@@ -689,7 +676,7 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
-| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:gate` (the editor journey); the [editor smoke](#editor-smoke) once per integration round and before a merge |
+| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:gate` (the [editor journey](#editor-journey)) |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
 | How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:map-list` against a dev server |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
