@@ -13,38 +13,23 @@ import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
-  dropText,
   type MapTextEntry,
   type MissingParagraph,
   mapTexts,
   missingParagraphs,
-  removeLanguage,
   setAuthor,
   setMusic,
   setText,
   type TextEdit,
-  textStep,
 } from '@open-northland/editor/texts';
 import type { EnvelopeWriter } from '../../../../content/transfer/index.js';
-import {
-  button,
-  element,
-  isDisabled,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  setTip,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
-import { searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, messages } from '../../../../i18n/index.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { typedMapName } from '../../shell/map-text.js';
-import { noteCard } from '../../shell/panels.js';
-import { createSearchField } from '../../shell/search-field.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
@@ -52,23 +37,14 @@ import type { UploadConverter } from '../../uploads/convert.js';
 import type { RecipeId } from '../rules/recipes/view.js';
 import { createFilesPanel } from './files/panel.js';
 import { openKindDialog } from './kind-dialog.js';
-import { createLanguageBar } from './language-bar.js';
+import { createLanguages } from './languages/languages.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import type { PagePlace } from './pages/rows.js';
 import { createPagesTab, type RuleLineAt } from './pages/tab.js';
-import { openRemovalDialog } from './removal-dialog.js';
-import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
-import {
-  type AddonWithTexts,
-  createRowMaker,
-  filteredRows,
-  placeKey,
-  type RowFilter,
-  type TableFilter,
-  type TextRow,
-} from './rows.js';
+import type { RowContext } from './row-words.js';
+import { type AddonWithTexts, placeKey } from './rows.js';
+import { createRuleTexts } from './rule-texts.js';
 import { createStaleMarks } from './stale.js';
-import { createTextTable, type TableCell } from './table.js';
 import { changedText, type TextChange, textDocuments } from './travel.js';
 import './texts.css';
 
@@ -175,7 +151,6 @@ export interface TextsStage {
 export function createTextsStage(deps: TextsStageDeps): TextsStage {
   const { words, history, model, scope } = deps;
   const own = words.texts;
-  const table = own.table;
   const tag = bcp47Tag();
   const names: Readonly<Record<Language, string>> = messages().mainMenu.settings.languageNames;
   const texts = mapTexts(model);
@@ -184,91 +159,37 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   let tab: TextsTab = 'map';
   /** The tab last drawn, whose recording stops when another one opens. */
   let drawnTab: TextsTab = tab;
-  let filter: TableFilter = 'rules';
   /** The one optional language shown beside the required one, whatever the tab; a view choice of the
    *  session, none at the start. */
   let beside: Language | null = null;
-  /** Languages the author added that no text carries yet; they last for the session. */
-  const added = new Set<Language>();
-  let search = '';
-  /** The rows the table lists, kept while the author commits cells so no row jumps away. */
-  let listed: readonly TextRow[] = [];
   /** Set while the stage commits a field of its own, which redraws only what the field changed. */
   let committing = false;
   let dialog: EditorDialog | null = null;
-  /** The cell the keyboard left for a place „Gdzie” led to. */
-  let left: TableCell | null = null;
 
   const required = (): Language => model.meta.language;
-  const optional = (): Language[] => {
-    const written = new Set<Language>([...texts.languages(), ...added]);
-    return LANGUAGES.filter((language) => language !== required() && written.has(language));
-  };
-
-  // ---------- the rows, read again when the map's texts change ----------
-  const rowOf = createRowMaker(model);
-  let rowsOf: { readonly entries: readonly MapTextEntry[]; readonly rows: readonly TextRow[] } | null = null;
-  const allRows = (): readonly TextRow[] => {
-    const entries = texts.entries();
-    if (rowsOf?.entries !== entries) rowsOf = { entries, rows: entries.map(rowOf) };
-    return rowsOf.rows;
-  };
-  /** A text as the map holds it now: a listed row may stand from before the author's last commits. */
-  const currentEntry = (row: TextRow): MapTextEntry => texts.entryOf(row.entry.place) ?? row.entry;
-  const rowFilter = (): RowFilter => {
-    const language = beside;
-    if (filter === 'missing' && language !== null) return { kind: 'missing', language, required: required() };
-    return filter === 'unused' ? { kind: 'unused' } : { kind: 'rules' };
-  };
-  /** Each row's folded search words, kept while its text and the second column stay. */
-  const searchCache = new WeakMap<
-    TextRow,
-    { readonly words: MapTextEntry['words']; readonly second: Language | null; readonly text: string }
-  >();
-  const matches = (row: TextRow, query: readonly string[]): boolean => {
-    if (query.length === 0) return true;
-    const entry = currentEntry(row);
-    const language = beside;
-    let cached = searchCache.get(row);
-    if (cached === undefined || cached.words !== entry.words || cached.second !== language) {
-      const text = rowSearchText(row, entry, required(), language, model, own);
-      cached = { words: entry.words, second: language, text };
-      searchCache.set(row, cached);
-    }
-    const { text } = cached;
-    return query.every((word) => text.includes(word));
-  };
 
   // ---------- the frame: language bar, tabs, panels ----------
   const root = element('div', 'editor-texts');
-  const bar = createLanguageBar(own, names, deps.frame, {
-    pick(language) {
-      beside = beside === language ? null : language;
-      relist();
-    },
-    remove: askToRemove,
-    add(language) {
-      const step = textStep('newLanguage', { language: names[language] });
-      const previous = beside;
-      const put = (on: boolean) => {
-        if (on) added.add(language);
-        else added.delete(language);
-        // Undoing the language shows beside what stood there before it.
-        beside = on ? language : previous;
-        render();
-      };
-      added.add(language);
+  const languages = createLanguages({
+    words: own,
+    model,
+    history,
+    texts,
+    names,
+    localeTag: tag,
+    frame: deps.frame,
+    scale: deps.scale,
+    beside: () => beside,
+    setBeside(language) {
       beside = language;
-      history.record(
-        sessionChange(
-          step,
-          () => put(true),
-          () => put(false),
-        ),
-      );
-      render();
     },
+    missingIn,
+    settle: () => ruleTexts.settle(),
+    quietly,
+    render,
+    relist,
   });
+  const optional = (): Language[] => languages.optional();
   const tabs = createTabRow(TEXTS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
     render();
@@ -279,7 +200,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     pages: element('div', 'editor-texts__panel'),
     files: element('div', 'editor-texts__panel'),
   };
-  root.append(bar.element, tabs.element, ...Object.values(panels));
+  root.append(languages.element, tabs.element, ...Object.values(panels));
 
   // ---------- „Pliki” and the menu picture ----------
   const files = createFilesPanel({
@@ -370,11 +291,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     commitText,
     openRuleIn: deps.openRuleIn,
     openRule(rule, line, trail) {
-      left = null;
+      ruleTexts.forget();
       deps.openRule(rule, { trail, line });
     },
     openOpening(trail) {
-      left = null;
+      ruleTexts.forget();
       deps.openInRules({ kind: 'recipes', recipe: 'opening' }, trail);
     },
     toast: deps.toast,
@@ -392,81 +313,42 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   panels.pages.append(pages.element);
 
   // ---------- „Teksty reguł” ----------
-  const tools = element('div', 'editor-texts__tools');
-  tools.setAttribute('role', 'toolbar');
-  tools.setAttribute('aria-label', table.listLabel);
-  const searchField = createSearchField(
-    { placeholder: table.search, label: table.searchLabel, tip: table.searchTip },
-    'editor-texts__search',
-    () => {
-      search = searchField.input.value;
-      relist();
+  const ruleTexts = createRuleTexts({
+    words,
+    model,
+    scope,
+    texts,
+    names,
+    localeTag: tag,
+    panel: panels.ruleTexts,
+    context: rowContext,
+    beside: () => beside,
+    setBeside(language) {
+      beside = language;
     },
-  );
-  const toggle = (text: string): HTMLButtonElement => {
-    const control = button('on-button');
-    write(control, text);
-    return control;
-  };
-  const missingButton = toggle(table.missingOnly);
-  const unusedButton = toggle(table.unused);
-  setTip(unusedButton, table.unusedTip);
-  const countLine = element('p', 'editor-note editor-texts__count');
-  countLine.setAttribute('aria-live', 'polite');
-  // Under „Tylko brakujące”: the paragraphs of briefing pages the language misses, which the table
-  // of the map's texts does not hold, with the way to the first of them.
-  const pagesLine = element('p', 'editor-note editor-texts__pagesline');
-  const pagesCount = element('span', '');
-  const pagesOpen = button('editor-texts__link');
-  write(pagesOpen, table.missingPagesOpen);
-  pagesOpen.addEventListener('click', () => {
-    if (beside !== null) openMissingParagraph(beside);
-  });
-  pagesLine.append(pagesCount, pagesOpen);
-  tools.append(searchField.element, missingButton, unusedButton, countLine, pagesLine);
-  const tableView = createTextTable(table, words.shell, {
-    describe: (row) => rowView(row, currentEntry(row), rowContext()),
-    commit(row, language, value, joined) {
-      commitText(currentEntry(row), language, value);
-      if (joined) deps.toast(table.joinedLines);
+    optional,
+    missingIn,
+    openMissingParagraph,
+    commit,
+    commitText,
+    relist,
+    toast: deps.toast,
+    undo: () => history.undo(),
+    openRule: deps.openRule,
+    openRuleIn: deps.openRuleIn,
+    openInRules: deps.openInRules,
+    openPlayer: deps.openPlayer,
+    openPage(place, text) {
+      tab = 'pages';
+      render();
+      pages.reveal(place, text, beside ?? required());
     },
-    open: openRow,
-    drop(row) {
-      const { place } = row.entry;
-      if (place.kind !== 'record' || !row.unnamed) return;
-      const at = listed.indexOf(row);
-      commit(dropText(model, place.subMap, place.text), null);
-      relist();
-      deps.toast(table.dropped, { label: words.shell.undo, run: () => history.undo() });
-      const next = listed[Math.min(at, listed.length - 1)];
-      if (next !== undefined) tableView.focus({ key: next.key, slot: 0 });
+    openMap(field) {
+      tab = 'map';
+      render();
+      mapTab.focus(field, beside ?? required());
     },
   });
-  const emptyNote = element('div', 'editor-texts__empty');
-  const hint = element('p', 'editor-note editor-texts__hint');
-  write(hint, table.oneLanguage);
-  const keysHint = element('p', 'editor-note editor-texts__hint');
-  write(keysHint, table.keysHint);
-  panels.ruleTexts.append(tools, tableView.element, emptyNote, keysHint, hint);
-
-  missingButton.addEventListener('click', () => {
-    if (isDisabled(missingButton)) return;
-    if (filter === 'missing') filter = 'rules';
-    else {
-      filter = 'missing';
-      beside ??= optional()[0] ?? null;
-    }
-    relist();
-  });
-  unusedButton.addEventListener('click', () => {
-    filter = filter === 'unused' ? 'rules' : 'unused';
-    relist();
-  });
-
-  function clearSearch(): void {
-    search = '';
-    searchField.input.value = '';
-  }
 
   /** What the table's words read now. */
   function rowContext(): RowContext {
@@ -477,47 +359,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       names,
       required: required(),
       beside,
-      unused: filter === 'unused',
+      unused: ruleTexts.filter() === 'unused',
       stale,
       localeTag: tag,
     };
-  }
-
-  function openRow(row: TextRow): void {
-    if (!rowLeads(row, scope.subMap)) return;
-    const { where } = row;
-    if (row.subMap !== scope.subMap) {
-      if (where.kind === 'rule') deps.openRuleIn(row.subMap, where.rule);
-      return;
-    }
-    if (where.kind === 'rule' || where.kind === 'group' || where.kind === 'addon') {
-      left = tableView.focused() ?? { key: row.key, slot: 0 };
-      if (where.kind === 'rule') deps.openRule(where.rule, { trail: table.trail });
-      else
-        deps.openInRules(
-          where.kind === 'group'
-            ? { kind: 'group', group: where.group }
-            : { kind: 'addon', addon: where.addon },
-          table.trail,
-        );
-      return;
-    }
-    if (where.kind === 'player') {
-      left = tableView.focused() ?? { key: row.key, slot: 0 };
-      deps.openPlayer(where.seat, table.trail);
-      return;
-    }
-    const page = row.entry.uses.find((use) => use.kind === 'page');
-    if (page?.kind === 'page') {
-      tab = 'pages';
-      render();
-      const text = row.entry.place.kind === 'record' ? row.entry.place.text : null;
-      pages.reveal({ subMap: row.subMap, id: page.page }, text, beside ?? required());
-      return;
-    }
-    tab = 'map';
-    render();
-    mapTab.focus(row.kind === 'mapName' ? 'title' : 'description', beside ?? required());
   }
 
   /** The text an undo or redo changed, in the language it changed in: the map's name or description on
@@ -532,30 +377,29 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     }
     if (place.kind !== 'record') return;
     const key = placeKey(place);
-    // A text no rule or player shows is listed among „Nieużywane”.
-    const ofRules = filteredRows(allRows(), { kind: 'rules' }).some((row) => row.key === key);
     tab = 'ruleTexts';
-    filter = ofRules ? 'rules' : 'unused';
-    clearSearch();
+    // A text no rule or player shows is listed among „Nieużywane”.
+    ruleTexts.list(ruleTexts.ofRules(key) ? 'rules' : 'unused');
     relist();
-    tableView.focus({ key, slot: language === beside ? 1 : 0 });
+    ruleTexts.focus({ key, slot: language === beside ? 1 : 0 });
   }
 
   // ---------- edits ----------
-  function sessionChange(name: CatalogueText, apply: () => void, revert: () => void) {
-    return { stage: 'texts', subMap: null, name, bytes: 0, apply, revert } as const;
+  /** Run `change` as a commit of the stage's own, which the listener of the documents leaves be. */
+  function quietly(change: () => void): void {
+    committing = true;
+    try {
+      change();
+    } finally {
+      committing = false;
+    }
   }
 
   /** Commit `edit` as the stage's own: the table keeps its rows, and only what changed is drawn. */
   function commit(edit: TextEdit, key: string | null): void {
-    committing = true;
-    try {
-      commitTextEdit(model, history, edit);
-    } finally {
-      committing = false;
-    }
+    quietly(() => commitTextEdit(model, history, edit));
     drawCounts();
-    if (key !== null) tableView.refresh(key);
+    if (key !== null) ruleTexts.refresh(key);
   }
 
   /** Write a text, marking its translations „do sprawdzenia” when the required language changed. */
@@ -570,53 +414,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       stale.requiredChanged(key, entry.words[main], translated);
     } else stale.translated(key, language);
     commit(edit, key);
-  }
-
-  function askToRemove(language: Language): void {
-    const removal = removeLanguage(model, language, names[language]);
-    const run = (): void => {
-      if (beside === language) beside = null;
-      if (filter === 'missing' && beside === null) filter = 'rules';
-      const put = (on: boolean) => {
-        if (on) added.delete(language);
-        else added.add(language);
-      };
-      const wasAdded = added.has(language);
-      committing = true;
-      history.begin(removal.edit.step);
-      try {
-        if (wasAdded) {
-          put(true);
-          history.record(
-            sessionChange(
-              removal.edit.step,
-              () => put(true),
-              () => put(false),
-            ),
-          );
-        }
-        commitTextEdit(model, history, removal.edit);
-      } finally {
-        history.end();
-        committing = false;
-      }
-      relist();
-    };
-    if (removal.texts + removal.pages + removal.voices === 0) {
-      run();
-      return;
-    }
-    dialog = openRemovalDialog({
-      words: own.languages.dialog,
-      language: names[language],
-      removal,
-      localeTag: tag,
-      scale: deps.scale(),
-      confirm: run,
-      closed: () => {
-        dialog = null;
-      },
-    });
   }
 
   /** Per briefing read, the paragraphs of its converted pages each language misses. */
@@ -642,21 +439,6 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   }
 
   // ---------- drawing ----------
-  function barView() {
-    const main = required();
-    const others = optional();
-    return {
-      required: main,
-      optional: others.map((language) => ({
-        language,
-        // A paragraph of a converted page emptied in the language shows the player nothing.
-        missing: texts.missingCount(language) + missingIn(language).length,
-      })),
-      pressed: beside,
-      free: LANGUAGES.filter((language) => language !== main && !others.includes(language)),
-    };
-  }
-
   function drawTabs(): void {
     const pages = [model.main, ...model.subMaps.values()].reduce(
       (count, scope) => count + scope.briefing.pages.length,
@@ -664,7 +446,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     );
     tabs.update(tab, {
       map: null,
-      ruleTexts: filteredRows(allRows(), { kind: 'rules' }).length,
+      ruleTexts: ruleTexts.count(),
       pages,
       files: model.meta.assets.length,
     });
@@ -678,21 +460,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
 
   /** The count line, the language bar and the tabs: what a commit changes besides its own cells. */
   function drawCounts(): void {
-    bar.show(barView());
+    languages.show();
     drawTabs();
-    const text = countText(allRows(), listed.length, filter, searchWords(search).length > 0, rowContext());
-    const inPages = filter === 'missing' && beside !== null ? missingIn(beside).length : 0;
-    // „Wszystko jest przetłumaczone” would be false beside paragraphs of pages that wait.
-    const onlyPages = inPages > 0 && beside !== null && texts.missingCount(beside) === 0;
-    write(countLine, onlyPages ? '' : text);
-    setHidden(pagesLine, inPages === 0);
-    setHidden(pagesOpen, inPages === 0);
-    if (beside !== null) {
-      write(
-        pagesCount,
-        `${formatMessage(pluralForm(inPages, table.missingPages, tag), { count: inPages, inLanguage: own.inLanguage[beside] })} `,
-      );
-    }
+    ruleTexts.showCount();
     if (tab === 'map') showMap();
     if (tab === 'pages') pages.show();
     pages.remember();
@@ -700,8 +470,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
 
   /** List the table's rows anew from the filter and the search. */
   function relist(): void {
-    const query = searchWords(search);
-    listed = filteredRows(allRows(), rowFilter()).filter((row) => matches(row, query));
+    ruleTexts.relist();
     render();
   }
 
@@ -713,53 +482,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     drawnTab = tab;
     const others = optional();
     if (beside !== null && !others.includes(beside)) beside = null;
-    if (filter === 'missing' && beside === null) filter = 'rules';
-    const main = required();
-    const other = beside;
-    const heads = [
-      table.where,
-      `${names[main]} ${table.required}`,
-      ...(other === null ? [] : [names[other]]),
-    ];
-    tableView.setColumns(heads, filter === 'unused');
-    setAttribute(missingButton, 'aria-pressed', String(filter === 'missing'));
-    setAttribute(unusedButton, 'aria-pressed', String(filter === 'unused'));
-    setDisabled(missingButton, others.length === 0);
-    setTip(
-      missingButton,
-      others.length === 0
-        ? table.needsLanguage
-        : formatMessage(table.missingTip, { language: names[other ?? others[0] ?? main] }),
-    );
-    tableView.show(listed, filter === 'missing');
-    const nothingAtAll = filter === 'rules' && searchWords(search).length === 0 && listed.length === 0;
-    setHidden(tableView.element, nothingAtAll);
-    setHidden(emptyNote, !nothingAtAll);
-    if (nothingAtAll) showEmpty();
-    setHidden(hint, others.length > 0);
+    ruleTexts.show(others);
     drawCounts();
-  }
-
-  function showEmpty(): void {
-    const skirmish = model.editor.kind === 'skirmish';
-    const card = noteCard(table.empty.title, skirmish ? table.empty.skirmish : table.empty.scenario);
-    const nodes: HTMLElement[] = [card];
-    // The chip counts the texts outside the rules too: say where they are.
-    const missing = beside === null ? 0 : texts.missingCount(beside);
-    if (missing > 0) {
-      const line = element('p', 'editor-note');
-      write(line, formatMessage(pluralForm(missing, table.empty.missingElsewhere, tag), { count: missing }));
-      nodes.push(line);
-    }
-    if (!skirmish) {
-      const recipes = button('on-button on-button--primary');
-      write(recipes, table.empty.recipes);
-      recipes.addEventListener('click', () =>
-        deps.openInRules({ kind: 'recipes', recipe: null }, table.trail),
-      );
-      nodes.push(recipes);
-    }
-    emptyNote.replaceChildren(...nodes);
   }
 
   // The stage follows the documents in place, an undo or redo of any stage's step included; the
@@ -781,12 +505,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   return {
     element: root,
     openPopover() {
-      return dialog ?? pages.dialog() ?? files.dialog ?? bar.openPopover();
+      return dialog ?? languages.dialog() ?? pages.dialog() ?? files.dialog ?? languages.openPopover();
     },
     returned() {
-      if (left !== null) tableView.focus(left);
-      else pages.returned();
-      left = null;
+      if (!ruleTexts.returned()) pages.returned();
     },
     left() {
       files.silence();
@@ -818,21 +540,19 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     },
     openText(subMap, text) {
       tab = 'ruleTexts';
-      filter = 'rules';
-      clearSearch();
+      ruleTexts.list('rules');
       relist();
-      tableView.focus({
+      ruleTexts.focus({
         key: placeKey({ kind: 'record', subMap, text }),
         slot: beside === null ? 0 : 1,
       });
     },
     showMissing(language) {
-      filter = 'missing';
+      ruleTexts.list('missing');
       beside = language;
       tab = 'ruleTexts';
-      clearSearch();
       relist();
-      tableView.focusFirstMissing();
+      ruleTexts.focusFirstMissing();
     },
     openDescription() {
       tab = 'map';
@@ -852,8 +572,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     dispose() {
       unlisten();
       dialog?.close();
-      bar.dispose();
-      tableView.dispose();
+      languages.dispose();
+      ruleTexts.dispose();
       pages.dispose();
       files.dispose();
       mapTab.dispose();

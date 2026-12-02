@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
   element,
@@ -8,11 +8,11 @@ import {
   setDisabled,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import { paintMark } from '../../shell/marks.js';
-import { createPopover, type Popover } from '../../shell/popover.js';
+} from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import { paintMark } from '../../../shell/marks.js';
+import { createPopover, type Popover } from '../../../shell/popover.js';
 
 /** An optional language of the map and the texts it misses. */
 export interface LanguageChip {
