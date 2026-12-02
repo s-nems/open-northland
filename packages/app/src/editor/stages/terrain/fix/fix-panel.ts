@@ -12,7 +12,7 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../../controls/slider.js';
-import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../../shell/keys.js';
+import { rovingGrid } from '../../../shell/grid.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
 import { coveredCorners } from './cell-corners.js';
@@ -134,33 +134,13 @@ export function createFixPanel(
   };
   let shownVariants: readonly TransitionVariant[] = [];
 
-  /** A tile's place: „Teraz” alone on line 0, the variants four to a line after it. */
-  const placeOf = (at: number): GridPlace =>
-    at === 0
-      ? { line: 0, column: 0 }
-      : { line: 1 + Math.floor((at - 1) / VARIANT_COLUMNS), column: (at - 1) % VARIANT_COLUMNS };
-  // The arrows walk the grid's lines and columns; the keyboard leaves it with Tab.
-  const keyboardFocused = keyboardFocusWithin(grid);
-  grid.addEventListener('keydown', (event) => {
-    const focused = document.activeElement;
-    const at = tiles.findIndex(({ button: tile }) => tile === focused);
-    if (at < 0 || !keyboardFocused(event)) return;
-    const variants = tiles.length - 1;
-    const lines = [
-      1,
-      ...Array.from({ length: Math.ceil(variants / VARIANT_COLUMNS) }, (_, line) =>
-        Math.min(VARIANT_COLUMNS, variants - line * VARIANT_COLUMNS),
-      ),
-    ];
-    const next = gridWalk(event, placeOf(at), lines);
-    const tile =
-      next === null
-        ? undefined
-        : tiles[next.line === 0 ? 0 : 1 + (next.line - 1) * VARIANT_COLUMNS + next.column];
-    if (tile === undefined) return;
-    event.preventDefault();
-    for (const { button: other } of tiles) other.tabIndex = other === tile.button ? 0 : -1;
-    tile.button.focus();
+  // „Teraz” alone on the first line, the variants four to a line after it.
+  rovingGrid(grid, () => {
+    const variants = tiles.slice(1).map(({ button: tile }) => tile);
+    const lines: HTMLElement[][] = [[now.button]];
+    for (let from = 0; from < variants.length; from += VARIANT_COLUMNS)
+      lines.push(variants.slice(from, from + VARIANT_COLUMNS));
+    return lines;
   });
 
   return {

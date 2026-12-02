@@ -10,7 +10,7 @@ import {
 import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
+import { rovingGrid } from '../../shell/grid.js';
 import { noteLine } from '../../shell/note.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
@@ -248,30 +248,7 @@ export function createGroundPalette(
     for (const tile of root.querySelectorAll<HTMLButtonElement>('.editor-swatch'))
       tile.tabIndex = tile === door ? 0 : -1;
   };
-  // A swatch the mouse focused leaves the arrows to the map.
-  const keyboardFocused = keyboardFocusWithin(root);
-  root.addEventListener('keydown', (event) => {
-    const focused = event.target;
-    if (!(focused instanceof HTMLButtonElement) || !keyboardFocused(event)) return;
-    const all = lines();
-    let at: GridPlace | null = null;
-    for (const [line, tiles] of all.entries()) {
-      const column = tiles.indexOf(focused);
-      if (column >= 0) at = { line, column };
-    }
-    if (at === null) return;
-    const next = gridWalk(
-      event,
-      at,
-      all.map((tiles) => tiles.length),
-    );
-    const tile = next === null ? undefined : all[next.line]?.[next.column];
-    if (tile === undefined) return;
-    event.preventDefault();
-    focused.tabIndex = -1;
-    tile.tabIndex = 0;
-    tile.focus();
-  });
+  rovingGrid(root, lines);
 
   return {
     element: root,
