@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { DecodedTerrain, MapDocuments } from '@open-northland/data/map-format';
 import { copyAsEditorMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
@@ -13,7 +11,7 @@ import { servedMap } from '../../../src/entries/editor/save/open.js';
 import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
 import { contents, libraryClientOver } from '../../entries/editor/library/support.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
-import { hasRealIr, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**
  * A map moves between machines in its zip as the library holds it: a map saved into one library,
@@ -24,16 +22,12 @@ import { hasRealIr, mapsDir, rawIrUnderTest } from '../helpers.js';
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => {
-  const served = async (path: string) => {
-    const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-    return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  };
   return {
     ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
     findMapSource: async () => null,
-    mapFetch: async () => served,
+    mapFetch: async () => servedContentFile,
     // A shipped map's store holds no editor's document.
-    servedMap: async () => ({ fetch: served, editorDocument: false, rules: null }),
+    servedMap: async () => ({ fetch: servedContentFile, editorDocument: false, rules: null }),
   };
 });
 

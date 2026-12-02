@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { mapLobbySlots } from '@open-northland/data';
 import {
   BriefingDocument,
@@ -66,7 +64,7 @@ import {
   isWildlife,
   positionOf,
 } from '../../../src/game/snapshot/index.js';
-import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**
  * A village of a served map copied as a region: a mirror twice and a half turn twice give it back
@@ -79,10 +77,7 @@ import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../hel
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
-  mapFetch: async () => async (path: string) => {
-    const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-    return existsSync(file) ? new Response(readFileSync(file, 'utf8')) : new Response(null, { status: 404 });
-  },
+  mapFetch: async () => servedContentFile,
 }));
 
 /** The map with the longest script, a campaign map with sub-maps and roads, a siege map with heroes,

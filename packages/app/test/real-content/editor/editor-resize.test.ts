@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
 import {
   BriefingDocument,
@@ -46,7 +44,7 @@ import {
   ownerPlayerOf,
   positionOf,
 } from '../../../src/game/snapshot/index.js';
-import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**
  * A resize of a served map as the game then loads it: grown and cropped on a side, its documents read
@@ -56,10 +54,7 @@ import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../hel
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
-  mapFetch: async () => async (path: string) => {
-    const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-    return existsSync(file) ? new Response(readFileSync(file, 'utf8')) : new Response(null, { status: 404 });
-  },
+  mapFetch: async () => servedContentFile,
 }));
 
 /** A siege map with heroes, a campaign map with sub-maps and briefings, and the map with the longest

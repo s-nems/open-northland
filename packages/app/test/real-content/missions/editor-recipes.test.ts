@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   HALF_CELLS_PER_CELL,
@@ -45,7 +45,13 @@ import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
-import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
+import {
+  contentDir,
+  hasRealIr,
+  loadContentUnderTest,
+  rawIrUnderTest,
+  servedContentFile,
+} from '../helpers.js';
 import {
   admin,
   createLog,
@@ -73,16 +79,12 @@ import {
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => {
-  const served = async (path: string) => {
-    const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-    return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-  };
   return {
     ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
     findMapSource: async () => null,
-    mapFetch: async () => served,
+    mapFetch: async () => servedContentFile,
     // A shipped map's store holds no editor's document.
-    servedMap: async () => ({ fetch: served, editorDocument: false, rules: null }),
+    servedMap: async () => ({ fetch: servedContentFile, editorDocument: false, rules: null }),
   };
 });
 

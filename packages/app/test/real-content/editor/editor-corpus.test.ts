@@ -1,5 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, writeFileSync } from 'node:fs';
 import {
   type GroundTable,
   groundLatticeOf,
@@ -40,6 +39,7 @@ import {
   mapIds,
   mapsDir,
   rawIrUnderTest,
+  servedContentFile,
   transitionRecordsUnderTest,
 } from '../helpers.js';
 import {
@@ -101,12 +101,6 @@ interface Journeyed {
 interface Played {
   readonly files: ReadonlyMap<string, string | Uint8Array>;
   readonly facts: ReturnType<typeof worldFacts>;
-}
-
-/** A served file of the content, as the editor's library reads one. */
-async function servedFile(path: string): Promise<Response> {
-  const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-  return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
 }
 
 /** The files of the copy by path as its store holds them after `first` and then `second`, if any:
@@ -213,7 +207,7 @@ async function readEveryMap(): Promise<Corpus> {
   const journeyed: Journeyed[] = [];
   const played = new Map<string, Played>();
   for (const id of mapIds().filter((stem) => !stem.includes('.'))) {
-    const served = await loadMapDocuments(id, names, servedFile, false);
+    const served = await loadMapDocuments(id, names, servedContentFile, false);
     if (served.map === null) throw new Error(`map ${id} does not open`);
     const original = openMapModel(served.map, served.assets);
     const originalFindings = findingsOf(original, content);

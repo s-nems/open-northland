@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
@@ -12,7 +10,7 @@ import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world
 import { drawUnitEdits, joinUnits } from '../../../src/entries/editor/view/world/unit-edits.js';
 import { unitEntitiesAt } from '../../../src/entries/editor/view/world-units.js';
 import { positionOf } from '../../../src/game/snapshot/index.js';
-import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /**
  * The unit edits the editor's view draws over the world it shows (`drawUnitEdits`) against the world
@@ -39,11 +37,6 @@ const COPY_STEP = 4;
 /** Components the view draws a unit by, but where it stands. */
 const LOOK = ['Owner', 'Building', 'Settler', 'Person', 'Female', 'Vehicle', 'Equipment', 'Signpost'];
 
-const fetchServed = async (path: string): Promise<Response> => {
-  const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-  return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-};
-
 /** Whether `entity` took a step in its world's first tick, which each world picks anew. */
 const walks = (entity: Entity) =>
   entity.components.MoveGoal !== undefined || entity.components.PathFollow !== undefined;
@@ -62,7 +55,7 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
       const ir = rawIrUnderTest() as ContentIr;
       const names = mapContentNamesOf(ir);
       if (names === null) throw new Error('the IR under test has no ground rows');
-      const loaded = await loadMapDocuments(mapId, names, fetchServed, false);
+      const loaded = await loadMapDocuments(mapId, names, servedContentFile, false);
       if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
       const model = openMapModel(loaded.map, loaded.assets);
       const { merge } = await loadContentUnderTest();

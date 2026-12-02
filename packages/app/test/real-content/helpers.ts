@@ -97,6 +97,13 @@ export function mapsDir(): string {
   return resolve(contentDir(), 'maps');
 }
 
+/** The content's served map file at `path`, `/maps/<file>`, as a page's fetch answers it: 404 for a
+ *  file the content does not hold. */
+export async function servedContentFile(path: string): Promise<Response> {
+  const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
+  return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
+}
+
 /** A served terrain document's stem: a map's id, a dotless slug, or a sub-map's `<id>.sub-<subMap>`;
  *  any other dotted stem is a sidecar (`.meta.json`, `.script.json`, ...), not terrain. */
 const TERRAIN_STEM = /^[^.]+(\.sub-s\d+)?$/;

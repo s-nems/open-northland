@@ -1,5 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import type { MapFileSuffix } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
@@ -27,6 +26,7 @@ import {
   loadContentUnderTest,
   mapsDir,
   rawIrUnderTest,
+  servedContentFile,
   transitionRecordsUnderTest,
 } from '../helpers.js';
 import {
@@ -52,12 +52,6 @@ import {
 const FROM_DISK_TIMEOUT_MS = 600_000;
 const SAVED = { release: 'dev', at: '2026-11-27T12:00:00Z' };
 const PACK = 'ab'.repeat(32);
-
-/** A served file of the content, as the editor's library reads one. */
-async function servedFile(path: string): Promise<Response> {
-  const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
-  return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
-}
 
 /** A fetch of the files the library holds of map `mapId`. */
 const libraryFetch =
@@ -94,7 +88,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from 
       const { real, merge } = await loadContentUnderTest();
       const lowering = loweringRowsOf(ir);
       const view = conversionViewUnderTest();
-      const served = await loadMapDocuments(mapId, names, servedFile, false);
+      const served = await loadMapDocuments(mapId, names, servedContentFile, false);
       if (served.map === null) throw new Error(`${mapId} does not open`);
       const logicTypes = new Map(view.patterns.map(({ editName, logicType }) => [editName, logicType]));
       const { 'map.dat': _authored, ...roster } = plaintextMap(mapId);
