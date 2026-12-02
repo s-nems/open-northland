@@ -179,6 +179,25 @@ describe('„Gotowe reguły”', () => {
     expect(documents(model)).toBe(before);
   });
 
+  it('name a folder the recipe left without a name by its place in the toast', async () => {
+    const { words, model, toasts } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('opening'));
+    type('recipe.opening.page.body', 'Zbuduj osadę.');
+    const { names } = words.rules.recipes;
+    const name = names.opening;
+    Reflect.set(names, 'opening', '');
+    try {
+      click(buttonNamed('Utwórz reguły'));
+    } finally {
+      Reflect.set(names, 'opening', name);
+    }
+    const { folders } = model.main.script;
+    expect(folders.at(-1)?.label).toBeUndefined();
+    expect(toasts.at(-1)).toBe(
+      `W folderze „Folder ${folders.length}” powstała 1 reguła. Zmienisz ją jak każdą inną.`,
+    );
+  });
+
   it('ask for players first where a recipe names them and the map has fewer than two', async () => {
     const lonely = ScriptSchema.parse({ ...rulesScript(), seats: rulesScript().seats.slice(0, 1) });
     const { opens } = await openRulesStage(lonely, CHOICES);

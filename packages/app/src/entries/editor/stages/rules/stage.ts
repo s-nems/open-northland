@@ -247,7 +247,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         listPanel.select(first);
         opened.focusName();
       }
-      const name = listPanel.folderName(script().folders.find((each) => each.id === folder)?.label, 0);
+      const at = script().folders.findIndex((each) => each.id === folder);
+      const name = listPanel.folderName(script().folders[at]?.label, at);
       deps.toast(
         madeText(words, made.length, formatMessage(words.rules.vocabulary.values.quoted, { text: name })),
         {
