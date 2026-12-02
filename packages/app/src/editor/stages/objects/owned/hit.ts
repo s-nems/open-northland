@@ -1,6 +1,5 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { isOwnedUnit, type OwnedUnit, shownUnits } from '@open-northland/editor/objects';
+import { isOwnedUnit, nodeIndex, type OwnedUnit, shownUnits } from '@open-northland/editor/objects';
 import type { ObjectsMap } from '../map.js';
 
 /**
@@ -20,7 +19,7 @@ export function ownedOn(
     (unit): unit is OwnedUnit => isOwnedUnit(unit) && unit.hx === hx && unit.hy === hy && shown(unit),
   );
   if (standing !== undefined) return standing;
-  const id = map.buildingOn(hy * terrain.width * HALF_CELLS_PER_CELL + hx);
+  const id = map.buildingOn(nodeIndex(terrain, hx, hy));
   const building = id === null ? undefined : script.units.find((unit) => unit.id === id);
   return building !== undefined && isOwnedUnit(building) ? building : null;
 }

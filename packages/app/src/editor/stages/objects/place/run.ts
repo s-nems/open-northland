@@ -1,6 +1,10 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import { landscapeRefusals, placeLandscapeObjects } from '@open-northland/editor/objects';
+import {
+  landscapeRefusals,
+  nodeIndex,
+  onLattice,
+  placeLandscapeObjects,
+} from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -67,15 +71,13 @@ export interface Runs {
 export function createRuns(deps: RunsDeps): Runs {
   const { words, model, scope, map } = deps;
   const { terrain } = scope;
-  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   /** The picture a run's posts show, drawn from the ghost's sprite. */
   let runPicture: { readonly from: MapObjectSprite; readonly picture: SownMark['picture'] } | null = null;
   /** Whether node `at` holds a post of a line kind owned as `owner` is, which a run passes without
    *  laying another, as the game's wall line passes its own walls. */
   const postAt = (at: LineNode, owner: number | null): boolean => {
-    if (at.col < 0 || at.row < 0 || at.col >= nodeWidth || at.row >= nodeHeight) return false;
-    const node = at.row * nodeWidth + at.col;
+    if (!onLattice(terrain, at.col, at.row)) return false;
+    const node = nodeIndex(terrain, at.col, at.row);
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     const stands = terrain.lanes.objectOwner[node] ?? NO_OWNER;
     return name !== undefined && deps.linePosts.has(name) && (stands === NO_OWNER ? null : stands) === owner;

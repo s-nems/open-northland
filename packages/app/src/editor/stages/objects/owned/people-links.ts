@@ -1,4 +1,3 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   freePosts,
@@ -10,6 +9,7 @@ import {
   linkTo,
   type NewOwnedUnit,
   type OwnedUnit,
+  onLattice,
   storedLinks,
   unlink,
 } from '@open-northland/editor/objects';
@@ -317,15 +317,13 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     const tribe = scope.script.seats.find((row) => row.seat === seat)?.tribe;
     if (tribe === undefined) return;
     const door = choices.footprint(building.house, building.level, building)?.door ?? building;
-    const width = scope.terrain.width * HALF_CELLS_PER_CELL;
-    const height = scope.terrain.height * HALF_CELLS_PER_CELL;
     const worker: NewOwnedUnit = { kind: 'person', seat, tribe, job, work: building.id };
     for (let ring = 1; ring <= WORKER_RINGS; ring++)
       for (let dy = -ring; dy <= ring; dy++)
         for (let dx = -ring; dx <= ring; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
           const at = { hx: door.hx + dx, hy: door.hy + dy };
-          if (at.hx < 0 || at.hy < 0 || at.hx >= width || at.hy >= height) continue;
+          if (!onLattice(scope.terrain, at.hx, at.hy)) continue;
           if (deps.placing.refusalAt(worker, at) !== null) continue;
           const trial = deps.placing.place(worker, at);
           if ('refusal' in trial) continue;

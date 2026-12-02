@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
+import type { MapNode } from '@open-northland/data';
 import { IN_SET, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -11,6 +11,8 @@ import {
   landscapeRefusal,
   type NewOwnedUnit,
   NO_COVER,
+  nodeIndex,
+  onLattice,
   type ShoalRefusal,
   shoalRefusal,
   shownUnits,
@@ -107,14 +109,12 @@ export interface PlaceTrials {
 export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const { words, scope, map } = deps;
   const { terrain } = scope;
-  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   /** The landscape object standing on node `at`: its graphic's name, level and owner; null for none. */
   const objectAt = (
     at: Tile,
   ): { readonly name: string; readonly level: number; readonly owner: number } | null => {
-    if (at.col < 0 || at.row < 0 || at.col >= nodeWidth || at.row >= nodeHeight) return null;
-    const node = at.row * nodeWidth + at.col;
+    if (!onLattice(terrain, at.col, at.row)) return null;
+    const node = nodeIndex(terrain, at.col, at.row);
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     if (name === undefined) return null;
     const level = terrain.lanes.objectLevel[node] ?? 0;
@@ -146,7 +146,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const herdPlan = (at: Tile, count: number, trial: Trial): MapNode[] => {
     if (trial.cleared === NOTHING_CLEARED) return herdAt(at, count);
     const node = { hx: at.col, hy: at.row };
-    const taken = new Set([...takenByUnits(), at.row * nodeWidth + at.col]);
+    const taken = new Set([...takenByUnits(), nodeIndex(terrain, at.col, at.row)]);
     return [node, ...herdNodes(terrain, taken, node, count - 1, map.walkable)];
   };
   const unitRefusal = (refusal: HerdRefusal | ShoalRefusal): string => {
@@ -257,7 +257,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
     const refusal = landscapeRefusal(terrain, deps.grounds, entry.kind, place, cover);
     if (refusal !== null || !replace) return plainTrial(landscapeText(at, refusal), cover);
-    const node = at.row * nodeWidth + at.col;
+    const node = nodeIndex(terrain, at.col, at.row);
     if (terrain.lanes.roads[node] === IN_SET) return plainTrial(words.refusals.roadHere);
     const standing = takenByUnits().has(node) ? unitsOnNode(scope, at.col, at.row) : NO_UNITS;
     if (standing.hidden) return plainTrial(words.refusals.unitHere);
@@ -275,7 +275,8 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   };
   const landscapeText = (at: Tile, refusal: LandscapeRefusal | null): string | null => {
     if (refusal === 'taken') {
-      const name = terrain.names.objects[terrain.lanes.objectType[at.row * nodeWidth + at.col] ?? NO_OBJECT];
+      const name =
+        terrain.names.objects[terrain.lanes.objectType[nodeIndex(terrain, at.col, at.row)] ?? NO_OBJECT];
       return name === undefined
         ? words.refusals.taken
         : formatMessage(words.refusals.takenBy, { thing: deps.labelOf(name) });

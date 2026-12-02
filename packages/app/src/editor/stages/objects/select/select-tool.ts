@@ -13,6 +13,7 @@ import {
   type LandscapeKind,
   MOST_SELECTED,
   NO_OBJECTS,
+  nodeIndex,
   type ObjectSet,
   placeOfNode,
   planSetEdit,
@@ -218,7 +219,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     const nodes = new Set([...set.nodes, ...set.shoals]);
     if (set.units.size > 0)
       for (const unit of scope.script.units)
-        if (set.units.has(unit.id)) nodes.add(unit.hy * nodeWidth() + unit.hx);
+        if (set.units.has(unit.id)) nodes.add(nodeIndex(scope.terrain, unit.hx, unit.hy));
     return nodes;
   };
   const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
@@ -520,7 +521,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     units: set.units,
     shoals: new Set(
       scope.terrain.fish.flatMap(({ hx, hy }, index) =>
-        set.shoals.has(hy * nodeWidth() + hx) ? [index] : [],
+        set.shoals.has(nodeIndex(scope.terrain, hx, hy)) ? [index] : [],
       ),
     ),
   });

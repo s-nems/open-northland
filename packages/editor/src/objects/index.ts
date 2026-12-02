@@ -76,7 +76,7 @@ export {
   storedLinks,
   unlink,
 } from './links.js';
-export { brushNodes, groundKindAt } from './nodes.js';
+export { brushNodes, groundKindAt, nodeIndex, onLattice } from './nodes.js';
 export {
   commitUnitsEdit,
   editLandscapeObject,

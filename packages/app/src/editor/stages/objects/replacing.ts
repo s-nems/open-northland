@@ -1,11 +1,13 @@
-import { type FootprintCell, footprintCellDx, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
   isOwnedUnit,
   type LandscapeKind,
+  nodeIndex,
   OBJECT_CATEGORIES,
   type ObjectCategory,
+  onLattice,
   shownUnits,
   unitCategory,
 } from '@open-northland/editor/objects';
@@ -56,9 +58,8 @@ export interface WorldThingsDeps {
 export function worldThings(deps: WorldThingsDeps): ThingOn {
   const objectOn = (hx: number, hy: number): MapThing | null => {
     const { terrain } = deps.scope;
-    const width = terrain.width * HALF_CELLS_PER_CELL;
-    if (hx < 0 || hy < 0 || hx >= width || hy >= terrain.height * HALF_CELLS_PER_CELL) return null;
-    const node = hy * width + hx;
+    if (!onLattice(terrain, hx, hy)) return null;
+    const node = nodeIndex(terrain, hx, hy);
     return terrain.lanes.objectType[node] === NO_OBJECT ? null : { kind: 'object', node };
   };
   /** The object of graphic `graphic` nearest node `(hx, hy)` whose cells take that node; null for none. */

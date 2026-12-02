@@ -1,4 +1,3 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -6,6 +5,7 @@ import {
   copiedCount,
   isOwnedUnit,
   type LandscapeKind,
+  nodeIndex,
   type ObjectSet,
   type SetChecks,
   setSize,
@@ -218,7 +218,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
         landscapeLabel,
         unitName,
         ownedRefusal: (refused, building) => owned.placing.refusalText(refused, building),
-        thingOn: (hx, hy) => landscapeOn(hy * scope.terrain.width * HALF_CELLS_PER_CELL + hx),
+        thingOn: (hx, hy) => landscapeOn(nodeIndex(scope.terrain, hx, hy)),
       }),
     unitName: unitNameOf,
     toast: deps.toast,

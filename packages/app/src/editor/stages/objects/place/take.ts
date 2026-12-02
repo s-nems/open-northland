@@ -1,5 +1,5 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { nodeIndex } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -35,7 +35,7 @@ export type OwnedAt = (hx: number, hy: number) => Omit<Extract<Taken, { thing: '
  *  animal standing there, else the unit `ownedAt` finds there; null for nothing. */
 export function takenAt(scope: MapScopeModel, drawn: Tile, at: Tile, ownedAt: OwnedAt): Taken | null {
   const { terrain } = scope;
-  const node = drawn.row * terrain.width * HALF_CELLS_PER_CELL + drawn.col;
+  const node = nodeIndex(terrain, drawn.col, drawn.row);
   const type = terrain.lanes.objectType[node] ?? NO_OBJECT;
   const name = terrain.names.objects[type];
   if (type !== NO_OBJECT && name !== undefined) {

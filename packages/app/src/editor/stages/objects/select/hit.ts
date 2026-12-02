@@ -5,6 +5,7 @@ import {
   type LandscapeKind,
   MOST_SELECTED,
   NO_OBJECTS,
+  nodeIndex,
   type ObjectCategory,
   type ObjectSet,
   setSize,
@@ -85,11 +86,10 @@ export function thingAt(
   press: { readonly clientX: number; readonly clientY: number },
 ): Thing | null {
   const { terrain, script } = scope;
-  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const drawn = map.unitAt(press.clientX, press.clientY);
   if (drawn !== null) return { kind: 'unit', id: drawn };
   const object = map.objectAt(press.clientX, press.clientY);
-  if (object !== null) return { kind: 'landscape', node: object.row * nodeWidth + object.col };
+  if (object !== null) return { kind: 'landscape', node: nodeIndex(terrain, object.col, object.row) };
   const owned = ownedOn(scope, map, at.col, at.row);
   if (owned !== null) return { kind: 'unit', id: owned.id };
   const shown = shownUnits(script);
@@ -97,7 +97,7 @@ export function thingAt(
     (unit) => unit.kind === 'animal' && unit.hx === at.col && unit.hy === at.row && shown(unit),
   );
   if (animal !== undefined) return { kind: 'unit', id: animal.id };
-  const node = at.row * nodeWidth + at.col;
+  const node = nodeIndex(terrain, at.col, at.row);
   if (terrain.fish.some(({ hx, hy }) => hx === at.col && hy === at.row)) return { kind: 'shoal', node };
   return (terrain.lanes.objectType[node] ?? NO_OBJECT) === NO_OBJECT ? null : { kind: 'landscape', node };
 }
