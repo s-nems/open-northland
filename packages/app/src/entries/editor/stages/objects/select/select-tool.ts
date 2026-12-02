@@ -22,7 +22,6 @@ import {
   type SetRefusal,
   type SetRequest,
   type StepShift,
-  seatedOn,
   setSize,
   shiftBetween,
   wallRun,
@@ -34,21 +33,16 @@ import type { Tile } from '../../../../../view/picking.js';
 import { joinedRange, type NodeRange } from '../../../layers/range.js';
 import type { WorldBox } from '../../../marks/hexagon.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
-import type { ToolHint } from '../../../shell/mouse-line.js';
 import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
+
 import { leftOutText } from '../../../units/left-out.js';
 import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap, WorldPoint } from '../map.js';
 import type { ObjectClipboard } from './clipboard.js';
+import { pasteLacking, selectMouse } from './hints.js';
 import { holdsThing, joined, onlyThing, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
 import { type ShiftRows, shiftRows } from './shift-rows.js';
 
-/** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
-const ESC_KEY = 'Esc';
-const DELETE_KEY = 'Delete';
-const SHIFT_KEY = 'Shift';
-const COPY_KEYS = 'Ctrl + C';
-const PASTE_KEYS = 'Ctrl + V';
 /** How long the pointer rests on a node before a paste or a drop there is planned, so that a pointer
  *  crossing the map plans nothing and a spot that refuses says why before the click. */
 const REST_BEFORE_PLAN_MS = 150;
@@ -164,7 +158,6 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const nodeWidth = () => scope.terrain.width * HALF_CELLS_PER_CELL;
   const active = (): boolean => deps.selects() && !asking;
 
-  const hint = (inputs: ToolHint['inputs'], does: string): ToolHint => ({ inputs, does });
   /** Whether the selection is one wall or gate, whose run a double click on it selects. */
   const oneWall = (): boolean => {
     const thing = onlyThing(selection);
@@ -172,7 +165,6 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     const { names, lanes } = scope.terrain;
     return deps.kinds.get(names.objects[lanes.objectType[thing.node] ?? NO_OBJECT] ?? '')?.ownable === true;
   };
-  const back = [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }] as const;
   /** What the mouse and the keys do now, and the rings and the ghost. */
   const draw = (): void => {
     if (!shown) return;
@@ -181,38 +173,17 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       refused !== null && hovered !== null && sameNode(refused.at, hovered) ? refused.text : null;
     const offMap = mode === 'paste' && ghost === null && hovered !== null;
     const why = reason ?? (offMap ? words.select.refusals.offMap : null);
-    if (active()) {
-      const left =
-        why !== null
-          ? formatMessage(words.mouse.refused, { reason: why })
-          : mode === 'paste'
-            ? words.mouse.pastes
-            : grabbed !== null
-              ? words.mouse.movesSelection
-              : words.mouse.selects;
-      const any = setSize(selection) > 0;
-      map.setMouse({
-        left,
-        // A drag of the selection holds the button, so no click hint applies until its release.
-        keys:
-          mode === 'paste'
-            ? [hint(back, words.mouse.endsPaste)]
-            : grabbed !== null
-              ? []
-              : [
-                  hint([{ key: SHIFT_KEY }, { joint: '+' }, { mouse: 'left' }], words.mouse.adds),
-                  ...(oneWall() ? [hint([{ mouse: 'left' }], words.mouse.selectsRun)] : []),
-                  ...(any
-                    ? [
-                        hint(back, words.mouse.deselects),
-                        hint([{ key: DELETE_KEY }], words.mouse.removes),
-                        hint([{ key: COPY_KEYS }], words.mouse.copies),
-                      ]
-                    : []),
-                  ...(deps.clipboard.held === null ? [] : [hint([{ key: PASTE_KEYS }], words.mouse.pastes)]),
-                ],
-      });
-    }
+    if (active())
+      map.setMouse(
+        selectMouse(words, {
+          refusal: why,
+          pasting: mode === 'paste',
+          dragging: grabbed !== null,
+          selected: setSize(selection) > 0,
+          oneWall,
+          copied: deps.clipboard.held !== null,
+        }),
+      );
     if (drawnRings !== rings) map.marks.selected(rings);
     drawnRings = rings;
     // A refused drop says why at the pointer until it moves on.
@@ -238,39 +209,11 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const tooManyText = (count: number): string =>
     formatMessage(pluralForm(count, own.tooMany, bcp47Tag()), { count, most: MOST_SELECTED });
   const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
-  /** What a paste of each copy leaves out on this map, by the list of seats it was counted for. */
-  const lackingSeen = new WeakMap<
-    CopiedObjects,
-    { readonly seats: MapScopeModel['script']['seats']; readonly seatless: number; readonly unowned: number }
-  >();
-  /** What a paste of the clipboard leaves out on this map, as the region's ghost says it before the
-   *  click: the units of a seat the map lacks and the owner of such a seat's walls and gates. Counted once
-   *  per copy and list of seats, never per move of the pointer. */
+  const lacking = pasteLacking(region, scope);
+  /** What a paste of the clipboard leaves out on this map. */
   const lackingText = (): string[] => {
     const copied = deps.clipboard.held?.copied;
-    if (copied === undefined) return [];
-    const { seats: listed } = scope.script;
-    let known = lackingSeen.get(copied);
-    if (known?.seats !== listed) {
-      const seats = new Set(listed.map((entry) => entry.seat));
-      known = {
-        seats: listed,
-        seatless: copied.units.filter(({ thing }) => !seatedOn(seats, thing.seat)).length,
-        unowned: copied.landscape.filter(({ thing }) => thing.owner !== null && !seats.has(thing.owner))
-          .length,
-      };
-      lackingSeen.set(copied, known);
-    }
-    const { seatless, unowned } = known;
-    const tag = bcp47Tag();
-    return [
-      ...(seatless === 0
-        ? []
-        : [formatMessage(pluralForm(seatless, region.ghostSeatless, tag), { count: seatless })]),
-      ...(unowned === 0
-        ? []
-        : [formatMessage(pluralForm(unowned, region.ghostUnowned, tag), { count: unowned })]),
-    ];
+    return copied === undefined ? [] : lacking(copied);
   };
 
   /** The nodes the things of `set` stand on. */
