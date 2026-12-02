@@ -1,12 +1,5 @@
 import type { Seat } from '@open-northland/data';
 import {
-  type ComputerSeat,
-  computerReferences,
-  conditionSlot,
-  type Place,
-  type ScriptDocument,
-} from '@open-northland/data/map-format';
-import {
   emptyPlanFields,
   type PlanStep,
   planEdit,
@@ -14,6 +7,13 @@ import {
   setSoldiersPost,
 } from '@open-northland/editor/players';
 import { conditionNames } from '@open-northland/editor/rules';
+import {
+  type ComputerSeat,
+  computerReferences,
+  conditionSlot,
+  type Place,
+  type ScriptDocument,
+} from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';

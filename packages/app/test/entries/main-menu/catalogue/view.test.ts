@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import * as mapList from '../../../../src/content/map/maps-index.js';

@@ -1,10 +1,5 @@
 import type { Seat, SubMapId } from '@open-northland/data';
-import {
-  computerSeats,
-  type RuleId,
-  type ScriptDocument,
-  type TextId,
-} from '@open-northland/data/map-format';
+import { computerSeats, type RuleId, type ScriptDocument, type TextId } from '@open-northland/map-format';
 import type { Change, History, RecordChange } from '../history/index.js';
 import { type EditorTerrain, type MapModel, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { setWithheldSeat, switchDeathDrops } from '../rules/modules/death-drops.js';

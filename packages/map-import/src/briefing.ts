@@ -15,6 +15,14 @@ import {
   UNDRAWN_ICON,
 } from '@open-northland/data';
 import {
+  DEFAULT_HYPERTEXT_CHARACTERS,
+  type HypertextBudget,
+  type IncludeResolver,
+  type PictureResolver,
+  parseBriefingBlocks,
+  renderHypertext,
+} from '@open-northland/formats/hypertext';
+import {
   Asset,
   type BriefingDocument,
   bookPictureAsset,
@@ -30,15 +38,7 @@ import {
   PageId,
   uniqueLabel,
   untitledPageLabel,
-} from '@open-northland/data/map-format';
-import {
-  DEFAULT_HYPERTEXT_CHARACTERS,
-  type HypertextBudget,
-  type IncludeResolver,
-  type PictureResolver,
-  parseBriefingBlocks,
-  renderHypertext,
-} from '@open-northland/formats/hypertext';
+} from '@open-northland/map-format';
 import { errorMessage } from './errors.js';
 import type { MapFolder } from './folder.js';
 import {

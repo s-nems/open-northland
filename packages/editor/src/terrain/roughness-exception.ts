@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { roughnessInBox } from '@open-northland/data/map-format';
+import { roughnessInBox } from '@open-northland/map-format';
 import { type EditorTerrain, IN_SET, NO_ROUGHNESS_EXCEPTION } from '../model/index.js';
 import type { GroundRules } from './ground-rules.js';
 

@@ -6,7 +6,7 @@ import {
   MapId,
   type ScriptDocument,
   VICTORY_ROW_KINDS,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { z } from 'zod';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */

@@ -1,7 +1,7 @@
-import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { FreeNodes, GroundCover, LandscapeKind } from '@open-northland/editor/objects';
+import type { GroundTable } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import { components } from '@open-northland/sim';
 import { isFieldKey } from '../../../../hud/hotkeys.js';

@@ -6,15 +6,6 @@ import {
   type MapsIndexEntry,
   type SubMapId,
 } from '@open-northland/data';
-import {
-  type BriefingDocument,
-  decodeTerrain,
-  type MapAssetFile,
-  type ScriptDocument,
-  ScriptNotLowered,
-  type TerrainDocument,
-  type TextsDocument,
-} from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type CifDecodeBudget,
@@ -30,6 +21,15 @@ import {
   type RuleSection,
 } from '@open-northland/formats/ini';
 import { DecodeLimitError } from '@open-northland/formats/limit';
+import {
+  type BriefingDocument,
+  decodeTerrain,
+  type MapAssetFile,
+  type ScriptDocument,
+  ScriptNotLowered,
+  type TerrainDocument,
+  type TextsDocument,
+} from '@open-northland/map-format';
 import {
   additionsMeta,
   readMapAdditions,

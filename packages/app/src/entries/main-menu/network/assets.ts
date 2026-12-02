@@ -5,8 +5,8 @@ import {
   mapLobbySlots,
   mapSeatRelations,
 } from '@open-northland/data';
-import type { StageRefusals } from '@open-northland/data/map-format';
 import { parseSavedSessionMetadata, type SavedSessionMetadata } from '@open-northland/lockstep';
+import type { StageRefusals } from '@open-northland/map-format';
 import { type RelayClientView, verifyInitialSave } from '@open-northland/net-client';
 import {
   type LobbyCompatibility,

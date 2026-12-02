@@ -9,6 +9,7 @@
   "include": ["src/**/*.ts", "src/assets/**/*.json"],
   "references": [
     { "path": "../data" },
+    { "path": "../map-format" },
     { "path": "../formats" },
     { "path": "../sim" },
     { "path": "../lockstep" },

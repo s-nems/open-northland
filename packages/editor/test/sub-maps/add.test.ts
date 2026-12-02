@@ -1,5 +1,5 @@
 import { MAX_SUB_MAPS, SubMapId } from '@open-northland/data';
-import { MAX_TITLE_CHARS, type MetaDocument, validateMap } from '@open-northland/data/map-format';
+import { MAX_TITLE_CHARS, type MetaDocument, validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { saveMap } from '../../src/io/index.js';
 import { addSubMap, nextSubMap } from '../../src/sub-maps/index.js';

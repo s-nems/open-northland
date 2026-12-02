@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { CellSize } from './resize.js';
 import { NO_OWNER } from './terrain.js';

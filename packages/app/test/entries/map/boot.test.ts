@@ -69,7 +69,7 @@ import {
   type MapDocumentKind,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { MissingTerrainError } from '../../../src/content/map/terrain.js';
 import { assembleMapWorld } from '../../../src/entries/map/boot.js';

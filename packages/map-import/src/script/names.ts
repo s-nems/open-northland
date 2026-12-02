@@ -1,5 +1,5 @@
 import { BUILDING_KIND, type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
-import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/data/map-format';
+import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
 import { Unstorable } from './report.js';
 

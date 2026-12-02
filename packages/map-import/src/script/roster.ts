@@ -19,7 +19,7 @@ import {
   SEAT_LINE_KEYS,
   type TextId,
   type VictoryRow,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { NameTable, ScriptNames } from './names.js';
 
 import { type LiftTally, type LostReason, withinCap } from './report.js';

@@ -36,7 +36,7 @@ try {
     opus: await import('../../tools/asset-pipeline/dist/opus.js'),
   };
   mapImport = await import('../../packages/map-import/dist/index.js');
-  mapFormat = await import('../../packages/data/dist/map-format/index.js');
+  mapFormat = await import('../../packages/map-format/dist/index.js');
   formats = await import('../../packages/formats/dist/png.js');
   translations = await import('../../packages/translations/dist/index.js');
 } catch (err) {

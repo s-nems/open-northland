@@ -14,7 +14,7 @@ import {
   TextsDocument,
   validateMap,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { StoredMap } from '../../src/io/index.js';
 import {
   EDITOR_FORMAT,

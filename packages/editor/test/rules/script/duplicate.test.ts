@@ -3,7 +3,7 @@ import {
   MAX_LABEL_CHARS,
   type RuleId,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { duplicateLine, duplicateRules, type RuleCopy } from '../../../src/rules/script/duplicate.js';
 import { ownGroups } from '../../../src/rules/script/people.js';

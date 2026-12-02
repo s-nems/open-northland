@@ -1,5 +1,5 @@
-import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import { deleteRules, type ScriptIndex } from '@open-northland/editor/rules';
+import type { RuleId, ScriptDocument } from '@open-northland/map-format';
 
 /** A line of another rule that names a rule about to be deleted. */
 export interface NamingLine {

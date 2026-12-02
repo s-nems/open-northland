@@ -1,5 +1,5 @@
-import type { Rule } from '@open-northland/data/map-format';
 import type { Referent } from '@open-northland/editor/rules';
+import type { Rule } from '@open-northland/map-format';
 import { foldPhrase, phraseAt } from '../../../hud/dom/parts/name-search.js';
 
 /** The toggles of „Filtry”, in the popover's order. */

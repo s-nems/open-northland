@@ -1,8 +1,8 @@
 import { rm } from 'node:fs/promises';
 import { CatalogEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { assetSuffix, MAP_FORMAT_VERSION, MetaDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
+import { assetSuffix, MAP_FORMAT_VERSION, MetaDocument } from '@open-northland/map-format';
 import { expect, it } from 'vitest';
 import { installCatalogEntry } from '../../app/src/content/map-source/install.js';
 import { createInstalledMapStore } from '../../app/src/content/map-source/store.js';

@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import type { MapFileSuffix } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { groundRules } from '@open-northland/editor/terrain';
+import type { MapFileSuffix } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plaintextMap, terrainMapDat } from '../../../../map-import/test/support/maps.js';

@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { overlayValue, ScriptDocument } from '@open-northland/data/map-format';
+import { overlayValue, ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { History } from '../../src/history/index.js';
 import type { MapModel } from '../../src/model/index.js';

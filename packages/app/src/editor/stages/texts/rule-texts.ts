@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
-import type { TextId } from '@open-northland/data/map-format';
 import { dropText, type MapTextEntry, type MapTexts, type TextEdit } from '@open-northland/editor/texts';
+import type { TextId } from '@open-northland/map-format';
 import {
   button,
   element,

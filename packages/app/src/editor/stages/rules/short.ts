@@ -1,4 +1,12 @@
 import {
+  goalSentence,
+  type RuleSituation,
+  type Sentence,
+  type SentenceContext,
+  type SentencePart,
+  timeReadings,
+} from '@open-northland/editor/rules';
+import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
@@ -7,15 +15,7 @@ import {
   type Rule,
   SEAT_VALUES,
   storedIn,
-} from '@open-northland/data/map-format';
-import {
-  goalSentence,
-  type RuleSituation,
-  type Sentence,
-  type SentenceContext,
-  type SentencePart,
-  timeReadings,
-} from '@open-northland/editor/rules';
+} from '@open-northland/map-format';
 
 /** A piece of a row's short form: words, or a seat the row shows as a chip with its number. */
 export type ShortPiece =

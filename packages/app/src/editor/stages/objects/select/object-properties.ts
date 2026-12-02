@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
@@ -8,6 +7,7 @@ import {
   type LatticeNode,
   setShoalFish,
 } from '@open-northland/editor/objects';
+import type { GroundTable } from '@open-northland/map-format';
 import type { ChestKind } from '@open-northland/sim';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

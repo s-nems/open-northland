@@ -1,6 +1,6 @@
-import type { groundTable, MapContentNames } from '@open-northland/data/map-format';
 import type { Finding, HouseWater } from '@open-northland/editor/check';
 import type { MapContent } from '@open-northland/editor/model';
+import type { groundTable, MapContentNames } from '@open-northland/map-format';
 import type { PostedChange } from '../../save/changes.js';
 
 /** What the checks in the worker read of the content. */

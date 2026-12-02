@@ -1,8 +1,8 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAX_TEXT_CHARS, MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
+import { MAX_TEXT_CHARS, MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';

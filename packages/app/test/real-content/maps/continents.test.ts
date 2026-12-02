@@ -11,7 +11,6 @@ import {
   hexEdgeNeighbourY,
   MapsIndex,
 } from '@open-northland/data';
-import { MetaDocument, mapIdOfStem } from '@open-northland/data/map-format';
 import {
   decodeFishSwarms,
   decodeMapDat,
@@ -20,6 +19,7 @@ import {
   type MapDatFishSwarm,
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
+import { MetaDocument, mapIdOfStem } from '@open-northland/map-format';
 import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';

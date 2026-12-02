@@ -1,5 +1,5 @@
 import type { Seat, SubMapId } from '@open-northland/data';
-import type { AreaId } from '@open-northland/data/map-format';
+import type { AreaId } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reacher, triggerLines } from './trigger.js';
 import { type PlaceChoice, type RecipeEdit, refusedRecipe, writeRecipe } from './writer.js';

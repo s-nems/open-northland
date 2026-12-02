@@ -1,5 +1,5 @@
 import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
-import { ComputerSeat, conditionSlot, MAX_LABEL_CHARS } from '@open-northland/data/map-format';
+import { ComputerSeat, conditionSlot, MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RowDefaults } from '../../../src/players/plan/fields.js';
 import {

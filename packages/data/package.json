@@ -17,10 +17,6 @@
     "./report": {
       "source": "./src/schema/report/report.ts",
       "default": "./dist/schema/report/report.js"
-    },
-    "./map-format": {
-      "source": "./src/map-format/index.ts",
-      "default": "./dist/map-format/index.js"
     }
   },
   "scripts": {

@@ -1,4 +1,4 @@
-import type { BriefingDocument, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import type { BriefingDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { commitDocumentEdit, createHistory } from '../../src/history/index.js';
 import type { MapModel } from '../../src/model/index.js';
 import type { RecipeEdit } from '../../src/rules/recipes/writer.js';

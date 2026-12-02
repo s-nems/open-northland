@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { CatalogBrowse, CatalogEntry, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { verifyMapDocuments } from '../../../app/src/content/transfer/documents.js';
 import { sha256Hex } from '../../src/catalog/snapshot.js';

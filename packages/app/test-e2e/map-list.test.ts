@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/data/map-format';
+import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/map-format';
 import { type Browser, chromium, type Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

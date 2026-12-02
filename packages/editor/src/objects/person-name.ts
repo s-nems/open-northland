@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import type { Group, GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/data/map-format';
+import type { Group, GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { type IdRefusal, type MapContent, type ModelPart, scopeOf } from '../model/index.js';
 import { addGroup, FIRST_GROUP_NUMBER, type ThingRefusal } from '../rules/script/things.js';

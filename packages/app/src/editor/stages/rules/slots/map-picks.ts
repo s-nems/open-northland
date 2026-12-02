@@ -1,4 +1,3 @@
-import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/data/map-format';
 import {
   holds,
   joinGroup,
@@ -9,6 +8,7 @@ import {
   type PlaceKind,
   type ScriptEdit,
 } from '@open-northland/editor/rules';
+import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
 import { hexDistanceBetween } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

@@ -1,5 +1,5 @@
 import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, MAX_LABEL_CHARS, maskNames } from '@open-northland/data/map-format';
+import { CHEST_CONTENTS, MAX_LABEL_CHARS, maskNames } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
 import { liftIni, ruleOf } from '../support/script.js';

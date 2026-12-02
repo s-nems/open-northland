@@ -1,5 +1,5 @@
-import type { Group, GroupId, Unit, UnitId } from '@open-northland/data/map-format';
 import { type GroupChoice, groupMembers } from '@open-northland/editor/rules';
+import type { Group, GroupId, Unit, UnitId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';

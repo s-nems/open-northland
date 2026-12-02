@@ -1,11 +1,3 @@
-import {
-  type GroundTable,
-  type PageId,
-  type Rule,
-  RuleId,
-  type ScriptDocument,
-  type TextId,
-} from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
@@ -21,6 +13,14 @@ import {
   scriptIndex,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import {
+  type GroundTable,
+  type PageId,
+  type Rule,
+  RuleId,
+  type ScriptDocument,
+  type TextId,
+} from '@open-northland/map-format';
 import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';

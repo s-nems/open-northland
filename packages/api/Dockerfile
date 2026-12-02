@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm \
          mkdir -p "/app/node_modules/$(dirname "$dep")" \
          && cp -R "node_modules/$dep" "/app/node_modules/$dep"; \
        done \
-    && for pkg in api map-import formats data translations; do \
+    && for pkg in api map-import map-format formats data translations; do \
          mkdir -p /app/packages/$pkg \
          && cp packages/$pkg/package.json /app/packages/$pkg/ \
          && cp -R packages/$pkg/dist /app/packages/$pkg/dist \

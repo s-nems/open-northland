@@ -1,5 +1,5 @@
 import { TRANSITION_PAIRS } from '@open-northland/data';
-import { documentTransition, NO_OVERLAY } from '@open-northland/data/map-format';
+import { documentTransition, NO_OVERLAY } from '@open-northland/map-format';
 import { BufferImageSource, Mesh, UniformGroup } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';

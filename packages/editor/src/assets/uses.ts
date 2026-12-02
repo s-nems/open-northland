@@ -1,5 +1,5 @@
 import { type AssetId, isLanguage, type Language, type SubMapId } from '@open-northland/data';
-import { assetReferences, type PageId } from '@open-northland/data/map-format';
+import { assetReferences, type PageId } from '@open-northland/map-format';
 import type { MapContent } from '../model/index.js';
 
 /** A place that shows or plays an asset: the map's menu picture, or a briefing page, a recording in

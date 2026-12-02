@@ -1,4 +1,4 @@
-import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
+import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setUnitLabel } from '../../src/objects/unit-label.js';
 import { playersScript, seatRow } from '../fixtures/players.js';

@@ -1,5 +1,5 @@
 import { GROUND_LAND, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundLatticeOf, groundTable, MAX_DICTIONARY_NAMES } from '@open-northland/data/map-format';
+import { groundLatticeOf, groundTable, MAX_DICTIONARY_NAMES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT, NO_OWNER, openMapModel } from '../../src/model/index.js';

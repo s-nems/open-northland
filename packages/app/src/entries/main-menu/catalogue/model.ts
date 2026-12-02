@@ -6,7 +6,7 @@ import {
   type MapsIndexEntry,
   type MapTextLanguage,
 } from '@open-northland/data';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import type { LocalSourceRecord } from '../../../content/local-import/source.js';
 import { convertedFor, type InstalledMapRecord } from '../../../content/map-source/index.js';
 import { titleKey } from './fold.js';

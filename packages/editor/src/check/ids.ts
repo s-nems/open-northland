@@ -3,7 +3,7 @@ import {
   type RefusalReason,
   VALIDATION_STAGES,
   type ValidationStage,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type ModelPart, STAGES, type StageId } from '../model/index.js';
 
 /**

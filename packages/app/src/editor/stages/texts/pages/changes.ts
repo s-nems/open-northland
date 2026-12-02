@@ -1,11 +1,6 @@
 import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
-import {
-  type BriefingDocument,
-  blockTexts,
-  type Page,
-  type TextsDocument,
-} from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
+import { type BriefingDocument, blockTexts, type Page, type TextsDocument } from '@open-northland/map-format';
 import type { PagePlace } from './rows.js';
 
 /** A scope's documents the pages read, as the tab last drew them. */

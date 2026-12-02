@@ -1,5 +1,5 @@
-import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

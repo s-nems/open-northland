@@ -6,15 +6,6 @@ import {
   PLACEMENT_STRIDE,
   type TerrainEntities,
 } from '@open-northland/data';
-import {
-  encodeTerrain,
-  MetaDocument,
-  type RuleId,
-  ScriptDocument,
-  TerrainDocument,
-  transitionRef,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import {
   decodedTerrainOf,
@@ -64,6 +55,15 @@ import {
   withWeatherArea,
 } from '@open-northland/editor/terrain';
 import { changeKind, commitKindChange } from '@open-northland/editor/texts';
+import {
+  encodeTerrain,
+  MetaDocument,
+  type RuleId,
+  ScriptDocument,
+  TerrainDocument,
+  transitionRef,
+  writeMapDocument,
+} from '@open-northland/map-format';
 import {
   type MapObjectSprite,
   makeBrightnessField,

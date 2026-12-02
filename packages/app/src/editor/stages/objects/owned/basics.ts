@@ -1,4 +1,3 @@
-import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type LatticeNode,
@@ -8,6 +7,7 @@ import {
   setOwner,
   setUnitLabel,
 } from '@open-northland/editor/objects';
+import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

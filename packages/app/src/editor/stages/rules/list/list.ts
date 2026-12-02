@@ -1,5 +1,5 @@
-import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/data/map-format';
 import type { RuleCategory } from '@open-northland/editor/rules';
+import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map-format';
 import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';

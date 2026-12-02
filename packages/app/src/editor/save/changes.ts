@@ -1,5 +1,4 @@
 import type { SubMapId } from '@open-northland/data';
-import { type MetaDocument, SUB_MAP_DOCUMENTS } from '@open-northland/data/map-format';
 import type {
   DocumentRef,
   EditableMeta,
@@ -13,6 +12,7 @@ import type {
   TerrainLanes,
   TerrainNames,
 } from '@open-northland/editor/model';
+import { type MetaDocument, SUB_MAP_DOCUMENTS } from '@open-northland/map-format';
 
 /** One document as it changed since a worker's copy last took one: a value document whole, a terrain
  *  as the lanes and dictionaries that changed, each whole, with its size, which a resize changes, and

@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type Objective, objective } from '../../../src/rules/recipes/objective.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';

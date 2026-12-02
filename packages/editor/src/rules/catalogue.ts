@@ -12,7 +12,7 @@ import {
   GOAL_KINDS,
   type PERSON_TRAITS,
   RESULT_KINDS,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.

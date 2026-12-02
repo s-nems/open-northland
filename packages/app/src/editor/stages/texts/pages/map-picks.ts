@@ -1,5 +1,5 @@
-import type { PageView } from '@open-northland/data/map-format';
 import { type MoveTarget, setBlockMove, setBlockView } from '@open-northland/editor/texts';
+import type { PageView } from '@open-northland/map-format';
 import type { SheetEvents } from './sheet/sheet.js';
 import type { SheetEditsDeps } from './sheet-edits.js';
 import type { PagesTabDeps } from './tab.js';

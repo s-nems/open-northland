@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
-import { clipText, MAX_TEXT_CHARS, type TextId, type TextsDocument } from '@open-northland/data/map-format';
+import { clipText, MAX_TEXT_CHARS, type TextId, type TextsDocument } from '@open-northland/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { freeId, type IdRefusal } from '../model/index.js';
 

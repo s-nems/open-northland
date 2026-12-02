@@ -6,6 +6,7 @@ import {
   type LoweredMapScript,
   mapLobbySlots,
 } from '@open-northland/data';
+import { type GameSession, NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import {
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
@@ -13,8 +14,7 @@ import {
   mapIdOfStem,
   ScriptDocument,
   TextsDocument,
-} from '@open-northland/data/map-format';
-import { type GameSession, NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
+} from '@open-northland/map-format';
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../src/content/ir/rows.js';
 import { lowerMapScript } from '../../src/content/map/loader.js';

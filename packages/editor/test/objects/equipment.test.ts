@@ -1,5 +1,5 @@
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setEquipment, sharedAt } from '../../src/objects/equipment.js';
 import { setJob } from '../../src/objects/owned.js';

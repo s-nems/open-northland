@@ -1,4 +1,4 @@
-import { MetaDocument, ScriptDocument, writeMapDocument } from '@open-northland/data/map-format';
+import { MetaDocument, ScriptDocument, writeMapDocument } from '@open-northland/map-format';
 
 /** `script` written in canonical form and read back: equal to `script` exactly when an edit left it
  *  valid and canonical, with no field the writer drops or a set it reorders. */

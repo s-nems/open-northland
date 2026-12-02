@@ -1,11 +1,3 @@
-import {
-  EDITOR_DOCUMENT_SUFFIX,
-  type MapDocuments,
-  type MapFileSuffix,
-  type MapFiles,
-  type MetaDocument,
-  validateMap,
-} from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
 import {
@@ -14,6 +6,14 @@ import {
   openMapModel,
   readEditorDocument,
 } from '@open-northland/editor/model';
+import {
+  EDITOR_DOCUMENT_SUFFIX,
+  type MapDocuments,
+  type MapFileSuffix,
+  type MapFiles,
+  type MetaDocument,
+  validateMap,
+} from '@open-northland/map-format';
 import { CONTENT_NAMES, openedFixture } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';

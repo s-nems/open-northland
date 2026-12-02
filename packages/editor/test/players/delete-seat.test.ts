@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT, openMapModel } from '../../src/model/index.js';

@@ -1,6 +1,6 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { type FormatStep, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { type FormatStep, MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';

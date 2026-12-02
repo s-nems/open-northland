@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { groundLatticeOf } from '@open-northland/data/map-format';
 import { groundFindings, mapGround } from '@open-northland/editor/check';
 import { openMapModel } from '@open-northland/editor/model';
+import { groundLatticeOf } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf, mapGroundTable } from '../../../src/content/map/loader.js';

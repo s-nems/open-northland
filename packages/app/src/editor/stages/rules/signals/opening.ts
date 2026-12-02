@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
 import { type Bounds, blankResult, slotPick, type TributeOpening } from '@open-northland/editor/rules';
+import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,

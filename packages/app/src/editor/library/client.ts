@@ -1,6 +1,6 @@
-import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import type { ZipExport } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type {

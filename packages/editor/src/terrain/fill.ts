@@ -1,6 +1,6 @@
 import type { SubMapId } from '@open-northland/data';
 import { GROUND_LAND } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
 import {

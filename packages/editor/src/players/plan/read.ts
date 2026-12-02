@@ -1,4 +1,4 @@
-import { type ComputerSeat, computerReferences } from '@open-northland/data/map-format';
+import { type ComputerSeat, computerReferences } from '@open-northland/map-format';
 import { weighted } from './fields.js';
 
 /** Whole percent, the share a weight takes. */

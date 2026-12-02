@@ -12,7 +12,7 @@ import {
   type RuleId,
   type ScriptDocument,
   storedIn,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { filledSlot, type SlotLine } from '../slots.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { replaceReferents } from './references.js';

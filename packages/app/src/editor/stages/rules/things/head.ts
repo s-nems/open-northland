@@ -1,5 +1,5 @@
-import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
 import type { LabelRefusal } from '@open-northland/editor/rules';
+import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { createNote } from '../../../shell/note.js';

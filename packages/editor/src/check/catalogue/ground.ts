@@ -5,7 +5,7 @@ import {
   type GroundLattice,
   HALF_CELLS_PER_CELL,
 } from '@open-northland/data';
-import { continentLabels, NO_CONTINENT } from '@open-northland/data/map-format';
+import { continentLabels, NO_CONTINENT } from '@open-northland/map-format';
 import { cellOfNode, type MapContent, standsOnLand } from '../../model/index.js';
 import { offsetNode } from '../../players/placing.js';
 import { headquartersOf } from '../../players/start-units.js';

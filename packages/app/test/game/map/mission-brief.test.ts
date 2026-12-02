@@ -6,7 +6,7 @@ import {
   MAP_FORMAT_VERSION,
   type PageSources,
   type PageText,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { MissionStatus } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {

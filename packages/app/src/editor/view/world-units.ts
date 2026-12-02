@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { entityById, nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
 import {
   isBuilding,

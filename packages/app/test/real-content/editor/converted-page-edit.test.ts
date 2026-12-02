@@ -7,6 +7,9 @@ import {
   type Language,
   type SubMapId,
 } from '@open-northland/data';
+import { createHistory } from '@open-northland/editor/history';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { commitTextEdit, setConvertedText } from '@open-northland/editor/texts';
 import {
   BriefingDocument,
   briefingVoices,
@@ -18,10 +21,7 @@ import {
   ScriptDocument,
   TextsDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
-import { createHistory } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import { commitTextEdit, setConvertedText } from '@open-northland/editor/texts';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import { convertedView } from '../../../src/editor/stages/texts/pages/converted.js';

@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
-import type { ParagraphRole, TextId } from '@open-northland/data/map-format';
 import { scopeOf } from '@open-northland/editor/model';
+import type { ParagraphRole, TextId } from '@open-northland/map-format';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { placeKey } from '../../rows.js';
 import type { PageRow } from '../rows.js';

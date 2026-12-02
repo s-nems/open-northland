@@ -20,7 +20,7 @@ import {
   signalSlots,
   storedIn,
   type TributeId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ModelPart } from '../../model/index.js';
 import { withoutSignalWaits } from '../../players/plan/rows.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';

@@ -7,7 +7,7 @@ import {
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import {
   type CatalogueText,

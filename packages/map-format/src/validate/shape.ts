@@ -1,0 +1,113 @@
+import type { SubMapId } from '@open-northland/data';
+import { OWN_RESULT_NAMES } from '@open-northland/data';
+import type { z } from 'zod';
+import { listRefusalOf } from '../bounded.js';
+import type { MapDocuments, MapScope } from '../files.js';
+import { MetaDocument } from '../meta.js';
+import { ScriptDocument } from '../script/document.js';
+import { RESULT_OPCODES } from '../script/lines.js';
+import { type DecodedTerrain, decodeTerrain } from '../terrain/decoded.js';
+import { TerrainDocument } from '../terrain/document.js';
+import { LaneError } from '../terrain/lanes.js';
+import { BriefingDocument } from '../texts/briefing.js';
+import { TextsDocument } from '../texts/document.js';
+import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
+import type { ReadMap, ReadScope } from './read.js';
+
+/**
+ * Stage 4: every document as its strict schema parses it, the terrain's lanes decoded and checked.
+ * The schemas bound their lists, so one document yields a bounded number of refusals; once the
+ * refusals fill their list no further document is parsed, so the count past it is a least count.
+ */
+export function parseShapes(read: ReadMap): MapDocuments | Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
+  const parse = <Schema extends z.ZodType>(
+    schema: Schema,
+    value: unknown,
+    at: FindingDocument,
+  ): z.output<Schema> | null => {
+    if (refusals.full) return null;
+    const result = schema.safeParse(value);
+    if (result.success) return result.data;
+    for (const issue of result.error.issues) {
+      const path = issue.path.map((key) => (typeof key === 'number' ? key : String(key)));
+      const list = listRefusalOf(issue);
+      if (list === null) refusals.push(refusal('shape.invalid', at, path, { detail: issue.message }));
+      else if (list.list === 'tooLong') {
+        refusals.push(refusal('shape.listTooLong', at, path, { length: list.length, max: list.max }));
+      } else {
+        const rest = { checked: list.checked, length: list.length };
+        refusals.push(refusal('shape.uncheckedRest', at, path, rest));
+      }
+    }
+    return null;
+  };
+  const terrain = (value: unknown, at: FindingDocument): DecodedTerrain | null => {
+    const document = parse(TerrainDocument, value, at);
+    if (document === null) return null;
+    try {
+      return decodeTerrain(document);
+    } catch (err) {
+      if (!(err instanceof LaneError)) throw err;
+      refusals.push(refusal('shape.lane', at, err.path.split('.'), { detail: err.message }));
+      return null;
+    }
+  };
+  const scope = (documents: ReadScope, subMap: SubMapId | null): MapScope | null => {
+    const ground = terrain(documents.terrain.value, { document: 'terrain', subMap });
+    const script = parse(ScriptDocument, documents.script.value, { document: 'script', subMap });
+    const texts = parse(TextsDocument, documents.texts.value, { document: 'texts', subMap });
+    const briefing = parse(BriefingDocument, documents.briefing.value, { document: 'briefing', subMap });
+    if (ground === null || script === null || texts === null || briefing === null) return null;
+    return { terrain: ground, script, texts, briefing };
+  };
+
+  const meta = parse(MetaDocument, read.main.meta.value, { document: 'meta', subMap: null });
+  const main = scope(read.main, null);
+  const subMaps = new Map<SubMapId, MapScope>();
+  for (const [id, documents] of read.subMaps) {
+    const subMap = scope(documents, id);
+    if (subMap !== null) subMaps.set(id, subMap);
+  }
+  if (meta === null || main === null || !refusals.empty) return refusals;
+  const ownRefusals = meta.origin.kind === 'original' ? editorOnlyRefusals : originalOnlyRefusals;
+  ownRefusals(refusals, main.script, null);
+  for (const [id, subMap] of subMaps) ownRefusals(refusals, subMap.script, id);
+  if (!refusals.empty) return refusals;
+  return { meta, main, subMaps };
+}
+
+/** A siege is today's reconstruction of the original's, free to change with the game: only a converted
+ *  original, converted again at each content build, holds one. */
+export function originalOnlyRefusals(
+  refusals: Findings<MapRefusal>,
+  script: ScriptDocument,
+  subMap: SubMapId | null,
+): void {
+  if (script.modules.siege !== undefined)
+    refusals.push(refusal('shape.originalOnly', { document: 'script', subMap }, ['modules', 'siege'], {}));
+}
+
+const OWN_RESULTS: ReadonlySet<string> = new Set(OWN_RESULT_NAMES);
+
+/**
+ * A converted original's converter writes no result of our own, and the content stage it
+ * runs does not read rule lines: a file that says it is one and holds any is refused.
+ */
+function editorOnlyRefusals(
+  refusals: Findings<MapRefusal>,
+  script: ScriptDocument,
+  subMap: SubMapId | null,
+): void {
+  const at: FindingDocument = { document: 'script', subMap };
+  for (const [folderAt, folder] of script.folders.entries()) {
+    for (const [ruleAt, rule] of folder.rules.entries()) {
+      for (const [lineAt, line] of rule.actions.entries()) {
+        if (OWN_RESULTS.has(RESULT_OPCODES[line.kind]))
+          refusals.push(
+            refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
+          );
+      }
+    }
+  }
+}

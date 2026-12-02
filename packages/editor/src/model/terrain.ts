@@ -1,9 +1,5 @@
 import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SEAT_MAX, SHADE_MAX } from '@open-northland/data';
-import {
-  type DecodedTerrain,
-  type TerrainDocument,
-  TRANSITION_VARIANTS,
-} from '@open-northland/data/map-format';
+import { type DecodedTerrain, type TerrainDocument, TRANSITION_VARIANTS } from '@open-northland/map-format';
 import type { ModelPart } from './parts.js';
 
 // A lane's largest value marks a cell or node that holds nothing in it.

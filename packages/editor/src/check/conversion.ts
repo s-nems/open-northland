@@ -1,4 +1,4 @@
-import type { MapDocuments } from '@open-northland/data/map-format';
+import type { MapDocuments } from '@open-northland/map-format';
 import type {
   ChangeKind,
   DropReason,

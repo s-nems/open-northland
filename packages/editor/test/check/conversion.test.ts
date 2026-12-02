@@ -1,4 +1,4 @@
-import type { MapDocuments } from '@open-northland/data/map-format';
+import type { MapDocuments } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
 import { createProblemChecker } from '../../src/check/checker.js';

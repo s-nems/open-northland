@@ -1,4 +1,4 @@
-import { GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/data/map-format';
+import { GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { entryFacts, GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 

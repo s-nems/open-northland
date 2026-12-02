@@ -1,4 +1,4 @@
-import { MAX_RECORDING_SECONDS } from '@open-northland/data/map-format';
+import { MAX_RECORDING_SECONDS } from '@open-northland/map-format';
 import { expect, it } from 'vitest';
 import { boundedMapRecording } from '../../../src/content/map-source/recording.js';
 import { silentOggOpus } from '../../support/ogg-opus.js';

@@ -4,7 +4,7 @@ import {
   bookPictureAsset,
   bookPictureFile,
   isPictureAsset,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { hypertextPictureUrl } from '../gui/gfx.js';
 import { contentUrl } from '../url.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';

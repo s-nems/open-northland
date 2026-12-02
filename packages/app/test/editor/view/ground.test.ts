@@ -1,5 +1,5 @@
-import { groundTable, lowerTerrain, overlayValue } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type EditorTerrain, type MapModel } from '@open-northland/editor/model';
+import { groundTable, lowerTerrain, overlayValue } from '@open-northland/map-format';
 import { type CellBox, terrainMapToScene } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { GROUND_VIEW, openGround } from '../../../../editor/test/support/ground.js';

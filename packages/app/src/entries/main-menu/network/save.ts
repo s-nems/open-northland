@@ -1,11 +1,11 @@
 import { mapLobbySlots } from '@open-northland/data';
-import { decodeTerrain } from '@open-northland/data/map-format';
 import {
   PEACE_MINUTES,
   type PeaceMinutes,
   STORAGE_CAPACITY_FACTORS,
   type StorageCapacityFactor,
 } from '@open-northland/lockstep';
+import { decodeTerrain } from '@open-northland/map-format';
 import type { prepareInitialSave } from '@open-northland/net-client';
 import {
   components,

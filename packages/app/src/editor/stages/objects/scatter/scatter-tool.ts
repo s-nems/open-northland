@@ -1,4 +1,3 @@
-import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -15,6 +14,7 @@ import {
   scatterEstimate,
   writeScatter,
 } from '@open-northland/editor/objects';
+import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import { Rng } from '@open-northland/sim';
 import type { Texture } from 'pixi.js';

@@ -1,11 +1,6 @@
 import type { Seat } from '@open-northland/data';
-import {
-  type ScriptDocument,
-  type SignalId,
-  storedIn,
-  type TributeId,
-} from '@open-northland/data/map-format';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+import { type ScriptDocument, type SignalId, storedIn, type TributeId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { type LineUse, lineOf, type ThingLine } from '../things/lines.js';

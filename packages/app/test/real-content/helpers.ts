@@ -8,13 +8,13 @@ import {
   type SubMapId,
   type TerrainMapFile,
 } from '@open-northland/data';
+import type { TransitionRecord } from '@open-northland/editor/terrain';
 import {
   MAP_DOCUMENT_SUFFIXES,
   type MapConversionView,
   mapConversionView,
   subMapStem,
-} from '@open-northland/data/map-format';
-import type { TransitionRecord } from '@open-northland/editor/terrain';
+} from '@open-northland/map-format';
 import {
   type AtlasManifest,
   indexAtlasFrames,

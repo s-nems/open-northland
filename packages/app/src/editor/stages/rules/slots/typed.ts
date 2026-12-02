@@ -1,5 +1,5 @@
-import { BUILDING_TRAITS, bitOfName, nameOfBit, storedIn } from '@open-northland/data/map-format';
 import type { Bounds, SlotLine, SlotPick } from '@open-northland/editor/rules';
+import { BUILDING_TRAITS, bitOfName, nameOfBit, storedIn } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';

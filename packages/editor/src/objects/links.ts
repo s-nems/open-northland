@@ -1,4 +1,4 @@
-import type { Person, ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { Person, ScriptDocument, UnitId } from '@open-northland/map-format';
 
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;

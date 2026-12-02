@@ -1,4 +1,3 @@
-import type { ComputerSeat, ComputerSwitch, Place } from '@open-northland/data/map-format';
 import {
   DEFAULT_PEOPLE,
   PLAN_BOUNDS,
@@ -10,6 +9,7 @@ import {
   setPlanSwitch,
   setSoldiersPost,
 } from '@open-northland/editor/players';
+import type { ComputerSeat, ComputerSwitch, Place } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { mapChecks } from '../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../src/check/checker.js';
 import { subjectKey } from '../../src/check/subject.js';

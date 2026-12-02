@@ -1,5 +1,5 @@
-import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
 import { groundRules } from '@open-northland/editor/terrain';
+import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, openedFixture, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../editor/test/support/ground.js';

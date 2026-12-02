@@ -1,5 +1,5 @@
-import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
 import type { LabelRefusal, ScriptIndex, TributeOpening } from '@open-northland/editor/rules';
+import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

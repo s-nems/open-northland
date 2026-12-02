@@ -1,5 +1,4 @@
 import { Stance } from '@open-northland/data';
-import { AI_ATTACK_ORDERS } from '@open-northland/data/map-format';
 import {
   PLAN_SECONDS,
   type PlanCondition,
@@ -9,6 +8,7 @@ import {
   setConditionLabel,
   setTaskLabel,
 } from '@open-northland/editor/players';
+import { AI_ATTACK_ORDERS } from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';

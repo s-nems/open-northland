@@ -7,7 +7,7 @@ import {
   MetaDocument,
   ScriptDocument,
   TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { MAPS_DIR } from '../../src/stages/content-tree.js';
 

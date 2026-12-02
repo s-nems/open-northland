@@ -1,5 +1,5 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { groupText, placeText, type Referent, type SentenceContext } from '@open-northland/editor/rules';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { MapNames } from './names.js';
 

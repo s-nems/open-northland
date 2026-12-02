@@ -1,6 +1,6 @@
-import type { DecodedTerrain, MapDocuments } from '@open-northland/data/map-format';
 import { copyAsEditorMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
+import type { DecodedTerrain, MapDocuments } from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { ActionLine, AreaId } from '@open-northland/data/map-format';
+import type { ActionLine, AreaId } from '@open-northland/map-format';
 import type { Stance } from '../../players/relations.js';
 import { NO_GROUP } from '../catalogue.js';
 import { shortcutLines } from '../script/shortcuts.js';

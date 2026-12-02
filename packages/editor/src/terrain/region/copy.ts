@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { transitionRef } from '@open-northland/data/map-format';
+import { transitionRef } from '@open-northland/map-format';
 import { type CellBox, growBox, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import {
   emptyRegionLanes,

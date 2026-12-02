@@ -1,5 +1,5 @@
-import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { emptyGroup, numberTwins, type ScriptEdit, type ScriptIndex } from '@open-northland/editor/rules';
+import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
 import {
   button,
   element,

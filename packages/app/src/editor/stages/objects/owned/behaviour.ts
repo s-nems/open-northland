@@ -1,10 +1,5 @@
-import {
-  maskNames,
-  PERSON_TRAITS,
-  type PersonTrait,
-  type ScriptDocument,
-} from '@open-northland/data/map-format';
 import { type SharedField, setTrait, sharedTrait } from '@open-northland/editor/objects';
+import { maskNames, PERSON_TRAITS, type PersonTrait, type ScriptDocument } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';

@@ -1,5 +1,5 @@
 import { MapsIndexEntry, type MapText, type MapTextLanguage } from '@open-northland/data';
-import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../content/map-source/store.js';

@@ -1,4 +1,6 @@
 import type { AssetId, HypertextAlign, HypertextColor, Language } from '@open-northland/data';
+import type { MapContent } from '@open-northland/editor/model';
+import type { MapTexts } from '@open-northland/editor/texts';
 import {
   type BookBlock,
   bookPictureFile,
@@ -6,9 +8,7 @@ import {
   isPictureAsset,
   type Page,
   type TextId,
-} from '@open-northland/data/map-format';
-import type { MapContent } from '@open-northland/editor/model';
-import type { MapTexts } from '@open-northland/editor/texts';
+} from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { PageFiles } from '../../files/panel.js';
 import type { PageFileUse, PageSlotPlace } from '../../files/session.js';

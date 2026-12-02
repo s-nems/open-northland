@@ -1,5 +1,4 @@
 import type { SubMapId } from '@open-northland/data';
-import type { MetaDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
@@ -7,6 +6,7 @@ import { type MapModel, type MapScopeModel, STAGES, type StageId } from '@open-n
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
+import type { MetaDocument } from '@open-northland/map-format';
 import type {
   Camera,
   CellBox,

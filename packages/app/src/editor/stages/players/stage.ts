@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { RuleId, UnitId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -10,6 +9,7 @@ import {
   START_SURROUNDINGS_HEXES,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
+import type { RuleId, UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { element, setHidden, setStyleVar } from '../../../hud/dom/parts/dom.js';
 import { isTypingTarget } from '../../../hud/hotkeys.js';

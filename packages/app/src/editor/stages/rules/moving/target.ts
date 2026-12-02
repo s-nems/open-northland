@@ -1,4 +1,4 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
+import type { FolderId, RuleId } from '@open-northland/map-format';
 import { type ListLayout, lineAt } from '../layout.js';
 
 /** Where dragged rules land: on a folder's heading, at the end of that folder, or between two lines,

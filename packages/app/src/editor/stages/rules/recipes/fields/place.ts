@@ -1,5 +1,5 @@
-import type { Place } from '@open-northland/data/map-format';
 import { heldPlace, madePlace, type PlaceChoice, type PlaceKind } from '@open-northland/editor/rules';
+import type { Place } from '@open-northland/map-format';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';

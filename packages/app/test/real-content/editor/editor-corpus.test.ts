@@ -1,11 +1,5 @@
 import { existsSync } from 'node:fs';
 import {
-  type GroundTable,
-  groundLatticeOf,
-  isRefusalReason,
-  type MapContentNames,
-} from '@open-northland/data/map-format';
-import {
   createProblemChecker,
   type Finding,
   gameStageFindings,
@@ -19,6 +13,12 @@ import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/e
 import { type LinkRules, landscapeKinds } from '@open-northland/editor/objects';
 import type { HeadquartersTest, MonsterTest } from '@open-northland/editor/players';
 import { groundRules } from '@open-northland/editor/terrain';
+import {
+  type GroundTable,
+  groundLatticeOf,
+  isRefusalReason,
+  type MapContentNames,
+} from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {

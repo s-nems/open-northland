@@ -148,7 +148,7 @@ const reviewedCorpusAssets = new Set([
   '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-9f6a6127fd36cf91.ogg',
   '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37.asset-fc25a5eaae747296.webp',
 ]);
-const CORPUS_FILE = /^packages\/data\/test\/fixtures\/map-format\/v[1-9][0-9]*\/([^/]+)$/;
+const CORPUS_FILE = /^packages\/map-format\/test\/fixtures\/v[1-9][0-9]*\/([^/]+)$/;
 const isCorpusAsset = (file) => reviewedCorpusAssets.has(CORPUS_FILE.exec(file)?.[1]);
 
 // Shared cursor UI, generated without original-game input; only these reviewed deliveries are allowed.

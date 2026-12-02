@@ -1,5 +1,4 @@
 import type { Language } from '@open-northland/data';
-import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import {
   type CopyStamp,
   copyAsEditorMap,
@@ -9,6 +8,7 @@ import {
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundPlan, type GroundRules, plannedMap } from '@open-northland/editor/terrain';
+import type { MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { DATA_PACK, GAME_VERSION } from '../../build-version.js';
 import { findMapSource, servedMap as servedMapFiles } from '../../content/map-source/index.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';

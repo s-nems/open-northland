@@ -1,4 +1,4 @@
-import type { PictureType } from '@open-northland/data/map-format';
+import type { PictureType } from '@open-northland/map-format';
 import type { RecordingRefusal } from '@open-northland/map-import/recording';
 
 /** An uploaded file as the map stores it: a picture of one of its types with its sides, or an Ogg

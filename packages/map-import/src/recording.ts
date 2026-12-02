@@ -1,7 +1,7 @@
-import { MAX_RECORDING_SECONDS, RECORDING_BITRATE } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { mixToMono } from '@open-northland/formats/audio/pcm';
 import type { WavInfo, WavPcm } from '@open-northland/formats/audio/wav';
+import { MAX_RECORDING_SECONDS, RECORDING_BITRATE } from '@open-northland/map-format';
 
 /** A source is mono or stereo, as every corpus clip is mono. */
 export const MAX_RECORDING_CHANNELS = 2;

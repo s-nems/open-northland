@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path';
 
 import type { Plugin } from 'vite';
 
-const CLIENT_PACKAGES = ['app', 'data', 'sim', 'lockstep', 'net-client', 'net-protocol'];
+const CLIENT_PACKAGES = ['app', 'data', 'map-format', 'sim', 'lockstep', 'net-client', 'net-protocol'];
 
 export function clientBuildIdentity(root: string): string {
   const hash = createHash('sha256');

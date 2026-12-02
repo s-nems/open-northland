@@ -1,5 +1,5 @@
 import { GROUND_LAND, HALF_CELLS_PER_CELL, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
-import type { GroundTable } from '@open-northland/data/map-format';
+import type { GroundTable } from '@open-northland/map-format';
 import type { EditorTerrain, TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import { groundKindsIn } from './ground-kinds.js';

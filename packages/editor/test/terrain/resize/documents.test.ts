@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { nodeShift, type ResizeFrame, resizeFrame } from '../../../src/model/index.js';
 import { movedMarks, movedScript } from '../../../src/terrain/resize/documents.js';

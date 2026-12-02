@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
+import type { MapModel } from '@open-northland/editor/model';
+import { NO_OBJECT } from '@open-northland/editor/model';
 import {
   BriefingDocument,
   ScriptDocument as ScriptSchema,
   TextsDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
-import { NO_OBJECT } from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {

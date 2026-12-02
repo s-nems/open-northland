@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   DEFAULT_KIT,
   KITS,
@@ -15,6 +14,7 @@ import {
   seatControl,
   startEdit,
 } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';

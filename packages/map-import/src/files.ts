@@ -9,7 +9,7 @@ import {
   TerrainDocument,
   TextsDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ConvertedMap } from './convert.js';
 
 /** The file name suffixes of one map's fixed files under `maps/`, each after the map id: its

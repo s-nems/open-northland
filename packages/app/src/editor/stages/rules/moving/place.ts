@@ -1,5 +1,5 @@
-import type { FolderId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import { moveRule, moveRules, type ScriptEdit } from '@open-northland/editor/rules';
+import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { DropTarget } from './target.js';
 
 /** Where moved rules go: into `folder` before rule `before`, or at its end for null. */

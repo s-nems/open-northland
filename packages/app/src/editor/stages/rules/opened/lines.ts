@@ -1,13 +1,4 @@
 import {
-  type ActionLine,
-  type ConditionLine,
-  GOAL_FIELDS,
-  type LineField,
-  RESULT_FIELDS,
-  type Rule,
-  storedIn,
-} from '@open-northland/data/map-format';
-import {
   actionRowSentence,
   actionRows,
   EQUIPMENT_FIELD,
@@ -29,6 +20,15 @@ import {
   sentenceText,
   timeReadings,
 } from '@open-northland/editor/rules';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_FIELDS,
+  type LineField,
+  RESULT_FIELDS,
+  type Rule,
+  storedIn,
+} from '@open-northland/map-format';
 import { GAP } from '../reading.js';
 import type { OptionalPart } from '../sentence-view.js';
 import { seatIn } from '../short.js';

@@ -13,7 +13,7 @@ import {
   RESULT_OPCODES,
   RULE_REQUIREMENTS,
   type Rule,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type LineContext, liftLine } from './lines.js';
 import { withinCap } from './report.js';
 import { textIdOf } from './values.js';

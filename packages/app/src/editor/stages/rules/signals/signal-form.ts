@@ -1,5 +1,5 @@
-import type { RuleId, ScriptDocument, SignalId } from '@open-northland/data/map-format';
 import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
+import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

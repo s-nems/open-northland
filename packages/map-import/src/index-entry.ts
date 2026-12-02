@@ -15,7 +15,7 @@ import {
   type ScriptDocument,
   ScriptNotLowered,
   type SubMapRules,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { narratedLanguages } from './briefing.js';
 import type { ConvertedDocuments } from './documents.js';
 

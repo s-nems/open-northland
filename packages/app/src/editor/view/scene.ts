@@ -1,7 +1,7 @@
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
-import { groundView, type LoweredScript, type ScriptDocument } from '@open-northland/data/map-format';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
+import { groundView, type LoweredScript, type ScriptDocument } from '@open-northland/map-format';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../content/gui/gfx.js';

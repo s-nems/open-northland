@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { MapConversionView, mapConversionView } from '../../src/content/conversion-view.js';
+
+describe('map conversion view', () => {
+  it('keeps of the content rows only the fields the lift reads', () => {
+    const source = { file: 'pattern.cif', block: 'GfxPattern', layer: 'base' };
+    const border = {
+      editName: 'border',
+      editGroups: ['misc'],
+      logicType: 0,
+      texture: 'text_000.pcx',
+      source,
+    };
+    const unnamed = { editGroups: ['meadow green'], logicType: 2 };
+    const meadow = { name: 'meadow', patternGroup: 'meadow green', source };
+    const land = {
+      type: 2,
+      debugName: 'land',
+      isWater: false,
+      humanCanWalkOn: true,
+      houseCanBeBuildOn: true,
+      moveResistance: 2,
+      source,
+    };
+    const content = {
+      gfxPatterns: [border, unnamed],
+      gfxPatternPointTypes: [meadow],
+      trianglePatternTypes: [land],
+      buildingBobs: [
+        { editName: 'viking home', level: 1, typeId: 3, tribeId: 1, bmd: 'home.bmd', bobId: 4, source },
+        { level: 0, typeId: 9, tribeId: 1 },
+      ],
+      buildings: [{ typeId: 3, id: 'home_level_01', kind: 'home', homeSize: 2 }, { typeId: 4 }],
+      jobs: [{ typeId: 8, id: 'collector', name: 'collector', source }],
+      tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
+      goods: [{ typeId: 1, id: 'wood', name: 'wood', weight: 2 }],
+      vehicles: [{ typeId: 1, id: 'handcart', name: 'handcart', hitpoints: 1000 }],
+      landscapeGfx: [{ index: 0, editName: 'tree pine', logicType: 1 }, { index: 1 }],
+      animals: [{ tribeType: 18, hitpointsAdult: 0, moveSpeed: 8 }, { id: 'animal_x' }],
+      jobExperience: [{ typeId: 3, id: 'collector_wood', name: 'collector wood', jobType: 8 }],
+    };
+    const view = mapConversionView(content);
+    const served = JSON.parse(JSON.stringify(view));
+    expect(MapConversionView.parse(served)).toEqual(served);
+    expect(MapConversionView.safeParse({ ...served, extra: [] }).success).toBe(false);
+    expect(served).toEqual({
+      patterns: [
+        { editName: 'border', editGroups: ['misc'], logicType: 0 },
+        { editGroups: ['meadow green'], logicType: 2 },
+      ],
+      pointTypes: [{ name: 'meadow', patternGroup: 'meadow green' }],
+      triangleTypes: [{ type: 2, isWater: false, humanCanWalkOn: true, moveResistance: 2 }],
+      // A row without a name or an id is left out, and so is a display name equal to the slug.
+      joins: {
+        buildingBobs: [{ editName: 'viking home', level: 1, typeId: 3, tribeId: 1 }],
+        buildings: [{ typeId: 3, id: 'home_level_01', kind: 'home' }],
+        jobs: [{ typeId: 8, id: 'collector' }],
+        tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
+        goods: [{ typeId: 1, id: 'wood' }],
+        vehicles: [{ typeId: 1, id: 'handcart' }],
+        landscapeGfx: [{ index: 0, editName: 'tree pine' }],
+        animals: [{ tribeType: 18, hitpointsAdult: 0 }],
+        jobExperience: [{ typeId: 3, id: 'collector_wood' }],
+      },
+    });
+  });
+});

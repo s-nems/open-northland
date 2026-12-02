@@ -33,6 +33,7 @@
   "dependencies": {
     "@open-northland/data": "*",
     "@open-northland/formats": "*",
+    "@open-northland/map-format": "*",
     "fflate": "0.8.3",
     "node-unrar-js": "2.0.2"
   }

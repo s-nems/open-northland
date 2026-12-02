@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
 import { GEAR_SCHEDULE_BOUNDS, type Seat } from '@open-northland/data';
-import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import type { CatalogueText, IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import {

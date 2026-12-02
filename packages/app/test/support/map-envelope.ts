@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
-import { type Asset, assetIdOf } from '@open-northland/data/map-format';
 import { encodePng } from '@open-northland/formats/png';
+import { type Asset, assetIdOf } from '@open-northland/map-format';
 import { verifyMapDocuments } from '../../src/content/transfer/index.js';
 import { metaDocument, scriptDocument } from './catalog-maps.js';
 import { noise } from './noise.js';

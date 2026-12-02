@@ -12,8 +12,8 @@ import {
   OVERLAY_VERSION,
   objectTableSourceDigest,
 } from '@open-northland/data';
-import { BriefingDocument, TextsDocument } from '@open-northland/data/map-format';
 import { parseBriefingBlocks } from '@open-northland/formats/hypertext';
+import { BriefingDocument, TextsDocument } from '@open-northland/map-format';
 import { mapSourceTextDigest } from '@open-northland/map-import';
 import type { TranslationOverlays } from '@open-northland/translations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

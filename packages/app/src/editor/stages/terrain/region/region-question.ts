@@ -1,5 +1,5 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { RegionEdit } from '@open-northland/editor/terrain';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';

@@ -3,7 +3,7 @@ import {
   keptCopyFormat,
   keptCopySuffix,
   type MapFileSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import type { InstallableMap, InstalledMapRecord } from './installed.js';
 

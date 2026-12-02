@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { CATALOG_MAP_ID } from '@open-northland/data';
-import { assetOfSuffix, isMapFileSuffix } from '@open-northland/data/map-format';
+import { assetOfSuffix, isMapFileSuffix } from '@open-northland/map-format';
 import { jsonBody } from '../catalog/snapshot.js';
 import { acceptsGzip } from './encoding.js';
 import { holds, send, sendError, V1_HEADERS } from './response.js';

@@ -1,8 +1,8 @@
 # Map format
 
 The documents of a map as the game loads them and the editor saves them. This file owns their meaning.
-The schemas under `packages/data/src/map-format/` own the field lists; the committed contract
-(`packages/data/test/fixtures/map-format/v1/`: `contract.json`, `schema/*.json`) is generated from them.
+The schemas under `packages/map-format/src/` own the field lists; the committed contract
+(`packages/map-format/test/fixtures/v1/`: `contract.json`, `schema/*.json`) is generated from them.
 
 ## What a map is
 
@@ -24,7 +24,7 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 ### Version
 
-`MAP_FORMAT_VERSION` (`packages/data/src/map-format/version.ts`) is 1, shared by every document of a
+`MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 1, shared by every document of a
 map and independent of `IR_VERSION`. Version 1 changes in place until release 0.9.0; from then
 "Migration" and "Changing the format" apply. The editor writes exactly what the game reads.
 
@@ -204,7 +204,7 @@ A seat missing from `seats` warns (`script.unlistedSeat`).
 
 ### Content names
 
-A map names pack records by name, never by type id. Each space (`mapContentNames`, `content-names.ts`;
+A map names pack records by name, never by type id. Each space (`mapContentNames`, `content/names.ts`;
 `contentNameSpaces` in `contract.json`) is format API from release 0.9.0: `tribes` (an animal's
 species too), `jobs` (an animal's age too), `goods`, `vehicles`, `buildings` (house types, in
 `houseType`), `houses` (`[GfxHouse]` EditNames at their chain's levels, in `house` with `level`),
@@ -214,7 +214,7 @@ species too), `jobs` (an animal's age too), `goods`, `vehicles`, `buildings` (ho
 
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - A name is never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
-  (`content-aliases.ts`) and needs no format version: readers get current names (`validateMap` returns
+  (`content/aliases.ts`) and needs no format version: readers get current names (`validateMap` returns
   them), lowering writes them, the editor's next save writes every document, and a terrain dictionary
   then holding a name twice keeps it once, its lanes following.
 - The real-content tier pins a hash of every name per space and fails when one disappears without an
@@ -245,7 +245,7 @@ lane width.
   languages". Other lists keep the author's order.
 - Lanes at narrowest width, sets gap-coded, an all-zero `tints` left out. `shade` and `roughness` hold
   only values differing from the computed ones, ascending (`laneExceptions`, `derive/`). A terrain
-  document is canonical only as `encodeTerrain` (`terrain-lanes.ts`) writes its decoded lanes.
+  document is canonical only as `encodeTerrain` (`terrain/decoded.ts`) writes its decoded lanes.
 - Numbers are JSON integers; the format has no fractions.
 
 A save byte-equal to the stored documents writes nothing. `identity.revision` and `identity.saved`
@@ -265,7 +265,7 @@ every optional field one meaning:
 
 - A default belongs to the format version. Changing one is a format change whose step writes the old
   value into maps that left the field out.
-- `test/map-format/defaults.test.ts` fails for an optional field without an entry, and requires a
+- `test/defaults.test.ts` fails for an optional field without an entry, and requires a
   script lowered with value defaults omitted to equal one with them written.
 
 ### Lengths
@@ -294,7 +294,7 @@ stage 4, which bounds a hostile document's cost. Bounds lie far past content map
 
 ## Terrain document
 
-Schema: `terrain.ts`, lanes `terrain-lanes.ts`.
+Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 
 | Field | Absent | Rule |
 | --- | --- | --- |
@@ -372,7 +372,7 @@ Schema: `terrain.ts`, lanes `terrain-lanes.ts`.
 
 ## Script document
 
-Schema: `script.ts`. Keys follow this order:
+Schema: `script/document.ts`. Keys follow this order:
 
 | Field | Absent | Rule |
 | --- | --- | --- |
@@ -468,7 +468,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 | `trades` | `buildings` only: `{ give: Goods, take: Goods }[]`, agreements its houses offer |
 
 A unit has `id`, `kind` (`building`, `person`, `animal`, `vehicle`, `signpost`), `hx`, `hy` (on the
-map), `seat` and the kind's fields (schema: `script.ts`). `Goods` is `{ good, amount }`, amount
+map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{ good, amount }`, amount
 1..2147483647; a `stock` holds one entry per good.
 
 | Field | Kind | Absent | Rule |
@@ -498,7 +498,7 @@ map), `seat` and the kind's fields (schema: `script.ts`). `Goods` is `{ good, am
 #### Masks
 
 `behavior` and `chestContents` are name sets, written in bit order. The person trait, animal trait and
-chest contents names and their bits are in `masks.ts` and `contract.json` (`masks`); [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what each bit does. Lowering writes
+chest contents names and their bits are in `script/masks.ts` and `contract.json` (`masks`); [MISSIONS.md](MISSIONS.md) "Human behaviour flags" says what each bit does. Lowering writes
 the original's bits.
 
 - An unnamed bit is written `bit<n>`, `n` 0..31, kept and lowered as is. `bit<n>` reads for every bit
@@ -509,7 +509,7 @@ the original's bits.
 ### Start
 
 - `papers`: `{ seat, kind }` per starting paper, in hand-out order. The game spends the placing kinds on
-  a placement and only lists the others. Codes are the format's own (`PAPER_KIND_CODES`, `script.ts`):
+  a placement and only lists the others. Codes are the format's own (`PAPER_KIND_CODES`, `script/document.ts`):
 
   | `kind` | Name field | Lowered code |
   | --- | --- | --- |
@@ -551,8 +551,9 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 ### Typed lines
 
 A condition or action is `{ kind, ...fields }`. The kinds and their fields in written order are in
-`contract.json` (`lines`) and in `GOAL_FIELDS` and `RESULT_FIELDS` of `lines.ts`; `line-kinds.ts` maps
-each kind to the original goal or result ([MISSIONS.md](MISSIONS.md) "Goals", "Results").
+`contract.json` (`lines`) and in `GOAL_FIELDS` and `RESULT_FIELDS` of `script/lines.ts`;
+`script/line-kinds.ts` maps each kind to the original goal or result ([MISSIONS.md](MISSIONS.md)
+"Goals", "Results").
 
 - Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`).
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
@@ -565,7 +566,7 @@ each kind to the original goal or result ([MISSIONS.md](MISSIONS.md) "Goals", "R
   a boolean named as the state. No kind is both.
 - `buildingOnLand` and `peopleOnLand` read the computed continent at their `point`.
 
-Value types (`LINE_VALUES`, `lines.ts`). A field named as its type alone (`area`) holds that type:
+Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone (`area`) holds that type:
 
 | Type | Holds | Lowered |
 | --- | --- | --- |
@@ -618,7 +619,7 @@ Fields with a meaning their name does not give:
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 
 **Adding to a kind.** A field a later version adds is optional, with a default reproducing the old
-behavior (`AddedField`, `ADDED_FIELDS` in `lines.ts`; none yet). The writer omits it at its default;
+behavior (`AddedField`, `ADDED_FIELDS` in `script/lines.ts`; none yet). The writer omits it at its default;
 `null` still means unfilled. An older line is byte for byte a line of the later version.
 
 ### Rule semantics
@@ -689,7 +690,7 @@ MISSIONS.md's goal and result tables give.
 
 ### Computer seats
 
-A computer seat is the plan its computer player runs beside its own play (`computer.ts`):
+A computer seat is the plan its computer player runs beside its own play (`script/computer.ts`):
 
 | Field | Absent | Rule |
 | --- | --- | --- |
@@ -763,8 +764,8 @@ its center when no soldier task holds, and everything the computer player does b
 ### Modules
 
 `modules` holds the mechanics a map adds, the editor's „Mechaniki”. A present module is on; an absent
-one leaves the game's standard rules. Schemas: `modules.ts`, bounds `map-modules/limits.ts` (data); a
-change to the game's module rows changes no map.
+one leaves the game's standard rules. Schemas: `modules/schema.ts`, bounds `map-modules/limits.ts`
+(data); a change to the game's module rows changes no map.
 
 - Times: seconds from match start, 0..360000. Seats 0..15. Slugs 1..256 characters. Lists 1..50
   unless stated.
@@ -847,7 +848,7 @@ as untranslated and refuses nothing.
 
 `pages` holds pages `{ id, label, layout }` (editor) or `{ id, label, converted }` (converted original).
 `label` (1..256 characters, unique in the document) is what authors and the rules' `{page}` slot see.
-Schema: `briefing.ts`.
+Schema: `texts/briefing.ts`.
 
 A **layout** lists blocks in book order; their words live in the texts document. Besides `signature`
 (`text`) and `picture` (`asset`):
@@ -1006,7 +1007,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; group numbers unique per kind; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
-| 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`module-fit.ts`); an editor page's text at most 4096 paragraphs per language |
+| 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit |
 
@@ -1123,25 +1124,25 @@ From release 0.9.0:
 - A store's data beside an editor map (rules fingerprint, list row) is a cache, rebuilt from the
   lifted documents by a build with other code, content or format.
 - Steps key on `format`, never the release. Content renames take no step. Converted originals are
-  reconverted. Writing a step: `packages/data/AGENTS.md` "Map format migration".
+  reconverted. Writing a step: `packages/map-format/AGENTS.md` "Map format migration".
 
 ## Changing the format
 
 `RELEASED_MAP_FORMATS` (`version.ts`) names every format a published release wrote, each with the
 SHA-256 of its corpus's `SHA256SUMS`; `RELEASED_MAP_FORMAT` is the highest.
-`packages/data/test/fixtures/map-format/v<N>/` holds each format's contract and corpus:
+`packages/map-format/test/fixtures/v<N>/` holds each format's contract and corpus:
 
 | Entry | Holds |
 | --- | --- |
-| `schema/` | JSON Schema of every document and the version envelope, shared parts in `$defs`; checks JSON Schema cannot state under `x-checks`, with boundary samples the corpus test parses (`test/support/map-format/check-samples.ts`) |
+| `schema/` | JSON Schema of every document and the version envelope, shared parts in `$defs`; checks JSON Schema cannot state under `x-checks`, with boundary samples the corpus test parses (`test/support/check-samples.ts`) |
 | `contract.json` | sorted keys: file names, limits, refusal reasons, validation stages, defaults, rule line kinds with fields in written order, mask names, content name spaces, language order; of the editor document its name, cap and optionality |
-| the corpus | small invented maps holding every kind, enum value, optional field present and absent, unfilled field, mask name form, and an unknown language; rule lines hand-written in `test/fixtures/map-format/corpus-lines.json` |
+| the corpus | small invented maps holding every kind, enum value, optional field present and absent, unfilled field, mask name form, and an unknown language; rule lines hand-written in `test/fixtures/corpus-lines.json` |
 | `lowered.json` | per corpus map: plays or its refusals; each scope lowered against an invented content table; the type id each placed unit and landscape object joins to |
 | `SHA256SUMS` | every file above |
 
-- `npx tsx packages/data/test/support/map-format/write.ts` writes the current unreleased directory and
+- `npx tsx packages/map-format/test/support/write.ts` writes the current unreleased directory and
   prints the digest a release pins; it never writes a released one.
-- `packages/data/test/map-format/fixture.test.ts` fails, with instructions, when a released digest
+- `packages/map-format/test/fixture.test.ts` fails, with instructions, when a released digest
   moves; a released corpus map stops reading, changes acceptance or lowers differently; or the current
   contract and corpus differ from the code.
 - zod writes the JSON Schema and is pinned; an upgrade that moves the output changes the published
@@ -1164,7 +1165,7 @@ A release shipping a format change:
 
 1. `MAP_FORMAT_VERSION` was raised at the first change after the last release (the freeze test allows
    one format above the released one).
-2. `src/map-format/migrate/v<N>.ts` lifts format `N - 1` and is listed in `FORMAT_STEPS`. The corpus
+2. `src/migrate/v<N>.ts` lifts format `N - 1` and is listed in `FORMAT_STEPS`. The corpus
    test lifts every older corpus, which must read, be accepted or refused, and lower as before.
 3. `write.ts` wrote `v<N>/`; older directories keep their pinned digests.
 4. Every new refusal reason has text in the refused-map catalogs (the type check enforces it).

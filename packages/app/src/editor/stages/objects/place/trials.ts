@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { IN_SET, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -18,6 +17,7 @@ import {
   shownUnits,
   unitNodes,
 } from '@open-northland/editor/objects';
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';

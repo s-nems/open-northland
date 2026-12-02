@@ -1,7 +1,7 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../game/map/strings.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { type SeatCase, type SeatChip, seatChipOf, seatColourName, seatText } from '../../shell/seat-ink.js';

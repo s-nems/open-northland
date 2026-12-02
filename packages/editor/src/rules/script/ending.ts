@@ -10,7 +10,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type EditorDocument, freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
 import { type EditorScriptEdit, ruleStep } from './edit.js';

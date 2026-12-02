@@ -1,4 +1,4 @@
-import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
+import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { element, setAttribute, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { openEditorDialog } from '../../../shell/dialog.js';

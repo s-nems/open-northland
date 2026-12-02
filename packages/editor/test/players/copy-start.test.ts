@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { copyStart } from '../../src/players/copy-start.js';
 import { KITS } from '../../src/players/kits.js';

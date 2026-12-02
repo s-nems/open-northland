@@ -1,13 +1,13 @@
 import type { SubMapId } from '@open-northland/data';
+import { scopeOf } from '@open-northland/editor/model';
+import type { MoveTarget } from '@open-northland/editor/texts';
 import {
   type BookBlock,
   type Group,
   type GroupId,
   type PageView,
   viewIcon,
-} from '@open-northland/data/map-format';
-import { scopeOf } from '@open-northland/editor/model';
-import type { MoveTarget } from '@open-northland/editor/texts';
+} from '@open-northland/map-format';
 import { viewSize } from '../../../../../hud/dom/mission-book/markup.js';
 import { VIEW_BITMAPS } from '../../../../../hud/dom/mission-book/user-icons.js';
 import { formatMessage } from '../../../../../i18n/index.js';

@@ -1,4 +1,4 @@
-import { MetaDocument } from '@open-northland/data/map-format';
+import { MetaDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { saveDocuments } from '../../src/io/save-documents.js';
 import { type DocumentRef, type MapModel, openMapModel } from '../../src/model/index.js';

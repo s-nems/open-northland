@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
-import type { RuleId } from '@open-northland/data/map-format';
 import type { ScriptIndex, Use } from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { MapNames } from '../names.js';
 

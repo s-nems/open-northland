@@ -25,7 +25,7 @@ import {
   type TextDocumentKind,
   type TextDocuments,
   type TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';

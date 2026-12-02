@@ -5,7 +5,7 @@ import {
   type TerrainMapFile,
   type TerrainObjects,
 } from '@open-northland/data';
-import { groundTable, lowerTerrain } from '@open-northland/data/map-format';
+import { groundTable, lowerTerrain } from '@open-northland/map-format';
 import { buildTerrainGraph } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {

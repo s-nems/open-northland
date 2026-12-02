@@ -4,7 +4,7 @@ import {
   MAX_FISH_PER_SWARM,
   MAX_FISH_SWARMS,
   MAX_TRANSITION_RECORDS,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { Change } from '../history/index.js';
 import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 import type { TerrainChange } from './changes.js';

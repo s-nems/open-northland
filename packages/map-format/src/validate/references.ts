@@ -1,0 +1,258 @@
+import { type AssetKind, assetKindOf } from '../assets.js';
+import type { MapDocuments } from '../files.js';
+import { moduleTexts } from '../modules/texts.js';
+import { computerReferences } from '../script/computer.js';
+import type { Group, ScriptDocument, Unit } from '../script/document.js';
+import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../script/lines.js';
+import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
+import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
+import { forEachRuleLine } from './lines.js';
+import type { ValidatedScope } from './scope.js';
+import { type SubMapStart, subMapLoopRefusals } from './sub-map-loops.js';
+
+/** The group kind a unit of each kind belongs to; a signpost joins none. */
+const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
+  building: 'buildings',
+  person: 'people',
+  animal: 'animals',
+  vehicle: 'vehicles',
+};
+const PICTURE: AssetKind = 'picture';
+const RECORDING: AssetKind = 'recording';
+/** The groups a view of a person names. */
+const PEOPLE: readonly Group['kind'][] = ['people'];
+/** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
+const LOOKED_AT: readonly Group['kind'][] = ['people', 'vehicles', 'buildings'];
+
+/** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
+ *  takes a `buildings` group, since the two share their numbers, and only warns. */
+export function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
+  return kind === expected || (expected === 'animals' && kind === 'buildings');
+}
+
+/**
+ * Stage 6: every id a document names exists in its scope and is of the kind the field takes, and no
+ * field of a typed line or a computer seat is null. A script names its own texts and briefing and
+ * the map's assets and sub-maps, and no sub-map's starts lead back to it.
+ */
+export function referenceRefusals(
+  map: MapDocuments,
+  scopes: readonly ValidatedScope[],
+): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
+  const assets = new Map(map.meta.assets.map((asset) => [asset.id, asset.type]));
+  const subMaps = new Set<string>(map.meta.subMaps.map((subMap) => subMap.id));
+  const starts: SubMapStart[] = [];
+  for (const { at, path, id, kind } of assetReferences(map, scopes)) {
+    const found = assets.get(id);
+    if (found === undefined) refusals.push(refusal('references.dangling', at, path, { id }));
+    else if (assetKindOf(found) !== kind)
+      refusals.push(refusal('references.wrongKind', at, path, { id, expected: kind, found }));
+  }
+
+  for (const { subMap, documents, ids } of scopes) {
+    const { script, briefing } = documents;
+    const at: FindingDocument = { document: 'script', subMap };
+    const known = (path: FindingPath, id: string | undefined, declared: { has(id: string): boolean }) => {
+      if (id !== undefined && !declared.has(id))
+        refusals.push(refusal('references.dangling', at, path, { id }));
+    };
+    const ofKind = <Kind extends string>(
+      path: FindingPath,
+      id: string | undefined,
+      declared: ReadonlyMap<string, Kind>,
+      takes: (found: Kind) => boolean,
+      expected: Kind,
+    ) => {
+      if (id === undefined) return;
+      const found = declared.get(id);
+      if (found === undefined) refusals.push(refusal('references.dangling', at, path, { id }));
+      else if (!takes(found))
+        refusals.push(refusal('references.wrongKind', at, path, { id, expected, found }));
+    };
+    const unit = (path: FindingPath, id: string, kind: Unit['kind']) =>
+      ofKind(path, id, ids.units, (found) => found === kind, kind);
+    /** Null is a field the author has not filled; any other value goes to `check`. */
+    const filled = <Value>(path: FindingPath, value: Value | null, check: (value: Value) => void) => {
+      if (value === null) refusals.push(refusal('references.emptyField', at, path, {}));
+      else check(value);
+    };
+    const named = (path: FindingPath, target: LineTarget, id: string) => {
+      if (target === 'place') known(path, id, ids.places);
+      else if (target === 'rule') known(path, id, ids.rules);
+      else if (target === 'text') known(path, id, ids.texts);
+      else if (target === 'page') known(path, id, ids.pages);
+      else if (target === 'tribute') known(path, id, ids.tributes);
+      else if (target === 'signal') known(path, id, ids.signals);
+      else if (target === 'subMap') {
+        known(path, id, subMaps);
+        if (subMap !== null && subMaps.has(id)) starts.push({ from: subMap, to: id, path });
+      } else ofKind(path, id, ids.groups, (found) => slotTakesGroup(target, found), target);
+    };
+
+    for (const [index, row] of script.seats.entries()) {
+      known(['seats', index, 'name'], row.name, ids.texts);
+      known(['seats', index, 'shortName'], row.shortName, ids.texts);
+    }
+    for (const [index, group] of script.groups.entries()) {
+      if (group.kind === 'people') known(['groups', index, 'name'], group.name, ids.texts);
+    }
+    unitReferences(script, unit, (path, id, kind) =>
+      ofKind(path, id, ids.groups, (found) => found === kind, kind),
+    );
+    forEachRuleLine(script, ({ path, line, fields }) => {
+      for (const field of fields) {
+        const target = LINE_TARGETS[field.value];
+        filled([...path, field.name], storedIn(line, field), (value) => {
+          if (target !== undefined && typeof value === 'string' && !NAMED_FORMS.has(value)) {
+            named([...path, field.name], target, value);
+          }
+        });
+      }
+    });
+    for (const [folderAt, folder] of script.folders.entries()) {
+      for (const [ruleAt, rule] of folder.rules.entries()) {
+        known(['folders', folderAt, 'rules', ruleAt, 'objective'], rule.objective, ids.texts);
+      }
+    }
+    for (const [index, computer] of script.computer.entries()) {
+      for (const reference of computerReferences(computer)) {
+        const path = ['computer', index, ...reference.path];
+        if (reference.names === 'group') known(path, reference.value, ids.groups);
+        else if (reference.names === 'signal') known(path, reference.value, ids.signals);
+        else if (reference.names === 'condition') filled(path, reference.value, () => {});
+        else filled(path, reference.value, (place) => named(path, 'place', place));
+      }
+    }
+    for (const { path, id } of moduleTexts(script.modules)) known(['modules', ...path], id, ids.texts);
+
+    const pages: FindingDocument = { document: 'briefing', subMap };
+    const group = (path: FindingPath, id: string, takes: readonly Group['kind'][]) => {
+      const found = ids.groups.get(id);
+      if (found === undefined) refusals.push(refusal('references.dangling', pages, path, { id }));
+      else if (!takes.includes(found))
+        refusals.push(refusal('references.wrongKind', pages, path, { id, expected: takes.join('|'), found }));
+    };
+    const view = (path: FindingPath, shows: PageView | { readonly kind: 'empty' }) => {
+      if (shows.kind === 'person' || shows.kind === 'portrait')
+        group([...path, 'group'], shows.group, PEOPLE);
+    };
+    for (const [pageAt, page] of briefing.pages.entries()) {
+      if ('converted' in page) {
+        for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
+          for (const [blockAt, block] of blocks.entries()) {
+            const path = ['pages', pageAt, 'converted', language, blockAt];
+            if (block.kind === 'lookAtGroup') group([...path, 'group'], block.group, LOOKED_AT);
+            if (block.kind !== 'views') continue;
+            for (const [viewAt, shows] of block.views.entries()) view([...path, 'views', viewAt], shows);
+          }
+        }
+        continue;
+      }
+      for (const [blockAt, block] of page.layout.entries()) {
+        for (const { field, id } of blockTexts(block)) {
+          if (ids.texts.has(id)) continue;
+          const path = ['pages', pageAt, 'layout', blockAt, field];
+          refusals.push(refusal('references.dangling', pages, path, { id }));
+        }
+        if (block.kind === 'view') view(['pages', pageAt, 'layout', blockAt, 'shows'], block.shows);
+      }
+    }
+  }
+  for (const loop of subMapLoopRefusals(starts)) refusals.push(loop);
+  return refusals;
+}
+
+/** A place that names an asset, and the type of asset it takes. */
+export interface AssetReference {
+  readonly at: FindingDocument;
+  readonly path: FindingPath;
+  readonly id: string;
+  readonly kind: AssetKind;
+}
+
+/** The documents that name assets: the meta document, and each scope's briefing. */
+type AssetNamers = { readonly meta: Pick<MapDocuments['meta'], 'picture'> };
+type BriefingScope = {
+  readonly subMap: ValidatedScope['subMap'];
+  readonly documents: Pick<ValidatedScope['documents'], 'briefing'>;
+};
+
+/** Every asset the map names: its menu picture, and the pictures and recordings of its pages. */
+export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope[]): AssetReference[] {
+  const references: AssetReference[] = [];
+  if (map.meta.picture !== undefined) {
+    references.push({
+      at: { document: 'meta', subMap: null },
+      path: ['picture'],
+      id: map.meta.picture,
+      kind: PICTURE,
+    });
+  }
+  for (const { subMap, documents } of scopes) {
+    const at: FindingDocument = { document: 'briefing', subMap };
+    for (const [pageAt, page] of documents.briefing.pages.entries()) {
+      const path = ['pages', pageAt];
+      if ('layout' in page) {
+        for (const [blockAt, block] of page.layout.entries()) {
+          if (block.kind === 'picture') {
+            references.push({
+              at,
+              path: [...path, 'layout', blockAt, 'asset'],
+              id: block.asset,
+              kind: PICTURE,
+            });
+          } else if (block.kind === 'voice') {
+            for (const [language, id] of Object.entries(block.assets)) {
+              if (id === undefined) continue;
+              references.push({
+                at,
+                path: [...path, 'layout', blockAt, 'assets', language],
+                id,
+                kind: RECORDING,
+              });
+            }
+          }
+        }
+        continue;
+      }
+      for (const [language, blocks] of Object.entries(page.converted) as [string, ConvertedBlock[]][]) {
+        for (const [blockAt, block] of blocks.entries()) {
+          const blockPath = [...path, 'converted', language, blockAt, 'asset'];
+          if (block.kind === 'picture')
+            references.push({ at, path: blockPath, id: block.asset, kind: PICTURE });
+          if (block.kind === 'voice' && block.asset !== undefined)
+            references.push({ at, path: blockPath, id: block.asset, kind: RECORDING });
+        }
+      }
+    }
+  }
+  return references;
+}
+
+/** A unit's group, a person's home and work, the vehicle he crews, and the family links. */
+function unitReferences(
+  script: ScriptDocument,
+  unit: (path: FindingPath, id: string, kind: Unit['kind']) => void,
+  group: (path: FindingPath, id: string | undefined, kind: Group['kind']) => void,
+): void {
+  for (const [index, placed] of script.units.entries()) {
+    const path = ['units', index];
+    const joins = UNIT_GROUPS[placed.kind];
+    if (placed.kind !== 'signpost' && joins !== undefined) group([...path, 'group'], placed.group, joins);
+    if (placed.kind !== 'person') continue;
+    if (placed.home !== undefined) unit([...path, 'home'], placed.home, 'building');
+    if (placed.work !== undefined) unit([...path, 'work'], placed.work, 'building');
+    if (placed.crews !== undefined) unit([...path, 'crews', 'vehicle'], placed.crews.vehicle, 'vehicle');
+  }
+  for (const [index, family] of script.families.entries()) {
+    const path = ['families', index];
+    if (family.kind === 'couple') {
+      unit([...path, 'woman'], family.woman, 'person');
+      unit([...path, 'man'], family.man, 'person');
+    } else {
+      unit([...path, 'child'], family.child, 'person');
+      unit([...path, 'mother'], family.mother, 'person');
+    }
+  }
+}

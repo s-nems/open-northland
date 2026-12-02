@@ -1,7 +1,7 @@
 import type { Language, SubMapId } from '@open-northland/data';
-import { MAX_TEXT_CHARS } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/editor/texts';
+import { MAX_TEXT_CHARS } from '@open-northland/map-format';
 import { foldText } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';

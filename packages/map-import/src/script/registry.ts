@@ -10,7 +10,7 @@ import {
   type SquareId,
   slotTakesGroup,
   type TributeId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { Unstorable, withinCap } from './report.js';
 import { isAmount, isCount, isInt32 } from './values.js';
 

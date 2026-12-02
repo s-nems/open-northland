@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/data/map-format';
+import { EDITOR_DOCUMENT_SUFFIX } from '@open-northland/map-format';
 import { unzipSync } from 'fflate';
 import type { JourneyRun } from './journey.js';
 import { OPEN_TIMEOUT_MS } from './page.js';

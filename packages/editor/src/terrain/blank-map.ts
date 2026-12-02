@@ -11,7 +11,7 @@ import {
   MetaDocument,
   ScriptDocument,
   TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
 import {

@@ -1,4 +1,4 @@
-import type { ActionLine } from '@open-northland/data/map-format';
+import type { ActionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addShortcut,

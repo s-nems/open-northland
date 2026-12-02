@@ -4,8 +4,8 @@ import {
   MISSION_BEHAVIOUR,
   mapLobbySlots,
 } from '@open-northland/data';
-import type { LoweredScript } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
+import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

@@ -1,11 +1,11 @@
 import { HALF_CELLS_PER_CELL, type LoweredMapScript } from '@open-northland/data';
-import { type DecodedTerrain, lowerScript, type MapConversionView } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
   packMapLayer,
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
+import { type DecodedTerrain, lowerScript, type MapConversionView } from '@open-northland/map-format';
 import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
 import type { ConvertedMap } from '../../src/convert.js';
 import { type ConversionTables, conversionTables } from '../../src/tables.js';

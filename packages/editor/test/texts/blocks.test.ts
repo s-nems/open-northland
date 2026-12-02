@@ -8,7 +8,7 @@ import {
   TextsDocument,
   validateMap,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';

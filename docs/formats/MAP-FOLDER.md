@@ -4,7 +4,7 @@ A map is a folder. Open Northland reads the original game's layout unchanged, so
 the original still loads, and adds one file of its own, `opennorthland.json`, for rules the original
 script cannot express. The import converts a folder into map format documents
 ([MAP-FORMAT.md](MAP-FORMAT.md)). Schemas: `packages/data/src/map-modules/` (the file and modules),
-`packages/map-import/src/layout.ts` (the folder), `packages/data/src/map-format/` (the documents).
+`packages/map-import/src/layout.ts` (the folder), `packages/map-format/src/` (the documents).
 
 ## The folder
 

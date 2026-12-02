@@ -7,7 +7,7 @@ import type {
   Page,
   PageBlock,
   PageView,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { MapContent } from '../model/index.js';
 import { type BlockAt, changedAt, inserted, type Relay, relaid } from './blocks.js';
 import { type TextEdit, textStep } from './edit.js';

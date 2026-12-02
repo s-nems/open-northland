@@ -7,7 +7,7 @@ import {
   mapIdOfStem,
   ScriptDocument,
   TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { mapsDir } from '../helpers.js';
 

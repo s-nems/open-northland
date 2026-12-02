@@ -11,7 +11,7 @@ import type {
   TextId,
   TributeId,
   UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 /** A rule, folder, place, group, unit, tribute, signal, text or page id of MAP-FORMAT.md "Identifiers". */
 type SubjectId =

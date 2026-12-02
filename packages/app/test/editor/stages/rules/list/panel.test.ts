@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
+import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';

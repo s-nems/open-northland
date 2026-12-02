@@ -13,7 +13,7 @@ import {
   type TextId,
   uniqueLabel,
   untitledPageLabel,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { RecordChange } from '../history/index.js';
 import { freeId, freeLabel, type MapContent, scopeOf } from '../model/index.js';
 import { clearPage } from '../rules/script/delete.js';

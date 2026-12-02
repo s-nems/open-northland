@@ -5,7 +5,7 @@ import {
   type MissionResult,
   mapLobbySlots,
 } from '@open-northland/data';
-import type { LoweredScript } from '@open-northland/data/map-format';
+import type { LoweredScript } from '@open-northland/map-format';
 import { components, type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

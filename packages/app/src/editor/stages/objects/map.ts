@@ -1,4 +1,4 @@
-import type { UnitId } from '@open-northland/data/map-format';
+import type { UnitId } from '@open-northland/map-format';
 import type { ElevationField } from '@open-northland/render';
 import type { Tile } from '../../../view/picking.js';
 import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';

@@ -1,6 +1,5 @@
 import type { Seat } from '@open-northland/data';
 import { PLAYER_COLOR_NAMES } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   isBlankPlan,
   MONSTER_CONTROLS,
@@ -20,6 +19,7 @@ import {
   shownControl,
   type WrittenControl,
 } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';

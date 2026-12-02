@@ -1,15 +1,4 @@
 import { HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
-import {
-  BriefingDocument,
-  encodeTerrain,
-  type MapFiles,
-  MetaDocument,
-  ScriptDocument,
-  TerrainDocument,
-  TextsDocument,
-  validateMap,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import {
   decodedTerrainOf,
@@ -20,6 +9,17 @@ import {
 } from '@open-northland/editor/model';
 import { deleteRules, hasEmptyField } from '@open-northland/editor/rules';
 import { commitResize, losesAnything, planResize, previewResize } from '@open-northland/editor/terrain';
+import {
+  BriefingDocument,
+  encodeTerrain,
+  type MapFiles,
+  MetaDocument,
+  ScriptDocument,
+  TerrainDocument,
+  TextsDocument,
+  validateMap,
+  writeMapDocument,
+} from '@open-northland/map-format';
 import { fx } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

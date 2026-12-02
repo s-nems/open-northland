@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
-import { groundTable, type Rule, type ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { groundTable, type Rule, type ScriptDocument } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import type { NodeRange } from '../../src/editor/layers/range.js';

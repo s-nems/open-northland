@@ -3,7 +3,7 @@ import {
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { readEnding, setEnding } from '../../../src/rules/script/ending.js';
 import { addLine } from '../../../src/rules/script/lines.js';

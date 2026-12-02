@@ -1,6 +1,6 @@
-import { MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { formationCells, type NewPerson } from '@open-northland/editor/objects';
 import type { StartNode } from '@open-northland/editor/players';
+import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import type { OwnedPlacing } from './placing.js';
 
 /** What a drag of „Postaw” with a person lays: the nodes a person stands on, in ranks, and why none does

@@ -20,7 +20,7 @@ export interface SceneGround {
 /**
  * A map's per-triangle transition overlays: the map's transition records plus four per-cell lanes -
  * `a1`/`b1` are layer 1 (topmost) for triangles A/B, `a2`/`b2` layer 2 - whose values pick a record
- * and pair variant as `transitionRef` (`@open-northland/data/map-format`) reads them, 0 none.
+ * and pair variant as `transitionRef` (`@open-northland/map-format`) reads them, 0 none.
  */
 export interface SceneTransitions {
   readonly types: readonly string[];

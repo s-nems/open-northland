@@ -1,4 +1,3 @@
-import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { freeLabel, type MapContent, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addGroup,
@@ -9,6 +8,7 @@ import {
   type ScriptIndex,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
+import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';

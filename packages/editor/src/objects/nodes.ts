@@ -1,5 +1,5 @@
 import { GROUND_VOID, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { type GroundTable, nodeKindsInBox } from '@open-northland/data/map-format';
+import { type GroundTable, nodeKindsInBox } from '@open-northland/map-format';
 import { halfCellToScreenX } from '@open-northland/render/data';
 import type { EditorTerrain } from '../model/index.js';
 

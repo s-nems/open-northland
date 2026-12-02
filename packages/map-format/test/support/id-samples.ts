@@ -1,0 +1,62 @@
+import { AssetId, SubMapId } from '@open-northland/data';
+import type { z } from 'zod';
+import { LanguageCode } from '../../src/canonical.js';
+import * as ids from '../../src/ids.js';
+
+/** Texts of one id family the reader accepts and refuses, which its published pattern must agree on. */
+export interface IdSamples {
+  readonly schema: z.ZodType;
+  readonly accepted: readonly string[];
+  readonly refused: readonly string[];
+}
+
+/** The most digits a numbered id's number holds. */
+const MAX_DIGITS = 9;
+
+/** A numbered id `<prefix><n>`: `n` without leading zeros and at most nine digits. */
+const numbered = (schema: z.ZodType, prefix: string): IdSamples => ({
+  schema,
+  accepted: [`${prefix}0`, `${prefix}7`, `${prefix}${'9'.repeat(MAX_DIGITS)}`],
+  refused: [
+    prefix,
+    `${prefix}-1`,
+    `${prefix}1.5`,
+    `${prefix}01`,
+    `${prefix}1e3`,
+    `${prefix}${'1'.repeat(MAX_DIGITS + 1)}`,
+    `${prefix.toUpperCase()}1`,
+    `x${prefix}1`,
+    `${prefix}1 `,
+  ],
+});
+
+/** The samples of every id family whose published schema holds a pattern, by its name in `$defs`. */
+export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
+  MapId: {
+    schema: ids.MapId,
+    accepted: ['a', 'cold_fjord', '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40', 'x'.repeat(ids.MAP_ID_LENGTH)],
+    refused: ['', 'Cold', 'a.b', 'a b', 'x'.repeat(ids.MAP_ID_LENGTH + 1)],
+  },
+  SubMapId: numbered(SubMapId, 's'),
+  RuleId: numbered(ids.RuleId, 'r'),
+  FolderId: numbered(ids.FolderId, 'f'),
+  PointId: numbered(ids.PointId, 'p'),
+  AreaId: numbered(ids.AreaId, 'a'),
+  SquareId: numbered(ids.SquareId, 'sq'),
+  GroupId: numbered(ids.GroupId, 'g'),
+  UnitId: numbered(ids.UnitId, 'u'),
+  TributeId: numbered(ids.TributeId, 'tr'),
+  SignalId: numbered(ids.SignalId, 'sg'),
+  TextId: numbered(ids.TextId, 't'),
+  PageId: numbered(ids.PageId, 'pg'),
+  AssetId: {
+    schema: AssetId,
+    accepted: ['0123456789abcdef', 'ffffffffffffffff'],
+    refused: ['0123456789abcde', '0123456789abcdef0', '0123456789ABCDEF', '0123456789abcdeg'],
+  },
+  LanguageCode: {
+    schema: LanguageCode,
+    accepted: ['pol', 'fra', 'xyz'],
+    refused: ['', 'po', 'pols', 'Pol', 'p1l'],
+  },
+};

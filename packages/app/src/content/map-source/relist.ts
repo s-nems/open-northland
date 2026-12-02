@@ -7,7 +7,7 @@ import {
   mapRulesFingerprint,
   textLanguages,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { ownMapsIndexRow } from '@open-northland/map-import/index-entry';
 import { readMapFiles } from '../map/documents.js';
 import type { ContentFetch } from '../url.js';

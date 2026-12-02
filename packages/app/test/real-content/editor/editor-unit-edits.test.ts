@@ -1,5 +1,5 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { nodeOfPosition, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

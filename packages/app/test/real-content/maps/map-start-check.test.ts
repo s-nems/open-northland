@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { validateMap } from '@open-northland/data/map-format';
+import { validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { readMapFiles } from '../../../src/content/map/documents.js';

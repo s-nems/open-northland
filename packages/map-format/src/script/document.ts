@@ -1,0 +1,422 @@
+import {
+  Amount,
+  ContentName,
+  Count,
+  Int32,
+  MAP_GOAL_GOODS_MAX,
+  MAP_MULTIPLAYER_GOALS_MAX,
+  MAP_WEATHER_DENSITY_FULL,
+  type MapPlayerSlot,
+  MapPoint,
+  type MapRelationFlag,
+  type MapScript,
+  MapWeatherRectangle,
+  MISSION_TRIBUTE_SLOTS,
+  PersonEquipment,
+  PLACED_SCALE_FULL_PCT,
+  PLAYER_COLOR_NAMES,
+  PlacedConditionPct,
+  PlacedHitpoints,
+  PlacedScalePct,
+  Seat,
+  Stance,
+} from '@open-northland/data';
+import { z } from 'zod';
+import { boundedLists, MAX_LONG_LIST_ENTRIES } from '../bounded.js';
+import { setOf, someSetOf } from '../canonical.js';
+import { documentHeader } from '../header.js';
+import {
+  AreaId,
+  FolderId,
+  GroupId,
+  Label,
+  PointId,
+  RuleId,
+  SignalId,
+  SquareId,
+  seatOr,
+  TextId,
+  TributeId,
+  UnitId,
+} from '../ids.js';
+import { Modules } from '../modules/schema.js';
+import { ComputerSeat, ConditionSlot } from './computer.js';
+import { ActionLine, ConditionLine } from './lines.js';
+import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
+
+/** A placed building's place on its chain, counted from 0. */
+const MAX_BUILDING_LEVEL = 255;
+/** The `experience` tracks the engine owns, which no `jobExperience` slug takes: the one fight counter,
+ *  and a catapult commander's aim. */
+export const FIGHT_TRACK = 'fight';
+export const CATAPULT_TRACK = 'catapult';
+export const ENGINE_TRACKS: ReadonlySet<string> = new Set([FIGHT_TRACK, CATAPULT_TRACK]);
+
+/** The `[playermisc]` line each field of a seat is read from and lowers to. */
+export const SEAT_LINE_KEYS = {
+  name: 'nametribe',
+  shortName: 'nametribeshort',
+  neverDies: 'playerneverdies',
+} as const;
+/** The `[multiplayer]` line the lobby's hidden seats lower to. */
+export const LOBBY_HIDDEN_KEY = 'playerhideinmenu';
+/** The `[playermisc]` line of a `firstMeetingSilent` flag. */
+export const FIRST_SEEN_KEY = 'noseenfirstmessage';
+/** How many of a rule's conditions must hold, by its `successfullif` code. */
+export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none', 'never'] as const;
+
+/** The `description` value of a rule without an objective. */
+export const NO_OBJECTIVE = -1;
+
+/** An optional list is left out when empty, so equal content keeps one form. */
+const someOf = <Item extends z.ZodType>(item: Item) => z.array(item).min(1).optional();
+/** A flag: written only as `true`, and absent for false. */
+const flag = z.literal(true).optional();
+const bySeat = (row: { readonly seat: number }) => row.seat;
+
+/** A half-cell node as the game reads it, on the lattice or off it. */
+const node = { hx: Int32, hy: Int32 };
+/** A half-cell node a unit stands on, which lies on the map. */
+const mapNode = { hx: MapPoint, hy: MapPoint };
+/** Who plays a seat: a person, the computer, or nobody. */
+const SeatControl = z.enum(['human', 'computer', 'none']);
+/** The roster's player type of each seat control and lobby choice: the game calls the computer `ai`. */
+export const SEAT_PLAYER_TYPES = {
+  human: 'human',
+  computer: 'ai',
+  none: 'none',
+} as const satisfies Readonly<Record<z.infer<typeof SeatControl>, MapPlayerSlot['type']>>;
+const TributeSlot = z
+  .number()
+  .int()
+  .min(0)
+  .max(MISSION_TRIBUTE_SLOTS - 1);
+/** A person's and an animal's behavior: the traits it has, absent rather than none. */
+const PersonBehavior = maskNameList(PERSON_TRAITS, 1).optional();
+const AnimalBehavior = maskNameList(ANIMAL_TRAITS, 1).optional();
+/** So much of a good. */
+const Goods = z.strictObject({ good: ContentName, amount: Amount });
+
+const SeatEntry = z.strictObject({
+  seat: Seat,
+  control: SeatControl,
+  tribe: ContentName,
+  color: z.enum(PLAYER_COLOR_NAMES),
+  name: TextId.optional(),
+  shortName: TextId.optional(),
+  neverDies: flag,
+});
+
+/** The `[multiplayer]` table: the controls the lobby offers per seat, the seats it hides, whether the
+ *  authored colors are fixed. */
+const Lobby = z.strictObject({
+  offers: setOf(
+    z.strictObject({
+      seat: Seat,
+      allowed: setOf(SeatControl, (control) => SeatControl.options.indexOf(control)),
+    }),
+    bySeat,
+  ),
+  hidden: someSetOf(Seat, (seat) => seat),
+  fixedColors: flag,
+});
+
+/** One row of the victory table; `soldiers` counts only soldiers. */
+const VictoryRow = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('goods'), goods: z.array(Goods).min(1).max(MAP_GOAL_GOODS_MAX) }),
+  z.strictObject({ kind: z.literal('inhabitants'), count: Amount, soldiers: flag }),
+  z.strictObject({ kind: z.literal('wonByRule') }),
+  z.strictObject({ kind: z.literal('lostByRule') }),
+]);
+/** The `[misc_multiplayer_goals]` row kind each victory row lowers to. */
+export const VICTORY_ROW_KINDS = {
+  goods: 'goods',
+  inhabitants: 'inhabitants',
+  wonByRule: 'wonByMission',
+  lostByRule: 'lostByMission',
+} as const satisfies Readonly<
+  Record<z.infer<typeof VictoryRow>['kind'], NonNullable<MapScript['multiplayerGoals']>[number]['kind']>
+>;
+
+/** A directed stance; a pair without one starts neutral. */
+const Relation = z
+  .strictObject({ from: Seat, to: Seat, stance: Stance })
+  .refine((row) => row.from !== row.to, 'relates a seat to itself');
+
+const RelationFlagKind = z.enum(['locked', 'hidden', 'detailsHidden', 'firstMeetingSilent']);
+/** A flag of an unordered pair of seats, the lower first. */
+const RelationFlag = z
+  .strictObject({ kind: RelationFlagKind, a: Seat, b: Seat })
+  .refine((row) => row.a < row.b, 'names its seats out of order');
+/** The relation flag row each flag lowers to; `firstMeetingSilent` lowers to its `[playermisc]` line. */
+export const RELATION_FLAG_ROW_KINDS = {
+  locked: 'notChangeable',
+  hidden: 'hide',
+  detailsHidden: 'hideDetails',
+} as const satisfies Readonly<
+  Record<Exclude<z.infer<typeof RelationFlagKind>, 'firstMeetingSilent'>, MapRelationFlag['kind']>
+>;
+
+/** Every location a rule or a computer task names; `range` is hexes, a square's to each side. */
+const Place = z.discriminatedUnion('kind', [
+  z.strictObject({ id: PointId, kind: z.literal('point'), ...node, label: Label.optional() }),
+  z.strictObject({ id: AreaId, kind: z.literal('area'), ...node, range: Count, label: Label.optional() }),
+  z.strictObject({ id: SquareId, kind: z.literal('square'), ...node, range: Count, label: Label.optional() }),
+]);
+
+const Trade = z.strictObject({ give: Goods, take: Goods });
+/** `number` is the mission object id the game uses; buildings and animals share one number space. */
+const group = { number: Amount, label: Label.optional() };
+const Group = z.discriminatedUnion('kind', [
+  z.strictObject({
+    id: GroupId,
+    kind: z.literal('people'),
+    ...group,
+    /** The first placed person of the group carries it. */
+    name: TextId.optional(),
+    /** `randompalette.ini` recipes laid on every placed member. */
+    palettes: someOf(ContentName),
+  }),
+  z.strictObject({ id: GroupId, kind: z.literal('vehicles'), ...group }),
+  z.strictObject({ id: GroupId, kind: z.literal('buildings'), ...group, trades: someOf(Trade) }),
+  z.strictObject({ id: GroupId, kind: z.literal('animals'), ...group }),
+]);
+
+/** A placed person's own body: his hit point pool and his drawn size. */
+export const PERSON_BODY_FIELDS = ['hitpoints', 'scalePct'] as const;
+export type PersonBodyField = (typeof PERSON_BODY_FIELDS)[number];
+
+/** Where a placed person stands and whose he is. */
+const personPlace = {
+  id: UnitId,
+  kind: z.literal('person'),
+  label: Label.optional(),
+  ...mapNode,
+  seat: Seat,
+};
+/** What a placed person holds beside his people and trade. */
+const personDetails = {
+  group: GroupId.optional(),
+  behavior: PersonBehavior,
+  gathers: ContentName.optional(),
+  /** The building unit he lives in. */
+  home: UnitId.optional(),
+  /** The building unit he works at or is posted to. */
+  work: UnitId.optional(),
+  /** The vehicle unit he starts at, aboard it with `inside`. */
+  crews: z.strictObject({ vehicle: UnitId, inside: flag }).optional(),
+  /** `track` is a `jobExperience` slug or one of {@link ENGINE_TRACKS}. A track without experience has no
+   *  row. */
+  experience: someOf(z.strictObject({ track: ContentName, amount: Amount })),
+  equipment: PersonEquipment.optional(),
+  /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
+   *  only. Absent keeps his people's. */
+  hitpoints: PlacedHitpoints.optional(),
+  /** How large he draws, in percent of his look's size, about his feet; a grown person's only.
+   *  Absent rather than full size. */
+  scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
+};
+/** A placed person of a people and a trade, or a man of no people (`noPeople`), whom the game places
+ *  idle and draws nowhere. Original behavior: a `sethuman` whose names no table holds reads as tribe 0
+ *  and job 0, and such a man still counts as an adult man of his seat. */
+const Person = z.discriminatedUnion('noPeople', [
+  z.strictObject({
+    ...personPlace,
+    noPeople: z.undefined().optional(),
+    tribe: ContentName,
+    job: ContentName,
+    ...personDetails,
+  }),
+  z.strictObject({
+    ...personPlace,
+    noPeople: z.literal(true),
+    tribe: z.undefined().optional(),
+    job: z.undefined().optional(),
+    ...personDetails,
+  }),
+]);
+
+/** A placed building, person, animal, vehicle or signpost, in placement order. */
+export const Unit = z.discriminatedUnion('kind', [
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('building'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: Seat,
+    house: ContentName,
+    level: z.number().int().min(0).max(MAX_BUILDING_LEVEL),
+    group: GroupId.optional(),
+    stock: someOf(Goods),
+    /** The share of its hit points it starts with, in percent; absent for full. */
+    conditionPct: PlacedConditionPct.optional(),
+  }),
+  Person,
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('animal'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: seatOr('wild'),
+    /** An animal tribe, with or without a living record. */
+    species: ContentName,
+    group: GroupId.optional(),
+    behavior: AnimalBehavior,
+  }),
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('vehicle'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: Seat,
+    tribe: ContentName,
+    vehicleType: ContentName,
+    group: GroupId.optional(),
+    stock: someOf(Goods),
+  }),
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('signpost'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: Seat,
+  }),
+]);
+
+/** What a ban names: a job, a house type or a good, each by its slug in the field of that name. */
+export const BAN_KINDS = ['job', 'houseType', 'good'] as const;
+export type BanKind = (typeof BAN_KINDS)[number];
+type MapPermissionKind = NonNullable<MapScript['permissions']>[number]['kind'];
+/** The `[allowedthings]` row kind each ban kind lowers to. */
+export const BAN_ROW_KINDS = {
+  job: 'job',
+  houseType: 'house',
+  good: 'good',
+} as const satisfies Readonly<Record<BanKind, MapPermissionKind>>;
+/** Whose ban it is: a seat while it plays a people. */
+const ban = { seat: Seat, tribe: ContentName };
+/** A seat may not learn the job, build the house type or make the good while it plays `tribe`. */
+export const Ban = z.discriminatedUnion('kind', [
+  z.strictObject({ ...ban, kind: z.literal('job'), job: ContentName }),
+  z.strictObject({ ...ban, kind: z.literal('houseType'), houseType: ContentName }),
+  z.strictObject({ ...ban, kind: z.literal('good'), good: ContentName }),
+]);
+export type Ban = z.infer<typeof Ban>;
+
+const Family = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('couple'), woman: UnitId, man: UnitId }),
+  z.strictObject({ kind: z.literal('child'), child: UnitId, mother: UnitId }),
+]);
+
+/** The kinds of starting paper, each with the `SPECIAL_ITEM_TYPE_*` code it lowers to. */
+export const PAPER_KIND_CODES = {
+  indulgence: 1,
+  placeAny: 2,
+  placeHouse: 3,
+  placeStockedHouse: 4,
+  buildPermit: 5,
+  learnPermit: 6,
+  producePermit: 7,
+} as const;
+export type PaperKind = keyof typeof PAPER_KIND_CODES;
+/** A paper of a kind that names nothing, a house type, a job or a good. */
+const paper = <Kind extends PaperKind>(kind: Kind) => ({ seat: Seat, kind: z.literal(kind) });
+export const Paper = z.discriminatedUnion('kind', [
+  z.strictObject(paper('indulgence')),
+  z.strictObject(paper('placeAny')),
+  z.strictObject({ ...paper('placeHouse'), houseType: ContentName }),
+  z.strictObject({ ...paper('placeStockedHouse'), houseType: ContentName }),
+  z.strictObject({ ...paper('buildPermit'), houseType: ContentName }),
+  z.strictObject({ ...paper('learnPermit'), job: ContentName }),
+  z.strictObject({ ...paper('producePermit'), good: ContentName }),
+]);
+export type Paper = z.infer<typeof Paper>;
+
+const Start = z.strictObject({
+  /** `[specialItems]`. */
+  papers: z.array(Paper),
+  /** `[allowedthings]`, its `forbid` rows. */
+  bans: z.array(Ban).max(MAX_LONG_LIST_ENTRIES),
+  weather: z.array(
+    z.strictObject({
+      kind: MapWeatherRectangle.shape.weather,
+      min: z.strictObject(node),
+      max: z.strictObject(node),
+      /** How thick it falls, 0 to {@link MAP_WEATHER_DENSITY_FULL} for full. */
+      density: z.number().int().min(0).max(MAP_WEATHER_DENSITY_FULL),
+    }),
+  ),
+});
+
+const Rule = z.strictObject({
+  id: RuleId,
+  /** `debuginfo`. */
+  label: Label.optional(),
+  /** On at the start. */
+  active: flag,
+  /** Listed among the mission's objectives. */
+  visible: flag,
+  /** `description`: the text the rule is listed by; absent lists nothing. */
+  objective: TextId.optional(),
+  /** How many conditions must hold; `never` is a rule that fires for none, which others may still probe. */
+  require: z.enum(RULE_REQUIREMENTS),
+  conditions: z.array(ConditionLine),
+  actions: z.array(ActionLine),
+  /** The rule switches itself on again as its last action, which the world build appends. */
+  repeat: flag,
+  /** The world build lowers the rule to one that does nothing, so no index moves. */
+  skip: flag,
+});
+
+const Folder = z.strictObject({
+  id: FolderId,
+  label: Label.optional(),
+  rules: z.array(Rule).max(MAX_LONG_LIST_ENTRIES),
+});
+
+/**
+ * Who plays, where everything starts, and the rules: a map's or a sub-map's script. Lists that are
+ * sets parse sorted, seats by seat; every other list keeps its order. {@link ScriptDocument} bounds its
+ * lists.
+ */
+export const ScriptShape = z.strictObject({
+  header: documentHeader('script'),
+  seats: setOf(SeatEntry, bySeat),
+  /** Its presence makes a multiplayer map. */
+  lobby: Lobby.optional(),
+  /** `[misc_multiplayer_goals]`: how a seat of a multiplayer map wins or loses. */
+  victory: z.array(VictoryRow).max(MAP_MULTIPLAYER_GOALS_MAX),
+  relations: setOf(
+    Relation,
+    (row) => row.from,
+    (row) => row.to,
+  ),
+  relationFlags: setOf(
+    RelationFlag,
+    (row) => RelationFlagKind.options.indexOf(row.kind),
+    (row) => row.a,
+    (row) => row.b,
+  ),
+  start: Start,
+  places: z.array(Place).max(MAX_LONG_LIST_ENTRIES),
+  groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
+  /** A signal raises every seat's `signalRaised` conditions that name it, at its slot. */
+  signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
+  tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
+  /** Rules in run order: the folders' rules one after another. */
+  folders: z.array(Folder).min(1),
+  computer: setOf(ComputerSeat, bySeat),
+  modules: Modules,
+  units: z.array(Unit).max(MAX_LONG_LIST_ENTRIES),
+  families: z.array(Family).max(MAX_LONG_LIST_ENTRIES),
+});
+export const ScriptDocument = boundedLists(ScriptShape);
+export type ScriptDocument = z.infer<typeof ScriptDocument>;
+export type Folder = z.infer<typeof Folder>;
+export type Rule = z.infer<typeof Rule>;
+export type Place = z.infer<typeof Place>;
+export type Group = z.infer<typeof Group>;
+export type Unit = z.infer<typeof Unit>;
+export type Person = Extract<Unit, { readonly kind: 'person' }>;
+export type Family = z.infer<typeof Family>;
+export type VictoryRow = z.infer<typeof VictoryRow>;

@@ -1,5 +1,4 @@
 import { mapLobbySlots } from '@open-northland/data';
-import { briefingVoices, type PageSources } from '@open-northland/data/map-format';
 import {
   DEFAULT_DAY_NIGHT_MODE,
   DEFAULT_WEATHER_MODE,
@@ -9,6 +8,7 @@ import {
   type SessionDriver,
   seatColourOf,
 } from '@open-northland/lockstep';
+import { briefingVoices, type PageSources } from '@open-northland/map-format';
 import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/map-format';
 import { type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,

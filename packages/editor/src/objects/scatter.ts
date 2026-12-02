@@ -13,7 +13,7 @@ import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
   nodeKindsInBox,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import type { Change, History } from '../history/index.js';
 import {

@@ -1,4 +1,4 @@
-import { transitionRef } from '@open-northland/data/map-format';
+import { transitionRef } from '@open-northland/map-format';
 import type { EditorTerrain } from '../../src/model/index.js';
 import type { GroundRules } from '../../src/terrain/ground-rules.js';
 import {

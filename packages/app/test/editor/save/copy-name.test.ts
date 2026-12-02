@@ -1,4 +1,4 @@
-import { MAX_TITLE_CHARS } from '@open-northland/data/map-format';
+import { MAX_TITLE_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { copyTitle } from '../../../src/editor/save/copy-name.js';
 

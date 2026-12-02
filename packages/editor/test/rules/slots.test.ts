@@ -1,4 +1,4 @@
-import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
 import { filledSlot, flippedSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';

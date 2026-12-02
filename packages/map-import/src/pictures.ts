@@ -1,5 +1,4 @@
 import type { HypertextPicture } from '@open-northland/data';
-import { type Asset, assetIdOf, bookPictureFile } from '@open-northland/data/map-format';
 import {
   type HypertextBudget,
   type IncludeResolver,
@@ -10,6 +9,7 @@ import { assertPaletteBytes, paletteToRgba } from '@open-northland/formats/image
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { encodePng } from '@open-northland/formats/png';
+import { type Asset, assetIdOf, bookPictureFile } from '@open-northland/map-format';
 import { errorMessage } from './errors.js';
 
 /** Observation over the corpus: a page picture surrounds its subject with palette index 0, whose

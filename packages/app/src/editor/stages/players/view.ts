@@ -1,5 +1,4 @@
 import type { Language, Seat } from '@open-northland/data';
-import type { MetaDocument, Person, ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { EditorDocument, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type SeatHoldings,
@@ -9,6 +8,7 @@ import {
   teamsOf,
 } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
+import type { MetaDocument, Person, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';

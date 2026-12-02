@@ -6,7 +6,7 @@ import {
   type ScriptDocument,
   type UnitId,
   withMaskName,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 type Person = Extract<ScriptDocument['units'][number], { readonly kind: 'person' }>;
 

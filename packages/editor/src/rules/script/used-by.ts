@@ -6,7 +6,7 @@ import {
   type RuleId,
   type ScriptDocument,
   storedIn,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ActionKind, ConditionKind } from '../catalogue.js';
 import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentIn } from './references.js';

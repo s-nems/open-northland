@@ -1,6 +1,6 @@
-import type { GroupId, ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { LatticeNode, OwnedUnit } from '@open-northland/editor/objects';
+import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

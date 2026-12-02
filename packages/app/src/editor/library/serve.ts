@@ -1,12 +1,12 @@
+import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
+import { openMapModel } from '@open-northland/editor/model';
 import type {
   Asset,
   LoweringRows,
   MapAssetFile,
   MapContentNames,
   MapFileSuffix,
-} from '@open-northland/data/map-format';
-import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
-import { openMapModel } from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { mapFilePath } from '../../content/map-source/files.js';
 import {

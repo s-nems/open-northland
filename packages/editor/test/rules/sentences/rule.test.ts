@@ -1,4 +1,4 @@
-import type { ActionLine, ConditionLine, Rule } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine, Rule } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { NO_OWN_GROUPS } from '../../../src/rules/script/people.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';

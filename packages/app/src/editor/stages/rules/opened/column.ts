@@ -1,4 +1,3 @@
-import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
@@ -17,6 +16,7 @@ import {
   takesNoSecondTime,
 } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
+import type { PageId, Rule, RuleId, TextId, TributeId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../i18n/editor/index.js';

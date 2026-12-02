@@ -6,7 +6,7 @@ import {
   type MetaDocument,
   type PageSources,
   type PageText,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import {
   type MatchOutcome,
   type MissionScript,

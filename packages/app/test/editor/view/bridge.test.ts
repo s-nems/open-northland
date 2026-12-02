@@ -1,6 +1,6 @@
-import { type ActionLine, groundTable, type Rule } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, movedTerrain, resizeFrame, scopeOf } from '@open-northland/editor/model';
+import { type ActionLine, groundTable, type Rule } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../editor/test/fixtures/map.js';

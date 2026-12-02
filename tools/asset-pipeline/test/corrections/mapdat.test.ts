@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { decodeTerrain, lowerTerrain, TerrainDocument } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
   packMapLayer,
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
+import { decodeTerrain, lowerTerrain, TerrainDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encodeStringList } from '../../../../packages/formats/test/fixtures/mapdat.js';
 import { TABLES } from '../../../../packages/map-import/test/support/maps.js';

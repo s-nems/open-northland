@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { mapLobbySlots, PLAYER_COLOR_NAMES } from '@open-northland/data';
-import { lowerScript } from '@open-northland/data/map-format';
+import { lowerScript } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../editor/test/fixtures/players.js';
 import { siegeScript } from '../../../../../editor/test/fixtures/siege.js';

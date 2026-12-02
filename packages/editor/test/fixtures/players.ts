@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, ScriptDocument } from '@open-northland/map-format';
 import { MAP_ID } from './map.js';
 
 /** A main map's script of `fields` over an empty one: no seat, rule or unit. */

@@ -1,5 +1,5 @@
-import type { Group, Place, RuleId } from '@open-northland/data/map-format';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+import type { Group, Place, RuleId } from '@open-northland/map-format';
 
 /** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
  *  objectives or hides it, or waits for it. */

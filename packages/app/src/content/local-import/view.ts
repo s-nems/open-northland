@@ -1,5 +1,5 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MapConversionView, mapConversionViewPath } from '@open-northland/data/map-format';
+import { MapConversionView, mapConversionViewPath } from '@open-northland/map-format';
 import { fetchJsonOrNull } from '../net.js';
 import { LocalImportError } from './client.js';
 

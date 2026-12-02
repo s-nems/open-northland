@@ -8,7 +8,7 @@ import {
   placedTextDocument,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { mapFilePath } from '../map-source/files.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';

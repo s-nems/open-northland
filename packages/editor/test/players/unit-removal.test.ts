@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { removalEffects, startsLost, withoutUnits } from '../../src/players/unit-removal.js';
 import { oneSeatScript, playersScript, seatRow } from '../fixtures/players.js';

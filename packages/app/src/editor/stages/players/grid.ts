@@ -1,5 +1,4 @@
 import { MAP_RELATION_FLAG_KEYS, type Seat } from '@open-northland/data';
-import { RELATION_FLAG_ROW_KINDS } from '@open-northland/data/map-format';
 import {
   playerStep,
   type RelationFlagKind,
@@ -11,6 +10,7 @@ import {
   stanceOf,
   teamOf,
 } from '@open-northland/editor/players';
+import { RELATION_FLAG_ROW_KINDS } from '@open-northland/map-format';
 import { button, element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented, type Segmented } from '../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';

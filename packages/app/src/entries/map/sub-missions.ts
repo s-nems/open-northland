@@ -1,6 +1,6 @@
 import { type LoweredMapScript, mapLobbySlots, SubMapId } from '@open-northland/data';
-import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
 import { localPlayerOf } from '@open-northland/lockstep';
+import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import {
   exportSaveGame,
   type SaveGame,

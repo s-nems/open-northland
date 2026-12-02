@@ -19,7 +19,7 @@ import {
   type SubMapDocumentKind,
   subMapDocumentSuffix,
   textLanguages,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { ownMapsIndexRow } from '@open-northland/map-import/index-entry';
 import {
   type DocumentRef,

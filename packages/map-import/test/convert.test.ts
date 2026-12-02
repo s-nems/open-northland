@@ -1,4 +1,7 @@
 import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION } from '@open-northland/data';
+import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
+import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
+import { encodePcx } from '@open-northland/formats/pcx';
 import {
   decodeTerrain,
   MetaDocument,
@@ -6,10 +9,7 @@ import {
   ScriptDocument,
   TerrainDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
-import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
-import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
-import { encodePcx } from '@open-northland/formats/pcx';
+} from '@open-northland/map-format';
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';

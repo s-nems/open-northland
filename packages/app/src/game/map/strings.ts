@@ -1,5 +1,5 @@
 import { type MapText, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
-import type { TextsDocument } from '@open-northland/data/map-format';
+import type { TextsDocument } from '@open-northland/map-format';
 
 /** The value {@link localizedMapText} answers, with the language it read in. */
 export interface LocalizedMapString {

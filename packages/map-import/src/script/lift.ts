@@ -8,7 +8,7 @@ import {
   type MapId,
   ScriptDocument,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
 import { liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';

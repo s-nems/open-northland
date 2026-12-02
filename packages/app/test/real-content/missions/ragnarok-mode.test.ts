@@ -8,8 +8,8 @@ import {
   MISSION_BEHAVIOUR,
   mapLobbySlots,
 } from '@open-northland/data';
-import { type LoweredScript, TextsDocument } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { type LoweredScript, TextsDocument } from '@open-northland/map-format';
 import {
   components,
   type Entity,

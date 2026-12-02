@@ -39,7 +39,7 @@ const STALE_STAGING_MS = 60 * 60 * 1000;
 const BUILD_STAMP_NAME = 'build-stamp.json';
 // Read from source: the pipeline compiles packages/data itself, so dist/ may not exist yet.
 const IR_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/schema/content/ir-version.ts');
-const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/map-format/version.ts');
+const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/map-format/src/version.ts');
 const IF_STALE_FLAG = '--if-stale';
 /** Grants the download consent where no terminal can answer the prompt. */
 const ACCEPT_ENV = 'ON_DATA_ACCEPT';

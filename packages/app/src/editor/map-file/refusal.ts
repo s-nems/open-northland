@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
-import { type Asset, isPictureType } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
+import { type Asset, isPictureType } from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { refusalText } from '../../content/map/refusal-text.js';
 import { type EditorMessages, joinSentences } from '../../i18n/editor/index.js';

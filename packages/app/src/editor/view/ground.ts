@@ -1,12 +1,12 @@
+import { type CellLane, type EditorTerrain, NO_SHADE_EXCEPTION } from '@open-northland/editor/model';
+import { shadeReachOfElevation, shadeReachOfGround } from '@open-northland/editor/terrain';
 import {
   type GroundTable,
   NO_OVERLAY,
   overlayValue,
   shadeRule,
   transitionRef,
-} from '@open-northland/data/map-format';
-import { type CellLane, type EditorTerrain, NO_SHADE_EXCEPTION } from '@open-northland/editor/model';
-import { shadeReachOfElevation, shadeReachOfGround } from '@open-northland/editor/terrain';
+} from '@open-northland/map-format';
 import type { CellBox, SceneTerrain, TerrainEdit } from '@open-northland/render';
 
 /** A map's ground as the renderer draws it, every lane there. */

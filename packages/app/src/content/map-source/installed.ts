@@ -17,7 +17,7 @@ import {
   VALIDATION_STAGES,
   type ValidationStage,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { LocalSourceRecord } from '../local-import/source.js';
 import { SHOWN_REFUSALS, type ShownRefusal } from '../map/refusal-text.js';
 import { isMapId } from '../transfer/documents.js';

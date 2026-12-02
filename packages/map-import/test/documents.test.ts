@@ -1,4 +1,4 @@
-import { ASSET_MAX_BYTES, assetIdOf, MetaDocument } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, assetIdOf, MetaDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftMapDocuments, type MapDocumentSources } from '../src/documents.js';
 import { MapImportError } from '../src/errors.js';

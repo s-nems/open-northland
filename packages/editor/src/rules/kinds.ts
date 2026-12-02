@@ -1,4 +1,4 @@
-import type { Rule } from '@open-northland/data/map-format';
+import type { Rule } from '@open-northland/map-format';
 import { GOAL_ROWS, RESULT_ROWS, type RuleCategory } from './catalogue.js';
 
 /** The group of the conditions every rule may add beside what it is about: a time, another rule. */

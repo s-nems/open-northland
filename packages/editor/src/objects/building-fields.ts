@@ -1,5 +1,5 @@
 import { PLACED_CONDITION_FULL_PCT } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { SharedField } from './person-fields.js';
 
 type Building = Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>;

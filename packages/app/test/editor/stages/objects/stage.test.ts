@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { createHistory } from '@open-northland/editor/history';
+import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
+import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
+import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import {
   CATAPULT_TRACK,
   FIGHT_TRACK,
   groundTable,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
-import { createHistory } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+} from '@open-northland/map-format';
 import { halfCellToScreen } from '@open-northland/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';

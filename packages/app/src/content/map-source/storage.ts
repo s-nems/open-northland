@@ -1,4 +1,4 @@
-import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
+import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/map-format';
 import type { DesktopMapStore } from '../../view/platform/desktop-bridge.js';
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';

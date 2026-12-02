@@ -5,7 +5,7 @@ import {
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
   outsideCopyRefusal,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { inflateBytes } from '@open-northland/net-client';
 import { diag } from '../../diag/log.js';
 import { MapRefusedError } from '../map/refusal-text.js';

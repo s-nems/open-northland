@@ -1,5 +1,5 @@
-import { lowerScript, type ScriptDocument } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { lowerScript, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';

@@ -1,4 +1,4 @@
-import { ASSET_MAX_BYTES } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { fitPicture, type PictureEncoding, type PictureSides } from '../../src/assets/index.js';
 

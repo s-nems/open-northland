@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HypertextBook } from '@open-northland/data';
-import { BriefingDocument, briefingVoices } from '@open-northland/data/map-format';
+import { BriefingDocument, briefingVoices } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { GuiStrings } from '../../../src/content/gui/gfx.js';
 import { originalNameOverlay } from '../../../src/content/gui/original-names.js';

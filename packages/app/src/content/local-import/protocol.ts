@@ -1,4 +1,4 @@
-import type { MapConversionView } from '@open-northland/data/map-format';
+import type { MapConversionView } from '@open-northland/map-format';
 import type { MapImportFailure } from '@open-northland/map-import';
 import type { LocalImportProgress, PreparedLocalImport } from './convert.js';
 import type { LocalMapInput } from './input.js';

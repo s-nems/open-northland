@@ -1,4 +1,4 @@
-import type { GroupId, PageView } from '@open-northland/data/map-format';
+import type { GroupId, PageView } from '@open-northland/map-format';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { FIGURE_CARD_FILL } from '../../../../../hud/dom/mission-book/user-icons.js';
 import {

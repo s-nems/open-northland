@@ -1,6 +1,6 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/map-format';
 import { presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,

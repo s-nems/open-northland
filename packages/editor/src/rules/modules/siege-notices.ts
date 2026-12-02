@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import { type ModuleNotice, noticed, writtenNotice } from './notice.js';

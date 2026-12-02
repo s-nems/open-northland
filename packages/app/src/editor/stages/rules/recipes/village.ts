@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
-import type { GroupId } from '@open-northland/data/map-format';
 import { seatEligibility } from '@open-northland/editor/players';
 import { type PlaceChoice, type Taken, takeOver } from '@open-northland/editor/rules';
+import type { GroupId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';

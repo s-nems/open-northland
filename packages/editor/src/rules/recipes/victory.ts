@@ -1,5 +1,5 @@
 import type { Seat, SubMapId } from '@open-northland/data';
-import type { ActionLine } from '@open-northland/data/map-format';
+import type { ActionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule, pageLines } from './outcome.js';
 import { type Trigger, triggerLines } from './trigger.js';

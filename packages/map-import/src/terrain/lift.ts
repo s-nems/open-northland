@@ -20,7 +20,7 @@ import {
   materialTable,
   NO_OVERLAY,
   TerrainDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { spelledNow } from '../legacy-spellings.js';
 import type { MapDatTerrainFile } from './index.js';
 import { PLACEMENT_FIELDS } from './objects.js';

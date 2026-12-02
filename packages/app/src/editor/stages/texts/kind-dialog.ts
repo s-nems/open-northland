@@ -1,8 +1,8 @@
-import type { FolderId, ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import type { MapKind, SeatControl } from '@open-northland/editor/players';
 import { changeKind, commitKindChange, type KindChange } from '@open-northland/editor/texts';
+import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { element, setDisabled, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../i18n/index.js';

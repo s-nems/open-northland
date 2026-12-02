@@ -1,5 +1,5 @@
 import { type ContentSet, PLAYER_COLOR_NAMES } from '@open-northland/data';
-import type { ScriptDocument, Unit } from '@open-northland/data/map-format';
+import type { ScriptDocument, Unit } from '@open-northland/map-format';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { createUnitPictures, type UnitPictures } from '../../hud/dom/knowledge/art.js';
 import { button, element, setChildren, setTip, write } from '../../hud/dom/parts/dom.js';

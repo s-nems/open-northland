@@ -1,0 +1,125 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { ASSET_ID_HEX_DIGITS, AssetId } from '@open-northland/data';
+import { z } from 'zod';
+import { PNG_SIGNATURE } from './picture.js';
+
+const MIB = 1024 * 1024;
+const MAX_PICTURE_BYTES = 2 * MIB;
+/** The longest side of a picture, in px. */
+export const MAX_PICTURE_SIDE = 1024;
+const MAX_RECORDING_BYTES = MIB + MIB / 2;
+/** Every recording is mono (MAP-FORMAT.md "Assets"). */
+export const RECORDING_CHANNELS = 1;
+/** Every recording's bit rate (MAP-FORMAT.md "Recording conversion"). */
+export const RECORDING_BITRATE = 32_000;
+const BITS_PER_BYTE = 8;
+/** The longest recording the cap holds at that rate, about 393 s. */
+export const MAX_RECORDING_SECONDS = (MAX_RECORDING_BYTES * BITS_PER_BYTE) / RECORDING_BITRATE;
+/** The most assets one map lists. */
+export const MAX_MAP_ASSETS = 512;
+/** The most bytes the assets of one map hold together. */
+export const MAX_MAP_ASSET_BYTES = 24 * MIB;
+
+const side = z.number().int().min(1).max(MAX_PICTURE_SIDE);
+
+/** A picture stored as `type`, under the same caps whichever type it is. */
+const picture = <Type extends string>(type: Type) =>
+  z.strictObject({
+    id: AssetId,
+    type: z.literal(type),
+    bytes: z.number().int().min(1).max(MAX_PICTURE_BYTES),
+    width: side,
+    height: side,
+  });
+
+/** A picture or recording of the map, named by its bytes. */
+export const Asset = z.discriminatedUnion('type', [
+  picture('image/png'),
+  /** A still WebP, lossy or lossless (RFC 9649). */
+  picture('image/webp'),
+  /** Ogg Opus, mono, 48 kHz. */
+  z.strictObject({
+    id: AssetId,
+    type: z.literal('audio/ogg'),
+    bytes: z.number().int().min(1).max(MAX_RECORDING_BYTES),
+  }),
+]);
+export type Asset = z.infer<typeof Asset>;
+
+/** The types a picture is stored as. */
+export const PICTURE_TYPES = ['image/png', 'image/webp'] as const satisfies readonly Asset['type'][];
+export type PictureType = (typeof PICTURE_TYPES)[number];
+export type PictureAsset = Extract<Asset, { readonly type: PictureType }>;
+
+/** Whether an asset of `type` is a picture. */
+export function isPictureType(type: string): type is PictureType {
+  return (PICTURE_TYPES as readonly string[]).includes(type);
+}
+
+/** Whether `asset` is a picture. */
+export function isPictureAsset(asset: Asset): asset is PictureAsset {
+  return isPictureType(asset.type);
+}
+
+/** The extension each asset type is stored under. */
+export const ASSET_EXTENSIONS = {
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'audio/ogg': '.ogg',
+} as const satisfies Record<Asset['type'], string>;
+
+/** What a place that names an asset takes: a picture of either type, or a recording. */
+export type AssetKind = 'picture' | 'recording';
+
+export function assetKindOf(type: Asset['type']): AssetKind {
+  return isPictureType(type) ? 'picture' : 'recording';
+}
+
+/** `meta.assets`. The caps on one file, on the count and on the bytes together refuse the map. */
+export const MapAssets = z
+  .array(Asset)
+  .max(MAX_MAP_ASSETS)
+  .refine((assets) => assets.reduce((total, asset) => total + asset.bytes, 0) <= MAX_MAP_ASSET_BYTES, {
+    message: `assets hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
+  });
+
+/** The most bytes one file of each asset type holds. */
+export const ASSET_MAX_BYTES: Readonly<Record<Asset['type'], number>> = {
+  'image/png': MAX_PICTURE_BYTES,
+  'image/webp': MAX_PICTURE_BYTES,
+  'audio/ogg': MAX_RECORDING_BYTES,
+};
+
+/** The id of an asset with these stored bytes. */
+export function assetIdOf(bytes: Uint8Array): AssetId {
+  return bytesToHex(sha256(bytes)).slice(0, ASSET_ID_HEX_DIGITS);
+}
+
+/** The bytes every file of a type holds at its start, as offset and bytes: the PNG signature, a
+ *  WebP's `RIFF` form of type `WEBP` (RFC 9649 section 2.4), and the capture pattern of an Ogg page
+ *  (RFC 3533). */
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const WEBP_FORM_AT = 8;
+const ASSET_SIGNATURES: readonly (readonly [
+  Asset['type'],
+  readonly (readonly [number, readonly number[]])[],
+])[] = [
+  ['image/png', [[0, PNG_SIGNATURE]]],
+  [
+    'image/webp',
+    [
+      [0, ascii('RIFF')],
+      [WEBP_FORM_AT, ascii('WEBP')],
+    ],
+  ],
+  ['audio/ogg', [[0, ascii('OggS')]]],
+];
+
+/** The asset type whose files open as `bytes` do, or null when none does. */
+export function assetTypeOf(bytes: Uint8Array): Asset['type'] | null {
+  const match = ASSET_SIGNATURES.find(([, parts]) =>
+    parts.every(([at, signature]) => signature.every((byte, i) => bytes[at + i] === byte)),
+  );
+  return match?.[0] ?? null;
+}

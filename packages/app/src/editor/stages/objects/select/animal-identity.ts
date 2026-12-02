@@ -1,7 +1,7 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { setSpecies } from '@open-northland/editor/objects';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { setTip } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

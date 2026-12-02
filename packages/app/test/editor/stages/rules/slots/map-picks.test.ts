@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { Group, Unit } from '@open-northland/data/map-format';
+import type { Group, Unit } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';

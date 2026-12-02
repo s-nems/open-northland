@@ -1,15 +1,5 @@
 import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
-  ASSET_MAX_BYTES,
-  type Asset,
-  assetKindOf,
-  type BriefingDocument,
-  isPictureAsset,
-  MAX_PICTURE_SIDE,
-  type MetaDocument,
-  type PageId,
-} from '@open-northland/data/map-format';
-import {
   type AssetUse,
   assetBudget,
   assetUses,
@@ -20,6 +10,16 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type DocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import {
+  ASSET_MAX_BYTES,
+  type Asset,
+  assetKindOf,
+  type BriefingDocument,
+  isPictureAsset,
+  MAX_PICTURE_SIDE,
+  type MetaDocument,
+  type PageId,
+} from '@open-northland/map-format';
 import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';

@@ -1,5 +1,5 @@
-import type { Rule } from '@open-northland/data/map-format';
 import { type RuleSituation, ruleSentence, type SentenceContext } from '@open-northland/editor/rules';
+import type { Rule } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CHECK_SECONDS,

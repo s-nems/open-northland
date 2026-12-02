@@ -1,5 +1,5 @@
-import { Label, type Rule, type RuleId, type ScriptDocument } from '@open-northland/data/map-format';
 import { moveRule, type PacedEdit, type ScriptEdit, setRepeat, setRule } from '@open-northland/editor/rules';
+import { Label, type Rule, type RuleId, type ScriptDocument } from '@open-northland/map-format';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';

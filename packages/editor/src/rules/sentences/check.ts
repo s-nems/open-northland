@@ -1,4 +1,4 @@
-import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
+import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
 import { SHORTCUT_ROWS } from '../catalogue.js';
 import { readInWords } from '../slots.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';

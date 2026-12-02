@@ -1,10 +1,5 @@
 import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
-import {
-  FIGHT_TRACK,
-  type PersonTrait,
-  type ScriptDocument,
-  type UnitId,
-} from '@open-northland/data/map-format';
+import { FIGHT_TRACK, type PersonTrait, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setJob } from '../../src/objects/owned.js';
 import {

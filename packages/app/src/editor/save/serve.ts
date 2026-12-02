@@ -1,4 +1,8 @@
 import type { AssetId } from '@open-northland/data';
+import { assetUses } from '@open-northland/editor/assets';
+import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
+import type { DocumentRef, MapContent } from '@open-northland/editor/model';
+import type { RgbaImage } from '@open-northland/formats/image';
 import {
   assetOfSuffix,
   assetSuffix,
@@ -13,11 +17,7 @@ import {
   type MapFileSuffix,
   MetaDocument,
   mayHoldRenamedName,
-} from '@open-northland/data/map-format';
-import { assetUses } from '@open-northland/editor/assets';
-import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
-import type { DocumentRef, MapContent } from '@open-northland/editor/model';
-import type { RgbaImage } from '@open-northland/formats/image';
+} from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import {
   InstalledMapChangedError,

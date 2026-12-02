@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History } from '../history/index.js';
 import type { CatalogueText, EditableMeta, MapModel, ModelPart } from '../model/index.js';
 

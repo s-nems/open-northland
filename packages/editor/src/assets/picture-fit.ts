@@ -1,4 +1,4 @@
-import { ASSET_MAX_BYTES, MAX_PICTURE_SIDE, type PictureType } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, MAX_PICTURE_SIDE, type PictureType } from '@open-northland/map-format';
 
 /** A picture's sides in px. */
 export interface PictureSides {

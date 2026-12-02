@@ -6,7 +6,7 @@ import type {
   MetaDocument,
   ScriptDocument,
   TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { defaultEditorDocument, type EditorDocument } from '../model/index.js';
 import type { SaveStamp } from './save-documents.js';
 

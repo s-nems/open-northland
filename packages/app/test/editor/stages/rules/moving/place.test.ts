@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { moveEdit, stepPlace } from '../../../../../src/editor/stages/rules/moving/place.js';

@@ -3,7 +3,7 @@ import {
   type LoweringRows,
   type MapContentNames,
   type MapFileSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { createLibraryClient, type LibraryClient } from '../../../src/editor/library/client.js';

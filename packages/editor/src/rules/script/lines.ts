@@ -9,7 +9,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import {
   type ActionKind,

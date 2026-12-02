@@ -5,7 +5,7 @@ import {
   type ComputerSeat,
   conditionSlot,
   type SignalSlots,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import {
   combinedField,
   isPlanCondition,

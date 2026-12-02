@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Place, ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import {
   commitScriptEdit,
@@ -9,6 +8,7 @@ import {
   scriptIndex,
   setThingLabel,
 } from '@open-northland/editor/rules';
+import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { ruleReading } from '../../../../../src/editor/stages/rules/reading.js';

@@ -1,5 +1,5 @@
-import { documentSchema } from '../../../data/test/support/map-format/contract.js';
-import { formatJson } from '../../../data/test/support/map-format/json.js';
+import { documentSchema } from '../../../map-format/test/support/contract.js';
+import { formatJson } from '../../../map-format/test/support/json.js';
 import { EDITOR_FORMAT, EditorDocument, writeEditorDocument } from '../../src/model/editor-document.js';
 
 /** Where the schema and the documents of every `editorFormat` are kept, `v<N>/` each. */

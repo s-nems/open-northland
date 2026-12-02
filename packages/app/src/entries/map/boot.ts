@@ -4,6 +4,7 @@ import {
   type SubMapId,
   type TerrainMapFile,
 } from '@open-northland/data';
+import { type GameSession, seatColourOf } from '@open-northland/lockstep';
 import {
   type BriefingDocument,
   decodeTerrain,
@@ -13,8 +14,7 @@ import {
   type ScriptDocument,
   type TextsDocument,
   validateMap,
-} from '@open-northland/data/map-format';
-import { type GameSession, seatColourOf } from '@open-northland/lockstep';
+} from '@open-northland/map-format';
 import {
   createWindowPixiApp,
   type ElevationField,

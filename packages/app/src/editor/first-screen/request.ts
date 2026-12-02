@@ -1,7 +1,7 @@
-import { clipText } from '@open-northland/data/map-format';
 import type { CellSize } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import type { GroundPlan } from '@open-northland/editor/terrain';
+import { clipText } from '@open-northland/map-format';
 import { typedMapName } from '../shell/map-text.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 

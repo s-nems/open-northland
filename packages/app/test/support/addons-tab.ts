@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { openWithScript } from '../../../editor/test/fixtures/rules.js';
 import type { ContentChoices, MapChoice } from '../../src/editor/stages/rules/addons/choices.js';

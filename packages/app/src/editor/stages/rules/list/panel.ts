@@ -1,5 +1,4 @@
 import type { SubMapId } from '@open-northland/data';
-import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import {
   addFolder,
@@ -16,6 +15,7 @@ import {
   setRules,
   shiftPlan,
 } from '@open-northland/editor/rules';
+import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { formatMessage } from '../../../../i18n/index.js';

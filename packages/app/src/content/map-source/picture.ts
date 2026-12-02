@@ -4,7 +4,7 @@ import {
   type PictureType,
   PNG_SIGNATURE,
   pictureSides,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 const CHUNK_OVERHEAD = 12;
 const CHUNK_TYPE_OFFSET = 4;

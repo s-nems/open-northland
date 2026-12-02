@@ -1,4 +1,4 @@
-import { type DecodedTerrain, type GroundView, transitionRef } from '@open-northland/data/map-format';
+import { type DecodedTerrain, type GroundView, transitionRef } from '@open-northland/map-format';
 import { type EditorTerrain, type MapModel, openMapModel } from '../../src/model/index.js';
 import type { GroundRules } from '../../src/terrain/ground-rules.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';

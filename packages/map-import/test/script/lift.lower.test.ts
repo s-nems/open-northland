@@ -4,7 +4,7 @@ import {
   MapScript,
   PLAYER_COLOR_NAMES,
 } from '@open-northland/data';
-import { lowerScript, ScriptDocument } from '@open-northland/data/map-format';
+import { lowerScript, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftScript } from '../../src/script/lift.js';
 import { CONVERSION_VIEW, TABLES } from '../support/maps.js';

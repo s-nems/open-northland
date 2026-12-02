@@ -17,7 +17,7 @@ import {
   storedIn,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { NO_TINT } from '../terrain/tint-stroke.js';
 import { SEAT_FIELD, SEAT_TRIBE, TRIBE_FIELD } from './catalogue.js';
 import type { Bounds } from './modules/module.js';

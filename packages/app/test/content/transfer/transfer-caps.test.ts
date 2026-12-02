@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
-import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES, MAX_MAP_ASSETS } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES, MAX_MAP_ASSETS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { heldMapAssets } from '../../../src/content/transfer/documents.js';
 import {

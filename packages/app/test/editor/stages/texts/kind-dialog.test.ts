@@ -1,6 +1,6 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { openMapModel } from '@open-northland/editor/model';
 import { changeKind } from '@open-northland/editor/texts';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import { kindChangeLines } from '../../../../src/editor/stages/texts/kind-dialog.js';

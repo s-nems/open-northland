@@ -1,4 +1,4 @@
-import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/data/map-format';
+import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/map-format';
 import type { CatalogueText, IntendedMark, StageId } from '../model/index.js';
 import type { Finding } from './checker.js';
 import {

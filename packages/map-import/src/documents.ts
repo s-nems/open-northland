@@ -11,7 +11,7 @@ import {
   TEXT_DOCUMENT_KINDS,
   type TextId,
   type TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { briefingDocument, type ResolvedBriefing } from './briefing.js';
 import { MapImportError } from './errors.js';
 import type { MapFolder } from './folder.js';

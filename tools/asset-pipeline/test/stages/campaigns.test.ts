@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
+import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';

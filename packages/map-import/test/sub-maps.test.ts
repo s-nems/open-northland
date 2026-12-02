@@ -12,7 +12,7 @@ import {
   SUB_MAP_CAMPAIGN_ID,
   type SubMapDocumentKind,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type ConvertedMap, convertMapTree, renamedMap } from '../src/convert.js';
 import { mapFiles } from '../src/files.js';

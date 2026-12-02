@@ -1,5 +1,4 @@
 import type { AssetId, Language } from '@open-northland/data';
-import { isPictureAsset } from '@open-northland/data/map-format';
 import {
   addParagraph,
   joinParagraph,
@@ -14,6 +13,7 @@ import {
   type TextEdit,
   writeParagraphs,
 } from '@open-northland/editor/texts';
+import { isPictureAsset } from '@open-northland/map-format';
 import type { PageSlotPlace } from '../files/session.js';
 import type { PageEditorEvents } from './editor.js';
 import type { OpenPage } from './open-page.js';

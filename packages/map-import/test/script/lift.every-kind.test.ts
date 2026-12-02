@@ -7,7 +7,7 @@ import {
   type MissionParamKind,
   RESULTS_NOT_RUN,
 } from '@open-northland/data';
-import { lowerScript, RESULT_KINDS, RESULT_OPCODES } from '@open-northland/data/map-format';
+import { lowerScript, RESULT_KINDS, RESULT_OPCODES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';

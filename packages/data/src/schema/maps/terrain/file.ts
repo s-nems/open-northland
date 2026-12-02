@@ -3,7 +3,7 @@ import type { MapFishSwarm } from './fish.js';
 import type { TerrainGround, TerrainObjects, TerrainTransitions } from './layers.js';
 
 /**
- * A map's terrain as the game reads it: the terrain document (`@open-northland/data/map-format`)
+ * A map's terrain as the game reads it: the terrain document (`@open-northland/map-format`)
  * lowered by `lowerTerrain`, its lanes as plain arrays, its computed lanes with the document's
  * exceptions written over them. Cell lanes are row-major over `width x height`, node lanes over the
  * `2W x 2H` half-cell lattice. The sim reads the ground, the lattice, `elevation`, `tints`,

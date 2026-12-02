@@ -1,6 +1,6 @@
 import type { AssetId, HypertextAlign, HypertextColor, Language } from '@open-northland/data';
-import type { ConvertedBlock, ConvertedView } from '@open-northland/data/map-format';
 import { type ConvertedPage, laidLike, type MoveTarget, moveOf } from '@open-northland/editor/texts';
+import type { ConvertedBlock, ConvertedView } from '@open-northland/map-format';
 
 /** A paragraph of a converted page in one language: the block that holds it and its text. */
 export interface ParagraphCell {

@@ -1,5 +1,5 @@
-import type { RuleId } from '@open-northland/data/map-format';
 import type { DeletedLines } from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';

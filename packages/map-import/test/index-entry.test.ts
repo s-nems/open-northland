@@ -1,5 +1,5 @@
 import { MapsIndex } from '@open-northland/data';
-import { decodeTerrain } from '@open-northland/data/map-format';
+import { decodeTerrain } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';

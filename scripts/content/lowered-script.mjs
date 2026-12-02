@@ -8,7 +8,7 @@ let mapFormat;
 
 /** The map format's module from the built workspace; throws when the workspace is not built. */
 async function builtMapFormat() {
-  mapFormat ??= await import('../../packages/data/dist/map-format/index.js');
+  mapFormat ??= await import('../../packages/map-format/dist/index.js');
   return mapFormat;
 }
 

@@ -1,5 +1,5 @@
 import { mapHoldsNode } from '@open-northland/data';
-import type { BriefingDocument, ConvertedView } from '@open-northland/data/map-format';
+import type { BriefingDocument, ConvertedView } from '@open-northland/map-format';
 import type { CellSize, NodeShift, ResizeFrame } from '../../model/index.js';
 
 type Page = BriefingDocument['pages'][number];

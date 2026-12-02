@@ -1,5 +1,5 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import type { ActionLine, ConditionLine } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
 import {

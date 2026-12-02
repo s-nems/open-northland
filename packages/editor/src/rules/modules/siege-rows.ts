@@ -1,5 +1,5 @@
 import { type Seat, SIEGE_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { assertNode, assertWithin, type Bounds, type ModuleNode } from './module.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import {

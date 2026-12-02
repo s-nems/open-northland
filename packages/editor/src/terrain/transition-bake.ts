@@ -1,4 +1,4 @@
-import { type DecodedTerrain, NO_OVERLAY, overlayValue } from '@open-northland/data/map-format';
+import { type DecodedTerrain, NO_OVERLAY, overlayValue } from '@open-northland/map-format';
 import { type CellBox, growBox } from '@open-northland/render/data';
 import { type CellLane, type EditorTerrain, IN_SET, type TerrainEdit } from '../model/index.js';
 import {

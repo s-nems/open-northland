@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { mapConversionViewPath } from '@open-northland/data/map-format';
+import { mapConversionViewPath } from '@open-northland/map-format';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readConversionView, viewConverter } from '../../src/conversion/view.js';
 import type { ArchiveConverter } from '../../src/conversion/worker-converter.js';

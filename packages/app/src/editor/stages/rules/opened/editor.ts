@@ -1,4 +1,3 @@
-import type { Rule, RuleId } from '@open-northland/data/map-format';
 import {
   actionRows,
   addPause,
@@ -20,6 +19,7 @@ import {
   setRequire,
   setShortcut,
 } from '@open-northland/editor/rules';
+import type { Rule, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import type { AreaId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { AreaId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import type { ConditionKind } from '../catalogue.js';
 import { ruleStep, type ScriptEdit } from './edit.js';

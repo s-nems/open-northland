@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { TextsDocument } from '@open-northland/data/map-format';
+import { TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 

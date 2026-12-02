@@ -1,4 +1,3 @@
-import { Label } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { LatticeNode } from '@open-northland/editor/objects';
@@ -8,6 +7,7 @@ import {
   commitScriptEdit,
   scriptIndex,
 } from '@open-northland/editor/rules';
+import { Label } from '@open-northland/map-format';
 import { button, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

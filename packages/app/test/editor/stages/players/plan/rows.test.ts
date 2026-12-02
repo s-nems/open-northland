@@ -1,5 +1,5 @@
-import type { ComputerSeat } from '@open-northland/data/map-format';
 import { conditionNames, sentenceText } from '@open-northland/editor/rules';
+import type { ComputerSeat } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { testContext } from '../../../../../../editor/test/support/rule-vocabulary.js';
 import {

@@ -1,5 +1,4 @@
 import { type FootprintCell, footprintCellDx, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -10,6 +9,7 @@ import {
   shownUnits,
   unitCategory,
 } from '@open-northland/editor/objects';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { entityById, GROUND_FACT, nodeOfPosition } from '@open-northland/sim';
 import { positionOf } from '../../../game/snapshot/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

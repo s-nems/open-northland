@@ -1,5 +1,5 @@
 import { addsLastStanding, MAP_MULTIPLAYER_GOALS_MAX } from '@open-northland/data';
-import { type ScriptDocument, VICTORY_ROW_KINDS } from '@open-northland/data/map-format';
+import { type ScriptDocument, VICTORY_ROW_KINDS } from '@open-northland/map-format';
 import type { Ending, EndingSetting } from './ending.js';
 
 // A skirmish ends by its victory table (MAP-FORMAT.md "Script document" `victory`): its rows that count

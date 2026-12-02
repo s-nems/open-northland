@@ -1,4 +1,4 @@
-import type { LoweringRows, MapFileSuffix, MapFiles } from '@open-northland/data/map-format';
+import type { LoweringRows, MapFileSuffix, MapFiles } from '@open-northland/map-format';
 import { storedMapOf } from '../../src/io/save.js';
 
 /** The content rows the fixture's script lowers through. */

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { SubMapId } from '@open-northland/data';
 import { type ContentSet, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
-import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import {
   type CatalogueText,
@@ -35,6 +34,7 @@ import {
   type GroundRules,
 } from '@open-northland/editor/terrain';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
+import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/map-format';
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { lowerMapScript, lowerMapTerrain } from '../../../src/content/map/loader.js';

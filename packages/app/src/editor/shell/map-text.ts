@@ -1,4 +1,4 @@
-import type { MetaDocument } from '@open-northland/data/map-format';
+import type { MetaDocument } from '@open-northland/map-format';
 
 /** The most code points of a map's text the interface shows outside a field, an editor design value:
  *  a hostile map may hold megabytes in one text. */

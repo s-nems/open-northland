@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 
 /** Why a seat list stayed as it was: it lists as many seats as it may (`full`), or would list fewer
  *  than it must (`last`). */

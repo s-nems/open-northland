@@ -5,7 +5,7 @@ import {
   storedIn,
   TextId,
   type TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { copiedText, writtenText } from '../../texts/records.js';
 import { filledSlot, type SlotLine } from '../slots.js';

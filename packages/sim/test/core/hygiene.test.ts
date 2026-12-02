@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const DETERMINISTIC_SRC = [
   fileURLToPath(new URL('../../src', import.meta.url)),
   fileURLToPath(new URL('../../../lockstep/src', import.meta.url)),
-  fileURLToPath(new URL('../../../data/src/map-format', import.meta.url)),
+  fileURLToPath(new URL('../../../map-format/src', import.meta.url)),
   fileURLToPath(new URL('../../../data/src/ground-lattice.ts', import.meta.url)),
 ];
 

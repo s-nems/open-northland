@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { CATALOG_MAP_ID, type CatalogConvertedMap } from '@open-northland/data';
-import { type MapConversionView, textLanguages } from '@open-northland/data/map-format';
 import { lazyOggOpusEncoder, OGG_OPUS_WASM, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
+import { type MapConversionView, textLanguages } from '@open-northland/map-format';
 import {
   conversionTables,
   convertMapTree,

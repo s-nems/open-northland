@@ -1,6 +1,6 @@
-import { transitionRef } from '@open-northland/data/map-format';
 import type { EditorTerrain } from '@open-northland/editor/model';
 import type { Cell, TransitionVariant } from '@open-northland/editor/terrain';
+import { transitionRef } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import { type NodeXY, triangleANodes, triangleBNodes } from '@open-northland/render/data';
 import type { GroundArt, TriangleArt } from '../../../view/ground-art.js';

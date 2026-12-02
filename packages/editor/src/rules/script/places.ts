@@ -1,5 +1,5 @@
 import { INT32_MAX } from '@open-northland/data';
-import type { AreaId, Place, PointId, ScriptDocument, SquareId } from '@open-northland/data/map-format';
+import type { AreaId, Place, PointId, ScriptDocument, SquareId } from '@open-northland/map-format';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { ruleEdit } from './rules.js';
 import type { PlaceKind } from './things.js';

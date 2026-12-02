@@ -23,7 +23,7 @@ import {
   ComputerSwitch,
   FORMAT_AI_UNIT_LIMIT,
   MAX_LIST_ENTRIES,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, Unstorable, withinCap } from './report.js';

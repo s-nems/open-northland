@@ -15,7 +15,7 @@ import {
   type RuleId,
   type ScriptDocument,
   storedIn,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { EquipmentPlace } from '../../objects/equipment.js';
 import { NO_GROUP, ONE_PERSON } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';

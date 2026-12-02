@@ -1,10 +1,5 @@
 import { GROUND_LAND } from '@open-northland/data';
-import {
-  derivedLanes,
-  groundLatticeOf,
-  MIN_CONTINENT_NODES,
-  overlayValue,
-} from '@open-northland/data/map-format';
+import { derivedLanes, groundLatticeOf, MIN_CONTINENT_NODES, overlayValue } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodedTerrainOf,

@@ -5,7 +5,7 @@ import {
   TRIANGLE_B_NODES,
   TRIANGLE_NODE_SPAN,
 } from '@open-northland/data';
-import { MIN_CONTINENT_NODES, roughnessInBox, shadeRule } from '@open-northland/data/map-format';
+import { MIN_CONTINENT_NODES, roughnessInBox, shadeRule } from '@open-northland/map-format';
 import { type CellBox, growBox } from '@open-northland/render/data';
 import {
   type Bounds,

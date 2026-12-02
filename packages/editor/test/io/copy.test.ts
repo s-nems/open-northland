@@ -1,4 +1,4 @@
-import { type MapDocuments, MetaDocument, validateMap } from '@open-northland/data/map-format';
+import { type MapDocuments, MetaDocument, validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { copyAsEditorMap, copyLeavesOutSiege } from '../../src/io/copy.js';
 import { saveMap } from '../../src/io/save.js';

@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   freePosts,
@@ -14,6 +13,7 @@ import {
   storedLinks,
   unlink,
 } from '@open-northland/editor/objects';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

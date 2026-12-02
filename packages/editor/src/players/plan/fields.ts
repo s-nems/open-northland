@@ -1,5 +1,5 @@
 import { INT32_MAX, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
-import { type ComputerSeat, FORMAT_AI_UNIT_LIMIT, type SignalId } from '@open-northland/data/map-format';
+import { type ComputerSeat, FORMAT_AI_UNIT_LIMIT, type SignalId } from '@open-northland/map-format';
 import type { Bounds } from '../../rules/modules/module.js';
 
 export type PlanCondition = ComputerSeat['conditions'][number];

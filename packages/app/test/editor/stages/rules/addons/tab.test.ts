@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, setSiegeNumber } from '@open-northland/editor/rules';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { modulesScript } from '../../../../../../editor/test/fixtures/modules.js';

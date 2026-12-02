@@ -1,4 +1,4 @@
-import { MAX_EDITOR_DOCUMENT_BYTES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { MAX_EDITOR_DOCUMENT_BYTES, type MapFileSuffix } from '@open-northland/map-format';
 import { unzipSync, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import type { BriefingDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { BriefingDocument, ScriptDocument } from '@open-northland/map-format';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
 import {
   type CatalogueText,

@@ -1,12 +1,7 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
-import type {
-  LoweringRows,
-  MapContentNames,
-  MapFileSuffix,
-  MetaDocument,
-} from '@open-northland/data/map-format';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { LoweringRows, MapContentNames, MapFileSuffix, MetaDocument } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
 import type { CheckedStage } from '../../content/map-source/installed.js';

@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { rulesScript } from './rules.js';
 
 /** The fixture map's cells, which a new siege's points stand in the middle of. */

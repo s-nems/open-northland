@@ -1,4 +1,4 @@
-import type { Group, GroupId, ScriptDocument, Unit, UnitId } from '@open-northland/data/map-format';
+import type { Group, GroupId, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
 import type { ModelPart } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { rewritten, ruleEdit } from './rules.js';

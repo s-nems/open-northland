@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION } from '../../app/src/content/map-source/installed.js';
-import { TextsDocument, textLanguages } from '../../data/src/map-format/texts.js';
-import { MAP_FORMAT_VERSION } from '../../data/src/map-format/version.js';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
 import { MapsIndexEntry } from '../../data/src/schema/maps/listing.js';
+import { TextsDocument, textLanguages } from '../../map-format/src/texts/document.js';
+import { MAP_FORMAT_VERSION } from '../../map-format/src/version.js';
 
 /** `text`, a document of a shipped map, as the same document of map `mapId`: its header names that map,
  *  and so does a meta document's identity. */

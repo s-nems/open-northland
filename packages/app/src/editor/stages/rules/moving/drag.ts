@@ -1,4 +1,4 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
+import type { FolderId, RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import { ESCAPE_KEY } from '../../../shell/keys.js';
 import type { ListLayout } from '../layout.js';

@@ -1,11 +1,7 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import {
-  MAP_FORMAT_VERSION,
-  type MapContentNames,
-  type MapFileSuffix,
-} from '@open-northland/data/map-format';
 import type { MapSave } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
+import { MAP_FORMAT_VERSION, type MapContentNames, type MapFileSuffix } from '@open-northland/map-format';
 import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,

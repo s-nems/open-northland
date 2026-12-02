@@ -7,7 +7,6 @@ import {
   mapLobbySlots,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -27,6 +26,7 @@ import {
   takeOver,
   tributeReward,
 } from '@open-northland/editor/rules';
+import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/map-format';
 import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

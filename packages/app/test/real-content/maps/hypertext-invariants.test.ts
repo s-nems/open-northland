@@ -6,7 +6,7 @@ import {
   BriefingDocument,
   type ConvertedBlock,
   mapIdOfStem,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 

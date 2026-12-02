@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { ScriptDocument } from '@open-northland/data/map-format';
 import type { EditorDocument } from '@open-northland/editor/model';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
+import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { editorDocument, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';

@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import type { RuleId } from '@open-northland/data/map-format';
+import type { RuleId } from '@open-northland/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History } from '../history/index.js';
 import { type CellSize, type MapContent, type MapModel, scopeOf } from '../model/index.js';
 import { clearSubMap } from '../rules/script/delete.js';

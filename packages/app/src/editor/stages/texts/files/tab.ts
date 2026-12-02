@@ -1,7 +1,7 @@
 import type { AssetId } from '@open-northland/data';
-import type { Asset } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
 import type { EditorDocument } from '@open-northland/editor/model';
+import type { Asset } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,

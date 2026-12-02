@@ -5,7 +5,7 @@ import {
   type CatalogConvertedMap,
   CatalogEntry,
 } from '@open-northland/data';
-import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { otherRelease } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 

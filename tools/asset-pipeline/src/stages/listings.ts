@@ -7,7 +7,7 @@ import {
   type CampaignIndex,
   type MapsIndexEntry,
 } from '@open-northland/data';
-import { subMapStem } from '@open-northland/data/map-format';
+import { subMapStem } from '@open-northland/map-format';
 import type { ScriptLiftReport, SubMapPlace } from '@open-northland/map-import';
 import { statIfExists } from '../files.js';
 import { BOBS_DIR, INDEXED_ATLAS_SUFFIX, writeJsonFile } from './content-tree.js';

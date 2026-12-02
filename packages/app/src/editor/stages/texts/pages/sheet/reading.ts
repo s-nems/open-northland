@@ -1,4 +1,4 @@
-import type { BookBlock } from '@open-northland/data/map-format';
+import type { BookBlock } from '@open-northland/map-format';
 import { opensWithInitial } from '../../../../../hud/dom/mission-book/markup.js';
 import {
   type BookSegment,

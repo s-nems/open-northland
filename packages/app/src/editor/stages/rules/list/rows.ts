@@ -1,5 +1,5 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
 import type { RuleCategory, RuleKinds } from '@open-northland/editor/rules';
+import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,

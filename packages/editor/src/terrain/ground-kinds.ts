@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, type NodeBox, TRIANGLE_NODE_SPAN } from '@open-northland/data';
-import { type GroundTable, groundLatticeOf } from '@open-northland/data/map-format';
+import { type GroundTable, groundLatticeOf } from '@open-northland/map-format';
 import type { EditorTerrain } from '../model/index.js';
 
 /** The cells round a node whose triangles can touch it: a triangle of the cell `(c, r)` touches the

@@ -1,15 +1,3 @@
-import {
-  ANIMAL_TRAITS,
-  CHEST_CONTENTS,
-  maskNames,
-  namesMask,
-  type PageId,
-  PERSON_TRAITS,
-  type RuleId,
-  storedIn,
-  type TextId,
-  type TributeId,
-} from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   EQUIPMENT_FIELD,
@@ -29,6 +17,18 @@ import {
 } from '@open-northland/editor/rules';
 import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
+import {
+  ANIMAL_TRAITS,
+  CHEST_CONTENTS,
+  maskNames,
+  namesMask,
+  type PageId,
+  PERSON_TRAITS,
+  type RuleId,
+  storedIn,
+  type TextId,
+  type TributeId,
+} from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';

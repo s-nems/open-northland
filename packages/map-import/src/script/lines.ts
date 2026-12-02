@@ -30,7 +30,7 @@ import {
   TextId,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, type ResolvedLine, Unstorable } from './report.js';

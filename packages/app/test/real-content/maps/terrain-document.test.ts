@@ -2,16 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import {
-  type DecodedTerrain,
-  type MapContentNames,
-  MapConversionView,
-  type MaterialTable,
-  mapConversionViewPath,
-  mapStageRefusals,
-  materialTable,
-  transitionRef,
-} from '@open-northland/data/map-format';
 import { saveDocuments } from '@open-northland/editor/io';
 import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
 import {
@@ -26,6 +16,16 @@ import {
   triangleRankB,
   VOID_KIND,
 } from '@open-northland/editor/terrain';
+import {
+  type DecodedTerrain,
+  type MapContentNames,
+  MapConversionView,
+  type MaterialTable,
+  mapConversionViewPath,
+  mapStageRefusals,
+  materialTable,
+  transitionRef,
+} from '@open-northland/map-format';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

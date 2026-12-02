@@ -1,5 +1,5 @@
-import type { Group, GroupId, Rule, RuleId, TributeId } from '@open-northland/data/map-format';
 import type { GroupKind } from '@open-northland/editor/rules';
+import type { Group, GroupId, Rule, RuleId, TributeId } from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../../shell/control-key.js';

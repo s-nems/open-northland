@@ -8,7 +8,7 @@ import {
   mapStageRefusals,
   type StageRefusals,
   type WarningId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { CatalogueText, MapContent, MapScopeModel } from '../model/index.js';
 import type { Finding } from './checker.js';
 import type { EditorCheckId } from './ids.js';

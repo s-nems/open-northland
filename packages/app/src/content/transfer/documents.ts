@@ -23,7 +23,7 @@ import {
   type TextDocuments,
   type TextsDocument,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { diag } from '../../diag/log.js';
 import type { ContentIr } from '../ir/rows.js';

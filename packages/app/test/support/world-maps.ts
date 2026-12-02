@@ -7,7 +7,7 @@ import {
   mapRulesFingerprint,
   ScriptDocument,
   TerrainDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import { GRASS } from '../../src/catalog/buildings.js';
 import type { ContentIr } from '../../src/content/ir/rows.js';

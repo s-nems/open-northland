@@ -1,4 +1,4 @@
-import { keptCopySuffix, MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import { keptCopySuffix, MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { describe, expect, it } from 'vitest';
 import {

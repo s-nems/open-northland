@@ -1,6 +1,6 @@
-import type { RuleId } from '@open-northland/data/map-format';
 import type { ScriptEdit, SlotLine } from '@open-northland/editor/rules';
 import type { NewPage } from '@open-northland/editor/texts';
+import type { RuleId } from '@open-northland/map-format';
 import type { LineList } from '../opened/lines.js';
 
 /** A slot of the opened rule the author opened. */

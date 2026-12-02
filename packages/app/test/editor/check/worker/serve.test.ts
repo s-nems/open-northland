@@ -1,7 +1,7 @@
-import { isRefusalReason } from '@open-northland/data/map-format';
 import type { Finding } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { isRefusalReason } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { CHECK_WORKER_REST_MS, createGameStageCheck } from '../../../../src/editor/check/worker/link.js';

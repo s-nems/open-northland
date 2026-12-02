@@ -5,7 +5,7 @@ import {
   MapId,
   type MetaDocument,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { CatalogueText, EditableMeta } from '../../model/index.js';
 import { withWords } from '../../texts/records.js';
 import type { MetaScriptEdit } from '../script/edit.js';

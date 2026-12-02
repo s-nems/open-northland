@@ -1,4 +1,4 @@
-import { isRefusalReason } from '@open-northland/data/map-format';
+import { isRefusalReason } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import type { CheckId } from '../../src/check/ids.js';

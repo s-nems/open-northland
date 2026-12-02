@@ -8,7 +8,7 @@ import {
   type RuleId,
   type ScriptDocument,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type CatalogueText, type EditorDocument, freeId, type IdRefusal } from '../../model/index.js';
 import { type EditorScriptEdit, type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 

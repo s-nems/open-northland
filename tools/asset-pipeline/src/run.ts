@@ -1,8 +1,8 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BOB_ATLASES_PATH } from '@open-northland/data';
-import { mapConversionView, mapConversionViewPath } from '@open-northland/data/map-format';
 import { decodePng } from '@open-northland/formats/png';
+import { mapConversionView, mapConversionViewPath } from '@open-northland/map-format';
 import { conversionTables } from '@open-northland/map-import';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';

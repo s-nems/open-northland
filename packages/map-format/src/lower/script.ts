@@ -1,0 +1,262 @@
+import type { ContentNameAliases, MapText, TerrainEntities } from '@open-northland/data';
+import {
+  emptyScriptRows,
+  type LoweredMapScript,
+  type LoweredRule,
+  MAP_SPECIAL_ITEM_NO_PARAM,
+  PLAYER_COLOR_NAMES,
+  type ScriptRows,
+} from '@open-northland/data';
+import { CONTENT_NAME_ALIASES, currentScript } from '../content/aliases.js';
+import { idNumber } from '../ids.js';
+import {
+  BAN_ROW_KINDS,
+  type Ban,
+  FIRST_SEEN_KEY,
+  type Group,
+  NO_OBJECTIVE,
+  PAPER_KIND_CODES,
+  type Paper,
+  RELATION_FLAG_ROW_KINDS,
+  RULE_REQUIREMENTS,
+  type Rule,
+  type ScriptDocument,
+  SEAT_LINE_KEYS,
+  SEAT_PLAYER_TYPES,
+  VICTORY_ROW_KINDS,
+} from '../script/document.js';
+import type { TextsDocument } from '../texts/document.js';
+import { lowerComputerSeat } from './computer.js';
+import { type LineScope, lowerGoal, lowerResult } from './lines.js';
+import { lowerModules } from './modules.js';
+import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
+import { byId } from './refusal.js';
+import { lowerUnits } from './units.js';
+
+/** What a script document is lowered beside: the map's other documents. */
+export interface ScriptSurroundings {
+  /** The texts of the map's texts document, which a seat's name is read from; none names no seat. */
+  readonly texts?: TextsDocument['texts'];
+  /** The ids of the map's sub-maps, in the order of its meta document. */
+  readonly subMaps?: readonly string[];
+}
+
+/** A script document as the world build reads it. */
+export interface LoweredScript {
+  readonly script: LoweredMapScript;
+  /** The authored placements, each kind in the order of the document's units. */
+  readonly entities: TerrainEntities;
+}
+
+/** The script section a seat's name and flag lines are written in. */
+const SEAT_LINE_SECTION = 'playermisc';
+
+/** A text of the texts document as a map text; undefined for a record without a language. */
+function textOf(texts: TextsDocument['texts'] | undefined, id: string): MapText | undefined {
+  const text = texts?.[id as keyof TextsDocument['texts']];
+  return text === undefined || Object.keys(text).length === 0 ? undefined : text;
+}
+
+function lowerRoster(
+  document: ScriptDocument,
+  names: LoweringNames,
+  texts: TextsDocument['texts'] | undefined,
+  rows: ScriptRows,
+): void {
+  const seatLine = (key: string, ...values: number[]): void => {
+    rows.misc.push({ section: SEAT_LINE_SECTION, key, values: values.map(String) });
+  };
+  for (const [index, entry] of document.seats.entries()) {
+    const { seat } = entry;
+    if (rows.seats.has(seat)) continue;
+    rows.seats.add(seat);
+    const name = entry.name === undefined ? undefined : textOf(texts, entry.name);
+    rows.players.push({
+      player: seat,
+      type: SEAT_PLAYER_TYPES[entry.control],
+      tribeId: names.seatTribe(entry.tribe, `seats.${index}.tribe`),
+      colorId: PLAYER_COLOR_NAMES.indexOf(entry.color),
+      ...(name === undefined ? {} : { name }),
+    });
+    if (entry.name !== undefined) seatLine(SEAT_LINE_KEYS.name, seat, idNumber(entry.name));
+    if (entry.shortName !== undefined) seatLine(SEAT_LINE_KEYS.shortName, seat, idNumber(entry.shortName));
+    if (entry.neverDies === true) seatLine(SEAT_LINE_KEYS.neverDies, seat);
+  }
+  for (const { from, to, stance } of document.relations) rows.diplomacy.push({ from, to, state: stance });
+  for (const { kind, a, b } of document.relationFlags) {
+    if (kind === 'firstMeetingSilent') seatLine(FIRST_SEEN_KEY, a, b);
+    else rows.relationFlags.push({ kind: RELATION_FLAG_ROW_KINDS[kind], a, b });
+  }
+
+  const { lobby } = document;
+  if (lobby !== undefined) {
+    rows.multiplayer = {
+      slotOptions: lobby.offers.map(({ seat, allowed }) => ({
+        player: seat,
+        allowed: allowed.map((control) => SEAT_PLAYER_TYPES[control]),
+      })),
+      hiddenSlots: [...(lobby.hidden ?? [])],
+      ...(lobby.fixedColors === true ? { fixedColors: true } : {}),
+      other: [],
+    };
+  }
+  if (document.victory.length > 0) {
+    rows.multiplayerGoals = document.victory.map((row, index) => {
+      if (row.kind === 'inhabitants')
+        return { kind: 'inhabitants', count: row.count, soldiers: row.soldiers === true };
+      if (row.kind !== 'goods') return { kind: VICTORY_ROW_KINDS[row.kind] };
+      return {
+        kind: 'goods',
+        goods: row.goods.map(({ good, amount }, at) => ({
+          good: names.good(good, `victory.${index}.goods.${at}.good`),
+          amount,
+        })),
+      };
+    });
+  }
+
+  const { papers, bans, weather } = document.start;
+  for (const [index, paper] of papers.entries()) {
+    const param = paperParam(names, paper, `start.papers.${index}`);
+    rows.specialItems.push({ player: paper.seat, kind: PAPER_KIND_CODES[paper.kind], param });
+  }
+  for (const [index, ban] of bans.entries()) {
+    const where = `start.bans.${index}`;
+    rows.permissions.push({
+      player: ban.seat,
+      tribe: names.seatTribe(ban.tribe, `${where}.tribe`),
+      kind: BAN_ROW_KINDS[ban.kind],
+      typeId: bannedType(names, ban, where),
+      allowed: false,
+    });
+  }
+  for (const { kind, min, max, density } of weather) rows.weather.push({ weather: kind, min, max, density });
+}
+
+/** The type id of the job, house type or good a ban names. */
+function bannedType(names: LoweringNames, ban: Ban, where: string): number {
+  switch (ban.kind) {
+    case 'job':
+      return names.job(ban.job, `${where}.job`);
+    case 'houseType':
+      return names.houseType(ban.houseType, `${where}.houseType`);
+    case 'good':
+      return names.good(ban.good, `${where}.good`);
+  }
+}
+
+/** The game's parameter of a starting paper: the type id of the house, job or good it names, or the
+ *  code of none. */
+function paperParam(names: LoweringNames, paper: Paper, where: string): number {
+  if ('houseType' in paper) return names.houseType(paper.houseType, `${where}.houseType`);
+  if ('job' in paper) return names.job(paper.job, `${where}.job`);
+  if ('good' in paper) return names.good(paper.good, `${where}.good`);
+  return MAP_SPECIAL_ITEM_NO_PARAM;
+}
+
+/** The names, palettes and trades the groups carry, as the rows of their sections. */
+function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
+  for (const [index, group] of groups.entries()) {
+    if (group.kind === 'people') {
+      if (group.name !== undefined)
+        rows.humanNames.push({ humanId: group.number, stringId: idNumber(group.name) });
+      for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId: group.number, recipe });
+    } else if (group.kind === 'buildings') {
+      for (const [at, { give, take }] of (group.trades ?? []).entries()) {
+        const where = `groups.${index}.trades.${at}`;
+        rows.tradeAgreements.push({
+          missionId: group.number,
+          giveGood: names.good(give.good, `${where}.give.good`),
+          giveAmount: give.amount,
+          takeGood: names.good(take.good, `${where}.take.good`),
+          takeAmount: take.amount,
+        });
+      }
+    }
+  }
+}
+
+/** How many trade agreements the map hands the game: every trade of its groups of buildings. */
+export function tradeAgreementCount(document: ScriptDocument): number {
+  return document.groups.reduce(
+    (sum, group) => sum + (group.kind === 'buildings' ? (group.trades?.length ?? 0) : 0),
+    0,
+  );
+}
+
+/** A skipped rule: one that does nothing, so every other rule keeps its index. */
+const SKIPPED_RULE: LoweredRule = {
+  descriptionStringId: NO_OBJECTIVE,
+  active: false,
+  visible: false,
+  successfullIf: 0,
+  goals: [],
+  results: [],
+  other: [],
+};
+
+function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): LoweredRule {
+  if (rule.skip === true) return SKIPPED_RULE;
+  const results = rule.actions.map((line, at) => lowerResult(scope, line, `${where}.actions.${at}`));
+  // A repeating rule ends on switching itself on again.
+  if (rule.repeat === true) results.push({ opcode: 'ActivateMission', missionIndex: index });
+  return {
+    ...(rule.label === undefined ? {} : { debugName: rule.label }),
+    descriptionStringId: rule.objective === undefined ? NO_OBJECTIVE : idNumber(rule.objective),
+    active: rule.active === true,
+    visible: rule.visible === true,
+    successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
+    goals: rule.conditions.map((line, at) => lowerGoal(scope, line, `${where}.conditions.${at}`)),
+    results,
+    other: [],
+  };
+}
+
+/**
+ * A script document as the world build reads it: the roster, relations, lobby, victory table, start
+ * rows and computer programs with names as type ids, every rule as a `[MissionData]` trigger whose
+ * lines are the goals and results the game runs, each field under the parameter it stands for, and the
+ * units as authored placements. Throws `ScriptNotLowered` for an empty field, an id that names nothing,
+ * a repeated id and a name `content` lacks.
+ */
+export function lowerScript(
+  stored: ScriptDocument,
+  content: LoweringRows,
+  surroundings: ScriptSurroundings = {},
+  aliases: ContentNameAliases = CONTENT_NAME_ALIASES,
+): LoweredScript {
+  const document = currentScript(stored, aliases);
+  const names = loweringNames(content);
+  const rows = emptyScriptRows();
+  lowerRoster(document, names, surroundings.texts, rows);
+  lowerGroupRows(document.groups, names, rows);
+
+  const rules = document.folders.flatMap((folder) => folder.rules);
+  const groups = byId(document.groups, 'groups');
+  const scope: LineScope = {
+    places: byId(document.places, 'places'),
+    groups,
+    rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
+    signals: byId(document.signals, 'signals'),
+    tributes: byId(document.tributes, 'tributes'),
+    subMaps: surroundings.subMaps ?? [],
+  };
+  const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
+
+  for (const [index, seat] of document.computer.entries())
+    rows.ai.push(lowerComputerSeat(scope, names, seat, `computer.${index}`));
+
+  const modules = lowerModules(document.modules);
+  const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;
+  return {
+    script: {
+      ...lowered,
+      ...(permissions.length === 0 ? {} : { permissions }),
+      ...(multiplayer === undefined ? {} : { multiplayer }),
+      ...(multiplayerGoals === undefined ? {} : { multiplayerGoals }),
+      missions,
+      ...(modules === undefined ? {} : { modules }),
+    },
+    entities: lowerUnits(document.units, document.families, groups, names),
+  };
+}

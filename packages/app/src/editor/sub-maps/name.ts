@@ -1,5 +1,5 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import type { MetaDocument } from '@open-northland/data/map-format';
+import type { MetaDocument } from '@open-northland/map-format';
 import { localizedMapText } from '../../game/map/strings.js';
 import { formatMessage } from '../../i18n/index.js';
 

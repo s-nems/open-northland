@@ -1,4 +1,4 @@
-import type { LoweringRows, MapConversionView } from '@open-northland/data/map-format';
+import type { LoweringRows, MapConversionView } from '@open-northland/map-format';
 import { type ScriptNames, scriptNames } from './script/names.js';
 import { type TerrainTables, terrainTables } from './terrain/lift.js';
 

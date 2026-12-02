@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { hiddenUnits } from '@open-northland/editor/objects';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { button, element, setChildren, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';

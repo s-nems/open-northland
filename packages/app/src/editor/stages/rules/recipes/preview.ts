@@ -1,12 +1,7 @@
-import type {
-  BriefingDocument,
-  ScriptDocument,
-  TextId,
-  TextsDocument,
-} from '@open-northland/data/map-format';
 import type { RecordChange } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, patchStrings } from '@open-northland/editor/model';
 import { type RecipeEdit, ruleSentence, scriptIndex, sentenceText } from '@open-northland/editor/rules';
+import type { BriefingDocument, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../../../i18n/index.js';
 import type { ContentNames } from '../content-names.js';

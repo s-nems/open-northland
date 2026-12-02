@@ -6,7 +6,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   type MapDocumentSuffix,
   type MapFileSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type ContentFetch, contentUrl } from '../url.js';
 
 /** The documents a converted map ships under `/maps/<id><suffix>`. The pipeline's `.map.png`

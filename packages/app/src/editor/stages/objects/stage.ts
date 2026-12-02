@@ -1,5 +1,4 @@
 import type { FootprintCell, Seat } from '@open-northland/data';
-import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -10,6 +9,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';

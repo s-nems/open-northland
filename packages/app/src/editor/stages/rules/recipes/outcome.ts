@@ -1,11 +1,11 @@
 import type { Seat } from '@open-northland/data';
-import type { RuleId } from '@open-northland/data/map-format';
 import {
   nextObjective,
   type Outcome,
   type PlaceChoice,
   type RevealedArea,
 } from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { noteLine } from '../listing.js';

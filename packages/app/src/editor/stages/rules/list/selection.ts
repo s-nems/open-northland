@@ -1,5 +1,5 @@
-import type { RuleId } from '@open-northland/data/map-format';
 import type { ScriptIndex } from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
 import type { RowPick } from './list.js';
 
 /** The rule open in the list and the bulk selection, which follow the script as rules go. */

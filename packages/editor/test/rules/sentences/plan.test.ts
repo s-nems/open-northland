@@ -1,4 +1,4 @@
-import type { ComputerSeat } from '@open-northland/data/map-format';
+import type { ComputerSeat } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   conditionNames,

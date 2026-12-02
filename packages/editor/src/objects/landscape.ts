@@ -12,7 +12,7 @@ import {
   MAX_DICTIONARY_NAMES,
   nodeKindsInBox,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groundKindAt, nodeIndex, onLattice } from './nodes.js';

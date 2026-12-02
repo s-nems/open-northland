@@ -1,4 +1,3 @@
-import type { FolderId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import type { EditorDocument } from '@open-northland/editor/model';
 import {
   type EditorScriptEdit,
@@ -6,6 +5,7 @@ import {
   type ScriptEdit,
   setFolderLabel,
 } from '@open-northland/editor/rules';
+import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';

@@ -5,7 +5,7 @@ import {
   type LineField,
   PERSON_TRAITS,
   RESULT_FIELDS,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import {
   type ActionKind,
   type ConditionKind,

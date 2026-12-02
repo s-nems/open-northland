@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { MapDocuments, Page, PageId, Rule } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
+import type { MapDocuments, Page, PageId, Rule } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editorDocument } from '../../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';

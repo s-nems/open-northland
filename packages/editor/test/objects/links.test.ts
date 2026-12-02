@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { freePosts, type LinkRules, linkIndex, linkTo, unlink } from '../../src/objects/links.js';
 import { withoutUnits } from '../../src/players/unit-removal.js';

@@ -540,7 +540,7 @@ try {
   if (size !== null) {
     let mapFormat;
     try {
-      mapFormat = await import('../../../packages/data/dist/map-format/index.js');
+      mapFormat = await import('../../../packages/map-format/dist/index.js');
     } catch (err) {
       throw new Error(`a mirrored map needs the workspace built (npx tsc --build): ${String(err)}`);
     }

@@ -1,5 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
-import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/data/map-format';
+import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { seatControl, setControl } from '../../src/players/control.js';
 import { monsterTest, setPeople } from '../../src/players/peoples.js';

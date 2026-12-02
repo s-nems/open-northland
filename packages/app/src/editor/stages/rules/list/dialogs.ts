@@ -1,4 +1,3 @@
-import type { RuleId } from '@open-northland/data/map-format';
 import {
   type DeletedLines,
   deleteRules,
@@ -7,6 +6,7 @@ import {
   type ScriptIndex,
   shiftPlan,
 } from '@open-northland/editor/rules';
+import type { RuleId } from '@open-northland/map-format';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { openDeleteDialog } from '../delete-dialog.js';
 import { deletionOf } from '../deletion.js';

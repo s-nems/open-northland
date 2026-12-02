@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { UnitId } from '@open-northland/data/map-format';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
@@ -12,6 +11,7 @@ import {
   shownUnits,
   unitCategory,
 } from '@open-northland/editor/objects';
+import type { UnitId } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import type { Tile } from '../../../../view/picking.js';
 import type { WorldBox } from '../../../marks/hexagon.js';

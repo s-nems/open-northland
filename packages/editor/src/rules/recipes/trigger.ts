@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { AreaId, ConditionLine, RuleId, TributeId } from '@open-northland/data/map-format';
+import type { AreaId, ConditionLine, RuleId, TributeId } from '@open-northland/map-format';
 import { doneAtStart } from '../script/rules.js';
 import type { GroupChoice, PlaceChoice, RecipeWriter } from './writer.js';
 

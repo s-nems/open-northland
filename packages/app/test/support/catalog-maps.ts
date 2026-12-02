@@ -10,7 +10,7 @@ import {
   type MetaDocument,
   ScriptDocument,
   type TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
 import type { InstalledMapStorage } from '../../src/content/map-source/index.js';

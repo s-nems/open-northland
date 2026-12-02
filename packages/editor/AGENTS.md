@@ -7,8 +7,8 @@ save. The interface lives in `packages/app/src/editor/`. The root
 
 ## Boundary
 
-- Imports `@open-northland/data`, `map-import` and `render/data` only. Never the app, the sim,
-  `gpu/`, Pixi or the DOM: the package tests in Node.
+- Imports `@open-northland/data`, `map-format`, `map-import` and `render/data` only. Never the app,
+  the sim, `gpu/`, Pixi or the DOM: the package tests in Node.
 - IR rows it reads are narrow local types the app's content satisfies structurally.
 - A number without a game source is a named constant labelled as an editor design value.
 - No interface text (steps and problems name app catalogue keys), no randomness, no text encoding,
@@ -65,7 +65,7 @@ save. The interface lives in `packages/app/src/editor/`. The root
 
 Ground, transitions, `picks` and exceptions follow MAP-FORMAT.md "Terrain document" and "Stored and
 computed lanes"; rates are in `docs/formats/MAP-GROUND.md`. Each baking rule is named an observation
-where it is written. Computed lanes come from `@open-northland/data/map-format` `derive/`, never a
+where it is written. Computed lanes come from `@open-northland/map-format` `derive/`, never a
 copy here.
 
 - One stroke is one terrain edit, one step and one `TerrainUpkeep`, settled once before `finish`,

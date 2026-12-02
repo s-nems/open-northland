@@ -1,7 +1,7 @@
 import type { MapsIndexEntry } from '@open-northland/data';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { vp8l, webpFile } from '../../../../data/test/support/webp.js';
+import { vp8l, webpFile } from '../../../../map-format/test/support/webp.js';
 import { readMapFiles } from '../../../src/content/map/documents.js';
 import { loadTerrainMap } from '../../../src/content/map/loader.js';
 import {

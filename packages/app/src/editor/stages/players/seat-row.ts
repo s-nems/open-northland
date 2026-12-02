@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   roomOffers,
   type SeatControl,
@@ -7,6 +6,7 @@ import {
   shownControl,
   teamOf,
 } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';

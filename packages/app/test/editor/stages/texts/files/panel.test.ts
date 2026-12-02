@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { Page } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { Page } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../src/content/transfer/index.js';

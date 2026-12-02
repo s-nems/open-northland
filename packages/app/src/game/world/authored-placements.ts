@@ -8,7 +8,7 @@ import {
   NO_PEOPLE_TRIBE,
   type TerrainEntities,
 } from '@open-northland/data';
-import { ofNoPeople } from '@open-northland/data/map-format';
+import { ofNoPeople } from '@open-northland/map-format';
 import { components, type SettlerEquipment, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
 

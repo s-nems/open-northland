@@ -1,6 +1,6 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { commitRecipe, type RecipeEdit } from '@open-northland/editor/rules';
+import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';

@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
 import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';

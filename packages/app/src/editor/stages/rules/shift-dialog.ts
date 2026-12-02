@@ -1,11 +1,11 @@
 import { INT32_MAX } from '@open-northland/data';
-import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import {
   type ShiftedTime,
   type ShiftedTimes,
   type ShiftPlan,
   shiftTimes,
 } from '@open-northland/editor/rules';
+import type { RuleId, ScriptDocument } from '@open-northland/map-format';
 import { element, setAttribute, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../hud/dom/parts/segmented.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';

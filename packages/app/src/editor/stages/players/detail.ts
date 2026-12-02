@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import { LOBBY_HIDDEN_KEY, type ScriptDocument, SEAT_LINE_KEYS } from '@open-northland/data/map-format';
 import {
   emptyPlanFields,
   hiddenInMenu,
@@ -11,6 +10,7 @@ import {
   setHiddenInMenu,
   setNeverDies,
 } from '@open-northland/editor/players';
+import { LOBBY_HIDDEN_KEY, type ScriptDocument, SEAT_LINE_KEYS } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';

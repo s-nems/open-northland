@@ -192,10 +192,10 @@ helpers. Test both shapes when a source table uses both.
 
 A map is a persisted format of its own beside the IR, specified in
 [MAP-FORMAT.md](formats/MAP-FORMAT.md). Schemas, lane codec, canonical writer (`writeMapDocument`),
-validator (`validateMap`) and lowering are `@open-northland/data/map-format`
-(`packages/data/src/map-format/`). `MAP_FORMAT_VERSION` is separate from `IR_VERSION`; the content
-build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's conversion store carry both, so
-a change of either converts the maps again.
+validator (`validateMap`) and lowering are `@open-northland/map-format` (`packages/map-format/`).
+`MAP_FORMAT_VERSION` is separate from `IR_VERSION`; the content build stamp (`build-stamp.json`
+`mapFormat`) and the catalogue API's conversion store carry both, so a change of either converts the
+maps again.
 
 Maps load on demand. `lowerTerrain` lowers a `TerrainDocument` (decoded by `decodeTerrain`) and
 computes continents, shade and roughness over the content's ground rows; `lowerScript` lowers a

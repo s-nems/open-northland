@@ -12,7 +12,7 @@ import {
   type MetaDocument,
   type Page,
   type PageBlock,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, EditableMeta, MapContent } from '../model/index.js';
 import { type BlockAt, setBlockPicture, setBlockVoice } from '../texts/blocks.js';

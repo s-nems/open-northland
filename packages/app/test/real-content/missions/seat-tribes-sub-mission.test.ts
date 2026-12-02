@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mapLobbySlots, type SubMapId } from '@open-northland/data';
-import { type LoweredScript, SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
+import { type LoweredScript, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

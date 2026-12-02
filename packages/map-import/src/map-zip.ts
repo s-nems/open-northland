@@ -14,7 +14,7 @@ import {
   type MapAssetFile,
   type MapFileSuffix,
   MapId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type ZipOptions, type Zippable, zipSync } from 'fflate';
 import { detectArchiveFormat, type KeepEntry } from './archives/entries.js';
 import { unpackZip, ZipEntryRefused } from './archives/zip.js';

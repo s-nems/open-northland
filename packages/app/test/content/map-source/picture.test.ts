@@ -1,7 +1,7 @@
-import { ASSET_MAX_BYTES, MAX_PICTURE_SIDE } from '@open-northland/data/map-format';
 import { encodePng } from '@open-northland/formats/png';
+import { ASSET_MAX_BYTES, MAX_PICTURE_SIDE } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { ANIMATION_FLAG, vp8, vp8l, vp8x, webpFile } from '../../../../data/test/support/webp.js';
+import { ANIMATION_FLAG, vp8, vp8l, vp8x, webpFile } from '../../../../map-format/test/support/webp.js';
 import { shownMapPicture, wholeMapPicture } from '../../../src/content/map-source/picture.js';
 import { pictureOf } from '../../support/map-envelope.js';
 import { pngHeaded } from '../../support/png-head.js';

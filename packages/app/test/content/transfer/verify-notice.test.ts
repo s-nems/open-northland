@@ -1,4 +1,4 @@
-import * as format from '@open-northland/data/map-format';
+import * as format from '@open-northland/map-format';
 import type { RoomView } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createInstalledMapStore, installCatalogEntry } from '../../../src/content/map-source/index.js';

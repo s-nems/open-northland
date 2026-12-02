@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
-import type { RuleId } from '@open-northland/data/map-format';
 import { type CheckId, type Finding, scopeToShow } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
+import type { RuleId } from '@open-northland/map-format';
 import type { ElevationField } from '@open-northland/render';
 import type { CameraController } from '../../../view/camera/index.js';
 import { placeOf } from '../../check/place.js';

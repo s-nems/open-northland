@@ -1,5 +1,5 @@
-import { type ActionLine, ScriptDocument } from '@open-northland/data/map-format';
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
+import { type ActionLine, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { ruleReading } from '../../../../../src/editor/stages/rules/reading.js';

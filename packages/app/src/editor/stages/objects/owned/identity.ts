@@ -1,5 +1,4 @@
 import type { Language } from '@open-northland/data';
-import type { GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/data/map-format';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -17,6 +16,7 @@ import {
   withoutLostCrews,
   withVehicleType,
 } from '@open-northland/editor/objects';
+import type { GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

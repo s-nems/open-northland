@@ -1,5 +1,5 @@
 import type { EquipCategory } from '@open-northland/data';
-import type { ActionLine, ScriptDocument } from '@open-northland/data/map-format';
+import type { ActionLine, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { commitScriptEdit } from '../../../src/rules/script/edit.js';

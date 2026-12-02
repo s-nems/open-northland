@@ -8,6 +8,17 @@ import {
   type MapTextLanguage,
   MUSIC_TYPE_LIMIT,
 } from '@open-northland/data';
+import type { CifDecodeLimits } from '@open-northland/formats/cif';
+import {
+  decodeCifStringTable,
+  extractMapTypes,
+  extractMusicType,
+  extractStringTable,
+  type MapTypeHeader,
+  parseIniSections,
+  type RuleSection,
+} from '@open-northland/formats/ini';
+import { DecodeLimitError } from '@open-northland/formats/limit';
 import {
   type Asset,
   CampaignPair,
@@ -22,18 +33,7 @@ import {
   type MetaDocument,
   type TextsDocument,
   textLanguages,
-} from '@open-northland/data/map-format';
-import type { CifDecodeLimits } from '@open-northland/formats/cif';
-import {
-  decodeCifStringTable,
-  extractMapTypes,
-  extractMusicType,
-  extractStringTable,
-  type MapTypeHeader,
-  parseIniSections,
-  type RuleSection,
-} from '@open-northland/formats/ini';
-import { DecodeLimitError } from '@open-northland/formats/limit';
+} from '@open-northland/map-format';
 import { errorMessage } from './errors.js';
 import type { MapFolder } from './folder.js';
 import { HEADER_FILES, STRING_TABLE_DIR, STRING_TABLE_FILES } from './layout.js';

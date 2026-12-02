@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { commitScriptAndPageEdit, commitScriptEdit, scriptIndex } from '@open-northland/editor/rules';
+import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { createRuleMarks, guardPicks } from '../../../../src/editor/stages/rules/map-marks.js';

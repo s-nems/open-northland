@@ -1,5 +1,5 @@
 import type { MapsIndexEntry, MapText, MapTextLanguage } from '@open-northland/data';
-import { mapIdOfStem, subMapStem } from '@open-northland/data/map-format';
+import { mapIdOfStem, subMapStem } from '@open-northland/map-format';
 import type { SaveGameHeader } from '@open-northland/sim';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';

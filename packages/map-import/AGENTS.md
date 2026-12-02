@@ -1,16 +1,16 @@
 # Map import package contract
 
 `packages/map-import` lifts an original map folder or archive into map-format documents. The inverse,
-lowering documents to the game's rows, lives in `packages/data/src/map-format/lower/`; both sides read
+lowering documents to the game's rows, lives in `packages/map-format/src/lower/`; both sides read
 data's constants and tables. The root [`AGENTS.md`](../../AGENTS.md) applies; the documents are
 [`MAP-FORMAT.md`](../../docs/formats/MAP-FORMAT.md) and the source folder
 [`MAP-FOLDER.md`](../../docs/formats/MAP-FOLDER.md).
 
 ## Boundary
 
-- Imports `@open-northland/data`, `@open-northland/formats` and the archive decoders only. No `node:`
-  module, DOM, app, sim or render: the browser, the desktop app, the api and the asset pipeline run
-  the same code (`test/browser.test.ts` bundles it).
+- Imports `@open-northland/data`, `@open-northland/map-format`, `@open-northland/formats` and the
+  archive decoders only. No `node:` module, DOM, app, sim or render: the browser, the desktop app, the
+  api and the asset pipeline run the same code (`test/browser.test.ts` bundles it).
 - What needs a host comes from the caller: the Opus encoder, the unrar WebAssembly and the content tables.
 
 ## Layout

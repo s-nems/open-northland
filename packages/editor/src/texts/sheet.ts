@@ -7,7 +7,7 @@ import {
   MAX_TEXT_CHARS,
   type PageBlock,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { RecordChange } from '../history/index.js';
 import { freeId, type MapContent } from '../model/index.js';
 import { type BlockAt, pageAt, relaid, textNamedOnlyByBlock } from './blocks.js';

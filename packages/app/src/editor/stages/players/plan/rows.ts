@@ -1,5 +1,4 @@
 import { MAP_AI_COMBINED_CONDITIONS } from '@open-northland/data';
-import { type ComputerSeat, conditionSlot, type SignalSlots } from '@open-northland/data/map-format';
 import {
   combinedField,
   combinedIndex,
@@ -24,6 +23,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { type ComputerSeat, conditionSlot, type SignalSlots } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';

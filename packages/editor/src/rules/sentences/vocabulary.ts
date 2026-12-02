@@ -1,4 +1,4 @@
-import type { ANIMAL_TRAITS, CHEST_CONTENTS } from '@open-northland/data/map-format';
+import type { ANIMAL_TRAITS, CHEST_CONTENTS } from '@open-northland/map-format';
 import type {
   ActionKind,
   ConditionKind,

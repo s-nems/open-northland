@@ -1,8 +1,8 @@
 import type { AssetId } from '@open-northland/data';
-import type { LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
+import type { LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/map-format';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { PostedChange } from './changes.js';
 

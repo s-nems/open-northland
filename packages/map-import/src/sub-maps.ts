@@ -7,7 +7,7 @@ import {
   MapAssets,
   type MetaDocument,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type ConvertedMap, type ConvertedSubMap, reheadedSubMap } from './convert.js';
 import { mapsIndexEntry } from './index-entry.js';
 import type { ConversionTables } from './tables.js';

@@ -1,13 +1,13 @@
 import { jsonFingerprint } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   isMapFileSuffix,
   MAP_FORMAT_VERSION,
   type MapConversionView,
   type MapFileSuffix,
   textLanguages,
-} from '@open-northland/data/map-format';
-import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
+} from '@open-northland/map-format';
 import {
   type ConvertProgress,
   conversionTables,

@@ -1,7 +1,7 @@
-import type { GroupId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import type { OwnedUnit } from '@open-northland/editor/objects';
 import { groupOf } from '@open-northland/editor/players';
+import type { GroupId } from '@open-northland/map-format';
 import { button, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

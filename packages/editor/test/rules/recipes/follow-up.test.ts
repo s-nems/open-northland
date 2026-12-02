@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type FollowUp, followUp } from '../../../src/rules/recipes/follow-up.js';
 import { NO_OUTCOME } from '../../../src/rules/recipes/outcome.js';

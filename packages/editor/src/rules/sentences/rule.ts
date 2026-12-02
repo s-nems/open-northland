@@ -1,4 +1,4 @@
-import { type ConditionLine, holdsTime, type Rule } from '@open-northland/data/map-format';
+import { type ConditionLine, holdsTime, type Rule } from '@open-northland/map-format';
 import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.js';
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';

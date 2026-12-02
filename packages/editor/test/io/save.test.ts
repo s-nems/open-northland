@@ -4,7 +4,7 @@ import {
   type MapFileSuffix,
   MetaDocument,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type MapSave, type SavedMap, saveMap, storedMapOf, storedTexts } from '../../src/io/save.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';

@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -21,6 +20,7 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape, StartNode } from '@open-northland/editor/players';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

@@ -1,4 +1,4 @@
-import { type Asset, assetRefusals, type MapAssetFile } from '@open-northland/data/map-format';
+import { type Asset, assetRefusals, type MapAssetFile } from '@open-northland/map-format';
 import { wholeMapPicture } from './picture.js';
 import { boundedMapRecording } from './recording.js';
 

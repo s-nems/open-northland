@@ -5,7 +5,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 

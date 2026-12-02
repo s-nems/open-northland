@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 
 /** The kinds of unit that stand on land: a vehicle may be a ship. */
 const ON_LAND: ReadonlySet<string> = new Set(['person', 'animal', 'building', 'signpost']);

@@ -1,10 +1,5 @@
 import { GROUND_WATER } from '@open-northland/data';
-import {
-  type GroundTable,
-  type GroundView,
-  groundTable,
-  materialTable,
-} from '@open-northland/data/map-format';
+import { type GroundTable, type GroundView, groundTable, materialTable } from '@open-northland/map-format';
 import { type PatternTile, patternTile } from './pattern-tile.js';
 import { type TransitionRecord, type TransitionRules, transitionRules } from './transition-rule.js';
 

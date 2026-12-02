@@ -4,7 +4,7 @@ import {
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
 } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
   type MapScopeModel,
   NO_OBJECT,

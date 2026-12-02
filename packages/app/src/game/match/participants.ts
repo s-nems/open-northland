@@ -4,7 +4,7 @@ import {
   type MapMultiplayerGoal,
   mapSeatLines,
 } from '@open-northland/data';
-import { SEAT_LINE_KEYS } from '@open-northland/data/map-format';
+import { SEAT_LINE_KEYS } from '@open-northland/map-format';
 import type { MatchGoal, MatchOutcome, MatchRulesView } from '@open-northland/sim';
 
 /** The seats the script's `[playermisc] playerneverdies` rows exempt from dying. */

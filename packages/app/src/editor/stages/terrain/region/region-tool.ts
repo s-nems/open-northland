@@ -1,4 +1,3 @@
-import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import {
   cellsBetween,
@@ -26,6 +25,7 @@ import {
   type SeatsLacking,
   seatsLacking,
 } from '@open-northland/editor/terrain';
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';

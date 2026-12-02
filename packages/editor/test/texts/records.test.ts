@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, TextsDocument } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { writtenText } from '../../src/texts/records.js';
 import { MAP_ID } from '../fixtures/map.js';

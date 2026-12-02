@@ -28,7 +28,7 @@ import {
   type ReleaseFeed,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { isMapFileSuffix, MAP_DOCUMENT_SUFFIXES, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { isMapFileSuffix, MAP_DOCUMENT_SUFFIXES, MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;

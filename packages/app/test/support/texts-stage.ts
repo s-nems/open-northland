@@ -1,6 +1,6 @@
-import type { MapDocuments, PictureType } from '@open-northland/data/map-format';
 import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
 import { type EditorDocument, type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { MapDocuments, PictureType } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../src/content/transfer/index.js';

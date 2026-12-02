@@ -1,14 +1,14 @@
 import type { HypertextBlock } from '@open-northland/data';
 import { INT32_MAX } from '@open-northland/data';
+import { DecodeLimitError } from '@open-northland/formats/limit';
+import { encodePcx } from '@open-northland/formats/pcx';
 import {
   assetIdOf,
   type GroupId,
   MAP_FORMAT_VERSION,
   MAX_CONVERTED_BLANK_LINES,
   MAX_TEXT_CHARS,
-} from '@open-northland/data/map-format';
-import { DecodeLimitError } from '@open-northland/formats/limit';
-import { encodePcx } from '@open-northland/formats/pcx';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
 import {

@@ -1,5 +1,5 @@
 import { PLACED_CONDITION_FULL_PCT } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setBuildingCondition, sharedBuildingCondition } from '../../src/objects/building-fields.js';
 import { playersScript } from '../fixtures/players.js';

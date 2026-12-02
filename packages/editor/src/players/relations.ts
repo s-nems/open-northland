@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import type { MapKind } from './control.js';
 
 type Relation = ScriptDocument['relations'][number];

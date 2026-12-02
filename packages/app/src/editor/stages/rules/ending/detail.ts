@@ -1,5 +1,4 @@
 import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
-import type { FolderId } from '@open-northland/data/map-format';
 import {
   blankGoal,
   duration,
@@ -8,6 +7,7 @@ import {
   endsByLastStanding,
   slotPick,
 } from '@open-northland/editor/rules';
+import type { FolderId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote } from '../../../shell/note.js';

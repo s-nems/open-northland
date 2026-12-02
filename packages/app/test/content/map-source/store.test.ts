@@ -9,7 +9,7 @@ import {
   type MapFileSuffix,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';

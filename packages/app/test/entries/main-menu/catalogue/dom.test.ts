@@ -1,7 +1,7 @@
 import { catalogBrowseEntry, MAP_TYPE } from '@open-northland/data';
 // @vitest-environment jsdom
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import { catalogFileUrl, catalogThumbnailUrl } from '../../../../src/content/map-source/index.js';

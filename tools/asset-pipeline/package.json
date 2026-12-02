@@ -20,6 +20,7 @@
     "@evan/opus": "1.0.3",
     "@open-northland/data": "*",
     "@open-northland/formats": "*",
+    "@open-northland/map-format": "*",
     "@open-northland/map-import": "*",
     "@open-northland/render": "*",
     "@open-northland/translations": "*",

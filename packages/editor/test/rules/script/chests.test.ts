@@ -1,4 +1,4 @@
-import { MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from '../../../src/rules/script/chests.js';
 import { scriptIndex } from '../../../src/rules/script/used-by.js';

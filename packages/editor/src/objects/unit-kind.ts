@@ -1,4 +1,4 @@
-import type { Person, ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { Person, ScriptDocument, UnitId } from '@open-northland/map-format';
 import { type CrewRules, withoutLostCrews } from './crew.js';
 import { type FamilyRules, ignoredLines } from './family.js';
 import { type LinkRole, type LinkRules, linkIndex, relinked } from './links.js';

@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { Ban, BanKind, Paper, ScriptDocument } from '@open-northland/data/map-format';
+import type { Ban, BanKind, Paper, ScriptDocument } from '@open-northland/map-format';
 
 export type { BanKind };
 

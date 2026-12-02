@@ -1,4 +1,4 @@
-import { decodeTerrain, MAP_FORMAT_VERSION, TerrainDocument } from '@open-northland/data/map-format';
+import { decodeTerrain, MAP_FORMAT_VERSION, TerrainDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapDatRoads, mapDatToTerrain } from '../../src/terrain/index.js';
 import { liftTerrain } from '../../src/terrain/lift.js';

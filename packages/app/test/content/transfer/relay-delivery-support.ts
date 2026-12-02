@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { connect, createServer, type Server, type Socket } from 'node:net';
-import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES } from '@open-northland/map-format';
 import { PROTOCOL_VERSION, type RoomSettings, type ServerMessage } from '@open-northland/net-protocol';
 import { vi } from 'vitest';
 import { WebSocket } from 'ws';

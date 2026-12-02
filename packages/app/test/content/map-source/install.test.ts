@@ -5,6 +5,7 @@ import {
   type MapTextLanguage,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { encodePng } from '@open-northland/formats/png';
 import {
   ASSET_MAX_BYTES,
   assetIdOf,
@@ -14,8 +15,7 @@ import {
   mapRulesFingerprint,
   ScriptDocument,
   TerrainDocument,
-} from '@open-northland/data/map-format';
-import { encodePng } from '@open-northland/formats/png';
+} from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import {
   apiBase,

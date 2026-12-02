@@ -1,6 +1,6 @@
 import { INT32_MAX } from '@open-northland/data';
-import type { TextId } from '@open-northland/data/map-format';
 import type { Bounds, ModuleNode, ModuleNotice } from '@open-northland/editor/rules';
+import type { TextId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';

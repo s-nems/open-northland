@@ -8,7 +8,7 @@ import {
   type Page,
   type PageBlock,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
 import {
   type CatalogueText,

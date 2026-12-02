@@ -1,12 +1,12 @@
 import { MAP_TEXT_LANGUAGES, type MapText } from '@open-northland/data';
+import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
 import {
   clipText,
   MAP_FORMAT_VERSION,
   MAX_TEXT_CHARS,
   type TextId,
   type TextsDocument,
-} from '@open-northland/data/map-format';
-import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
+} from '@open-northland/map-format';
 import type { MapStringTables } from './meta.js';
 import { textIdOf } from './script/values.js';
 

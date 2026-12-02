@@ -1,4 +1,4 @@
-import { transitionRef } from '@open-northland/data/map-format';
+import { transitionRef } from '@open-northland/map-format';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { interiorTriangle, NO_SHADE_EXCEPTION, regionSteps } from '../../../src/model/index.js';

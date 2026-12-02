@@ -1,5 +1,5 @@
 import { SIEGE_BOUNDS } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import {
   assertNode,
   assertSlug,

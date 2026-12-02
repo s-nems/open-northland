@@ -6,7 +6,7 @@ import {
   MAX_LIST_ENTRIES,
   type MapContentNames,
   mapStageRefusals,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type ConvertedMap, convertMapFolder, convertMapTree } from '../../src/convert.js';
 import { liftScript } from '../../src/script/lift.js';

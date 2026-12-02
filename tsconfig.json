@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/data" },
+    { "path": "packages/map-format" },
     { "path": "packages/formats" },
     { "path": "packages/map-import" },
     { "path": "packages/translations" },

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, maskNames } from '@open-northland/data/map-format';
+import { CHEST_CONTENTS, maskNames } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { stubMedia } from '../../../../support/game-sounds.js';

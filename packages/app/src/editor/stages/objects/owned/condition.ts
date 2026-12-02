@@ -1,6 +1,6 @@
 import { PLACED_CONDITION_FULL_PCT, PLACED_CONDITION_MIN_PCT } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import { setBuildingCondition, sharedBuildingCondition } from '@open-northland/editor/objects';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { houseFireHealthPct } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

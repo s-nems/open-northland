@@ -1,5 +1,5 @@
 import { DEATH_DROPS_BOUNDS, type Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import {
   type ModuleEdit,
   type ModuleOf,

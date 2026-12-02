@@ -1,5 +1,5 @@
 import type { Seat, SubMapId } from '@open-northland/data';
-import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
 import {

@@ -11,7 +11,7 @@ import {
   TerrainDocument,
   TextsDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import {
   type DocumentRef,
   decodedTerrainOf,

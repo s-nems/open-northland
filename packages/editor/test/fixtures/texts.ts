@@ -9,7 +9,7 @@ import {
   TextsDocument,
   validateMap,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { StoredMap } from '../../src/io/index.js';
 import type { MapModel } from '../../src/model/index.js';
 import { STORED_STAMP } from '../support/save-stamps.js';

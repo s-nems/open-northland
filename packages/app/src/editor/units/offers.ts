@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import { type ScriptDocument, tradeAgreementCount } from '@open-northland/data/map-format';
 import {
   addOffer,
   type BuildingsGroup,
@@ -13,6 +12,7 @@ import {
   seatControl,
   setOffer,
 } from '@open-northland/editor/players';
+import { type ScriptDocument, tradeAgreementCount } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../hud/dom/good-art.js';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';

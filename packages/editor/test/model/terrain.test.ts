@@ -1,9 +1,4 @@
-import {
-  decodeTerrain,
-  encodeTerrain,
-  TerrainDocument,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
+import { decodeTerrain, encodeTerrain, TerrainDocument, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodedTerrainOf,

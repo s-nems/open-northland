@@ -54,6 +54,7 @@
   },
   "dependencies": {
     "@open-northland/data": "*",
+    "@open-northland/map-format": "*",
     "@open-northland/map-import": "*",
     "@open-northland/render": "*",
     "zod": "4.6.7"

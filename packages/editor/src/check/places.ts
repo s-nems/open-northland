@@ -6,7 +6,7 @@ import type {
   RuleId,
   ScriptDocument,
   TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import {
   type CatalogueText,
   type MapContent,

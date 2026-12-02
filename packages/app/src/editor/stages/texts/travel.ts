@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
-import { type MetaDocument, TextId, type TextsDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextPlace, type TextWords } from '@open-northland/editor/texts';
+import { type MetaDocument, TextId, type TextsDocument } from '@open-northland/map-format';
 
 /** The map's texts as they stood at one moment: the meta document and each scope's texts. */
 export interface TextDocuments {

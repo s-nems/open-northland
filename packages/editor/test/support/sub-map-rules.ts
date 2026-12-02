@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import type { Rule } from '@open-northland/data/map-format';
+import type { Rule } from '@open-northland/map-format';
 import { createHistory, type History } from '../../src/history/index.js';
 import { type MapModel, openMapModel, scopeOf } from '../../src/model/index.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';

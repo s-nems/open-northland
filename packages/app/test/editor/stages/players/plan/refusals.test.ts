@@ -1,6 +1,6 @@
 import { LANGUAGES } from '@open-northland/data';
-import type { ComputerSeat } from '@open-northland/data/map-format';
 import type { PlanRefusal } from '@open-northland/editor/players';
+import type { ComputerSeat } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { planRefusalText } from '../../../../../src/editor/stages/players/plan/refusals.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';

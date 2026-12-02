@@ -4,7 +4,7 @@ import {
   type ScriptDocument,
   storedIn,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
 import { storedLinks } from '../objects/links.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';

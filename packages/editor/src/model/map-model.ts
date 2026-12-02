@@ -11,7 +11,7 @@ import {
   type ScriptDocument,
   type SubMapDocumentKind,
   type TextsDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
 import type { CellShift, ModelChange, TerrainChange } from './changes.js';

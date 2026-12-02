@@ -3,7 +3,7 @@ import {
   type GroundTable,
   groundKindNamed,
   type MaterialTable,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { ALL_CORNERS, type CellBox, growBox, mixBits, PAIR_BY_CORNERS } from '@open-northland/render/data';
 
 /**

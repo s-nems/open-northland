@@ -2,13 +2,6 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SubMapId } from '@open-northland/data';
-import {
-  type MapContentNames,
-  type MapFileSuffix,
-  type MetaDocument,
-  mapStageRefusals,
-  validateMap,
-} from '@open-northland/data/map-format';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { storedMapOf } from '@open-northland/editor/io';
@@ -19,6 +12,13 @@ import {
   openMapModel,
   resizeFrame,
 } from '@open-northland/editor/model';
+import {
+  type MapContentNames,
+  type MapFileSuffix,
+  type MetaDocument,
+  mapStageRefusals,
+  validateMap,
+} from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

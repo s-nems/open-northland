@@ -1,11 +1,4 @@
 import {
-  GOAL_FIELDS,
-  RESULT_FIELDS,
-  type RuleId,
-  type ScriptDocument,
-  storedIn,
-} from '@open-northland/data/map-format';
-import {
   deleteFromScript,
   type LabelRefusal,
   type ScriptEdit,
@@ -14,6 +7,13 @@ import {
   setThingLabel,
   type ThingRefusal,
 } from '@open-northland/editor/rules';
+import {
+  GOAL_FIELDS,
+  RESULT_FIELDS,
+  type RuleId,
+  type ScriptDocument,
+  storedIn,
+} from '@open-northland/map-format';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';

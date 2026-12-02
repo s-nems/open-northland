@@ -1,18 +1,18 @@
 import type { AssetId } from '@open-northland/data';
 import {
+  type EditableMeta,
+  editableMeta,
+  type ReadEditorDocument,
+  readEditorDocument,
+} from '@open-northland/editor/model';
+import {
   type Asset,
   assetRefusals,
   type MapAssetFile,
   type MapContentNames,
   type MapDocuments,
   validateMap,
-} from '@open-northland/data/map-format';
-import {
-  type EditableMeta,
-  editableMeta,
-  type ReadEditorDocument,
-  readEditorDocument,
-} from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { readMapFiles } from '../../content/map/documents.js';
 import { assetFileSuffix, mapFilePath } from '../../content/map-source/files.js';
 import { readBodyCapped } from '../../content/net.js';

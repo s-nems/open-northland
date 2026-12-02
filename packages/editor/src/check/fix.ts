@@ -9,7 +9,7 @@ import type {
   SquareId,
   TextId,
   UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { ProblemSubject } from './subject.js';
 

@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { TextId, TextsDocument } from '@open-northland/data/map-format';
+import type { TextId, TextsDocument } from '@open-northland/map-format';
 import type { RecordChange } from '../../history/index.js';
 import type { IdRefusal } from '../../model/index.js';
 import { writtenText } from '../../texts/records.js';

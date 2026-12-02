@@ -1,5 +1,5 @@
 import { MILITARY_ROW_SPACING } from '@open-northland/data';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   formationCells,

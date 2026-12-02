@@ -5,9 +5,9 @@ import {
   type SubMapId,
   textReadingOrder,
 } from '@open-northland/data';
-import { lowerConvertedBlock } from '@open-northland/data/map-format';
 import { scopeOf } from '@open-northland/editor/model';
 import { type ConvertedPage, laidLike, soleView } from '@open-northland/editor/texts';
+import { lowerConvertedBlock } from '@open-northland/map-format';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ConvertedMark, convertedView, type ParagraphCell } from '../converted.js';
 import type { PageRow } from '../rows.js';

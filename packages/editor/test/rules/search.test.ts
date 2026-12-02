@@ -1,5 +1,5 @@
 import { MISSION_GOALS, MISSION_RESULTS, RESULTS_NOT_RUN } from '@open-northland/data';
-import { GOAL_KINDS, RESULT_KINDS } from '@open-northland/data/map-format';
+import { GOAL_KINDS, RESULT_KINDS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { entryFacts } from '../../src/rules/catalogue.js';
 import { catalogueSearch, searchCatalogue } from '../../src/rules/search.js';

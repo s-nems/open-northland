@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
+import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { SHOWN_LINES } from '../../../../../src/editor/stages/rules/things/uses.js';

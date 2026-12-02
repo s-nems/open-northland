@@ -1,15 +1,4 @@
 import { mapLobbySlots } from '@open-northland/data';
-import {
-  BriefingDocument,
-  encodeTerrain,
-  type MapFiles,
-  MetaDocument,
-  ScriptDocument,
-  TerrainDocument,
-  TextsDocument,
-  validateMap,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import {
   decodedTerrainOf,
@@ -40,6 +29,17 @@ import {
   planRegionEdit,
   type SelectionFill,
 } from '@open-northland/editor/terrain';
+import {
+  BriefingDocument,
+  encodeTerrain,
+  type MapFiles,
+  MetaDocument,
+  ScriptDocument,
+  TerrainDocument,
+  TextsDocument,
+  validateMap,
+  writeMapDocument,
+} from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';

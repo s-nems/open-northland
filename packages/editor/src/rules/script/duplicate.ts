@@ -8,7 +8,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { freeId, type IdRefusal } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { ownGroups, regroupedPeopleRow } from './people.js';

@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorTerrain, IN_SET, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { unitNodes } from './herd.js';
 import { nodeIndex, onLattice } from './nodes.js';

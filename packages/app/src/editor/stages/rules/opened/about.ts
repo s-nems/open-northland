@@ -1,5 +1,4 @@
 import type { Language } from '@open-northland/data';
-import type { Rule, RuleId, ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
 import {
   groupText,
   ownText,
@@ -10,6 +9,7 @@ import {
   setRule,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import type { Rule, RuleId, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';

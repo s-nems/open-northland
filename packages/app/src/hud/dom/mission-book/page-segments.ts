@@ -4,7 +4,7 @@ import type {
   HypertextPicture,
   HypertextUserIcon,
 } from '@open-northland/data';
-import type { BookBlock, BookParagraph } from '@open-northland/data/map-format';
+import type { BookBlock, BookParagraph } from '@open-northland/map-format';
 
 /** The author's empty lines before a text segment: none sets it on the very next line, two or more
  *  open a section; one is the book's plain paragraph gap (no mark). */

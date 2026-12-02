@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
 import {
@@ -9,6 +8,7 @@ import {
   tradedGroupsLeft,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
+import type { UnitId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';

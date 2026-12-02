@@ -1,3 +1,5 @@
+import type { ScopeDocuments } from '@open-northland/editor/model';
+import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
 import {
   type ActionLine,
   type ConditionLine,
@@ -9,9 +11,7 @@ import {
   type ScriptDocument,
   storedIn,
   type TextsDocument,
-} from '@open-northland/data/map-format';
-import type { ScopeDocuments } from '@open-northland/editor/model';
-import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
+} from '@open-northland/map-format';
 import { GOAL_KEY, VISIBLE_KEY } from './opened/about.js';
 import { STATE_KEYS, type StateKey } from './opened/head.js';
 import type { LineList } from './opened/lines.js';

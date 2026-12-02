@@ -3,7 +3,7 @@ import {
   type FormatStep,
   liftedStoredMap,
   type MapFileSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 /**
  * The files a store serves of a map: those of `stored` its record lists (`listed`), and for a map

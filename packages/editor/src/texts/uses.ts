@@ -8,7 +8,7 @@ import {
   type RuleId,
   storedIn,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ScopeDocuments } from '../model/index.js';
 import type { ActionKind, ConditionKind } from '../rules/catalogue.js';
 import { forEachTypedLine } from '../rules/script/references.js';

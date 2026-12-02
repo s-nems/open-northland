@@ -1,4 +1,4 @@
-import { type Rule, ScriptDocument } from '@open-northland/data/map-format';
+import { type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { drawnScript, drawsSameWorld } from '../../../../src/editor/view/world/drawn-script.js';

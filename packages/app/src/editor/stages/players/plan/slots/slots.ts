@@ -1,4 +1,3 @@
-import type { ComputerSeat, ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   addCombined,
@@ -12,6 +11,7 @@ import {
   setTaskField,
 } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
+import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js';

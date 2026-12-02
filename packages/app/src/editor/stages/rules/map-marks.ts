@@ -1,6 +1,6 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
-import type { Group, Place, RuleId, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
+import type { Group, Place, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';

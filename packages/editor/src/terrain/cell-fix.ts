@@ -5,7 +5,7 @@ import {
   shadeRule,
   TRANSITION_VARIANTS,
   transitionRef,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { growBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
 import {

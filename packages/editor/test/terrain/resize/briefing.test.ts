@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { BriefingDocument } from '@open-northland/data/map-format';
+import { BriefingDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { nodeShift, resizeFrame } from '../../../src/model/index.js';
 import { movedBriefing } from '../../../src/terrain/resize/briefing.js';

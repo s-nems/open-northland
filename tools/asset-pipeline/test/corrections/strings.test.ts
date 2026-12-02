@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
+import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';

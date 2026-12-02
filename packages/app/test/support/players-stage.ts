@@ -1,7 +1,7 @@
-import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { ObjectMeasure } from '@open-northland/editor/players';
+import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/map-format';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map.js';

@@ -1,5 +1,5 @@
 import { INT32_MAX, INT32_MIN, SEAT_MAX, UINT32_MAX } from '@open-northland/data';
-import { type MaskName, type MaskTable, maskNames, TextId } from '@open-northland/data/map-format';
+import { type MaskName, type MaskTable, maskNames, TextId } from '@open-northland/map-format';
 import { Unstorable } from './report.js';
 
 /** Whether `value` is a number the game reads: a signed 32-bit integer. */

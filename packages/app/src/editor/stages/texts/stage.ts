@@ -1,6 +1,5 @@
 import type { AssetId, SubMapId } from '@open-northland/data';
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
 import type { AssetStep } from '@open-northland/editor/assets';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
@@ -15,6 +14,7 @@ import {
   setText,
   type TextEdit,
 } from '@open-northland/editor/texts';
+import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/map-format';
 import type { EnvelopeWriter } from '../../../content/transfer/index.js';
 import { element, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

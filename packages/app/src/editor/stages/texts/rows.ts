@@ -1,8 +1,8 @@
 import type { Language, SubMapId } from '@open-northland/data';
-import type { GroupId, PageId, RuleId } from '@open-northland/data/map-format';
 import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
 import type { ActionKind, ConditionKind } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
+import type { GroupId, PageId, RuleId } from '@open-northland/map-format';
 
 /** What a row of „Teksty reguł” is to the player, a key under `texts.kinds` of the editor catalogue. */
 export type TextKind =

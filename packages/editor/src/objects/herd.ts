@@ -1,9 +1,5 @@
 import { GROUND_WATER, type Seat, type SubMapId } from '@open-northland/data';
-import {
-  type GroundTable,
-  MAX_LONG_LIST_ENTRIES,
-  type ScriptDocument,
-} from '@open-northland/data/map-format';
+import { type GroundTable, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, freeId, type MapModel, scopeOf } from '../model/index.js';

@@ -1,4 +1,4 @@
-import type { Asset, MapAssetFile } from '@open-northland/data/map-format';
+import type { Asset, MapAssetFile } from '@open-northland/map-format';
 import type { MapTransferDocuments } from './documents.js';
 import { mapEnvelopeBytes, type WrittenEnvelope, writeRoomEnvelope } from './envelope.js';
 

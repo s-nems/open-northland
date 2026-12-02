@@ -1,7 +1,7 @@
-import { MAP_ID_LENGTH, MapId, type MetaDocument } from '@open-northland/data/map-format';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { HOIX_MARKER } from '@open-northland/formats/mapdat/container';
+import { MAP_ID_LENGTH, MapId, type MetaDocument } from '@open-northland/map-format';
 import { DEFAULT_ROOT_NAME, MAP_DAT_FILE, mapIdFromFolderName } from '@open-northland/map-import/input';
 import type { LocalImportOptions } from '../../content/local-import/client.js';
 import type { PreparedLocalImport } from '../../content/local-import/convert.js';

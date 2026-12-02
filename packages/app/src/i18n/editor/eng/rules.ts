@@ -1,5 +1,5 @@
-import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
+import type { Rule } from '@open-northland/map-format';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';

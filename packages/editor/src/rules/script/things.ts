@@ -11,7 +11,7 @@ import {
   type SignalId,
   type SquareId,
   type TributeId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { freeId } from '../../model/index.js';
 import type { ScriptThing } from './delete.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';

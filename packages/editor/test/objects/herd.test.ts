@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundTable } from '@open-northland/data/map-format';
+import { groundTable } from '@open-northland/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';

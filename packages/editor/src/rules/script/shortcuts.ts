@@ -1,4 +1,4 @@
-import { type ActionLine, type GroupId, RESULT_FIELDS } from '@open-northland/data/map-format';
+import { type ActionLine, type GroupId, RESULT_FIELDS } from '@open-northland/map-format';
 import {
   type ActionKind,
   type CatalogueEntry,

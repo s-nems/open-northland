@@ -1,4 +1,4 @@
-import { type AreaId, type ComputerSeat, ComputerSwitch } from '@open-northland/data/map-format';
+import { type AreaId, type ComputerSeat, ComputerSwitch } from '@open-northland/map-format';
 import { DEFAULT_PEOPLE } from './fields.js';
 
 /** The two switches over a seat's whole computer: `AI_Disable` and `HAI_Disable`. */

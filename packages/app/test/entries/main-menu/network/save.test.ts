@@ -1,4 +1,4 @@
-import { encodeTerrain } from '@open-northland/data/map-format';
+import { encodeTerrain } from '@open-northland/map-format';
 import { exportSaveGame, Simulation } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';

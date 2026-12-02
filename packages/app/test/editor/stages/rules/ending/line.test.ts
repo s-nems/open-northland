@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
-import {
-  MetaDocument,
-  ScriptDocument as ScriptSchema,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
 import { type MapModel, writeEditorDocument } from '@open-northland/editor/model';
+import { MetaDocument, ScriptDocument as ScriptSchema, writeMapDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {

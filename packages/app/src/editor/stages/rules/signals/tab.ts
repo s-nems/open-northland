@@ -1,13 +1,3 @@
-import {
-  type Folder,
-  type FolderId,
-  Label,
-  type RuleId,
-  type ScriptDocument,
-  type SignalId,
-  signalSlots,
-  TributeId,
-} from '@open-northland/data/map-format';
 import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import { signalWaitUsers } from '@open-northland/editor/players';
 import {
@@ -24,6 +14,16 @@ import {
   type TextScriptEdit,
   type TributeOpening,
 } from '@open-northland/editor/rules';
+import {
+  type Folder,
+  type FolderId,
+  Label,
+  type RuleId,
+  type ScriptDocument,
+  type SignalId,
+  signalSlots,
+  TributeId,
+} from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';

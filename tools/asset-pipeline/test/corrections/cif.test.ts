@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ScriptDocument } from '@open-northland/data/map-format';
 import { decodeCifStringArray } from '@open-northland/formats/cif';
+import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';

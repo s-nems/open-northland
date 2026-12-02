@@ -1,0 +1,32 @@
+import type { ScriptDocument } from '../script/document.js';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_FIELDS,
+  type LineField,
+  RESULT_FIELDS,
+} from '../script/lines.js';
+import type { FindingPath } from './findings.js';
+
+/** One line of a rule, where it stands, and its stored fields. */
+export interface RuleLine {
+  /** The path to the line in its script document. */
+  readonly path: FindingPath;
+  readonly line: ConditionLine | ActionLine;
+  readonly fields: readonly LineField[];
+}
+
+/** Every condition and action of every rule, in run order. */
+export function forEachRuleLine(script: ScriptDocument, visit: (line: RuleLine) => void): void {
+  for (const [folderAt, folder] of script.folders.entries()) {
+    for (const [ruleAt, rule] of folder.rules.entries()) {
+      const path = ['folders', folderAt, 'rules', ruleAt];
+      for (const [at, line] of rule.conditions.entries()) {
+        visit({ path: [...path, 'conditions', at], line, fields: GOAL_FIELDS[line.kind] });
+      }
+      for (const [at, line] of rule.actions.entries()) {
+        visit({ path: [...path, 'actions', at], line, fields: RESULT_FIELDS[line.kind] });
+      }
+    }
+  }
+}

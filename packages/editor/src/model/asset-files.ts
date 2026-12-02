@@ -1,5 +1,5 @@
 import type { AssetId } from '@open-northland/data';
-import { assetIdOf, type MapAssetFile } from '@open-northland/data/map-format';
+import { assetIdOf, type MapAssetFile } from '@open-northland/map-format';
 
 /**
  * The bytes of a map's pictures and recordings by asset id: those the map opened with and every one

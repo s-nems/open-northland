@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64 } from '@open-northland/data';
-import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { MapRefusedError } from '../../../src/content/map/refusal-text.js';
 import { heldMapAssets } from '../../../src/content/transfer/documents.js';

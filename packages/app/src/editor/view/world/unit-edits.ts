@@ -1,4 +1,4 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
   type Fixed,
   fx,

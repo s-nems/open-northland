@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { GROUND_WATER } from '@open-northland/data';
-import { groundLatticeOf, groundTable, type ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import {
@@ -10,6 +9,7 @@ import {
   landscapeKinds,
   replaceObjects,
 } from '@open-northland/editor/objects';
+import { groundLatticeOf, groundTable, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/editor/shell/armed.js';

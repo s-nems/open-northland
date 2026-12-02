@@ -4,7 +4,6 @@ import {
   PERSON_EQUIPMENT_SLOTS,
   type PersonEquipmentSlot,
 } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   type EquipmentPlace,
   type OwnedUnit,
@@ -12,6 +11,7 @@ import {
   setEquipment,
   sharedAt,
 } from '@open-northland/editor/objects';
+import type { ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

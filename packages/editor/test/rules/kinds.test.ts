@@ -1,4 +1,4 @@
-import type { Rule } from '@open-northland/data/map-format';
+import type { Rule } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 import { ruleKinds } from '../../src/rules/kinds.js';

@@ -9,7 +9,7 @@ import {
   TextsDocument,
   validateMap,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { assetUses } from '../../src/assets/index.js';
 import { createHistory } from '../../src/history/index.js';

@@ -6,7 +6,7 @@ import {
   MAX_MAP_ASSETS,
   type MetaDocument,
   type Page,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   addAsset,

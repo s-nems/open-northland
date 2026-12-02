@@ -1,7 +1,7 @@
-import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
+import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import type { Clothing } from '../../units/clothing.js';

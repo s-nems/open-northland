@@ -1,4 +1,4 @@
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument } from '@open-northland/map-format';
 import { EMPTY_LOBBY } from './control.js';
 
 type RoomDefaults = NonNullable<MetaDocument['listing']['roomDefaults']>;

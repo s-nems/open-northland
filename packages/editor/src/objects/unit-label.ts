@@ -1,4 +1,4 @@
-import type { ScriptDocument, Unit, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
 import { storedLabel } from '../rules/script/rules.js';
 
 /**

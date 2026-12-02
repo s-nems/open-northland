@@ -1,4 +1,3 @@
-import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   addGroup,
@@ -15,6 +14,7 @@ import {
   type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { addPage } from '@open-northland/editor/texts';
+import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { GAP } from '../reading.js';

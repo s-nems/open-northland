@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { playersScript } from '../../../../../../editor/test/fixtures/players.js';
 import { bodyBlock, peopleBody } from '../../../../../src/editor/stages/objects/owned/body.js';

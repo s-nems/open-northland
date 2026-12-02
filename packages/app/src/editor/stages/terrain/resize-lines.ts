@@ -1,9 +1,9 @@
-import type { Place, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import type { CellSize, ResizeAnchor, ResizeFrame } from '@open-northland/editor/model';
 import type { ObjectCategory } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
+import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, type PluralForms, pluralForm } from '../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';

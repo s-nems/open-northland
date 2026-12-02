@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MapsIndex } from '@open-northland/data';
-import { assetRefusals, assetSuffix, type MapAssetFile, MetaDocument } from '@open-northland/data/map-format';
+import { assetRefusals, assetSuffix, type MapAssetFile, MetaDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { boundedMapRecording } from '../../../src/content/map-source/recording.js';
 import { contentDir, hasRealIr } from '../helpers.js';

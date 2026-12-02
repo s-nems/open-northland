@@ -1,5 +1,5 @@
 import { TRANSITION_PAIRS } from '@open-northland/data';
-import { NO_OVERLAY, overlayValue } from '@open-northland/data/map-format';
+import { NO_OVERLAY, overlayValue } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Change } from '../../src/history/index.js';
 import { type EditorTerrain, IN_SET, type MapModel, type TerrainEdit } from '../../src/model/index.js';

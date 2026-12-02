@@ -17,7 +17,7 @@ import {
   type Person,
   Unit,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type DropReason, type LiftTally, ScriptRefused, Unstorable, withinCap } from './report.js';

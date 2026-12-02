@@ -1,5 +1,5 @@
-import type { PageId } from '@open-northland/data/map-format';
 import type { PageChoice } from '@open-northland/editor/rules';
+import type { PageId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './form.js';

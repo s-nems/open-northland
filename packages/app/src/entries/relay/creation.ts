@@ -1,5 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
-import { validateMap } from '@open-northland/data/map-format';
+import { validateMap } from '@open-northland/map-format';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
 import { readMapFiles } from '../../content/map/documents.js';
 import { lowerMapScript, requireServedContent } from '../../content/map/loader.js';

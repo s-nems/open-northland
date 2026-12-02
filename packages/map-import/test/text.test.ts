@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, MAX_TEXT_CHARS } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, MAX_TEXT_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { resolveMapBriefing } from '../src/briefing.js';

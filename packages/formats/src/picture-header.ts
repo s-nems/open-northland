@@ -4,7 +4,7 @@
  * PNG (W3C), JPEG (ITU-T T.81), GIF89a, BMP (Microsoft `BITMAPINFOHEADER`) and WebP (RFC 9649).
  * AVIF is not read: its `ispe` property does not bound what its decoder allocates.
  */
-import { pictureSides, webpLargestSides } from '@open-northland/data/map-format';
+import { pictureSides, webpLargestSides } from '@open-northland/map-format';
 import { viewOf } from './byte-cursor.js';
 
 /** The picture formats this reader knows. */

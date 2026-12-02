@@ -1,5 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { makeElevationField, type PlacementGhost } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import type { ShownWorld } from '../../../src/editor/view/drawn-world.js';

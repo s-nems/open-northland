@@ -1,5 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
-import { NO_PEOPLE_NAME, type ScriptDocument, type UnitId } from '@open-northland/data/map-format';
+import { NO_PEOPLE_NAME, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
 import type { GhostPlotAt } from '../../view/placement/ghost-plot.js';
 import type { CellGrid } from '../layers/cells.js';

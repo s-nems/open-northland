@@ -1,4 +1,4 @@
-import { NO_OVERLAY, transitionRef } from '@open-northland/data/map-format';
+import { NO_OVERLAY, transitionRef } from '@open-northland/map-format';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   appendedNames,

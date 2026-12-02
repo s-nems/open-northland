@@ -1,4 +1,4 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type CrewRules, crewOf, leaveCrew, seatInCrew, setCrewInside } from '../../src/objects/crew.js';
 import { scriptWithUnits } from '../fixtures/players.js';

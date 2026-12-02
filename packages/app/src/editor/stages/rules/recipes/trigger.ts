@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { Group, GroupId, RuleId, TributeId } from '@open-northland/data/map-format';
 import {
   blankGoal,
   doneAtStart,
@@ -9,6 +8,7 @@ import {
   TRIGGER_KINDS,
   type Trigger,
 } from '@open-northland/editor/rules';
+import type { Group, GroupId, RuleId, TributeId } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';

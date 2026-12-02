@@ -1,4 +1,3 @@
-import type { RuleId } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import {
   addLine,
@@ -10,6 +9,7 @@ import {
   setRule,
 } from '@open-northland/editor/rules';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
+import type { RuleId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { createStepWatch } from '../../../../src/editor/shell/step-watch.js';

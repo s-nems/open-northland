@@ -1,13 +1,13 @@
 import type { AssetId } from '@open-northland/data';
+import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
+import { encodePng } from '@open-northland/formats/png';
 import {
   assetIdOf,
   EDITOR_DOCUMENT_SUFFIX,
   MAP_DOCUMENT_SUFFIXES,
   type MapFileSuffix,
   MetaDocument,
-} from '@open-northland/data/map-format';
-import { EDITOR_FORMAT, type MapModel } from '@open-northland/editor/model';
-import { encodePng } from '@open-northland/formats/png';
+} from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

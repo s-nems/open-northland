@@ -1,12 +1,4 @@
 import {
-  BAN_KINDS,
-  type Ban,
-  type BanKind,
-  type RuleId,
-  type ScriptDocument,
-  storedIn,
-} from '@open-northland/data/map-format';
-import {
   addBan,
   bannedName,
   bansOf,
@@ -15,6 +7,14 @@ import {
   scriptEdit,
 } from '@open-northland/editor/players';
 import type { ActionKind, ConditionKind, ScriptIndex } from '@open-northland/editor/rules';
+import {
+  BAN_KINDS,
+  type Ban,
+  type BanKind,
+  type RuleId,
+  type ScriptDocument,
+  storedIn,
+} from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';

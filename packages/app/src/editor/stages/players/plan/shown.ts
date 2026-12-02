@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
-import { type ComputerSeat, type SignalSlots, signalSlots } from '@open-northland/data/map-format';
 import { type PlanRefusal, seatPlan } from '@open-northland/editor/players';
 import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
+import { type ComputerSeat, type SignalSlots, signalSlots } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../rules/reading.js';

@@ -5,7 +5,7 @@ import {
   type MapDocumentKind,
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, HEIGHT, MAP_ID, storedFiles, WIDTH } from '../../../../editor/test/fixtures/map.js';
 import { diag } from '../../../src/diag/index.js';

@@ -20,12 +20,16 @@ export {
   type MissionGoalName,
   type MissionResult,
   type MissionResultName,
+  type NameOf,
+  type OpcodeRow,
   type OriginalGoal,
   type OriginalResult,
   OWN_GOAL_NAMES,
   OWN_RESULT_NAMES,
+  type ParamsOf,
   RESULTS_NOT_RUN,
   type ResultNotRun,
+  type RowOf,
 } from './opcodes.js';
 export {
   KEEP_GROUP_NUMBER,

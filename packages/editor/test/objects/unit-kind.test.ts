@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type CrewRules, withoutLostCrews } from '../../src/objects/crew.js';
 import type { FamilyRules } from '../../src/objects/family.js';

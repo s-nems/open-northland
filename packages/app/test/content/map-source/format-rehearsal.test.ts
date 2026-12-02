@@ -1,3 +1,5 @@
+import { storedMapOf } from '@open-northland/editor/io';
+import { openMapModel } from '@open-northland/editor/model';
 import {
   documentOfSuffix,
   type FormatStep,
@@ -9,19 +11,17 @@ import {
   mapRulesFingerprint,
   validateMap,
   versionEnvelope,
-} from '@open-northland/data/map-format';
-import { storedMapOf } from '@open-northland/editor/io';
-import { openMapModel } from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMMITTED_MAP_NAMES, committedMap } from '../../../../data/test/support/committed-map.js';
+import { COMMITTED_MAP_NAMES, committedMap } from '../../../../map-format/test/support/committed-map.js';
 import {
   REHEARSAL_FORMAT,
   REHEARSAL_STEP,
   rehearsalTexts,
-} from '../../../../data/test/support/rehearsal-format.js';
+} from '../../../../map-format/test/support/rehearsal-format.js';
 import { readMapFiles } from '../../../src/content/map/documents.js';
 import {
   loadMapMeta,

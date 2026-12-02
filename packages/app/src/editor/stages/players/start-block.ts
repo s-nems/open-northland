@@ -1,5 +1,4 @@
 import type { Seat } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   copyStart,
   kitOf,
@@ -16,6 +15,7 @@ import {
   startEdit,
   unitsStart,
 } from '@open-northland/editor/players';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented, type SegmentedOption } from '../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../i18n/editor/index.js';

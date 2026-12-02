@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CatalogEntry, CatalogFile, Language, MapOverlay } from '@open-northland/data';
 import { CatalogEntry as CatalogEntrySchema, mapOverlayDatKey, OVERLAY_VERSION } from '@open-northland/data';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { mapSourceTextDigest, openArchive, readMapSourceText } from '@open-northland/map-import';
 import { zipSync } from 'fflate';
 // The map-import fixtures author a decodable map.dat and plaintext map files; reused rather than copied.

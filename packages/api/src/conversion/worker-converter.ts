@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import type { MapConversionView } from '@open-northland/data/map-format';
+import type { MapConversionView } from '@open-northland/map-format';
 import { MapImportError } from '@open-northland/map-import';
 import { errorMessage } from '../log.js';
 import type { ArchiveConversion } from './convert.js';

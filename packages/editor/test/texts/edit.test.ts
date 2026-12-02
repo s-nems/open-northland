@@ -6,7 +6,7 @@ import {
   MetaDocument,
   TextsDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { saveDocuments } from '../../src/io/index.js';

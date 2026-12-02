@@ -1,5 +1,5 @@
-import { type ActionLine, computerReferences, type ScriptDocument } from '@open-northland/data/map-format';
 import { hasEmptyField } from '@open-northland/editor/rules';
+import { type ActionLine, computerReferences, type ScriptDocument } from '@open-northland/map-format';
 
 type ComputerSeat = ScriptDocument['computer'][number];
 

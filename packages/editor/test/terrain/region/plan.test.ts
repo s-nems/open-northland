@@ -8,7 +8,7 @@ import {
   ScriptDocument,
   TerrainDocument,
   writeMapDocument,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { History } from '../../../src/history/index.js';
 import { newMapDocuments } from '../../../src/io/save-documents.js';

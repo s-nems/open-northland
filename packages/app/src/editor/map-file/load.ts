@@ -1,6 +1,6 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import type { MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { MetaDocument } from '@open-northland/map-format';
 import { MapImportError } from '@open-northland/map-import/input';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import {

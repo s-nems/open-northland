@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_STORED_MAP_FILES } from '@open-northland/data/map-format';
+import { MAX_STORED_MAP_FILES } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import { createDesktopMapStore } from '../../src/maps/store.js';

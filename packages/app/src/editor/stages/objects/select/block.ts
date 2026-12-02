@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroupId, RuleId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -12,6 +11,7 @@ import {
   setSize,
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
+import type { GroupId, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { focusFirstKey } from '../../../shell/control-key.js';
 import {

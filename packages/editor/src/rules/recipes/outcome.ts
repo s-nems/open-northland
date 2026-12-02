@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { ActionLine, ConditionLine, Rule, RuleId } from '@open-northland/data/map-format';
+import type { ActionLine, ConditionLine, Rule, RuleId } from '@open-northland/map-format';
 import { type RevealedArea, revealedArea } from './rewards.js';
 import type { PageChoice, RecipeRule, RecipeWriter } from './writer.js';
 

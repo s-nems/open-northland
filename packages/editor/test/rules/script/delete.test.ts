@@ -1,4 +1,4 @@
-import { mapStageRefusals, type ScriptDocument } from '@open-northland/data/map-format';
+import { mapStageRefusals, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';

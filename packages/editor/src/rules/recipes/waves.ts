@@ -5,7 +5,7 @@ import {
   type GroupId,
   MAX_LONG_LIST_ENTRIES,
   type RuleId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import {
   type GroupChoice,

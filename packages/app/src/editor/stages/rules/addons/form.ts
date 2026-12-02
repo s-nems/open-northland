@@ -1,5 +1,4 @@
 import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
-import type { ScriptDocument, TextsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { EditableMeta, IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -12,6 +11,7 @@ import {
   type ModuleNotice,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import type { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';

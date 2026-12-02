@@ -1,5 +1,5 @@
 import type { AuthoredJoinRows } from '@open-northland/data';
-import { NO_PEOPLE_NAME } from '@open-northland/data/map-format';
+import { NO_PEOPLE_NAME } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { resolveAuthoredPlacements } from '../../../src/game/world/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, WILD_ANIMAL_PLAYER } from '../../support/authored-entities.js';

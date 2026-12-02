@@ -68,7 +68,7 @@ The names a map uses for pack records ([MAP-FORMAT.md](formats/MAP-FORMAT.md#con
 public API from release 0.9.0, so a pack release keeps them:
 
 - A name is added, never renamed or removed. A rename, by the pack or a correction, adds the old name
-  to `CONTENT_NAME_ALIASES` (`packages/data/src/map-format/content-aliases.ts`) in the same commit; no
+  to `CONTENT_NAME_ALIASES` (`packages/map-format/src/content/aliases.ts`) in the same commit; no
   map format version changes for it.
 - Within its kind a name joins one record under the content joins' folding. The real-content pin
   (`packages/app/test/real-content/catalog/map-content-names.test.ts`) fails, naming the kind, when a

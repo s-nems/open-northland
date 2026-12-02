@@ -1,5 +1,5 @@
-import { MAX_RECORDING_SECONDS, RECORDING_CHANNELS } from '@open-northland/data/map-format';
 import { MAX_OPUS_PACKET_SECONDS, oggOpusLength } from '@open-northland/formats/audio/ogg-opus';
+import { MAX_RECORDING_SECONDS, RECORDING_CHANNELS } from '@open-northland/map-format';
 
 /** Bounds what the narration decodes a recording to before it decodes it whole: one well-formed
  *  Ogg Opus stream, mono as the format stores every recording, whose packets last no longer than

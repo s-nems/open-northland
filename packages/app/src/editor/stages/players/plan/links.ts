@@ -1,6 +1,6 @@
-import { type ComputerSeat, conditionSlot } from '@open-northland/data/map-format';
 import { isPlanCondition } from '@open-northland/editor/players';
 import { planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
+import { type ComputerSeat, conditionSlot } from '@open-northland/map-format';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { lineKey } from '../../rules/opened/line-view.js';

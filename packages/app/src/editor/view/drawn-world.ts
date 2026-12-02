@@ -6,9 +6,9 @@ import {
   type NodeBox,
   type TerrainEntities,
 } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../content/ir/rows.js';

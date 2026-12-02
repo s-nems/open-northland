@@ -15,7 +15,7 @@ import {
   type PageId,
   type PictureAsset,
   type TextId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { RecordChange } from '../history/index.js';
 import { type CatalogueText, freeId, type MapContent } from '../model/index.js';
 import { type TextEdit, type TextStep, textStep } from './edit.js';

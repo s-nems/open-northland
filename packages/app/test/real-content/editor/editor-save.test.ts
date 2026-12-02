@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots, type SubMapId } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';
 import {
   decodeTerrain,
   encodeTerrain,
@@ -9,8 +10,7 @@ import {
   mapRulesFingerprint,
   ScriptDocument,
   subMapDocumentSuffix,
-} from '@open-northland/data/map-format';
-import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

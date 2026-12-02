@@ -470,7 +470,7 @@ and the results `MissionMissionFailed` (8), `DisableMission` (4), `SetLandspace`
 
 ### Kinds of the map format
 
-A map document stores each line as its "Kind" above (`packages/data/src/map-format/line-kinds.ts`;
+A map document stores each line as its "Kind" above (`packages/map-format/src/script/line-kinds.ts`;
 fields in [MAP-FORMAT.md "Typed lines"](MAP-FORMAT.md#typed-lines)). The editor's picker accepts
 either name. `ChangeMissionIdOfHumanInRange` and `ChangeHumanObjectIdInArea` share
 `groupPeopleInArea`, lowered as the first. `CloseMap` has no kind (`RESULTS_NOT_RUN`).
@@ -994,8 +994,8 @@ as the map's overall objective: it stays open until the local player wins. This
 is a UI approximation based on the readable opening-briefing pattern; it does not change script
 execution or `IsMissionDone`. Later activated chapters and conditional goals retain their script
 status. A visible overall objective replaces the generic skirmish goal text.
-The app-side page format is
-documented with the `.briefing.json` briefing document schema in `packages/data/src/map-format/`.
+The app-side page format is documented with the `.briefing.json` briefing document schema in
+`packages/map-format/src/texts/briefing.ts`.
 
 The markers (`SetGuiMarker`, the area and import markers) and weather squares are retained in a lazy
 `MissionPresentation` singleton and restored into the view before its first frame. GUI slots replace

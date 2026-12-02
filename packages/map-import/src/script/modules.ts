@@ -1,5 +1,5 @@
 import type { MapModules, MapNotice } from '@open-northland/data';
-import type { ScriptDocument, TextId } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextId } from '@open-northland/map-format';
 import { textIdOf } from './values.js';
 
 type Modules = ScriptDocument['modules'];

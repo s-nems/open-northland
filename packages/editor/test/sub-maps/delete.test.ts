@@ -1,9 +1,4 @@
-import {
-  isRefusalReason,
-  MetaDocument,
-  validateMap,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
+import { isRefusalReason, MetaDocument, validateMap, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { gameStageFindings } from '../../src/check/validation.js';
 import { createHistory } from '../../src/history/index.js';

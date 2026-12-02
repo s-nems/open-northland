@@ -7,7 +7,7 @@ import {
   type LineValue,
   type Place,
   RESULT_FIELDS,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';

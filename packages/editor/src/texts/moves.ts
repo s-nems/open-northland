@@ -1,4 +1,4 @@
-import type { ConvertedBlock, GroupId } from '@open-northland/data/map-format';
+import type { ConvertedBlock, GroupId } from '@open-northland/map-format';
 import type { MapContent } from '../model/index.js';
 import { type BlockAt, changedAt, inserted, relaid } from './blocks.js';
 import type { TextEdit } from './edit.js';

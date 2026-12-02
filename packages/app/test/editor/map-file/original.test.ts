@@ -1,5 +1,5 @@
-import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '@open-northland/data/map-format';
 import { encodeMapDat, encodeMapSize } from '@open-northland/formats/mapdat/index';
+import { MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS, MapImportError, type MapImportFailure } from '@open-northland/map-import';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { zipSync } from 'fflate';

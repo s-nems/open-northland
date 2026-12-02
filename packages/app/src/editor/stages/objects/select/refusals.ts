@@ -1,10 +1,10 @@
+import type { OwnedRefused, SetRefusal, SetThing, StandWhy } from '@open-northland/editor/objects';
 import {
   MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
-} from '@open-northland/data/map-format';
-import type { OwnedRefused, SetRefusal, SetThing, StandWhy } from '@open-northland/editor/objects';
+} from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 

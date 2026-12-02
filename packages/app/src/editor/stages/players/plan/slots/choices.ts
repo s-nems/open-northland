@@ -1,4 +1,3 @@
-import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/data/map-format';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   combinedIndex,
@@ -16,6 +15,7 @@ import {
   planConditionSentence,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { GAP } from '../../../rules/reading.js';

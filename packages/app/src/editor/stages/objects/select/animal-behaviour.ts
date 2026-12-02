@@ -1,7 +1,7 @@
-import type { AnimalTrait, ScriptDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { setAnimalTrait, sharedAnimalTrait } from '@open-northland/editor/objects';
+import type { AnimalTrait, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { behaviourView, type SectionView, switchGroups } from '../inspector/parts.js';
 import { behaviourSwitch } from '../owned/behaviour.js';

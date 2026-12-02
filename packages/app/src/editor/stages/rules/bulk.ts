@@ -1,4 +1,4 @@
-import type { FolderId } from '@open-northland/data/map-format';
+import type { FolderId } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

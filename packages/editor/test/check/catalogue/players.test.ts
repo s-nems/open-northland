@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { buildProblemReport } from '../../../src/check/report.js';
 import { SUB_MAP } from '../../fixtures/map.js';

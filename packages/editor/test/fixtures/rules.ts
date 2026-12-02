@@ -1,9 +1,4 @@
-import {
-  MAP_FORMAT_VERSION,
-  type Rule,
-  ScriptDocument,
-  writeMapDocument,
-} from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, type Rule, ScriptDocument, writeMapDocument } from '@open-northland/map-format';
 import { openMapModel } from '../../src/model/index.js';
 import { MAP_ID, openedFixture } from './map.js';
 

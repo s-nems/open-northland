@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BRIEFING_DEFAULTS,
+  type FormatDefault,
+  META_DEFAULTS,
+  SCRIPT_DEFAULTS,
+  TERRAIN_DEFAULTS,
+  TEXTS_DEFAULTS,
+} from '../src/defaults.js';
+import type { LoweringRows } from '../src/lower/names.js';
+import { lowerScript } from '../src/lower/script.js';
+import { MetaShape } from '../src/meta.js';
+import { ScriptDocument, ScriptShape } from '../src/script/document.js';
+import { TerrainShape } from '../src/terrain/document.js';
+import { BriefingShape } from '../src/texts/briefing.js';
+import { TextsShape } from '../src/texts/document.js';
+import { optionalFields } from './support/optional-fields.js';
+import { script } from './validate/fixture.js';
+
+/** What becomes of a default field: written out where absent, or left out where it holds the
+ *  default. */
+type Edit = 'fill' | 'strip';
+
+/**
+ * `node` with the field at `path` edited as `edit` says against the default `value`, wherever its
+ * parent stands: a list's every entry, a union's member of the kind `[key=a|b]` names. Each change is
+ * counted in `changed`.
+ */
+function withField(
+  node: unknown,
+  path: readonly string[],
+  edit: Edit,
+  value: unknown,
+  changed: { count: number },
+): unknown {
+  if (Array.isArray(node)) return node.map((entry) => withField(entry, path, edit, value, changed));
+  if (typeof node !== 'object' || node === null) return node;
+  const [segment, ...rest] = path;
+  if (segment === undefined) return node;
+  const match = /^([^[]*)\[(\w+)=([^\]]+)\]$/.exec(segment);
+  const key = match?.[1] ?? segment;
+  const record = node as Readonly<Record<string, unknown>>;
+  const holder = key === '' ? node : record[key];
+  if (match !== null) {
+    const [, , tag, kinds = ''] = match;
+    const member = (entry: unknown) =>
+      kinds.split('|').includes(String((entry as Readonly<Record<string, unknown>>)[tag ?? ''] ?? ''));
+    const entries = Array.isArray(holder) ? holder : [holder];
+    const next = entries.map((entry) =>
+      member(entry) ? withField(entry, rest, edit, value, changed) : entry,
+    );
+    const placed = Array.isArray(holder) ? next : next[0];
+    return key === '' ? placed : { ...record, [key]: placed };
+  }
+  if (rest.length > 0)
+    return key in record ? { ...record, [key]: withField(record[key], rest, edit, value, changed) } : node;
+  if (edit === 'fill') {
+    if (key in record) return node;
+    changed.count++;
+    return { ...record, [key]: value };
+  }
+  if (JSON.stringify(record[key]) !== JSON.stringify(value)) return node;
+  changed.count++;
+  const { [key]: _, ...without } = record;
+  return without;
+}
+
+/** A path of `defaults.ts` as its segments: a union member stays on the key before it. */
+const segments = (path: string): string[] => path.split(/\.(?![^[]*\])/);
+
+const fieldsOf = (schema: unknown) => new Map(optionalFields(schema).map((field) => [field.path, field]));
+
+describe('format defaults', () => {
+  it.each([
+    ['terrain', TerrainShape, TERRAIN_DEFAULTS],
+    ['script', ScriptShape, SCRIPT_DEFAULTS],
+    ['meta', MetaShape, META_DEFAULTS],
+    ['texts', TextsShape, TEXTS_DEFAULTS],
+    ['briefing', BriefingShape, BRIEFING_DEFAULTS],
+  ] as const)('name what every optional field of the %s document stands for', (_, schema, defaults) => {
+    const fields = fieldsOf(schema);
+    expect([...fields.keys()].sort()).toEqual(Object.keys(defaults).sort());
+    for (const [path, field] of fields) {
+      const named: FormatDefault | undefined = defaults[path];
+      // A field parsing fills holds the value its default names.
+      if (field.filled !== undefined) expect([path, named]).toEqual([path, field.filled]);
+    }
+  });
+
+  it('lowers a script with its defaults left out as it lowers it with them written out', () => {
+    const rows: LoweringRows = {
+      tribes: [{ typeId: 1, id: 'viking' }],
+      jobs: [{ typeId: 9, id: 'soldier' }],
+      goods: [
+        { typeId: 4, id: 'axe' },
+        { typeId: 5, id: 'sword' },
+      ],
+    };
+    const siege = {
+      stronghold: { seat: 1, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
+      tribe: 'viking',
+      jobMix: [{ job: 'soldier', weight: 1 }],
+      attacks: {
+        launches: [{ landPeople: 4, ships: 1, atSeconds: 600 }],
+        repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },
+        endDeadPct: 60,
+        endAfterSeconds: 600,
+        targets: [{ seat: 0, raider: 2, at: { hx: 4, hy: 4 } }],
+      },
+      guard: {
+        base: 10,
+        perSeatStep: 2,
+        stepSeconds: 300,
+        perSeatMax: 20,
+        refill: { everySeconds: 60, basePeople: 2, stepPeople: 1, stepSeconds: 300, maxPeople: 6 },
+      },
+      landings: { vehicleType: 'skiff', peoplePerShip: 6 },
+    };
+    const gearSchedule = {
+      seats: [1],
+      steps: [
+        { atSeconds: 60, grants: [{ goods: ['axe'] }] },
+        { atSeconds: 120, weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
+      ],
+    };
+    // One seat without limits and one with a cap alone, so both defaults of `civilians` are written.
+    const computer = [
+      { seat: 1, conditions: [], tasks: [] },
+      { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
+    ];
+    const base = script({ computer, modules: { siege, gearSchedule } });
+    let absent: unknown = base;
+    let written: unknown = base;
+    for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {
+      if (typeof named !== 'object') continue;
+      absent = withField(absent, segments(path), 'strip', named.value, { count: 0 });
+      const changed = { count: 0 };
+      written = withField(written, segments(path), 'fill', named.value, changed);
+      // Every default the table names is written somewhere, so none goes untested.
+      expect([path, changed.count > 0]).toEqual([path, true]);
+    }
+    const lowered = (document: unknown) => lowerScript(ScriptDocument.parse(document), rows).script;
+    expect(lowered(absent)).toEqual(lowered(written));
+  });
+});

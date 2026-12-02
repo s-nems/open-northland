@@ -1,4 +1,4 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
+import type { FolderId, RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { ListItem } from '../layout.js';
 import { LINE_DRAG_TYPE } from '../opened/line-drag.js';

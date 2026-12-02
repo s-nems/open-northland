@@ -1,4 +1,3 @@
-import type { Paper, PaperKind, ScriptDocument } from '@open-northland/data/map-format';
 import {
   addPaper,
   papersOf,
@@ -7,6 +6,7 @@ import {
   scriptEdit,
   setPaperHouseType,
 } from '@open-northland/editor/players';
+import type { Paper, PaperKind, ScriptDocument } from '@open-northland/map-format';
 import { PAPER_SLOTS, PLACING_PAPER_KINDS } from '@open-northland/sim';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';

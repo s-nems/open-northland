@@ -1,6 +1,6 @@
 import type { Seat } from '@open-northland/data';
 import { WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { type MapKind, type SeatControl, setControl, shownControl, type WrittenControl } from './control.js';
 import { setTribe } from './seats.js';
 

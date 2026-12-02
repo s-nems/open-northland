@@ -1,4 +1,4 @@
-import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
+import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/map-format';
 
 export const INSTALLED_MAP_GENERATION = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const MAX_INSTALLED_MAP_RECORD_BYTES = 1024 * 1024;

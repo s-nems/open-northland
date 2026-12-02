@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundLatticeOf } from '@open-northland/data/map-format';
+import { groundLatticeOf } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { groundKindsIn } from '../../src/terrain/ground-kinds.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';

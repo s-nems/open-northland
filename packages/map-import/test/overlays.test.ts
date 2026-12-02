@@ -7,7 +7,7 @@ import {
   type MapOverlay,
   OVERLAY_VERSION,
 } from '@open-northland/data';
-import { textLanguages } from '@open-northland/data/map-format';
+import { textLanguages } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { type ConvertedMap, type ConvertOptions, convertMapFolder } from '../src/convert.js';
 import { isMapTextFile } from '../src/layout.js';

@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import type { GroupId, ScriptDocument } from '@open-northland/data/map-format';
+import type { GroupId, ScriptDocument } from '@open-northland/map-format';
 import { relinked, storedLinks } from '../objects/links.js';
 import type { HeadquartersTest } from './starts.js';
 

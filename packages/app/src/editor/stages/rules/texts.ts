@@ -1,4 +1,3 @@
-import type { ActionLine, ConditionLine, MetaDocument, Rule, RuleId } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import {
   originalNames,
@@ -8,6 +7,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
+import type { ActionLine, ConditionLine, MetaDocument, Rule, RuleId } from '@open-northland/map-format';
 import { foldPhrase } from '../../../hud/dom/parts/name-search.js';
 
 /** The texts of a rule the search reads, each as the author sees it. */

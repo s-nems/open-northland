@@ -18,7 +18,7 @@ import {
   PERSON_TRAITS,
   ScriptDocument,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { errorMessage, MapImportError } from './errors.js';
 import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { mapIdFromFolderName } from './folders.js';

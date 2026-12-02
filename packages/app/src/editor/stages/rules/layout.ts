@@ -1,4 +1,4 @@
-import type { Folder, FolderId, RuleId } from '@open-northland/data/map-format';
+import type { Folder, FolderId, RuleId } from '@open-northland/map-format';
 
 /** A line of the rule list: a folder's heading, or a rule. */
 export type ListItem =

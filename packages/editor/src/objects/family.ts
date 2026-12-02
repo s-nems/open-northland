@@ -3,7 +3,7 @@ import {
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;

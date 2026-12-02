@@ -1,14 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { MAX_EDITOR_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import { MAX_EDITOR_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   corpusDirectories,
   digestOf,
   SUMS_FILE,
   storedFileSums,
-} from '../../../data/test/support/committed-map.js';
-import { SchemaCoverage } from '../../../data/test/support/map-format/coverage.js';
-import { namingViolations } from '../../../data/test/support/map-format/naming.js';
+} from '../../../map-format/test/support/committed-map.js';
+import { SchemaCoverage } from '../../../map-format/test/support/coverage.js';
+import { namingViolations } from '../../../map-format/test/support/naming.js';
 import {
   defaultEditorDocument,
   EDITOR_FORMAT,

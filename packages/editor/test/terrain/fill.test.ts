@@ -1,4 +1,4 @@
-import { overlayValue } from '@open-northland/data/map-format';
+import { overlayValue } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';

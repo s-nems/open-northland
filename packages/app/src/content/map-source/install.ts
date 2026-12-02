@@ -15,7 +15,7 @@ import {
   SUB_MAP_DOCUMENTS,
   subMapDocumentSuffix,
   validateMap,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import { readMapFiles } from '../map/documents.js';
 import { servedContentNames } from '../map/loader.js';

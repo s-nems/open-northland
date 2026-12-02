@@ -1,4 +1,4 @@
-import type { MaterialTable } from '@open-northland/data/map-format';
+import type { MaterialTable } from '@open-northland/map-format';
 import {
   averagePatternColour,
   cellColoursFromGround,

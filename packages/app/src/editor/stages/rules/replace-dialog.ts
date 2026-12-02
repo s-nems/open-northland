@@ -1,4 +1,3 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
 import {
   groupText,
   placeText,
@@ -6,6 +5,7 @@ import {
   type Replaced,
   type SentenceContext,
 } from '@open-northland/editor/rules';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

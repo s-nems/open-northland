@@ -1,10 +1,4 @@
 import {
-  type ComputerSeat,
-  conditionSlot,
-  type ScriptDocument,
-  signalSlots,
-} from '@open-northland/data/map-format';
-import {
   addCondition,
   addTask,
   blankCondition,
@@ -27,6 +21,12 @@ import {
   type TaskKind,
 } from '@open-northland/editor/players';
 import { planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
+import {
+  type ComputerSeat,
+  conditionSlot,
+  type ScriptDocument,
+  signalSlots,
+} from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';

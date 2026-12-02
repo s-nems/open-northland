@@ -1,5 +1,5 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { mapConversionViewPath } from '@open-northland/data/map-format';
+import { mapConversionViewPath } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMapConversionView } from '../../../src/content/local-import/view.js';
 

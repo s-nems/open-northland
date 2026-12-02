@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION_CHARS } from '@open-northland/data/map-format';
+import { MAX_DESCRIPTION_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { describeSubMap } from '../../src/sub-maps/index.js';
 import { SUB_MAP } from '../fixtures/map.js';

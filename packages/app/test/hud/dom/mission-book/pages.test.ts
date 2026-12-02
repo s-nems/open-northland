@@ -4,7 +4,7 @@ import type {
   HypertextPicture,
   HypertextUserIcon,
 } from '@open-northland/data';
-import type { BookBlock } from '@open-northland/data/map-format';
+import type { BookBlock } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { MissionGoal } from '../../../../src/game/map/mission-brief.js';
 import {

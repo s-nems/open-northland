@@ -1,5 +1,5 @@
 import { ASSET_ID_HEX_DIGITS } from '@open-northland/data';
-import type { Asset, MapAssetFile } from '@open-northland/data/map-format';
+import type { Asset, MapAssetFile } from '@open-northland/map-format';
 import { gzipParts } from '@open-northland/net-client';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { mapAssetsProblem } from '../map-source/asset-check.js';

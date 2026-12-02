@@ -1,4 +1,4 @@
-import type { TextId, TextsDocument } from '@open-northland/data/map-format';
+import type { TextId, TextsDocument } from '@open-northland/map-format';
 
 /** One record of a texts document: a text in each language it is written in. */
 export type TextRecord = TextsDocument['texts'][TextId];

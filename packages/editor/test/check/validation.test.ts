@@ -1,4 +1,4 @@
-import { isRefusalReason, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { isRefusalReason, MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import { scopeToShow } from '../../src/check/fix.js';

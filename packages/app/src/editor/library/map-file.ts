@@ -1,4 +1,8 @@
 import type { AssetId } from '@open-northland/data';
+import { assetUses } from '@open-northland/editor/assets';
+import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
+import { copyAsEditorMap, copyLeavesOutSiege, saveMap, storedMapOf } from '@open-northland/editor/io';
+import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/editor/model';
 import {
   assetOfSuffix,
   editorDocumentSuffix,
@@ -13,11 +17,7 @@ import {
   placedTextDocument,
   subMapDocumentOfSuffix,
   validateMap,
-} from '@open-northland/data/map-format';
-import { assetUses } from '@open-northland/editor/assets';
-import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
-import { copyAsEditorMap, copyLeavesOutSiege, saveMap, storedMapOf } from '@open-northland/editor/io';
-import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/editor/model';
+} from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { mapAssetsProblem } from '../../content/map-source/asset-check.js';
 import { assetFileSuffix } from '../../content/map-source/files.js';

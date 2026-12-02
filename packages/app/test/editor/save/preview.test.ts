@@ -1,8 +1,8 @@
-import { assetSuffix, type MapAssetFile } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { openMapModel } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { encodePng } from '@open-northland/formats/png';
+import { assetSuffix, type MapAssetFile } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

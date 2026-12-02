@@ -1,11 +1,11 @@
 import { MAP_TYPE } from '@open-northland/data';
+import { parseIniSections } from '@open-northland/formats/ini';
 import {
   MAP_FORMAT_VERSION,
   MAX_SOURCE_FOLDER_CHARS,
   MetaDocument,
   type TextsDocument,
-} from '@open-northland/data/map-format';
-import { parseIniSections } from '@open-northland/formats/ini';
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   liftMeta,

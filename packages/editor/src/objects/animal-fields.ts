@@ -5,7 +5,7 @@ import {
   type ScriptDocument,
   type UnitId,
   withMaskName,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { SharedField } from './person-fields.js';
 
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;

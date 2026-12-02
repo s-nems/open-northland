@@ -1,5 +1,5 @@
-import { encodeTerrain, type StageRefusals } from '@open-northland/data/map-format';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { encodeTerrain, type StageRefusals } from '@open-northland/map-format';
 import { RelayClient } from '@open-northland/net-client';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';

@@ -1,5 +1,4 @@
 import type { AssetId, Language, SubMapId } from '@open-northland/data';
-import type { RuleId, TextId } from '@open-northland/data/map-format';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
@@ -11,6 +10,7 @@ import {
   startPageTranslation,
   type TextEdit,
 } from '@open-northland/editor/texts';
+import type { RuleId, TextId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

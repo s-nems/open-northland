@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Group, ScriptDocument } from '@open-northland/data/map-format';
 import type { ScriptEdit } from '@open-northland/editor/rules';
+import type { Group, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { createGroupClothing } from '../../../../../src/editor/stages/rules/groups/clothing.js';

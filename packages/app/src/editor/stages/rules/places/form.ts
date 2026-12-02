@@ -1,4 +1,3 @@
-import type { Place, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import {
   type Bounds,
   coversMap,
@@ -10,6 +9,7 @@ import {
   setPlaceSpot,
   wholeMapSize,
 } from '@open-northland/editor/rules';
+import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

@@ -1,5 +1,5 @@
 import { MILITARY_ROW_SPACING, type Seat } from '@open-northland/data';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type UnitId } from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import { freeId, freeIds, type IdRefusal } from '../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../players/kits.js';
 import { nodesWithin, placeShapes, type StartGround, type StartNode } from '../players/placing.js';

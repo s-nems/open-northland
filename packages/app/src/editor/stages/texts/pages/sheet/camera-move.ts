@@ -1,5 +1,5 @@
-import type { GroupId } from '@open-northland/data/map-format';
 import type { MoveTarget } from '@open-northland/editor/texts';
+import type { GroupId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,

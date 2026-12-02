@@ -1,13 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
-import {
-  ComputerSeat,
-  type MetaDocument,
-  type ScriptDocument,
-  signalSlots,
-  type TextsDocument,
-} from '@open-northland/data/map-format';
 import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
   heldSlots,
@@ -32,6 +25,13 @@ import {
   type SentenceContext,
   scriptIndex,
 } from '@open-northland/editor/rules';
+import {
+  ComputerSeat,
+  type MetaDocument,
+  type ScriptDocument,
+  signalSlots,
+  type TextsDocument,
+} from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { heldValue } from '../../../src/editor/stages/players/plan/values.js';

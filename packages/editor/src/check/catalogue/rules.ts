@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data';
-import { type LineValue, type Rule, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
+import { type LineValue, type Rule, type ScriptDocument, storedIn } from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';

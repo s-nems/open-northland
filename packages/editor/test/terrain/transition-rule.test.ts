@@ -1,4 +1,4 @@
-import { GROUND_KINDS, groundTable, materialTable } from '@open-northland/data/map-format';
+import { GROUND_KINDS, groundTable, materialTable } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   BARE_LAYER,

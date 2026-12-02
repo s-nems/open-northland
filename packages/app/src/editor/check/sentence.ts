@@ -1,7 +1,7 @@
 import { isLanguage, type MapsIndexPlayerSlot } from '@open-northland/data';
-import { isRefusalReason } from '@open-northland/data/map-format';
 import { type ProblemRow, subjectKey } from '@open-northland/editor/check';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import { isRefusalReason } from '@open-northland/map-format';
 import { refusalNaming, refusalText, type SeatNaming } from '../../content/map/refusal-text.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { shownMapText } from '../shell/map-text.js';

@@ -1,5 +1,5 @@
-import type { GroundTable, RuleId } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { GroundTable, RuleId } from '@open-northland/map-format';
 import { element, setValue, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';

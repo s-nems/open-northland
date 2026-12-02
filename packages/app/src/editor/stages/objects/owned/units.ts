@@ -1,8 +1,8 @@
-import type { ScriptDocument, TextId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { OwnedUnit } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
+import type { ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';

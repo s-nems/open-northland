@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, MAP_WEATHER_DENSITY_FULL, type SubMapId } from '@open-northland/data';
-import { MAX_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { WEATHER_KINDS } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import {

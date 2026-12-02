@@ -1,4 +1,4 @@
-import { GROUND_KINDS } from '@open-northland/data/map-format';
+import { GROUND_KINDS } from '@open-northland/map-format';
 import { type EditorTerrain, MOST_NAMES, type TerrainDictionary } from '../model/index.js';
 import type { GroundRules } from './ground-rules.js';
 

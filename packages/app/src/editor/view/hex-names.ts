@@ -1,5 +1,5 @@
 import type { ContentSet, LoweredMapScript } from '@open-northland/data';
-import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/data/map-format';
+import { type GroundPatterns, type MaterialTable, nodeMaterial } from '@open-northland/map-format';
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../content/gui/gfx.js';
 import { playerColour } from '../../game/map/roster.js';

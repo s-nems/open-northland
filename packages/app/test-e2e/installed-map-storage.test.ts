@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { type Browser, type BrowserContext, chromium } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

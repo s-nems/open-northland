@@ -1,4 +1,4 @@
-import type { Rule } from '@open-northland/data/map-format';
+import type { Rule } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   type ListQuery,

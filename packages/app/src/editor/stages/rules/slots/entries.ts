@@ -1,5 +1,4 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
-import { type Place, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
 import {
   doneAtStart,
   isPeopleLine,
@@ -7,6 +6,7 @@ import {
   type SlotLine,
   type SlotPick,
 } from '@open-northland/editor/rules';
+import { type Place, type ScriptDocument, storedIn } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';

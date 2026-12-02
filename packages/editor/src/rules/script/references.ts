@@ -9,7 +9,7 @@ import {
   type Rule,
   SEAT_VALUES,
   storedIn,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 
 /** What a script names: a rule, place, group, tribute, signal, text, page or sub-map by its id, or a
  *  seat by its number. */

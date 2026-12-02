@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { modulesScript } from '../../../../../../editor/test/fixtures/modules.js';
 import { click, control, openAddons, useAddonsPage } from '../../../../support/addons-tab.js';

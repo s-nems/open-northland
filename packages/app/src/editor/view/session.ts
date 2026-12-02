@@ -1,9 +1,3 @@
-import type {
-  groundTable,
-  LoweringRows,
-  MapContentNames,
-  MetaDocument,
-} from '@open-northland/data/map-format';
 import {
   type CheckContent,
   type ConversionNotes,
@@ -13,6 +7,7 @@ import {
 } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import type { RgbaImage } from '@open-northland/formats/image';
+import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { holdEditorPlace } from '../../update/watcher.js';
 import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';

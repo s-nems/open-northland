@@ -4,7 +4,7 @@ import {
   type ScriptDocument,
   tradeAgreementCount,
   type UnitId,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { IdRefusal } from '../model/index.js';
 import { joinGroup } from '../rules/script/groups.js';
 import { addGroup, type ThingRefusal } from '../rules/script/things.js';

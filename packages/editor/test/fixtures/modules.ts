@@ -1,4 +1,4 @@
-import { ScriptDocument } from '@open-northland/data/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { rulesScript } from './rules.js';
 
 /**

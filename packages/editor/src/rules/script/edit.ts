@@ -1,4 +1,4 @@
-import type { ScriptDocument, TextId, TextsDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import {
   commitDocumentEdit,
   type DocumentSwap,

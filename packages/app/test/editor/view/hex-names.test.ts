@@ -1,4 +1,4 @@
-import { type MapConversionView, materialTable } from '@open-northland/data/map-format';
+import { type MapConversionView, materialTable } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHexNames } from '../../../src/editor/view/hex-names.js';
 import { sandboxContent } from '../../../src/game/sandbox/index.js';

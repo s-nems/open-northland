@@ -14,7 +14,8 @@
     "build": "tsc --build"
   },
   "dependencies": {
-    "@open-northland/data": "*"
+    "@open-northland/data": "*",
+    "@open-northland/map-format": "*"
   },
   "devDependencies": {
     "@evan/opus": "1.0.3"

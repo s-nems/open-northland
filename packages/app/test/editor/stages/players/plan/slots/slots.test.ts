@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { conditionSlot, signalSlots } from '@open-northland/data/map-format';
+import { conditionSlot, signalSlots } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import {

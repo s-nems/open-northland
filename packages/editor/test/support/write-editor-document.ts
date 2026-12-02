@@ -6,7 +6,7 @@
  * npx tsx --conditions=source packages/editor/test/support/write-editor-document.ts
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { digestOf, SUMS_FILE, storedFileSums } from '../../../data/test/support/committed-map.js';
+import { digestOf, SUMS_FILE, storedFileSums } from '../../../map-format/test/support/committed-map.js';
 import { EDITOR_FORMAT, RELEASED_EDITOR_FORMAT } from '../../src/model/editor-document.js';
 import { EDITOR_DOCUMENT_CORPORA, editorDocumentFiles } from './editor-document-corpus.js';
 

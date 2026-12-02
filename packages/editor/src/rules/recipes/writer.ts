@@ -23,7 +23,7 @@ import {
   type TributeId,
   type UnitId,
   uniqueLabel,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import type { DocumentEdit, RecordChange } from '../../history/index.js';
 import { freeId, type MapContent, type MapScopeModel, patchStrings, scopeOf } from '../../model/index.js';
 import { addPage, renamePage } from '../../texts/pages.js';

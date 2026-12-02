@@ -13,6 +13,9 @@
       "path": "../data"
     },
     {
+      "path": "../map-format"
+    },
+    {
       "path": "../ownership"
     },
     {

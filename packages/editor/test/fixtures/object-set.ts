@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundTable, type ScriptDocument } from '@open-northland/data/map-format';
+import { groundTable, type ScriptDocument } from '@open-northland/map-format';
 import { newMapDocuments } from '../../src/io/save-documents.js';
 import type { MapModel } from '../../src/model/index.js';
 import {

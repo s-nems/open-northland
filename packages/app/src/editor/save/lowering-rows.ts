@@ -1,4 +1,4 @@
-import type { LoweringRows } from '@open-northland/data/map-format';
+import type { LoweringRows } from '@open-northland/map-format';
 
 /** Every table the lowering reads, so a table it gains is a compile error here. */
 const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {

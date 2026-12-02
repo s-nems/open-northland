@@ -1,7 +1,7 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ArchiveConverter, WorkerArchiveConverter } from '../../src/conversion/worker-converter.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';

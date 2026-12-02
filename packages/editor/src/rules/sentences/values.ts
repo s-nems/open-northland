@@ -14,7 +14,7 @@ import {
   PERSON_TRAITS,
   type Place,
   WEATHER_DENSITY_STEP,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { TRAIT_PRESETS } from '../catalogue.js';
 import { SECONDS_PER_MINUTE } from '../modules/module.js';

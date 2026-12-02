@@ -1,5 +1,5 @@
-import { webpPicture } from '@open-northland/data/map-format';
 import type { PictureEncoding, PictureSides } from '@open-northland/editor/assets';
+import { webpPicture } from '@open-northland/map-format';
 import type { DecodedPicture } from './serve.js';
 
 const PNG = 'image/png';

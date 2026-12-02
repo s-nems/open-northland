@@ -1,6 +1,6 @@
-import { CATAPULT_TRACK, FIGHT_TRACK, type ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type ExperienceTrack, type OwnedUnit, setExperience } from '@open-northland/editor/objects';
+import { CATAPULT_TRACK, FIGHT_TRACK, type ScriptDocument } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

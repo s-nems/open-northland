@@ -10,7 +10,7 @@ import {
   type SignalId,
   type SignalSlots,
   signalSlots,
-} from '@open-northland/data/map-format';
+} from '@open-northland/map-format';
 import { addSignalAt } from '../../rules/script/things.js';
 import {
   blankCondition,

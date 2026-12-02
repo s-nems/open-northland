@@ -1,9 +1,4 @@
-import {
-  MAX_LIST_ENTRIES,
-  type Rule,
-  type RuleId,
-  type ScriptDocument,
-} from '@open-northland/data/map-format';
+import { MAX_LIST_ENTRIES, type Rule, type RuleId, type ScriptDocument } from '@open-northland/map-format';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { type ListedLine, moveAction, withAdded, withoutLine } from './lines.js';
 import { ownGroups } from './people.js';

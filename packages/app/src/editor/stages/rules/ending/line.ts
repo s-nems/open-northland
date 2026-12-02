@@ -1,4 +1,3 @@
-import type { FolderId, ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { EditorDocument, MapModel } from '@open-northland/editor/model';
 import {
@@ -13,6 +12,7 @@ import {
   type SentenceContext,
   setEnding,
 } from '@open-northland/editor/rules';
+import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';

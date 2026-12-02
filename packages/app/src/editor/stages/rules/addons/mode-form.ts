@@ -1,4 +1,3 @@
-import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, MapId } from '@open-northland/data/map-format';
 import {
   blankMode,
   type Mode,
@@ -7,6 +6,7 @@ import {
   setModeText,
   switchMode,
 } from '@open-northland/editor/rules';
+import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, MapId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote } from '../../../shell/note.js';

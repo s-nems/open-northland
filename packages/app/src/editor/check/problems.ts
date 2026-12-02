@@ -1,4 +1,3 @@
-import { MAX_LIST_ENTRIES } from '@open-northland/data/map-format';
 import {
   buildProblemReport,
   type Check,
@@ -10,6 +9,7 @@ import {
 } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { IntendedMark, MapModel } from '@open-northland/editor/model';
+import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import type { GameStageCheck } from './worker/link.js';
 
 /** How long the map rests after an edit before the game's stages read it again: an editor design
