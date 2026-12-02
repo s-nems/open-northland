@@ -21,8 +21,8 @@ import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
-import { ImportRefused, importConvertedMap, importMapZip, mapFormatFiles, storedMapZip } from './map-file.js';
 import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
+import { ImportRefused, importConvertedMap, importMapZip, mapFormatFiles, storedMapZip } from './zip.js';
 
 export interface LibraryServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */

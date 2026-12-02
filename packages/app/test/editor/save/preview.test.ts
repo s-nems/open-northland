@@ -8,7 +8,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
-import { storedMapZip } from '../../../src/editor/library/map-file.js';
+import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { storedPreview } from '../../../src/editor/save/preview.js';
 import { COPY_ID, copiedModel, directLink, saverOf, storedMap, watchedStorage } from './support.js';
 

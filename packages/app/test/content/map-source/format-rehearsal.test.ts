@@ -44,7 +44,7 @@ import {
   roomCopyRefusal,
   verifyMapDocuments,
 } from '../../../src/content/transfer/documents.js';
-import { storedMapZip } from '../../../src/editor/library/map-file.js';
+import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { directLink, SAVED, storeRevision } from '../../editor/save/support.js';
