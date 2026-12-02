@@ -1,13 +1,7 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type {
-  ErasedObjects,
-  FreeNodes,
-  GroundCover,
-  LandscapeKind,
-  NewOwnedUnit,
-} from '@open-northland/editor/objects';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { FreeNodes, GroundCover, LandscapeKind } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import { components } from '@open-northland/sim';
 import { isFieldKey } from '../../../../../hud/hotkeys.js';
@@ -25,6 +19,7 @@ import type { OwnedPlacing } from '../owned/placing.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 import type { ThingOn } from '../replacing.js';
 import { createPlacement } from './placement.js';
+import type { Replacement } from './replacement.js';
 import { createRuns, type Run, runsAsLine } from './run.js';
 import { createSquads, type SquadDrag } from './squad.js';
 import { type OwnedAt, type Taken, takenAt } from './take.js';
@@ -102,18 +97,6 @@ const ESC_KEY = 'Esc';
 
 /** How far apart the game keeps a player's signposts, in hexes. */
 const SIGNPOST_SPACING_NODES = components.SIGNPOST_SPACING_NODES;
-
-/** A click of „Postaw” with „Zastępuj”: what it takes off in the same step, named `step`; the unit of a
- *  seat it stands, null for another kind; the placement, whether it placed; and what follows it, the
- *  words of why it placed nothing where it did not. */
-export interface Replacement {
-  readonly cleared: ErasedObjects;
-  readonly step: CatalogueText;
-  readonly unit: NewOwnedUnit | null;
-  readonly place: () => boolean;
-  readonly placed: () => void;
-  readonly failed: () => void;
-}
 
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
 export interface PlaceTool {

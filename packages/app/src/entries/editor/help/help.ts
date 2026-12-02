@@ -31,7 +31,7 @@ import {
   SELECTION_LETTERS,
   SINGLE_LETTER,
   VARIANT_KEY,
-} from '../stages/objects/stage.js';
+} from '../stages/objects/keys.js';
 import {
   ALL_LETTER as ALL_RULES_LETTER,
   DUPLICATE_LETTER as DUPLICATE_RULES_LETTER,

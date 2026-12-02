@@ -20,14 +20,12 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
+import { SELECTION_LETTERS } from '../../../../../src/entries/editor/stages/objects/keys.js';
 import {
   createObjectClipboard,
   type ObjectClipboard,
 } from '../../../../../src/entries/editor/stages/objects/select/clipboard.js';
-import {
-  createObjectsStage,
-  SELECTION_LETTERS,
-} from '../../../../../src/entries/editor/stages/objects/stage.js';
+import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { stubClothing } from '../../../../support/clothing.js';

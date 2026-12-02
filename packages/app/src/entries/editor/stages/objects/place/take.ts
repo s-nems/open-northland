@@ -1,7 +1,9 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
-import type { OwnedEntry } from '../catalogue.js';
+import type { CatalogueEntry, LandscapeEntry, OwnedEntry } from '../catalogue.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
@@ -50,4 +52,39 @@ export function takenAt(scope: MapScopeModel, drawn: Tile, at: Tile, ownedAt: Ow
     return { thing: 'herd', species: animal.species, owner: animal.seat === 'wild' ? null : animal.seat };
   const owned = ownedAt(at.col, at.row);
   return owned === null ? null : { thing: 'owned', ...owned };
+}
+
+/** The kind of `catalogue` Alt + click took, a landscape kind found by its name in `byName`; or why
+ *  „Postaw” does not offer it, in words. */
+export function takenEntry(
+  catalogue: readonly CatalogueEntry[],
+  byName: ReadonlyMap<string, LandscapeEntry>,
+  taken: Taken,
+  words: EditorMessages['objects'],
+): CatalogueEntry | { readonly refusal: string } {
+  const entry =
+    taken.thing === 'landscape'
+      ? byName.get(taken.name)
+      : catalogue.find((entry) =>
+          taken.thing === 'herd'
+            ? entry.thing === 'herd' && entry.species === taken.species
+            : taken.thing === 'owned'
+              ? entry.thing === 'owned' &&
+                entry.kind === taken.kind &&
+                entry.slug === taken.slug &&
+                entry.tribe === taken.tribe
+              : entry.thing === 'shoal',
+        );
+  if (entry?.thing === 'landscape' && entry.drawnAs !== null)
+    return { refusal: formatMessage(words.drawnAs, { kind: entry.label, good: entry.drawnAs }) };
+  if (entry !== undefined) return entry;
+  const kind =
+    taken.thing === 'landscape'
+      ? taken.name
+      : taken.thing === 'herd'
+        ? taken.species
+        : taken.thing === 'owned'
+          ? taken.slug
+          : '';
+  return { refusal: formatMessage(words.notOffered, { kind }) };
 }
