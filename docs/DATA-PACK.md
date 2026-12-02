@@ -64,38 +64,33 @@ The pack's combat rules differ from the original data in these ways:
 
 ## Map-facing names
 
-A map names the pack's records by their names: the slugs of tribes, jobs, goods, vehicles, house
-types and experience tracks, the `randompalette.ini` recipes, the edit names of houses, landscape
-objects, ground patterns and transitions, and the patterns' edit groups as ground materials
-([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)). From
-release 0.9.0 these names are public API, so a pack release keeps them:
+The names a map uses for pack records ([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)) are
+public API from release 0.9.0, so a pack release keeps them:
 
-- A name is added, never renamed or removed. A rename, by the pack or by a correction, adds its old
-  name in the same commit to `CONTENT_NAME_ALIASES` (`packages/data/src/map-format/content-aliases.ts`),
-  which every reader of a map and the importer read; no map format version changes for it.
-- Within its kind a name joins one record under the folding the content joins use. The real-content
-  tier (`packages/app/test/real-content/catalog/map-content-names.test.ts`) pins a short hash of every
-  name and fails, naming the kind, when one disappears without an alias or a name the pin lacks
-  appears; `UPDATE_NAME_PIN=1` re-pins an intended change in the same commit.
+- A name is added, never renamed or removed. A rename, by the pack or a correction, adds the old name
+  to `CONTENT_NAME_ALIASES` (`packages/data/src/map-format/content-aliases.ts`) in the same commit; no
+  map format version changes for it.
+- Within its kind a name joins one record under the content joins' folding. The real-content pin
+  (`packages/app/test/real-content/catalog/map-content-names.test.ts`) fails, naming the kind, when a
+  name disappears without an alias or an unpinned one appears; `UPDATE_NAME_PIN=1` re-pins an
+  intended change in the same commit.
 
-These names differ from the original data, through the corrections that name the files. The importer
-converts an original map's spelling to the pack's (`LEGACY_SPELLINGS`,
-`packages/map-import/src/legacy-spellings.ts`); a map of the format holds the pack's spelling only.
+The corrections rename these records. The importer converts an original map's spelling
+(`LEGACY_SPELLINGS`, `packages/map-import/src/legacy-spellings.ts`); a map of the format holds the
+pack's spelling only.
 
-- The good `sword_shord` is `sword_short`, the tribe `deers` is `deer`, the houses `byzantine manson`
-  and `saracen mosqe` are `byzantine mansion` and `saracen mosque`.
-- The job `civilist` is `civilian`, the word the English string table gives job 6.
-- The crew jobs of the vehicles, which the original names `vehicle_cart` three times and
-  `vehicle_ship` twice, are named after their vehicle: `vehicle_handcart`, `vehicle_oxcart`,
-  `vehicle_ship_small`, `vehicle_ship_big`, `vehicle_catapult` and `vehicle_cart_no_ox`. An old name
-  joins the first job that bore it.
-- The palette recipe `nword` is `dark skin`.
-- The landscape object `noird`, the ice statue a Northland briefing calls Njord, is `njord`.
-- The tailor's workshop, which the original spells sewery, is the house type `work_tailor_00` and
-  `work_tailor_01` and the houses `viking tailor`, `egypt tailor` and `saracen tailor`.
-- The house type `work_murek` (type 55), a record without workers, graphics or production, is
-  removed; the wall is `defence_wall` (type 56).
-- The palette recipe `testt`, a test leftover nothing names, is removed.
+| Original | Pack |
+| --- | --- |
+| good `sword_shord` | `sword_short` |
+| tribe `deers` | `deer` |
+| houses `byzantine manson`, `saracen mosqe` | `byzantine mansion`, `saracen mosque` |
+| job `civilist` | `civilian`, the English string table's word for job 6 |
+| the vehicles' crew jobs, `vehicle_cart` three times and `vehicle_ship` twice | named after their vehicle: `vehicle_handcart`, `vehicle_oxcart`, `vehicle_ship_small`, `vehicle_ship_big`, `vehicle_catapult`, `vehicle_cart_no_ox`; an old name joins the first job that bore it |
+| palette recipe `nword` | `dark skin` |
+| landscape object `noird`, the ice statue a Northland briefing calls Njord | `njord` |
+| the tailor's workshop, spelled sewery | house types `work_tailor_00`, `work_tailor_01`; houses `viking tailor`, `egypt tailor`, `saracen tailor` |
+| house type `work_murek` (type 55), without workers, graphics or production | removed; the wall is `defence_wall` (type 56) |
+| palette recipe `testt`, a test leftover nothing names | removed |
 
 The initial materials derive from CNMod 1.3.2. That is provenance, not the pack identity or an
 assumption made by the conversion stages. The pack builder translates upstream paths before

@@ -70,9 +70,8 @@ Any `sethuman` tribe or job name no table holds reads as id 0 the same way, and 
 as an adult man for the player-dead check. `oasis_o_plenty` relies on it: each seat's
 `sethuman <seat> " " " "` line places an unseen, invulnerable man by its headquarters that keeps the
 seat alive through the opening duel until the script swaps him for settlers. This build places only
-the blank shape, as an idle man of tribe 0 that no graphics draw; the importer stores him as a man of
-no people ([MAP-FORMAT.md](MAP-FORMAT.md) "Places, groups, units"), and every other unresolved name
-is dropped (approximation).
+the blank shape, an undrawn idle man of tribe 0, stored as a man of no people; every other unresolved
+name is dropped (approximation).
 
 Every parameter has a kind. A quoted name is resolved to an id for the kinds marked *name*; an
 integer token is accepted for any kind, including name kinds (corpus: `EnableHouse 0 "viking" 41`
@@ -224,8 +223,8 @@ All of this section is a reading unless marked otherwise. What a map may rely on
   flags and applies `n`'s own `successfullif` without re-evaluating, so it stays true after `n` fired
   until `n` is re-activated and checked again, and it is true for a never-checked mission whose rule is
   3 (no goals hold). `IfMissionIsActive n` reads the active flag.
-- Implementation safety rule (not an original-game claim): a goal that needs map data the map lacks
-  or a recursive `CheckMission` cycle has an unknown answer, distinct from false. A mission fires only
+- Implementation safety rule (not an original-game claim): a goal needing data the map lacks, or a
+  recursive `CheckMission` cycle, has an unknown answer, distinct from false. A mission fires only
   when its `successfullif` is true for every possible answer to unknown goals. Thus one known true goal
   can satisfy `any`, but `none` cannot turn an unknown answer into success. Unknown goal indices are
   saved beside the last goal flags and retained by `IsMissionDone`; the field is omitted while every
@@ -314,7 +313,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 59 | `CheckHumanJob` | `peopleHaveJob` | 10, 4 | any human with the id has the job | 10 |
 | 60 | `NumberOfGoodsInVehiclesInArea` | `goodsAmountInVehiclesInArea` | 1, 5, 6, 7, 16, 17, 9 | goods in the player's vehicles of the type within `range` reach `amount`; 0 holds | 0 |
 | 61 | `IsAnyLandscapeOnPoint` | `objectAtPoint` | 16, 17 | the point is marked as holding a landscape, which a good lying there or a large landscape covering the point also satisfies. Here: a live landscape placement anchored on the point, when the map provides the mutable landscape catalog (approximation) | 0 |
-| 62 | `IsLandscapePlayer10ConstructionSignOnPoint` | `constructionSignAtPoint` | 16, 17 | the landscape anchored on exactly the point is the graphic named `player10 construction sign`, whoever laid it; a sign on a neighbouring point does not count (byte-level). The original draws a construction site's sign in its owner's colour without laying it as a map object (reading), so on a map the sign stands where the map or a script line laid it. Here: a standing placement of that graphic anchored on the point, when the map provides the mutable landscape catalog | 30 |
+| 62 | `IsLandscapePlayer10ConstructionSignOnPoint` | `constructionSignAtPoint` | 16, 17 | the landscape anchored exactly on the point is `player10 construction sign`, whoever laid it (byte-level). Construction sites draw their sign without laying it (reading), so only a map or script lays one. Here: a standing placement of it there, given the mutable landscape catalog | 30 |
 
 Range tests use the original's hexagonal map-point distance. "Explored" is the per-player seen bit
 of a map point, set once and never cleared (reading), which matches the classic map without fog of war.
@@ -351,7 +350,7 @@ of each.
 | 12 | `MissionWon` | `winMatch` | 1 | set the map's won flag, send the "won" message and the notification with the player; in multiplayer also notify the multiplayer goals. Here: the player's script verdict, announced like the skirmish rule's; on a multiplayer map it also raises the goal table's rows and plays its jingle at once, while the result window waits for the table's verdict at the next goal check, which does not repeat the jingle | both | 120 |
 | 13 | `MissionFailed` | `loseMatch` | 1 | as above for "lost"; the player's dead flag stays clear and, here, its commands stay accepted (approximation) | both | 110 |
 | 14 | `AllowMap` | `unlockMap` | 31, 22 | retain a campaign/map unlock and emit `missionCampaignUnlock` once per pair | both | 0 |
-| 15 | `CloseMap` | none, not run | 31, 22 | lock a campaign map. Here: not run, since this game keeps no locked maps | | 0 |
+| 15 | `CloseMap` | none, not run | 31, 22 | lock a campaign map. Here: not run; no map is locked | | 0 |
 | 16 | `ExploreArea` | `revealArea` | 1, 16, 17, 9 | reveal the hexagon of `range` map points around the point for the player, ring by ring, and the area of any house or landscape on a revealed point; `0 0 0 0` (any zero x, y, or range) reveals the whole map; a player at or above 16 explores nothing. Here: the fog mask's cells, set as fully visible as ground an own eye covers and kept so under every fog mode, for every player sharing the player's vision; nothing with fog off. A house anchor in the hexagon reveals its authored build-exclusion footprint; a landscape walk cell in it reveals that landscape's build area, without recursively revealing neighbouring objects. These trigger details remain unconfirmed against the running original | sim | 1412 |
 | 17 | `Exit` | `endMap` | | leave the map (restart) | app | 70 |
 | 18 | `SetExternalFlag` | `setSignal` | 1, 24, 32 | set or clear condition slot `n` (below 100) of the player's scripted AI, accepted only when that slot is an external-activate condition of its `ai.inc`; a seat without one drops it. Here: kept per player with no reader (see below) | sim | 67 |
@@ -442,18 +441,17 @@ of each.
 
 ### Lines of our own
 
-Goals and results no original script holds. They stand in none of the original's tables: each is
-named by its fields alone (`OwnGoalArgs`, `OwnResultArgs`, `packages/data/src/missions/opcodes.ts`),
-so one may take any parameter. The importer reads the original's tables alone: an original line of
-such a name is a name the original does not know (the corpus has none).
+Goals and results outside the original's tables, defined by their fields (`OwnGoalArgs`,
+`OwnResultArgs`, `packages/data/src/missions/opcodes.ts`). The importer does not read them from an
+original script.
 
 | Goal | Kind | Parameters | Holds | Layer |
 | --- | --- | --- | --- | --- |
-| `False` | `never` | none | never: the counterpart of `True`. The importer writes it for a condition the game never meets ([MAP-FOLDER.md](MAP-FOLDER.md)); a map made in the editor may hold it too | sim |
+| `False` | `never` | none | never; editor maps and the importer ([MAP-FOLDER.md](MAP-FOLDER.md#the-script)) write it | sim |
 
 | Result | Kind | Parameters | Effect | Layer |
 | --- | --- | --- | --- | --- |
-| `EquipHumans` | `equipPeople` | 10, 6 | give every living member of the group a fresh good in the slot its equip class names, by the rules a person takes goods by: a grown man who is no hero what his trade may wear, a hero only a carried good that works without needs, a woman or a child nothing. The good in that slot goes; a carried good takes the first free place and is lost on a person with none. A weapon is taken up as at a store, so a soldier's class follows it. A good no slot takes acts on nobody and reports `missionResultFailed` | sim |
+| `EquipHumans` | `equipPeople` | 10, 6 | put a fresh good in each living member's equip-class slot, replacing the old: grown non-heroes get what their trade may wear, heroes only carried goods working without needs, women and children nothing. A carried good takes the first free place or is lost. A weapon is taken up as at a store, so a soldier's class follows. A slotless good reports `missionResultFailed` | sim |
 
 Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 catapult, 8 goods,
 16 buildings, 32 empty (places nothing), 64 potions, 128 amulets, 256 wolves, 512 armours, 1024
@@ -472,13 +470,10 @@ and the results `MissionMissionFailed` (8), `DisableMission` (4), `SetLandspace`
 
 ### Kinds of the map format
 
-A map document stores every goal and result the game runs as a kind of its own, the "Kind" column
-of the tables above (`packages/data/src/map-format/line-kinds.ts`). The importer reads an original
-line by its name and writes the kind, lowering turns the kind back, and the editor's picker finds a
-kind by either name. `ChangeMissionIdOfHumanInRange` and `ChangeHumanObjectIdInArea`, which the game
-runs alike, are one kind, `groupPeopleInArea`, lowered as the first. `CloseMap` has no kind: the game
-does not run it (`RESULTS_NOT_RUN`) and the importer leaves its line out. Each kind's fields are in
-[MAP-FORMAT.md "Typed lines"](MAP-FORMAT.md#typed-lines).
+A map document stores each line as its "Kind" above (`packages/data/src/map-format/line-kinds.ts`;
+fields in [MAP-FORMAT.md "Typed lines"](MAP-FORMAT.md#typed-lines)). The editor's picker accepts
+either name. `ChangeMissionIdOfHumanInRange` and `ChangeHumanObjectIdInArea` share
+`groupPeopleInArea`, lowered as the first. `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 
 ## Human behaviour flags
 
@@ -510,9 +505,6 @@ the encoding). Bits with a known effect (reading; each is a hypothesis to confir
 
 Bit 0 acts twice: urgent needs skip such a human, and animation events never change its four need
 bars, so they neither fall nor refill.
-
-Ours: a map's gear schedule (MAP-FOLDER.md, "Modules") passes over a bit-19 soldier, who keeps what he
-was placed with.
 
 Original behavior: bit 1 replaces the job a human would run with idling; it still shelters, eats,
 sleeps, prays and follows orders. Approximations: a load it holds goes to a store first, where the
@@ -675,9 +667,9 @@ reserve soldiers against autonomous military. This prevents competing controller
 redirecting the same soldier without assuming the original's exact allocation policy.
 
 Corpus counts below are over the 121 mod maps that carry the section (91 author a program;
-`//` comment lines occur). The map format's name for each line is in brackets ([MAP-FORMAT.md
-"Computer seats"](MAP-FORMAT.md#computer-seats)). Positions are map points; a range test holds strictly inside the range.
-Where a field is a player, 20 means any player. Readings:
+`//` comment lines occur). Brackets: map format names
+([MAP-FORMAT.md "Computer seats"](MAP-FORMAT.md#computer-seats)). Positions are map points; a range
+test holds strictly inside the range. Where a field is a player, 20 means any player. Readings:
 
 | Line | Uses | Parameters after `<player>` |
 | --- | --- | --- |
@@ -894,12 +886,11 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
   and a route it leaves with two foreign stops trades nothing. Every unit
   loaded out of the foreign house adds one to the player's tally with the house's owner, which the
   goal compares.
-- The trader works from the cart it commands and idles without one (reading): it queues a goto on
-  the cart to a move point found within radius 20 of the house whenever the cart stands more than 5
-  hexagon steps from the house's work point, and detaches the trader when no point exists; the goods
-  ride in the cart's hold, one unit at a time as the trader carries them between the house and the
-  cart. This build lets a trader work on foot, one unit in his hands a trip, or with the hauling cart
-  he pulls as his tool, which he stands by the door (`systems/trade/drive.ts`, owner's choice).
+- The trader works from his commanded cart, idling without one (reading). A cart over 5 hexagon
+  steps from the house's work point drives to a move point within radius 20, else the trader
+  detaches. He carries goods one unit at a time between house and hold.
+  Deviation: he may also work on foot, one unit a trip, or with a pulled hauling cart by the door
+  (`systems/trade/drive.ts`).
 - The partner pays out of real stock: the trader's fetch fails at a shelf holding nothing, and he
   comes back for the goods he is owed without paying again (reading). A computer seat's houses of the
   storage main type hold it because its scripted handler writes 5 over every one of their stock
@@ -1217,13 +1208,12 @@ then on. Each sub-mission applies the rule to its own script.
 map and embeds the saved parent inside the new game; `EndSubMission`
 restores the embedded parent and discards the temporary slot (reading). A sub-mission is therefore a
 separate world with the parent frozen, not a shared map. `AllowMap` and `CloseMap` toggle campaign map
-availability; this game keeps unlocks alone and runs `AllowMap` only.
+availability; this game runs `AllowMap` only.
 
 Here the sim emits one transition after the evaluation pass. Later results and missions finish first;
 `EndSubMission` takes precedence over any start in the same pass. The app stops at that tick boundary,
-resolves the numeric pair (a pair of campaign 2147483647 names the running map's own sub-map by its
-place in `meta.subMaps`, any other a separate map by its `listing.campaignMission`;
-`packages/app/src/entries/map/sub-missions.ts`), preflights the destination map and script, then
+resolves the pair (campaign 2147483647: that place in the map's `meta.subMaps`; otherwise the map
+with that `listing.campaignMission`; `packages/app/src/entries/map/sub-missions.ts`), preflights the destination map and script, then
 hands over through the normal map entry without document navigation. Duplicate or missing pairs are
 refused rather than selecting a map arbitrarily. A failed preflight retains the paused current world
 and offers retry or an explicit choice to remain without completing the transition. A submap loaded directly has no parent for `EndSubMission` to restore.
@@ -1293,8 +1283,7 @@ behavior (a reading, the same in the owned 2001 copy; not timed against the runn
   animals turned wild; a winner keeps playing.
 - The goods and inhabitants rows also show their progress (`have/need`) in the on-screen info lines.
 
-Here: the map format adds two defaults to the table, a rule's verdict that decides without its row and
-the last seat or team standing ([how a match ends](MAP-FORMAT.md#how-a-match-ends)).
+Here: the map format adds two defaults ([how a match ends](MAP-FORMAT.md#how-a-match-ends)).
 
 ## Open questions
 

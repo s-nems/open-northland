@@ -1,138 +1,100 @@
 # Ground the map editor bakes
 
-How the editor writes a triangle's ground pattern and its transition overlays from the materials
-lane, and how far each rule reproduces the maps. The terrain document stores both lanes as the game
-draws them ([MAP-FORMAT.md](MAP-FORMAT.md) "Terrain document"), so these rules are editor behavior,
-not part of the format. They were measured on the 179 decoded maps of the content corpus
-(14,757,756 triangles), against the ground patterns and transition values each map stores. Every
-rule below is an observation on that corpus: it reproduces stored data at the stated rate. None is
-confirmed as the way the original computes, and none was checked against the running original.
+The editor bakes ground patterns and transition overlays from the materials lane. These rules are
+editor behavior, not format ([MAP-FORMAT.md](MAP-FORMAT.md) "Terrain document"). Each is observed on
+the 179 decoded content maps (14,757,756 triangles) at the stated rate, not confirmed as the
+original's algorithm.
 
-Geometry is the renderer's (`packages/render/src/data/terrain/tessellation.ts`): a vertex is a
-cell's node, triangle A of a cell has the corners own, SE, SW, triangle B has own, E, SE. Six
-triangles touch a vertex.
+Geometry is the renderer's (`packages/render/src/data/terrain/tessellation.ts`). A vertex is a cell's
+node. Triangle A has corners own, SE, SW; triangle B has own, E, SE.
 
 ## Ground kind of a triangle
 
-`Data/engine2d/inis/patterntransitions/transitions.cif` holds 19 `[pointtype]` sections, each a
-`name` and a `patterngroup`, beside the `[transition]` records. The generated content carries both
-(`gfxPatternPointTypes` and `gfxPatternTransitions`).
+`Data/engine2d/inis/patterntransitions/transitions.cif` holds 19 `[pointtype]` sections (`name`,
+`patterngroup`) beside the `[transition]` records. Content carries them as `gfxPatternPointTypes` and
+`gfxPatternTransitions`.
 
-1. A pattern's kind is the `[pointtype]` whose `patterngroup` is one of the pattern's `EditGroups`.
-   The comparison ignores letter case: the file spells `DesertBrown all`, the patterns
-   `desertBrown all`.
-2. When two kinds match (61 patterns: `water bright` with `water`, `DesertBrown a` to `d` with
-   `DesertBrown`), the kind with the smaller pattern group wins.
-3. 26 patterns have no kind: `plaster`, `lava`, `border`, `black`. They take overlays from every
-   kind and give none.
+1. A pattern's kind is the `[pointtype]` whose `patterngroup` is one of the pattern's `EditGroups`,
+   case-insensitive (`DesertBrown all` in the file, `desertBrown all` in patterns).
+2. Of two matches (61 patterns: `water bright`/`water`, `DesertBrown a` to `d`/`DesertBrown`), the
+   smaller pattern group wins.
+3. 26 patterns have no kind (`plaster`, `lava`, `border`, `black`). They take every kind's overlays
+   and give none.
 4. Void is the pattern of logic type 0 (`border`).
 
 ## Priority
 
-Highest first: `ice`, `snow`, `meadow MegaDark`, `meadow`, `meadow dark`, `mountain`, `swamp`,
-`concrete`, `DesertBrown d`, `DesertBrown c`, `DesertBrown b`, `DesertBrown a`, `DesertBrown`, `mud`,
-`sand`, `water bright`, `water`.
+The file holds no order. The order below is read off the maps. A stored overlay's kind ranks above
+its triangle's ground in 2,836,156 cases and below in 1,399 (0.05%). Of two layers, the first ranks
+higher in 189,636 cases and lower in 1.
 
-The file does not hold this order, and its section order is a different one (`meadow`,
-`meadow dark`, `meadow MegaDark`, `water`, `water bright`, `mountain`, `sand`, `mud`, `concrete`,
-`swamp`, `DesertBrown`, `DesertBrown a` to `d`, `Road`, `House`, `snow`, `ice`). The list is read off
-the maps: a stored overlay's kind ranks above its triangle's ground in 2,836,156 cases and below it
-in 1,399 (0.05%); with two layers the first ranks higher in 189,636 cases and lower in 1. Each
-neighbouring pair of the list, as overlays of the first over the second against the reverse:
-
-| Pair | For | Against |
+| Kind, highest first | Overlays over the next kind | Against |
 | --- | --- | --- |
-| `ice` over `snow` | 13,935 | 20 |
-| `snow` over `meadow MegaDark` | 4,173 | 0 |
-| `meadow MegaDark` over `meadow` | 31,715 | 304 |
-| `meadow` over `meadow dark` | 164,947 | 118 |
-| `meadow dark` over `mountain` | 39,216 | 2 |
-| `mountain` over `swamp` | 8,328 | 1 |
-| `swamp` over `concrete` | 6,957 | 0 |
-| `concrete` over `DesertBrown d` | 10,682 | 96 |
-| `DesertBrown d` over `DesertBrown c` | 42,468 | 0 |
-| `DesertBrown c` over `DesertBrown b` | 20,338 | 2 |
-| `DesertBrown b` over `DesertBrown a` | 14,415 | 0 |
-| `DesertBrown a` over `DesertBrown` | 89 | 0 |
-| `DesertBrown` over `mud` | 2,590 | 166 |
-| `mud` over `sand` | 3,281 | 0 |
-| `sand` over `water bright` | 50,493 | 50 |
-| `water bright` over `water` | 134,578 | 0 |
+| `ice` | 13,935 | 20 |
+| `snow` | 4,173 | 0 |
+| `meadow MegaDark` | 31,715 | 304 |
+| `meadow` | 164,947 | 118 |
+| `meadow dark` | 39,216 | 2 |
+| `mountain` | 8,328 | 1 |
+| `swamp` | 6,957 | 0 |
+| `concrete` | 10,682 | 96 |
+| `DesertBrown d` | 42,468 | 0 |
+| `DesertBrown c` | 20,338 | 2 |
+| `DesertBrown b` | 14,415 | 0 |
+| `DesertBrown a` | 89 | 0 |
+| `DesertBrown` | 2,590 | 166 |
+| `mud` | 3,281 | 0 |
+| `sand` | 50,493 | 50 |
+| `water bright` | 134,578 | 0 |
+| `water` | | |
 
 ## Transition rule
 
+Code: `packages/editor/src/terrain/transition-rule.ts`.
+
 1. A cell in the map frame (0 or 1 cells from an edge) gets no overlay.
 2. A void triangle gets no overlay.
-3. Each corner has the set of kinds of the six triangles at its vertex. A vertex in the frame has an
-   empty set.
-4. The candidates are the kinds in those sets that rank above the triangle's own ground, highest
-   first. Every kind is a candidate over ground without a kind.
-5. Layer 1 (`emt1` for triangle A, `emt2` for B) takes the first candidate, layer 2 (`emt3`, `emt4`)
-   the second. A third is dropped: of 7,466 triangles with three or more, 99.1% store the two
-   highest.
+3. Each corner holds the set of kinds of the six triangles at its vertex. A frame vertex holds an
+   empty set. One material per vertex instead matches 94.09% of land boundary triangles, not 98.62%.
+4. The candidates are the kinds in those sets above the triangle's ground, highest first. Over ground
+   without a kind every kind is a candidate.
+5. Layer 1 (`emt1` triangle A, `emt2` B) takes the first candidate, layer 2 (`emt3`, `emt4`) the
+   second. A third is dropped: 99.1% of the 7,466 triangles with three or more store the top two.
 6. A layer's mask is the corners whose set holds its kind.
-7. A kind that covers all three corners leaves its layer empty; the next kind still goes to the
-   next layer.
+7. A kind covering all three corners leaves its layer empty. The next kind still takes the next layer.
 8. A kind without records (`water`) gives no overlay.
-9. The stored value is `record * 6 + pair`, the pair from the mask:
-
-| Pair | Triangle A covers | Triangle B covers |
-| --- | --- | --- |
-| 0 | own, SW | own, E |
-| 1 | own, SE | own, SE |
-| 2 | SE, SW | E, SE |
-| 3 | SE | SE |
-| 4 | SW | E |
-| 5 | own | own |
-
-The pair table is read off 2.87 million stored overlays: a covered corner's set holds the overlay's
-kind in at least 99.9% of them, an uncovered corner's in at most 1.2%.
-
-The sets are of triangles. A rule that reads only one material per vertex reproduces 94.09% of the
-land boundary triangles where this one reproduces 98.62%.
-
-The rule is project code (`packages/editor/src/terrain/transition-rule.ts`), and the committed
-comparison (`packages/app/test/real-content/maps/terrain-document.test.ts`) gives these counts
-again: 98.62% of 2,630,835 land boundary triangles, 99.45% with a doubled layer counted as a match
-(21,815 triangles), 32,023 void triangles left out. It asserts only those two totals.
+9. The stored value is `record * 6 + pair`, the pair naming the mask's corners
+   ([MAPDAT.md](MAPDAT.md) "`emt1` to `emt4` transition overlays").
 
 ## Which of a kind's records
 
-Original maps hold one of the kind's first two records with no pattern by position: the second
-record's share is 50.14% (48.5% to 53.6% per map), the two triangles of a cell agree in 50.0% of
-cells, a triangle and its eastern neighbour in 50.0%, layer 1 and layer 2 in 49.8%, and the share
-does not move with the pair or with row or column parity. No map uses a later record: `coast 1` and
-`coast 2`, the third and fourth records of `meadow`, never occur.
-
-The editor cannot reproduce a choice with no rule, so it picks between the two by a fixed integer
-hash of column, row, triangle and layer, an editor design value.
+Original maps hold one of a kind's first two records with no positional pattern. The second record's
+share is 50.14% (48.5% to 53.6% per map). Agreement is 50.0% between a cell's two triangles, 50.0%
+with the eastern neighbour, 49.8% between layers. Pair and row or column parity do not change it. No
+map uses a later record (`coast 1`, `coast 2` of `meadow`). The editor picks by a fixed integer hash
+of column, row, triangle and layer (an editor design value).
 
 ## Which pattern a material's triangle gets
 
-A material is a pattern's smallest edit group (the one with the fewest patterns in the content, the
-first listed on a tie). This splits the 927 patterns into 30 materials with no overlap; 918 patterns
-list more than one edit group.
+Code: `packages/editor/src/terrain/pattern-tile.ts`. A material is a pattern's smallest edit group
+(fewest patterns, first listed on a tie). This gives 30 disjoint materials over 927 patterns; 918
+patterns list more than one edit group.
 
-1. A block pattern is named `block <family> PQ XX YY` (`Meadow MegaDark PQ XX YY` without the
-   `block`; the `desertStone` variants add ` o` or ` u`). `P` is the block's column, `Q` its row,
-   `rb = YY` the row inside the block (0 to 3), and `cb = XX - [0, 1, 1, 2][rb]` the column inside
-   it (0 to 2). A block is 3 by 4 cells, 12 patterns.
-2. A material has `np` by `nq` blocks: 1 by 1, 2 by 2 or 3 by 3. Its tiling repeats over `n` blocks
-   a side, `n` the larger of its blocks a side and 2, and its period is one cell short of that:
-   `Cp = 3 * n - 1` columns and `Rp = 4 * n - 1` rows, 5 by 7 for one block and for 2 by 2, 8 by 11
-   for 3 by 3. Three materials repeat otherwise: `plaster 1x1` over 1 block (2 by 3), `mud 2x2` and
-   `desertStone 3x3`, both 2 by 2 blocks, over 4 (11 by 15).
+1. A block pattern is `block <family> PQ XX YY` (`Meadow MegaDark PQ XX YY` without `block`;
+   `desertStone` variants add ` o` or ` u`). `P` is the block column, `Q` the block row, `rb = YY`
+   the row in the block (0 to 3), `cb = XX - [0, 1, 1, 2][rb]` the column in it (0 to 2). A block is
+   3 by 4 cells, 12 patterns.
+2. A material has `np` by `nq` blocks (1, 2 or 3 a side). With `n = max(blocks a side, 2)`, the period
+   is `Cp = 3 * n - 1` columns by `Rp = 4 * n - 1` rows: 5 by 7 up to 2 by 2 blocks, 8 by 11 for 3 by
+   3. Exceptions: `plaster 1x1` uses `n = 1` (2 by 3); `mud 2x2` and `desertStone 3x3` (2 by 2 blocks)
+   use `n = 4` (11 by 15).
 3. For cell `(c, r)`: `u = c mod Cp`, `v = r mod Rp`, `P = floor(u / 3) mod np`, `cb = u mod 3`,
    `Q = floor(v / 4) mod nq`, `rb = v mod 4`. The phase is absolute, from cell (0, 0).
-4. Both triangles of a cell take the same pattern name (96.27% of the cells whose two triangles
-   share a material with blocks).
+4. Both triangles of a cell take the same pattern (true in 96.27% of cells whose triangles share a
+   block material).
 5. A material without block patterns takes its first pattern.
 
-Share of a material's triangles that hold exactly this pattern. The rule is project code
-(`packages/editor/src/terrain/pattern-tile.ts`); the committed comparison
-(`packages/app/test/real-content/maps/terrain-document.test.ts`) asserts only the total over the
-corpus, and this table and the counts of maps below come from one run of the same comparison that
-kept its per-material and per-map numbers:
+Share of a material's triangles holding the rule's pattern:
 
 | Material | Share |
 | --- | --- |
@@ -154,122 +116,92 @@ kept its per-material and per-map numbers:
 | `sand 2x2` | 35% |
 | `desertBrown 3x3`, `snow buildable 2x2`, `desertStone underworld`, `desertStone oracle` | 1% to 4% |
 
-The maps fall into two kinds, and the shares above are the mix of the two. 103 of the 179 maps hold
-the rule's pattern on every triangle of a material with blocks, and 106 on at least 99%. 49 maps
-hold it on under 5%, 42 of them campaign and tutorial maps: on those a cell's eastern neighbour
-continues its block in about 59% of the pairs, so the ground is tiled in blocks, but the phase changes
-from patch to patch, and no single phase per map and material does better (50.25% over all maps
-against 49.45% for the phase of cell (0, 0), measured with the general period). 24 maps lie between.
-Over all triangles of materials with blocks the rule matches 54.72% (13,624,449 triangles; per map
-the median is 100%, the 10th percentile 2.85%, the lowest 1.05%). With the general period for
-`mud 2x2` and `desertStone 3x3` it matched 49.45%, 2% to 3% on those two, the median map 82.17% and
-33 maps at 95% or more. The four materials of the last row occur on no map of the first kind in
-300 triangles or more, so nothing shows their period. The 12,165 triangles (0.08%) of single
-patterns outside blocks (`meadow 01`, `mountain 01` and the like) cannot come out of the rule.
+The shares mix two kinds of map:
+
+| Maps | Rule's pattern on block-material triangles |
+| --- | --- |
+| 103 (106) | all (at least 99%) |
+| 24 | between |
+| 49, 42 of them campaign and tutorial | under 5% |
+
+The 49 maps tile in blocks (59% of eastern neighbours continue the block) at a phase changing per
+patch. The best single phase per map and material reaches 50.25%, phase (0, 0) 49.45%. The general
+period for `mud 2x2` and `desertStone 3x3` gave 49.45% overall, 2% to 3% on those two, median map
+82.17%, 33 maps at 95% or more. Single patterns outside blocks (`meadow 01`; 12,165 triangles) never come out of the rule.
 
 ## The material lane and the brush stamp
 
-The lane holds one material per vertex.
-
-1. Import: a vertex takes the highest-priority material among its six triangles.
+1. Import: a vertex takes the highest-priority material of its six triangles.
 2. A triangle takes the lowest-priority material of its three corners.
-3. A material ranks as its kind. Within a kind the order is a fixed order of names (reversing it
-   moves the result from 99.68% to 99.67%). `plaster` and `lava` rank below every kind, void (`misc`)
-   lowest; void ranked highest gives 99.55%.
+3. A material ranks as its kind, then by a fixed name order within the kind (reversed: 99.67%
+   instead of 99.68%). `plaster` and `lava` rank below every kind. Void (`misc`) ranks lowest (ranked
+   highest: 99.55%).
 
-A stamp at a vertex with material M:
+A stamp of material M at a vertex:
 
 1. The vertex takes M.
-2. Each of its six neighbours that ranks below M takes M.
+2. Each of its six neighbours ranking below M takes M.
 3. Every triangle with a changed corner takes the lowest-priority material of its corners.
 
-The result is the same hexagon of six triangles for a high and a low material. Without step 2 a
-single vertex of a high material changes no triangle.
+Any M yields the same six-triangle hexagon. Without step 2, a high vertex changes no triangle.
 
-A lane per triangle would reproduce every imported triangle, but it allows a low triangle whose
-three corners all touch a higher kind. No pair covers three corners, so such a triangle cannot be
-softened; original maps leave 1,143 of them with no overlay at all. The vertex lane cannot hold one,
-and the 0.32% of triangles it does not reproduce are those places.
+A triangle lane allows a low triangle with all corners touching a higher kind, which no pair softens
+(1,143 left bare in original maps). The vertex lane cannot hold one; those are its 0.32% misses.
 
-Ground kinds cannot name the materials. There are 19 of them, none for `plaster`, `lava` or void,
-and one kind covers materials the game treats differently: `snow 2x2` (logic type 7) and
-`snow buildable 2x2` (logic type 4), `sand 2x2` and `sandNosound 2x2`, the three `desertStone` sets.
+Ground kinds cannot name materials: none covers `plaster`, `lava` or void, and one kind spans `snow
+2x2` (logic type 7) and `snow buildable 2x2` (4), `sand 2x2` and `sandNosound 2x2`, or the three
+`desertStone` sets.
 
 ## Rates
 
-A boundary triangle is one with an overlay in the map or in the rule's answer. "Pooled" counts
-triangles over all maps; the other columns are per map.
+A boundary triangle has an overlay in the map or the rule's answer. "Pooled" is over all maps; the
+other columns are per map.
+`packages/app/test/real-content/maps/terrain-document.test.ts` asserts the two land-boundary totals
+(98.62%, 99.45%) and the pattern total.
 
 | What | Pooled | Min | 10th percentile | Median | Worst maps |
 | --- | --- | --- | --- | --- | --- |
 | Transitions, all triangles | 99.54% | 92.09% | 96.32% | 99.74% | |
 | Transitions, boundary triangles (174 maps have any) | 97.43% of 2,662,858 | 2.69% | 67.83% | 98.64% | `boso_przez_swiat_sub2` 2.69%, `saga-campaign_04_02_sub1` 3.15%, `wonder-campaign_03_06_sub2` 26.68% |
-| The same without void triangles | 98.62% of 2,630,835 | 20.59% | 91.84% | 99.07% | `saga-campaign_04_02_sub1` 20.59% (34 triangles), `wonder-campaign_03_06_sub2` 60.19%, `saga-campaign_04_01_sub3` 61.35% |
-| The same, a doubled layer counted as a match | 99.45% | 20.59% | 95.59% | 99.72% | |
+| Same, without the 32,023 void triangles | 98.62% of 2,630,835 | 20.59% | 91.84% | 99.07% | `saga-campaign_04_02_sub1` 20.59% (34 triangles), `wonder-campaign_03_06_sub2` 60.19%, `saga-campaign_04_01_sub3` 61.35% |
+| Same, a doubled layer counts as a match | 99.45% | 20.59% | 95.59% | 99.72% | |
 | Vertices whose six triangles differ in material | 20.62% | 2.80% | 12.39% | 21.05% | highest 44.36% |
 | Material to vertex and back, all triangles | 99.68%, 46,766 wrong | 94.85% | 99.12% | 99.69% | `wonder-campaign_03_06_sub1` 94.85%, `saga-campaign_04_01_sub1` and `_sub2` 96.24% |
-| The same, boundary triangles | 99.17% | 92.50% | 97.32% | 99.12% | `saga-campaign_04_01_sub1` 92.50% |
+| Same, boundary triangles | 99.17% | 92.50% | 97.32% | 99.12% | `saga-campaign_04_01_sub1` 92.50% |
 | Majority of six, majority of three, all triangles | 94.28%, 836,006 wrong | 85.68% | 91.27% | 94.28% | `wonder-campaign_03_06_sub1` 85.68% |
-| The same, boundary triangles | 85.12% | 73.55% | 83.35% | 85.27% | |
-| Pattern by position, triangles of materials with blocks | 54.72% | 1.05% | 2.85% | 100% | 49 maps under 5%, the campaign and tutorial maps among them |
+| Same, boundary triangles | 85.12% | 73.55% | 83.35% | 85.27% | |
+| Pattern by position, block-material triangles | 54.72% of 13,624,449 | 1.05% | 2.85% | 100% | 49 maps under 5% |
 
-Among maps with at least 2,000 land boundary triangles the lowest are `saracen_3_sub_3` at 86.32%
-and `saracen_4_sub_3` at 89.81%; with doubled layers counted as matches they reach 99.78% and
-99.80%. The majority rule ties at 590,686 vertices, 38.8% of those with mixed triangles.
+Lowest of maps with 2,000+ land boundary triangles: `saracen_3_sub_3` 86.32% (99.78% with doubled
+layers), `saracen_4_sub_3` 89.81% (99.80%). The majority rule ties at 590,686 vertices (38.8% of mixed).
 
-Where the transition rule and the maps differ:
-
-- **Overlays on void.** Maps disagree with themselves: 28,620 void triangles hold the overlay the
-  rule would give without rule 2, 54,760 hold none. The rule gives none. The stored brightness is 0
-  at every one of them, so the overlay does not show. This is the whole low tail of the boundary
-  row. The earlier figure on 130 maps (median 98.62%, 70.8% at the 10th percentile, 2.7% at worst)
-  counted the same way has the same shape, so it most likely has the same cause.
-- **Doubled layers.** 21,815 triangles hold the same kind and mask in both layers. The rule gives
-  one.
-- **`DesertBrown` for `DesertBrown c`.** In 11 maps `desert c` patterns carry the records of the
-  plain kind (2,136 triangles).
-- **The row beside the frame.** Two cells from an edge the rule matches 88.8% of 20,655 land
-  boundary triangles, three cells in 98.5%.
-- The rest, about 1.4% of land boundary triangles, has no common cause.
+| Where rule and maps differ | Detail |
+| --- | --- |
+| Overlays on void | 28,620 void triangles hold the overlay rule 2 forbids, 54,760 none; brightness 0 hides them. The whole low tail of the boundary row |
+| Doubled layers | 21,815 triangles hold the same kind and mask in both layers; the rule gives one |
+| `DesertBrown` for `DesertBrown c` | `desert c` patterns carry the plain kind's records in 11 maps (2,136 triangles) |
+| Row beside the frame | 88.8% of 20,655 land boundary triangles two cells from an edge, 98.5% at three |
+| Rest | about 1.4% of land boundary triangles, no common cause |
 
 ## What recomputing looked like
 
-A box of 20 by 20 cells was recomputed on five maps, the three lowest by boundary triangles among
-them, and drawn by the game's terrain renderer beside the imported map. The pictures show game
-content and are not kept here.
-
-| Map | Changed pixels inside the box | What showed |
-| --- | --- | --- |
-| `boso_przez_swiat_sub2` | 0.17% | a strip of desert between void; the two pictures cannot be told apart, all 88 changed triangles are overlays on black void |
-| `saga-campaign_04_02_sub1` | 2.15% | void and two scraps of rock; only the rock's texture moved |
-| `wonder-campaign_03_06_sub2` | 30.9% | cobble and mountain in a cave; 552 of 800 triangles took another tile because the map is tiled at another phase; no seam at the box edge on cobble or rock |
-| `saracen_3_sub_3` | 16.5% | desert with channels of dark cobble; the same layout, channels slightly wider where doubled overlays went; no seam |
-| `magiczny_las` | 5.7% | meadow, mountain, dark meadow and a patch of stone; meadow and mountain unchanged, the stone patch re-tiled, single triangles on edges with the other record |
-
-No pixel changed more than one cell outside a box. Further checks:
-
-- Blobs of sand, dark meadow, shallow water, mud, meadow, stone and mountain painted onto three of
-  the maps, with only the changed triangles rewritten, have edges like the imported ones around
-  them: grass runs ragged onto sand and rock, rock onto water and mud.
-- The same strokes stamped per triangle left a rhombus of cobble with hard edges where a stroke cut
-  a channel. With the vertex stamp the channel ends soft.
-- A 12 by 12 box of meadow re-tiled at another phase shows no seam at full size, so a painted area
-  need not follow the phase of the imported ground beside it.
-
-Painting over void left the new ground black where the stored brightness was 0: the probe did not
-recompute brightness.
+A recomputed 20 by 20 cell box, drawn by the game's terrain renderer on five maps, changed 0.17% to
+30.9% of its pixels and nothing more than one cell outside it. The changes are overlays on black void,
+re-tiling at another phase, wider channels at doubled overlays and the other record on edges. No seam
+showed, so painted ground may ignore the neighbouring phase. Painted blobs got edges like imported
+ones. A per-triangle stamp left hard-edged channels; the vertex stamp ends them soft. Painted void
+stays black where stored brightness is 0.
 
 ## What stays uncertain
 
-- None of the rules is known to be the original's algorithm. The visual judgement above is one
-  reviewer's, at 0.8 zoom with a few crops at full size.
-- The place of plain `DesertBrown` is the weakest link of the priority list (89 to 0 below
-  `DesertBrown a`, 2,590 to 166 above `mud`); its patterns cover 3,647 triangles.
-- `Road` and `House` never occur as ground, and nothing orders `plaster` against `lava`.
-- Rule 7 rests on about 95 triangles for and about 30 against.
-- The frame of rule 1 is read off the data, and the row beside it matches less well.
-- `snow buildable 2x2` and `desertBrown 3x3` get the general period, `desertStone oracle` and
-  `desertStone underworld` the period of `desertStone 3x3`, all four without evidence.
-- How the 49 maps that tile in patches choose a patch's phase is not known.
+- The visual check is one reviewer's, at 0.8 zoom with a few full-size crops.
+- Plain `DesertBrown` is the weakest rank (3,647 triangles).
+- `Road` and `House` never occur as ground. Nothing orders `plaster` against `lava`.
+- Rule 7 rests on about 95 triangles for, 30 against.
+- Rule 1's frame is read off the data.
+- The periods of `snow buildable 2x2`, `desertBrown 3x3` (general), `desertStone oracle` and
+  `desertStone underworld` (as `desertStone 3x3`) lack evidence: none has 300 triangles on a
+  rule-following map.
+- How patch-tiled maps choose a patch's phase is unknown.
 - Three maps name transition records the content lacks (`sand 3`, `sand 4`, `Trawa Jesien 1`,
-  `Trawa Jesien 2`); 15 triangles use them.
+  `Trawa Jesien 2`), on 15 triangles.

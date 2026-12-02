@@ -73,31 +73,30 @@ The simulation uses the half-cell lattice directly. Cell `(column, row)` maps to
 | `lmpr` | half-cell | walking roughness 0..5 per node: a human's step off a node costs `2·lmpr + 2` ticks shod and `2·lmpr + 4` barefoot (rested; two more once due for sleep, one more hauling), and the same value wears its shoes or, barefoot, its food bar. Every owned map carries it and every `lmro` road node holds 1 |
 | `lafm` | fixed records | authored fish swarms: each populated record's position and count become a persistent sim stock (below) |
 | `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; emitted as `tints` only when a cell is tinted |
-| `emmi` | half-cell | the painted road: 0 none, 4 or 8 the road's two texture variants, the only values the data pack's maps hold; the terrain lift keeps the nodes that are not 0 as the road and warns on any other value |
+| `emmi` | half-cell | the painted road: 0 none, 4 or 8 its two texture variants (the only values pack maps hold); the terrain lift keeps non-zero nodes as the road and warns on any other value |
 
 ### Verified `lafm` fish table
 
-Version 2 is a fixed 6004-byte payload: 500 little-endian 12-byte records followed by a `u32`
-slot count, the number of leading records the table uses. Each record is `{ u16 hx, u16 hy,
-u32 count, u32 continent }`; a zero count is an unused slot. Across the 130 owned `map.dat` files,
-all carry the version-2 table and the slot count runs from 0 to 500, 500 on two of them. 84 hold
-populated records before their slot count, the largest count 30. On 34 a record past the slot count
-still holds fish (4,711 in all). The pipeline reads the records before the slot count, imports the
-populated ones in slot order, validates their half-cell coordinates against the map's dimensions,
-starts a swarm authored above 30 fish (a user map can hold one) at 30 with a warning,
-and drops the stored continent: on 18 of the pack's maps some records name another water than the one
-under them, so a swarm takes its water from the continent the loader computes at its node
-([MAP-FORMAT.md](MAP-FORMAT.md) "Stored and computed lanes").
+Version 2 is a fixed 6004-byte payload: 500 little-endian 12-byte records, then a `u32` slot count,
+the number of leading records in use. A record is `{ u16 hx, u16 hy, u32 count, u32 continent }`; a
+zero count is an unused slot. All 130 owned `map.dat` files carry version 2; the slot count runs 0 to
+500 (500 on two). 84 hold populated records within the slot count, the largest count 30; on 34 a
+record past it still holds fish (4,711 in all).
+
+The pipeline reads the records within the slot count and imports the populated ones in slot order,
+with half-cell coordinates validated against the map's dimensions. A swarm authored above 30 fish (a
+user map can hold one) starts at 30 with a warning. The stored continent is dropped: on 18 pack maps
+some records name another water than the one under them, so a swarm takes the continent the loader
+computes at its node ([MAP-FORMAT.md](MAP-FORMAT.md) "Stored and computed lanes").
 
 The loader also exposes per-lane dimensions and dictionaries needed to resolve numeric ids.
 
 ### `emt1` to `emt4` transition overlays
 
-Four `u8` cell lanes give each of a cell's two triangles up to two overlays: `emt1` and `emt2` the
-upper layer of triangle A and triangle B, `emt3` and `emt4` the layer beneath. 255 draws nothing.
-Any other value `v` names record `⌊v / 6⌋` of the map's `eatd` transition dictionary, and `v % 6`
-names the corners of the triangle the overlay covers. A cell's vertex is its node; triangle A has
-the corners own, SE and SW, triangle B own, E and SE:
+Four `u8` cell lanes hold two overlay layers per triangle: `emt1` (triangle A) and `emt2` (B) the
+upper layer, `emt3` and `emt4` the one beneath. 255 draws nothing. Any other `v` names record
+`⌊v / 6⌋` of the map's `eatd` transition dictionary; `v % 6` names the covered corners. A cell's
+vertex is its node; triangle A has corners own, SE, SW, triangle B own, E, SE:
 
 | `v % 6` | Triangle A covers | Triangle B covers |
 | --- | --- | --- |
@@ -108,9 +107,9 @@ the corners own, SE and SW, triangle B own, E and SE:
 | 4 | SW | E |
 | 5 | own | own |
 
-No value covers all three corners. Observed on the 2.87 million overlays the 179 converted maps of
-the data pack store, not checked against the running original: a covered corner touches a triangle
-of the overlay's ground kind in at least 99.9% of them, an uncovered corner in at most 1.2%.
+No value covers all three corners. Observed on the 2.87 million overlays of the pack's 179 converted
+maps, not checked against the running original: a covered corner touches a triangle of the overlay's
+ground kind in at least 99.9% of them, an uncovered corner in at most 1.2%.
 
 ### Verified `lmlp` ownership lane
 

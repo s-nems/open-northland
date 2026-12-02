@@ -15,20 +15,12 @@ content/
   bobs-index.json         the viewable atlases, for the icon gallery
   campaigns-index.json    the campaigns the data pack carries; empty when it carries none
   map-conversion-view/
-    <irVersion>.json      the content rows a map import lifts a map with; the catalogue API reads it
-                          at the same path under its data directory
+    <irVersion>.json      the content rows a map import reads; the catalogue API reads it at the same
+                          path under its data directory
   maps/
-    <id>.terrain.json     the map's terrain document
-    <id>.meta.json        the meta document: title, listing, origin and the assets the map holds
-    <id>.script.json      the script document: seats, rules, computer programs and authored units
-    <id>.texts.json       the texts document: one record per text id, in each language it is written in
-    <id>.briefing.json    the briefing document: the mission-window pages by cutscene id
-    <id>.sub-<subMap>.terrain.json, .sub-<subMap>.script.json, .sub-<subMap>.texts.json,
-    <id>.sub-<subMap>.briefing.json
-                          the four documents of a sub-map the map's meta lists: a sub-mission map
-                          that only the map's script starts, joined into it
-    <id>.asset-<asset>.png  a picture: the menu picture (the map's minimap.pcx) or a briefing page's
-    <id>.asset-<asset>.ogg  a briefing recording, Ogg Opus
+    <id>.*.json, <id>.sub-<subMap>.*.json, <id>.asset-*
+                          a map's documents, sub-map documents and assets (formats/MAP-FORMAT.md
+                          "Files of a map"); a sub-map is a sub-mission map only its script starts
     <id>.map.png          optional minimap rasterized from the terrain
   bobs/                   atlases and colour LUTs: atlases.json holds every stem's manifest (the
                           sheet it cuts from, and a frame geometry the recolours of a bob set share,
@@ -172,20 +164,20 @@ A map's `maps-index.json` row carries its `provenance { kind, folder }`: `kind` 
 installed from the catalogue, and `unknown` for anything else, a loose `Data/maps` folder included;
 `folder` is the map's folder relative to its source root, never an installation path. Only `mod`,
 `user` and `catalog` maps may be sent to another player, so a row without provenance counts as
-`unknown`. The row also carries the `[misc_maptype]` header: `mapTypes`, the distinct
-`CLEAN_MAP_TYPE_*` codes of its `maptype` lines (absent when the header declares no valid one),
-`multiplayerOnly` for `mapmultiplayeronly`, and `campaign` for the `mapcampaignid` pair a sub-mission
-is found by (`docs/formats/MISSIONS.md`), so a `StartSubMission` finds its map without reading every
-document. Which menu lists a map from these is the menu's rule (`map-select-model.ts`). The meta
-document holds the same header as the map format's `listing` (`docs/formats/MAP-FORMAT.md`).
-A map other maps of its source joined as sub-maps carries `joined`: `mainFingerprint`, the
-fingerprint a conversion that keeps them apart gives it, and each sub-map's `id` with the `mapId` and
-`folder` it had apart, so a catalogue copy converted that way still meets it.
+`unknown`. The row also carries the `[misc_maptype]` header (the meta document's `listing`):
+`mapTypes`, the distinct `CLEAN_MAP_TYPE_*` codes of its `maptype` lines (absent when none is valid),
+`multiplayerOnly` for `mapmultiplayeronly`, and `campaign`, the `mapcampaignid` pair a
+`StartSubMission` finds its map by (`docs/formats/MISSIONS.md`) without reading every document. Which
+menu lists a map from these is the menu's rule (`map-select-model.ts`). A map with joined sub-maps
+carries `joined`: `mainFingerprint`, its fingerprint when converted without joining, and each
+sub-map's `id` with its separate `mapId` and `folder`, so a catalogue copy converted that way still
+matches it.
 
-The map's title and description (meta document `title` and `description`, `/maps-index` `name` and
-`description`) and each roster seat's `name` (the texts document's text the script names, and `/maps-index`) are `{ <lang>: text }`
-records with one entry per `text/<lang>/` table that carries the string. The app reads them in the
-player's language and falls back through the other shipped languages.
+The map's title and description (meta `title` and `description`, `/maps-index` `name` and
+`description`) and each roster seat's `name` (a texts-document text the script names, and
+`/maps-index`) are `{ <lang>: text }` records with one entry per `text/<lang>/` table that carries the
+string. The app reads them in the player's language and falls back through the other shipped
+languages.
 
 ## Layering
 
@@ -198,39 +190,25 @@ helpers. Test both shapes when a source table uses both.
 
 ## Map documents
 
-A map is a persisted format of its own beside the IR: the five JSON documents, the four of each
-sub-map and the assets listed under `maps/` above. [MAP-FORMAT.md](formats/MAP-FORMAT.md) specifies
-them. The schemas, the lane codec, the canonical writer (`writeMapDocument`), the validator
-(`validateMap`) and the lowering are `@open-northland/data/map-format` (`packages/data/src/map-format/`).
-The documents are versioned by `MAP_FORMAT_VERSION`, apart from `IR_VERSION`: each names its version
-in its header, and a reader refuses a newer one as made with the release its meta document names.
-The content build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's conversion store
-carry both versions, so a change of either converts the maps again.
+A map is a persisted format of its own beside the IR, specified in
+[MAP-FORMAT.md](formats/MAP-FORMAT.md). Schemas, lane codec, canonical writer (`writeMapDocument`),
+validator (`validateMap`) and lowering are `@open-northland/data/map-format`
+(`packages/data/src/map-format/`). `MAP_FORMAT_VERSION` is separate from `IR_VERSION`; the content
+build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's conversion store carry both, so
+a change of either converts the maps again.
 
-Each map is loaded on demand. A map's `/maps/<id>.terrain.json` is its terrain document (`TerrainDocument`,
-MAP-FORMAT.md "Terrain document"), decoded with `decodeTerrain` and lowered with `lowerTerrain`, which
-computes its continents, shade and roughness over the content's ground rows. A map's
-`/maps/<id>.script.json` is its script document (`ScriptDocument`, MAP-FORMAT.md "Script document"),
-which `lowerScript` lowers over the content to the script and authored units the world build reads.
-It carries the authored units and may carry `permissions` rows from `[allowedthings]`, scoped by
-player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
-initial allow tables; a synthetic catalog without them is unrestricted. Runtime overrides are saved
-with the world.
+Maps load on demand. `lowerTerrain` lowers a `TerrainDocument` (decoded by `decodeTerrain`) and
+computes continents, shade and roughness over the content's ground rows; `lowerScript` lowers a
+`ScriptDocument` over the content to the script and authored units the world build reads. A script's
+`permissions` rows come from `[allowedthings]`, scoped by player, tribe and job/house/good type. The
+tribe catalog's optional `permissions` lists supply the initial allow tables; a synthetic catalog
+without them is unrestricted. Runtime overrides are saved with the world.
 
-`packages/map-import` converts an original map folder into these documents over the conversion view
-(`map-conversion-view/<irVersion>.json`), for the shipped maps at each content build and for a local
-or catalogue import; a converted map is converted again, never migrated
-([MAP-FOLDER.md](formats/MAP-FOLDER.md)).
-
-`packages/data/test/fixtures/map-format/v1/` holds the contract of format 1 and its corpus: small
-invented maps that together use every part of the documents, as a store keeps them, none of it taken
-from the game's data. `test/map-format/fixture.test.ts` checks that the corpus is written as the
-format's writers write it, uses every part, lowers as it did, and that the contract states what the
-code reads. Version 1 is unreleased and changes without a migration step, so a commit that changes the
-documents writes the directory again with them
-(`npx tsx packages/data/test/support/map-format/write.ts`). From release 0.9.0 on, a
-released version keeps its directory and one step in `src/map-format/migrate/` lifts it to the next
-version ([MAP-FORMAT.md](formats/MAP-FORMAT.md#changing-the-format)).
+`packages/map-import` converts an original map folder over the conversion view
+(`map-conversion-view/<irVersion>.json`): shipped maps at each content build, local and catalogue
+maps on import. A converted map is converted again, never migrated
+([MAP-FOLDER.md](formats/MAP-FOLDER.md)). Fixtures, the corpus test and how a version changes:
+[MAP-FORMAT.md "Changing the format"](formats/MAP-FORMAT.md#changing-the-format).
 
 ## Graphics and audio
 
@@ -274,10 +252,10 @@ A save is one JSON document produced by `exportSaveGame` and `serializeSaveGame`
 - `header` holds `{kind, formatVersion, irVersion, contentFingerprint, missionScriptFingerprint, mapAiScriptFingerprint, mapModulesFingerprint, savedAt, mapId, subMapId, mapRulesFingerprint,
   mapFingerprint, entry, session, view, seed, tick}` and is the document's first key, so a reader
   classifies compatibility without touching sections. A later format may compress the sections but
-  never the header. `subMapId` names the sub-map of the `mapId` map the run plays, null on its main
-  map; like `mapId` it is opaque to the sim. `mapRulesFingerprint` is the caller's fingerprint of the
-  map documents the run was built from, opaque to the sim too: a restore refuses a save that records
-  one onto a target handed another or none, and a save that records none restores onto any. `entry` is a
+  never the header. `subMapId` is the sub-map of `mapId` the run plays, null on the main map.
+  `mapRulesFingerprint` is the caller's fingerprint of the map documents the run was built from; a
+  save that records one restores only onto a target handed the same, one that records none onto any.
+  Both are opaque to the sim, like `mapId`. `entry` is a
   caller-recorded relaunch token, opaque to the sim like `mapId`: the app stores the entry URL
   search that reboots the session, so a load launched outside a running world (the main menu's save
   list) can reproduce the seat and session flags.
