@@ -1,4 +1,5 @@
-const INT16_SCALE = 32768;
+/** 16-bit PCM full scale. */
+export const INT16_SCALE = 2 ** 15;
 const INT16_MAX = 32767;
 
 /** Float samples in the decoders' -1..1 scale as signed 16-bit integers, rounded and clamped; a

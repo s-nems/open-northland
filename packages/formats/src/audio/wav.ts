@@ -1,4 +1,5 @@
 import { viewOf } from '../byte-cursor.js';
+import { INT16_SCALE } from './pcm.js';
 import { fourCc, riffChildren } from './riff.js';
 
 /** A decoded wav: one float channel per speaker, each sample in -1..1. */
@@ -15,7 +16,6 @@ const PCM_16_BIT = 16;
 const IMA_ADPCM_BITS = 4;
 /** An unsigned 8-bit PCM sample's silence. */
 const PCM_8_MIDPOINT = 128;
-const INT16_SCALE = 32768;
 /** A wav names a decoded length far past any spoken line only when it is corrupt. */
 const MAX_WAV_FRAMES = 1 << 26;
 /** The rates and channel counts every Web Audio context must hold in a buffer (W3C Web Audio API,

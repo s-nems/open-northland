@@ -1,5 +1,5 @@
 import { MAX_OPUS_PACKET_SAMPLES, OPUS_RATE, oggOpus, readOggOpus } from './ogg-opus.js';
-import { toInt16 } from './pcm.js';
+import { INT16_SCALE, toInt16 } from './pcm.js';
 import { resample } from './resample.js';
 
 /** PCM channels at `sampleRate` encoded to one Ogg Opus file at `bitrate` bits per second. */
@@ -137,8 +137,6 @@ export interface DecodedOggOpus {
 /** `bytes` decoded, or null where `readOggOpus` refuses them or libopus a packet. */
 export type OggOpusDecoder = (bytes: Uint8Array) => DecodedOggOpus | null;
 
-/** 16-bit PCM full scale. */
-const INT16_SCALE = 2 ** 15;
 /** `opus_decode` decodes a lost packet's forward error correction only when asked; a file loses none. */
 const NO_FEC = 0;
 
