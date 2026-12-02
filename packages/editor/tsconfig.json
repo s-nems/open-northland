@@ -5,10 +5,5 @@
     "rootDir": "./src"
   },
   "include": ["src/**/*.ts"],
-  "references": [
-    { "path": "../data" },
-    { "path": "../map-import" },
-    { "path": "../render" },
-    { "path": "../sim" }
-  ]
+  "references": [{ "path": "../data" }, { "path": "../map-import" }, { "path": "../render" }]
 }

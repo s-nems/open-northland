@@ -7,8 +7,8 @@ save. The interface lives in `packages/app/src/entries/editor/`. The root
 
 ## Boundary
 
-- Imports `@open-northland/data`, `map-import`, `render/data` and `sim` types only. Never the app,
-  `gpu/`, Pixi, the DOM or a running `Simulation`: the package tests in Node.
+- Imports `@open-northland/data`, `map-import` and `render/data` only. Never the app, the sim,
+  `gpu/`, Pixi or the DOM: the package tests in Node.
 - IR rows it reads are narrow local types the app's content satisfies structurally.
 - A number without a game source is a named constant labelled as an editor design value.
 - No interface text (steps and problems name app catalogue keys), no randomness, no text encoding,
