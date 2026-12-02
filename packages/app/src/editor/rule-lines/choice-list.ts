@@ -1,9 +1,9 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
-import { foldText, searchWords } from '../../../../hud/dom/parts/name-search.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import { lineWalk } from '../../../controls/walk.js';
+import { GLYPH } from '../../hud/dom/icons.js';
+import { button, element, setAttribute, setStyleVar, write } from '../../hud/dom/parts/dom.js';
+import { foldText, searchWords } from '../../hud/dom/parts/name-search.js';
+import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { formatMessage } from '../../i18n/index.js';
+import { lineWalk } from '../controls/walk.js';
 
 /** A list offers its search from this many entries on. */
 const SEARCH_FROM = 9;

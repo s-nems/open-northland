@@ -7,7 +7,7 @@ import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';
-import { refusalText } from '../things/tab.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { createAttitudeForm } from './attitude.js';
 import { createChestForm } from './chest.js';
 import { createDefeatForm } from './defeat.js';

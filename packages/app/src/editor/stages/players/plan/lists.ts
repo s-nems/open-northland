@@ -32,15 +32,15 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
+import { choiceList } from '../../../rule-lines/choice-list.js';
 import {
   createLineList,
   type LineActions,
   type LineWords,
   lineKey,
   slotNoun,
-} from '../../rules/opened/line-view.js';
-import type { LineList, LineView } from '../../rules/opened/lines.js';
-import { choiceList } from '../../rules/slots/choice-list.js';
+} from '../../../rule-lines/line-view.js';
+import type { LineList, LineView } from '../../../rule-lines/lines.js';
 import type { PlanFocus } from './focus.js';
 import { conditionViews, leadSlot, type PlanLinks, type PlanReading, taskViews } from './rows.js';
 import type { ShownPlan } from './shown.js';

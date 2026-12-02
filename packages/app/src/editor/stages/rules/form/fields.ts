@@ -17,8 +17,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { Note } from '../../../controls/note.js';
+import { shownValue, typedNumber } from '../../../rule-lines/inputs.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { shownValue, typedNumber } from '../slots/inputs.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one

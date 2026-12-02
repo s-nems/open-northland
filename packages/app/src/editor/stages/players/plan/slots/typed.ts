@@ -14,7 +14,7 @@ import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../../controls/note.js';
-import { typedValue, wordRow } from '../../../rules/slots/inputs.js';
+import { typedValue, wordRow } from '../../../../rule-lines/inputs.js';
 import { NAME_FIELD } from '../rows.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 

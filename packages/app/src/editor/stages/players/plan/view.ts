@@ -21,7 +21,7 @@ import { nodeBounds } from '../../../../view/picking.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { placeWhere } from '../../rules/slots/entries.js';
+import { placeWhere } from '../../../rule-lines/entries.js';
 import type { PlayersContext } from '../context.js';
 import { createPlanFocus } from './focus.js';
 import { createPlanLinks } from './links.js';

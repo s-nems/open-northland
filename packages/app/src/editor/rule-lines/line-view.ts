@@ -1,5 +1,5 @@
 import { GAP, type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../hud/dom/icons.js';
+import { GLYPH } from '../../hud/dom/icons.js';
 import {
   button,
   element,
@@ -9,13 +9,13 @@ import {
   setStyleVar,
   setTip,
   write,
-} from '../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import { rovingGrid } from '../../../controls/grid.js';
-import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { showOnMapButton } from '../../../shell/map/show-on-map.js';
-import type { SeatChip } from '../../../shell/seat-ink.js';
+} from '../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
+import { rovingGrid } from '../controls/grid.js';
+import { SHELL_GLYPH } from '../shell/glyphs.js';
+import { showOnMapButton } from '../shell/map/show-on-map.js';
+import type { SeatChip } from '../shell/seat-ink.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
 import type { LineList, LineView } from './lines.js';
 import { optionalLabel, sentenceNodes } from './sentence-view.js';

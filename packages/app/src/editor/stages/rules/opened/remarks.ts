@@ -3,9 +3,9 @@ import type { Rule } from '@open-northland/map-format';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { lineKey, slotNoun } from '../../../rule-lines/line-view.js';
+import { emptySlots, type LineView } from '../../../rule-lines/lines.js';
 import { BLOCKING_SIGN, paintMark } from '../../../shell/marks.js';
-import { lineKey, slotNoun } from './line-view.js';
-import { emptySlots, type LineView } from './lines.js';
 
 /** A select of how many must hold shows from this many conditions; one reads „Gdy:”. */
 export const REQUIRE_FROM = 2;

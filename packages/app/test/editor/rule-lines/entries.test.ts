@@ -1,11 +1,11 @@
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { type ActionLine, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { ruleReading } from '../../../../../src/editor/reading/reading.js';
-import { slotChoices } from '../../../../../src/editor/stages/rules/slots/entries.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { NO_CHOICES, STORED_NAMES } from '../../../support/rules-stage.js';
+import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
+import { ruleReading } from '../../../src/editor/reading/reading.js';
+import { slotChoices } from '../../../src/editor/rule-lines/entries.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { NO_CHOICES, STORED_NAMES } from '../support/rules-stage.js';
 
 const HOUSES = [
   { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },

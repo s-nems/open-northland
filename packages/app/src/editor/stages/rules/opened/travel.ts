@@ -12,9 +12,9 @@ import {
   storedIn,
   type TextsDocument,
 } from '@open-northland/map-format';
+import type { LineList } from '../../../rule-lines/lines.js';
 import { GOAL_KEY, VISIBLE_KEY } from './about.js';
 import { STATE_KEYS, type StateKey } from './head.js';
-import type { LineList } from './lines.js';
 
 /** The main map's documents a rule reads, as they stood at one moment. */
 export type RuleDocuments = Pick<ScopeDocuments, 'script' | 'texts'>;

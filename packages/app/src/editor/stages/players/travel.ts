@@ -1,8 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import type { CatalogueText } from '@open-northland/editor/model';
 import { PLAYER_STEPS, type PlayerStep } from '@open-northland/editor/players';
+import { lineKey } from '../../rule-lines/line-view.js';
 import { ADD_OFFER_KEY } from '../../units/offers.js';
-import { lineKey } from '../rules/opened/line-view.js';
 import { ADD_BAN_KEY } from './bans.js';
 import { FLAG_KEYS } from './detail.js';
 import { BOTH_KEY, lockKey } from './grid.js';

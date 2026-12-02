@@ -9,12 +9,12 @@ import {
   type ScriptEdit,
 } from '@open-northland/editor/rules';
 import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/map-format';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import type { Tile } from '../../../../view/picking.js';
-import type { NodeGrid } from '../../../layers/range.js';
-import type { PlaceMark } from '../../../marks/layer.js';
-import type { GuardedMap, RuleMarks, RulesMap } from '../../../marks/rule-marks.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
+import type { Tile } from '../../view/picking.js';
+import type { NodeGrid } from '../layers/range.js';
+import type { PlaceMark } from '../marks/layer.js';
+import type { GuardedMap, RuleMarks, RulesMap } from '../marks/rule-marks.js';
 import { openNameDialog } from './name-dialog.js';
 
 /** A plain click makes an area or a square of this many hexes; a drag sets its own. An editor design

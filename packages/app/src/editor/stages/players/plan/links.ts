@@ -3,9 +3,9 @@ import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@ope
 import { type ComputerSeat, conditionSlot } from '@open-northland/map-format';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
-import { lineKey } from '../../rules/opened/line-view.js';
-import type { LineList } from '../../rules/opened/lines.js';
-import { choiceList } from '../../rules/slots/choice-list.js';
+import { choiceList } from '../../../rule-lines/choice-list.js';
+import { lineKey } from '../../../rule-lines/line-view.js';
+import type { LineList } from '../../../rule-lines/lines.js';
 import type { PlanFocus } from './focus.js';
 import { type PlanLinks, type PlanUser, USES_MARK, userName, usersOf } from './rows.js';
 import type { ShownPlan } from './shown.js';

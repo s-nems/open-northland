@@ -13,7 +13,7 @@ import { type EditorMessages, joinSentences } from '../../../../i18n/editor/inde
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
-import { readTyped, shownValue, type TypedBounds } from '../slots/inputs.js';
+import { readTyped, shownValue, type TypedBounds } from '../../../rule-lines/inputs.js';
 import { cappedList } from './capped-list.js';
 
 /** Design px of the dialog, an editor design value. */

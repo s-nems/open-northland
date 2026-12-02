@@ -23,11 +23,11 @@ import { createRuleMarks, guardPicks, type RulesMap } from '../../marks/rule-mar
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import { ruleReading } from '../../reading/reading.js';
+import { placeWhere } from '../../rule-lines/entries.js';
 import { PLAYERS_DETAIL_MIN_PX, PLAYERS_LIST_MIN_PX } from '../../shell/frame/layout.js';
 import { focusBack } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../units/choices.js';
-import { placeWhere } from '../rules/slots/entries.js';
 import { createStartComparison } from './compare/rows.js';
 import { createCompareView } from './compare/view.js';
 import type { PlayersContext, PlayersMap } from './context.js';

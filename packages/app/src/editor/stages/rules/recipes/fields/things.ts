@@ -6,8 +6,8 @@ import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
 import { shownLabel } from '../../../../reading/names.js';
+import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
 import { field } from '../../form/fields.js';
-import { type ChoiceEntry, choiceList } from '../../slots/choice-list.js';
 import { choiceField, type FormControl, type RecipeContext } from './form.js';
 
 /** Why a rule field does not take `rule`, in a few words; null where it does. */

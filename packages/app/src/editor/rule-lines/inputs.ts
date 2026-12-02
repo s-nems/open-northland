@@ -1,8 +1,8 @@
 import { INT32_MAX } from '@open-northland/data';
-import { button, element, setAttribute, write } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import { clockText, readClock } from '../clock.js';
+import { button, element, setAttribute, write } from '../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../hud/dom/parts/text-field.js';
+import { formatMessage } from '../../i18n/index.js';
+import { clockText, readClock } from '../controls/clock.js';
 import type { Pending } from './editing.js';
 
 const ENTER = 'Enter';

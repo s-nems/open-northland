@@ -1,9 +1,9 @@
 import type { Bounds } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { clockText } from '../../../controls/clock.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, type Note } from '../../../controls/note.js';
-import { clockText } from '../clock.js';
 import { type Control, numberControl } from './fields.js';
 import type { FormContext, FormEdit } from './form.js';
 import { rangedLabel, typedTexts } from './parts.js';

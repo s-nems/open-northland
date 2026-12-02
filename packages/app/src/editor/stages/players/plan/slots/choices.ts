@@ -20,11 +20,11 @@ import {
 import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
-import { type ChoiceEntry, choiceList } from '../../../rules/slots/choice-list.js';
-import { type SlotChoice, slotChoices } from '../../../rules/slots/entries.js';
-import { type MapPickDeps, pickPlace } from '../../../rules/slots/map-picks.js';
-import { openNameDialog } from '../../../rules/slots/name-dialog.js';
-import { refusalText } from '../../../rules/things/tab.js';
+import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
+import { type SlotChoice, slotChoices } from '../../../../rule-lines/entries.js';
+import { type MapPickDeps, pickPlace } from '../../../../rule-lines/map-picks.js';
+import { openNameDialog } from '../../../../rule-lines/name-dialog.js';
+import { refusalText } from '../../../../rule-lines/thing-refusal.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 
 /** Everything never given a group, which a created person's group leaves out instead. */

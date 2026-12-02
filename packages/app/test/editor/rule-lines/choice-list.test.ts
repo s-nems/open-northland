@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { choiceList } from '../../../../../src/editor/stages/rules/slots/choice-list.js';
+import { choiceList } from '../../../src/editor/rule-lines/choice-list.js';
 
 const WORDS = {
   search: 'Szukaj',

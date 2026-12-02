@@ -1,6 +1,6 @@
 import { createFlash } from '../../../controls/flash.js';
-import { lineKey } from '../../rules/opened/line-view.js';
-import type { LineList } from '../../rules/opened/lines.js';
+import { lineKey } from '../../../rule-lines/line-view.js';
+import type { LineList } from '../../../rule-lines/lines.js';
 import { SWITCH_CONTROL_KEYS } from './switches.js';
 
 /** The field of a soldiers' task that holds its bounds. */

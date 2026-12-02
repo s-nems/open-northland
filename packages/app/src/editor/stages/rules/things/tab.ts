@@ -8,7 +8,6 @@ import {
   type ScriptIndex,
   type ScriptThing,
   setThingLabel,
-  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import {
   GOAL_FIELDS,
@@ -83,15 +82,6 @@ export interface ThingDeleting {
 export interface ThingRowFace {
   readonly name: string;
   readonly detail: string;
-}
-
-/** Why „Dodaj” makes nothing, in words: `full` for every slot of the kind taken. */
-export function refusalText(words: EditorMessages, refused: ThingRefusal, full = ''): string {
-  return refused === 'noFreeSlot'
-    ? full
-    : refused === 'listFull'
-      ? words.rules.slots.listFull
-      : words.shell.noFreeId;
 }
 
 /** What a tab's own things are and how it shows them. */

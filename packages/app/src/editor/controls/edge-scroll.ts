@@ -1,11 +1,7 @@
-// What a drag does by itself: it scrolls a list at its edges and unfolds a folded folder it rests on.
-
 /** Design px from a list's top or bottom edge within which a drag scrolls it, and the most it scrolls
  *  a frame at the very edge. Editor design values. */
 const EDGE_PX = 36;
 const EDGE_SCROLL_PX = 14;
-/** How long a drag rests on a folded folder's heading before the folder unfolds. Editor design value. */
-export const UNFOLD_AFTER_MS = 650;
 
 /** Client px per design px of `view`: the editor's plane is scaled. */
 export function planeScale(view: HTMLElement): number {

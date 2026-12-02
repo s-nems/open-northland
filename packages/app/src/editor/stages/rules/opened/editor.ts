@@ -27,16 +27,22 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../controls/flash.js';
+import type { SlotTarget } from '../../../rule-lines/editing.js';
+import { createLineList, type LineActions, lineKey, slotNoun } from '../../../rule-lines/line-view.js';
+import {
+  actionLines,
+  conditionLines,
+  type EquipmentLines,
+  type LineList,
+  type LineView,
+} from '../../../rule-lines/lines.js';
+import { optionalLabel } from '../../../rule-lines/sentence-view.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { HOME_ATTRIBUTE } from '../form/fields.js';
-import type { SlotTarget } from '../slots/editing.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
-import { refusalText } from '../things/tab.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
-import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
-import { actionLines, conditionLines, type EquipmentLines, type LineList, type LineView } from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
-import { optionalLabel } from './sentence-view.js';
 import './editor.css';
 
 /** The four choices of how many conditions must hold, in the order of the script's `successfullif`

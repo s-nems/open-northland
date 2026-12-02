@@ -2,7 +2,7 @@
 
 import type { Sentence } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
-import { optionalLabel, sentenceNodes } from '../../../../../src/editor/stages/rules/opened/sentence-view.js';
+import { optionalLabel, sentenceNodes } from '../../../src/editor/rule-lines/sentence-view.js';
 
 describe('sentence nodes', () => {
   it('puts the parts a sentence leaves out after its words, never between them', () => {

@@ -13,7 +13,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
-import { refusalText } from '../../rules/things/tab.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { RuleLinks } from './rule-links.js';
 

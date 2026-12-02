@@ -1,9 +1,9 @@
 import type { DropPlace } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { edgeScrollStep, planeScale } from '../../../../controls/edge-scroll.js';
 import { ESCAPE_KEY } from '../../../../shell/keys.js';
 import type { ListLayout } from '../layout.js';
-import { edgeScrollStep, planeScale, UNFOLD_AFTER_MS } from './auto.js';
 import { type DropTarget, dropTarget, placeOf } from './target.js';
 
 const LEFT_BUTTON = 0;
@@ -13,6 +13,8 @@ const RIGHT_HELD = 2;
 const DRAG_FROM_PX = 5;
 /** Design px between the pointer and the ghost's corner, so the ghost never hides the insertion line. */
 const GHOST_OFFSET_PX = 14;
+/** How long a drag rests on a folded folder's heading before the folder unfolds. Editor design value. */
+export const UNFOLD_AFTER_MS = 650;
 
 export interface RowDragDeps {
   /** The list's view, which holds the ghost and the insertion line over the lines. */

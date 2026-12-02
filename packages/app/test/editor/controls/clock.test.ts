@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockText, readClock } from '../../../../src/editor/stages/rules/clock.js';
+import { clockText, readClock } from '../../../src/editor/controls/clock.js';
 
 describe('match time', () => {
   it('shows mm:ss within the first hour and h:mm:ss past it', () => {

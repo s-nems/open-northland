@@ -1,19 +1,15 @@
 import { type RuleSituation, type SentenceContext, sentenceText } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  CHECK_SECONDS,
-  polishPlural,
-  testNames,
-} from '../../../../../../editor/test/support/rule-vocabulary.js';
+import { CHECK_SECONDS, polishPlural, testNames } from '../../../../editor/test/support/rule-vocabulary.js';
 import {
   actionLines,
   conditionLines,
   type EquipmentLines,
   emptySlots,
-} from '../../../../../src/editor/stages/rules/opened/lines.js';
-import { optionalLabel } from '../../../../../src/editor/stages/rules/opened/sentence-view.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+} from '../../../src/editor/rule-lines/lines.js';
+import { optionalLabel } from '../../../src/editor/rule-lines/sentence-view.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 let context: SentenceContext;
 beforeAll(async () => {

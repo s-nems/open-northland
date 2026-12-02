@@ -20,7 +20,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
 import { lineWalk } from '../../../controls/walk.js';
-import { optionalLabel, sentenceNodes } from '../opened/sentence-view.js';
+import { optionalLabel, sentenceNodes } from '../../../rule-lines/sentence-view.js';
 import './picker.css';
 
 /** Design px of the picker's width, an editor design value (a wide dialog). */

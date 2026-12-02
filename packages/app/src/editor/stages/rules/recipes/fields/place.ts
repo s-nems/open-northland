@@ -7,10 +7,10 @@ import { createNote } from '../../../../controls/note.js';
 import type { PlaceMark } from '../../../../marks/layer.js';
 import { markPlace } from '../../../../marks/rule-marks.js';
 import { shownLabel } from '../../../../reading/names.js';
+import { placeWhere } from '../../../../rule-lines/entries.js';
+import { pickPlace } from '../../../../rule-lines/map-picks.js';
 import { createShowOnMap } from '../../../../shell/map/show-on-map.js';
 import { field, selectControl } from '../../form/fields.js';
-import { placeWhere } from '../../slots/entries.js';
-import { pickPlace } from '../../slots/map-picks.js';
 import type { Draftless, FormControl, RecipeContext } from './form.js';
 
 /** The place the draft holds, as a mark the map draws while the form shows. */

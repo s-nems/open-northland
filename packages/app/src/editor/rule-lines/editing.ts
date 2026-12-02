@@ -1,7 +1,7 @@
 import type { ScriptEdit, SlotLine } from '@open-northland/editor/rules';
 import type { NewPage } from '@open-northland/editor/texts';
 import type { RuleId } from '@open-northland/map-format';
-import type { LineList } from '../opened/lines.js';
+import type { LineList } from './lines.js';
 
 /** A slot of the opened rule the author opened. */
 export interface SlotTarget {

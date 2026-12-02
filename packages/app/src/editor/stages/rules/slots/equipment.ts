@@ -21,13 +21,13 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import {
   EQUIPMENT_CATEGORIES,
   type EquipmentContent,
   type EquipmentHolder,
   equipmentBlock,
 } from '../../objects/owned/equipment.js';
-import { refusalText } from '../things/tab.js';
 import { wide } from './makers.js';
 
 /** Whether people of trade `job` may hold any good the equipment block offers. */

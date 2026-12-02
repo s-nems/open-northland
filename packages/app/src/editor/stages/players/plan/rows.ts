@@ -31,8 +31,8 @@ import { type ComputerSeat, conditionSlot, type SignalSlots } from '@open-northl
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
+import type { LineMark, LineToggle, LineView } from '../../../rule-lines/lines.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import type { LineMark, LineToggle, LineView } from '../../rules/opened/lines.js';
 
 /** The field of a condition's name and of a task's, which leads its line. */
 export const NAME_FIELD = 'label';

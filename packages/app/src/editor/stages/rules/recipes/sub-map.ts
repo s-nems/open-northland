@@ -6,7 +6,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
-import { placeWhere } from '../slots/entries.js';
+import { placeWhere } from '../../../rule-lines/entries.js';
 import { choiceField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { humanSeat, seated, seatField } from './fields/seats.js';

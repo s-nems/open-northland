@@ -20,11 +20,11 @@ import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
-import { refusalText } from '../things/tab.js';
-import type { SlotEditing } from './editing.js';
-import { type MapPickDeps, pickMembers, pickPlace } from './map-picks.js';
+import type { SlotEditing } from '../../../rule-lines/editing.js';
+import { type MapPickDeps, pickMembers, pickPlace } from '../../../rule-lines/map-picks.js';
+import { openNameDialog } from '../../../rule-lines/name-dialog.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import type { SlotMenuDeps } from './menu.js';
-import { openNameDialog } from './name-dialog.js';
 
 /** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
 interface NameTexts {

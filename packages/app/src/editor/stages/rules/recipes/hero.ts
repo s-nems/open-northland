@@ -5,9 +5,9 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
+import { unitAt } from '../../../rule-lines/map-picks.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { field, selectControl } from '../form/fields.js';
-import { unitAt } from '../slots/map-picks.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 
 /** A character or troop: a people group of the map, or a placed person picked on the map. */

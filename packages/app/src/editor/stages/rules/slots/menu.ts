@@ -38,6 +38,10 @@ import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
+import { type ChoiceEntry, choiceList } from '../../../rule-lines/choice-list.js';
+import type { Pending, SlotEditing, SlotTarget } from '../../../rule-lines/editing.js';
+import { type SlotChoice, slotChoices } from '../../../rule-lines/entries.js';
+import { maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
 import {
   createPreviewButtons,
   type GameSoundPlayer,
@@ -45,11 +49,7 @@ import {
 } from '../../../shell/game-sound.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
-import { type ChoiceEntry, choiceList } from './choice-list.js';
-import type { Pending, SlotEditing, SlotTarget } from './editing.js';
-import { type SlotChoice, slotChoices } from './entries.js';
 import { equipmentParts } from './equipment.js';
-import { maskChecklist, typedText, wordRow } from './inputs.js';
 import { createSlotMakers, wide } from './makers.js';
 import { typedPart } from './typed.js';
 import './slots.css';

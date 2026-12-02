@@ -18,14 +18,15 @@ import type { NodeGrid } from '../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';
 import type { RuleReading } from '../../../reading/reading.js';
+import { placeWhere } from '../../../rule-lines/entries.js';
+import { type MapPickDeps, pickPlace } from '../../../rule-lines/map-picks.js';
+import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
-import { placeWhere } from '../slots/entries.js';
-import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
 import type { ThingSection } from '../things/lists.js';
-import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
+import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
 import { createPlaceForm, onMap } from './form.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
