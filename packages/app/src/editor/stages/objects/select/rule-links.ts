@@ -6,6 +6,7 @@ import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';
 
@@ -64,7 +65,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
       const name =
         group?.label === undefined
           ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group?.number ?? id })
-          : group.label;
+          : shownMapText(group.label);
       const key = `links.group.${id}`;
       list.append(link(name, key, () => deps.openGroup(id, key)));
     }
@@ -88,7 +89,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     const number = formatMessage(deps.words.rules.list.number, { number: found.run + 1 });
     return found.rule.label === undefined
       ? number
-      : formatMessage(own.ruleLink, { number, name: found.rule.label });
+      : formatMessage(own.ruleLink, { number, name: shownMapText(found.rule.label) });
   };
   const ruleList = (ids: readonly RuleId[], none: string): HTMLElement => {
     if (ids.length === 0) return noteLine(none);

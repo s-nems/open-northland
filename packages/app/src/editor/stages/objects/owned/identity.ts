@@ -24,6 +24,7 @@ import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import { writeStored } from '../../../shell/stored-text.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
@@ -72,12 +73,14 @@ export interface IdentityDeps {
   ) => void;
 }
 
-/** The name the game shows at `unit` of `scope`, read in `language`; null for a unit without one. */
+/** The name the game shows at `unit` of `scope`, read in `language` and shown safely; null for a unit
+ *  without one. */
 export function givenName(scope: MapScopeModel, unit: OwnedUnit, language: Language): string | null {
   if (unit.kind !== 'person') return null;
   const name = personName(scope.script, unit.id);
   if (name?.kind !== 'named') return null;
-  return localizedMapText(scope.texts.texts[name.text], language) ?? null;
+  const text = localizedMapText(scope.texts.texts[name.text], language);
+  return text === undefined ? null : shownMapText(text);
 }
 
 /** `names` calling a person of `scope` by the name the game gives him, in `language`, where he has one. */

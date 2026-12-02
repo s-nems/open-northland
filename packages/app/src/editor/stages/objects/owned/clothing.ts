@@ -6,6 +6,7 @@ import { button, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import { type Clothing, clothingPicture } from '../../../units/clothing.js';
 import { inspectorRow, type Section } from '../inspector/parts.js';
@@ -41,7 +42,9 @@ export function clothingSection(deps: ClothingDeps): Section<OwnedUnit> {
     else {
       const link = button('editor-objects__link');
       const name =
-        group.label ?? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group.number });
+        group.label === undefined
+          ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group.number })
+          : shownMapText(group.label);
       write(link, formatMessage(own.change, { group: name }));
       link.setAttribute(KEY_ATTRIBUTE, KEY);
       link.addEventListener('click', () => deps.openGroup(group.id, KEY));
