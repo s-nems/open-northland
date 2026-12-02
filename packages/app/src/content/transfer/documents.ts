@@ -279,26 +279,10 @@ async function readDocument(path: string, fetchImpl: ContentFetch): Promise<unkn
   const response = await fetchImpl(path);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Cannot read ${path}: HTTP ${response.status}`);
-  const length = Number(response.headers.get('content-length'));
-  if (length > MAX_MAP_DOCUMENT_BYTES) throw new Error('Map document exceeds local size limit');
   if (response.body === null) throw new Error('Empty map document');
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let total = 0;
-  let text = '';
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_MAP_DOCUMENT_BYTES) throw new Error('Map document exceeds local size limit');
-      text += decoder.decode(value, { stream: true });
-    }
-    text += decoder.decode();
-    return JSON.parse(text);
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
+  const bytes = await readBodyCapped(response, MAX_MAP_DOCUMENT_BYTES);
+  if (bytes === null) throw new Error('Map document exceeds local size limit');
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
 }
 
 export async function loadVerifiedMapDocuments(
