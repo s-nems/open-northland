@@ -1,5 +1,4 @@
-import type { WeaponArrowBlock } from '@open-northland/data';
-import { ANIMAL_FLAG, HOUSE_BEHAVIOUR } from '@open-northland/data';
+import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, type WeaponArrowBlock } from '@open-northland/data';
 import {
   Age,
   Health,

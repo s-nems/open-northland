@@ -1,5 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   computerModuleRuns,
   hasMissionBehaviour,

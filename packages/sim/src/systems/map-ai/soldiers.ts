@@ -1,5 +1,4 @@
-import type { MapAiTask } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type MapAiTask, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Armor,
   AttackOrder,

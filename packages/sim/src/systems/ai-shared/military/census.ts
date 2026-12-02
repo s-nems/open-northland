@@ -1,5 +1,4 @@
-import type { WeaponType } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, type WeaponType } from '@open-northland/data';
 import {
   AssistantRecruit,
   AttackOrder,

@@ -5,8 +5,7 @@
  * toned approximations of player 0's with no original equivalent.
  */
 
-import type { MAP_PLAYER_COLORS } from '@open-northland/data';
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { type MAP_PLAYER_COLORS, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { assertPaletteBytes, PALETTE_RGB_BYTES } from './image.js';
 
 /** Length of a 16-colour `[GfxPalette16]` ramp; colour range `n` holds indices `16n..16n+15`. */

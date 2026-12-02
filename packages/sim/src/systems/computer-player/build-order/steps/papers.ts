@@ -1,5 +1,4 @@
-import type { BuildingType } from '@open-northland/data';
-import { BUILDING_KIND } from '@open-northland/data';
+import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
 import { type Paper, playerPaperSlots, playerPlacementTribes } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';

@@ -1,5 +1,4 @@
-import type { MapSiege, MapSiegeTarget } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type MapSiege, type MapSiegeTarget, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   AttackOrder,

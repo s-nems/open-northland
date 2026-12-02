@@ -1,5 +1,4 @@
-import type { ContentSet, EquipCategory } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, type EquipCategory, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   bootsDegreeOfUse,
   Equipment,

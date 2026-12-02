@@ -1,4 +1,3 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
 /**
  * A settler's life stage is encoded as its `jobType`, not a separate field: the first five `jobtypes`
  * records are age/sex classes, pinned to `Data/GameSourceIncludes/logicdefines.inc`
@@ -7,6 +6,7 @@ import { MISSION_BEHAVIOUR } from '@open-northland/data';
  * promotion.
  */
 
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   Evicted,
