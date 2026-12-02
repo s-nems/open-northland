@@ -1,7 +1,8 @@
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { createSlider } from '../../../controls/slider.js';
+import { noteLine } from '../../../shell/note.js';
 import { createCategoryChips } from '../picker/category-chips.js';
 import type { EraserOptions } from './erase-tool.js';
 
@@ -27,8 +28,7 @@ export function createEraseOptions(
   const size = createSlider(words.eraser.size, words.eraser.sizeTip, BRUSH_SIZE, (value) =>
     onChange({ size: value }),
   );
-  const note = element('p', 'editor-note');
-  write(note, words.eraser.note);
+  const note = noteLine(words.eraser.note);
   root.append(...chips.parts, size.element, note);
   return {
     element: root,

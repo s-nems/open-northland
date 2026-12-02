@@ -6,8 +6,9 @@ import { button, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import { type Clothing, clothingPicture } from '../../../units/clothing.js';
-import { inspectorNote, inspectorRow, type Section } from '../inspector/parts.js';
+import { inspectorRow, type Section } from '../inspector/parts.js';
 
 /** The key of the link into the group, which the way back gives the keyboard again. */
 const KEY = 'unit.clothing';
@@ -36,7 +37,7 @@ export function clothingSection(deps: ClothingDeps): Section<OwnedUnit> {
     const worn = group?.kind === 'people' ? (group.palettes ?? []) : [];
     const figure = deps.clothing.figureOf([unit], script);
     const parts: HTMLElement[] = [clothingPicture(deps.clothing, figure, worn)];
-    if (group === undefined) parts.push(inspectorNote(own.noGroup));
+    if (group === undefined) parts.push(noteLine(own.noGroup));
     else {
       const link = button('editor-objects__link');
       const name =

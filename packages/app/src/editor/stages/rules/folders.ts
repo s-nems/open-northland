@@ -9,8 +9,8 @@ import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-forma
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
+import { noteLine } from '../../shell/note.js';
 import { DELETE_DIALOG_WIDTH } from './delete-dialog.js';
-import { noteLine } from './listing.js';
 
 export interface FolderActionsDeps {
   readonly words: EditorMessages;

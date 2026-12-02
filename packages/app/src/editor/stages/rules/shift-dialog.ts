@@ -12,7 +12,7 @@ import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import { createNote } from '../../shell/note.js';
+import { createNote, noteLine } from '../../shell/note.js';
 import { cappedList } from './listing.js';
 import { readTyped, shownValue, type TypedBounds } from './slots/inputs.js';
 
@@ -88,8 +88,7 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
       },
     },
   });
-  const count = element('p', 'editor-note');
-  write(count, counted(bulk.shiftCount, plan.times.length));
+  const count = noteLine(counted(bulk.shiftCount, plan.times.length));
   let list = element('ul', '');
   const row = element('div', 'editor-shift__row');
   const caption = element('span', '');

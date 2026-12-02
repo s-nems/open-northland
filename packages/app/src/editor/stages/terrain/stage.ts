@@ -13,6 +13,7 @@ import { joinedRange, type NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
+import { noteLine } from '../../shell/note.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
@@ -334,8 +335,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
-  const pointerNote = element('p', 'editor-note');
-  write(pointerNote, words.tools.pointer.note);
+  const pointerNote = noteLine(words.tools.pointer.note);
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly ToolId[] }[] = [
     { node: pointerNote, tools: ['pointer'] },
     { node: palette.element, tools: ['ground'] },

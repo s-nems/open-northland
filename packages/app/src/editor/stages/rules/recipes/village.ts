@@ -5,6 +5,7 @@ import type { GroupId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import { choiceField, type FormControl, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
@@ -115,11 +116,9 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
   // A seat a person may take in the room loses everything to the take-over.
   // What is left of the village: a seat that can die is out of the game, and the match may end.
   const left = element('p', 'editor-note');
-  const ends = element('p', 'editor-note');
-  write(ends, said.lobbyEnds);
+  const ends = noteLine(said.lobbyEnds);
   const person = element('p', 'editor-note');
-  const crews = element('p', 'editor-note');
-  write(crews, said.crews);
+  const crews = noteLine(said.crews);
   const seats = element('div', 'editor-addon__grid');
   seats.append(
     taken.element,

@@ -1,7 +1,8 @@
 import type { PageChoice } from '@open-northland/editor/rules';
 import type { PageId } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { noteLine } from '../../../../shell/note.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './form.js';
 
 /** What a page field holds: a page the map has, a new page, or none where the field allows none. */
@@ -65,11 +66,9 @@ export function pageField(
     options.body,
     true,
   );
-  const note = element('p', 'editor-note');
-  write(note, own.pagesNote);
+  const note = noteLine(own.pagesNote);
   // In a room every player's mission window opens on the page.
-  const room = element('p', 'editor-note');
-  write(room, own.lobbyPage);
+  const room = noteLine(own.lobbyPage);
   const holder = element('div', 'editor-recipe__page');
   holder.append(select.element, title.element, body.element, note, room);
   return {

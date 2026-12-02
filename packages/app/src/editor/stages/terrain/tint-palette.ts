@@ -12,6 +12,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { tintedSample, tintMultipliers } from '../../layers/tints.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
+import { noteLine } from '../../shell/note.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundName } from './options.js';
@@ -189,8 +190,7 @@ export function createTintPalette(
   const recentLabel = element('h4', 'editor-terrain__label');
   write(recentLabel, words.palette.recent);
   const recentRow = element('div', 'editor-palette__recent-row');
-  const recentEmpty = element('p', 'editor-note');
-  write(recentEmpty, own.recentEmpty);
+  const recentEmpty = noteLine(own.recentEmpty);
   const none = button('on-button editor-tints__none');
   write(none, own.none);
   setTip(none, own.noneTip);

@@ -18,9 +18,10 @@ import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { countedLabel } from '../../players/context.js';
-import { inspectorNote, inspectorRow } from '../inspector/parts.js';
+import { inspectorRow } from '../inspector/parts.js';
 
 export type Person = Extract<OwnedUnit, { kind: 'person' }>;
 
@@ -115,7 +116,7 @@ export function equipmentBlock(
     absent.length === 0
       ? []
       : [
-          inspectorNote(
+          noteLine(
             formatMessage(own.notShared, {
               slots: absent
                 .map((slot) => slotNames[SLOT_WORDS[slot]])
@@ -125,7 +126,7 @@ export function equipmentBlock(
         ];
   if (shown.size === 0) {
     if (absentLine.length > 0) return [...title, ...absentLine];
-    return holder.empty === undefined ? [] : [...title, inspectorNote(holder.empty)];
+    return holder.empty === undefined ? [] : [...title, noteLine(holder.empty)];
   }
 
   const pick = (place: EquipmentPlace, caption: string, goods: readonly NamedSlug[]) => {
@@ -155,7 +156,7 @@ export function equipmentBlock(
 
   const [job] = jobs;
   const nodes: HTMLElement[] = [...title];
-  if (jobs.length === 1 && job !== undefined) nodes.push(inspectorNote(weaponLine(deps, job)));
+  if (jobs.length === 1 && job !== undefined) nodes.push(noteLine(weaponLine(deps, job)));
   for (const slot of slots) {
     const caption = slotNames[SLOT_WORDS[slot]];
     nodes.push(inspectorRow(caption, [pick(slot, caption, shared(slot))]));

@@ -16,6 +16,7 @@ import {
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import { noteLine } from '../../../shell/note.js';
 import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
@@ -460,8 +461,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       if (nothing) {
         const title = element('h3', 'on-section');
         write(title, words.empty.title);
-        const note = element('p', 'editor-note');
-        write(note, view.kind === 'skirmish' ? words.empty.skirmish : words.empty.scenario);
+        const note = noteLine(view.kind === 'skirmish' ? words.empty.skirmish : words.empty.scenario);
         empty.replaceChildren(title, note);
       }
       const headRow = element('tr', '');

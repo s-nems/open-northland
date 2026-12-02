@@ -22,13 +22,6 @@ export function cappedList<Item>(
   return list;
 }
 
-/** A paragraph of `text`, a quiet note unless `className` says otherwise. */
-export function noteLine(text: string, className = 'editor-note'): HTMLElement {
-  const paragraph = element('p', className);
-  write(paragraph, text);
-  return paragraph;
-}
-
 /** `forms` in the plural form the language takes for `count`, `count` filled in. */
 export const countText = (forms: PluralForms, count: number): string =>
   formatMessage(pluralForm(count, forms, bcp47Tag()), { count });

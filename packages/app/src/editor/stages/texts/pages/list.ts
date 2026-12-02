@@ -1,6 +1,7 @@
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { shownMapText } from '../../../shell/map-text.js';
+import { noteLine } from '../../../shell/note.js';
 import { createSearchField } from '../../../shell/search-field.js';
 
 type PagesWords = EditorMessages['texts']['pages'];
@@ -64,8 +65,7 @@ export function createPageList(words: PagesWords, events: PageListEvents): PageL
   write(opening, words.opening);
   opening.addEventListener('click', () => events.opening(opening));
   tools.append(add, opening);
-  const note = element('p', 'editor-note');
-  write(note, words.listNote);
+  const note = noteLine(words.listNote);
   const search = createSearchField(
     { placeholder: words.search, label: words.search, tip: words.searchTip },
     'editor-pages__search',

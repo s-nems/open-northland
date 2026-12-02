@@ -3,6 +3,7 @@ import { button, element, setDisabled, setTip, write } from '../../../../hud/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../shell/note.js';
 import { type ClipboardEntry, isResampled, type RegionTurn } from './clipboard.js';
 import { KEY_NAMES } from './keys.js';
 import type { RegionMode } from './region-tool.js';
@@ -86,8 +87,7 @@ export function createRegionPanel(deps: RegionPanelDeps): RegionPanel {
   const switchLabel = element('span', '');
   write(switchLabel, words.withObjects);
   switchRow.append(switchLabel, objectsSwitch.element);
-  const stays = element('p', 'editor-note');
-  write(stays, words.stays);
+  const stays = noteLine(words.stays);
   panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays);
 
   const sizeOf = (box: CellBox) => ({

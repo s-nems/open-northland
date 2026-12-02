@@ -2,6 +2,7 @@ import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { element, setAttribute, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
+import { noteLine } from '../../../shell/note.js';
 import { readTyped, shownValue, type TypedBounds, type TypedWords } from './inputs.js';
 
 /** Design px of the dialog, an editor design value (a narrow dialog). */
@@ -93,8 +94,7 @@ export function openNameDialog(spec: NameDialogSpec): { close(): void } {
     row.append(caption, typed, note);
     numbers.append(row);
   }
-  const hint = element('p', 'editor-note');
-  write(hint, spec.hint ?? '');
+  const hint = noteLine(spec.hint ?? '');
   hint.hidden = spec.hint === undefined;
   const field = element('label', 'editor-name-dialog__field');
   const caption = element('span', '');

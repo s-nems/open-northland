@@ -18,6 +18,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { lineWalk } from '../../../shell/keys.js';
+import { noteLine } from '../../../shell/note.js';
 import { GAP } from '../reading.js';
 import { optionalLabel, sentenceNodes } from '../sentence-view.js';
 import './picker.css';
@@ -110,8 +111,7 @@ export function openPicker(deps: PickerDeps): Picker {
   const about = element('aside', 'editor-picker__about');
   const columns = element('div', 'editor-picker__columns');
   columns.append(shelfList, entryList, about);
-  const note = element('p', 'editor-note');
-  write(note, picker.keys);
+  const note = noteLine(picker.keys);
   dialog.body.append(field, columns, note);
 
   /** An entry's sentence with its gaps and its optional parts as chips. */
@@ -250,8 +250,7 @@ export function openPicker(deps: PickerDeps): Picker {
     );
     const parts: HTMLElement[] = [name, example];
     const paragraph = (text: string): void => {
-      const node = element('p', 'editor-note');
-      write(node, text);
+      const node = noteLine(text);
       parts.push(node);
     };
     if (intervalTaken(entry) && deps.interval !== null)

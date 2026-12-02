@@ -6,7 +6,8 @@ import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
+import { noteLine } from '../../../shell/note.js';
+import { inspectorRow, type SectionView } from '../inspector/parts.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -90,7 +91,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
       : formatMessage(own.ruleLink, { number, name: found.rule.label });
   };
   const ruleList = (ids: readonly RuleId[], none: string): HTMLElement => {
-    if (ids.length === 0) return inspectorNote(none);
+    if (ids.length === 0) return noteLine(none);
     const used = element('span', 'editor-objects__links');
     for (const id of ids.slice(0, MOST_RULE_LINKS)) {
       const key = `links.rule.${id}`;
@@ -109,7 +110,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     openRule: (id, at) => deps.openRule(id, at),
     of(unit) {
       const group = groupOf(unit);
-      const groups = group === undefined ? inspectorNote(own.noGroups) : groupLinks([group]);
+      const groups = group === undefined ? noteLine(own.noGroups) : groupLinks([group]);
       const used = inspectorRow(own.rules, [ruleList(rulesOf(unit), own.usedByNone)]);
       // A signpost joins no group.
       const rows = unit.kind === 'signpost' ? [used] : [inspectorRow(own.groups, [groups]), used];

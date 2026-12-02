@@ -1,5 +1,12 @@
 import { element, setHidden, write } from '../../hud/dom/parts/dom.js';
 
+/** A paragraph of `text`, a quiet note unless `className` says otherwise. */
+export function noteLine(text: string, className = 'editor-note'): HTMLElement {
+  const paragraph = element('p', className);
+  write(paragraph, text);
+  return paragraph;
+}
+
 /** The class of every note of a form, which a new edit clears. */
 export const NOTE_CLASS = 'editor-fieldnote';
 

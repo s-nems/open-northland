@@ -2,6 +2,7 @@ import { type ScriptEdit, setGroupPalettes } from '@open-northland/editor/rules'
 import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { noteLine } from '../../../shell/note.js';
 import { type Clothing, createClothingPick } from '../../../units/clothing.js';
 
 /** The key of the pick and its tiles, which the keyboard finds again once they are drawn anew. */
@@ -37,14 +38,12 @@ export function createGroupClothing(deps: GroupClothingDeps): GroupClothing {
   const root = element('section', 'editor-group__clothing');
   const heading = element('h4', 'on-section');
   write(heading, words.title);
-  const lead = element('p', 'editor-note');
-  write(lead, words.lead);
+  const lead = noteLine(words.lead);
   let shown: Group | null = null;
   const pick = createClothingPick(deps.frame, deps.clothing, words, KEY, (recipes) => {
     if (shown !== null) deps.commit(setGroupPalettes(deps.script(), shown.id, recipes));
   });
-  const random = element('p', 'editor-note');
-  write(random, words.random);
+  const random = noteLine(words.random);
   root.append(heading, lead, pick.element, random);
   return {
     element: root,

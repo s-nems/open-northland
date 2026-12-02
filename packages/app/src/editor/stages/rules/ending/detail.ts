@@ -10,10 +10,10 @@ import {
 import type { FolderId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
 import { typedTexts } from '../addons/parts.js';
-import { countText, noteLine } from '../listing.js';
+import { countText } from '../listing.js';
 import { amountRows } from '../recipes/fields/amounts.js';
 import {
   DEFAULT_AMOUNT,

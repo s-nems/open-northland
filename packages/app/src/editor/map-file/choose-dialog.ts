@@ -6,6 +6,7 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages, pluralForm } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
+import { noteLine } from '../shell/note.js';
 
 /** The width of every dialog of loading a map, in design px: an editor design value. */
 export const LOADING_DIALOG_WIDTH = 620;
@@ -52,8 +53,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
         },
       },
     });
-    const note = element('p', 'editor-note');
-    write(note, own.note);
+    const note = noteLine(own.note);
     const list = element('ul', 'editor-mapfile__choices');
     const players = words.first.gameMaps.players;
     prepared.maps.forEach((map, at) => {

@@ -14,6 +14,7 @@ import type { Tile } from '../../../view/picking.js';
 import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
+import { noteLine } from '../../shell/note.js';
 import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { TerrainOptions } from './options.js';
 import { roadBlockersText } from './road-blockers.js';
@@ -53,8 +54,7 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
   const roadWidth = createSlider(words.road.width, words.road.widthTip, { ...ROAD_WIDTH, step: 1 }, (value) =>
     choose({ roadWidth: value }),
   );
-  const roadNote = element('p', 'editor-note');
-  write(roadNote, words.road.note);
+  const roadNote = noteLine(words.road.note);
   const roadLegend = element('ul', 'editor-terrain__legend');
   for (const [look, text] of [
     ['laid', words.road.legendLaid],

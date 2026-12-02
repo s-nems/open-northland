@@ -20,7 +20,7 @@ import type { NodeGrid } from '../../../layers/range.js';
 import { focusBack } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import { field, HOME_ATTRIBUTE, numberControl } from '../addons/fields.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';
@@ -180,8 +180,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const wholeText = element('span', '');
   write(wholeText, own.wholeMap);
   wholeRow.append(wholeText, whole.element);
-  const centreOnly = element('p', 'editor-note');
-  write(centreOnly, own.centreOnly);
+  const centreOnly = noteLine(own.centreOnly);
   const hint = element('p', 'editor-note editor-addon__hint');
   write(hint, words.slots.fields.hint);
   const repick = button('on-button');

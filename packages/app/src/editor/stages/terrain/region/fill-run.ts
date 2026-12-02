@@ -4,6 +4,7 @@ import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
+import { noteLine } from '../../../shell/note.js';
 
 /** The progress dialog's width in design px. An editor design value. */
 const DIALOG_WIDTH = 420;
@@ -65,8 +66,7 @@ export function writeFill(run: FillRun, deps: FillRunDeps): () => void {
   });
   const progress = element('p', '');
   progress.setAttribute('role', 'status');
-  const note = element('p', 'editor-note');
-  write(note, deps.words.runningNote);
+  const note = noteLine(deps.words.runningNote);
   const cancel = button('on-button');
   write(cancel, deps.words.cancel);
   cancel.addEventListener('click', () => dialog.close());

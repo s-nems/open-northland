@@ -11,6 +11,7 @@ import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dro
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
+import { noteLine } from '../../shell/note.js';
 import type { MapNames } from './names.js';
 
 /** Design px of the dialog, an editor design value. */
@@ -149,8 +150,7 @@ export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | 
     write(counted, target === undefined ? '' : deps.count(chosen.value, target.value));
   }
   sayCount();
-  const note = element('p', 'editor-note');
-  write(note, bulk.replaceNote);
+  const note = noteLine(bulk.replaceNote);
   dialog.body.append(
     field(bulk.replaceFrom, fromControl.root),
     field(bulk.replaceTo, to.root),

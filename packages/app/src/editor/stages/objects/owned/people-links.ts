@@ -21,15 +21,10 @@ import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { contentName } from '../../players/view.js';
-import {
-  type InspectorNotes,
-  inspectorLine,
-  inspectorNote,
-  inspectorRow,
-  type SectionView,
-} from '../inspector/parts.js';
+import { type InspectorNotes, inspectorLine, inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from './hit.js';
 import type { OwnedNames } from './names.js';
@@ -156,7 +151,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     const held = index.at(building.id).filter((each) => each.role === role);
     if (kind.kind === 'work' && kind.posts.size === 0 && held.length === 0) return null;
     const rows: HTMLElement[] = [];
-    if (held.length === 0) rows.push(inspectorNote(role === 'home' ? own.noResidents : own.noWorkers));
+    if (held.length === 0) rows.push(noteLine(role === 'home' ? own.noResidents : own.noWorkers));
     else {
       const list = element('div', 'editor-inspector__list');
       for (const [at, { person }] of held.entries())
@@ -169,9 +164,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     }
     if (kind.kind === 'home')
       rows.push(
-        inspectorNote(
-          formatMessage(own.homeFree, { count: kind.families - held.length, most: kind.families }),
-        ),
+        noteLine(formatMessage(own.homeFree, { count: kind.families - held.length, most: kind.families })),
       );
     const free = freePosts(scope.script, building.id, rules).filter(({ job }) => rules.person(job).work);
     if (kind.kind === 'work' && kind.posts.size > 0) {
@@ -182,7 +175,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
         }),
       );
       rows.push(
-        inspectorNote(list.length === 0 ? own.allTaken : formatMessage(own.free, { list: list.join(', ') })),
+        noteLine(list.length === 0 ? own.allTaken : formatMessage(own.free, { list: list.join(', ') })),
       );
     }
     const actions = element('div', 'editor-objects__link-actions');
@@ -227,7 +220,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
         ? linkedRow(building, deps.names.unitName(building), `${KEYS[role]}.remove`, () =>
             deps.commit(unlink(scope.script, person.id, role, rules), 'link', person),
           )
-        : inspectorNote(role === 'home' ? own.noHome : own.noWork);
+        : noteLine(role === 'home' ? own.noHome : own.noWork);
       const line = inspectorLine(held, assign);
       line.classList.add('editor-inspector__line--fill');
       rows.push(inspectorRow(role === 'home' ? own.home : own.work, [line, notes.said(KEYS[role])]));
@@ -243,7 +236,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
       );
       const actions = element('div', 'editor-objects__link-actions');
       actions.append(drop);
-      rows.push(inspectorNote(formatMessage(own.ignored, { reasons: reasons.join(', ') })), actions);
+      rows.push(noteLine(formatMessage(own.ignored, { reasons: reasons.join(', ') })), actions);
     }
     return rows.length === 0 ? null : { id: 'links', title: own.homeAndWork, rows };
   }

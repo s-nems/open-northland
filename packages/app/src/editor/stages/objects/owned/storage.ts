@@ -5,12 +5,13 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../shell/note.js';
 import { createOffersBlock } from '../../../units/offers.js';
 import { stockList } from '../../../units/stock.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
-import { type InspectorNotes, inspectorNote, type Section } from '../inspector/parts.js';
+import type { InspectorNotes, Section } from '../inspector/parts.js';
 
 /** The key of the stock's controls, which the keyboard finds again once they are drawn anew. */
 const STOCK_KEY = 'unit.stock';
@@ -124,7 +125,7 @@ export function cargoSection(deps: StorageDeps, notes: InspectorNotes): Section<
             return null;
           },
         }),
-        inspectorNote(
+        noteLine(
           cargo === undefined ? own.cargoNone : formatMessage(own.cargoRoom, { count: aboard, most: room }),
         ),
       ],

@@ -18,7 +18,7 @@ import {
   type TextEdit,
 } from '@open-northland/editor/texts';
 import type { RuleId, TextId } from '@open-northland/map-format';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
@@ -26,6 +26,7 @@ import type { MapPick } from '../../../shell/armed.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { shownMapText } from '../../../shell/map-text.js';
+import { noteLine } from '../../../shell/note.js';
 import type { ToastAction } from '../../../shell/toast.js';
 import type { PageFiles } from '../files/panel.js';
 import type { PageFileUse, PageSlotPlace } from '../files/session.js';
@@ -433,8 +434,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function showEmpty(): void {
     const skirmish = model.editor.kind === 'skirmish';
     const card = noteCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
-    const buttons = element('p', 'editor-note');
-    write(buttons, own.empty.buttons);
+    const buttons = noteLine(own.empty.buttons);
     empty.replaceChildren(card, ...(skirmish ? [] : [buttons]));
   }
 

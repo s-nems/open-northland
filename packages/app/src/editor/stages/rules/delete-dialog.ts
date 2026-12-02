@@ -4,7 +4,8 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import { cappedList, noteLine } from './listing.js';
+import { noteLine } from '../../shell/note.js';
+import { cappedList } from './listing.js';
 
 /** Design px of a deletion dialog's width, an editor design value. */
 export const DELETE_DIALOG_WIDTH = 560;

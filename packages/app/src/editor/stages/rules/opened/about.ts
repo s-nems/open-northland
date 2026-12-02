@@ -20,7 +20,7 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import { field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
 import { createSharedTextLine } from '../shared-text.js';
@@ -132,8 +132,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   // without the mark, in the book's accent ink.
   const missing = element('p', 'editor-rule__goalwarning');
   write(missing, opened.goalMissing);
-  const emphasis = element('p', 'editor-note');
-  write(emphasis, opened.goalEmphasis);
+  const emphasis = noteLine(opened.goalEmphasis);
   const shared = createSharedTextLine(opened.shared, () => {
     const rule = current();
     if (rule === undefined) return;

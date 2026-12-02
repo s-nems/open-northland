@@ -11,6 +11,7 @@ import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
+import { noteLine } from '../../shell/note.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundName } from './options.js';
@@ -145,8 +146,7 @@ export function createGroundPalette(
   const recentLabel = element('h4', 'editor-terrain__label');
   write(recentLabel, own.recent);
   const recentRow = element('div', 'editor-palette__recent-row');
-  const recentEmpty = element('p', 'editor-note');
-  write(recentEmpty, own.recentEmpty);
+  const recentEmpty = noteLine(own.recentEmpty);
   recentLine.append(recentLabel, recentRow, recentEmpty);
   const list = element('div', 'editor-palette__groups');
   const noMatch = element('p', 'editor-note');

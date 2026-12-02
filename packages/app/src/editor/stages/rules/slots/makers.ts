@@ -15,8 +15,9 @@ import {
 } from '@open-northland/editor/rules';
 import { addPage } from '@open-northland/editor/texts';
 import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
-import { button, element, write } from '../../../../hud/dom/parts/dom.js';
+import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
+import { noteLine } from '../../../shell/note.js';
 import { GAP } from '../reading.js';
 import { refusalText } from '../things/tab.js';
 import type { SlotEditing } from './editing.js';
@@ -53,11 +54,6 @@ export const wide = (text: string, run: () => void, primary = false): HTMLButton
   write(control, text);
   control.addEventListener('click', run);
   return control;
-};
-const note = (text: string): HTMLElement => {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
 };
 
 /**
@@ -156,7 +152,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         return scope.script.seats.length > 0
           ? []
           : [
-              note(slots.noSeats),
+              noteLine(slots.noSeats),
               wide(slots.openPlayers, () => editing.leaveFor(() => deps.openStage('players'))),
             ];
       case 'place': {
@@ -200,7 +196,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             (script, name) => addGroup(script, group, name),
           ),
         );
-        if (held === undefined) return [newGroup, note(slots.groupHint)];
+        if (held === undefined) return [newGroup, noteLine(slots.groupHint)];
         const quoted = (other: Group): string =>
           formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });
         const members = () =>
@@ -216,7 +212,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           wide(slots.pickMembers[held.kind], () => editing.leaveFor(members)),
           shown,
           newGroup,
-          note(slots.groupHint),
+          noteLine(slots.groupHint),
         ];
       }
       case 'tribute': {
@@ -263,7 +259,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           ? [wide(slots.goToRule, () => editing.leaveFor(() => deps.select(value as RuleId)))]
           : [];
       case 'map':
-        return [note(slots.singlePlayer)];
+        return [noteLine(slots.singlePlayer)];
       default:
         return [];
     }

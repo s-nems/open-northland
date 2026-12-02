@@ -5,7 +5,8 @@ import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js
 import { joinSentences } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { countedLabel, noteLine, type PlayersContext } from './context.js';
+import { noteLine } from '../../shell/note.js';
+import { countedLabel, type PlayersContext } from './context.js';
 import { createRoom } from './room.js';
 import { createTeams } from './teams.js';
 import type { PlayersView } from './view.js';

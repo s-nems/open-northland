@@ -23,13 +23,12 @@ import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote, NOTE_CLASS } from '../../../shell/note.js';
+import { createNote, NOTE_CLASS, noteLine } from '../../../shell/note.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
 import { goodsToAdd } from '../addons/lists.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
-import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
 
 type Tribute = ScriptDocument['tributes'][number];
@@ -112,8 +111,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
 
   const root = element('section', 'editor-thing__opening');
   const heading = element('h4', 'on-section');
-  const lead = element('p', 'editor-note');
-  write(lead, own.lead);
+  const lead = noteLine(own.lead);
   // A tribute a rule opens shows that rule in place of the form.
   const opened = element('div', 'editor-thing__opened');
   const openedLink = button('editor-thing__link');
@@ -199,8 +197,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   pick.button.setAttribute(KEY_ATTRIBUTE, 'opening.goods.add');
   const pickField = element('span', 'on-res-field editor-addon__select editor-addon__pick');
   pickField.append(pick.root);
-  const full = element('p', 'editor-note');
-  write(full, formatMessage(own.goodsFull, { count: MISSION_TRIBUTE_GOODS }));
+  const full = noteLine(formatMessage(own.goodsFull, { count: MISSION_TRIBUTE_GOODS }));
   // One note under the goods tells what an amount field refused.
   const amountNote = createNote(true);
   amountNote.clearsOnLeaving(goodsTable);

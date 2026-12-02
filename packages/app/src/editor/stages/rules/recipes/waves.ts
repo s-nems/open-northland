@@ -15,7 +15,7 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { clockText } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
 import { armingControl } from './arming.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import {

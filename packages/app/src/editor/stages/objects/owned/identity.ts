@@ -24,17 +24,12 @@ import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import { writeStored } from '../../../shell/stored-text.js';
 import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
 import { contentName } from '../../players/view.js';
 import { createSharedTextLine } from '../../rules/shared-text.js';
-import {
-  type InspectorNotes,
-  inspectorLine,
-  inspectorNote,
-  inspectorRow,
-  type Section,
-} from '../inspector/parts.js';
+import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
 import type { OwnedNames } from './names.js';
 import type { OwnedPlacing } from './placing.js';
 
@@ -136,7 +131,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     if (name === null) return null;
     const caption = formatMessage(own.name, { language: bcp47Tag(required()).toUpperCase() });
     if (name.kind === 'second')
-      return inspectorRow(caption, [inspectorNote(formatMessage(own.second, { first: called(name.first) }))]);
+      return inspectorRow(caption, [noteLine(formatMessage(own.second, { first: called(name.first) }))]);
     const record = name.kind === 'named' ? scope.texts.texts[name.text] : undefined;
     const written = record?.[required()] ?? '';
     const field = quietTextField(element('input', 'editor-textfield'));

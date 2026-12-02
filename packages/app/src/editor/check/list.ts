@@ -13,6 +13,7 @@ import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { showOnMapButton } from '../shell/map/show-on-map.js';
 import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
+import { noteLine } from '../shell/note.js';
 
 /** The most links an unfolded row shows; the walk steps through the rest. An editor design value. */
 const SHOWN_LINKS = 100;
@@ -254,8 +255,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     const count = element('span', 'editor-check__count');
     write(count, String(own.length));
     heading.append(name, count);
-    const explain = element('p', 'editor-note');
-    write(explain, note);
+    const explain = noteLine(note);
     const list = element('ul', 'editor-check__list');
     list.dataset.section = section;
     for (const indexed of own) list.append(rowView(indexed, rows, state));

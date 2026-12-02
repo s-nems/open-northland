@@ -1,7 +1,6 @@
 import type { MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-
 import {
   addChestOpenedRule,
   chestWatchers,
@@ -13,9 +12,9 @@ import { button, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import { refusalText } from '../../rules/things/tab.js';
-import { inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
+import { inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { RuleLinks } from './rule-links.js';
 
 /** The key of „Dodaj regułę po otwarciu tej skrzyni”, which the keyboard comes back to from Reguły. */
@@ -84,7 +83,7 @@ export function createChestRules(deps: ChestRulesDeps): ChestRules {
         id: 'chest',
         title: own.chestOpened,
         rows: [
-          inspectorNote(own.chestWayRule),
+          noteLine(own.chestWayRule),
           inspectorRow(own.rules, [deps.links.ruleList(watchers, own.chestRulesNone)]),
           control,
           note.element,

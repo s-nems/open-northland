@@ -18,7 +18,8 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { countedLabel, noteLine, type PlayersContext, switchRow } from '../context.js';
+import { noteLine } from '../../../shell/note.js';
+import { countedLabel, type PlayersContext, switchRow } from '../context.js';
 
 /** The two switches over the whole computer, each stored as the flag that turns its part off. */
 const WHOLE_SWITCHES = [

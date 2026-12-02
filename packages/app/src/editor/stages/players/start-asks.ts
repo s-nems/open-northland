@@ -3,7 +3,8 @@ import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../shell/dialog.js';
-import { noteLine, type PlayersContext, ruleLink } from './context.js';
+import { noteLine } from '../../shell/note.js';
+import { type PlayersContext, ruleLink } from './context.js';
 import type { PlayersView } from './view.js';
 
 /** The width of a dialog that asks before a start's edit replaces what it holds, in design px. */

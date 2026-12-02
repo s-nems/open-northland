@@ -8,7 +8,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import type { Clothing } from '../../../units/clothing.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import {
@@ -16,7 +16,6 @@ import {
   createInspectorFrame,
   type InspectorNotes,
   inspectorHeader,
-  inspectorNote,
   inspectorSections,
   type Section,
   type SectionFolds,
@@ -237,7 +236,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   function keptLine(unit: OwnedUnit): HTMLElement[] {
     const kept = keptFields(unit);
     if (kept.length === 0) return [];
-    const line = inspectorNote(
+    const line = noteLine(
       formatMessage(own.fromMap, { fields: kept.map((each) => own.kept[each]).join(own.separator) }),
     );
     line.classList.add('editor-objects__kept');

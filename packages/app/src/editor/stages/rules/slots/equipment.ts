@@ -16,9 +16,9 @@ import {
   type ScriptEdit,
 } from '@open-northland/editor/rules';
 import type { Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../shell/note.js';
 import {
   EQUIPMENT_CATEGORIES,
   type EquipmentContent,
@@ -61,12 +61,6 @@ export function equipmentGroupLabel(words: EditorMessages, script: ScriptDocumen
   return freeLabel(kin, groupLabel);
 }
 
-const note = (text: string): HTMLElement => {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
-};
-
 /**
  * The popover of the equipment of `line`, the line that gives people at `at` in `rule`: the Obiekty
  * stage's block for its job, each pick writing the equip lines after it, as one step, and the goods its
@@ -103,9 +97,9 @@ export function equipmentParts(
   };
   if (group !== null && equipmentShared(script(), at.rule, at.index)) {
     return [
-      note(formatMessage(said.shared, { group: groupName })),
+      noteLine(formatMessage(said.shared, { group: groupName })),
       wide(said.separate, () => commit(ownEquipmentGroup(script(), at.rule, at.index, label))),
-      note(formatMessage(said.separateNote, { name: quoted(label), group: groupName })),
+      noteLine(formatMessage(said.separateNote, { name: quoted(label), group: groupName })),
     ];
   }
   const { equipSlot } = deps.choices;
@@ -124,10 +118,10 @@ export function equipmentParts(
   if (outfit.others.length > 0) {
     const names = outfit.others.map((good) => deps.reading.names.content('good', good));
     parts.push(
-      note(formatMessage(said.others, { goods: names.join(deps.words.rules.vocabulary.values.list) })),
+      noteLine(formatMessage(said.others, { goods: names.join(deps.words.rules.vocabulary.values.list) })),
       wide(said.dropOthers, () => give(placedGoods(goods, equipSlot))),
     );
   }
-  if (group === null) parts.push(note(formatMessage(said.newGroup, { name: quoted(label) })));
+  if (group === null) parts.push(noteLine(formatMessage(said.newGroup, { name: quoted(label) })));
   return parts;
 }

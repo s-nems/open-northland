@@ -21,8 +21,8 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../i18n/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { createNote } from '../shell/note.js';
-import { countedLabel, groupTitle, noteLine } from '../stages/players/context.js';
+import { createNote, noteLine } from '../shell/note.js';
+import { countedLabel, groupTitle } from '../stages/players/context.js';
 import { listHead } from './list.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

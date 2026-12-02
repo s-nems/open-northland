@@ -1,19 +1,14 @@
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
+import { noteLine } from '../../../shell/note.js';
 
 /** Design px of the dialogs' widths, editor design values. */
 const REMOVE_WIDTH = 480;
 const PREVIEW_WIDTH = 720;
 
 type FilesWords = EditorMessages['texts']['files'];
-
-const paragraph = (text: string, className: string): HTMLElement => {
-  const node = element('p', className);
-  write(node, text);
-  return node;
-};
 
 /** The dialog that asks before a file some place uses goes: which places
  *  lose it, and that undo brings it back. It opens on „Anuluj”, so Enter keeps the file. */
@@ -41,8 +36,8 @@ export function openFileDialog(deps: {
     },
   });
   dialog.body.append(
-    paragraph(formatMessage(words.body, { uses: deps.uses }), 'editor-dialog__choice'),
-    paragraph(words.undo, 'editor-note'),
+    noteLine(formatMessage(words.body, { uses: deps.uses }), 'editor-dialog__choice'),
+    noteLine(words.undo),
   );
   return dialog;
 }
@@ -67,6 +62,6 @@ export function openPicturePreview(deps: {
   const picture = element('img', 'editor-files__preview');
   picture.src = deps.url;
   picture.alt = deps.name;
-  dialog.body.append(picture, paragraph(deps.line, 'editor-note'));
+  dialog.body.append(picture, noteLine(deps.line));
   return dialog;
 }

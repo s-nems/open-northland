@@ -10,7 +10,7 @@ import { foldPhrase, phraseAt } from '../../../../hud/dom/parts/name-search.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
-import { createNote, type Note } from '../../../shell/note.js';
+import { createNote, type Note, noteLine } from '../../../shell/note.js';
 import type { Popover } from '../../../shell/popover.js';
 import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
 import { itemsInView, type ListLayout, layOut } from '../layout.js';
@@ -126,8 +126,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   const lines = element('ul', 'editor-things__rows');
   lines.setAttribute('aria-label', words.label);
   scroller.append(lines);
-  const missed = element('p', 'editor-note');
-  write(missed, words.noMatch);
+  const missed = noteLine(words.noMatch);
   missed.hidden = true;
   root.append(tools, notes, scroller, missed);
 
@@ -234,8 +233,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       item.setAttribute('aria-setsize', String(rows.length));
       item.append(rowButton(line));
     } else {
-      const none = element('p', 'editor-note');
-      write(none, deps.sections[line.of].none);
+      const none = noteLine(deps.sections[line.of].none);
       item.append(none);
     }
     return item;

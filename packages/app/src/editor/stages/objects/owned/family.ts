@@ -18,14 +18,9 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../players/choices.js';
-import {
-  type InspectorNotes,
-  inspectorLine,
-  inspectorNote,
-  inspectorRow,
-  type Section,
-} from '../inspector/parts.js';
+import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
 import { unitCalled } from './identity.js';
 import type { OwnedNames } from './names.js';
 import type { PeopleLinks } from './people-links.js';
@@ -160,7 +155,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
   ): HTMLElement {
     const key = KEYS[relation];
     const shown =
-      held === null ? inspectorNote(none) : linked(held, key, () => deps.commit(remove(), 'family', person));
+      held === null ? noteLine(none) : linked(held, key, () => deps.commit(remove(), 'family', person));
     const line = pick
       ? inspectorLine(shown, pickButton(person, relation, held !== null))
       : inspectorLine(shown);
@@ -194,7 +189,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
     );
     const actions = element('div', 'editor-objects__link-actions');
     actions.append(drop);
-    return [inspectorNote(formatMessage(own.ignored, { list: items.join(own.joint) })), actions];
+    return [noteLine(formatMessage(own.ignored, { list: items.join(own.joint) })), actions];
   }
 
   return (unit) => {
@@ -238,7 +233,7 @@ export function familySection(deps: FamilyDeps, notes: InspectorNotes): Section<
       );
       const father = mother === null ? null : index.spouse(mother);
       const line = inspectorLine(
-        father === null ? inspectorNote(own.none) : linked(father, 'unit.family.father', null),
+        father === null ? noteLine(own.none) : linked(father, 'unit.family.father', null),
       );
       line.classList.add('editor-inspector__line--fill');
       rows.push(inspectorRow(own.father, [line]));

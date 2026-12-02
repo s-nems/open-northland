@@ -38,7 +38,7 @@ import {
   type GameSoundPlayer,
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { ContentChoices } from '../addons/choices.js';
@@ -362,8 +362,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           shared.show(1);
         });
         shared.show(named === null ? 0 : reading.places(named));
-        const line = element('p', 'editor-note');
-        write(line, slots.textNote);
+        const line = noteLine(slots.textNote);
         parts.push(text.element, shared.element, refused.element, line);
         if (named !== null) parts.push(wide(words.rules.opened.writeInTexts, () => toTexts(editing)));
         break;

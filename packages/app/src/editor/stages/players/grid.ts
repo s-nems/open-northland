@@ -17,7 +17,8 @@ import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { rovingGrid } from '../../shell/grid.js';
-import { countedLabel, noteLine, noticeLine, type PlayersContext, switchRow } from './context.js';
+import { noteLine } from '../../shell/note.js';
+import { countedLabel, noticeLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
 import { type PlayersView, seatName, seatText } from './view.js';
 

@@ -113,13 +113,6 @@ export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLEl
   return link;
 }
 
-/** A quiet line of words that says what a part does. */
-export function noteLine(text: string): HTMLElement {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
-}
-
 /** A switch beside its name, with the line under the name that says what it does. */
 export function switchRow(
   name: string,

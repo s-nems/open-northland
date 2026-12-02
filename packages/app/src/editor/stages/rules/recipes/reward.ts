@@ -10,7 +10,7 @@ import {
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
-import { noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
 import {
   choiceField,
   contentEntries,

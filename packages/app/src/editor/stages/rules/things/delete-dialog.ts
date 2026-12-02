@@ -2,8 +2,8 @@ import type { NamingLine } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
+import { noteLine } from '../../../shell/note.js';
 import { DELETE_DIALOG_WIDTH, dialogList } from '../delete-dialog.js';
-import { noteLine } from '../listing.js';
 
 export interface ThingDeleteDeps {
   readonly words: EditorMessages['rules'];

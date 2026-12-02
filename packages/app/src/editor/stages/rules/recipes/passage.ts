@@ -13,7 +13,7 @@ import type { Tile } from '../../../../view/picking.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
-import { noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';
 import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';

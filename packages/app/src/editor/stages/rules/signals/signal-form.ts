@@ -12,6 +12,7 @@ import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-forma
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../shell/note.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
@@ -81,8 +82,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   const waitsHeading = element('h4', 'on-section');
   write(waitsHeading, own.waits);
   let waitList: HTMLElement = element('ul', 'editor-thing__list');
-  const noWaits = element('p', 'editor-note');
-  write(noWaits, own.noWaits);
+  const noWaits = noteLine(own.noWaits);
   waits.append(waitsHeading, waitList, noWaits);
   const unsent = lackLine(own.unsent, own.addSendingRule, () => {
     if (shown !== null) deps.addSending(shown);

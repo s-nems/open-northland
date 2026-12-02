@@ -2,7 +2,6 @@ import type { MapTextLanguage } from '@open-northland/data';
 import { refusalText } from '../../content/map/refusal-text.js';
 import { InstalledMapChangedError, type InstalledMapRecord } from '../../content/map-source/installed.js';
 import { localizedMapText } from '../../game/map/strings.js';
-import { element, write } from '../../hud/dom/parts/dom.js';
 import { joinSentences } from '../../i18n/editor/index.js';
 import { formatMessage, messages, pluralForm } from '../../i18n/index.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
@@ -10,6 +9,7 @@ import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { type DialogAction, openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
+import { noteLine } from '../shell/note.js';
 import type { ToastAction } from '../shell/toast.js';
 import { mibText } from '../shell/top/save-view.js';
 import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
@@ -132,8 +132,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         danger: true,
       },
     });
-    const text = element('p', 'editor-note');
-    write(text, body);
+    const text = noteLine(body);
     question.body.append(text);
   }
 

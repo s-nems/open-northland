@@ -4,9 +4,10 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { setAnimalOwner, sharedAnimalOwner } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { noteLine } from '../../../shell/note.js';
 import type { HerdEntry } from '../catalogue/entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
-import { inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
+import { inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options/options.js';
 
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;
@@ -72,7 +73,7 @@ export function animalOwnerRow(
     const owned = held.kind === 'mixed' || held.value !== 'wild';
     const kinds = new Set(species.map((entry) => entry?.livestock === true));
     const notes = owned
-      ? [...kinds].map((livestock) => inspectorNote(livestock ? own.ownedLivestock : own.ownedBeast))
+      ? [...kinds].map((livestock) => noteLine(livestock ? own.ownedLivestock : own.ownedBeast))
       : [];
     return inspectorRow(caption, [chips.element, ...notes]);
   };

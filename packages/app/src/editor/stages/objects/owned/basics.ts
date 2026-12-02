@@ -10,11 +10,12 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import { writeStored } from '../../../shell/stored-text.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
-import { type InspectorNotes, inspectorNote, inspectorRow, type Section } from '../inspector/parts.js';
+import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
 import { buildingConditionRow } from './condition.js';
@@ -126,7 +127,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       if (count === 0) return [];
       text = formatMessage(pluralForm(count, own.crewVehicle, bcp47Tag()), { count });
     } else return [];
-    const note = inspectorNote(text);
+    const note = noteLine(text);
     note.classList.add('editor-objects__crew');
     return [note];
   }
@@ -189,7 +190,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     if (unit.noPeople === true) {
       const value = element('span', 'editor-objects__fixed');
       write(value, own.noPeople);
-      return inspectorRow(own.job, [value, inspectorNote(own.noPeopleNote)]);
+      return inspectorRow(own.job, [value, noteLine(own.noPeopleNote)]);
     }
     // A monster is a person of the monster's people in its one trade: another trade would make it none.
     const monster = deps.choices.monsters.find(({ tribe, job }) => tribe === unit.tribe && job === unit.job);
@@ -245,7 +246,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.gathers);
     setTip(pick.button, own.gathersTip);
-    return [inspectorRow(own.gathers, [pick.root, ...(ignored ? [inspectorNote(own.gathersIgnored)] : [])])];
+    return [inspectorRow(own.gathers, [pick.root, ...(ignored ? [noteLine(own.gathersIgnored)] : [])])];
   }
 
   return (unit) => ({

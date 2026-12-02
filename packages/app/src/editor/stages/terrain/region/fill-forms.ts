@@ -8,6 +8,7 @@ import { createNumberField } from '../../../controls/number-field.js';
 import { createSlider } from '../../../controls/slider.js';
 import type { AskingDialog } from '../../../shell/dialog.js';
 import { lineWalk, rowWalk } from '../../../shell/keys.js';
+import { noteLine } from '../../../shell/note.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { groundName } from '../options.js';
 import { createGroundPalette } from '../palette.js';
@@ -83,8 +84,7 @@ export function groundForm(
     mount(dialog, settle) {
       settled = settle;
       shownIn = dialog;
-      const edge = element('p', 'editor-note');
-      write(edge, own.edge);
+      const edge = noteLine(own.edge);
       if (kind === 'ground') {
         dialog.body.append(palette.element, edge);
         return;
@@ -186,8 +186,7 @@ export function heightForm({ words, choices }: FillFormDeps): FillForm {
       settled = settle;
       const line = element('div', 'editor-terrain__height');
       line.append(slider.element, exact.input);
-      const water = element('p', 'editor-note');
-      write(water, own.water);
+      const water = noteLine(own.water);
       dialog.body.append(line, exact.note, water);
     },
   };

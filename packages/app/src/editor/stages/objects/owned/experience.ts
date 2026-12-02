@@ -5,9 +5,10 @@ import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
+import { noteLine } from '../../../shell/note.js';
 import { listAdder, listRow } from '../../../units/list.js';
 import type { ExperienceTrackChoice, PlayerChoices } from '../../players/choices.js';
-import { type InspectorNotes, inspectorNote, inspectorRow, type Section } from '../inspector/parts.js';
+import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 
 /** The key of the section's controls, which the keyboard finds again once they are drawn anew. */
 const KEY = 'unit.experience';
@@ -44,9 +45,7 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
     if (unit.kind !== 'person') return null;
     const rows = unit.experience ?? [];
     if (unit.job !== undefined && deps.choices.isHero(unit.job))
-      return rows.length === 0
-        ? null
-        : { id: 'experience', title: own.title, rows: [inspectorNote(own.hero)] };
+      return rows.length === 0 ? null : { id: 'experience', title: own.title, rows: [noteLine(own.hero)] };
     const set = (track: ExperienceTrack, amount: number, at: string, note: string): null => {
       deps.commit(setExperience(scope.script, unit.id, track, amount), 'experience', unit);
       if (note !== '') notes.keep(at, note);
@@ -64,7 +63,7 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
         said: notes.told(fightKey),
         set: (points, note) => set(FIGHT_TRACK, points, fightKey, note),
       }),
-      inspectorNote(formatMessage(own.fightNote, { full: systems.FIGHT_EXPERIENCE_FULL })),
+      noteLine(formatMessage(own.fightNote, { full: systems.FIGHT_EXPERIENCE_FULL })),
     ]);
     const known = new Map(deps.choices.experienceTracks.map((track) => [track.slug, track]));
     const work = rows.flatMap((row) =>
@@ -112,7 +111,7 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
       id: 'experience',
       title: own.title,
       ...(rows.length > 0 ? { count: rows.length } : {}),
-      rows: [fightRow, ...(work.length > 0 ? [list] : []), adder, inspectorNote(own.workNote)],
+      rows: [fightRow, ...(work.length > 0 ? [list] : []), adder, noteLine(own.workNote)],
       startsFolded: rows.length === 0,
     };
   };

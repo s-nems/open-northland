@@ -10,7 +10,7 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote, type Note } from '../../../shell/note.js';
+import { createNote, type Note, noteLine } from '../../../shell/note.js';
 import { pointControl } from './fields.js';
 import { type FormSection, shapeOf } from './form.js';
 import { grid, pointField, section, typedTexts } from './parts.js';
@@ -333,8 +333,7 @@ function partsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       element: toggle.element,
       show: (shown, enabled) => toggle.update(shown[part] !== undefined, enabled),
     });
-    const about = element('p', 'editor-note');
-    write(about, words.partNotes[part]);
+    const about = noteLine(words.partNotes[part]);
     head.append(toggle.element, name);
     block.append(head, note.element, about);
     note.clearsOnLeaving(block);

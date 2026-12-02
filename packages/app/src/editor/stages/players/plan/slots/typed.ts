@@ -13,7 +13,7 @@ import { AI_ATTACK_ORDERS } from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { createNote } from '../../../../shell/note.js';
+import { createNote, noteLine } from '../../../../shell/note.js';
 import { typedValue, wordRow } from '../../../rules/slots/inputs.js';
 import { NAME_FIELD } from '../rows.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
@@ -75,8 +75,7 @@ function nameField(
   const clear = button('on-button editor-slot-menu__wide');
   write(clear, own.name.clear);
   clear.addEventListener('click', () => name(''));
-  const note = element('p', 'editor-note');
-  write(note, target.list === 'conditions' ? own.name.note : own.name.taskNote);
+  const note = noteLine(target.list === 'conditions' ? own.name.note : own.name.taskNote);
   return [line, refused.element, clear, note];
 }
 

@@ -31,7 +31,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
-import { createNote } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../shell/note.js';
 import {
   createLineList,
   type LineActions,
@@ -298,10 +298,8 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     write(line, hint);
     return line;
   };
-  const conditionsEmpty = element('p', 'editor-note');
-  write(conditionsEmpty, own.conditions.empty);
-  const tasksEmpty = element('p', 'editor-note');
-  write(tasksEmpty, own.tasks.empty);
+  const conditionsEmpty = noteLine(own.conditions.empty);
+  const tasksEmpty = noteLine(own.tasks.empty);
 
   return {
     conditions: [

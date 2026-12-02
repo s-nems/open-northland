@@ -26,7 +26,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { sideRefusalText } from '../../controls/side.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import { createNote } from '../../shell/note.js';
+import { createNote, noteLine } from '../../shell/note.js';
 import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */
@@ -110,8 +110,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
   };
   const width = field(own.width, current.width);
   const height = field(own.height, current.height);
-  const range = element('p', 'editor-note');
-  write(range, formatMessage(own.range, { least: MAP_SIDE.least, most: MAP_SIDE.most }));
+  const range = noteLine(formatMessage(own.range, { least: MAP_SIDE.least, most: MAP_SIDE.most }));
 
   const anchorLabel = element('h3', 'editor-resize__label');
   write(anchorLabel, own.anchor);
@@ -152,8 +151,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
   const oldMap = element('i', 'editor-resize__old');
   const newMap = element('i', 'editor-resize__new');
   picture.append(oldMap, newMap);
-  const legend = element('p', 'editor-note');
-  write(legend, own.legend);
+  const legend = noteLine(own.legend);
 
   const summary = element('div', 'editor-resize__summary');
   summary.setAttribute('aria-live', 'polite');
@@ -251,11 +249,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
 
   function writeSummary(shown: ResizePreview | null, same: boolean): void {
     summary.replaceChildren();
-    const paragraph = (text: string, className = '') => {
-      const line = element('p', className);
-      write(line, text);
-      summary.append(line);
-    };
+    const paragraph = (text: string, className = '') => summary.append(noteLine(text, className));
     if (shown === null) return;
     if (same) {
       paragraph(own.same);

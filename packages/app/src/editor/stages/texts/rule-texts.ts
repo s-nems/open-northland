@@ -21,6 +21,7 @@ import { searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../i18n/index.js';
 import { noteCard } from '../../shell/frame/panels.js';
+import { noteLine } from '../../shell/note.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
 import type { MapTabText } from './map-tab.js';
@@ -238,8 +239,9 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     const beside = languages.beside();
     const missing = beside === null ? 0 : texts.missingCount(beside);
     if (missing > 0) {
-      const line = element('p', 'editor-note');
-      write(line, formatMessage(pluralForm(missing, table.empty.missingElsewhere, tag), { count: missing }));
+      const line = noteLine(
+        formatMessage(pluralForm(missing, table.empty.missingElsewhere, tag), { count: missing }),
+      );
       nodes.push(line);
     }
     if (!skirmish) {

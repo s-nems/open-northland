@@ -16,8 +16,9 @@ import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../players/choices.js';
-import { type InspectorNotes, inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
+import { type InspectorNotes, inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from './hit.js';
 import type { OwnedNames } from './names.js';
@@ -92,7 +93,7 @@ export function createCrew(deps: CrewDeps): Crew {
     const crew = crewOf(scope.script, vehicle.id, rules);
     if (type === undefined && crew.length === 0) return null;
     const rows: HTMLElement[] = [];
-    if (crew.length === 0) rows.push(inspectorNote(own.none));
+    if (crew.length === 0) rows.push(noteLine(own.none));
     for (const [at, { person, refused }] of crew.entries()) {
       const label = deps.names.unitName(person);
       const line = element('div', 'editor-objects__linked');
@@ -108,13 +109,13 @@ export function createCrew(deps: CrewDeps): Crew {
         line,
         refused === null
           ? insideSwitch(person, `${KEYS.inside}.${at}`)
-          : inspectorNote(formatMessage(own.ignored, { reason: own.refusals[refused] })),
+          : noteLine(formatMessage(own.ignored, { reason: own.refusals[refused] })),
       );
       rows.push(member);
     }
     if (type !== undefined) {
       const seated = crew.filter((member) => member.refused === null).length;
-      rows.push(inspectorNote(formatMessage(own.seats, { count: seated, most: type.seats })));
+      rows.push(noteLine(formatMessage(own.seats, { count: seated, most: type.seats })));
       const add = button('on-button');
       write(add, own.add);
       setTip(add, own.addTip);
@@ -137,7 +138,7 @@ export function createCrew(deps: CrewDeps): Crew {
         : crewOf(scope.script, vehicle.id, rules).find((each) => each.person.id === person.id);
     const label = vehicle === undefined ? own.gone : deps.names.unitName(vehicle);
     const line = element('div', 'editor-objects__linked');
-    if (vehicle === undefined) line.append(inspectorNote(label));
+    if (vehicle === undefined) line.append(noteLine(label));
     else {
       // The vehicle's name is the way to its own inspector.
       const link = button('editor-objects__link editor-objects__link-name');
@@ -160,7 +161,7 @@ export function createCrew(deps: CrewDeps): Crew {
           line,
           refused === null
             ? insideSwitch(person, KEYS.inside)
-            : inspectorNote(formatMessage(own.ignored, { reason: own.refusals[refused] })),
+            : noteLine(formatMessage(own.ignored, { reason: own.refusals[refused] })),
         ]),
       ],
     };

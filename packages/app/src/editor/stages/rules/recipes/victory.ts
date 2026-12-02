@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import { endsByLastStanding, victory } from '@open-northland/editor/rules';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
 import type { RecipeContext } from './fields/form.js';
 import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
 import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';

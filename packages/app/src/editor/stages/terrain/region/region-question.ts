@@ -4,6 +4,7 @@ import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
+import { noteLine } from '../../../shell/note.js';
 import { seatColourName } from '../../../shell/seat-ink.js';
 
 /** The question's width in design px. An editor design value. */
@@ -54,16 +55,14 @@ export function askBeforeRegionEdit(deps: {
   readonly closed: () => void;
 }): void {
   const { words, action } = deps;
-  const lead = element('p', 'editor-note');
-  write(lead, words.question.lost);
+  const lead = noteLine(words.question.lost);
   const lines = element('ul', 'editor-region__lost');
   for (const text of lostLines(words, deps.edit)) {
     const line = element('li', '');
     write(line, text);
     lines.append(line);
   }
-  const note = element('p', 'editor-note');
-  write(note, words.question.undo);
+  const note = noteLine(words.question.undo);
   const dialog = openEditorDialog({
     title: words.question[action],
     width: DIALOG_WIDTH,

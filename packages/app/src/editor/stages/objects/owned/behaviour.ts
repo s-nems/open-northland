@@ -6,7 +6,8 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { inspectorNote, switchGroups } from '../inspector/parts.js';
+import { noteLine } from '../../../shell/note.js';
+import { switchGroups } from '../inspector/parts.js';
 import type { Person } from './equipment.js';
 
 type BehaviourWords = EditorMessages['objects']['properties']['behaviours'];
@@ -138,7 +139,7 @@ export function behaviourRows(
         ),
     })),
   );
-  return [...offered].some((trait) => given.has(trait)) ? [inspectorNote(own.heroGiven), ...groups] : groups;
+  return [...offered].some((trait) => given.has(trait)) ? [noteLine(own.heroGiven), ...groups] : groups;
 }
 
 /** How many of the offered behaviours at least one of the holders has. */

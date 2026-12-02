@@ -3,6 +3,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
 import { shownMapText } from '../../../shell/map-text.js';
+import { noteLine } from '../../../shell/note.js';
 
 /** Design px of the dialog's width, an editor design value. */
 const DIALOG_WIDTH = 480;
@@ -32,8 +33,7 @@ export function openPageDeleteDialog(deps: PageDeleteDialogDeps): EditorDialog {
       return item;
     }),
   );
-  const note = element('p', 'editor-note');
-  write(note, words.note);
+  const note = noteLine(words.note);
   const count = deps.rules.length;
   const dialog = openEditorDialog({
     title: formatMessage(words.title, { label: shownMapText(deps.label) }),

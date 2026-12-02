@@ -11,7 +11,8 @@ import type { RuleId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { cappedList, noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
+import { cappedList } from '../listing.js';
 import type { RuleReading } from '../reading.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na

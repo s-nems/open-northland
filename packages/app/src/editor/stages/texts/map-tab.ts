@@ -17,6 +17,7 @@ import {
   type PreviewButton,
 } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
+import { noteLine } from '../../shell/note.js';
 import { showStored } from '../../shell/stored-text.js';
 import { createFieldPair, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
@@ -116,8 +117,7 @@ export function createMapTab(
     return node;
   };
   const note = (text: string): HTMLElement => {
-    const node = element('p', 'editor-note');
-    write(node, text);
+    const node = noteLine(text);
     return node;
   };
 

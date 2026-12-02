@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { noteLine } from '../../../../../src/editor/shell/note.js';
 import {
   createInspectorFrame,
   createSectionFolds,
-  inspectorNote,
   inspectorSections,
   type SectionView,
   switchGroups,
@@ -12,7 +12,7 @@ import {
 const section = (id: string, rows: number): SectionView => ({
   id,
   title: id,
-  rows: Array.from({ length: rows }, () => inspectorNote(id)),
+  rows: Array.from({ length: rows }, () => noteLine(id)),
 });
 const heads = (sections: readonly HTMLElement[]): (HTMLButtonElement | null)[] =>
   sections.map((each) => each.querySelector<HTMLButtonElement>('.editor-inspector__section-head'));
@@ -43,9 +43,9 @@ describe('the inspector of the Objects stage', () => {
 
   it('keeps what was scrolled when the frame is laid again', () => {
     const frame = createInspectorFrame();
-    frame.lay(inspectorNote('head'), [inspectorNote('rows')]);
+    frame.lay(noteLine('head'), [noteLine('rows')]);
     const scrolled = frame.element.querySelector('.editor-inspector__scroll');
-    frame.lay(inspectorNote('other head'), [inspectorNote('other rows')]);
+    frame.lay(noteLine('other head'), [noteLine('other rows')]);
     expect(frame.element.querySelector('.editor-inspector__scroll')).toBe(scrolled);
     expect(frame.element.textContent).toBe('other headother rows');
   });
@@ -61,7 +61,7 @@ describe('the inspector of the Objects stage', () => {
   });
 
   it('heads each group of switches, and leaves a lone switch without a heading', () => {
-    const one = inspectorNote('a');
+    const one = noteLine('a');
     expect(
       switchGroups([
         { title: 'Walka', switches: [one] },
@@ -69,8 +69,8 @@ describe('the inspector of the Objects stage', () => {
       ]),
     ).toEqual([one]);
     const grouped = switchGroups([
-      { title: 'Walka', switches: [inspectorNote('a'), inspectorNote('b')] },
-      { title: 'Ruch', switches: [inspectorNote('c')] },
+      { title: 'Walka', switches: [noteLine('a'), noteLine('b')] },
+      { title: 'Ruch', switches: [noteLine('c')] },
     ]);
     expect(grouped.map((group) => group.querySelector('h5')?.textContent)).toEqual(['Walka', 'Ruch']);
   });

@@ -8,6 +8,7 @@ import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../i
 import { createMapFileLoad } from '../map-file/load.js';
 import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { menuButton } from '../shell/menu-button.js';
+import { noteLine } from '../shell/note.js';
 import { createSearchField } from '../shell/search-field.js';
 import { createToasts, type Toasts } from '../shell/toast.js';
 import { removeForGood } from './bin.js';
@@ -219,8 +220,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     const note = element('p', 'editor-note editor-library__note');
     setHidden(note, true);
     const binHead = element('div', 'editor-library__binhead');
-    const binNote = element('p', 'editor-note');
-    write(binNote, formatMessage(own.bin.note, { days: BIN_KEEPS_DAYS }));
+    const binNote = noteLine(formatMessage(own.bin.note, { days: BIN_KEEPS_DAYS }));
     const empty = button('on-button');
     write(empty, own.bin.emptyAction);
     empty.addEventListener('click', cardActions.emptyBin);

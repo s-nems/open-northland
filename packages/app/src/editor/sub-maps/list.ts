@@ -7,7 +7,7 @@ import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
-import { createNote } from '../shell/note.js';
+import { createNote, noteLine } from '../shell/note.js';
 import { showStored, writeStored } from '../shell/stored-text.js';
 import { OFFERED_DESCRIPTION_CHARS } from '../stages/texts/map-tab.js';
 import type { SubMapActions } from './actions.js';
@@ -53,8 +53,7 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
   const root = element('div', 'editor-addons__sub-maps');
   const heading = element('h3', 'on-section');
   write(heading, own.heading);
-  const note = element('p', 'editor-note');
-  write(note, own.note);
+  const note = noteLine(own.note);
   const rows = element('ul', 'editor-addons__entries editor-submaps');
   rows.setAttribute('aria-label', own.listLabel);
   const none = element('li', 'editor-note');

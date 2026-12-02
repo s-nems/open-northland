@@ -10,6 +10,7 @@ import { mayRetry } from '../../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../save/saver.js';
 import { type AskingDialog, type DialogActions, type EditorDialogSpec, openEditorDialog } from '../dialog.js';
 import { shownMapText } from '../map-text.js';
+import { noteLine } from '../note.js';
 import { createPopover, type Popover } from '../popover.js';
 import {
   type SaveAction,
@@ -198,7 +199,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
         startOn: 'cancel',
       },
     });
-    dialog.body.append(paragraph(words.openStored.body));
+    dialog.body.append(noteLine(words.openStored.body));
   };
   const run: Readonly<Record<SaveAction, () => void>> = {
     save: () => void save(),
@@ -219,7 +220,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     write(label, copying ? words.state.savingCopy : view.label);
     setTip(control, copying ? words.state.savingCopy : view.tip);
     const [first, ...rest] = view.lines;
-    const lead = paragraph(first ?? '');
+    const lead = noteLine(first ?? '');
     lead.classList.add('editor-savestate__lead');
     const actions = element('div', 'editor-savestate__actions');
     view.actions.forEach((action, at) => {
@@ -236,7 +237,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     stateBox.replaceChildren(
       lead,
       ...(view.details === null ? [] : [disclosure(words.details, view.details)]),
-      ...rest.map(paragraph),
+      ...rest.map((text) => noteLine(text)),
       ...(view.actions.length > 0 ? [actions] : []),
     );
   };
@@ -287,10 +288,10 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
     const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
-      ...(saver.stored ? [] : [paragraph(deps.copyOf === 'new' ? words.newMap.leave : leave.copy)]),
-      paragraph(playing ? leave.playing : leave.lose),
-      ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
-      ...(steps === null ? [] : [paragraph(steps)]),
+      ...(saver.stored ? [] : [noteLine(deps.copyOf === 'new' ? words.newMap.leave : leave.copy)]),
+      noteLine(playing ? leave.playing : leave.lose),
+      ...(time === null ? [] : [noteLine(formatMessage(words.lastSave, { time }))]),
+      ...(steps === null ? [] : [noteLine(steps)]),
     );
   };
   /** Saves what no save stored and then goes on with the map's id; a save that leaves changes unsaved
@@ -358,12 +359,6 @@ function disclosure(summary: string, text: string): HTMLElement {
   const box = element('details', 'editor-savestate__details');
   const line = element('summary', 'editor-savestate__summary');
   write(line, summary);
-  box.append(line, paragraph(text));
+  box.append(line, noteLine(text));
   return box;
-}
-
-function paragraph(text: string): HTMLElement {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
 }

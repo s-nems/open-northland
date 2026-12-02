@@ -12,8 +12,9 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../players/choices.js';
-import { inspectorLine, inspectorNote, inspectorRow } from '../inspector/parts.js';
+import { inspectorLine, inspectorRow } from '../inspector/parts.js';
 import type { Person } from './equipment.js';
 
 /** The keys of the block's controls, which the keyboard finds again once they are drawn anew. */
@@ -69,7 +70,7 @@ export function bodyBlock(deps: BodyBlockDeps, holder: BodyHolder): HTMLElement[
       ),
     );
   }
-  if (taking.length < holder.jobs.length) nodes.push(inspectorNote(own.stage));
+  if (taking.length < holder.jobs.length) nodes.push(noteLine(own.stage));
   return nodes;
 }
 

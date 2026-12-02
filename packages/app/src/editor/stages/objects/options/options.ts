@@ -24,6 +24,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { noteLine } from '../../../shell/note.js';
 import { createSearchField } from '../../../shell/search-field.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import { depositUnits } from '../amounts.js';
@@ -121,8 +122,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const chips = element('div', 'editor-objects__owners');
   chips.setAttribute('role', 'radiogroup');
   chips.setAttribute('aria-label', words.options.owner);
-  const noPlayers = element('p', 'editor-note');
-  write(noPlayers, words.options.noPlayers);
+  const noPlayers = noteLine(words.options.noPlayers);
   // For a unit: who has no start yet, each with the way to place one, or that there is nobody to own it.
   const starts = element('div', 'editor-objects__starts');
   ownerRow.append(ownerLabel, chips, noPlayers, starts);
@@ -256,8 +256,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     const { starts } = deps;
     if (starts === undefined) return [];
     const line = (text: string, label: string, run: () => void): HTMLElement => {
-      const note = element('p', 'editor-note');
-      write(note, `${text} `);
+      const note = noteLine(`${text} `);
       const link = button('editor-objects__link');
       write(link, label);
       link.addEventListener('click', run);

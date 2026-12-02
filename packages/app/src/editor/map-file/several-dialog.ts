@@ -7,6 +7,7 @@ import { formatMessage, messages, pluralForm } from '../../i18n/index.js';
 import { listedEditorSeats } from '../check/sentence.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
+import { noteLine } from '../shell/note.js';
 import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
 import type { LoadedMap } from './original.js';
 import { importFailureText } from './refusal.js';
@@ -40,8 +41,7 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
     closeLabel: messages().hud.shell.close,
     closed: deps.closed,
   });
-  const note = element('p', 'editor-note');
-  write(note, own.note);
+  const note = noteLine(own.note);
   const list = element('ul', 'editor-mapfile__choices');
   for (const map of maps) {
     const item = element('li', 'editor-mapfile__choice');

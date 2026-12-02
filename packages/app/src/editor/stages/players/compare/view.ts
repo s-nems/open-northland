@@ -14,6 +14,7 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';
 import { type PlayersView, seatName, seatText } from '../view.js';
@@ -135,8 +136,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   head.append(titles, tools);
 
   const body = element('div', 'editor-compare__body');
-  const empty = element('p', 'editor-note');
-  write(empty, own.empty);
+  const empty = noteLine(own.empty);
   const table = element('table', 'editor-compare__table');
   const headRow = element('tr', '');
   const playerHead = element('th', '');

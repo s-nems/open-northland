@@ -6,6 +6,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createSlider } from '../../../controls/slider.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import { walkStripWithArrows } from '../../../shell/strip-keys.js';
 
 const DELETE_KEY = 'Delete';
@@ -82,8 +83,7 @@ export function createWeatherPanel(
   const listTitle = element('h4', 'editor-terrain__label');
   write(listTitle, own.list);
   const list = element('ul', 'editor-weather__list');
-  const note = element('p', 'editor-note');
-  write(note, own.note);
+  const note = noteLine(own.note);
   root.append(kindRow, density.element, state, listTitle, list, note);
   const kinds = {
     rain: { label: own.kinds.rain },

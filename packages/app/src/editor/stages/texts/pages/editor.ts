@@ -10,6 +10,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { noteLine } from '../../../shell/note.js';
 import { showStored } from '../../../shell/stored-text.js';
 import { textField } from '../field-pair.js';
 import type { FileWordsContext } from '../files/words.js';
@@ -77,8 +78,7 @@ export function createPageEditor(
   const own = words.pages;
   const root = element('section', 'editor-pages__form');
   const note = (text: string): HTMLElement => {
-    const node = element('p', 'editor-note');
-    write(node, text);
+    const node = noteLine(text);
     return node;
   };
 

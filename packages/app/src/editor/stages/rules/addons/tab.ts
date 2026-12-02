@@ -5,6 +5,7 @@ import { button, element, setAttribute, setHidden, write } from '../../../../hud
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
+import { noteLine } from '../../../shell/note.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices, MapChoice } from './choices.js';
 import { createDropsForm } from './drops-form.js';
@@ -59,8 +60,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const list = element('div', 'editor-rules__panel editor-addons');
   const heading = element('h3', 'on-section');
   write(heading, words.heading);
-  const intro = element('p', 'editor-note');
-  write(intro, words.intro);
+  const intro = noteLine(words.intro);
   const rows = element('ul', 'editor-addons__list');
   rows.setAttribute('aria-label', words.listLabel);
   list.append(heading, intro, rows, deps.subMaps);

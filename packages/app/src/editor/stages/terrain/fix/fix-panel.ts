@@ -14,6 +14,7 @@ import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../../controls/slider.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../../shell/keys.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
+import { noteLine } from '../../../shell/note.js';
 import { coveredCorners } from './cell-corners.js';
 import { type CellPictures, PICTURE_PX } from './cell-picture.js';
 
@@ -78,8 +79,7 @@ export function createFixPanel(
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', words.variants);
   grid.style.setProperty('--editor-fix-columns', String(VARIANT_COLUMNS));
-  const none = element('p', 'editor-note');
-  write(none, words.noVariants);
+  const none = noteLine(words.noVariants);
   const shade = createSlider(
     words.shade,
     formatMessage(words.shadeTip, SHADE_RANGE),
@@ -91,8 +91,7 @@ export function createFixPanel(
   write(restore, words.restore);
   setTip(restore, words.restoreTip);
   restore.addEventListener('click', () => events.restore());
-  const note = element('p', 'editor-note');
-  write(note, words.note);
+  const note = noteLine(words.note);
   root.append(stateLine, label, grid, none, shade.element, restore, note);
 
   const tileOf = (choice: TransitionVariant | null, text: string): Tile => {

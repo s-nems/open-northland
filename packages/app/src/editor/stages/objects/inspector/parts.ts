@@ -21,13 +21,6 @@ export function inspectorRow(caption: string, controls: readonly HTMLElement[], 
   return row;
 }
 
-/** A quiet line: a hint under a control, or what an empty field waits for. */
-export function inspectorNote(text: string): HTMLElement {
-  const line = element('p', 'editor-note');
-  write(line, text);
-  return line;
-}
-
 /** Controls of one row that share a line. */
 export function inspectorLine(...parts: readonly HTMLElement[]): HTMLElement {
   const line = element('span', 'editor-inspector__line');

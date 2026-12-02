@@ -8,7 +8,7 @@ import {
 import type { RuleId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { PlaceMark } from '../../../marks/layer.js';
-import { noteLine } from '../listing.js';
+import { noteLine } from '../../../shell/note.js';
 import { choiceField, type FormControl, type RecipeContext, switchField } from './fields/form.js';
 import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';

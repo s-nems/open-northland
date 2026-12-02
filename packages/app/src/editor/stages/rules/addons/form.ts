@@ -17,7 +17,7 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote, NOTE_CLASS, type Note } from '../../../shell/note.js';
+import { createNote, NOTE_CLASS, type Note, noteLine } from '../../../shell/note.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices } from './choices.js';
 import { type Control, HOME_ATTRIBUTE, type PointPick } from './fields.js';
@@ -216,8 +216,7 @@ export function createAddonForm<Value, Refusal extends string>(
   if (spec.top !== undefined) top.append(spec.top.element);
   const note = element('p', 'editor-note');
   const needs = element('div', 'editor-addon__needs');
-  const needsText = element('p', 'editor-note');
-  write(needsText, spec.needs?.text ?? '');
+  const needsText = noteLine(spec.needs?.text ?? '');
   needs.append(needsText);
   const action = spec.needs?.action;
   if (action !== undefined) {
@@ -229,8 +228,9 @@ export function createAddonForm<Value, Refusal extends string>(
   const body = element('div', 'editor-addon__body');
   const language = model.meta.language;
   const languageTag = bcp47Tag(language).toUpperCase();
-  const textsNote = element('p', 'editor-note');
-  write(textsNote, formatMessage(form.textsNote, { language: languageTag, name: languageName(language) }));
+  const textsNote = noteLine(
+    formatMessage(form.textsNote, { language: languageTag, name: languageName(language) }),
+  );
   root.append(top, note, needs, body, textsNote);
 
   /** Each group as drawn: its shape, its element and the controls it shows the value through. */

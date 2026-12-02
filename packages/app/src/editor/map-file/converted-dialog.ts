@@ -7,6 +7,7 @@ import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
+import { noteLine } from '../shell/note.js';
 import { mibText } from '../shell/top/save-view.js';
 import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
 import type { ConvertedNote } from './converted-note.js';
@@ -78,11 +79,6 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     closeLabel: messages().hud.shell.close,
     closed: deps.closed,
   });
-  const paragraph = (text: string, className = 'editor-note'): HTMLElement => {
-    const node = element('p', className);
-    write(node, text);
-    return node;
-  };
   const section = (title: string, lines: readonly string[], note?: string): HTMLElement[] => {
     if (lines.length === 0) return [];
     const heading = element('h3', 'editor-mapfile__heading');
@@ -93,19 +89,19 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
       write(item, text);
       list.append(item);
     }
-    return [heading, list, ...(note === undefined ? [] : [paragraph(note)])];
+    return [heading, list, ...(note === undefined ? [] : [noteLine(note)])];
   };
   const parts: HTMLElement[] = [];
   const { refused } = note.map;
   if (refused !== null)
     parts.push(
-      paragraph(
+      noteLine(
         formatMessage(own.draft, { reason: refusalText(refused, deps.seats) }),
         'editor-note editor-mapfile__draft',
       ),
     );
-  parts.push(paragraph(own.intro));
-  if (note.lone) parts.push(paragraph(own.terrainOnly));
+  parts.push(noteLine(own.intro));
+  if (note.lone) parts.push(noteLine(own.terrainOnly));
   const { lost, resolved } = note.notes;
   const text = (kind: ConversionLoss, count: number): string =>
     editorText(words, conversionText(kind, count), deps.tag);

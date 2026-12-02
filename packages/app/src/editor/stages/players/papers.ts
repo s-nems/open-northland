@@ -13,8 +13,9 @@ import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { noteLine } from '../../shell/note.js';
 import { listHead } from '../../units/list.js';
-import { noteLine, type PlayersContext, withHeld } from './context.js';
+import { type PlayersContext, withHeld } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

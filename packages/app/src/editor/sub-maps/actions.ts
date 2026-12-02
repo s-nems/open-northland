@@ -13,12 +13,12 @@ import {
   type TitleRefusal,
 } from '@open-northland/editor/sub-maps';
 import type { GroundRules } from '@open-northland/editor/terrain';
-import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ShellNotice } from '../shell/navigation/landing.js';
+import { noteLine } from '../shell/note.js';
 import type { ToastActions } from '../shell/toast.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { openSubMapDialog } from './add-dialog.js';
@@ -134,8 +134,7 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
         lost.texts > 0 ? counted(said.texts, lost.texts) : null,
       ].filter((item): item is string => item !== null);
       const paragraph = (text: string): HTMLElement => {
-        const line = element('p', 'editor-note');
-        write(line, text);
+        const line = noteLine(text);
         return line;
       };
       const asking = openEditorDialog({

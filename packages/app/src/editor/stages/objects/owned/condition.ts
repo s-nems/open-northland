@@ -7,8 +7,9 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../players/choices.js';
-import { inspectorNote, inspectorRow } from '../inspector/parts.js';
+import { inspectorRow } from '../inspector/parts.js';
 
 export type Building = Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>;
 
@@ -62,7 +63,7 @@ export function buildingConditionRow(
   const parts: HTMLElement[] = [field.input, field.note];
   if (held.kind === 'same' && pools.size === 1 && max !== undefined)
     parts.push(
-      inspectorNote(
+      noteLine(
         formatMessage(properties.conditionHitpoints, {
           hitpoints: systems.conditionHitpoints(max, held.value),
           max,

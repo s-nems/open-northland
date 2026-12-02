@@ -16,6 +16,7 @@ import {
   type EditorDialogSpec,
   openEditorDialog,
 } from '../shell/dialog.js';
+import { noteLine } from '../shell/note.js';
 import type { SaveState } from '../shell/top/save-state.js';
 import './play.css';
 
@@ -70,12 +71,6 @@ export interface Play {
   start(): void;
   /** Closes the dialog „Zagraj” has open, as the editor goes. */
   dispose(): void;
-}
-
-function paragraph(text: string, className = 'editor-note'): HTMLElement {
-  const line = element('p', className);
-  write(line, text);
-  return line;
 }
 
 export function createPlay(deps: PlayDeps): Play {
@@ -133,9 +128,9 @@ export function createPlay(deps: PlayDeps): Play {
     dialog.body.append(
       list,
       ...(more > 0
-        ? [paragraph(formatMessage(pluralForm(more, said.more, bcp47Tag()), { count: more }))]
+        ? [noteLine(formatMessage(pluralForm(more, said.more, bcp47Tag()), { count: more }))]
         : []),
-      paragraph(said.note),
+      noteLine(said.note),
     );
   };
 
@@ -164,10 +159,10 @@ export function createPlay(deps: PlayDeps): Play {
     });
     const human = humanSeat();
     dialog.body.append(
-      paragraph(said.body),
-      ...(copyName === null ? [] : [paragraph(formatMessage(said.copy, { name: copyName }))]),
-      ...(human === null ? [] : [paragraph(human)]),
-      paragraph(said.back, 'editor-play__back'),
+      noteLine(said.body),
+      ...(copyName === null ? [] : [noteLine(formatMessage(said.copy, { name: copyName }))]),
+      ...(human === null ? [] : [noteLine(human)]),
+      noteLine(said.back, 'editor-play__back'),
     );
   };
 

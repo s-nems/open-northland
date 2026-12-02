@@ -12,6 +12,7 @@ import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { noteLine } from '../../../shell/note.js';
 
 /** The keys of the actions, as the keyboard prints them. */
 const KEY_NAMES = { copy: 'Ctrl + C', paste: 'Ctrl + V', remove: 'Delete', deselect: 'Esc' } as const;
@@ -74,8 +75,7 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
   });
   setTip(filterRow, own.filterTip);
   filterRow.append(filterCaption, filter.root);
-  const empty = element('p', 'editor-note');
-  write(empty, own.empty);
+  const empty = noteLine(own.empty);
   const props = element('div', 'editor-objects__selected');
   props.append(empty, ...deps.views);
   const row = element('div', 'editor-objects__actions');

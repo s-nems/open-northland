@@ -12,6 +12,7 @@ import {
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { paintMark } from '../../../shell/marks.js';
+import { noteLine } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 
 /** An optional language of the map and the texts it misses. */
@@ -163,8 +164,7 @@ export function createLanguageBar(
       entry.append(choice);
       list.append(entry);
     }
-    const note = element('p', 'editor-note');
-    write(note, bar.addNote);
+    const note = noteLine(bar.addNote);
     return [heading, list, note];
   };
   add.addEventListener('click', () => {
