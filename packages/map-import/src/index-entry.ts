@@ -49,7 +49,7 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
 
 /** {@link mapsIndexEntry} for a holder that already knows the map's rules fingerprint, which costs a
  *  pass over the terrain. */
-export function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
+function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
   const { texts, meta } = map.documents;
   const { script } = lowerScript(map.script, map.content, {
     texts: texts.texts,
@@ -60,7 +60,7 @@ export function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): Maps
 
 /** The row of a map whose script the content does not lower, a draft: it lists no seat, so the menu
  *  shows the map and no lobby seats it. */
-export function draftMapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
+function draftMapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
   return listedMap(map, fingerprint, null);
 }
 

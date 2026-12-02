@@ -41,7 +41,6 @@ export {
   selectMapOverlay,
 } from './overlays.js';
 export { collectPagePictures, type EncodedPicture, type PagePictures } from './pictures.js';
-export { type LiftedScript, liftScript, type ScriptSource } from './script/lift.js';
 export { type ScriptNames, scriptNames } from './script/names.js';
 export type {
   ChangeKind,
@@ -49,7 +48,6 @@ export type {
   LostReason,
   ResolvedLine,
   ScriptLiftReport,
-  UntypedReason,
 } from './script/report.js';
 export {
   type JoinedSubMaps,
@@ -60,6 +58,5 @@ export {
 } from './sub-maps.js';
 export { type ConversionTables, conversionTables } from './tables.js';
 export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
-export { liftTerrain } from './terrain/lift.js';
 export { applyMapObjectEdits, sameMapObject } from './terrain/object-edits.js';
 export { isMapTreePath, type MapTree, treeFromFolder } from './tree.js';

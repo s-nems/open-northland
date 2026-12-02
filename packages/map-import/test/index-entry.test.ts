@@ -1,9 +1,9 @@
 import { MapsIndex } from '@open-northland/data';
-import { decodeTerrain, ScriptNotLowered } from '@open-northland/data/map-format';
+import { decodeTerrain } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
-import { draftMapsIndexRow, mapsIndexEntry, mapsIndexRow } from '../src/index-entry.js';
+import { mapsIndexEntry, ownMapsIndexRow } from '../src/index-entry.js';
 import { treeOf } from './support/folder.js';
 import { CONVERSION_VIEW, mapDat, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
@@ -85,25 +85,17 @@ describe('mapsIndexEntry', () => {
     expect(MapsIndex.parse([row])).toEqual([row]);
   });
 
-  it('lists a map from a fingerprint its holder knows, and a draft the content cannot lower without seats', async () => {
+  it("lists a player's map from a fingerprint its holder knows, and a draft the content cannot lower without seats", async () => {
     const map = await convertMapFolder(treeOf(ARENA), '', OPTIONS);
-    const source = {
-      provenance: { kind: 'user', folder: 'arena' },
-      script: map.scriptDocument,
-      documents: map.documents,
-      content: TABLES.lowering,
-      minimap: false,
-    } as const;
+    const source = { script: map.scriptDocument, documents: map.documents, content: TABLES.lowering };
     const known = 'ab'.repeat(32);
-    expect(mapsIndexRow(source, known)).toEqual({
+    expect(ownMapsIndexRow(source, known)).toEqual({
       ...map.index,
-      provenance: source.provenance,
+      provenance: { kind: 'user', folder: 'arena' },
       fingerprint: known,
     });
 
-    const unknown = { ...source, content: { ...CONVERSION_VIEW.joins, tribes: [] } };
-    expect(() => mapsIndexRow(unknown, known)).toThrow(ScriptNotLowered);
-    const draft = draftMapsIndexRow(unknown, known);
+    const draft = ownMapsIndexRow({ ...source, content: { ...CONVERSION_VIEW.joins, tribes: [] } }, known);
     expect(draft).toMatchObject({ id: 'arena', fingerprint: known, name: { pol: 'Arena' }, mapTypes: [4] });
     expect(draft.players).toBeUndefined();
     expect(draft.relations).toBeUndefined();

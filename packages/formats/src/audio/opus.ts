@@ -69,7 +69,7 @@ const IMPORTS: WebAssembly.Imports = {
  * within one engine family, since the resampler's filter calls `Math.sin`, whose last bits an engine
  * may round its own way.
  */
-export async function loadOggOpusEncoder(wasm: BufferSource): Promise<OggOpusEncoder> {
+async function loadOggOpusEncoder(wasm: BufferSource): Promise<OggOpusEncoder> {
   const { instance } = await WebAssembly.instantiate(wasm, IMPORTS);
   const lib = instance.exports as unknown as Libopus;
   const packet = lib.malloc(PACKET_BYTES);

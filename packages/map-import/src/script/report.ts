@@ -88,7 +88,7 @@ export type DropReason =
 /** How many tokens of a resolved line its note names; a line of the corpus has at most seven. */
 export const RESOLVED_LINE_TOKENS = 16;
 /** How many resolved lines a report names one by one; every one is counted by reason. */
-export const RESOLVED_LINES_NAMED = 256;
+const RESOLVED_LINES_NAMED = 256;
 
 /**
  * A source line no typed line holds, and what the conversion wrote for it. An action is left out: one
