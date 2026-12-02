@@ -441,61 +441,45 @@ ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
 ```
 
 Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
-15). The map is mirrored out to `ON_BENCH_EDITOR_SIZE` cells (`WxH`, default `650x650`; `source` keeps
-it as it ships): a cell reads the source cell its column and row reflect onto, with a period of twice
-the source's size, so the seams join equal values and the lanes keep a real map's runs. The node
-lanes, objects and fish mirror the same way at node resolution, and the authored units of its script
-are copied into every mirrored tile. The mirrored documents are served to the page in place of the
-shipped terrain and script documents; a mirrored map needs the workspace built (`npx tsc --build`).
-Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the frame cap
-off, rests the pointer in the middle of the view, settles for five seconds and records the RAF
-intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall. The hex windows
-switch view bar layers on: `wideHexes` „Chodzenie i budowa” and „Właściciele” there, `takenHexes` those
-and „Zajęte hexy” at 35 %, from which the outlines and marks draw and draw the most hexes, and
-`closeHexes` all three at 100 %. `panWideHexes` and `panTakenHexes` hold the arrow keys, 1.5 s each way,
-so the layers draw again whenever the view leaves the part they drew; `panWideHeights` and
-`panNumberedHeights` pan likewise with „Wysokości” on, at the farthest zoom and at 150 %, from which it
-numbers its cells. `ON_BENCH_EDITOR_WINDOWS` names the windows to measure, comma-separated; unset
-measures all. `report.md` gives
-each window's RAF quantiles beside the editor's design target for its 95th percentile, the page
-thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long the map took to open.
-The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and
-the [browser and window](#browser-and-window) variables apply.
+15). It runs in `bench:browser`'s muted headed Chromium with the frame cap off. The
+[browser and window](#browser-and-window) variables apply.
 
-After the windows the unit edit row opens the map at 100 % under a clear sky and moves its first
-building two nodes east and back seven times through the editor's model, each move one undo step. A
-move is timed from the edit to the frame that draws the world its worker rebuilt from the edited
-script; the first move is left out, and `report.md` gives the median, the fastest and the slowest of
-the rest beside the design target for the median.
+| Variable | Default and effect |
+| --- | --- |
+| `ON_BENCH_EDITOR_SIZE` | `650x650`. `WxH` mirrors the map out to that many cells; `source` keeps the shipped size. A mirrored map needs the workspace built (`npx tsc --build`). |
+| `ON_BENCH_EDITOR_PARTS` | All four. Comma-separated subset of `windows`, `unitEdit`, `strokes`, `placing`. |
+| `ON_BENCH_EDITOR_WINDOWS` | All windows. Comma-separated subset of the table below. |
 
-Then come the stroke rows, at 30 % under a clear sky: „Podłoże” and „Podnieś” with a brush of
-radius 5 (11 cells) and with the widest brush (25 cells, radius 12), „Woda” at radius 5, „Barwa” at
-both widths with one entry of the tint palette picked first, „Droga” at its widest (3 nodes) and a
-weather area of „Obszar pogody”. Each row presses its tool's key, sets the brush with `[` and `]`,
-and drags the mouse back and forth over the middle of the map, one stamp a step, 30 stamps in two
-seconds. A stroke is undone before the next row, but for the wide ground stroke: it stays, so the
-rows after it drag over land of one ground whatever the map holds there. A „Podnieś” row at radius 5
-and the weather area drag from corner to corner of the view instead, so the stroke's box is as large
-as a stroke's gets: its end shows the cost of what is done over that box. A weather area changes the
-map once, at its end, so only its end counts. A stamp is timed on the page thread twice: from its
-pointer event to the end of that task's region redraw ("stamp"), and on to the next task, which the
-frame's render comes before ("with frame"). The first stamp of a stroke, which makes the edit's
-buffers, is given apart. `report.md` gives per row the stamps a second the drag delivered, the
-stamp's median, 95th percentile and worst beside the 8 ms design target, the drag's RAF p95 beside
-the 33 ms target, and the stroke's end: its own task, the time until the view is idle again (the world
-rebuilt and drawn) and the long tasks in between.
+Mirroring reflects the source map with a period of twice its size. Seams join equal values. Node lanes,
+objects and fish mirror at node resolution. The script's authored units repeat in every tile.
 
-Last, the placing row opens the map at 100 % under a clear sky on Obiekty with „Postaw” and clicks
-free nodes over the middle of the view until 12 objects are placed; where a pass of clicks places too
-few, as on the open water in the middle of a mirrored 1000 x 1000 map, it holds the up arrow for 2.5 s
-and tries again, at most three times. A click is timed on the page
-thread from the button's release to the next task: the stage's checks, the edit with its undo step
-and the redraw of its node box; the world its worker rebuilds is not counted. The first click is left
-out, and `report.md` gives the objects the map held, the median and the slowest click beside the
-8 ms design target for the median.
+The windows run under a whole-map snowfall. Each one's RAF p95 has a 20 ms design target.
 
-`ON_BENCH_EDITOR_PARTS` names the parts to run, comma-separated: `windows`, `unitEdit`, `strokes`,
-`placing`; unset runs all four.
+| Window | View |
+| --- | --- |
+| `wide` | Farthest zoom. |
+| `wideHexes` | Farthest zoom, layers „Chodzenie i budowa” and „Właściciele”. |
+| `takenHexes` | Those and „Zajęte hexy” at 35 %, the zoom with the most hexes drawn. |
+| `closeHexes` | All three layers at 100 %. |
+| `panWideHexes`, `panTakenHexes` | As `wideHexes` and `takenHexes`, panning 1.5 s each way. |
+| `panWideHeights`, `panNumberedHeights` | „Wysokości” on, panning, at the farthest zoom and at 150 % where cells are numbered. |
+
+The other parts run under a clear sky.
+
+| Part | Zoom | `report.md` gives | Design target |
+| --- | --- | --- | --- |
+| `unitEdit` | 100 % | Edit to the frame drawing the rebuilt world, for a building moved two nodes and back over seven moves: median, fastest, slowest. The first move is dropped. | median 300 ms |
+| `strokes` | 30 % | Per row: stamps a second; page-thread stamp median, p95 and worst, as "stamp" (to the end of its region redraw) and "with frame" (to the next task); the first stamp apart; the drag's RAF p95; the stroke end's own task, time until the view is idle, and long tasks between. | stamp 8 ms; drag p95 33 ms |
+| `placing` | 100 % | Page-thread time per „Postaw” click on Obiekty, up to the next task, for 12 objects: the map's object count, median, slowest. The worker's rebuild is not counted. The first click is dropped. | median 8 ms |
+
+Stroke rows: „Podłoże” and „Podnieś” at radius 5 (11 cells) and radius 12 (25 cells), „Woda” at radius
+5, „Barwa” at both radii, „Droga” at 3 nodes, an „Obszar pogody” area, and a „Podnieś” radius 5 drag
+corner to corner for the largest stroke box. Each row drags 30 stamps in 2 s. Each row undoes its stroke,
+except the wide „Podłoże” row. A weather area counts only its end.
+
+`report.md` gives per window the RAF quantiles, page-thread task ms per frame (Chromium's
+`TaskDuration`) and the map's open time. The load gate, the hidden-tab check and browser errors
+invalidate a window as in `bench:browser`.
 
 ## Render comparisons
 

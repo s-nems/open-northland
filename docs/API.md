@@ -104,10 +104,10 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 
-Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`;
-`.sub-<subMapId>.terrain.json`, `.sub-<subMapId>.script.json`, `.sub-<subMapId>.texts.json` and
-`.sub-<subMapId>.briefing.json` for each sub-map the meta document lists; and `.asset-<16hex>.png` and
-`.asset-<16hex>.ogg` for the pictures and recordings it lists. Schemas live in `packages/data`.
+Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per
+sub-map the meta document lists, `.sub-<subMapId>` before `.terrain.json`, `.script.json`, `.texts.json`
+and `.briefing.json`; per listed picture or recording, `.asset-<16hex>.png` or `.ogg`. Schemas live in
+`packages/data`.
 
 HTTP behavior:
 
@@ -136,7 +136,7 @@ All paths are relative to `ON_API_DATA_DIR`. The default `.api-data/` is gitigno
 | `archives/<id>/<sha256>.<ext>` and `source.json` | Original archive, source URL and `updatedAt` |
 | `converted/<irVersion>-<mapFormat>/<id>/conversion.json` | Manifest: generation, verdict, file hashes and overlay fingerprints by `map.dat` digest |
 | `converted/<irVersion>-<mapFormat>/<id>/<generation>/<mapId><suffix>` | Converted files; JSON files have an extra `.gz` suffix |
-| `map-conversion-view/<irVersion>.json` | The content rows a conversion lifts a map with; written by the content build at the same path under `content/` and copied here by the deployment. Without the file of its IR version the API logs `map conversions refused` with the missing path once at start and converts nothing: an entry that needs converting stays `pending`, and nothing is downloaded, stored or published as failed for it. The rest serves |
+| `map-conversion-view/<irVersion>.json` | Content rows a conversion lifts a map with; the content build writes it under `content/`, the deployment copies it here. Without its IR version's file the API logs `map conversions refused` with the path once at start and converts nothing: an entry needing conversion stays `pending`, nothing is downloaded, stored or published as failed for it, and the rest serves |
 
 On an IR version or map format version change, the API deletes old converted versions and rebuilds
 from retained archives.
@@ -298,8 +298,8 @@ selection flow; the room protocol handles map transfer, not this HTTP API.
 Normal `npm run dev` uses the public API. The mock is an offline replay server, not a downloader or
 an example catalogue. A fresh checkout has no replay cache.
 
-Prepare the local cache once against the live upstream. Conversion needs the map conversion view of
-the checkout's IR in the data directory; copy it from your content build first:
+Prepare the local cache once against the live upstream. Conversion needs the content build's map
+conversion view in the data directory:
 
 ```bash
 mkdir -p .api-upstream-cache/map-conversion-view
@@ -316,8 +316,7 @@ ON_API_URL=http://127.0.0.1:8790 npm run dev
 ```
 
 The mock reads gitignored `.api-upstream-cache/`; the API writes `.api-data/`, which needs the same
-copy of `content/map-conversion-view/` before it converts. The app connects to 8790, not the mock on
-8791. Build [base game content](DEVELOPMENT.md#local-game-content) separately.
+`map-conversion-view/` copy. The app connects to 8790, not the mock on 8791. Build [base game content](DEVELOPMENT.md#local-game-content) separately.
 
 Mock details:
 

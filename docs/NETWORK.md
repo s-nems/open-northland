@@ -561,84 +561,106 @@ own content version matches, verifies the fingerprint, and asks the creator thro
 the server cannot deliver it. The origin is advisory: clients must validate source provenance, sender
 identity, payload schema and the expected map fingerprint.
 
-A `map` the creator addresses to itself is a deposit: the relay keeps it and forwards it to nobody. The
-creator uploads the room's map once for each copy of it it loads: a `user` or `mod` origin map as a
-deposit once the lobby settles on it, so a member returning to the started game without the map is served
-even when every guest already had it, and a catalogue map or a map the page's own maps index lists at the
-first `mapRequest`, addressed to the member who asked. Requests that reach it while that upload is under
-way, or after it, get nothing more, and a copy the relay already keeps from this room is not sent again,
-also when the player checks the files again. A copy the relay refused because the member it was addressed
-to had left (`noRecipient`) goes up again at once as a deposit, which the relay cannot refuse, and a write
-that failed goes again at the next request. So a creator uploads a map at most twice in a room, never has
-two in flight, and never passes the relay's traffic budget with maps: a map at `MAX_BLOB_BYTES` is about
-42.7 MiB on the wire against a `BYTE_BURST` of two
-of them refilled at 1 MiB/s. While the deposit uploads, the creator's other lobby messages, Start
-included, wait behind it on its socket: at 10 Mbit/s about 28 s for a map with 24 MiB of files (computed
-from the measured wire size). The relay keeps the latest map text the creator delivered
-or deposited for the room's life, replaced by its next delivery or deposit. In the lobby the text counts
-only while it is the creator's current copy: the current creator sent it, and the map fingerprint that
-creator reports is the one it reported when sending. Start keeps such a text and drops any other, so a
-text another creator sent, or one the creator's report has moved past, is not served after Start.
-`requestMap` answers with the kept text as the same `blob { type: "map", from }` the creator sent: in the
-lobby while it is the creator's current copy, and after Start to any member, such as one that returns
-without the map. Otherwise, in the lobby, it hands the connected creator one `mapRequest { from }` and
-keeps every member who asks meanwhile waiting; the copy the creator then delivers or deposits goes to each
-of them still in the room. The waiting members are dropped when the creator, the map fingerprint it
-reports or the room's world changes. The creator is asked again by the next request once the member it
-was asked for has left, or once `MAP_ASK_LAPSE_MS` (30 s) passed with nothing of a copy arriving from it.
-After Start a request is refused with `mapNotKept`, and the waiting members are dropped. Map replacement
-after Start is refused. The relay marks a member while its transport still sends the member's current
-connection a message in parts, until the client has answered every control ping of it; a `requestMap`
-that finds a kept copy for a member so marked is refused with `retryTooSoon` rather than sent the map
-again, and a connection that takes the member over starts unmarked. The relay answers one
-member's map request, and separately its initial-save request, at most once per
-`TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification. A member in the
-lobby without the map never has more than two asks out that could each bring a copy, the two copies the
-relay's send limit holds for it, since a relay without the waiting list serves a copy for every ask that
-passes the cooldown, also while the last still downloads. It asks when it finds the map missing, again
-after `TRANSFER_REQUEST_COOLDOWN_MS` when that ask was refused as too soon, and once more half of
-`MAP_DELIVERY_PATIENCE_MINUTES` (5) after its first ask, when a copy at the cap has come down even at the
-slowest rate the patience allows (about 2.4 Mbit/s); a change of the room's creator or of the map its
-creator reports starts the asking anew. At the end of the patience it says the creator did not send the
-map. A refused map request is the transfer's own: the lobby shows nothing for it. A client returning to a started game
-retries a map request refused with `retryTooSoon` once after it.
+A `map` the creator addresses to itself is a deposit: the relay keeps it and forwards it to nobody.
 
-A map's bytes are the clients' contract: gzip of the envelope version 8, so `MAX_BLOB_BYTES` bounds the
-compressed map. Its integers are 32-bit little-endian: a 12-byte header of the ASCII magic `ONRM`, the
-version and the byte length of the documents; the documents as the UTF-8 JSON
-`{ mapId, map, script, texts, briefing, meta }`; then each picture and recording `meta.assets` lists,
-in its order, as its id in 16 ASCII hex digits, its byte length and its bytes. No file passes through
-the JSON. The fingerprint covers the rules: `map`, `script` and the ordered ids of `meta`'s sub-maps
-(`roomRulesFingerprint`). The rest of `meta`, `texts` and `briefing` are the map's words, checked
-against their schemas and `null` when the map has none, so a member who already holds the map under the
-same fingerprint keeps the words and files of their own copy. No file follows the documents when the map
-lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of the sender's
-own copy is missing or fails the checks every receiver runs; the sender then sends the documents alone,
-notes why in its diagnostics, and for a damaged copy tells its player in the lobby, and the joiner plays
-without pictures and recordings. The sender writes the envelope in a worker. The envelope never carries
-a sub-map's documents: a multiplayer room refuses any map that starts a sub-mission, so no sub-map is
-played or shown in a room. Assets are map-wide, so the files it sends are every one `meta.assets` lists,
-also one only a sub-map's pages use.
+The creator uploads the room's map once per copy it loads:
 
-A receiver refuses anything but a gzip stream and stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES`
-plus 1 KiB of documents JSON, `MAX_MAP_ASSET_BYTES` and a file header for each of `MAX_MAP_ASSETS`. It
-hands the JSON parser no more than the documents' bound, and compares the room's fingerprint before it
-reads a file. It reads at most `MAX_MAP_ASSETS` files, and a file's bytes only once its id has the
-format's form, appears once, is listed by the meta document at the length the file's header gives, and
-fits `MAX_MAP_ASSET_BYTES` with the files before it. The fingerprint leaves the files out, as it leaves
-the words out, so a joiner takes the files as the creator's by their hashes: a file is the one the
-creator's meta document lists when its SHA-256 starts with the listed id and it passes the checks an
-installed map's file passes (its listed length and type, a picture's header within its caps, a recording
-mono and no longer than the cap holds). Only the room's creator's `map` blob is read, so these are the
-files the creator's copy lists. A file the meta document does not list, a listed one missing, or one that
-fails a check refuses the whole envelope, as a fingerprint mismatch does: nothing of it is stored or
-shown, and the member sees the delivery fail.
+| Map | Upload |
+| --- | --- |
+| `user` or `mod` origin | A deposit once the lobby settles on it, for members returning after Start. |
+| Catalogue map, or one the page's maps index lists | At the first `mapRequest`, to the member who asked. |
+| Copy refused with `noRecipient` | Again at once, as a deposit. The relay cannot refuse a deposit. |
+| Failed write | Again at the next `mapRequest`. |
 
-A client keeps the custom maps it verified in browser storage, the newest `MAX_CACHED_MAPS` of them, each
-as the transfer text it arrived in, files included, and validates a copy again against its fingerprint
-and permitted origin before playing it; an entry of another envelope version, or whose text is not the
-one its record describes, is deleted when first met, and one that fails to decode is skipped. Base and unknown origins are never served from that store. A catalogue map fetched from the
-catalogue's server joins the player's installed catalogue maps.
+Later requests, file rechecks and a copy the relay already keeps upload nothing. A creator uploads a map
+at most twice per room, never two at once. Its other lobby messages, Start included, queue behind a
+deposit.
+
+The relay keeps the latest map text the creator delivered or deposited, for the room's life:
+
+- The next delivery or deposit replaces it.
+- In the lobby it counts only as the creator's current copy: the current creator sent it and still
+  reports the fingerprint it reported when sending.
+- Start keeps a current copy and drops any other text.
+- Map replacement after Start is refused.
+
+A `requestMap` runs:
+
+1. A kept text that counts is answered as the creator's `blob { type: "map", from }`. After Start any
+   member gets it.
+2. In the lobby without one, the relay sends the connected creator one `mapRequest { from }` and parks
+   each member who asks.
+3. The creator's next delivery or deposit goes to every parked member still in the room.
+4. Parked members are dropped when the creator, its reported fingerprint or the room's world changes,
+   and at Start.
+5. The next request asks the creator again once the member it was asked for has left, or after
+   `MAP_ASK_LAPSE_MS` with no part of a copy arriving.
+6. After Start without a kept copy, the request is refused with `mapNotKept`.
+
+Two limits apply:
+
+- A request that finds a kept copy gets `retryTooSoon` while the member's current connection has a
+  message in parts with control pings unanswered. A connection taking the member over starts clear.
+- The relay answers one member's map request, and separately its initial-save request, at most once per
+  `TRANSFER_REQUEST_COOLDOWN_MS`. This bounds small-request/large-response amplification.
+
+A lobby member without the map asks:
+
+- when it finds the map missing;
+- again after `TRANSFER_REQUEST_COOLDOWN_MS`, if that ask was refused as too soon;
+- once more at half of `MAP_DELIVERY_PATIENCE_MINUTES` after its first ask.
+
+It never has more than two copy-bearing asks out, the two `BYTE_BURST` holds. A new creator or
+creator-reported map restarts the schedule. At the end of the patience it says the creator did not send
+the map. A refused request shows nothing in the lobby. A client returning to a started game retries a `retryTooSoon` refusal once after the cooldown.
+
+A map's bytes are the clients' contract: gzip of envelope version 8. `MAX_BLOB_BYTES` bounds the
+compressed map. Integers are 32-bit little-endian.
+
+| Part | Layout |
+| --- | --- |
+| Header, 12 bytes | ASCII magic `ONRM`, version, byte length of the documents. |
+| Documents | UTF-8 JSON `{ mapId, map, script, texts, briefing, meta }`. No file passes through it. |
+| Files | Each picture and recording `meta.assets` lists, in its order: id as 16 ASCII hex digits, byte length, bytes. |
+
+The fingerprint (`roomRulesFingerprint`) covers `map`, `script` and the ordered ids of `meta`'s sub-maps.
+The rest of `meta`, `texts` and `briefing` are the map's words. Words are schema-checked and `null` when
+absent. A member holding the map under the same fingerprint keeps its own copy's words and files.
+
+The sender writes the envelope in a worker. It sends the documents alone when:
+
+- the map lists no file;
+- documents and files together pass `MAX_BLOB_BYTES`;
+- a listed file of its copy is missing or fails the receiver's checks. Its player sees this in the lobby.
+
+The sender logs the reason in its diagnostics. The joiner then plays without pictures and recordings.
+Rooms refuse maps that start a sub-mission, and the envelope carries no sub-map documents. Assets are
+map-wide: every listed file travels, a sub-map page's included.
+
+A receiver reads only the room creator's `map` blob. It:
+
+- refuses anything but a gzip stream;
+- stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES` plus 1 KiB of JSON, `MAX_MAP_ASSET_BYTES`
+  and a file header for each of `MAX_MAP_ASSETS`;
+- parses at most the documents' bound as JSON;
+- checks the room's fingerprint before it reads a file;
+- reads at most `MAX_MAP_ASSETS` files;
+- reads a file's bytes only when its id is well-formed and unique, listed at its header's length, and
+  within `MAX_MAP_ASSET_BYTES` with the files before it;
+- accepts a file when its SHA-256 starts with the listed id and it passes an installed map's file checks:
+  listed length and type, picture header within caps, recording mono and within its length cap;
+- refuses the whole envelope on an unlisted file, a missing listed one or a failed check, as on a
+  fingerprint mismatch: nothing is stored or shown, and the member sees the delivery fail.
+
+A client keeps its verified custom maps in browser storage:
+
+- It keeps the newest `MAX_CACHED_MAPS`, each as the transfer text it arrived in, files included.
+- It validates a copy again against its fingerprint and permitted origin before play.
+- It deletes an entry of another envelope version, or not matching its record, when first met.
+- It skips an entry that fails to decode.
+- It never serves base or unknown origins from that store.
+
+A catalogue map fetched from the catalogue's server joins the player's installed catalogue maps.
 
 ### Saves
 
@@ -847,10 +869,10 @@ Each value verified against its constant; the owning package is in brackets.
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
-| `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. |
-| `MAP_ASK_LAPSE_MS` [server] | 30 s | How long the creator has to start sending the copy it was asked for before the next request asks it again. |
+| `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. The re-ask at half of it lets a map at `MAX_BLOB_BYTES` arrive at about 2.4 Mbit/s. |
+| `MAP_ASK_LAPSE_MS` [server] | 30 s | The creator's time to start sending an asked-for copy before the next request asks again. |
 | `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
-| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 92,285,964 bytes of inflated map envelope. |
+| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 92,285,964 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

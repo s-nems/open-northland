@@ -61,11 +61,10 @@ npm run test:scripts
 npm run test:vitest
 ```
 
-`scripts/test/first-download.test.mjs` reads the production build and fails when the menu's or a
-match's first download carries a module, catalogue or stylesheet of the editor. Without a build, or
-with a build of another client identity (the hash of the client packages' sources and the lockfile,
-not of every build input), it skips and says why. CI's build job runs it right after `npm run build` with
-`ON_REQUIRE_APP_BUILD=on`, under which either case fails instead:
+`scripts/test/first-download.test.mjs` fails when the production build's first download for the menu or
+a match carries an editor module, catalogue or stylesheet. Without a build, or with one of another client
+identity (the hash of the client packages' sources and the lockfile, not of every build input), it skips
+and says why; with `ON_REQUIRE_APP_BUILD=on` both fail. CI's build job runs it right after the build:
 
 ```bash
 npm run build && ON_REQUIRE_APP_BUILD=on node --test scripts/test/first-download.test.mjs
@@ -322,17 +321,16 @@ that a real GPU boots as fast. It needs local content and a built `dist`, so it 
 A boot passes when, within `--boot-timeout-ms` (default 90000), the loading screen closes, the world
 draws at least three frames with sprites, the screen centre is not a blank canvas, the page logs no
 error, and the renderer linked its catalogue programs during the `shaders` step without linking a
-program of those families again once the world draws. The editor has no debug handle, so its row
-counts three animation frames after its view mounted and leaves the frames and drawn columns empty. A
-boot notice, the editor's notice or a problem report stops the boot as failed. A renderer string that
-is not the requested backend is refused, since Chromium falls back to SwiftShader silently. The table
+program of those families again once the world draws. An editor boot passes three animation frames
+after its view mounts. Its frames and drawn columns stay empty. A boot notice, the editor's notice or a
+problem report fails the boot. A renderer string that is not the requested backend is refused, since Chromium falls back to SwiftShader silently. The table
 lists the renderer string, when each boot phase began, the boot time and the frames drawn; a failed
 boot leaves a screenshot under `bench-out/boot-check/`.
 
 | Option | Default and effect |
 | --- | --- |
 | `--angle` | The machine's own backend (`metal` on macOS, `d3d11` on Windows), then `swiftshader`: the software device a machine without GPU acceleration, a virtual machine or a remote desktop falls back to, whose JIT compiles each shader at its first draw rather than at link. |
-| `--maps` | `magiczny_las`, two maps picked by id from `maps-index.json` and one joined sub-map, printed at the start. An entry is a map id, a sub-map's `<map>.sub-<sN>` or its `map=<map>&subMap=<sN>` search; a sub-map boots as a match only, since the editor opens its map whole. |
+| `--maps` | `magiczny_las`, two maps picked by id from `maps-index.json` and one joined sub-map, printed at the start. An entry is a map id, `<map>.sub-<sN>` or `map=<map>&subMap=<sN>`; a sub-map boots as a match only, since the editor opens its map whole. |
 | `--build` | Rebuilds `dist` first. |
 | `--docker` | Runs the check in the Playwright image of the installed Playwright version on Linux SwiftShader. `--angle=gl` there is ANGLE over Mesa's llvmpipe; `vulkan` is SwiftShader again and is refused. llvmpipe is opt-in because it reaches the drawn world a minute or more after the `hud` phase and then runs at about a frame a second, although every catalogue program compiles and draws first within 2 s there. No player device falls back to it, as Chromium without a GPU uses SwiftShader. |
 
@@ -345,70 +343,40 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 
 ## Editor smoke
 
-`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this checkout
-in one headless Chromium page, the interface in Polish. It is a slow test, not part of the per-change
-loop: run it once per integration round of editor work and before a merge, beside the
-[editor journey](#editor-journey). Each step's own behavior lives in the editor's unit and jsdom tests;
-the smoke proves the parts hold together in a real browser:
+`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this checkout in
+one headless Chromium page (`scripts/test-modes/editor.mjs`). It catches editor parts that pass their unit
+tests but break together in a real browser: opening, drawing, editing, saving and playing a map. Any
+console error fails it.
 
-- the menu's „Edytor map” shows the first screen, and a folder of one old-format map built from the
-  importer's test support opens with „Mapa wczytana” as a map the library holds;
-- on each map (`--maps`, default `walhalla`): it opens holding every file it lists, the view draws a
-  frame that is not blank, „Pozycja” follows the pointer over the map, and each of the six stages opens;
-- a stroke of „Podnieś” and a placed beech each change the map and the pixels under them, and undo back
-  to the view before and redo;
-- a resize and its undo, and a new sub-map and its undo, build the view anew, which draws;
-- „Nowa mapa” over the copy's unsaved changes asks first, and „Zostań w edytorze” keeps them;
-- the first Ctrl+S stores the copy under its own address, and the page reloaded opens it with every
-  terrain lane and document as saved;
-- „Zagraj” starts a match that runs and draws, and the pause menu's „Wróć do edytora” opens the map as
-  saved.
+| Option | Default |
+| --- | --- |
+| `--maps` | `walhalla` |
+| `--shots` | `bench-out/editor-smoke/`; a failure leaves `stopped.png` there |
+| `--minutes` | 10; a wedged page is ended after it |
 
-Any console error fails the run. It prints each step's time, stops at the first failure with
-`stopped.png` under `--shots` (default `bench-out/editor-smoke/`), and ends a wedged page after
-`--minutes` (default 10). It needs local content, so it never runs in CI. It takes about a minute on an
-Apple M2 Pro with other work running.
+Run it once per integration round of editor work and before a merge. It needs local content and never
+runs in CI. It takes about a minute on an Apple M2 Pro under load.
 
 ## Editor journey
 
-The chain an author takes with a map of the game, which each package's own tests cover a step at a
-time, runs as one journey in four tiers. Their maps, edits and tick count are test design values in
+The editor journey runs an author's path end to end: copy a game map, edit, save, reload, play, return
+to the editor, export and reimport. It catches breaks between the editor's documents, the game's loaders
+and the map stores. Its maps, edits and tick count live in
 `packages/app/test/real-content/editor-journey.ts`.
 
-- `test:content`, `maps/editor-corpus.test.ts`, beside the editor's check that reads the same maps
-  once: every content map opened as a copy takes a ground, a height and a tint stamp, a tree placed
-  and an object taken off, a start moved, a rule renamed, a text written and a stamp on its first
-  sub-map, is saved over its first save and read back as the editor opens a map. The documents read
-  back hold exactly those edits and differ from the unedited copy nowhere else, a revision more
-  aside. The smallest map, the largest, the scenario with the most rules, a skirmish and a mission
-  with a sub-map then build, from what they saved and through the game's loaders, the world the
-  editor's documents build, and run. Two builds from one seed are not compared: the
-  goldens and the fuzz suite own that.
-- `test:content`, `maps/editor-from-disk.test.ts`: three content maps' ground, heights and landscape
-  objects written in code as the old game's `map.dat` beside a small authored roster go in through the
-  original-format entrance with the content's own conversion view, then take the same edits, save,
-  read back and play as above. Nothing of the original's files is read or kept.
-- `test:gate` and `test:desktop`, `packages/app/test-e2e/editor-journey.ts`: the menu's „Edytor map”,
-  „Kopia mapy z gry” of a small map, a stroke of ground and a raised cell, the first save, the page
-  loaded again and the map opened from „Moje mapy”, „Zagraj” from Reguły into the lobby with the
-  keyboard on its start, and a match that shows the raised cell, survives a reload and saves a game;
-  the pause menu's „Wróć do edytora” to Reguły with the edits, no history and the notice that says so,
-  the card's „Zagraj” asking the same question, the keyboard never on the page body, the map's file
-  holding exactly the files the library holds of it and read back in as a new map with equal
-  documents; once the map changed again, the menu's „Wczytaj grę” refuses the game saved before and
-  says why. The gate run needs the content's `piracka_utopia_1_0` and skips without it.
+| Run | Test file under `packages/app/` | Needs |
+| --- | --- | --- |
+| `test:content` | `test/real-content/maps/editor-corpus.test.ts`: every content map takes each edit kind and reads back with exactly those edits; five maps then build and run | local content |
+| `test:content` | `test/real-content/maps/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
+| `test:gate`, `test:desktop` | `test-e2e/editor-journey.ts`, in the browser and in the shell | `piracka_utopia_1_0`; the gate run skips without it |
 
 ## Map list pass
 
-`npm run test:map-list -- --origin=http://127.0.0.1:<port>` saves a copy of a shipped map in the
-editor of a running dev server, stores beside it a draft naming a tribe the game lacks and a map a
-newer build saved in a newer map format, each with the check its save runs, and checks how New Game
-lists each at 1366 x 768 and 1920 x 1080: the tag „Z edytora”, a draft greyed with its reason and
-„Otwórz w edytorze”, the newer map with the release that made it, and no play button for either.
-It then starts the draft by its link, which the game refuses with the reason on the loading card,
-and opens the draft in the editor from its card on Sprawdzenie, which says the same reason over the
-map and marks Gracze as the stage that holds it. Its screenshots go under `--shots` (default `bench-out/map-list/`), and
-the maps it stored leave the library at the end. It needs local content, so it never runs in CI.
+`npm run test:map-list -- --origin=http://127.0.0.1:<port>` (`scripts/test-modes/map-list.mjs`) checks
+how New Game lists, refuses and starts editor maps at 1366 x 768 and 1920 x 1080. It covers a saved
+copy, a draft naming a missing tribe and a map in a newer map format. Screenshots go under `--shots`
+(default `bench-out/map-list/`). The maps it stores leave the library at the end. It needs a running dev
+server and local content, and never runs in CI.
 
 ## Sim worker host
 
@@ -442,12 +410,10 @@ needs no content, only `npx playwright install chromium`; with the content it al
 [editor journey](#editor-journey). Every browser harness that opens the menu or a map seeds the flag
 through `scripts/browser/harness-settings.mjs` or its own one helper.
 
-The web installed-map store's write rules run in `npm test` over `fake-indexeddb`, which a test file
-stubs in for itself. The same `test:gate` run checks what only a browser shows, against Chromium's
-own IndexedDB on a blank page of the dev server: an update runs in a strict transaction; a failure
-at each request of a write, thrown or as an abort between tasks, leaves the map and a download the
-write evicts wholly old or wholly new; and a browser out of quota (a refused put, or an abort holding
-`QuotaExceededError`) reaches the page as `MapStorageFullError`.
+`npm test` covers the web installed-map store's write rules over `fake-indexeddb`
+(`packages/app/test/content/map-source/store.test.ts`). `test:gate` covers what only Chromium's own
+IndexedDB shows (`packages/app/test-e2e/installed-map-storage.test.ts`): writes stay atomic when a
+request fails, and a full quota reaches the page as `MapStorageFullError`.
 
 ## Desktop boot and persistence
 
@@ -460,10 +426,8 @@ local port. It checks:
 - menu map previews and both sprite URL spellings;
 - save, relaunch and load with the same tick and state hash;
 - that development starts windowed on both a fresh profile and a profile remembering fullscreen;
-- that the editor saves a copy of a game map through the shell's port, opens it again after a
-  relaunch, writes a later save over it into one generation folder, and that a match plays it;
-- the [editor journey](#editor-journey) in the shell, its map's file written where a stubbed save
-  dialog says and read back through a stubbed open dialog, all in one window;
+- the editor's save, relaunch and play through the shell's port (`editor-save.test.ts`);
+- the [editor journey](#editor-journey) with stubbed file dialogs (`editor-journey.test.ts`);
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;
@@ -492,7 +456,7 @@ deliberately unavailable; synthetic fixtures remain the committed regression tes
 | Command | Runs | Use for |
 | --- | --- | --- |
 | `npm run test:content` | code paths that consume an existing generated content set | loaders, id joins, overlay behavior, scenarios based on real extracted rows |
-| `npm run test:pipeline` | a fresh conversion into a temporary directory, then the real-content checks against that result, with the checks that read the original's map files from the pack and the ones over what the import made of each map's script, which the run writes beside its output (`ON_SCRIPT_REPORT`); reads the unpacked data pack at `ON_DATA_ROOT`, `.cache/data/unpacked` by default | source parsing, schemas, decoders, map conversion, output layout |
+| `npm run test:pipeline` | a fresh conversion into a temporary directory, then the real-content checks against that result, including those reading the original's map files from the pack and those over each map's script import report, written beside the output (`ON_SCRIPT_REPORT`); reads the unpacked data pack at `ON_DATA_ROOT`, `.cache/data/unpacked` by default | source parsing, schemas, decoders, map conversion, output layout |
 
 The relayed-session runs in `test:content` play a few hundred ticks by default; `ON_RELAY_TICKS=10000`
 lengthens them. `relay-map-parity.test.ts` is more than half of the suite's runtime, so `test:content`
@@ -719,7 +683,7 @@ area the fix touched.
 | Army movement, orders or combat (`packages/sim/src/systems/{movement,orders,conflict}`), the snapshot mirror or session host (`packages/sim/src/inspect`, `packages/app/src/session`) or networking (`packages/lockstep`, `packages/net-*`, `packages/app/src/net`) | standard gates plus `npm run test:slow` |
 | Sim behavior | standard gates plus the focused scenario test of the changed rule |
 | Pipeline or schema | standard gates plus `npm run test:pipeline` |
-| The map format (`packages/data/src/map-format`) or a converter that writes it (`packages/map-import`, `tools/asset-pipeline/src/stages/maps`) | standard gates, which compare the format's contract and corpus (`packages/data/test/fixtures/map-format/v1/`) with the code, plus `npm run test:pipeline` and, with local content, `npm run test:content` |
+| The map format (`packages/data/src/map-format`) or a converter that writes it (`packages/map-import`, `tools/asset-pipeline/src/stages/maps`) | standard gates (they check the format's contract and corpus, `packages/data/test/fixtures/map-format/v1/`, against the code) plus `npm run test:pipeline` and, with local content, `npm run test:content` |
 | Translation overlays (`translations/`) | `npm run check:translations` with the unpacked pack present |
 | Real-content consumers | standard gates plus `npm run test:content` when local content exists |
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |

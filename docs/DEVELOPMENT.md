@@ -115,8 +115,8 @@ installers and the web image. Player-selected local maps are converted separatel
 
 `npm run dev` and `npm run build` start with `node scripts/content/build-content.mjs --if-stale`, which
 builds `content/` when the tree is missing or its `build-stamp.json` names another archive hash, IR
-version, map format version or translation set, and otherwise returns at once. In a Git worktree it first clones the
-primary checkout's `content/` when that tree's stamp matches, and a worktree that must convert clones
+version, map format version or translation set, and otherwise returns at once. In a Git worktree it
+first clones the primary checkout's `content/` when that tree's stamp matches, and a worktree that must convert clones
 the primary checkout's unpacked pack instead of extracting the archive again. A clone (APFS, or a
 reflink on Btrfs or XFS) shares the bytes until either tree changes them; where the two checkouts sit
 on different volumes or the file system cannot clone (ext4, NTFS), the worktree copies the tree
@@ -192,12 +192,12 @@ loading a save preserves its stored mission rules.
 `npm run mission:script -- <map id> [--lang pol] [--pages] [--mission <n>]` prints one map's script as
 the game runs it: every mission with decoded goals and results, opcodes this build cannot run marked,
 goal texts, the pages its results open and, with `--pages`, every briefing page. It reads the
-generated sidecars, so corrections are included; a sub-map goes by `<map id>.sub-<sub-map id>`, the
-name its files are served under. `npm run map:convert -- <map id>` re-converts one
-base map from the unpacked pack through the corrections into this checkout's own `content/` and
-refreshes its `maps-index.json` row; it refuses a shared primary content directory (`ON_CONTENT_DIR`),
-and a worktree's own `content/` is the clone `npm run dev` or `npm run build` left. Campaign maps, and
-a map that starts a sub-mission or is one, which the full build joins, need the full `build:content`. Both need the workspace built (`npx tsc --build`).
+generated sidecars, so corrections are included; a sub-map goes by its served name
+`<map id>.sub-<sub-map id>`. `npm run map:convert -- <map id>` re-converts one base map from the
+unpacked pack through the corrections into this checkout's own `content/` and refreshes its `maps-index.json` row; it refuses a shared primary content directory (`ON_CONTENT_DIR`),
+and a worktree's own `content/` is the clone `npm run dev` or `npm run build` left. Campaign maps,
+sub-maps and maps that start one need the full `build:content`, which joins them. Both need the
+workspace built (`npx tsc --build`).
 
 ## Translation overlays
 
