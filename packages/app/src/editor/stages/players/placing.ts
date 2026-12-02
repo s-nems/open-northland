@@ -58,12 +58,8 @@ export interface PlacingEvents {
   ended(from: string | null, seat: Seat): void;
 }
 
-/**
- * The armed map of a seat's start: the banner and the left button's words name the player, the ghost
- * follows the cursor with the start's ground and its units, red with the reason where the start may not
- * stand, and a click places the start as one undo step and arms the next open player that owns no unit,
- * or moves it and ends. A refused click places nothing and says why in a toast.
- */
+/** The armed map of a seat's start: a click places the start as one undo step and arms the next open
+ *  player that owns no unit, or moves it and ends. A refused click places nothing and says why. */
 export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): StartPlacing {
   const own = ctx.words.players.placing;
   /** The kit each seat's start was last given or is to be placed with, this session. */

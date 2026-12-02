@@ -97,12 +97,8 @@ export interface Sheet {
  *  space between them. Narrower, the second stands under the first. */
 const PAIR_MIN_WIDTH = 880;
 
-/**
- * The open page as one sheet of the mission book the author types straight into: every heading and
- * paragraph a field set as the book sets it, stitched into one text by the keys, with pictures,
- * recordings, map views and a converted page's chips on lines of their own. With a second language the same rows
- * stand on a second sheet beside it, or under it in a narrow tab, taking translations alone.
- */
+/** The open page as one sheet of the mission book the author types straight into, set as the book sets
+ *  it. With a second language the same rows stand on a second sheet, taking translations alone. */
 export function createSheet(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,

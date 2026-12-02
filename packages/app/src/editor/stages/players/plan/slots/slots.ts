@@ -99,12 +99,9 @@ export interface PlanSlotEditing {
   dialog(open: { close(): void } | null): void;
 }
 
-/**
- * The plan's slots, over the plan's own table of what each field takes (`planPick`): a list opens in a
- * window over the editor with the Rules stage's list in it, a typed value or a row of words in a popover
- * under the slot, and a new place is picked on the map. Every pick is one undo step and gives the slot
- * back the keyboard; a number past the range the plan offers is taken on a second „Gotowe”.
- */
+/** The plan's slots, over the plan's own table of what each field takes (`planPick`). Every pick is one
+ *  undo step and gives the slot back the keyboard; a number past the range the plan offers is taken on
+ *  a second „Gotowe”. */
 export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   const { words, reading } = deps;
   const slots = words.rules.slots;

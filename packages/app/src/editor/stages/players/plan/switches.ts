@@ -87,14 +87,8 @@ export interface Switches {
   show(plan: ComputerSeat): void;
 }
 
-/**
- * „Co robi komputer”: a switch for each thing the seat's computer does, named by what it does and on
- * while it does it, whatever flag the map stores. Two switches stand over the whole computer; under
- * „Osada” and „Wojsko” the parts of what it does on its own, which show off and cannot be switched while
- * a switch over them is off. Beside the part each belongs to stand the numbers the map's plan breeds
- * people by and the post of its idle soldiers; last, how many rules send the seat a signal. Under a
- * switch one line says what the seat does without it. Each change is one undo step.
- */
+/** „Co robi komputer”: a switch per thing the seat's computer does, on while it does it, whatever flag
+ *  the map stores. A part under a switch that is off shows off and cannot be switched. */
 export function createSwitches(deps: SwitchesDeps): Switches {
   const { ctx } = deps;
   const own = ctx.words.players.plan.switches;

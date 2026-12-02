@@ -98,15 +98,8 @@ export interface CompareView {
   focusStart(): void;
 }
 
-/**
- * „Porównanie startów”: in place of the stage's columns, one row per player, what its
- * start holds and what lies within the radius round it, and the walking route to its nearest rival. The
- * seats a person may take come first; the rest follow under their own heading. The lowest value of a
- * column among the persons' seats carries a warning sign and a word where it stands out; the rest carry
- * none, unless no seat is a person's, when every seat is compared. A row's control selects the player
- * and shows its start on the map, or arms „Postaw start” for a player without one. The radius is a view
- * setting the stage keeps while it lives, never a step. It edits nothing.
- */
+/** „Porównanie startów”, in place of the stage's columns. It edits nothing; its radius is a view
+ *  setting the stage keeps while it lives, never a step. */
 export function createCompareView(deps: CompareViewDeps): CompareView {
   const { ctx } = deps;
   const own = ctx.words.players.compare;

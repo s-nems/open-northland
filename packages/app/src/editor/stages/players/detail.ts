@@ -91,15 +91,9 @@ export interface SeatDetail {
   dispose(): void;
 }
 
-/**
- * The detail of the selected player, in its own column: its number and name with the button that
- * deletes it, for a closed player the line that says so with „Otwórz gracza”, then three tabs. „Gracz”
- * is who it is, how the game treats it, what the map forbids it and the trade offers of its buildings;
- * „Start” is where it starts and with what, its papers, and the copy of its start to the others;
- * „Komputer”, „Warunki” and „Zadania” are its computer's plan: what the computer does, the conditions
- * it tests and its tasks, the last two with their counts and only for a player the computer runs. Each
- * tab of each player keeps the place it was scrolled to.
- */
+/** The detail of the selected player, in its own column, on the tabs „Gracz”, „Start” and „Komputer”;
+ *  „Warunki” and „Zadania” only for a player the computer runs. Each tab of each player keeps the
+ *  place it was scrolled to. */
 export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
   const { ctx, placing } = deps;
   const own = ctx.words.players.detail;

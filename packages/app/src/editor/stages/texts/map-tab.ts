@@ -89,15 +89,8 @@ export interface MapTabSounds {
   readonly words: EditorMessages['shell']['preview'];
 }
 
-/**
- * The tab „Mapa”: „Rodzaj mapy”, whose other kind asks before it changes the map,
- * with the kind's sentence from „Nowa mapa”; the map's name and description with their
- * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
- * field commits when it is left; a field that holds the keyboard keeps what the author typed while the
- * rest follows the map. Author and music share one row under the picture; a skirmish says above them
- * that it needs nothing more. The music has a line for the main map and each sub-map; a line's piece
- * plays from its button, and stops once any line holds another piece.
- */
+/** The tab „Mapa”. A field commits when it is left; one that holds the keyboard keeps what the author
+ *  typed while the rest follows the map. A music line's piece stops once another line plays one. */
 export function createMapTab(
   words: EditorMessages['texts'],
   kinds: EditorMessages['first']['newMap']['kinds'],

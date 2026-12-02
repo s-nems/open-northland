@@ -111,17 +111,9 @@ const CTRL_STEPS: Readonly<Record<string, readonly [rows: number, items: number]
 };
 
 /**
- * The table of „Teksty reguł”: a row per text with „Gdzie”, the required
- * language and the second one, edited in place. Only the rows in view are in the document, at a fixed
- * height, so the largest table draws as fast as a short one; a row whose cell holds the keyboard stays
- * while it is scrolled away, with what the author typed.
- *
- * A cell shows two lines of its text, each hidden character as a mark; the keyboard turns it into a
- * field that grows with the text up to {@link MAX_FIELD_PX}. The table is one tab stop. Inside it Tab
- * and Shift + Tab go from cell to cell along a row and on to the next one; Enter commits and goes down
- * the column and Shift + Enter up it, or writes a line break in a text that holds lines; Ctrl with an
- * arrow goes to the neighbouring cell, „Gdzie” and „Usuń” included, while the field holds no change.
- * A cell commits when it is left; Esc puts the stored text back and stays.
+ * The table of „Teksty reguł”. Only the rows in view are in the document, at a fixed height; a row whose
+ * cell holds the keyboard stays while it is scrolled away, with what the author typed. The table is one
+ * tab stop; a cell commits when it is left, and Esc puts the stored text back.
  */
 export function createTextTable(
   words: EditorMessages['texts']['table'],

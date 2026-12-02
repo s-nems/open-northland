@@ -62,12 +62,8 @@ export interface FileSlot {
   focusRefusal(): void;
 }
 
-/**
- * A file slot: a thumbnail, or a sound glyph for a recording, a select of the map's
- * files of its kind with their sizes, „Odtwórz” and „Pauza” for a chosen recording, and „Dodaj plik”,
- * which uploads a file and puts it in the slot in one step; while it converts the thumbnail says so,
- * and a refusal shows under the slot.
- */
+/** A file slot: a select of the map's files of its kind, and „Dodaj plik”, which uploads a file and
+ *  puts it in the slot in one step. */
 export function createFileSlot(
   context: () => FileWordsContext,
   spec: SlotSpec,

@@ -209,12 +209,9 @@ function usesMark(plan: ComputerSeat, index: number, reading: PlanReading, links
   };
 }
 
-/**
- * The plan's conditions as the tab „Warunki” shows them: each led by its name, a slot of its own, then
- * its sentence without its options, which stand as icons under it; at the line's end what the author
- * cannot change about a range condition, a signal the map lacks, and how many rows use it. A
- * combination that joins fewer conditions than the game reads offers one more.
- */
+/** The plan's conditions as the tab „Warunki” shows them, each led by its name and slot, its options as
+ *  icons under the sentence. A combination that joins fewer conditions than the game reads offers one
+ *  more. */
 export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: PlanLinks): LineView[] {
   const { context, names, words, signals } = reading;
   return plan.conditions.map((row, index): LineView => {
@@ -274,12 +271,8 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
   });
 }
 
-/**
- * The plan's tasks as the tab „Zadania” shows them: each led by the name its author gave it, if any,
- * then opened by when it runs, a button beside that
- * leading to the condition it waits for; its options as icons under it, and for a defending or
- * attacking task its share of the free soldiers.
- */
+/** The plan's tasks as the tab „Zadania” shows them, each opened by when it runs, its options as icons
+ *  under it, and for a defending or attacking task its share of the free soldiers. */
 export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] {
   const { context, names, words } = reading;
   const shares = soldierShares(plan);

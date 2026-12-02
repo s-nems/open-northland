@@ -62,13 +62,9 @@ const CHIP_WALK: Readonly<Record<string, (at: number, count: number) => number>>
   End: (_, count) => count - 1,
 };
 
-/**
- * The language bar: the required language, always pressed, one chip per optional language with its
- * missing count and a remove button, „Dodaj język” with the game's languages the map lacks, and the
- * fallback line. At most one optional chip is pressed: its language shows beside the required one.
- * Language names are the game's own, each in its own language. The chips are one tab stop: the
- * arrows, Home and End walk them, and Delete removes the one the keyboard is on.
- */
+/** The language bar. At most one optional chip is pressed: its language shows beside the required one.
+ *  The chips are one tab stop: the arrows, Home and End walk them, and Delete removes the one the
+ *  keyboard is on. */
 export function createLanguageBar(
   words: EditorMessages['texts'],
   names: Readonly<Record<Language, string>>,

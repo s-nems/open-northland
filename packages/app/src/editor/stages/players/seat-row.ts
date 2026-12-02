@@ -47,12 +47,8 @@ function roomWho(ctx: Pick<PlayersContext, 'words'>, script: ScriptDocument, ent
   return offers.empty ? who.empty : who.person;
 }
 
-/**
- * A player's row of the list: the number on its lobby colour, its name, and under it its tribe, who
- * plays it (for the room's choice, who may take it) and its team; at the end „bez startu” with a warning where a person may take it and it owns
- * no unit, or that it is closed. A closed player's row has a dashed edge and a crossed number. The row is an
- * option of the list: a press selects the player.
- */
+/** A player's row of the list, an option of the list: a press selects the player. „bez startu” warns
+ *  where a person may take the seat and it owns no unit. */
 export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => void): SeatRow {
   const own = ctx.words.players;
   const row = element('li', 'editor-seat');

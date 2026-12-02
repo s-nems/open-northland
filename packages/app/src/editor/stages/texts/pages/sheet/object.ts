@@ -155,13 +155,9 @@ export interface SheetShowOnMap {
   show(nodes: readonly { readonly hx: number; readonly hy: number }[]): void;
 }
 
-/**
- * A thing of the sheet the author does not type: a picture as the book sets it, a recording as a small
- * player, a map view, or a block of a converted page as a quiet chip. It takes the keyboard as one
- * thing; while it holds it, a panel under it offers its file, what the view shows or where a move of
- * the game's view goes, or says what the chip does for the player and how an author's own page does
- * the same.
- */
+/** A thing of the sheet the author does not type: a picture, a recording, a map view or a converted
+ *  page's chip. It takes the keyboard as one thing; while it holds it, a panel under it offers what
+ *  can be changed. */
 export function createSheetObject(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,

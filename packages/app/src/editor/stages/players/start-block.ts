@@ -60,15 +60,8 @@ export interface StartBlock {
   show(view: PlayersView, entry: SeatEntry): void;
 }
 
-/**
- * The start of the selected player: where it starts, at its headquarters with „Przestaw”, else where its
- * units start, each with the button that shows it on the map; then „Zestaw”, one strip of what it starts
- * with: „Brak”, no headquarters, „Sama kwatera” and the kits. The strip shows what the map holds; a kit
- * for a player without a headquarters arms the map to place it, „Brak” takes the headquarters away once
- * the author says so. Then what the start holds and its „Zapasy”; each edit one undo step that the map
- * draws as it lands. A closed player's start stays editable as data, but is placed and moved only once it
- * is open. A monster people's player without a headquarters has no kit: a line says what it starts with.
- */
+/** The start of the selected player. Each edit is one undo step the map draws as it lands; a closed
+ *  player's start stays editable as data, but is placed and moved only once it is open. */
 export function createStartBlock(
   ctx: PlayersContext,
   placing: StartPlacing,

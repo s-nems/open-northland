@@ -72,13 +72,9 @@ export interface PlanView extends Pick<ShownPlan, 'seat'> {
   dispose(): void;
 }
 
-/**
- * The plan of a seat's computer on three tabs: „Komputer” is what the computer does, switch by switch;
- * „Warunki” its named conditions; „Zadania” its tasks. A
- * condition and a task are each a line of the Rules stage's own line list with the plan's sentences.
- * What the plan must still fill in stands over the open tab with the way to it. Every edit is one undo
- * step of the Gracze stage.
- */
+/** The plan of a seat's computer on the tabs „Komputer”, „Warunki” and „Zadania”. A condition and a
+ *  task are each a line of the Rules stage's line list; every edit is one undo step of the Gracze
+ *  stage. */
 export function createPlanView(deps: PlanViewDeps): PlanView {
   const { ctx, reading } = deps;
   const { words } = ctx;

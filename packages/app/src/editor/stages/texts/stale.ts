@@ -1,11 +1,8 @@
 import type { Language } from '@open-northland/data';
 
-/**
- * The translations „do sprawdzenia”: written for a required text the
- * author changed since, for the rest of the editor session. The format keeps no source text beside a
- * translation, so the marks live only here. A mark leaves when its translation is written again, or
- * when the required text is back to the one the translation was written for.
- */
+/** The translations „do sprawdzenia”, written for a required text changed since, kept for the session
+ *  only: the format keeps no source text beside a translation. A mark leaves when its translation is
+ *  written again, or when the required text is back to the one it was written for. */
 export interface StaleMarks {
   /** The required text of `key` changes from `before`; its translations in `translated` were written
    *  for it, unless a mark already says what they were written for. */

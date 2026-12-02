@@ -47,13 +47,8 @@ export interface Roster {
   focusQuestion(): void;
 }
 
-/**
- * The list of players: its title with how many there are and „Dodaj gracza”, then one list of options,
- * „Cała mapa” first and a row per player in number order with a dashed row for each free number between
- * them. The list is one tab stop: the arrows, Home and End walk and select its rows once the keyboard
- * put the focus there, and Enter or the right arrow moves into what is selected. Selecting a row never
- * scrolls anything but the list itself. While the map has no player the stage shows „Ilu graczy?”.
- */
+/** The list of players, one tab stop whose arrows, Home and End walk and select its rows; Enter or the
+ *  right arrow moves into what is selected. Selecting a row scrolls nothing but the list itself. */
 export function createRoster(ctx: PlayersContext, events: RosterEvents): Roster {
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;

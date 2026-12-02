@@ -46,14 +46,8 @@ export interface RelationsGrid {
   reveal(from: Seat, to: Seat, key?: string): void;
 }
 
-/**
- * „Stosunki” of a scenario: a grid, rows who and columns toward whom, its
- * cells „P”, „N” and „W” told apart by letter and outline as well as colour, its headers staying in
- * view; one tab stop walked with the arrows, and a click or Enter selects the pair. Under it the pair
- * editor: the three attitudes, „w obie strony” and under their own title the pair's locks, for team
- * mates too, so an ally may be locked; beside the attitudes it says which teams a change made or broke up. Every change is
- * one undo step.
- */
+/** „Stosunki” of a scenario: the grid of who stands how toward whom, one tab stop walked with the
+ *  arrows, and the selected pair's editor, whose locks hold for team mates too. */
 export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   const own = ctx.words.players.teams;
   const root = element('div', 'editor-players__relations');

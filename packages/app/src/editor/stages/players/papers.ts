@@ -33,12 +33,9 @@ export interface PapersBlock {
   show(view: PlayersView, entry: SeatEntry): void;
 }
 
-/**
- * „Papiery”: the papers a player holds from the first tick, in the order the game
- * hands them out, each under the game's own name with a remove button; a paper that names a building
- * picks it in its row. „Dodaj papier…” beside the title offers the three kinds the game spends on a placement; a
- * converted map's other kinds stay as rows that say the game does nothing with them.
- */
+/** „Papiery”: the papers a player holds from the first tick, in the order the game hands them out.
+ *  „Dodaj papier…” offers the three kinds the game spends on a placement; a converted map's other kinds
+ *  stay as rows. */
 export function createPapersBlock(ctx: PlayersContext): PapersBlock {
   const own = ctx.words.players.papers;
   const root = element('section', 'editor-players__block');

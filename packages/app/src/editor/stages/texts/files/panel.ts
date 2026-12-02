@@ -110,12 +110,8 @@ export interface FilesPanel {
 /** The menu picture's place. */
 const MAP_PICTURE: SlotPlace = { kind: 'mapPicture' };
 
-/**
- * The map's files of the Texts stage: uploads through the session,
- * every edit one undo step through the assets model, a preview or a recording played from the
- * session's bytes, a removal that asks while some place uses the file, and the keyboard put on the
- * next sensible control after each of them.
- */
+/** The map's files of the Texts stage: every edit one undo step, a removal that asks while some place
+ *  uses the file, and the keyboard on the next sensible control after each. */
 export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   const { model, history, words } = deps;
   const own = words.files;

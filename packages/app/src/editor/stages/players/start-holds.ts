@@ -34,12 +34,8 @@ function tally(names: readonly string[]): Held[] {
   return [...counts].map(([name, count]) => ({ name, count }));
 }
 
-/**
- * What a start holds: its people by trade and its buildings read only, since placing and removing them
- * belong to Obiekty, where „Edytuj w Obiektach” selects the headquarters; then „Zapasy”, the
- * headquarters' stock, edited here. A player without a headquarters starts with every unit it owns, the
- * first of them selected there, and keeps its stock in its buildings, which Obiekty edits.
- */
+/** What a start holds. Its units are read only here, since placing and removing them belong to Obiekty;
+ *  „Zapasy”, the headquarters' stock, is edited here. */
 export function startHolds(ctx: PlayersContext, view: PlayersView, entry: SeatEntry): HTMLElement[] {
   const own = ctx.words.players.start;
   const { seat } = entry;

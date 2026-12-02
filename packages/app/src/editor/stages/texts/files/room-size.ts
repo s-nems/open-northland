@@ -22,10 +22,9 @@ export interface RoomSize {
 }
 
 /**
- * The compressed size of the room envelope of `model`'s main map and the files it lists (the bar „Pokój”),
- * off the documents and files the editor holds. It is measured again once asked after a change and the last
- * measure stays meanwhile; `measured` hears each new one. When a listed file's bytes are missing the room
- * sends no file, and the documents alone are measured.
+ * The compressed size of the room envelope of `model`'s main map and the files it lists (the bar
+ * „Pokój”). It is measured again once asked after a change, and the last measure stays meanwhile;
+ * `measured` hears each new one.
  */
 export function createRoomSize(
   model: MapModel,

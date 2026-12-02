@@ -70,14 +70,9 @@ const DETAIL_STEPS: Readonly<Partial<Record<PlayerStep, string>>> = {
   offer: ADD_OFFER_KEY,
 };
 
-/**
- * Where the step `step` shows (undo and redo open the stage and focus what changed), read from the
- * step's own name and the seats it names: a control of a seat's detail, the list for players added or
- * taken away, a seat's team select in its detail while the detail shows that seat (`shown`) and
- * otherwise in the list of teams, a pair of the relations with the control the step changed, a room
- * setting, or a control or line of a seat's computer plan. `seats` are the seats the map holds after
- * the step. Null for another stage's step.
- */
+/** Where step `step` shows after an undo or redo, read from its name and the seats it names; `seats`
+ *  are the seats the map holds after the step, `shown` the seat the detail shows. Null for another
+ *  stage's step. */
 export function travelTarget(
   step: CatalogueText,
   seats: ReadonlySet<Seat>,

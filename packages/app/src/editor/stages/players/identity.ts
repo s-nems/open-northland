@@ -90,12 +90,9 @@ function formLine(name: string, control: HTMLElement, ...said: HTMLElement[]): H
   return line;
 }
 
-/**
- * Who the shown player is, a line per fact: its name, its lobby colour, its tribe, who plays it and its
- * team. Each change is one undo step; the name commits on Enter or when the focus leaves it, and Esc puts
- * back what the map holds. What the lobby shows for the tribe and the control is in their tooltips; under
- * the tribe stands which map bans moved with it. `events.plan` runs once „AI mapy” is chosen, the control that takes a plan.
- */
+/** Who the shown player is: name, lobby colour, tribe, control and team, each change one undo step. The
+ *  name commits on Enter or when the focus leaves it; Esc puts back what the map holds. `events.plan`
+ *  runs once „AI mapy”, the control that takes a plan, is chosen. */
 export function createIdentity(
   ctx: PlayersContext,
   frame: () => HTMLElement,

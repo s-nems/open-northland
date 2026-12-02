@@ -141,13 +141,9 @@ export interface PlayersStage {
   dispose(): void;
 }
 
-/**
- * The Gracze stage: the list of players on the left and beside it, in its own scrolling column, what the
- * list selects, a player's detail or „Cała mapa”; neither column ever stands under the other. Selecting
- * scrolls nothing. „Porównanie startów” shows in place of both while it is open, and „Ilu graczy?”
- * while the map has no player. Every edit is one undo step through the players model, and the stage
- * follows the documents the model holds, an undo included.
- */
+/** The Gracze stage: the list of players, and beside it, never under it, what the list selects.
+ *  Selecting scrolls nothing. Every edit is one undo step, and the stage follows the documents the
+ *  model holds, an undo included. */
 export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const { words, history, model, scope } = deps;
   const own = words.players;

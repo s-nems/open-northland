@@ -73,12 +73,8 @@ export interface BansBlock {
   show(view: PlayersView, entry: SeatEntry): void;
 }
 
-/**
- * „Zakazy mapy”: what the map forbids a player until a rule lifts it, as chips in
- * three rows, „Zawody”, „Budynki”, „Wyroby”, each with its x. „Dodaj zakaz…” beside the title lists by
- * kind what the player's tribe has and is not banned from yet, and writes the ban for that tribe. A converted row of
- * another tribe shows the tribe. The note counts the rules that lift the player's bans and links to them.
- */
+/** „Zakazy mapy”: what the map forbids a player until a rule lifts it. „Dodaj zakaz…” offers only what
+ *  the player's tribe has and is not banned from yet; a converted row of another tribe shows the tribe. */
 export function createBansBlock(ctx: PlayersContext): BansBlock {
   const own = ctx.words.players.bans;
   const root = element('section', 'editor-players__block');
