@@ -4,7 +4,7 @@
  * PNG (W3C), JPEG (ITU-T T.81), GIF89a, BMP (Microsoft `BITMAPINFOHEADER`) and WebP (RFC 9649).
  * AVIF is not read: its `ispe` property does not bound what its decoder allocates.
  */
-import { webpLargestSides } from '@open-northland/data/map-format';
+import { pictureSides, webpLargestSides } from '@open-northland/data/map-format';
 import { viewOf } from './byte-cursor.js';
 
 /** The picture formats this reader knows. */
@@ -15,11 +15,6 @@ export interface PictureHeader {
   readonly width: number;
   readonly height: number;
 }
-
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
-const PNG_IHDR_TYPE_AT = 12;
-const PNG_WIDTH_AT = 16;
-const PNG_HEIGHT_AT = 20;
 
 const GIF_SCREEN_AT = 6;
 const GIF_FLAGS_AT = 10;
@@ -63,10 +58,9 @@ export function pictureHeader(bytes: Uint8Array): PictureHeader | null {
   const sized = (format: PictureFormat, width: number, height: number): PictureHeader | null =>
     width > 0 && height > 0 ? { format, width, height } : null;
 
-  if (PNG_SIGNATURE.every((byte, i) => bytes[i] === byte)) {
-    if (!ascii(PNG_IHDR_TYPE_AT, 'IHDR') || !has(PNG_HEIGHT_AT, 4)) return null;
-    return sized('png', view.getUint32(PNG_WIDTH_AT), view.getUint32(PNG_HEIGHT_AT));
-  }
+  // The map format's own reader reads a PNG's header chunk.
+  const png = pictureSides('image/png', bytes);
+  if (png !== null) return sized('png', png.width, png.height);
   if (ascii(0, 'GIF87a') || ascii(0, 'GIF89a')) return gifHeader(bytes, view, has, sized);
   if (ascii(0, 'BM') && has(BMP_DIB_SIZE_AT, 4)) {
     if (view.getUint32(BMP_DIB_SIZE_AT, true) === BMP_CORE_HEADER_BYTES) {

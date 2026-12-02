@@ -89,17 +89,29 @@ describe('pictureHeader', () => {
     expect(pictureHeader(gif)).toEqual({ format: 'gif', width: WIDTH + 10, height: HEIGHT + 20 });
   });
 
-  it('answers null for other files, AVIF among them, a cut header and a declared size of zero', () => {
+  it('answers null for other files, AVIF among them, a cut or misheaded PNG and a declared size of zero', () => {
     const tiff = bytesOf('II', 42, 0, u32le(8));
     const heic = bytesOf(box('ftyp', ascii('heic'), u32be(0), ascii('mif1')));
     const avif = bytesOf(
       box('ftyp', ascii('avif'), u32be(0), ascii('mif1')),
       box('meta', FULL_BOX, box('iprp', box('ipco', box('ispe', FULL_BOX, u32be(64), u32be(64))))),
     );
-    const cutPng = bytesOf([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], u32be(13), 'IHDR', u32be(WIDTH));
+    const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    const cutPng = bytesOf(pngSignature, u32be(13), 'IHDR', u32be(WIDTH));
+    // A header chunk is 13 bytes long; one that says otherwise is no PNG header.
+    const misheadedPng = bytesOf(pngSignature, u32be(12), 'IHDR', u32be(WIDTH), u32be(HEIGHT));
     const jpegWithoutFrame = bytesOf(0xff, 0xd8, 0xff, 0xda, u16be(2));
     const emptyGif = bytesOf('GIF87a', u16le(0), u16le(HEIGHT), 0, 0, 0);
-    for (const bytes of [tiff, heic, avif, cutPng, jpegWithoutFrame, emptyGif, new Uint8Array()]) {
+    for (const bytes of [
+      tiff,
+      heic,
+      avif,
+      cutPng,
+      misheadedPng,
+      jpegWithoutFrame,
+      emptyGif,
+      new Uint8Array(),
+    ]) {
       expect(pictureHeader(bytes)).toBeNull();
     }
   });

@@ -153,6 +153,7 @@ export { type ModuleText, moduleTexts } from './module-texts.js';
 export { Modules } from './modules.js';
 export {
   type PictureSides,
+  PNG_SIGNATURE,
   pictureSides,
   type WebpPicture,
   webpLargestSides,

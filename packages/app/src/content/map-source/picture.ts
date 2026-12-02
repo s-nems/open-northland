@@ -2,13 +2,12 @@ import {
   ASSET_MAX_BYTES,
   MAX_PICTURE_SIDE,
   type PictureType,
+  PNG_SIGNATURE,
   pictureSides,
 } from '@open-northland/data/map-format';
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHUNK_OVERHEAD = 12;
 const CHUNK_TYPE_OFFSET = 4;
-const IHDR_BYTES = 13;
 const IHDR = 0x49484452;
 const IDAT = 0x49444154;
 const IEND = 0x49454e44;
@@ -16,7 +15,8 @@ const IEND = 0x49454e44;
 /** Whether `bytes` are a whole PNG container: the signature, the header chunk first, image data,
  *  and the end chunk last. Its sides are the asset stage's to check against its listing. */
 export function wholeMapPicture(bytes: Uint8Array): boolean {
-  if (!PNG_SIGNATURE.every((byte, at) => bytes[at] === byte)) return false;
+  // The signature, then the header chunk at its own length, as the map format reads them.
+  if (pictureSides('image/png', bytes) === null) return false;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = PNG_SIGNATURE.length;
   let sawData = false;
@@ -26,9 +26,8 @@ export function wholeMapPicture(bytes: Uint8Array): boolean {
     const type = view.getUint32(offset + CHUNK_TYPE_OFFSET);
     const end = offset + CHUNK_OVERHEAD + length;
     if (end > bytes.byteLength) return false;
-    if (!sawHeader && type !== IHDR) return false;
     if (type === IHDR) {
-      if (sawHeader || length !== IHDR_BYTES) return false;
+      if (sawHeader) return false;
       sawHeader = true;
     }
     if (type === IDAT && length > 0) sawData = true;
