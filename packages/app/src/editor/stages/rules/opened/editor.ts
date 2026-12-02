@@ -5,6 +5,7 @@ import {
   duplicateLine,
   firesAtStart,
   flippedSlot,
+  GAP,
   lineCopyRefused,
   moveActionRow,
   moveCondition,
@@ -27,7 +28,6 @@ import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/
 import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { HOME_ATTRIBUTE } from '../form/fields.js';
-import { GAP } from '../reading/reading.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
 import { refusalText } from '../things/tab.js';

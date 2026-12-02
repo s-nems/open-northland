@@ -6,6 +6,7 @@ import {
   addTribute,
   addTributeOpening,
   conditionNames,
+  GAP,
   hasFreeSlot,
   type LinedRuleStep,
   type ListedLine,
@@ -35,7 +36,7 @@ import type { Note } from '../../../shell/note.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import type { TributeGoodChoice } from '../reading/choices.js';
-import { GAP, type RuleReading } from '../reading/reading.js';
+import type { RuleReading } from '../reading/reading.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import { askWords, tributeAsks } from './links.js';
 import { createSignalForm } from './signal-form.js';

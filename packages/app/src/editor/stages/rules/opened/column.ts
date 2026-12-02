@@ -6,6 +6,7 @@ import {
   catalogueSearch,
   duration,
   equipmentOffer,
+  GAP,
   goalSentence,
   type PacedEdit,
   repeatTimes,
@@ -35,7 +36,7 @@ import type { EquipmentContent } from '../../objects/owned/equipment.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import type { ContentChoices } from '../reading/choices.js';
-import { GAP, type RuleReading } from '../reading/reading.js';
+import type { RuleReading } from '../reading/reading.js';
 import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';
 import { type CarriedLine, createRuleEditor } from './editor.js';

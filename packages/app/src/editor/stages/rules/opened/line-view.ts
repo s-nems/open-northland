@@ -1,4 +1,4 @@
-import { type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
+import { GAP, type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
@@ -16,7 +16,6 @@ import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
-import { GAP } from '../reading/reading.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
 import type { LineList, LineView } from './lines.js';
 import { optionalLabel, sentenceNodes } from './sentence-view.js';

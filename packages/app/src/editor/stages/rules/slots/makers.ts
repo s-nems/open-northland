@@ -4,6 +4,7 @@ import {
   addPlace,
   addSignal,
   addTribute,
+  GAP,
   goalSentence,
   labelTaken,
   type NewPlace,
@@ -19,7 +20,6 @@ import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { noteLine } from '../../../shell/note.js';
 import { shownLabel } from '../reading/names.js';
-import { GAP } from '../reading/reading.js';
 import { refusalText } from '../things/tab.js';
 import type { SlotEditing } from './editing.js';
 import { type MapPickDeps, pickMembers, pickPlace } from './map-picks.js';

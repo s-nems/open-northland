@@ -1,11 +1,10 @@
 import { isPlanCondition } from '@open-northland/editor/players';
-import { planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
+import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
 import { type ComputerSeat, conditionSlot } from '@open-northland/map-format';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { lineKey } from '../../rules/opened/line-view.js';
 import type { LineList } from '../../rules/opened/lines.js';
-import { GAP } from '../../rules/reading/reading.js';
 import { choiceList } from '../../rules/slots/choice-list.js';
 import type { PlanFocus } from './focus.js';
 import { type PlanLinks, type PlanUser, USES_MARK, userName, usersOf } from './rows.js';

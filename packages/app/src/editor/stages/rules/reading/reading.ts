@@ -1,5 +1,6 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  GAP,
   goalSentence,
   type NamingLine,
   resultSentence,
@@ -30,8 +31,6 @@ import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
 export const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
-/** What an unfilled slot reads. */
-export const GAP = '…';
 
 /** What a row shows of the author's work beside the rule itself. */
 export interface RowMarks {

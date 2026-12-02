@@ -4,6 +4,7 @@ import {
   entryExample,
   entryFacts,
   entrySentence,
+  GAP,
   type PickerTable,
   type SentenceContext,
   type Shelf,
@@ -20,7 +21,6 @@ import { openEditorDialog } from '../../../shell/dialog.js';
 import { lineWalk } from '../../../shell/keys.js';
 import { noteLine } from '../../../shell/note.js';
 import { optionalLabel, sentenceNodes } from '../opened/sentence-view.js';
-import { GAP } from '../reading/reading.js';
 import './picker.css';
 
 /** Design px of the picker's width, an editor design value (a wide dialog). */

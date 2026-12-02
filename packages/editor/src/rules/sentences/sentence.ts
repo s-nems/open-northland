@@ -27,8 +27,11 @@ export interface UnfilledSlot {
   readonly within: OptionalPart | null;
 }
 
+/** What an unfilled slot reads. */
+export const GAP = '…';
+
 /** The sentence as plain text: an unfilled slot reads `gap`, a hidden part nothing. */
-export function sentenceText(sentence: Sentence, gap = '…'): string {
+export function sentenceText(sentence: Sentence, gap = GAP): string {
   return sentence.map((part) => partText(part, gap)).join('');
 }
 

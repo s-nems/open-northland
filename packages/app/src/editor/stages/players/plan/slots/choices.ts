@@ -11,6 +11,7 @@ import {
 import {
   addPlace,
   addSignal,
+  GAP,
   labelTaken,
   type NewPlace,
   planConditionSentence,
@@ -19,7 +20,6 @@ import {
 import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
-import { GAP } from '../../../rules/reading/reading.js';
 import { type ChoiceEntry, choiceList } from '../../../rules/slots/choice-list.js';
 import { type SlotChoice, slotChoices } from '../../../rules/slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../../../rules/slots/map-picks.js';

@@ -298,6 +298,7 @@ export {
   timeReadings,
 } from './sentences/rule.js';
 export {
+  GAP,
   type OptionalPart,
   type Sentence,
   type SentencePart,
