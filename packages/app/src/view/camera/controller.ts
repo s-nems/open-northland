@@ -96,7 +96,7 @@ export interface CameraController {
   /** Replace the frame outright; an in-flight drag keeps panning from the new frame. */
   jumpTo(next: Camera): void;
   /** Lower the zoom-out floor to {@link DEBUG_MIN_ZOOM}; relocking snaps a wider view back to the
-   *  range's floor about the screen centre. */
+   *  range's floor about the uncovered view's centre. */
   setZoomOutUnlocked(unlocked: boolean): void;
   /** Suspend camera gestures and discard held, dragged, edge-pan, and glide state. */
   setSuspended(suspended: boolean): void;
@@ -226,7 +226,7 @@ export function createCameraController(
     }
     return levels;
   };
-  /** `next` on an integer zoom level about the screen centre when the mode is on; else unchanged. */
+  /** `next` on an integer zoom level about the uncovered view's centre when the mode is on; else unchanged. */
   const onLevel = (next: Camera): Camera => {
     if (!activeInputSettings.integerScaling) return next;
     const scale = next.scale ?? 1;
