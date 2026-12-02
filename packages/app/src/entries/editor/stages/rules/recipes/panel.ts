@@ -11,7 +11,7 @@ import { refusalText } from '../things/tab.js';
 import { createAttitudeForm } from './attitude.js';
 import { createChestForm } from './chest.js';
 import { createDefeatForm } from './defeat.js';
-import type { RecipeContext } from './fields.js';
+import type { RecipeContext } from './fields/form.js';
 import { createDefeatedForm, createKilledForm, createMessageForm } from './follow-ups.js';
 import { createJoinsForm } from './joins.js';
 import { createLairForm } from './lair.js';

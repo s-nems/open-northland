@@ -19,7 +19,7 @@ import { type Control, field, numberControl, selectControl } from '../addons/fie
 import { typedTexts } from '../addons/parts.js';
 import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
-import { amountRows } from '../recipes/fields.js';
+import { amountRows } from '../recipes/fields/amounts.js';
 import {
   DEFAULT_AMOUNT,
   type EndingDraft,

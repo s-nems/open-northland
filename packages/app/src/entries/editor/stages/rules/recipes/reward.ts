@@ -15,14 +15,11 @@ import {
   choiceField,
   contentEntries,
   type FormControl,
-  liveChoice,
   numberField,
-  placeField,
-  placeMark,
   type RecipeContext,
-  seated,
-  seatField,
-} from './fields.js';
+} from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { seated, seatField } from './fields/seats.js';
 import { type RevealDraft, revealFields } from './outcome.js';
 
 /** Editor design value: a reward of goods or men starts at twenty. */

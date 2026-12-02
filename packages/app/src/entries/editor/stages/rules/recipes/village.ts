@@ -4,20 +4,10 @@ import { type PlaceChoice, type Taken, takeOver } from '@open-northland/editor/r
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import {
-  choiceField,
-  computerSeat,
-  type FormControl,
-  groupField,
-  humanSeat,
-  liveChoice,
-  liveGroup,
-  placeField,
-  placeMark,
-  type RecipeContext,
-  seated,
-  seatField,
-} from './fields.js';
+import { choiceField, type FormControl, type RecipeContext } from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { groupField, liveGroup } from './fields/things.js';
 import { blankOutcome, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';

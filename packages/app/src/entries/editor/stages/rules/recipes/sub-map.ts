@@ -5,16 +5,9 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { placeWhere } from '../slots/entries.js';
-import {
-  choiceField,
-  humanSeat,
-  liveChoice,
-  placeField,
-  placeMark,
-  type RecipeContext,
-  seated,
-  seatField,
-} from './fields.js';
+import { choiceField, type RecipeContext } from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { humanSeat, seated, seatField } from './fields/seats.js';
 import { liveReacher, type ReacherDraft, reacherField } from './trigger.js';
 import type { RecipeView } from './view.js';
 

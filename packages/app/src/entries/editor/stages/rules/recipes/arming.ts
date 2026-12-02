@@ -5,7 +5,7 @@ import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { ArmingChoice } from '../addons/choices.js';
-import type { FormControl, RecipeContext } from './fields.js';
+import type { FormControl, RecipeContext } from './fields/form.js';
 
 /** The list entry that only names the pick. */
 const PROMPT = '';

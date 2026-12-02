@@ -17,21 +17,16 @@ import { clockText } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
 import { armingControl } from './arming.js';
+import { type AmountRow, amountRows } from './fields/amounts.js';
 import {
-  type AmountRow,
-  amountRows,
-  armedComputerSeat,
   choiceField,
   contentEntries,
   type FormControl,
-  liveChoice,
   numberField,
-  placeField,
-  placeMark,
   type RecipeContext,
-  seated,
-  seatField,
-} from './fields.js';
+} from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { armedComputerSeat, seated, seatField } from './fields/seats.js';
 import type { RecipeView } from './view.js';
 
 /** Editor design values: a profession added to a wave brings eight men, the first wave comes after ten

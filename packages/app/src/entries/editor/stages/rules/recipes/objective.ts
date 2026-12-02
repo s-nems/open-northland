@@ -5,19 +5,14 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import {
   choiceField,
-  computerSeat,
   contentEntries,
   type FormControl,
-  humanSeat,
-  liveChoice,
   numberField,
-  placeField,
-  placeMark,
   type RecipeContext,
-  seated,
-  seatField,
   textField,
-} from './fields.js';
+} from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';

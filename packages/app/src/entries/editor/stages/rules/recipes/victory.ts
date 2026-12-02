@@ -3,17 +3,9 @@ import { endsByLastStanding, victory } from '@open-northland/editor/rules';
 import { element } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
-import {
-  computerSeat,
-  humanSeat,
-  pageChoice,
-  pageField,
-  pageGone,
-  pageWaits,
-  type RecipeContext,
-  seated,
-  seatField,
-} from './fields.js';
+import type { RecipeContext } from './fields/form.js';
+import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
 import { blankOutcome, type OutcomeDraft } from './outcome.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';

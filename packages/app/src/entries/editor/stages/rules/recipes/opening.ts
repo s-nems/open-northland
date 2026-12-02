@@ -2,15 +2,9 @@ import { openingBriefing } from '@open-northland/editor/rules';
 import { element, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import {
-  humanSeat,
-  pageChoice,
-  pageField,
-  pageGone,
-  pageWaits,
-  type RecipeContext,
-  textField,
-} from './fields.js';
+import { type RecipeContext, textField } from './fields/form.js';
+import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { humanSeat } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import type { RecipeView } from './view.js';
 

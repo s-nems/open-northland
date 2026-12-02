@@ -7,7 +7,7 @@ import { createNote } from '../../../shell/note.js';
 import { createShowOnMap, placeAround } from '../../../shell/show-on-map.js';
 import { field, selectControl } from '../addons/fields.js';
 import { unitAt } from '../slots/map-picks.js';
-import type { FormControl, RecipeContext } from './fields.js';
+import type { FormControl, RecipeContext } from './fields/form.js';
 
 /** A character or troop: a people group of the map, or a placed person picked on the map. */
 export type HeroDraft = { readonly held: GroupId } | { readonly unit: UnitId } | null;

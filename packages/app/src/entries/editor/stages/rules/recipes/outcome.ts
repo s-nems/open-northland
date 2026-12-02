@@ -8,25 +8,11 @@ import {
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { noteLine } from '../listing.js';
-import {
-  choiceField,
-  type FormControl,
-  liveChoice,
-  liveRule,
-  type PageDraft,
-  pageChoice,
-  pageField,
-  pageGone,
-  pageWaits,
-  placeField,
-  placeMark,
-  type RecipeContext,
-  type RuleRefusal,
-  ruleField,
-  seated,
-  seatField,
-  switchField,
-} from './fields.js';
+import { choiceField, type FormControl, type RecipeContext, switchField } from './fields/form.js';
+import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { seated, seatField } from './fields/seats.js';
+import { liveRule, type RuleRefusal, ruleField } from './fields/things.js';
 
 const WHOLE_MAP = 'wholeMap';
 const AREA = 'area';

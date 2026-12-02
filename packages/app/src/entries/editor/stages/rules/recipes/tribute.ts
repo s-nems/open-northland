@@ -12,18 +12,9 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
-import {
-  type AmountRow,
-  amountRows,
-  choiceField,
-  computerSeat,
-  type FormControl,
-  humanSeat,
-  type RecipeContext,
-  seated,
-  seatField,
-  textField,
-} from './fields.js';
+import { type AmountRow, amountRows } from './fields/amounts.js';
+import { choiceField, type FormControl, type RecipeContext, textField } from './fields/form.js';
+import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
 import { formHeading } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';

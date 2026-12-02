@@ -11,15 +11,9 @@ import {
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
-import {
-  choiceField,
-  humanSeat,
-  liveChoice,
-  numberField,
-  placeField,
-  placeMark,
-  type RecipeContext,
-} from './fields.js';
+import { choiceField, numberField, type RecipeContext } from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { humanSeat } from './fields/seats.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 

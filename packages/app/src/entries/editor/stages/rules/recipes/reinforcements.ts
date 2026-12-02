@@ -14,25 +14,11 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { ShipChoice } from '../addons/choices.js';
 import { noteLine } from '../listing.js';
-import {
-  type AmountRow,
-  amountRows,
-  choiceField,
-  contentEntries,
-  humanSeat,
-  liveChoice,
-  type PageDraft,
-  pageChoice,
-  pageField,
-  pageGone,
-  pageWaits,
-  placeField,
-  placeMark,
-  type RecipeContext,
-  seated,
-  seatField,
-  switchField,
-} from './fields.js';
+import { type AmountRow, amountRows } from './fields/amounts.js';
+import { choiceField, contentEntries, type RecipeContext, switchField } from './fields/form.js';
+import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { humanSeat, seated, seatField } from './fields/seats.js';
 import { tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';

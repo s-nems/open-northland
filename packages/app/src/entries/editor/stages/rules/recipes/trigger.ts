@@ -12,25 +12,18 @@ import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { selectControl } from '../addons/fields.js';
+import { choiceField, type FormControl, formField, numberField, type RecipeContext } from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
+import { seated, seatField } from './fields/seats.js';
 import {
-  choiceField,
-  type FormControl,
-  formField,
   groupField,
-  liveChoice,
   liveGroup,
   liveRule,
   liveTribute,
-  numberField,
-  placeField,
-  placeMark,
-  type RecipeContext,
   type RuleRefusal,
   ruleField,
-  seated,
-  seatField,
   tributeField,
-} from './fields.js';
+} from './fields/things.js';
 
 /** Editor design value: a trigger after a time waits ten minutes of play to start with. */
 const DEFAULT_SECONDS = 600;

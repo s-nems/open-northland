@@ -10,15 +10,8 @@ import { element } from '../../../../../hud/dom/parts/dom.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
-import {
-  choiceField,
-  contentEntries,
-  liveChoice,
-  numberField,
-  placeField,
-  placeMark,
-  type RecipeContext,
-} from './fields.js';
+import { choiceField, contentEntries, numberField, type RecipeContext } from './fields/form.js';
+import { liveChoice, placeField, placeMark } from './fields/place.js';
 import type { RecipeView } from './view.js';
 
 /** Editor design values: a lair adds an animal every two minutes up to five, to start with. */

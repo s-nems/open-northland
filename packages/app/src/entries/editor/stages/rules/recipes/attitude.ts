@@ -3,20 +3,9 @@ import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
-import {
-  choiceField,
-  computerSeat,
-  humanSeat,
-  type PageDraft,
-  pageChoice,
-  pageField,
-  pageGone,
-  pageWaits,
-  type RecipeContext,
-  seated,
-  seatField,
-  switchField,
-} from './fields.js';
+import { choiceField, type RecipeContext, switchField } from './fields/form.js';
+import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 
