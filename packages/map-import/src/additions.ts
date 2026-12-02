@@ -17,7 +17,6 @@ import {
   maskNames,
   PERSON_TRAITS,
   ScriptDocument,
-  type TextId,
   type UnitId,
 } from '@open-northland/data/map-format';
 import { errorMessage, MapImportError } from './errors.js';
@@ -27,6 +26,7 @@ import { type MapStringTables, mapTextOf } from './meta.js';
 import type { LiftedScript } from './script/lift.js';
 import type { NameTable, ScriptNames } from './script/names.js';
 import { Unstorable } from './script/report.js';
+import { textIdOf } from './script/values.js';
 import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
 import type { MapTree } from './tree.js';
@@ -173,7 +173,8 @@ export function scriptWithPeople(
     if (name !== undefined) {
       if (mapTextOf(tables, name) === undefined)
         throw refusal(folder, `${where}.name: the map's string tables lack string ${name}`);
-      const text: TextId = `t${name}`;
+      const text = textIdOf(name);
+      if (text === undefined) throw refusal(folder, `${where}.name: string ${name} has no text id`);
       number++;
       group = groupId();
       groups.push({ id: group, kind: 'people', number, name: text });

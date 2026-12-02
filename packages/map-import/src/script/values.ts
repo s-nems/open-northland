@@ -5,6 +5,7 @@ import {
   type MaskTable,
   maskNames,
   SEAT_MAX,
+  TextId,
   UINT32_MAX,
 } from '@open-northland/data/map-format';
 import { Unstorable } from './report.js';
@@ -34,4 +35,9 @@ export function isSeat(player: number): boolean {
 export function namesOfMask<Table extends MaskTable>(table: Table, mask: number): MaskName<Table>[] {
   if (!Number.isInteger(mask) || mask < 0 || mask > UINT32_MAX) throw new Unstorable('valueOutOfRange');
   return maskNames(table, mask);
+}
+
+/** The text id of string `stringId` of the map's string tables, or undefined past the format's id range. */
+export function textIdOf(stringId: number | string): TextId | undefined {
+  return TextId.safeParse(`t${stringId}`).data;
 }

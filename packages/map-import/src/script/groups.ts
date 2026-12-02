@@ -4,12 +4,12 @@ import {
   type Group,
   type GroupId,
   MAX_LIST_ENTRIES,
-  TextId,
+  type TextId,
 } from '@open-northland/data/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type LiftTally, type LostReason, Unstorable, withinCap } from './report.js';
-import { isAmount } from './values.js';
+import { isAmount, textIdOf } from './values.js';
 
 export interface GroupContext {
   readonly names: ScriptNames;
@@ -63,7 +63,7 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): void {
       continue;
     }
     named.add(humanId);
-    const name = TextId.safeParse(`t${stringId}`).data;
+    const name = textIdOf(stringId);
     const group = name === undefined ? undefined : groupOf('people', humanId);
     if (name === undefined || group === undefined || !('id' in group)) {
       tally.lost('valueOutOfRange');

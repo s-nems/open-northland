@@ -17,13 +17,13 @@ import {
   RELATION_FLAG_ROW_KINDS,
   type ScriptDocument,
   SEAT_LINE_KEYS,
-  TextId,
+  type TextId,
   type VictoryRow,
 } from '@open-northland/data/map-format';
 import type { NameTable, ScriptNames } from './names.js';
 
 import { type LiftTally, type LostReason, withinCap } from './report.js';
-import { isAmount, isInt32, isSeat } from './values.js';
+import { isAmount, isInt32, isSeat, textIdOf } from './values.js';
 
 export interface RosterContext {
   readonly names: ScriptNames;
@@ -258,7 +258,7 @@ function seatLine(
     flag('firstMeetingSilent', seat, second);
   else if (nameField !== undefined && seat !== undefined && second !== undefined) {
     const entry = seats.get(seat);
-    const text = TextId.safeParse(`t${second}`).data;
+    const text = textIdOf(second);
     if (entry === undefined) tally.dropped('nameOfUnlistedSeat');
     else if (entry[nameField] !== undefined) tally.dropped('repeatedRow');
     else if (text === undefined) tally.lost('valueOutOfRange');

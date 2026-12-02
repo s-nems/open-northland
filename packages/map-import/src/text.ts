@@ -3,11 +3,12 @@ import {
   clipText,
   MAP_FORMAT_VERSION,
   MAX_TEXT_CHARS,
-  TextId,
+  type TextId,
   type TextsDocument,
 } from '@open-northland/data/map-format';
 import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
 import type { MapStringTables } from './meta.js';
+import { textIdOf } from './script/values.js';
 
 /** The code page of a map folder's script files (`map.ini` and the `.inc` files) not written in UTF-8. */
 const SCRIPT_FILE_ENCODING = 'windows-1250';
@@ -60,13 +61,13 @@ export function liftStrings(
   const cut = new Set<string>();
   for (const lang of MAP_TEXT_LANGUAGES) {
     for (const [stringId, text] of Object.entries(tables[lang] ?? {})) {
-      const id = TextId.safeParse(`t${stringId}`);
-      if (!id.success) {
+      const id = textIdOf(stringId);
+      if (id === undefined) {
         unnamed.add(stringId);
         continue;
       }
-      const record = texts[id.data] ?? {};
-      texts[id.data] = record;
+      const record = texts[id] ?? {};
+      texts[id] = record;
       const fitted = clipText(text, MAX_TEXT_CHARS);
       if (fitted !== text) cut.add(stringId);
       if (fitted !== '') record[lang] = fitted;

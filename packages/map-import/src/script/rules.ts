@@ -13,10 +13,10 @@ import {
   RESULT_OPCODES,
   RULE_REQUIREMENTS,
   type Rule,
-  TextId,
 } from '@open-northland/data/map-format';
 import { type LineContext, liftLine } from './lines.js';
 import { withinCap } from './report.js';
+import { textIdOf } from './values.js';
 
 /** How many conditions must hold by `successfullif` code, the codes the original gives a meaning. */
 const REQUIRED_BY_CODE: readonly (Rule['require'] | undefined)[] = RULE_REQUIREMENTS.filter(
@@ -77,7 +77,7 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   const label = name.slice(0, MAX_LABEL_CHARS);
 
   const description = mission.descriptionStringId ?? NO_OBJECTIVE;
-  const objective = description >= 0 ? TextId.safeParse(`t${description}`).data : undefined;
+  const objective = description >= 0 ? textIdOf(description) : undefined;
   if (objective !== undefined) context.texts(objective);
   else if (description !== NO_OBJECTIVE) tally.lost('ruleHeaderOutOfRange');
 

@@ -1,5 +1,6 @@
 import type { MapModules, MapNotice } from '@open-northland/data';
 import type { ScriptDocument, TextId } from '@open-northland/data/map-format';
+import { textIdOf } from './values.js';
 
 type Modules = ScriptDocument['modules'];
 type Notice = { readonly title: TextId; readonly description?: TextId };
@@ -12,7 +13,9 @@ type Notice = { readonly title: TextId; readonly description?: TextId };
 export function liftModules(modules: MapModules | undefined, texts: (id: TextId) => void): Modules {
   if (modules === undefined) return {};
   const text = (stringId: number): TextId => {
-    const id: TextId = `t${stringId}`;
+    const id = textIdOf(stringId);
+    // MapNotice holds its ids to the format's range.
+    if (id === undefined) throw new Error(`notice string ${stringId} has no text id`);
     texts(id);
     return id;
   };
