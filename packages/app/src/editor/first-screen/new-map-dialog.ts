@@ -17,7 +17,6 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../controls/dialog.js';
 import { createNote } from '../controls/note.js';
-import { sideRefusalText } from '../controls/side.js';
 import { groundName } from '../stages/terrain/options.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { createPicturePanel, type ReadPicture } from './picture/panel.js';
@@ -29,6 +28,7 @@ import {
   type NewMapRequest,
   SIZE_PRESETS,
   type SizePreset,
+  sideRefusalText,
   typedName,
 } from './request.js';
 

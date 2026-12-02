@@ -1,8 +1,10 @@
-import type { CellSize } from '@open-northland/editor/model';
+import { type CellSize, MAP_SIDE, type SideRefusal } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import type { GroundPlan } from '@open-northland/editor/terrain';
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import { clipText } from '@open-northland/map-format';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
 import { typedMapName } from '../shell/map-text.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
@@ -46,4 +48,9 @@ export const DEFAULT_KIND: MapKind = 'skirmish';
 /** A new map's name as its field takes it ({@link typedMapName}), cut to what the editor offers. */
 export function typedName(typed: string): string {
   return clipText(typedMapName(typed), OFFERED_NAME_CHARS).trim();
+}
+
+/** Why a side field refuses `refused`, in the words the field's own line says it with. */
+export function sideRefusalText(refused: SideRefusal, words: EditorMessages['terrain']['resize']): string {
+  return formatMessage(words.refusals[refused], { least: MAP_SIDE.least, most: MAP_SIDE.most });
 }

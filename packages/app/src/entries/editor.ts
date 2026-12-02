@@ -1,7 +1,6 @@
 import { type NewMapRefusal, readNewMapRequest } from '../editor/address.js';
 import { mountMapBootCard } from '../editor/boot-card.js';
-import { sideRefusalText } from '../editor/controls/side.js';
-import { NEW_MAP_GROUNDS } from '../editor/first-screen/request.js';
+import { NEW_MAP_GROUNDS, sideRefusalText } from '../editor/first-screen/request.js';
 import { showEditorNotice } from '../editor/notice.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/editor/index.js';
 import { currentLocale } from '../i18n/index.js';
