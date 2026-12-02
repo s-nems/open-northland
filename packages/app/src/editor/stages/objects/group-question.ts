@@ -13,6 +13,7 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
+import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 
 /** The question's width in design px. An editor design value. */
@@ -98,7 +99,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     const name =
       group?.label === undefined
         ? formatMessage(words.numbered, { number: group?.number ?? id })
-        : formatMessage(words.labelled, { label: group.label });
+        : formatMessage(words.labelled, { label: shownMapText(group.label) });
     const rules = new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule])))
       .size;
     named ||= rules > 0;

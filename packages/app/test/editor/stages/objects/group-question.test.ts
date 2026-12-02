@@ -22,7 +22,7 @@ afterEach(() => {
 
 /** The fixture with a deer of group `g1` and a deer of no group; with `ruled`, a rule waits for the
  *  group's animals to die. */
-function scopeWithHerd(ruled = false) {
+function scopeWithHerd(ruled = false, label = 'Stado króla') {
   const model = openMapModel(openedFixture().map);
   const { script } = model.main;
   const deer = (id: `u${number}`, group?: `g${number}`) =>
@@ -40,7 +40,7 @@ function scopeWithHerd(ruled = false) {
     'script',
     {
       ...script,
-      groups: [{ id: 'g1', kind: 'animals', number: 7, label: 'Stado króla' }],
+      groups: [{ id: 'g1', kind: 'animals', number: 7, label }],
       units: [...script.units, deer('u3', 'g1'), deer('u4')],
       folders: ruled
         ? [
@@ -100,6 +100,25 @@ describe('the question before erasing animals of a group', () => {
     );
     outside?.click();
     expect([calls, closed]).toEqual([[{ animals: ['u4'], count: 2 }], 1]);
+  });
+
+  it('shows a group label that hides a character with a visible mark', async () => {
+    const words = await loadEditorMessages('pol');
+    askAboutGroups({
+      words,
+      scope: scopeWithHerd(false, '\u202eStado'),
+      language: 'pol',
+      objects: erased,
+      action: 'remove',
+      isHeadquarters,
+      count: 3,
+      scale: 1,
+      confirmed: () => {},
+      closed: () => {},
+    });
+    expect(document.querySelector('dialog li')?.textContent).toBe(
+      'Grupa „\ufffdStado”: 1 z 1, żadna reguła jej nie używa',
+    );
   });
 
   it('says when the stroke leaves a group a rule names without members', async () => {
