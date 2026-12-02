@@ -1,31 +1,17 @@
 import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
-import { refusalText } from '../../../content/map/refusal-text.js';
-import { InstalledMapChangedError, type InstalledMapRecord } from '../../../content/map-source/installed.js';
 import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
-import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  currentLocale,
-  formatMessage,
-  mapTextLanguage,
-  messages,
-  pluralForm,
-} from '../../../i18n/index.js';
-import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { createMapFileLoad } from '../map-file/load.js';
-import { missingFileText } from '../map-file/refusal.js';
-import { copyTitle } from '../save/copy-name.js';
-import { type DialogAction, type EditorDialog, openEditorDialog } from '../shell/dialog.js';
-import { shownMapText } from '../shell/map-text.js';
+import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { menuButton } from '../shell/menu-button.js';
-import { mibText } from '../shell/save-view.js';
 import { createSearchField } from '../shell/search-field.js';
 import { createToasts, type Toasts } from '../shell/toast.js';
-import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
+import { removeForGood } from './bin.js';
+import { createCardActions } from './card-actions.js';
 import { binCardElement, type CardWords, mapCardElement, unreadableCardElement } from './card-view.js';
 import {
   BIN_KEEPS_DAYS,
@@ -35,16 +21,12 @@ import {
   libraryShelf,
   type MapCard,
   shownCards,
-  type UnreadableCard,
 } from './cards.js';
 import type { LibraryClient } from './client.js';
-import type { ImportedMap } from './protocol.js';
 import './library.css';
 
 /** The window's width in design px; it fills the window up to it. An editor design value. */
 const LIBRARY_WIDTH = 1240;
-/** A question's width in design px. */
-const QUESTION_WIDTH = 520;
 const ORDERS: readonly LibraryOrder[] = ['recent', 'name'];
 
 export interface LibraryDeps {
@@ -119,8 +101,6 @@ export function createLibrary(deps: LibraryDeps): Library {
   let binShown = false;
   let shelf: LibraryShelf | null = null;
   let unreadable = false;
-  const copying = new Set<string>();
-  const exporting = new Set<string>();
   const fileWords = deps.words.mapFile;
   let dialog: EditorDialog | null = null;
   let toasts: Toasts | null = null;
@@ -129,11 +109,17 @@ export function createLibrary(deps: LibraryDeps): Library {
   const toast = (text: string, action?: { readonly label: string; readonly run: () => void }): void => {
     toasts?.show(text, action);
   };
-  const nameOf = (name: string | null): string => (name === null ? own.unnamed : shownMapText(name));
-  const told = (ended: LibraryWrite): void => {
-    if (ended === 'changed') toast(own.toast.changed);
-    else if (ended === 'failed') toast(own.toast.failed);
-  };
+  const cardActions = createCardActions({
+    ...deps,
+    tag,
+    language,
+    toast,
+    refresh,
+    render,
+    focusCard,
+    binned: () => shelf?.bin ?? [],
+    close,
+  });
 
   /** Reads the store again and draws what it holds; a map whose time in the bin ran out leaves first. */
   async function refresh(): Promise<void> {
@@ -170,128 +156,6 @@ export function createLibrary(deps: LibraryDeps): Library {
     now: new Date(deps.now()),
   });
 
-  const openCard = (card: MapCard): void => {
-    if (card.open) close();
-    else deps.open(card.record.mapId);
-  };
-  const playCard = (card: MapCard): void => {
-    // The open map plays from under the library, which the dialog of „Zagraj” takes the place of.
-    if (card.open) close();
-    deps.play(card.record.mapId);
-  };
-  async function duplicate(card: MapCard): Promise<void> {
-    const store = deps.store();
-    const stamp = deps.copyStamp();
-    if (store === null || stamp === null) {
-      toast(own.copyFailed.noDataPack);
-      return;
-    }
-    const name = card.record.index.name ?? {};
-    copying.add(card.record.mapId);
-    render();
-    // The game lists the map copied, so it always takes a copy name.
-    const title = copyTitle(name, await deps.takenTitles()) ?? name;
-    const outcome = await deps.worker.copy(card.record.mapId, card.record.revision, { ...stamp, title });
-    copying.delete(card.record.mapId);
-    if (outcome.copied)
-      toast(formatMessage(own.toast.duplicated, { name: nameOf(localizedMapText(title, language) ?? null) }));
-    else if (outcome.failure.kind === 'changed' || outcome.failure.kind === 'removed')
-      toast(own.toast.changed);
-    else if (outcome.failure.kind === 'full')
-      toast(formatMessage(own.copyFailed.full, { needs: mibText(outcome.failure.needs) }));
-    else toast(outcome.failure.kind === 'unreadable' ? own.copyFailed.unreadable : own.copyFailed.failed);
-    await refresh();
-    if (outcome.copied) focusCard(outcome.mapId);
-  }
-  /** Writes a card's map to a file as the library holds it; the open map saves first what is unsaved. */
-  async function exportFile(card: MapCard): Promise<void> {
-    if (card.open) {
-      await deps.exportOpenMap(toast);
-      return;
-    }
-    const { record } = card;
-    exporting.add(record.mapId);
-    render();
-    try {
-      const written = await deps.worker.exportZip(record.mapId);
-      if (written.kind !== 'zip') {
-        toast(
-          written.kind === 'missing'
-            ? missingFileText(written.file, deps.words, messages().mainMenu.settings.languageNames)
-            : fileWords.saveFailed,
-        );
-        return;
-      }
-      const draft = (record.editor?.check.refused.length ?? 0) > 0;
-      const delivered = await deliverMapFile(written.zip, mapFileName(card.name, draft, fileWords));
-      if (delivered.kind === 'saved') toast(formatMessage(fileWords.saved, { file: delivered.name }));
-      else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
-    } finally {
-      exporting.delete(record.mapId);
-      render();
-    }
-  }
-  /** Writes the stored files of a map whose record this build does not read to a file, as they are. */
-  async function exportKept(card: UnreadableCard): Promise<void> {
-    exporting.add(card.mapId);
-    render();
-    try {
-      const written = await deps.worker.exportKeptZip(card.mapId);
-      const delivered =
-        written.kind === 'zip'
-          ? await deliverMapFile(written.zip, mapFileName(card.name, false, fileWords))
-          : ({ kind: 'failed' } as const);
-      if (delivered.kind === 'saved') toast(formatMessage(fileWords.saved, { file: delivered.name }));
-      else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
-    } finally {
-      exporting.delete(card.mapId);
-      render();
-    }
-  }
-  /** Removes a map kept unread for good, after a question that offers to save its files first. */
-  function removeKept(card: UnreadableCard): void {
-    const store = deps.store();
-    if (store === null) return;
-    const title = formatMessage(own.removeKept.title, { name: nameOf(card.name) });
-    const saveFirst = { label: own.action.exportFile, run: () => void exportKept(card) };
-    ask(
-      title,
-      own.removeKept.body,
-      async () => {
-        try {
-          await store.removeKept(card.mapId);
-          toast(formatMessage(pluralForm(1, own.toast.removedForGood, tag), { count: 1 }));
-        } catch (error) {
-          told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
-        }
-        await refresh();
-      },
-      [saveFirst],
-    );
-  }
-  /** A map read from a file: the library shows it, its card holding the keyboard. */
-  async function loaded(map: ImportedMap): Promise<void> {
-    const name = nameOf(localizedMapText(map.title, language) ?? null);
-    const said = formatMessage(map.renamed ? fileWords.loadedRenamed : fileWords.loaded, { name });
-    toast(
-      joinSentences(deps.words.shell, [
-        said,
-        ...(map.siegeLeftOut ? [deps.words.rules.addons.siege.leftOut] : []),
-        ...(map.refused === null
-          ? []
-          : [formatMessage(fileWords.draft, { reason: refusalText(map.refused) })]),
-      ]),
-    );
-    await refresh();
-    focusCard(map.mapId);
-  }
-  /** The one map read from a map in the original format: the library shows it, then it opens in the
-   *  editor in place of the open map, after asking where that is not saved. */
-  async function converted(mapId: string): Promise<void> {
-    await refresh();
-    focusCard(mapId);
-    deps.open(mapId);
-  }
   /** The maps read of several: the library shows them, the keyboard on the first. */
   async function showMaps(mapIds: readonly string[]): Promise<void> {
     if (dialog === null) show();
@@ -299,94 +163,6 @@ export function createLibrary(deps: LibraryDeps): Library {
     const [first] = mapIds;
     if (first !== undefined) focusCard(first);
   }
-  async function remove(card: MapCard): Promise<void> {
-    const store = deps.store();
-    if (store === null) return;
-    // A map whose files are gone cannot be kept whole in the bin: it leaves for good, after a question.
-    if (card.missing !== null && card.missing.length > 0) {
-      ask(
-        formatMessage(own.removeMissing.title, { name: nameOf(card.name) }),
-        own.removeMissing.body,
-        async () => {
-          const [ended] = await removeForGood(store, [card.record]);
-          if (ended !== undefined) told(ended);
-          await refresh();
-        },
-      );
-      return;
-    }
-    const revision = deps.revision();
-    const binnedAt = deps.now();
-    const ended = await moveToBin(store, card.record, revision, binnedAt);
-    told(ended);
-    await refresh();
-    if (ended !== 'done' || card.record.editor === undefined) return;
-    const binned: InstalledMapRecord = {
-      ...card.record,
-      revision,
-      editor: { ...card.record.editor, binnedAt },
-    };
-    toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
-      label: own.action.restore,
-      // The toast's button leaves with the toast: the keyboard goes to the map brought back.
-      run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
-    });
-  }
-  async function restore(record: InstalledMapRecord, name: string | null): Promise<void> {
-    const store = deps.store();
-    if (store === null) return;
-    const ended = await restoreFromBin(store, record, deps.revision());
-    if (ended === 'done') toast(formatMessage(own.toast.restored, { name: nameOf(name) }));
-    else told(ended);
-    await refresh();
-  }
-  function emptyBin(): void {
-    const store = deps.store();
-    const binned = shelf?.bin ?? [];
-    if (store === null || binned.length === 0) return;
-    const body = formatMessage(pluralForm(binned.length, own.bin.emptyBody, tag), { count: binned.length });
-    ask(own.bin.emptyTitle, body, async () => {
-      const ended = await removeForGood(
-        store,
-        binned.map((card) => card.record),
-      );
-      const done = ended.filter((each) => each === 'done').length;
-      toast(
-        joinSentences(deps.words.shell, [
-          formatMessage(pluralForm(done, own.toast.removedForGood, tag), { count: done }),
-          ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
-        ]),
-      );
-      await refresh();
-    });
-  }
-  /** A question before a step that cannot be undone, which opens on its cancel button. */
-  /** Asks before a step that removes for good; `choices` stand between „Anuluj” and the step. */
-  function ask(
-    title: string,
-    body: string,
-    run: () => Promise<void>,
-    choices: readonly DialogAction[] = [],
-  ): void {
-    const question = openEditorDialog({
-      title,
-      width: QUESTION_WIDTH,
-      scale: deps.scale(),
-      closeLabel: messages().hud.shell.close,
-      closed: () => undefined,
-      actions: {
-        cancel: own.bin.cancel,
-        choices,
-        primary: { label: own.bin.confirm, run: () => void run() },
-        startOn: 'cancel',
-        danger: true,
-      },
-    });
-    const text = element('p', 'editor-note');
-    write(text, body);
-    question.body.append(text);
-  }
-
   function buildParts(host: EditorDialog) {
     const first = deps.words.first;
     const actions = element('div', 'editor-library__actions');
@@ -404,8 +180,8 @@ export function createLibrary(deps: LibraryDeps): Library {
       tag,
       language,
       scale: deps.scale,
-      loaded: (map) => void loaded(map),
-      converted: (map) => void converted(map.mapId),
+      loaded: (map) => void cardActions.loaded(map),
+      converted: (map) => void cardActions.converted(map.mapId),
       convertedSeveral: showMaps,
     });
     action(first.newMap.title, true, () => deps.start.newMap());
@@ -447,7 +223,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     write(binNote, formatMessage(own.bin.note, { days: BIN_KEEPS_DAYS }));
     const empty = button('on-button');
     write(empty, own.bin.emptyAction);
-    empty.addEventListener('click', emptyBin);
+    empty.addEventListener('click', cardActions.emptyBin);
     binHead.append(binNote, empty);
     const grid = element('div', 'editor-library__grid');
     host.body.append(actions, load.status, bar, note, binHead, grid);
@@ -471,7 +247,9 @@ export function createLibrary(deps: LibraryDeps): Library {
       const shown = shownCards(binned, query, order, collator, (card: BinCard) => card.binnedAt);
       cards.push(
         ...shown.map((card) =>
-          drawn(card, () => binCardElement(card, text, (chosen) => void restore(chosen.record, chosen.name))),
+          drawn(card, () =>
+            binCardElement(card, text, (chosen) => void cardActions.restore(chosen.record, chosen.name)),
+          ),
         ),
       );
       if (shown.length === 0) cards.push(emptyLine(binned.length === 0 ? own.bin.empty : own.noMatch));
@@ -483,13 +261,16 @@ export function createLibrary(deps: LibraryDeps): Library {
             mapCardElement(
               card,
               text,
-              { copying: copying.has(card.record.mapId), exporting: exporting.has(card.record.mapId) },
               {
-                open: openCard,
-                play: playCard,
-                duplicate: (chosen) => void duplicate(chosen),
-                exportFile: (chosen) => void exportFile(chosen),
-                remove: (chosen) => void remove(chosen),
+                copying: cardActions.copying.has(card.record.mapId),
+                exporting: cardActions.exporting.has(card.record.mapId),
+              },
+              {
+                open: cardActions.openCard,
+                play: cardActions.playCard,
+                duplicate: (chosen) => void cardActions.duplicate(chosen),
+                exportFile: (chosen) => void cardActions.exportFile(chosen),
+                remove: (chosen) => void cardActions.remove(chosen),
               },
               fileWords,
             ),
@@ -497,9 +278,9 @@ export function createLibrary(deps: LibraryDeps): Library {
         ),
         ...shelf.unreadable.map((card) =>
           unreadableCardElement(card, own, {
-            exportFile: (chosen) => void exportKept(chosen),
-            remove: removeKept,
-            exporting: exporting.has(card.mapId) ? fileWords.saving : null,
+            exportFile: (chosen) => void cardActions.exportKept(chosen),
+            remove: cardActions.removeKept,
+            exporting: cardActions.exporting.has(card.mapId) ? fileWords.saving : null,
           }),
         ),
       );
