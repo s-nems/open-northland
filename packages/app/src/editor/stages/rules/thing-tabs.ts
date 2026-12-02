@@ -10,12 +10,18 @@ import type { TextEdit } from '@open-northland/editor/texts';
 import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../view/picking.js';
+import {
+  type GuardedMap,
+  placeBox,
+  type RuleMarks,
+  revealNode,
+  type TabMarks,
+} from '../../marks/rule-marks.js';
 import type { TributeGoodChoice } from '../../reading/choices.js';
 import type { RuleReading } from '../../reading/reading.js';
 import type { Clothing } from '../../units/clothing.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { UseCandidate } from './list/use-candidates.js';
-import { type GuardedMap, placeBox, type RuleMarks, revealNode, type TabMarks } from './map-marks.js';
 import { createPlacesTab } from './places/tab.js';
 import { createSignalsTab } from './signals/tab.js';
 import type { ThingTab } from './things/tab.js';

@@ -5,8 +5,8 @@ import { commitScriptAndPageEdit, commitScriptEdit, scriptIndex } from '@open-no
 import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../editor/test/fixtures/rules.js';
+import { createRuleMarks, guardPicks } from '../../../../src/editor/marks/rule-marks.js';
 import { ruleReading } from '../../../../src/editor/reading/reading.js';
-import { createRuleMarks, guardPicks } from '../../../../src/editor/stages/rules/map-marks.js';
 import { createThingTabs, type RulesTab } from '../../../../src/editor/stages/rules/thing-tabs.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { nodeBounds } from '../../../../src/view/picking.js';

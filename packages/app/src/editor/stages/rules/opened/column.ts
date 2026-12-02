@@ -31,11 +31,11 @@ import {
 } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { editorSeats, rowSentence } from '../../../check/sentence.js';
+import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
-import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';

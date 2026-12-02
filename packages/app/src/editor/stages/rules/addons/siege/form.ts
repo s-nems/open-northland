@@ -12,13 +12,8 @@ import {
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Note } from '../../../../controls/note.js';
-import {
-  type AddonForm,
-  type AddonFormDeps,
-  createAddonForm,
-  type FormContext,
-  type FormPoint,
-} from '../../form/form.js';
+import type { FormPoint } from '../../../../marks/rule-marks.js';
+import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from '../../form/form.js';
 import { afterLandingDeleted, afterTargetDeleted, KEEP_POINT, marchKey, PORTER_POINT } from './point-keys.js';
 import { siegeSections } from './sections.js';
 import { createSiegeTimeline } from './timeline.js';

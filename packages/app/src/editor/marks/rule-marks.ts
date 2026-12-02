@@ -1,17 +1,22 @@
-import { NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { type MapNode, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
 import type { Group, Place, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
-import type { Tile } from '../../../view/picking.js';
-import type { NodeGrid, NodeRange } from '../../layers/range.js';
-import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
-import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
-import type { MapNames } from '../../reading/names.js';
-import { shownLabel } from '../../reading/names.js';
-import type { BannerPick, MapPick } from '../../shell/map/armed.js';
-import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/map/show-on-map.js';
-import type { FormPoint } from './form/form.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { formatMessage } from '../../i18n/index.js';
+import type { Tile } from '../../view/picking.js';
+import type { NodeGrid, NodeRange } from '../layers/range.js';
+import type { MapNames } from '../reading/names.js';
+import { shownLabel } from '../reading/names.js';
+import type { BannerPick, MapPick } from '../shell/map/armed.js';
+import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../shell/map/show-on-map.js';
+import { areaRuns, runsBox, squareRuns } from './coverage.js';
+import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from './layer.js';
+
+/** A point of a form and its name, as the map draws it while the form shows. */
+export interface FormPoint {
+  readonly label: string;
+  readonly point: MapNode;
+}
 
 /** The map the Reguły stage draws its marks on and picks places and members from. */
 export interface RulesMap {

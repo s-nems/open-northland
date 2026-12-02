@@ -18,6 +18,7 @@ import { type EditorMessages, joinSentences } from '../../../../i18n/editor/inde
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, NOTE_CLASS, type Note, noteLine } from '../../../controls/note.js';
+import type { FormPoint } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { MapNames } from '../../../reading/names.js';
 import { type Control, HOME_ATTRIBUTE, type PointPick } from './fields.js';
@@ -38,12 +39,6 @@ export interface AddonFormDeps {
   /** A passing note at the bottom of the window. */
   readonly toast: (text: string) => void;
   readonly map: FormMap;
-}
-
-/** A point of a form and its name, as the map draws it while the form shows. */
-export interface FormPoint {
-  readonly label: string;
-  readonly point: MapNode;
 }
 
 /** The map a form picks its points on. */

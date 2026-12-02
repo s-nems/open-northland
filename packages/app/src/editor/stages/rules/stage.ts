@@ -30,6 +30,13 @@ import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import type { ToastActions } from '../../controls/toast.js';
+import {
+  createRuleMarks,
+  type FormPoint,
+  guardPicks,
+  type RulesMap,
+  type TabMarks,
+} from '../../marks/rule-marks.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import type { MapChoice } from '../../reading/map-choices.js';
@@ -42,12 +49,10 @@ import type { Clothing } from '../../units/clothing.js';
 import type { EquipmentContent } from '../objects/owned/equipment.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';
 import { createEndingLine } from './ending/line.js';
-import type { FormPoint } from './form/form.js';
 import { createListPanel } from './list/panel.js';
 import type { RuleFilter } from './list/query.js';
 import { createRuleSelection } from './list/selection.js';
 import type { UseCandidate } from './list/use-candidates.js';
-import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
 import type { LineList } from './opened/lines.js';
 import { changedByStep, changedFolder } from './opened/travel.js';

@@ -19,6 +19,7 @@ import { nodeBounds } from '../../../view/picking.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import type { ToastActions } from '../../controls/toast.js';
 import { keyboardFocusWithin } from '../../controls/walk.js';
+import { createRuleMarks, guardPicks, type RulesMap } from '../../marks/rule-marks.js';
 import type { ContentChoices } from '../../reading/choices.js';
 import type { ContentNames } from '../../reading/content-names.js';
 import { ruleReading } from '../../reading/reading.js';
@@ -26,7 +27,6 @@ import { PLAYERS_DETAIL_MIN_PX, PLAYERS_LIST_MIN_PX } from '../../shell/frame/la
 import { focusBack } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../units/choices.js';
-import { createRuleMarks, guardPicks, type RulesMap } from '../rules/map-marks.js';
 import { placeWhere } from '../rules/slots/entries.js';
 import { createStartComparison } from './compare/rows.js';
 import { createCompareView } from './compare/view.js';

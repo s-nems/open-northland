@@ -35,6 +35,7 @@ import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
 import type { NodeGrid } from '../../../layers/range.js';
+import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import {
@@ -43,7 +44,6 @@ import {
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
-import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';

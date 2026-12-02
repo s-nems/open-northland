@@ -6,11 +6,11 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote, type Note } from '../../../../controls/note.js';
+import type { GuardedMap } from '../../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../../reading/choices.js';
 import type { RuleReading } from '../../../../reading/reading.js';
 import { type Control, field, numberControl, selectControl, switchControl } from '../../form/fields.js';
 import { typedTexts } from '../../form/parts.js';
-import type { GuardedMap } from '../../map-marks.js';
 import type { MapPickDeps } from '../../slots/map-picks.js';
 
 /** What every recipe form reads and writes beside its own draft. */
