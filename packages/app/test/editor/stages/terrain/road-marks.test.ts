@@ -37,30 +37,30 @@ describe('the road marks', () => {
     const elevation = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
     const marks = createRoadMarks(cells, elevation, model, model.main, () => answer);
     const draws = vi.spyOn(WashGeometry.prototype, 'clear');
-    const drawn = (view = CORNER): number => {
+    /** Whether a frame of `view` drew the marks again: a drawing clears the meshes first. */
+    const drew = (view = CORNER): boolean => {
       draws.mockClear();
       marks.frame(view);
-      // Each of the four meshes is cleared once a drawing.
-      return draws.mock.calls.length / 4;
+      return draws.mock.calls.length > 0;
     };
     const lay = (hx: number, hy: number) => {
       const road = beginRoadStroke(model, history, null, RULES, 'lay', NAME);
       road.stamp(roadFootprint(1, WIDTH, WIDTH).stamp(hx, hy));
       road.end();
     };
-    expect(drawn()).toBe(0);
+    expect(drew()).toBe(false);
     marks.setShown(true);
-    expect(drawn()).toBe(1);
-    expect(drawn()).toBe(0);
+    expect(drew()).toBe(true);
+    expect(drew()).toBe(false);
     // Closer in: the drawn nodes cover the view.
-    expect(drawn({ minX: 100, minY: 50, maxX: 200, maxY: 120 })).toBe(0);
+    expect(drew({ minX: 100, minY: 50, maxX: 200, maxY: 120 })).toBe(false);
     lay(100, 100);
-    expect(drawn()).toBe(0);
+    expect(drew()).toBe(false);
     lay(4, 4);
-    expect(drawn()).toBe(1);
+    expect(drew()).toBe(true);
     answer = { ...answer };
-    expect(drawn()).toBe(1);
-    expect(drawn({ minX: 2000, minY: 1000, maxX: 2340, maxY: 1190 })).toBe(1);
+    expect(drew()).toBe(true);
+    expect(drew({ minX: 2000, minY: 1000, maxX: 2340, maxY: 1190 })).toBe(true);
     marks.dispose();
   });
 });

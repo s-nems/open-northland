@@ -79,10 +79,16 @@ const FISH_PILE = landscapeKinds({
 }).get('stone 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
-/** The pointer, „Postaw” and „Gumka” among the stage's tool tiles. */
-const POINTER_TOOL = 0;
-const PLACE_TOOL = 1;
-const ERASE_TOOL = 2;
+/** The names of the pointer, „Postaw” and „Gumka” on the stage's tool tiles. */
+const POINTER_TOOL = 'Wskaźnik';
+const PLACE_TOOL = 'Postaw';
+const ERASE_TOOL = 'Gumka';
+/** The tool tile of `root` named `name`. */
+function toolTile(root: ParentNode, name: string): HTMLButtonElement | undefined {
+  return [...root.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')].find(
+    (tile) => tile.textContent?.includes(name) === true,
+  );
+}
 /** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
 const MEADOW_SIZE = 12;
 /** A meadow of 230 x 230 cells, whose every node holds a tree: more than a selection holds. */
@@ -319,7 +325,7 @@ async function openedStage(
 /** The stage open with „Postaw” taken up, which arms the map. */
 async function placingStage() {
   const opened = await openedStage();
-  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  toolTile(opened.stage.element, PLACE_TOOL)?.click();
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the stage armed nothing');
   return { ...opened, pick };
@@ -349,7 +355,7 @@ const WOMAN_AT = { col: 9, row: 9 };
 /** The stage with „Postaw” taken up, offering {@link ARMED_CHOICES}. */
 async function armedStage() {
   const opened = await openedStage(undefined, undefined, undefined, null, ARMED_CHOICES);
-  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  toolTile(opened.stage.element, PLACE_TOOL)?.click();
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the stage armed nothing');
   return { ...opened, pick };
@@ -365,7 +371,7 @@ function pickIn(root: HTMLElement | null, key: string, label: string): void {
 
 /** Choose the catalogue's tile labelled `label`, „Postaw” taken up first. */
 function chooseTile(stage: HTMLElement, label: string): void {
-  stage.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  toolTile(stage, PLACE_TOOL)?.click();
   [
     ...stage.querySelectorAll<HTMLButtonElement>(
       '.editor-objects__picker:not([hidden]) .editor-objects__tile',
@@ -450,7 +456,7 @@ const NODE_WIDTH = 6;
 describe('the Objects stage', () => {
   it('erases the objects a stroke of Gumka crossed, as one undo step, ground left alone', async () => {
     const { stage, model, history, canvas, seen } = await placingStage();
-    const eraser = stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL];
+    const eraser = toolTile(stage.element, ERASE_TOOL);
     eraser?.click();
     expect(seen.released).toBe(true);
     const { lanes } = model.main.terrain;
@@ -519,7 +525,7 @@ describe('the Objects stage', () => {
     const { stage, pick, seen } = await placingStage();
     chooseFound(stage.element, 'Inne');
     expect(seen.found.at(-1)).toEqual({ hx: 2, hy: 0 });
-    const place = stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL];
+    const place = toolTile(stage.element, PLACE_TOOL);
     expect([
       place?.getAttribute('aria-pressed'),
       seen.pick === pick,
@@ -641,7 +647,7 @@ describe('the Objects stage', () => {
     pick.picked(first, 1, { ...PRESS, alt: true });
     expect(kit()?.querySelector('[data-key="unit.equipment.armor"]')?.textContent).toContain('Kolczuga');
 
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    toolTile(stage.element, POINTER_TOOL)?.click();
     const block = () =>
       [
         ...stage.element.querySelectorAll<HTMLElement>(
@@ -705,7 +711,7 @@ describe('the Objects stage', () => {
     pick.picked(second, 1, { alt: false, clientX: 0, clientY: 0 });
     expect(personAt(second)).toMatchObject({ scalePct: 200 });
 
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    toolTile(stage.element, POINTER_TOOL)?.click();
     click(canvas, first.col, first.row);
     click(canvas, second.col, second.row, true);
     const block = () =>
@@ -843,7 +849,7 @@ describe('the Objects stage', () => {
       ['units'],
     );
     const { stage, history, seen, canvas } = await openedStage(model);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    toolTile(stage.element, POINTER_TOOL)?.click();
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     click(canvas, 1, 1);
     expect(
@@ -934,7 +940,7 @@ describe('the Objects stage', () => {
       ['units'],
     );
     const { stage, history, canvas } = await openedStage(model);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    toolTile(stage.element, POINTER_TOOL)?.click();
     click(canvas, 5, 5);
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     expect(props()?.querySelector('.editor-objects__crew')?.textContent).toBe(
@@ -1027,7 +1033,7 @@ describe('the Objects stage', () => {
 
   it('takes back the marks of a stroke Esc cancels and erases nothing', async () => {
     const { stage, model, history, canvas, seen } = await openedStage();
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    toolTile(stage.element, ERASE_TOOL)?.click();
     press(canvas, 'pointerdown', 2, 0);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     press(canvas, 'pointerup', 2, 0, 0);
@@ -1063,10 +1069,7 @@ describe('the Objects stage', () => {
   it('takes up „Zaznacz” when Esc puts „Postaw” down, also as the stage opens again, and says nothing once left', async () => {
     const { stage, pick, seen } = await placingStage();
     pick.cancelled();
-    const pressed = () =>
-      stage.element
-        .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
-        [POINTER_TOOL]?.getAttribute('aria-pressed');
+    const pressed = () => toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed');
     expect([pressed(), seen.mouse.at(-1)]).toEqual(['true', 'zaznacza']);
     stage.left();
     expect(seen.mouse.at(-1)).toBeNull();
@@ -1298,7 +1301,7 @@ describe('the Objects stage', () => {
       search: { name: ['ryba'], graphic: ['stone', '01'], category: [] },
     };
     const { stage, seen } = await openedStage(undefined, undefined, undefined, null, CHOICES, [fish]);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    toolTile(stage.element, PLACE_TOOL)?.click();
     const { pick } = seen;
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
     if (search === null || pick === null) throw new Error('no search or nothing armed');
@@ -1334,8 +1337,7 @@ describe('the Objects stage', () => {
     const { stage, model, history, canvas, seen } = await openedStage(
       openGround(uniformGround(MEADOW_SIZE, MEADOW_SIZE, 'meadow green', 'meadow 01')).model,
     );
-    const pressed = () =>
-      stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.ariaPressed;
+    const pressed = () => toolTile(stage.element, POINTER_TOOL)?.ariaPressed;
     expect([
       stage.element.querySelector('.editor-objects__tool[aria-pressed="true"]')?.textContent,
       seen.tools.at(-1),
@@ -1705,12 +1707,11 @@ describe('placing singly and brushing with „Postaw”', () => {
 
   it('hands the keyboard to the pointer’s tile when putting „Postaw” down hides the control that held it, and leaves it on the catalogue', async () => {
     const { stage, pick } = await placingStage();
-    const pointerTile =
-      stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL];
+    const pointerTile = toolTile(stage.element, POINTER_TOOL);
     stage.element.querySelector<HTMLButtonElement>('.editor-objects__lead .on-segmented button')?.focus();
     pick.cancelled();
     expect(document.activeElement).toBe(pointerTile);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    toolTile(stage.element, PLACE_TOOL)?.click();
     const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
     search?.focus();
     stage.putDown();
@@ -1721,7 +1722,7 @@ describe('placing singly and brushing with „Postaw”', () => {
   it('puts an armed tool down for the pointer once, which names no tool', async () => {
     const { stage, seen } = await placingStage();
     expect([stage.putDown(), seen.tools.at(-1), stage.putDown()]).toEqual([true, null, false]);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    toolTile(stage.element, ERASE_TOOL)?.click();
     expect([seen.tools.at(-1), stage.putDown(), seen.tools.at(-1)]).toEqual(['Gumka', true, null]);
     stage.dispose();
   });
@@ -1737,7 +1738,7 @@ const nodeOf = ({ col, row }: { col: number; row: number }) => row * NODE_WIDTH 
 /** The stage open with „Zaznacz” taken up. */
 async function selectingStage(...args: Parameters<typeof openedStage>) {
   const opened = await openedStage(...args);
-  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+  toolTile(opened.stage.element, POINTER_TOOL)?.click();
   return opened;
 }
 const key = (key: string, modifiers: { ctrlKey?: boolean } = {}): void => {
@@ -2013,7 +2014,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     click(canvas, EMPTY_AT.col, EMPTY_AT.row);
     expect(names.objects[lanes.objectType[nodeOf(EMPTY_AT)] ?? NO_OBJECT]).toBe('stone 01');
     pressEscape();
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    toolTile(stage.element, ERASE_TOOL)?.click();
     key(CLIPBOARD_LETTERS.all, { ctrlKey: true });
     expect(seen.tools.at(-1)).toBeNull();
     expect(seen.selected.at(-1)).toEqual(
@@ -2035,14 +2036,11 @@ describe('„Zaznacz” of the Objects stage', () => {
 
   it('takes up „Zaznacz” and its paste with Ctrl + V from another tool, and Esc ends the paste first', async () => {
     const { stage, canvas, seen } = await placingStage();
-    const tool = () =>
-      stage.element
-        .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
-        [POINTER_TOOL]?.getAttribute('aria-pressed');
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    const tool = () => toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed');
+    toolTile(stage.element, POINTER_TOOL)?.click();
     click(canvas, TREE_AT.col, TREE_AT.row);
     key('c', { ctrlKey: true });
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    toolTile(stage.element, PLACE_TOOL)?.click();
     key('v', { ctrlKey: true });
     expect([tool(), seen.mouse.at(-1)]).toEqual(['true', 'wkleja']);
     pressEscape();
@@ -2101,7 +2099,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     });
     model.setDocument(null, 'script', { ...script, units }, ['units']);
     const { stage, canvas } = await openedStage(model);
-    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    toolTile(stage.element, POINTER_TOOL)?.click();
     click(canvas, 1, 1);
     const props = stage.element.querySelector<HTMLElement>('.editor-objects__props');
     expect([
