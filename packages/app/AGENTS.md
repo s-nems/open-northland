@@ -105,7 +105,8 @@ Paths below are under `editor/`.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other.
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
-  build the editor address from `view/address/editor-address.ts` alone, never an editor module.
+  build the editor address from the app's `view/address/editor-address.ts` alone, never an editor
+  module.
 - Every stage edits the view's scope (main map or sub-map, `?submap=`); a link or undo into another
   scope opens it (`ShellLanding`).
 - A new map's address (`?editor&new=…`) is read as a forged link may carry it; the map is stored only

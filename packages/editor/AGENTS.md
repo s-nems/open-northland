@@ -96,12 +96,13 @@ mirror `src/` under `test/`.
 
 - `model/`: documents, lanes and their undo diffs, change notices, ids, stages, the editor's document,
   regions.
-- `history/`: undo history and document commits.
+- `history/`: undo history, document commits and the step watch.
 - `terrain/`: strokes, fills, cell fixes, weather areas, `region/`, `resize/`, blank maps.
 - `objects/`: landscape, herds, shoals, a seat's units, selections, eraser, census.
 - `players/`: seats, relations, starts, offers, room presets, `plan/`, `comparison/`.
 - `rules/`: `script/`, `sentences/`, line catalogue and slots, `recipes/`, `modules/`.
-- `texts/`: texts per language, briefing pages, record writes.
+- `texts/`: texts per language, briefing pages with their rows, changes and converted view, record
+  writes.
 - `assets/`: pictures and recordings.
 - `sub-maps/`: sub-map add, rename, delete.
 - `check/`: problems, check ids, the game's refusals, `catalogue/`, conversion losses.
