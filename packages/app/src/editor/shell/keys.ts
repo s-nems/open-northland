@@ -138,7 +138,7 @@ export function letterOf(event: KeyboardEvent): string | null {
 
 /** The digit a key types, or on a layout that types another character there the digit printed on its
  *  key. */
-export function digitOf(event: KeyboardEvent): number | null {
+function digitOf(event: KeyboardEvent): number | null {
   if (DIGIT.test(event.key)) return Number(event.key);
   const printed = DIGIT_CODE.exec(event.code)?.[1];
   return printed === undefined || event.key.length !== 1 ? null : Number(printed);

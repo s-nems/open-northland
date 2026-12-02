@@ -24,7 +24,7 @@ import {
 
 /** How long the clean view's way back shows before it fades out of a screenshot, in ms. An editor
  *  design value. */
-export const CLEAN_HINT_MS = 2000;
+const CLEAN_HINT_MS = 2000;
 
 const WIDER_KEY = 'ArrowRight';
 const NARROWER_KEY = 'ArrowLeft';

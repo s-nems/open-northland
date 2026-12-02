@@ -3,7 +3,7 @@ import { tipPanel } from '../view/boot/loading-tips.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../view/boot/progress.js';
 
 /** The steps of opening a map in the editor's view. */
-export const MAP_VIEW_BOOT_PHASES = [
+const MAP_VIEW_BOOT_PHASES = [
   'map',
   'graphics',
   'content',

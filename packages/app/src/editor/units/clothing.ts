@@ -32,8 +32,8 @@ const OTHER_LOOKS = [
 const STAND_IN = { tribe: 'viking', job: 'civilian' } as const;
 
 /** The families the offered looks are listed under, in order. */
-export const CLOTHING_FAMILIES = ['team', 'characters', 'other'] as const;
-export type ClothingFamily = (typeof CLOTHING_FAMILIES)[number];
+const CLOTHING_FAMILIES = ['team', 'characters', 'other'] as const;
+type ClothingFamily = (typeof CLOTHING_FAMILIES)[number];
 
 /** A look a people group may wear: the palette recipes it lays, in order, and its name: a team look's
  *  colour, a character's name, or another look's number. */
