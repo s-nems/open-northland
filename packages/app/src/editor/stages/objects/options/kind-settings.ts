@@ -1,10 +1,10 @@
+import type { Language } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { HERD_SIZE } from '@open-northland/editor/objects';
 import { seatHoldings } from '@open-northland/editor/players';
-import { seatColourName } from '../../../shell/seat-ink.js';
+import { seatColourName, seatNaming } from '../../../shell/seat-ink.js';
 import { type CatalogueEntry, defaultLevel, type LandscapeEntry, levelRange } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
-import { seatNaming } from '../owned/placing.js';
 import type { PlaceChoice } from '../picker/kind-picker.js';
 import type { Taken } from '../place/take.js';
 import type { OwnerChoice } from './options.js';
@@ -92,15 +92,19 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
 
 /** The players a wall or a unit may belong to, by script number: the authored name, or the lobby
  *  colour; and whether an open player has nothing to start with, no unit. */
-export function ownerChoices(scope: MapScopeModel, map: ObjectsMap): readonly OwnerChoice[] {
-  const { script } = scope;
+export function ownerChoices(
+  scope: MapScopeModel,
+  language: Language,
+  map: Pick<ObjectsMap, 'ownerColour'>,
+): readonly OwnerChoice[] {
+  const { script, texts } = scope;
   const holdings = seatHoldings(script.units);
   return [...script.seats]
     .sort((a, b) => a.seat - b.seat)
     .map((seat) => ({
       seat: seat.seat,
       colour: map.ownerColour(seat.seat),
-      name: seatNaming(scope, seat.seat)?.name ?? seatColourName(seat.color),
+      name: seatNaming({ script, texts, language }, seat.seat)?.name ?? seatColourName(seat.color),
       closed: seat.control === 'none',
       withoutStart: seat.control !== 'none' && !holdings.has(seat.seat),
     }));

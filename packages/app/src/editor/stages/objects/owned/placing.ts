@@ -1,4 +1,4 @@
-import type { MapNode, Seat } from '@open-northland/data';
+import type { Language, MapNode, Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
@@ -22,10 +22,9 @@ import {
 import type { PlacedShape } from '@open-northland/editor/players';
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
-import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
-import { type SeatNaming, seatText } from '../../../shell/seat-ink.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import { seatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { HexNames } from '../../../view/hex-names.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { PlayerChoices } from '../../players/choices.js';
@@ -77,6 +76,8 @@ export interface OwnedPlacingDeps {
   readonly words: EditorMessages;
   /** The main map or the sub-map the view shows, whose units it places. */
   readonly scope: MapScopeModel;
+  /** The language the map's player names are written in. */
+  readonly language: () => Language;
   readonly choices: PlayerChoices;
   readonly names: OwnedNames;
   readonly sails: Sails;
@@ -96,20 +97,6 @@ interface Blocked {
   readonly by: MapThing | null;
 }
 
-/** How a seat of `scope` is named in running text: its authored name, else its colour; undefined for a
- *  seat the roster lacks. */
-export function seatNaming(
-  scope: Pick<MapScopeModel, 'script' | 'texts'>,
-  seat: Seat,
-): SeatNaming | undefined {
-  const { script, texts } = scope;
-  const entry = script.seats.find((row) => row.seat === seat);
-  if (entry === undefined) return undefined;
-  const language = mapTextLanguage(currentLocale());
-  const name = entry.name === undefined ? undefined : localizedMapText(texts.texts[entry.name], language);
-  return { name, colour: entry.color };
-}
-
 /**
  * The trials of the Objects stage's units: a unit stands exactly where it is put, as the
  * game's load takes it, or the edit is refused with the reason in words, naming what is in the way: the
@@ -123,7 +110,9 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   /** „zajęte: Kobieta, gracz 1 (czerwony)”: a thing by its name and, for one a listed player owns, the
    *  player. */
   const takenText = (thing: string, owner: number | null): string => {
-    const naming = owner === null ? undefined : seatNaming(deps.scope, owner);
+    const { script, texts } = deps.scope;
+    const naming =
+      owner === null ? undefined : seatNaming({ script, texts, language: deps.language() }, owner);
     return owner === null || naming === undefined
       ? formatMessage(own.takenBy, { thing })
       : formatMessage(own.takenOwned, { thing, player: seatText(deps.words.shell, owner, naming) });

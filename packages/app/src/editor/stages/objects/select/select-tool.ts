@@ -375,6 +375,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     askAboutGroups({
       words: deps.words,
       scope,
+      language: model.meta.language,
       objects: set,
       count: setSize(set),
       action: 'move',
@@ -564,6 +565,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       askAboutGroups({
         words: deps.words,
         scope,
+        language: model.meta.language,
         objects: selection,
         count,
         action: 'remove',

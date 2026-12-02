@@ -78,6 +78,7 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: scopeWithHerd(),
+      language: 'pol',
       objects: erased,
       action: 'remove',
       isHeadquarters,
@@ -106,6 +107,7 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: scopeWithHerd(true),
+      language: 'pol',
       objects: erased,
       action: 'remove',
       isHeadquarters,
@@ -127,6 +129,7 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: openMapModel(openedFixture().map).main,
+      language: 'pol',
       objects: { ...erased, units: new Set() },
       action: 'remove',
       isHeadquarters,
@@ -160,6 +163,7 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: model.main,
+      language: 'pol',
       objects: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
       action: 'remove',
       isHeadquarters,
@@ -186,6 +190,7 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: scopeWithHerd(true),
+      language: 'pol',
       objects: erased,
       count: 3,
       action: 'move',
@@ -248,6 +253,7 @@ describe('the question before removing a headquarters', () => {
     askAboutGroups({
       words,
       scope: scopeWithStart(),
+      language: 'pol',
       objects: removing(['u8', 'u9']),
       action: 'remove',
       isHeadquarters,
@@ -275,6 +281,7 @@ describe('the question before removing a headquarters', () => {
     askAboutGroups({
       words,
       scope: scopeWithStart(),
+      language: 'pol',
       objects: removing(['u8']),
       action: 'remove',
       whole: true,
@@ -306,6 +313,7 @@ describe('the question before removing a headquarters', () => {
       askAboutGroups({
         words,
         scope: scopeWithStart(),
+        language: 'pol',
         objects: removing(units),
         action,
         isHeadquarters,

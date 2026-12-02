@@ -267,7 +267,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
   const options = createPlaceOptions({
     words,
-    owners: () => ownerChoices(scope, deps.map),
+    owners: () => ownerChoices(scope, model.meta.language, deps.map),
     chestReward: content.chestReward,
     // The options show only while a single kind is chosen.
     onLevel(level) {
@@ -404,7 +404,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     thingOn,
     goodIcons: deps.goodIcons,
     folds,
-    owners: () => ownerChoices(scope, deps.map).filter((owner) => !owner.closed),
+    owners: () => ownerChoices(scope, model.meta.language, deps.map).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
     select: (id) => selectBlock.showThing({ kind: 'unit', id }),
     clothing: deps.clothing,
@@ -528,7 +528,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     kinds,
     owned: ownedUnits,
     folds,
-    owners: () => ownerChoices(scope, deps.map),
+    owners: () => ownerChoices(scope, model.meta.language, deps.map),
     isHeadquarters: deps.choices.isHeadquarters,
     openGroup: deps.openGroup,
     openRule: deps.openRule,

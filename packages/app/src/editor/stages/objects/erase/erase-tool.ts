@@ -97,7 +97,8 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       ({ name: { key: 'objects.steps.erase', params: { count } }, stage: 'objects' }) as const;
     askAboutGroups({
       words: deps.words,
-      scope: scope,
+      scope,
+      language: model.meta.language,
       objects: marked.marked,
       action: 'remove',
       isHeadquarters: deps.isHeadquarters,

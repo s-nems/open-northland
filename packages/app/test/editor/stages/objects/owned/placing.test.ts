@@ -79,6 +79,7 @@ describe('„Zastępuj” for a unit', () => {
     const placing = createOwnedPlacing({
       words,
       scope: model.main,
+      language: () => model.meta.language,
       choices: {
         ...CHOICES,
         footprint: (_house, _level, at) => ({ kept: square(at, 2), walls: square(at, 1), grass: [] }),

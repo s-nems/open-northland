@@ -48,6 +48,7 @@ export function askingReplacement(deps: AskingReplacementDeps): (replacement: Re
     askAboutGroups({
       words: deps.words,
       scope,
+      language: model.meta.language,
       objects: cleared,
       count: cleared.nodes.size + cleared.shoals.size + cleared.units.size,
       action: 'remove',

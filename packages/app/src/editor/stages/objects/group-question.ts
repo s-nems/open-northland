@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import type { Language, Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { erasedGroups } from '@open-northland/editor/objects';
 import {
@@ -13,8 +13,7 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import { seatText } from '../../shell/seat-ink.js';
-import { seatNaming } from './owned/placing.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 
 /** The question's width in design px. An editor design value. */
 const DIALOG_WIDTH = 460;
@@ -28,6 +27,8 @@ interface HoldsUnits {
 export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly words: EditorMessages;
   readonly scope: MapScopeModel;
+  /** The language the map's player names are written in. */
+  readonly language: Language;
   readonly objects: Objects;
   /** How many objects `objects` holds. */
   readonly count: number;
@@ -61,6 +62,7 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
  */
 export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDeps<Objects>): void {
   const { scope, objects } = deps;
+  const names = { script: scope.script, texts: scope.texts, language: deps.language };
   const removing = deps.action === 'remove';
   const groups = erasedGroups(scope, objects);
   const links = removing ? removalEffects(scope.script, objects.units).links : 0;
@@ -121,13 +123,13 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
   lost(offers, words.offers);
   for (const { seat, goods } of stores) {
     const line = element('li', '');
-    const player = seatText(deps.words.shell, seat, seatNaming(scope, seat));
+    const player = seatText(deps.words.shell, seat, seatNaming(names, seat));
     write(line, countText(words.storeGoes, goods, tag, { player }));
     lines.append(line);
   }
   for (const { seat, goods } of starts) {
     const told = formatMessage(words.startLost, {
-      player: seatText(deps.words.shell, seat, seatNaming(scope, seat)),
+      player: seatText(deps.words.shell, seat, seatNaming(names, seat)),
     });
     const line = element('li', '');
     write(line, goods === 0 ? told : countText(words.stockGoes, goods, tag, { line: told }));

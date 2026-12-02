@@ -159,6 +159,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const placing = createOwnedPlacing({
     words: deps.words,
     scope,
+    language: () => model.meta.language,
     choices,
     names,
     sails: (vehicle) => sails.get(vehicle) === true,
