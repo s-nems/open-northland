@@ -9,6 +9,12 @@ describe('rowWalk', () => {
     expect(rowWalk('Home', 3, 5)).toBe(0);
     expect(rowWalk('ArrowDown', 3, 5)).toBeNull();
   });
+
+  it('stops at the ends of a row that does not wrap', () => {
+    expect(rowWalk('ArrowRight', 4, 5, false)).toBe(4);
+    expect(rowWalk('ArrowLeft', 0, 5, false)).toBe(0);
+    expect(rowWalk('ArrowRight', 1, 5, false)).toBe(2);
+  });
 });
 
 describe('lineWalk', () => {

@@ -10,6 +10,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { rowWalk } from '../../../../controls/walk.js';
 import { SHELL_GLYPH } from '../../../../shell/glyphs.js';
 
 type SheetWords = EditorMessages['texts']['pages']['sheet'];
@@ -160,16 +161,8 @@ export function createSheetToolbar(words: SheetWords, events: ToolbarEvents): Sh
   });
   root.addEventListener('keydown', (event) => {
     const at = stops.findIndex((stop) => stop === event.target);
-    const to =
-      event.key === 'ArrowRight'
-        ? stops[at + 1]
-        : event.key === 'ArrowLeft'
-          ? stops[at - 1]
-          : event.key === 'Home'
-            ? stops[0]
-            : event.key === 'End'
-              ? stops.at(-1)
-              : undefined;
+    const next = rowWalk(event.key, at, stops.length, false);
+    const to = next === null ? undefined : stops[next];
     if (at < 0 || to === undefined) return;
     event.preventDefault();
     to.focus();

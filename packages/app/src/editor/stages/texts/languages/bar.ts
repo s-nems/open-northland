@@ -13,6 +13,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
+import { rowWalk } from '../../../controls/walk.js';
 import { paintMark } from '../../../shell/marks.js';
 
 /** An optional language of the map and the texts it misses. */
@@ -53,14 +54,6 @@ interface ChipParts {
   readonly word: HTMLElement;
   readonly remove: HTMLButtonElement;
 }
-
-/** Keys that walk the chips: the chip that many places on, or the first or the last. */
-const CHIP_WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
-  ArrowRight: (at, count) => Math.min(count - 1, at + 1),
-  ArrowLeft: (at) => Math.max(0, at - 1),
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
 
 /** The language bar. At most one optional chip is pressed: its language shows beside the required one.
  *  The chips are one tab stop: the arrows, Home and End walk them, and Delete removes the one the
@@ -107,7 +100,6 @@ export function createLanguageBar(
   chips.addEventListener('keydown', (event) => {
     const order = (shown?.optional ?? []).map((chip) => chip.language);
     const at = order.findIndex((language) => owned.get(language)?.main === event.target);
-    const walk = CHIP_WALK[event.key];
     const here = order[at];
     if (here === undefined) return;
     if (event.key === 'Delete') {
@@ -115,7 +107,8 @@ export function createLanguageBar(
       events.remove(here);
       return;
     }
-    const next = walk === undefined ? undefined : order[walk(at, order.length)];
+    const walk = rowWalk(event.key, at, order.length, false);
+    const next = walk === null ? undefined : order[walk];
     if (next === undefined) return;
     event.preventDefault();
     stopAt(next);

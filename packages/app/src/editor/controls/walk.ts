@@ -11,18 +11,20 @@ export function keyboardFocusWithin(root: HTMLElement): (event: KeyboardEvent) =
   return (event) => byKeyboard && event.target instanceof Node && root.contains(event.target);
 }
 
-/** The keys that walk a tab row: an arrow steps to the neighbour, round the ends; Home and End go to
- *  the first and the last. */
+/** The keys that walk a row: an arrow steps to the neighbour, round the ends or stopping at them;
+ *  Home and End go to the first and the last. */
 const ROW_STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
 const FIRST_KEY = 'Home';
 const LAST_KEY = 'End';
 
-/** Where `key` walks a row of `count` tabs from tab `at`; null for a key that does not walk it. */
-export function rowWalk(key: string, at: number, count: number): number | null {
+/** Where `key` walks a row of `count` controls from control `at`, round the ends unless `wrap` is
+ *  off; null for a key that does not walk it. */
+export function rowWalk(key: string, at: number, count: number, wrap = true): number | null {
   if (key === FIRST_KEY) return 0;
   if (key === LAST_KEY) return count - 1;
   const step = ROW_STEPS[key];
-  return step === undefined ? null : (at + step + count) % count;
+  if (step === undefined) return null;
+  return wrap ? (at + step + count) % count : Math.min(count - 1, Math.max(0, at + step));
 }
 
 /** The direction Page Up and Page Down step a list in. */
