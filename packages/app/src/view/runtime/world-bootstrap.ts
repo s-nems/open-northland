@@ -104,17 +104,20 @@ export async function createWorldRenderer(
   });
 }
 
+/** Take the boot screen down and say `title` and `detail` over the way back to the menu. */
+function haltBoot(title: string, detail: string): void {
+  dismissBootProgress();
+  releaseDocument();
+  mountMessage(title, detail, [navButton(messages().common.backToMenu, false, '')]);
+}
+
 /** Halt a playable boot on missing terrain or content another build generated, offering the way back
  *  to the menu, which boots without `content/`. */
 export function haltOnMissingContent(err: Error): void {
   const copy = messages().common;
   const stale = err instanceof StaleContentError;
   diag.warn('content', `real content unavailable: ${err.message}`);
-  dismissBootProgress();
-  releaseDocument();
-  mountMessage(copy.missingContentTitle, stale ? copy.staleContentDetail : copy.missingTerrainDetail, [
-    navButton(copy.backToMenu, false, ''),
-  ]);
+  haltBoot(copy.missingContentTitle, stale ? copy.staleContentDetail : copy.missingTerrainDetail);
 }
 
 /** Halt a boot that gets no WebGL context, which a browser refuses after a GPU driver failure until it
@@ -123,30 +126,20 @@ export function haltOnMissingGraphics(): void {
   const copy = messages().common;
   diag.error('gpu', 'no webgl context for a new world');
   reportProblem({ trigger: 'context-lost', facts: { freshContext: false, atBoot: true } });
-  dismissBootProgress();
-  releaseDocument();
-  mountMessage(copy.graphicsUnavailableTitle, copy.graphicsUnavailableDetail, [
-    navButton(copy.backToMenu, false, ''),
-  ]);
+  haltBoot(copy.graphicsUnavailableTitle, copy.graphicsUnavailableDetail);
 }
 
 /** Halt a boot whose map has a script the game cannot read, rather than play the map without it. */
 export function haltOnUnreadableScript(): void {
   const copy = messages().common;
-  dismissBootProgress();
-  releaseDocument();
-  mountMessage(copy.unreadableScriptTitle, copy.unreadableScriptDetail, [
-    navButton(copy.backToMenu, false, ''),
-  ]);
+  haltBoot(copy.unreadableScriptTitle, copy.unreadableScriptDetail);
 }
 
 /** Halt a boot whose address names a sub-map its map does not list, or no sub-map id at all. */
 export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void {
   const copy = messages().common;
   diag.warn('boot', `no sub-map ${JSON.stringify(subMap)} in map ${JSON.stringify(mapId)}`);
-  dismissBootProgress();
-  releaseDocument();
-  mountMessage(copy.unknownSubMapTitle, copy.unknownSubMapDetail, [navButton(copy.backToMenu, false, '')]);
+  haltBoot(copy.unknownSubMapTitle, copy.unknownSubMapDetail);
 }
 
 /** Halt a boot whose staged save failed to restore, saying so of one taken before its map changed.
@@ -156,12 +149,10 @@ export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void 
 export function haltOnFailedRestore(err: unknown, detail?: string): void {
   const copy = messages().common;
   diag.warn('boot', `staged save restore failed: ${String(err)}`);
-  dismissBootProgress();
-  releaseDocument();
   const said =
     detail ??
     (err instanceof MapChangedSinceSave ? messages().hud.loadErrors.mapChanged : copy.loadFailedDetail);
-  mountMessage(copy.loadFailedTitle, said, [navButton(copy.backToMenu, false, '')]);
+  haltBoot(copy.loadFailedTitle, said);
 }
 
 /** The minimap's ground colours from the terrain set's per-type debug colours. */
