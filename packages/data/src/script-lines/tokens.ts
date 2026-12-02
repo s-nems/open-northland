@@ -10,7 +10,7 @@ export function safeInt(token: string | undefined): number | undefined {
 }
 
 /** Whether `token` is written as a decimal integer and nothing else. */
-export function isDecimal(token: string): boolean {
+function isDecimal(token: string): boolean {
   return /^-?\d+$/.test(token);
 }
 

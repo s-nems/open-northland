@@ -47,7 +47,7 @@ export const WEATHER_DENSITY_MAX = MAP_WEATHER_DENSITY_FULL;
 /** The grain of a line's density: the game's weather action reads whole hundredths of the full one. */
 export const WEATHER_DENSITY_STEP = MISSION_WEATHER_DENSITY_SCALE;
 /** What a weather line lets fall. */
-export const LINE_WEATHERS = ['rain', 'snow'] as const;
+const LINE_WEATHERS = ['rain', 'snow'] as const;
 export type LineWeather = (typeof LINE_WEATHERS)[number];
 
 /** A group, or `untagged`: everything of the group's kind never given a group, of every player. */

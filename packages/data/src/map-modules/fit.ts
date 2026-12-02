@@ -111,7 +111,7 @@ export function mapModulesStringIds(modules: MapModules): number[] {
 }
 
 /** Every map point the modules name. */
-export function mapModulePoints(modules: FittedModules): ModulePoint[] {
+function mapModulePoints(modules: FittedModules): ModulePoint[] {
   const { siege } = modules;
   if (siege === undefined) return [];
   const { stronghold, attacks, porters } = siege;
@@ -144,9 +144,7 @@ export function mapModulePoints(modules: FittedModules): ModulePoint[] {
 }
 
 /** Every seat the modules name. */
-export function mapModuleSeats(
-  modules: FittedModules,
-): { readonly path: ModulePath; readonly seat: number }[] {
+function mapModuleSeats(modules: FittedModules): { readonly path: ModulePath; readonly seat: number }[] {
   const { siege, gearSchedule, deathDrops } = modules;
   return [
     ...(siege === undefined
@@ -167,7 +165,7 @@ export function mapModuleSeats(
 }
 
 /** Every content slug the modules name, with the kind of content it names. */
-export function mapModuleSlugs(
+function mapModuleSlugs(
   modules: FittedModules,
 ): { readonly path: ModulePath; readonly kind: ModuleContentKind; readonly slug: string }[] {
   const { siege, gearSchedule } = modules;

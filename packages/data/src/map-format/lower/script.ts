@@ -50,8 +50,6 @@ export interface LoweredScript {
 
 /** The script section a seat's name and flag lines are written in. */
 const SEAT_LINE_SECTION = 'playermisc';
-/** The section of the weather rows (MAP-FORMAT.md "Start"). */
-export const WEATHER_SECTION = 'misc_weather';
 
 /** A text of the texts document as a map text; undefined for a record without a language. */
 function textOf(texts: TextsDocument['texts'] | undefined, id: string): MapText | undefined {

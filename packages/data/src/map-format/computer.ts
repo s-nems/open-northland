@@ -27,7 +27,7 @@ const EITHER_CONDITIONS = 2;
 
 /** The parts of a seat's computer player a plan may switch off, each the promise MAP-FORMAT.md
  *  "Computer seats" states for it. */
-export const COMPUTER_SWITCHES = [
+const COMPUTER_SWITCHES = [
   'collectResources',
   'guideBuild',
   'homeExpansion',

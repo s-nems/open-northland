@@ -16,7 +16,7 @@ const isMapTextLanguage = (lang: string): lang is MapTextLanguage =>
 
 /** The clip a callback speaks, or null for another callback kind or a clip number no file can be named
  *  by. */
-export function callbackClip([kind, id]: readonly [number, number, number]): number | null {
+function callbackClip([kind, id]: readonly [number, number, number]): number | null {
   return kind === BRIEFING_VOICE_CALLBACK && Number.isSafeInteger(id) && id >= 0 ? id : null;
 }
 

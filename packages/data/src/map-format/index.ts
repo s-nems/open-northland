@@ -45,7 +45,6 @@ export {
   AI_NEVER_REFERENCE,
   AiCondition,
   AiTask,
-  COMPUTER_SWITCHES,
   ComputerSeat,
   ComputerSwitch,
   computerReferences,
@@ -114,7 +113,6 @@ export {
   lowerScript,
   type ScriptSurroundings,
   tradeAgreementCount,
-  WEATHER_SECTION,
 } from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
 export { NO_PEOPLE_NAME, ofNoPeople } from './lower/units.js';

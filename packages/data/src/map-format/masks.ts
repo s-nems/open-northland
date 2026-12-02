@@ -60,7 +60,6 @@ export const CHEST_CONTENTS = {
   armor: MISSION_CHEST_KINDS.ARMOUR,
   lions: MISSION_CHEST_KINDS.LIONS,
 } as const satisfies MaskTable;
-export type ChestContent = MaskName<typeof CHEST_CONTENTS>;
 
 /** A building's own behavior, which a rule sets one bit at a time. */
 export const BUILDING_TRAITS = {
