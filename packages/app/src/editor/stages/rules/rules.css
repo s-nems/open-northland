@@ -117,17 +117,15 @@
 }
 
 /* ---------- search, „Filtry” and the three buttons in one row, wrapping in a narrow column ---------- */
-.on-hud .editor-rules__tools {
-  display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-  padding: 6px 12px 4px;
-}
 /* The bar stays one row: the search gives way down to its least width, an editor design value that
    still shows a few typed letters, and the list's least width holds the buttons beside it. */
 .on-hud .editor-rules__tools {
   --editor-rules-search-wish: 150px;
   --editor-rules-search-min: 72px;
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 6px 12px 4px;
 }
 .on-hud .editor-rules__search {
   flex: 1 1 var(--editor-rules-search-wish);

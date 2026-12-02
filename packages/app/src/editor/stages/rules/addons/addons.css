@@ -13,7 +13,7 @@
 }
 .on-hud .editor-addons__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
   gap: 0 8px;
   align-items: center;
   width: 100%;
@@ -31,9 +31,6 @@
 .on-hud .editor-addons__row[aria-current="true"] {
   border-color: var(--bronze-hi);
   background: #efd28f26;
-}
-.on-hud .editor-addons__row {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
 }
 /* A square ring, filled while the add-on is on: state is not colour alone. */
 .on-hud .editor-addons__mark {
@@ -251,6 +248,7 @@
 /* „Wskaż na mapie” beside a point's fields, a glyph its tooltip names. */
 .on-hud .editor-addon__pick {
   min-width: var(--editor-min-target);
+  max-width: 220px;
   padding: 0 6px;
 }
 .on-hud .editor-addon__select {
@@ -443,9 +441,6 @@
 .on-hud .editor-addon__tag .editor-addon__remove {
   width: var(--editor-min-target);
   height: var(--editor-min-target);
-}
-.on-hud .editor-addon__pick {
-  max-width: 220px;
 }
 .on-hud .editor-addon__tag .editor-addon__remove[hidden],
 .on-hud .editor-addon__pick[hidden] {

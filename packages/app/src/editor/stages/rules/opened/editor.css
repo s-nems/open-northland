@@ -118,9 +118,6 @@
   gap: 6px;
   margin: 4px 0 6px;
 }
-.on-hud .editor-rule__require {
-  min-width: 260px;
-}
 
 /* ---------- „Warunki” and „Skutki”: a line, its slots, its tools ---------- */
 .on-hud .editor-rule__lines {
@@ -488,6 +485,7 @@
 }
 .on-hud .editor-rule__require {
   display: flex;
+  min-width: 260px;
   min-height: var(--editor-min-target);
   padding: 0 10px;
   border: 1px solid var(--bronze-lo);
