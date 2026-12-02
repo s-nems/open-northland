@@ -4,11 +4,11 @@ import {
   GROUND_VOID,
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
+  hexDistanceBetween,
   MISSION_SPAWN_HUMANS,
 } from '@open-northland/data';
 import { groundKindAt } from '@open-northland/editor/objects';
 import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
-import { hexDistanceBetween } from '@open-northland/sim';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';

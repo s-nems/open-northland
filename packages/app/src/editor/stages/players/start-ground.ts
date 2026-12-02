@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import { hexDistanceBetween, type Seat } from '@open-northland/data';
 import {
   type BuildingGround,
   MIN_START_GAP_HEXES,
@@ -9,7 +9,6 @@ import {
 import {
   entityById,
   GROUND_FACT,
-  hexDistanceBetween,
   NODE_FACT,
   type NodeFactsAnswer,
   nodeOfPosition,

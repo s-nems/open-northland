@@ -1,8 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { Camera, ElevationField, WorldRenderer } from '@open-northland/render';
 import { overlayPostsWithin, signpostOverlayIndex } from '@open-northland/render/data';
 import {
   components,
-  hexDistanceBetween,
   type NodeGridAnswer,
   positionOfNode,
   type ReachArea,

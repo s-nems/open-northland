@@ -1,5 +1,3 @@
-// Defined in `@open-northland/data`; the editor interface reads it here.
-export { hexDistanceBetween } from '@open-northland/data';
 export type {
   AssistantArmingIntent,
   AssistantArmorOrder,

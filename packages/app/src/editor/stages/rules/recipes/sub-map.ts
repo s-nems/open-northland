@@ -1,7 +1,6 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import { hexDistanceBetween, type Seat, type SubMapId } from '@open-northland/data';
 import { type PlaceChoice, subMapTrip } from '@open-northland/editor/rules';
 import type { AreaId, Place } from '@open-northland/map-format';
-import { hexDistanceBetween } from '@open-northland/sim';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';

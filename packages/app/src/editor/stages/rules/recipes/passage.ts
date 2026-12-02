@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, hexDistanceBetween } from '@open-northland/data';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import {
   MAX_PASSAGE_OBJECTS,
@@ -6,7 +6,6 @@ import {
   type PassageObjects,
   type PlaceChoice,
 } from '@open-northland/editor/rules';
-import { hexDistanceBetween } from '@open-northland/sim';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';

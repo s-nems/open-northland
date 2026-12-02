@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ComparedGround,
@@ -7,7 +8,7 @@ import {
   type ObjectMeasure,
   withRadius,
 } from '@open-northland/editor/players';
-import { hexDistanceBetween, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
+import { NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import type { PlayerChoices } from '../choices.js';
 
 /** The editor world as the comparison reads it: what every node allows, and the edges walks step along. */

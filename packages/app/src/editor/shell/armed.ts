@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import { isTypingTarget } from '../../hud/hotkeys.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
