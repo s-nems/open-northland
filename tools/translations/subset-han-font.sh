@@ -21,7 +21,7 @@ fi
 SRC=$1
 OUT=packages/app/public/fonts
 CATALOGS=packages/app/src/i18n/catalogs
-# The same folders as APP_CHINESE_DIRS in tools/translations/src/audit.ts.
+# The same folders as APP_CHINESE_DIRS in tools/translations/src/audit.ts; a test holds them equal.
 CHINESE_DIRS="packages/app/src/i18n/editor/chs packages/app/src/i18n/editor/cht packages/app/src/i18n/knowledge/chs packages/app/src/i18n/knowledge/cht"
 for f in "$SRC/NotoSansSC-Regular.otf" "$SRC/NotoSansSC-Bold.otf"; do
   [ -f "$f" ] || { echo "missing $f" >&2; exit 1; }

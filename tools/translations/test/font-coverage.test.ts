@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,5 +93,13 @@ describe('auditHanCoverage', () => {
     await put(`${APP_CATALOG_DIR}/en-game.ts`, "export const g = { title: '覷' };");
     await put(`${APP_CATALOG_DIR}/chs-game.ts`, "export const g = { title: 'Wood 木头' };");
     expect(await auditHanCoverage(repo, covered)).toEqual([]);
+  });
+});
+
+describe(HAN_FONT_SUBSET_SCRIPT, () => {
+  it('subsets the font from the same Chinese folders the audit reads', async () => {
+    const script = await readFile(join(REPO_ROOT, HAN_FONT_SUBSET_SCRIPT), 'utf8');
+    const dirs = /^CHINESE_DIRS="([^"]*)"$/m.exec(script)?.[1]?.split(' ');
+    expect(dirs).toEqual(APP_CHINESE_DIRS);
   });
 });
