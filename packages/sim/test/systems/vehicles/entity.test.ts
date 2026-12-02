@@ -1,4 +1,4 @@
-import { parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Health,
@@ -18,7 +18,6 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   exportSaveGame,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   parseSaveGame,
   playerCommand,

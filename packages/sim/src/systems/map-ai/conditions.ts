@@ -1,4 +1,4 @@
-import { MAP_AI_CONDITION_SLOTS, type MapAiCondition } from '@open-northland/data';
+import { hexDistanceBetween, MAP_AI_CONDITION_SLOTS, type MapAiCondition } from '@open-northland/data';
 import {
   aiExternalFlagRaised,
   Building,
@@ -12,7 +12,7 @@ import {
   Settler,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { nodeOfPosition } from '../../nav/halfcell.js';
 import { isBuilt, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { isFighterJob } from '../readviews/index.js';

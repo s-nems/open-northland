@@ -1,4 +1,4 @@
-import { BUILDING_KIND } from '@open-northland/data';
+import { BUILDING_KIND, hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   MAP_AI_REBUILD_LIST_LIMIT,
@@ -9,7 +9,6 @@ import {
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { buildingLevelOf, type ContentIndex, contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { type SpotAcceptor, spotAcceptor } from '../ai-shared/building-spot.js';
 import {

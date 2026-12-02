@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import type { ContentSet, EquipCategory } from '@open-northland/data';
+import { type ContentSet, type EquipCategory, MILITARY_ROW_SPACING } from '@open-northland/data';
 import type { OrderMarkerKind, TargetFlashTone } from '@open-northland/render';
 import {
   type Command,
@@ -10,7 +10,6 @@ import {
   type FormationSlotGroup,
   type HalfCellNode,
   MAX_UNIT_ORDER_MEMBERS,
-  MILITARY_ROW_SPACING,
   nodeOfPosition,
   type PlayerCommand,
   systems,

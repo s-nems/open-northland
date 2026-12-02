@@ -1,5 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
-import { HULL_GAP_NODES, hexDistanceBetween } from '@open-northland/sim';
+import { HULL_GAP_NODES } from '@open-northland/sim';
 import type { Tile } from '../../picking.js';
 
 /** Where a ship's dock order moors: the sim's mooring rule for one ship, limited to the shore the viewer

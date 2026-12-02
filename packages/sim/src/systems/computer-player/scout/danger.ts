@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   DefenceMode,
@@ -7,7 +8,7 @@ import {
   Settler,
 } from '../../../components/index.js';
 import type { World } from '../../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../nav/halfcell.js';
+import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';

@@ -1,5 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { halfCellToScreen, palisadeColumnShiftX, TILE_HALF_H, TILE_HALF_W } from '@open-northland/render';
-import { hexDistanceBetween, hexNeighboursOf } from '@open-northland/sim';
+import { hexNeighboursOf } from '@open-northland/sim';
 
 /** A half-cell node on the sim lattice. */
 export interface LineNode {

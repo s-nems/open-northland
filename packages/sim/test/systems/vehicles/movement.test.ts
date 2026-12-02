@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Health,
@@ -20,7 +20,6 @@ import {
   exportSaveGame,
   type HalfCellNode,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   parseSaveGame,
   playerCommand,

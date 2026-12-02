@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   DraughtAnimal,
@@ -13,7 +14,6 @@ import {
 import { contentIndex } from '../../../../core/content-index.js';
 import { ONE } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { NodeId } from '../../../../nav/terrain/index.js';
 import type { SystemContext } from '../../../context.js';
 import { BREEDING_PAIR, craftablePool } from '../../../economy/production.js';

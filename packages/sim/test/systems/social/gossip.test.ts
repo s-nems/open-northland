@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
@@ -21,12 +21,7 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, Simulation } from '../../../src/index.js';
-import {
-  hexDistanceBetween,
-  nodeOfPosition,
-  nodesAdjacent,
-  positionOfNode,
-} from '../../../src/nav/halfcell.js';
+import { nodeOfPosition, nodesAdjacent, positionOfNode } from '../../../src/nav/halfcell.js';
 import {
   CHAT_COOLDOWN_TICKS,
   gossipSystem,

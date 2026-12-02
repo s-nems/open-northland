@@ -1,7 +1,7 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Building, Owner, Position } from '../../components/index.js';
 import type { ChangeFeed } from '../../ecs/change-feed.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { entityNode } from '../spatial/nodes.js';
 

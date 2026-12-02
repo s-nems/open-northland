@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   AttackOrder,
   Carrying,
@@ -16,7 +17,7 @@ import {
   Wedding,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { atomicAnimationByName, atomicClipName } from '../readviews/animations.js';
 import { isFighterJob } from '../readviews/jobs.js';

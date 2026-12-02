@@ -1,4 +1,4 @@
-import { GROUND_VOID, GROUND_WATER } from '@open-northland/data';
+import { GROUND_VOID, GROUND_WATER, hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { LandscapeResource, Resource, ResourceFootprint, Stockpile } from '../../../src/components/index.js';
 import { landscapeEditState } from '../../../src/components/landscape.js';
@@ -9,7 +9,7 @@ import {
   restoreSimulation,
   Simulation,
 } from '../../../src/index.js';
-import { cellOfNode, hexDistanceBetween } from '../../../src/nav/halfcell.js';
+import { cellOfNode } from '../../../src/nav/halfcell.js';
 import { dynamicBlockOverlay, placementProbe, routeRegions } from '../../../src/systems/footprint/index.js';
 import { placementGridRebuilds } from '../../../src/systems/footprint/placement/blocker-grid.js';
 import { createResourceNode } from '../../../src/systems/footprint/resources.js';

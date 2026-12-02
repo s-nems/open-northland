@@ -1,11 +1,5 @@
-import {
-  components,
-  type Entity,
-  fx,
-  hexDistanceBetween,
-  nodeOfPosition,
-  type Simulation,
-} from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
+import { components, type Entity, fx, nodeOfPosition, type Simulation } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_CIVILIST, JOB_SOLDIER, JOB_SOLDIER_BROADSWORD } from '../../catalog/jobs.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';

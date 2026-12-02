@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HALF_CELLS_PER_CELL, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  hexDistanceBetween,
+  type MapsIndexEntry,
+  mapLobbySlots,
+} from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
@@ -22,7 +27,7 @@ import {
   takeOver,
   tributeReward,
 } from '@open-northland/editor/rules';
-import { components, FOG_STATE, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
+import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';

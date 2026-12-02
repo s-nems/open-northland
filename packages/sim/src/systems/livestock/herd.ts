@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   FarmAnimal,
@@ -15,7 +16,6 @@ import {
 } from '../../components/index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { interactionNodeId } from '../footprint/interaction.js';

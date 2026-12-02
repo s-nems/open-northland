@@ -1,4 +1,4 @@
-import type { VehicleType } from '@open-northland/data';
+import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   Chat,
@@ -21,13 +21,7 @@ import type { Command } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockLanes, BlockOverlay } from '../../nav/block-overlay.js';
-import {
-  type HalfCellNode,
-  hexagonRing,
-  hexDistance,
-  hexDistanceBetween,
-  positionOfNode,
-} from '../../nav/halfcell.js';
+import { type HalfCellNode, hexagonRing, hexDistance, positionOfNode } from '../../nav/halfcell.js';
 import { hasOpenSide } from '../../nav/nearest.js';
 import {
   columnStepMiddles,

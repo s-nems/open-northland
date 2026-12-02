@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   aiControlEntity,
@@ -20,7 +20,6 @@ import {
 import type { Command } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, nodeOfPosition, Simulation } from '../../../../src/index.js';
-import { hexDistanceBetween } from '../../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../src/systems/ai-shared/cadence.js';
 import { anchorNodeOf } from '../../../../src/systems/ai-shared/node-geometry.js';

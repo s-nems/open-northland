@@ -1,7 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Building, Livestock, mapBriefOf, Owner, Position } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../nav/halfcell.js';
+import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { homeBuildings } from '../../ai-shared/home-roster.js';
 import { anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';

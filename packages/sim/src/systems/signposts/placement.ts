@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   Owner,
@@ -9,7 +9,7 @@ import {
   Signpost,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, type NodeArea, nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
+import { type NodeArea, nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { evictWorkFlagsFromCells } from '../economy/work-flag.js';

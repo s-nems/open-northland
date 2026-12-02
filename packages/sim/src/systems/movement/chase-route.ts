@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   AttackOrder,
   Building,
@@ -13,7 +13,7 @@ import {
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import { hasOpenSide } from '../../nav/nearest.js';
 import { findPathWithin, type SearchStats } from '../../nav/pathfinding/index.js';
 import { StepFlood } from '../../nav/step-flood.js';

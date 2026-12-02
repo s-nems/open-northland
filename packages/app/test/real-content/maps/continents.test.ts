@@ -6,6 +6,7 @@ import {
   type GroundLattice,
   HALF_CELLS_PER_CELL,
   HEX_EDGE_COUNT,
+  hexDistanceBetween,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
   MapsIndex,
@@ -20,7 +21,7 @@ import {
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
 import { MAP_DAT_FILE } from '@open-northland/map-import';
-import { hexDistanceBetween, systems } from '@open-northland/sim';
+import { systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr, mapIds, mapOfStem, mapsDir, servedStem, servedTerrain } from '../helpers.js';
 

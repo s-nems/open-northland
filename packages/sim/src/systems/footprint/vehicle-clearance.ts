@@ -1,11 +1,16 @@
-import { type ContentSet, type FootprintCell, footprintCellDx } from '@open-northland/data';
+import {
+  type ContentSet,
+  type FootprintCell,
+  footprintCellDx,
+  hexDistanceBetween,
+} from '@open-northland/data';
 import { Building, Palisade, PalisadeBlocking, Position, ResourceFootprint } from '../../components/index.js';
 import { landscapeEditState } from '../../components/landscape.js';
 import type { ChangeFeed } from '../../ecs/change-feed.js';
 import { EntityIntLists } from '../../ecs/entity-int-lists.js';
 import type { Component, Entity, World } from '../../ecs/world.js';
 import { ClearanceField, type ClearanceProbe } from '../../nav/clearance.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext } from '../context.js';
 import { type LandscapeBlocks, landscapeBlocks } from '../landscape/view.js';

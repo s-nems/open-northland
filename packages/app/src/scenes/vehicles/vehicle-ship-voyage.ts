@@ -1,8 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   type CellTerrainMap,
   cellAnchorNode,
   components,
-  hexDistanceBetween,
   playerCommand,
   type Simulation,
   type VehicleView,

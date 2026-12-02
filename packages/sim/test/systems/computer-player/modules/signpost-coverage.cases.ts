@@ -1,7 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { addCurrentAtomic, Settler } from '../../../../src/components/index.js';
 import { positionOfNode, Simulation } from '../../../../src/index.js';
-import { hexDistanceBetween, hexNeighboursOf } from '../../../../src/nav/halfcell.js';
+import { hexNeighboursOf } from '../../../../src/nav/halfcell.js';
 import {
   DEFAULT_BUILD_ORDER,
   SIGNPOST_LATTICE_SPACING_NODES,

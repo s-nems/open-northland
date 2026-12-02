@@ -1,13 +1,9 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { CurrentAtomic, Engagement, MoveGoal, Owner, Stance } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import {
-  forEachRingNode,
-  type HalfCellNode,
-  hexDistanceBetween,
-  hexNeighboursOf,
-} from '../../../src/nav/halfcell.js';
+import { forEachRingNode, type HalfCellNode, hexNeighboursOf } from '../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { CROWDING_WEIGHT } from '../../../src/systems/conflict/engagement.js';
 import { MeleeSlots, type OwnClaims } from '../../../src/systems/conflict/melee-slots.js';

@@ -1,9 +1,8 @@
-import { parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Settler, seatPassenger } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { Simulation, type TerrainMap } from '../../../../../src/index.js';
-import { hexDistanceBetween } from '../../../../../src/nav/halfcell.js';
 import {
   ALARM_MARGIN_NODES,
   ALARM_STAND_DOWN_MARGIN_NODES,

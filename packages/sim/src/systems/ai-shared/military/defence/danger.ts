@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Armor,
   Building,
@@ -13,7 +14,6 @@ import {
   Vehicle,
 } from '../../../../components/index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { combatGridOf, playerBit } from '../../../conflict/combat-grid.js';
 import { towerPostFor } from '../../../conflict/tower-post.js';

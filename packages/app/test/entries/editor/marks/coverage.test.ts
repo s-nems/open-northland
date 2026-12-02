@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { areaRuns, type NodeRun, squareRuns } from '../../../../src/entries/editor/marks/coverage.js';
 

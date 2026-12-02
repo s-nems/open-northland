@@ -1,3 +1,5 @@
+// Defined in `@open-northland/data`; the editor interface reads it here.
+export { hexDistanceBetween } from '@open-northland/data';
 export type {
   AssistantArmingIntent,
   AssistantArmorOrder,
@@ -194,14 +196,13 @@ export { storageMinimumsView } from './inspect/storage-minimums.js';
 export { bucketsReach, TILE_BUCKET_SIZE, type TileBox, TileBuckets } from './inspect/tile-buckets.js';
 export type { BlockOverlay } from './nav/block-overlay.js';
 export { ClearanceField, MAX_CLEARANCE_CLASS } from './nav/clearance.js';
-export { formationNodes, MILITARY_ROW_SPACING, pairBySpace } from './nav/formation.js';
+export { formationNodes, pairBySpace } from './nav/formation.js';
 export {
   cellAnchorNode,
   cellOfAnchorNode,
   cellOfNode,
   type HalfCellNode,
   HEX_HEADING_COUNT,
-  hexDistanceBetween,
   hexNeighboursOf,
   type NodeArea,
   nodeHxOfPosition,

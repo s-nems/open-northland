@@ -1,4 +1,4 @@
-import { BUILDING_KIND, type MapSiege } from '@open-northland/data';
+import { BUILDING_KIND, hexDistanceBetween, type MapSiege } from '@open-northland/data';
 import {
   Building,
   HaulFlag,
@@ -10,7 +10,7 @@ import {
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
+import { nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
 import { anchorNodeOf } from '../ai-shared/node-geometry.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import { builderJobOf } from '../ai-shared/workforce/pool.js';

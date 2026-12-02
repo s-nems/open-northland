@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Engagement,
   Health,
@@ -10,12 +10,7 @@ import {
   Settler,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import {
-  type HalfCellNode,
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-} from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { stanceFights, stanceMode } from '../readviews/index.js';
 import { playerSeesEntity } from '../vision/index.js';

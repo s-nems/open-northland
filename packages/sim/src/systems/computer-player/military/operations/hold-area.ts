@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   computerControllerRuns,
   diplomacyStance,
@@ -6,7 +7,7 @@ import {
   mapBriefOf,
 } from '../../../../components/index.js';
 import type { World } from '../../../../ecs/world.js';
-import { type HalfCellNode, hexDistance, hexDistanceBetween } from '../../../../nav/halfcell.js';
+import { type HalfCellNode, hexDistance } from '../../../../nav/halfcell.js';
 import { NO_COMPONENT, type TerrainGraph } from '../../../../nav/terrain/index.js';
 import { everySettlerOf } from '../../../ai-shared/home-roster.js';
 import { TOWER_POST_STRENGTH } from '../../../ai-shared/military/census.js';

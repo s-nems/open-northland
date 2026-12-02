@@ -1,6 +1,6 @@
-import { footprintCellDx } from '@open-northland/data';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import type { BlockOverlay } from './block-overlay.js';
-import { HEX_NEIGHBOUR_OFFSETS, hexDistanceBetween, type NodeArea } from './halfcell.js';
+import { HEX_NEIGHBOUR_OFFSETS, type NodeArea } from './halfcell.js';
 import { NO_WALK, type NodeBox, type SpatialGate } from './node-circle.js';
 import type { NodeId, TerrainGraph } from './terrain/index.js';
 

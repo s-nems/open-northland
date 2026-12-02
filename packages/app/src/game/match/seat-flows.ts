@@ -1,11 +1,11 @@
 import {
+  hexDistanceBetween,
   isCivilizationTribe,
   type LoweredMapScript,
   type MissionPoint,
   type MissionResult,
 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
-import { hexDistanceBetween } from '@open-northland/sim';
 
 /** A seat the session plays as another civilization: the people the map authored for it and the chosen one. */
 export interface SeatChange {

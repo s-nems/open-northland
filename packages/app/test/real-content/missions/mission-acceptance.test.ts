@@ -1,8 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
   exportSaveGame,
-  hexDistanceBetween,
   nodeOfPosition,
   playerCommand,
   type SimEvent,

@@ -1,9 +1,8 @@
-import { buildingFootprintFor, footprintCellDx } from '@open-northland/data';
+import { buildingFootprintFor, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   adminCommand,
   cellAnchorNode,
   components,
-  hexDistanceBetween,
   nodeOfPosition,
   positionOfNode,
   type Simulation,

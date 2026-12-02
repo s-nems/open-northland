@@ -1,10 +1,10 @@
+import { MILITARY_ROW_SPACING } from '@open-northland/data';
 import { halfCellToScreen } from '@open-northland/render';
 import {
   adminCommand,
   components,
   type Entity,
   type HalfCellNode,
-  MILITARY_ROW_SPACING,
   nodeOfPosition,
   playerCommand,
   type Simulation,

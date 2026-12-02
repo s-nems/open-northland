@@ -1,12 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { GOODS_SEARCH_RANGE_NODES, Position, ResourceFootprint } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-  positionOfNode,
-} from '../../../src/nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
 import { intersectReach, reachBox, reachContains, searchReach } from '../../../src/nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { Simulation } from '../../../src/simulation.js';

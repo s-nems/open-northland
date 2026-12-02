@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   type HalfCellNode,
-  hexDistanceBetween,
   nodeOfPosition,
   positionedWithin,
   TICKS_PER_SECOND,

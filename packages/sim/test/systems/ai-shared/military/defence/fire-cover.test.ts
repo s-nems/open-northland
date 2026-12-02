@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { hexDistanceBetween } from '../../../../../src/nav/halfcell.js';
 import { fireCover } from '../../../../../src/systems/ai-shared/military/defence/fire-cover.js';
 import { enemyFire, type Shooter } from '../../../../../src/systems/ai-shared/military/defence/threat.js';
 

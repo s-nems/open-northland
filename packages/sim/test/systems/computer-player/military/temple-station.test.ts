@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { AssistantRecruit, Building, Owner, Settler } from '../../../../src/components/index.js';
 import { CommandQueue } from '../../../../src/core/command-queue.js';
@@ -6,7 +6,7 @@ import type { Command } from '../../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../../src/core/personal-names.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { EventBuffer, Rng, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../../src/nav/halfcell.js';
+import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { militaryModule, RALLY_HOLD_RADIUS_NODES } from '../../../../src/systems/computer-player/index.js';
 import {

@@ -1,4 +1,5 @@
-import { hexDistanceBetween, systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
+import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { VIKING } from '../../../catalog/buildings.js';
 import { FRANK, SARACEN } from '../../../catalog/civilizations.js';
 import { MONSTER_TRIBE_DRAGON } from '../../../catalog/creatures.js';

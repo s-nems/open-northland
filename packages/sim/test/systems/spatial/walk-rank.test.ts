@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '../../../src/index.js';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import { NO_WALK, type WalkLengths } from '../../../src/nav/node-circle.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { nearestCell } from '../../../src/systems/spatial/metric.js';

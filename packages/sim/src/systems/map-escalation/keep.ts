@@ -1,8 +1,13 @@
-import type { ContentSet, MapSiege, MapSiegeTarget } from '@open-northland/data';
+import {
+  type ContentSet,
+  hexDistanceBetween,
+  type MapSiege,
+  type MapSiegeTarget,
+} from '@open-northland/data';
 import { Building, isPlayerDead, JobAssignment, Position } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';

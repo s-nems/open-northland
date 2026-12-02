@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   Age,
   Female,
@@ -13,12 +13,7 @@ import {
   Wedding,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import {
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-  nodeOfPosition,
-} from '../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { MapContext } from '../context.js';
 import { interactionNodeId } from '../footprint/interaction.js';

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   BerryBush,
   GOODS_SEARCH_RANGE_NODES,
@@ -6,7 +7,6 @@ import {
   type UnreachableGoal,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../nav/halfcell.js';
 import type { SpatialGate } from '../../../nav/node-circle.js';
 import { intersectReach, reachBox } from '../../../nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';

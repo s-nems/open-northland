@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import { type LandscapeProps, type NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { bandGeometry } from '../../../src/systems/conflict/encircle-bands.js';
 import type { WeaponBand } from '../../../src/systems/conflict/weapon-band.js';

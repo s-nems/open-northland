@@ -1,9 +1,8 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import { Building, Owner, Position, signpostNavigationEnabled } from '../../components/index.js';
 import type { ChangeFeed } from '../../ecs/change-feed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type TileBox, TileBuckets } from '../../inspect/tile-buckets.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import { NO_WALK, type NodeBox, type SpatialGate } from '../../nav/node-circle.js';
 import {
   type ReachArea,

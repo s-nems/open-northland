@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Livestock, Position } from '../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { type NodeMoveFeed, watchNodeMoves } from '../spatial/node-moves.js';
 import { derivedEntityNode, entityNode } from '../spatial/nodes.js';

@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { Entity } from '../../src/ecs/world.js';
 import type { Simulation } from '../../src/index.js';
-import { hexDistanceBetween } from '../../src/nav/halfcell.js';
 import { buildingBodyNodes } from '../../src/systems/conflict/target-node.js';
 import { ctxOf } from './context.js';
 

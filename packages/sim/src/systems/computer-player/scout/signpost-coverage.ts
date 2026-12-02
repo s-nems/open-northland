@@ -1,5 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { Entity, World } from '../../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../nav/halfcell.js';
+import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { NO_COMPONENT } from '../../../nav/terrain/index.js';
 import { goodTypeByContentId } from '../../ai-shared/content-lookup.js';
 import { homeBuildings, homeSettlers } from '../../ai-shared/home-roster.js';

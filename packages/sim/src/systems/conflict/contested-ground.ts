@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   fightsPlayer,
   Health,
@@ -9,12 +9,7 @@ import {
   Vehicle,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import {
-  type HalfCellNode,
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-} from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { type PlacementProbe, placementProbe, siteReachFor } from '../footprint/index.js';
 import { peaceGroundFor } from '../match/peace.js';

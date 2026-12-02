@@ -1,8 +1,9 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Equipment, Vehicle, VehicleDrive, vehicleCommander } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { type HalfCellNode, hexDistance, hexDistanceBetween, nodeManhattan } from '../../../nav/halfcell.js';
+import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import { seatCatapults } from '../../ai-shared/military/catapults.js';
 import { fighterWeaponClass } from '../../ai-shared/military/census.js';

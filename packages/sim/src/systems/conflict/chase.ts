@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   AttackOrder,
   Building,
@@ -23,7 +24,7 @@ import {
   TrainingOrder,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { forEachRingNode, hexDistanceBetween, positionOfNode } from '../../nav/halfcell.js';
+import { forEachRingNode, positionOfNode } from '../../nav/halfcell.js';
 import { nearestUnblockedNode } from '../../nav/nearest.js';
 import { type NodeId, StepBuffer, type TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';

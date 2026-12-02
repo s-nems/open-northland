@@ -1,5 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { BlockOverlay } from './block-overlay.js';
-import { hexDistanceBetween, type NodeArea } from './halfcell.js';
+import type { NodeArea } from './halfcell.js';
 import { NodeList } from './node-list.js';
 import {
   enteredCost,

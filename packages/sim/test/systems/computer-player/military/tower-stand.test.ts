@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Owner, Settler } from '../../../../src/components/index.js';
 import { CommandQueue } from '../../../../src/core/command-queue.js';
@@ -5,7 +6,7 @@ import type { Command } from '../../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../../src/core/personal-names.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { EventBuffer, Rng, Simulation } from '../../../../src/index.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../../src/nav/halfcell.js';
+import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { planSettlementDefence } from '../../../../src/systems/ai-shared/military/settlement-defence.js';
 import {

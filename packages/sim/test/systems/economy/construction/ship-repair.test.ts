@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -17,7 +17,6 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import {
   adminCommand,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   ONE,
   positionOfNode,

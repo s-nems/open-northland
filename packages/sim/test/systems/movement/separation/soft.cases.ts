@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -11,7 +12,7 @@ import {
   Position,
 } from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
-import { hexDistanceBetween, positionOfNode } from '../../../../src/index.js';
+import { positionOfNode } from '../../../../src/index.js';
 import { positionXOfWorld } from '../../../../src/nav/halfcell.js';
 import { HALF_ROW, worldDistance, worldX } from '../../../../src/nav/world-metric.js';
 import { separationSystem } from '../../../../src/systems/movement/collision/separation.js';

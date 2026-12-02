@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   components,
-  hexDistanceBetween,
   playerCommand,
   type Simulation,
   SUCCESSFUL_IF,

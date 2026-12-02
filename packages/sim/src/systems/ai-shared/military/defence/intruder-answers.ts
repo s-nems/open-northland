@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { type AttackLeash, AttackOrder } from '../../../../components/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { ALARM_PEOPLE_RADIUS_NODES } from '../../../conflict/hit-alarm.js';
 import { drivenOff } from '../../../conflict/offenders.js';

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -16,7 +17,7 @@ import {
 } from '../../../../src/components/index.js';
 import { fx, ONE } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition, Simulation } from '../../../../src/index.js';
+import { nodeOfPosition, Simulation } from '../../../../src/index.js';
 import { ATTACK_RETURN_SLACK_NODES } from '../../../../src/systems/conflict/chase.js';
 import { applyTradeChange } from '../../../../src/systems/economy/jobs/index.js';
 import { combatSystem, NEED_DRIVE_THRESHOLD } from '../../../../src/systems/index.js';

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   Health,
@@ -12,12 +13,7 @@ import type { AtomicEffect } from '../../../../../../core/atomic-effect.js';
 import { eventAt } from '../../../../../../core/events.js';
 import type { Fixed } from '../../../../../../core/fixed.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
-import {
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-  positionOfNode,
-} from '../../../../../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, positionOfNode } from '../../../../../../nav/halfcell.js';
 import {
   leadPoint,
   mapPointDistance,

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Anger,
@@ -12,7 +13,7 @@ import {
   Weapon,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { hexDistanceBetween, playerCommand, Simulation } from '../../../src/index.js';
+import { playerCommand, Simulation } from '../../../src/index.js';
 import { hexNeighboursOf, nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
 import { EngagementSpecs, RESCAN_PERIOD_TICKS } from '../../../src/systems/conflict/engagement.js';

@@ -1,4 +1,4 @@
-import type { MapAiSeat, MapAiTask } from '@open-northland/data';
+import { hexDistanceBetween, type MapAiSeat, type MapAiTask } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -13,7 +13,7 @@ import {
 } from '../../../src/components/index.js';
 import type { DeepReadonly, Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';

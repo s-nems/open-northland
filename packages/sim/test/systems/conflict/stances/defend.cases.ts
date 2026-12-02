@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
 import {
   Building,
@@ -16,7 +17,7 @@ import {
 } from '../../../../src/components/index.js';
 import { type Fixed, fx, ONE } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { hexDistanceBetween, positionOfNode, Simulation } from '../../../../src/index.js';
+import { positionOfNode, Simulation } from '../../../../src/index.js';
 import { mayEngage } from '../../../../src/systems/conflict/acting.js';
 import { breakOff, guardPost } from '../../../../src/systems/conflict/chase.js';
 import { CombatIndex } from '../../../../src/systems/conflict/combat-index.js';

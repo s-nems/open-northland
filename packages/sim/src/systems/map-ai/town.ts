@@ -1,4 +1,4 @@
-import { BUILDING_KIND } from '@open-northland/data';
+import { BUILDING_KIND, hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   Damaged,
@@ -20,7 +20,6 @@ import {
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { nearestRaiderWithin, type Raider } from '../ai-shared/military/defence/threat.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';

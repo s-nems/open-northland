@@ -1,6 +1,7 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { BlockOverlay } from '../../src/nav/block-overlay.js';
-import { hexDistanceBetween, hexNeighboursOf } from '../../src/nav/halfcell.js';
+import { hexNeighboursOf } from '../../src/nav/halfcell.js';
 import {
   enteredCost,
   floodInspected,

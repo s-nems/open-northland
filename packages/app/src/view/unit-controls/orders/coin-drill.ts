@@ -1,11 +1,5 @@
-import type { BuildingType, ContentSet } from '@open-northland/data';
-import {
-  entityById,
-  hexDistanceBetween,
-  nodeOfPosition,
-  systems,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { type BuildingType, type ContentSet, hexDistanceBetween } from '@open-northland/data';
+import { entityById, nodeOfPosition, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
   buildingTypeOf,
   coinDrillHouseOf,

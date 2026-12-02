@@ -1,8 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
   type Entity,
-  hexDistanceBetween,
   nodeOfPosition,
   playerCommand,
   type Simulation,

@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { BlockOverlay } from './block-overlay.js';
-import { hexDistanceBetween } from './halfcell.js';
 import { NO_WALK } from './node-circle.js';
 import { HEX_DX_EVEN, HEX_DX_ODD, HEX_DY } from './range-search.js';
 import type { NodeId, TerrainGraph } from './terrain/index.js';

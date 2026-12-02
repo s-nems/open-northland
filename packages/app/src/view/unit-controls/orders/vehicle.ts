@@ -1,9 +1,8 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import { type OrderMarkerKind, type TargetFlashTone, tileToScreen } from '@open-northland/render';
 import {
   type Entity,
   entityById,
-  hexDistanceBetween,
   MAX_UNIT_ORDER_MEMBERS,
   nodeOfPosition,
   ONE,

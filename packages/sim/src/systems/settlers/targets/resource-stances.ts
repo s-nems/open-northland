@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '../../../nav/halfcell.js';
+import { hexDistanceBetween } from '@open-northland/data';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { dynamicBlockOverlay, routeRegions } from '../../footprint/index.js';
 import { manhattan } from '../../spatial/metric.js';

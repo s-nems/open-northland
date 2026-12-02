@@ -1,7 +1,6 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   type HalfCellNode,
-  hexDistanceBetween,
   hexNeighboursOf,
   type MissionDefinition,
   type MissionResultOp,

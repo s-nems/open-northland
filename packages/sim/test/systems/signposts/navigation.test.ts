@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -28,7 +28,7 @@ import {
 import { fx, ONE } from '../../../src/core/fixed.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { cellAnchorNode, hexDistanceBetween, Simulation } from '../../../src/index.js';
+import { cellAnchorNode, Simulation } from '../../../src/index.js';
 import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
 import { NO_WALK } from '../../../src/nav/node-circle.js';
 import { walkLengthTo } from '../../../src/nav/range-search.js';

@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import { type LandscapeProps, type NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { nearestCell, nearestHexCell } from '../../../src/systems/spatial/metric.js';
 

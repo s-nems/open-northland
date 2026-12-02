@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  hexDistanceBetween,
   type LoweredMapScript,
   type MapModules,
   type MapSiege,
@@ -12,7 +13,6 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
   type Entity,
-  hexDistanceBetween,
   nodeOfPosition,
   type Simulation,
   systems,

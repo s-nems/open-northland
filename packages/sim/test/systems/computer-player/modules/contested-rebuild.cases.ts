@@ -1,4 +1,4 @@
-import { footprintCellDx } from '@open-northland/data';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -16,7 +16,6 @@ import type { Command } from '../../../../src/core/commands/index.js';
 import { CHANGE_FEED_LIMIT } from '../../../../src/ecs/change-feed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { hexDistanceBetween } from '../../../../src/nav/halfcell.js';
 import {
   ALARM_MARGIN_NODES,
   ALARM_STAND_DOWN_MARGIN_NODES,

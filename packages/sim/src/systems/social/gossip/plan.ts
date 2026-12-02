@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   Carrying,
   Chat,
@@ -26,12 +26,7 @@ import {
 } from '../../../components/index.js';
 import { type Fixed, fx, ONE, ZERO } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import {
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-  type nodesAdjacent,
-} from '../../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, type nodesAdjacent } from '../../../nav/halfcell.js';
 import { walkLengthTo } from '../../../nav/range-search.js';
 import type { SystemContext } from '../../context.js';
 import { carriesNeeds, NEED_DRIVE_THRESHOLD, needLevel } from '../../lifecycle/needs/index.js';

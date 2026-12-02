@@ -1,4 +1,4 @@
-import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AssistantRecruit,
   CARRIER_WALK_RANGE_NODES,
@@ -17,12 +17,7 @@ import { BIT_MASK, BITS_PER_WORD, WORD_SHIFT } from '../../core/bit-words.js';
 import { contentIndex } from '../../core/content-index.js';
 import { SMALL_INTEGER_SPAN } from '../../core/small-integer.js';
 import type { Entity, World } from '../../ecs/world.js';
-import {
-  hexDistanceBetween,
-  nodeHxOfPosition,
-  nodeHyOfPosition,
-  nodeOfPosition,
-} from '../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition, nodeOfPosition } from '../../nav/halfcell.js';
 import {
   hexNodeBox,
   inNodeBox,

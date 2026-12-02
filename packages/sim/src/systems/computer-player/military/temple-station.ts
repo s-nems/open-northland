@@ -1,7 +1,7 @@
-import { PRAYER_SITE } from '@open-northland/data';
+import { hexDistanceBetween, PRAYER_SITE } from '@open-northland/data';
 import type { World } from '../../../ecs/world.js';
 import type { BlockOverlay } from '../../../nav/block-overlay.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../nav/halfcell.js';
+import type { HalfCellNode } from '../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { homeBuildings } from '../../ai-shared/home-roster.js';
 import { anchorNodeOf } from '../../ai-shared/node-geometry.js';

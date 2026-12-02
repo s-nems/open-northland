@@ -1,14 +1,12 @@
-import { type LoweredMapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
+import {
+  hexDistanceBetween,
+  type LoweredMapScript,
+  MISSION_BEHAVIOUR,
+  mapLobbySlots,
+} from '@open-northland/data';
 import type { LoweredScript } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
-import {
-  components,
-  type Entity,
-  hexDistanceBetween,
-  nodeOfPosition,
-  type Simulation,
-  systems,
-} from '@open-northland/sim';
+import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, type MapWorldOptions } from '../../../src/entries/map/world.js';

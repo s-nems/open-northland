@@ -1,4 +1,4 @@
-import { parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -30,7 +30,6 @@ import {
   fx,
   type HalfCellNode,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   parseSaveGame,
   playerCommand,

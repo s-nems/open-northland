@@ -11,7 +11,7 @@
  * build merges consecutive slant pairs of the one path found, greedily from the start, and measures the
  * tail to the route's final goal.
  */
-import { hexDistanceBetween } from '../halfcell.js';
+import { hexDistanceBetween } from '@open-northland/data';
 import type { NodeId, TerrainGraph } from '../terrain/index.js';
 
 /**

@@ -1,7 +1,7 @@
-import { type ContentSet, footprintCellDx } from '@open-northland/data';
+import { type ContentSet, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import { Age, Building, Health, isWildlife, Owner, Position, Settler } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, positionOfNode } from '../../nav/halfcell.js';
+import { positionOfNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { shelterOccupancy, shelterStillHolds } from '../defence/index.js';

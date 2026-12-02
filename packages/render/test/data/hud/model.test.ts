@@ -1,10 +1,5 @@
-import {
-  fx,
-  hexDistanceBetween,
-  nodeOfPosition,
-  WALK_RANGE_NODES,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
+import { fx, nodeOfPosition, WALK_RANGE_NODES, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { IDLE_JOB } from '../../../src/data/hud/model.js';
 import { buildHud, type HudModel, layoutHud, placeHud } from '../../../src/index.js';

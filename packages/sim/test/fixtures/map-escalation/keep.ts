@@ -1,10 +1,16 @@
-import type { ContentSet, MapAiSeat, MapModulesInput } from '@open-northland/data';
-import { MapModules, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  hexDistanceBetween,
+  type MapAiSeat,
+  MapModules,
+  type MapModulesInput,
+  parseContentSet,
+} from '@open-northland/data';
 import { Owner, Person, Position, Settler } from '../../../src/components/index.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { isFighterJob } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../ai-content.js';

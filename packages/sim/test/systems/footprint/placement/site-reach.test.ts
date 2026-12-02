@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -11,14 +12,7 @@ import {
 import type { PlayerCommand } from '../../../../src/core/commands/index.js';
 import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import {
-  adminCommand,
-  aiCommand,
-  hexDistanceBetween,
-  playerCommand,
-  positionOfNode,
-  Simulation,
-} from '../../../../src/index.js';
+import { adminCommand, aiCommand, playerCommand, positionOfNode, Simulation } from '../../../../src/index.js';
 import { SITE_REACH_RADIUS_NODES, siteReachFor } from '../../../../src/systems/footprint/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';

@@ -1,3 +1,4 @@
+import { MILITARY_ROW_SPACING } from '@open-northland/data';
 import {
   Engagement,
   MoveGoal,
@@ -8,7 +9,7 @@ import {
   VehicleDrive,
 } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { MILITARY_ROW_SPACING, pairBySpace } from '../../../nav/formation.js';
+import { pairBySpace } from '../../../nav/formation.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition, nodeWorldX } from '../../../nav/halfcell.js';
 import { hasOpenSide, NEAREST_NODE_SEARCH_CAP } from '../../../nav/nearest.js';
 import { ringSearch } from '../../../nav/ring-search.js';

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   DraughtAnimal,
@@ -16,7 +17,6 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   playerCommand,
   positionOfNode,

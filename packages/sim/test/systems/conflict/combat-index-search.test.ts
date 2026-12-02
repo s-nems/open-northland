@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -15,7 +15,6 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import type { BandGround } from '../../../src/systems/conflict/combat-grid.js';
 import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';

@@ -1,9 +1,9 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { OrderMarkerKind, TargetFlashTone } from '@open-northland/render';
 import {
   type Command,
   type Entity,
   fx,
-  hexDistanceBetween,
   MAX_UNIT_ORDER_MEMBERS,
   type PlayerCommand,
   type WorldSnapshot,

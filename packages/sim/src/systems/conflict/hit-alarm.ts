@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   CurrentAtomic,
   Engagement,
@@ -11,7 +11,6 @@ import {
   UnreachableTargets,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import { isFighterJob, MILITARY_MODE, stanceMode } from '../readviews/index.js';

@@ -1,10 +1,9 @@
-import { buildingFootprintFor, footprintCellDx } from '@open-northland/data';
+import { buildingFootprintFor, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
   type Entity,
   type HalfCellNode,
-  hexDistanceBetween,
   playerCommand,
   type Simulation,
   SUCCESSFUL_IF,

@@ -1,4 +1,4 @@
-import { type ContentSet, footprintCellDx } from '@open-northland/data';
+import { type ContentSet, footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   Garrison,
@@ -9,7 +9,7 @@ import {
   Weapon,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, MapContext } from '../context.js';
 import { type HouseKey, houseFootprintOf } from '../footprint/geometry.js';

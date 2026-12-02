@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -16,7 +16,6 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   fx,
-  hexDistanceBetween,
   nodeOfPosition,
   ONE,
   playerCommand,

@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -21,7 +22,6 @@ import {
   exportSaveGame,
   type HalfCellNode,
   halfCellMapFromCells,
-  hexDistanceBetween,
   type MissionResultOp,
   type MissionScript,
   nodeOfPosition,

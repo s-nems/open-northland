@@ -1,4 +1,4 @@
-import { MapModules, type MapNotice } from '@open-northland/data';
+import { hexDistanceBetween, MapModules, type MapNotice } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -15,7 +15,6 @@ import {
   type Simulation,
   serializeSaveGame,
 } from '../../../src/index.js';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import {
   BOWMAN,

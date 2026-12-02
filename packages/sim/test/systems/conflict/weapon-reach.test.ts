@@ -1,8 +1,9 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { CurrentAtomic, Engagement, MoveGoal, Owner, Stance } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
-import { type HalfCellNode, hexDistanceBetween, hexNeighboursOf } from '../../../src/nav/halfcell.js';
+import { type HalfCellNode, hexNeighboursOf } from '../../../src/nav/halfcell.js';
 import { forEachNodeInBand } from '../../../src/systems/conflict/weapon-band.js';
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';

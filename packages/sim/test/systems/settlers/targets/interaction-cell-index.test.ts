@@ -1,10 +1,11 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Owner, Position, sameSideAs } from '../../../../src/components/index.js';
 import { contentIndex } from '../../../../src/core/content-index.js';
 import { GENERATION_JOURNAL_LIMIT } from '../../../../src/ecs/generation-journal.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, positionOfNode, type Simulation } from '../../../../src/index.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../../../src/nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../src/nav/halfcell.js';
 import { NO_WALK, type SpatialGate, type WalkLengths } from '../../../../src/nav/node-circle.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import {

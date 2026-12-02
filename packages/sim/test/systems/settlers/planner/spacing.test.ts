@@ -1,4 +1,9 @@
-import { type ContentSet, type FootprintCell, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  type FootprintCell,
+  hexDistanceBetween,
+  parseContentSet,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -17,7 +22,6 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import {
   fx,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   positionOfNode,
   Simulation,

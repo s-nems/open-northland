@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '../../nav/halfcell.js';
+import { hexDistanceBetween } from '@open-northland/data';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 
 /** Injective per-node key for a spatial set/bucket (integer node `x`,`y`). A string so a consumer with no

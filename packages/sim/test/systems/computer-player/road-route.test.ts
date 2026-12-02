@@ -1,6 +1,6 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { buildTerrainGraph } from '../../../src/index.js';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import { ROAD_ROUTE_MAX_EXPLORED, roadRouteBudget } from '../../../src/systems/computer-player/road-build.js';
 import { roadRoute } from '../../../src/systems/computer-player/road-route.js';
 import { testContent } from '../../fixtures/content.js';

@@ -1,4 +1,9 @@
-import { type MapSiege, type MapSiegeTarget, MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  hexDistanceBetween,
+  type MapSiege,
+  type MapSiegeTarget,
+  MISSION_BEHAVIOUR,
+} from '@open-northland/data';
 import {
   Age,
   AttackOrder,
@@ -19,7 +24,7 @@ import {
 } from '../../components/index.js';
 import { aiCommand, type PlayerCommand } from '../../core/commands/index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween, nodeManhattan, nodeOfPosition } from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeManhattan, nodeOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { isBuilt, ownedBuildings, ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';

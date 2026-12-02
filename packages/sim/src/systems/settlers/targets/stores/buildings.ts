@@ -1,7 +1,6 @@
-import { PRAYER_SITE } from '@open-northland/data';
+import { hexDistanceBetween, PRAYER_SITE } from '@open-northland/data';
 import { sameSideAs } from '../../../../components/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { SpatialGate } from '../../../../nav/node-circle.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { type RankFrom, rankWalk } from '../../../spatial/walk-rank.js';

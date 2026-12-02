@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   Carrying,
@@ -9,7 +10,7 @@ import {
   WALK_RANGE_NODES,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 
 /**
  * What a seat holds, by good: the one rule the HUD's summary bar and the AI's supply reads share, so a

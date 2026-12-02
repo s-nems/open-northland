@@ -1,8 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   type Entity,
   fx,
   type HalfCellNode,
-  hexDistanceBetween,
   nodeOfPosition,
   ONE,
   type SimEvent,

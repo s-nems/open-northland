@@ -1,4 +1,10 @@
-import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  hexDistanceBetween,
+  MILITARY_ROW_SPACING,
+  MISSION_BEHAVIOUR,
+  parseContentSet,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AssistantCounters,
@@ -32,8 +38,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, type SimEvent, Simulation } from '../../../../src/index.js';
-import { MILITARY_ROW_SPACING } from '../../../../src/nav/formation.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../../src/nav/halfcell.js';
+import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { WORK_FLAG_SNAP_MAX_RADIUS } from '../../../../src/systems/orders/work/selection.js';

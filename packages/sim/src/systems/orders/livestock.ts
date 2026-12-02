@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   ClaimAnimalOrder,
   CurrentAtomic,
@@ -11,7 +12,6 @@ import {
 import type { Command } from '../../core/commands/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
 import { claimableBy, LIVESTOCK_CAPTURE_RANGE } from '../livestock/capture.js';

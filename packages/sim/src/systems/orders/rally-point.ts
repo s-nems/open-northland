@@ -1,7 +1,7 @@
+import { MILITARY_ROW_SPACING } from '@open-northland/data';
 import { Owner, RallyPoint, type RallyPost, Stance } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { MILITARY_ROW_SPACING } from '../../nav/formation.js';
 import { positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { guardPost } from '../conflict/chase.js';

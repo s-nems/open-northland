@@ -1,7 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, mapBriefOf, Settler } from '../../../../src/components/index.js';
 import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { cellAnchorNode, hexDistanceBetween } from '../../../../src/nav/halfcell.js';
+import { cellAnchorNode } from '../../../../src/nav/halfcell.js';
 import { withinNodeRadius } from '../../../../src/nav/node-circle.js';
 import { buildingTypeByContentId } from '../../../../src/systems/ai-shared/content-lookup.js';
 import type { EnemyFire } from '../../../../src/systems/ai-shared/military/defence/index.js';

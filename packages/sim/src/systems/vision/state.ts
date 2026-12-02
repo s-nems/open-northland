@@ -1,8 +1,9 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { FOG_MODE, type FogMode, MAX_PLAYERS } from '../../components/index.js';
 import { intSqrt } from '../../core/fixed.js';
 import { SMALL_INTEGER_SPAN } from '../../core/small-integer.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../nav/halfcell.js';
+import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { OpenBlocks } from './open-blocks.js';
 

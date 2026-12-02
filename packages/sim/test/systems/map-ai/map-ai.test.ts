@@ -1,5 +1,4 @@
-import type { MapAiSeat } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, type MapAiSeat, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiOrder,
@@ -29,7 +28,7 @@ import {
   Simulation,
   serializeSaveGame,
 } from '../../../src/index.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { mapAiSoldierClaims } from '../../../src/systems/ai-shared/military/ownership.js';
 import { commandSystem } from '../../../src/systems/command/index.js';

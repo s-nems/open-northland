@@ -1,8 +1,6 @@
-import type { ContentSet } from '@open-northland/data';
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   type HalfCellNode,
-  hexDistanceBetween,
   type MissionResultOp,
   type MissionScript,
   SUCCESSFUL_IF,

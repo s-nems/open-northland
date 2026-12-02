@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   AttackOrder,
   Engagement,
@@ -15,7 +16,7 @@ import {
 } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import { homeSettlers } from '../../ai-shared/home-roster.js';
 import { ANIMAL_AGGRO_RADIUS_NODES } from '../../conflict/targeting.js';
 import { attackerWeapon } from '../../conflict/weapons.js';

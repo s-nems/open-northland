@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { buildingBodyNodes } from '../../../conflict/target-node.js';
 import type { MapContext } from '../../../context.js';

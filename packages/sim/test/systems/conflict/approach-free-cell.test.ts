@@ -1,7 +1,7 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../src/core/rng.js';
 import { Simulation } from '../../../src/index.js';
-import { hexDistanceBetween } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { nearestFreeInBand } from '../../../src/systems/conflict/chase.js';
 import type { WeaponBand } from '../../../src/systems/conflict/weapon-band.js';

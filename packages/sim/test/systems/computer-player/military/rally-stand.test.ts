@@ -1,11 +1,10 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, RallyPoint } from '../../../../src/components/index.js';
 import { CommandQueue } from '../../../../src/core/command-queue.js';
 import { PersonalNames } from '../../../../src/core/personal-names.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { EventBuffer, Rng, Simulation } from '../../../../src/index.js';
-import { hexDistanceBetween } from '../../../../src/nav/halfcell.js';
 import { homeBuildings } from '../../../../src/systems/ai-shared/home-roster.js';
 import { rallyOrders } from '../../../../src/systems/computer-player/military/rally-stand.js';
 import { TEMPLE_STATION_INSET_NODES } from '../../../../src/systems/computer-player/military/temple-station.js';

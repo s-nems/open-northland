@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addPerson,
@@ -34,7 +34,6 @@ import {
   fx,
   type HalfCellNode,
   halfCellMapFromCells,
-  hexDistanceBetween,
   nodeOfPosition,
   ONE,
   parseSaveGame,

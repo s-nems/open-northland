@@ -1,4 +1,4 @@
-import type { BuildingType } from '@open-northland/data';
+import { type BuildingType, hexDistanceBetween } from '@open-northland/data';
 import {
   Building,
   playerPlacementTribes,
@@ -9,7 +9,7 @@ import { contentIndex } from '../../../../core/content-index.js';
 import { ONE } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { HalfCellNode } from '../../../../nav/halfcell.js';
-import { hexDistance, hexDistanceBetween } from '../../../../nav/halfcell.js';
+import { hexDistance } from '../../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { buildingTypeByContentId } from '../../../ai-shared/content-lookup.js';
 import type { EnemyFire } from '../../../ai-shared/military/defence/index.js';

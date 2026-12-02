@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   HaulFlag,
   JobAssignment,
@@ -10,7 +11,7 @@ import {
 } from '../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../nav/halfcell.js';
+import { nodeOfPosition } from '../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import type { ContentContext, SystemContext } from '../../context.js';
 import { jobCanHarvest } from '../../economy/work-flag.js';

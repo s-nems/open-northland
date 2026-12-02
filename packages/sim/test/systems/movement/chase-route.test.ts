@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Engagement,
@@ -13,7 +14,7 @@ import {
 } from '../../../src/components/index.js';
 import { setPeaceTime } from '../../../src/components/rules.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { fx, hexDistanceBetween, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
+import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
 import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
 import { hexNeighboursOf } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';

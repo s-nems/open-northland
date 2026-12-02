@@ -1,4 +1,4 @@
-import { type MapAiTask, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, type MapAiTask, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Armor,
   AttackOrder,
@@ -19,7 +19,7 @@ import {
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';

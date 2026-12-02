@@ -1,10 +1,10 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   components,
   type EntitySnapshot,
   type Fixed,
   firstDifference,
   type HalfCellNode,
-  hexDistanceBetween,
   indexesOf,
   nodeHxOfPosition,
   nodeHyOfPosition,

@@ -1,9 +1,10 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { atPeace, endPeace, Owner, peaceHoldsUntilTick, peacePartnerBits } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { SimEvent } from '../../core/events.js';
 import { TICKS_PER_MINUTE } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, type NodeArea } from '../../nav/halfcell.js';
+import type { NodeArea } from '../../nav/halfcell.js';
 import type { System } from '../context.js';
 import { forEachBuildingNear } from '../spatial/buildings.js';
 

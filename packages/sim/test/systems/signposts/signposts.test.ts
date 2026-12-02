@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
@@ -16,13 +17,7 @@ import {
 } from '../../../src/components/index.js';
 import { fx } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  cellAnchorNode,
-  hexDistanceBetween,
-  nodeOfPosition,
-  positionOfNode,
-  Simulation,
-} from '../../../src/index.js';
+import { cellAnchorNode, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import { mintFlagMarker } from '../../../src/systems/economy/work-flag.js';
 import { canPlaceWorkFlag, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import {

@@ -1,6 +1,7 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Owner, Person, Position, Resting, Settler } from '../../components/index.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, rowReachLeft, rowReachRight } from '../../nav/halfcell.js';
+import { rowReachLeft, rowReachRight } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { standsAtPost } from '../conflict/tower-post.js';
 import { HeldNodes, NO_NODE } from '../spatial/held-nodes.js';

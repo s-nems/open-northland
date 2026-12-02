@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   AiOrder,
   AttackOrder,
@@ -14,7 +15,7 @@ import {
 } from '../../../components/index.js';
 import { aiCommand } from '../../../core/commands/index.js';
 import type { DeepReadonly, Entity, World } from '../../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../../nav/halfcell.js';
+import { nodeOfPosition } from '../../../nav/halfcell.js';
 import type { System } from '../../context.js';
 import { isTravelling } from '../../movement/nav-state.js';
 import { withdrawAiEntityOrder } from '../../orders/ai-lifecycle.js';

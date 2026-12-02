@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Age,
@@ -24,7 +24,6 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   fx,
   halfCellMapFromCells,
-  hexDistanceBetween,
   ONE,
   positionOfNode,
   Simulation,

@@ -36,7 +36,8 @@
   view, rules fingerprint; `derive/` computed lanes, `validate/` the loader's check, `lower/` to the
   world build, `migrate/` format steps.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
-  through, and the base64 byte pair that map lanes and the network codecs share.
+  through, the base64 byte pair that map lanes and the network codecs share, and the lattice geometry
+  the sim and the editor share (footprint offsets, ground lattice, map-point distance, rank spacing).
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/map-format/v<N>/` is
 format N's contract and corpus (MAP-FORMAT.md "Changing the format"); a change to the unreleased

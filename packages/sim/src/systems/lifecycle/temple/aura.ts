@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   alliedPlayers,
   Health,
@@ -11,7 +12,7 @@ import {
 } from '../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { hexDistanceBetween, nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
+import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
 import type { System, SystemContext } from '../../context.js';
 import { applyNeedUnits, carriesNeeds, NEED_SATED_THRESHOLD } from '../needs/index.js';
 import { finishedTemples } from './finished.js';

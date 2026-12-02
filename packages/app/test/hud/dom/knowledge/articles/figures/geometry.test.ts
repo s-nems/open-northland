@@ -1,4 +1,5 @@
-import { HEX_HEADING_COUNT, hexDistanceBetween, hexNeighboursOf, systems } from '@open-northland/sim';
+import { hexDistanceBetween } from '@open-northland/data';
+import { HEX_HEADING_COUNT, hexNeighboursOf, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   fitScale,

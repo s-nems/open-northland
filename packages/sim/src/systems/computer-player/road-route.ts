@@ -1,5 +1,5 @@
-import { footprintCellDx } from '@open-northland/data';
-import { HEX_NEIGHBOUR_OFFSETS, hexDistanceBetween } from '../../nav/halfcell.js';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
+import { HEX_NEIGHBOUR_OFFSETS } from '../../nav/halfcell.js';
 import { type IndexedHeapRecord, siftDown, siftUp } from '../../nav/pathfinding/heap.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { HALF_COLUMN, HALF_ROW, QUARTER_COLUMN } from '../../nav/world-metric.js';

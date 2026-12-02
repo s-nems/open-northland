@@ -1,4 +1,4 @@
-import type { VehicleType } from '@open-northland/data';
+import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   dropVehicleOrderQueue,
@@ -12,14 +12,7 @@ import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { MAX_CLEARANCE_CLASS } from '../../nav/clearance.js';
-import {
-  type HalfCellNode,
-  hexagonRing,
-  hexDistanceBetween,
-  hexRingHx,
-  hexRingHy,
-  hexRingLength,
-} from '../../nav/halfcell.js';
+import { type HalfCellNode, hexagonRing, hexRingHx, hexRingHy, hexRingLength } from '../../nav/halfcell.js';
 import {
   NO_COMPONENT,
   NO_READMITTED,

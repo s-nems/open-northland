@@ -1,7 +1,7 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   entityById,
   type Fixed,
-  hexDistanceBetween,
   nodeHxOfPosition,
   nodeHyOfPosition,
   ONE,

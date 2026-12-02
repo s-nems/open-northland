@@ -1,4 +1,10 @@
-import { type ContentSet, type FootprintCell, GROUND_LAND, GROUND_WATER } from '@open-northland/data';
+import {
+  type ContentSet,
+  type FootprintCell,
+  GROUND_LAND,
+  GROUND_WATER,
+  hexDistanceBetween,
+} from '@open-northland/data';
 import { Palisade, Position, ResourceFootprint, type ResourceFootprintData } from '../../components/index.js';
 import { landscapeEditState, writeLandscapeEdits } from '../../components/landscape.js';
 import { contentIndex } from '../../core/content-index.js';
@@ -8,7 +14,6 @@ import {
   cellOfNode,
   type HalfCellNode,
   hexDistance,
-  hexDistanceBetween,
   nodeOfPosition,
 } from '../../nav/halfcell.js';
 import type {

@@ -1,7 +1,8 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { Building } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { BlockOverlay } from '../../../nav/block-overlay.js';
-import { type HalfCellNode, hexDistance, hexDistanceBetween } from '../../../nav/halfcell.js';
+import { type HalfCellNode, hexDistance } from '../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { homeBuildings } from '../../ai-shared/home-roster.js';
 import { mannedTowers, threatWatchNodes } from '../../ai-shared/military/defence/index.js';

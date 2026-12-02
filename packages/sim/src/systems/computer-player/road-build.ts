@@ -1,10 +1,10 @@
-import { BUILDING_KIND } from '@open-northland/data';
+import { BUILDING_KIND, hexDistanceBetween } from '@open-northland/data';
 import { Building, Position, playerPlacementTribes } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
-import { forEachRingNode, hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { forEachRingNode, nodeOfPosition } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../ai-shared/cadence.js';
 import { colonyBuildingsOn, homeBuildings, homeSettlers, liveColonyLands } from '../ai-shared/home-roster.js';

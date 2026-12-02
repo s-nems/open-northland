@@ -1,5 +1,5 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
-import { hexDistanceBetween } from '../../nav/halfcell.js';
 import { StepFlood } from '../../nav/step-flood.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 

@@ -1,4 +1,4 @@
-import type { VehicleType, WeaponType } from '@open-northland/data';
+import { hexDistanceBetween, type VehicleType, type WeaponType } from '@open-northland/data';
 import {
   Health,
   ownerOf,
@@ -21,7 +21,6 @@ import {
   type HalfCellNode,
   HEX_DIRECTIONS,
   hexDistance,
-  hexDistanceBetween,
   hexHeadingBetween,
   positionOfNode,
   stepHex,

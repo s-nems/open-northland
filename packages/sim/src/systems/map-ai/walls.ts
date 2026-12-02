@@ -1,4 +1,4 @@
-import { footprintCellDx } from '@open-northland/data';
+import { footprintCellDx, hexDistanceBetween } from '@open-northland/data';
 import {
   MAP_AI_WALL_LIST_LIMIT,
   type MapAiWallGround,
@@ -10,7 +10,7 @@ import {
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { hexDistanceBetween, nodeOfPosition } from '../../nav/halfcell.js';
+import { nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import { nearestRaiderWithin, type Raider } from '../ai-shared/military/defence/threat.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';

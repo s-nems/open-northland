@@ -1,4 +1,4 @@
-import type { MapSiege, MapSiegeTarget } from '@open-northland/data';
+import { hexDistanceBetween, type MapSiege, type MapSiegeTarget } from '@open-northland/data';
 import {
   FOG_MODE,
   fogMode,
@@ -11,7 +11,7 @@ import {
 } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../nav/halfcell.js';
+import type { HalfCellNode } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
 import { vehicleAnchor } from '../footprint/index.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';

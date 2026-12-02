@@ -1,10 +1,10 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { ResourceFootprintCell } from '../../../../src/components/index.js';
 import { HarvestedBy, Position, Resource } from '../../../../src/components/index.js';
 import { contentIndex } from '../../../../src/core/content-index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type NodeId, positionOfNode, Simulation } from '../../../../src/index.js';
-import { hexDistanceBetween } from '../../../../src/nav/halfcell.js';
 import { NO_WALK, type WalkLengths } from '../../../../src/nav/node-circle.js';
 import { stampResourceFootprintData } from '../../../../src/systems/index.js';
 import { dropGroundPile } from '../../../../src/systems/settlers/atomics/effects/goods/piles.js';

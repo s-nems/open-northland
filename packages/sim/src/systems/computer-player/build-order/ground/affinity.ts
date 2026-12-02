@@ -1,8 +1,8 @@
-import type { BuildingType } from '@open-northland/data';
+import { type BuildingType, hexDistanceBetween } from '@open-northland/data';
 import { Building, Stockpile } from '../../../../components/index.js';
 import { type ContentIndex, contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
-import { type HalfCellNode, hexDistanceBetween } from '../../../../nav/halfcell.js';
+import type { HalfCellNode } from '../../../../nav/halfcell.js';
 import { withinNodeRadius } from '../../../../nav/node-circle.js';
 import { NO_COMPONENT, type NodeId, type TerrainGraph } from '../../../../nav/terrain/index.js';
 import type { SpotAcceptor } from '../../../ai-shared/building-spot.js';

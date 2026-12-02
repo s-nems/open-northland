@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   CurrentAtomic,
@@ -8,7 +9,7 @@ import {
   Position,
   Resource,
 } from '../../../../src/components/index.js';
-import { fx, hexDistanceBetween, Simulation } from '../../../../src/index.js';
+import { fx, Simulation } from '../../../../src/index.js';
 import {
   anchorOnlyFootprint,
   combatSystem,

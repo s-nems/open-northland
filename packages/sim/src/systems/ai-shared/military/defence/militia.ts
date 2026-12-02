@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AttackOrder,
   Building,
@@ -16,7 +16,6 @@ import {
   WorkFlag,
 } from '../../../../components/index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
-import { hexDistanceBetween } from '../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { leashedAttack, strayedPastLeash } from '../../../conflict/leash.js';
 import { attackerWeapon } from '../../../conflict/weapons.js';

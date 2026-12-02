@@ -1,3 +1,4 @@
+import { hexDistanceBetween } from '@open-northland/data';
 import {
   Age,
   Anger,
@@ -21,7 +22,7 @@ import {
   Weapon,
 } from '../../../../../../components/index.js';
 import type { Entity, World } from '../../../../../../ecs/world.js';
-import { hexDistanceBetween, rowReachLeft, rowReachRight } from '../../../../../../nav/halfcell.js';
+import { rowReachLeft, rowReachRight } from '../../../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../../../nav/terrain/index.js';
 import { holdEnemy } from '../../../../../conflict/chase.js';
 import { type CombatIndex, passIndexOf } from '../../../../../conflict/combat-index.js';
