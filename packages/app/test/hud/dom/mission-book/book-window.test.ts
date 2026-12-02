@@ -26,14 +26,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The book open on a plane it may fill whole, showing `page` as its one chapter. */
+/** The book open on a plane, showing `page` as its one chapter. */
 function mount(page: MissionPage = { title: '', blocks: [], lang: null }): HTMLElement {
   const plane = document.createElement('div');
   document.body.append(plane);
   const book = createBookWindow({
     plane,
     camera: STILL_CAMERA,
-    area: (size) => ({ left: 0, top: 0, right: size.width, bottom: size.height }),
     chapters: () => [null],
     page: () => page,
     goals: () => [],
@@ -53,7 +52,7 @@ function mount(page: MissionPage = { title: '', blocks: [], lang: null }): HTMLE
   return plane;
 }
 
-/** Where the book stands on a plane of `width` by `height` design px that it may fill whole. */
+/** Where the book stands on a plane of `width` by `height` design px. */
 function placedOn(width: number, height: number): string | undefined {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
@@ -61,10 +60,10 @@ function placedOn(width: number, height: number): string | undefined {
 }
 
 describe('the book window`s place', () => {
-  it('shrinks whole to the area it is given and centres there, never past its own size', () => {
-    // A zero offset reads back without its axis.
-    expect(placedOn(595, 310)).toBe('translate(50px) scale(0.5)');
-    expect(placedOn(2000, 1000)).toBe('translate(505px, 190px) scale(1)');
+  it('shrinks whole to the screen beside the notices and centres there, never past its own size', () => {
+    expect(placedOn(1000, 600)).toBe('translate(199px, 64px) scale(0.722581)');
+    // On the screen's axis: (2400 - 990) / 2.
+    expect(placedOn(2400, 1400)).toBe('translate(705px, 378px) scale(1)');
   });
 });
 

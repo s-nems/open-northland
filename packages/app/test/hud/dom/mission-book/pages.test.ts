@@ -122,7 +122,7 @@ describe('pageSegments', () => {
     expect(page.segments.at(-1)).toEqual({ kind: 'heading', text: 'RAGNARÖK', tone: 'red', space: 'wide' });
     const context = { pictureUrl: (file: string) => file, iconBox: () => null, showOnMap: '', views: [] };
     expect(flowMarkup(page, context)).toContain(
-      '<h4 data-segment="1" class="on-book__sub on-book__sub--red on-book__space--wide">RAGNARÖK</h4>',
+      '<h4 class="on-book__sub on-book__sub--red on-book__space--wide">RAGNARÖK</h4>',
     );
   });
 

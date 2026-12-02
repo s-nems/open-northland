@@ -15,7 +15,7 @@ import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '../../regions.js';
 import { GLYPH } from '../icons.js';
 import { escapeHtml, setClass, setHidden } from '../parts/dom.js';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../parts/map-text-language-menu.js';
-import { onPlaneResize, type PlaneSize, planeSize } from '../plane-size.js';
+import { onPlaneResize, planeSize } from '../plane-size.js';
 import type { ClientRect } from '../portrait-hole.js';
 import { WINDOW_KNOT } from '../symbols.js';
 import { shownCallbacks } from './callbacks.js';
@@ -74,32 +74,10 @@ export interface BookReading {
   readonly pick: number;
 }
 
-/** Where on its plane the book may stand, in design px from the plane's top left corner. */
-export interface BookArea {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-/** The game's screen beside the notice column, under the top bar and over the beam, with room for the
- *  fore-edge tabs. */
-function screenArea(size: PlaneSize): BookArea {
-  return {
-    left: NOTICE_COLUMN.left + NOTICE_COLUMN.width + BOOK_MARGIN,
-    right: size.width - BOOK_MARGIN - TAB_REACH,
-    top: TOP_BAR_HEIGHT + BOOK_MARGIN,
-    bottom: navBeamRect(size, 1).y - BOOK_MARGIN,
-  };
-}
-
 export interface BookWindowDeps {
   readonly plane: HTMLElement;
   /** What the arrival's dim hands on, since it covers the map's canvas. */
   readonly camera: CameraGestures;
-  /** Where the book stands on a plane of a size; absent, on the game's screen. It shrinks whole to fit
-   *  and never grows past its own size. */
-  readonly area?: (size: PlaneSize) => BookArea;
   /** The chapters so far, oldest first; each is a briefing page, or the map's fallback text (null). */
   readonly chapters: () => readonly (number | null)[];
   readonly page: (page: number | null) => MissionPage;
@@ -143,9 +121,6 @@ export interface BookWindow {
   refresh(): void;
   /** Rebuild the shown page, for a chapter or a named human that landed anew. */
   rebuild(): void;
-  /** Show the spread of the open chapter that segment `segment` of its page stands on, with no leaf
-   *  turned; its first spread for a segment the flow does not hold. */
-  turnToSegment(segment: number): void;
   views(): readonly BookView[];
   dispose(): void;
 }
@@ -532,12 +507,14 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   };
 
   const place = (): boolean => {
-    const size = planeSize(deps.plane);
-    const { width } = size;
-    const key = `${width}x${size.height}`;
+    const { width, height } = planeSize(deps.plane);
+    const key = `${width}x${height}`;
     if (key === placed) return false;
     placed = key;
-    const { left, right, top, bottom } = (deps.area ?? screenArea)(size);
+    const left = NOTICE_COLUMN.left + NOTICE_COLUMN.width + BOOK_MARGIN;
+    const right = width - BOOK_MARGIN - TAB_REACH;
+    const top = TOP_BAR_HEIGHT + BOOK_MARGIN;
+    const bottom = navBeamRect({ width, height }, 1).y - BOOK_MARGIN;
     const scale = Math.max(Number.EPSILON, Math.min(1, (right - left) / BOOK.w, (bottom - top) / BOOK.h));
     const w = BOOK.w * scale;
     const h = BOOK.h * scale;
@@ -782,24 +759,6 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     },
     rebuild(): void {
       if (!scene.hidden) render();
-    },
-    turnToSegment(segment: number): void {
-      const flow = spreadEl.querySelector<HTMLElement>('[data-col="left"] .on-book__flow');
-      const target = flow?.querySelector(`[data-segment="${segment}"]`);
-      let column = 0;
-      if (flow !== null && flow !== undefined && target !== null && target !== undefined) {
-        // The flow is shifted to its spread and drawn at the book's scale: both leave the count of
-        // columns between its start and the segment as it is.
-        const box = flow.getBoundingClientRect();
-        const step =
-          box.width + Number.parseFloat(getComputedStyle(flow).columnGap) * (box.width / flow.offsetWidth);
-        if (Number.isFinite(step) && step > 0)
-          column = Math.round((target.getBoundingClientRect().left - box.left) / step);
-      }
-      const spread = Math.max(0, Math.floor(column / 2));
-      if (spread === reading.spread) return;
-      reading = { ...reading, spread };
-      layout();
     },
     views(): readonly BookView[] {
       if (!stillsDue || shownViews.length === 0) return shownViews;

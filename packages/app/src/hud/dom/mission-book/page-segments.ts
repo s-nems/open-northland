@@ -90,10 +90,6 @@ export function spokenLine(speaker: string, text: string): string {
   return `${speaker.trim()}: ${text.trim()}`;
 }
 
-/** Whether the book reads `name` before a colon as a line's speaker. */
-export function isSpeakerName(name: string): boolean {
-  return SPEAKER.test(spokenLine(name, name));
-}
 const QUOTE_MARKS = /^["„”«»]+|["„”«»]+$/gu;
 
 /** Where a paragraph is set. A page that centres most of its prose was centred as a whole for the
