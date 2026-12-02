@@ -32,7 +32,7 @@ describe.runIf(hasRealIr())("a win in the saga's last stage", () => {
       const runtime = createCampaignRuntime({
         campaign: saga,
         language: 'pol',
-        ...(world === null ? {} : { mapId: world }),
+        ...(world === null ? {} : { worldToken: world }),
         localPlayer: PERSON,
         storage,
         pause: vi.fn(),

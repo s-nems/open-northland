@@ -18,7 +18,7 @@ export interface CampaignRuntimeDeps {
   readonly language: MapTextLanguage;
   /** The running world as `worldTokenOf` names it; a local win on the campaign's last stage
    *  completes the campaign, and a sub-map's world, named apart from its map, is never a stage. */
-  readonly mapId?: string;
+  readonly worldToken?: string;
   readonly localPlayer: number;
   readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
   readonly pause: () => void;
@@ -41,7 +41,7 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
 } {
   let pending = false;
   const queued: { events: readonly SimEvent[]; proceed: (events: readonly SimEvent[]) => void }[] = [];
-  const finalStage = deps.campaign !== undefined && isFinalCampaignStage(deps.campaign, deps.mapId);
+  const finalStage = deps.campaign !== undefined && isFinalCampaignStage(deps.campaign, deps.worldToken);
   const completes = (events: readonly SimEvent[]): boolean =>
     finalStage && events.some((event) => event.kind === 'playerWon' && event.player === deps.localPlayer);
   const persist = (grants: readonly Grant[], complete: boolean): void => {

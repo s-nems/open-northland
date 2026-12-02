@@ -242,7 +242,7 @@ const SIGNPOST_PICTURE_BOARD = 5;
 
 /** How a person's picture is dressed: in player colour `player` and in the map's palette recipes
  *  `recipes`, laid in order over his look as the map lays a group's. */
-export interface PersonLook {
+export interface PersonDress {
   readonly player?: number | undefined;
   readonly recipes: readonly string[];
 }
@@ -252,7 +252,7 @@ export interface UnitPictures {
   /** A person of job `jobType` standing as people `tribe` draws it, facing the reader, its palette
    *  composed as the map composes it in a neutral team colour; dressed in `look`, in its colours and as
    *  large as the box takes, by whole pixels. */
-  person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number, look?: PersonLook): boolean;
+  person(image: HTMLImageElement, jobType: number, tribe: number, boxPx: number, look?: PersonDress): boolean;
   /** A vehicle of `vehicleType` standing as people `tribe` draws it, else as another people does. */
   vehicle(image: HTMLImageElement, vehicleType: number, tribe: number, boxPx: number): boolean;
   /** A signpost, a post with one board, in the single-colour bake. */

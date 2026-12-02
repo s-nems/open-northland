@@ -146,5 +146,5 @@ it("gives the campaign runtime a sub-map's world, which is no campaign stage", a
   } as unknown as GameViewDeps;
   await expect(startGameView(deps)).rejects.toBe(reached);
   expect(created).toHaveBeenCalledOnce();
-  expect(created.mock.calls[0]?.[0].mapId).toBe('saga-campaign_04_05.sub-s1');
+  expect(created.mock.calls[0]?.[0].worldToken).toBe('saga-campaign_04_05.sub-s1');
 });

@@ -10,13 +10,13 @@ const PLAYER_LANGUAGE = 'eng' as const;
 const LOCAL_PLAYER = 0;
 const OTHER_PLAYER = 1;
 
-function setup(mapId = 'first') {
+function setup(worldToken = 'first') {
   const campaign = campaignFixture();
   const storage = memoryStorage();
   const deps = {
     campaign,
     language: PLAYER_LANGUAGE,
-    mapId,
+    worldToken,
     localPlayer: LOCAL_PLAYER,
     storage,
     pause: vi.fn(),
