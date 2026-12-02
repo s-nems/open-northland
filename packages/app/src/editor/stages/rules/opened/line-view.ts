@@ -16,10 +16,10 @@ import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
-import { GAP } from '../reading.js';
-import { optionalLabel, sentenceNodes } from '../sentence-view.js';
+import { GAP } from '../reading/reading.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
 import type { LineList, LineView } from './lines.js';
+import { optionalLabel, sentenceNodes } from './sentence-view.js';
 
 type Words = EditorMessages['rules']['opened'];
 /** The words a line draws with: its slots' nouns, its chips' and tools' tips and its notes. */

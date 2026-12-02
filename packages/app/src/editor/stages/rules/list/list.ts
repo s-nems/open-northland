@@ -4,6 +4,7 @@ import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
+import { listKeys } from './keys.js';
 import {
   type ItemHeights,
   itemsInView,
@@ -11,10 +12,9 @@ import {
   type ListLayout,
   layOut,
   stuckHeading,
-} from '../layout.js';
-import { createRowDrag } from '../moving/drag.js';
-import { followLineDrops, type LineAim, type LineDropView } from '../moving/line-drops.js';
-import { listKeys } from './keys.js';
+} from './layout.js';
+import { createRowDrag } from './moving/drag.js';
+import { followLineDrops, type LineAim, type LineDropView } from './moving/line-drops.js';
 import { createRowParts, type FolderHeadingView, type FolderItem, type RuleRowView } from './rows.js';
 
 /** Line heights in design px, editor design values; a row keeps the 32 px target. */

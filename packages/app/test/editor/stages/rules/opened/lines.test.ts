@@ -12,7 +12,7 @@ import {
   type EquipmentLines,
   emptySlots,
 } from '../../../../../src/editor/stages/rules/opened/lines.js';
-import { optionalLabel } from '../../../../../src/editor/stages/rules/sentence-view.js';
+import { optionalLabel } from '../../../../../src/editor/stages/rules/opened/sentence-view.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
 let context: SentenceContext;

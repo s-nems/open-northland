@@ -19,12 +19,12 @@ import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
+import type { UseCandidate } from '../list/use-candidates.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
-import type { RuleReading } from '../reading.js';
+import type { RuleReading } from '../reading/reading.js';
 import { byNumber } from '../slots/entries.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
-import type { UseCandidate } from '../uses.js';
 import { createGroupClothing } from './clothing.js';
 import { createGroupForm } from './form.js';
 

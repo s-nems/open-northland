@@ -7,9 +7,9 @@ import {
   switchDeathDrops,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type AddonForm, type AddonFormDeps, createAddonForm } from './form.js';
-import { seatToggles } from './lists.js';
-import { section } from './parts.js';
+import { type AddonForm, type AddonFormDeps, createAddonForm } from '../form/form.js';
+import { seatToggles } from '../form/lists.js';
+import { section } from '../form/parts.js';
 
 /**
  * The „Bez łupów po poległych” form: the seats whose fallen drop nothing. The game's

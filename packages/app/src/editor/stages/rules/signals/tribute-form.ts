@@ -11,8 +11,8 @@ import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { TributeGoodChoice } from '../addons/choices.js';
-import type { RuleReading } from '../reading.js';
+import type { TributeGoodChoice } from '../reading/choices.js';
+import type { RuleReading } from '../reading/reading.js';
 import { createThingHead } from '../things/head.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { askWords, tributeAsks } from './links.js';

@@ -4,7 +4,7 @@ import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { openWithScript } from '../../../../editor/test/fixtures/rules.js';
-import type { ContentChoices, MapChoice } from '../../../src/editor/stages/rules/addons/choices.js';
+import type { ContentChoices, MapChoice } from '../../../src/editor/stages/rules/reading/choices.js';
 import { createRulesStage, type RulesStage } from '../../../src/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { stubClothing } from './clothing.js';

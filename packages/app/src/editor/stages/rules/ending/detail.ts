@@ -11,8 +11,8 @@ import type { FolderId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../shell/note.js';
-import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
-import { typedTexts } from '../addons/parts.js';
+import { type Control, field, numberControl, selectControl } from '../form/fields.js';
+import { typedTexts } from '../form/parts.js';
 import { amountRows } from '../recipes/fields/amounts.js';
 import {
   DEFAULT_AMOUNT,

@@ -32,7 +32,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { LineMark, LineToggle, LineView } from '../../rules/opened/lines.js';
-import { GAP } from '../../rules/reading.js';
+import { GAP } from '../../rules/reading/reading.js';
 
 /** The field of a condition's name and of a task's, which leads its line. */
 export const NAME_FIELD = 'label';

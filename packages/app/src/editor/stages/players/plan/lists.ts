@@ -40,7 +40,7 @@ import {
   slotNoun,
 } from '../../rules/opened/line-view.js';
 import type { LineList, LineView } from '../../rules/opened/lines.js';
-import { GAP } from '../../rules/reading.js';
+import { GAP } from '../../rules/reading/reading.js';
 import { choiceList } from '../../rules/slots/choice-list.js';
 import type { PlanFocus } from './focus.js';
 import { conditionViews, leadSlot, type PlanLinks, type PlanReading, taskViews } from './rows.js';

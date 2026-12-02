@@ -3,7 +3,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, type PluralForms } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { noteLine } from '../../../shell/note.js';
-import { DELETE_DIALOG_WIDTH, dialogList } from '../delete-dialog.js';
+import { DELETE_DIALOG_WIDTH, dialogList } from '../list/delete-dialog.js';
 
 export interface ThingDeleteDeps {
   readonly words: EditorMessages['rules'];

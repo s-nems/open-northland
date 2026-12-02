@@ -11,15 +11,18 @@ import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-north
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import type { Clothing } from '../../units/clothing.js';
-import type { TributeGoodChoice } from './addons/choices.js';
 import { createGroupsTab } from './groups/tab.js';
+import type { UseCandidate } from './list/use-candidates.js';
 import { type GuardedMap, placeBox, type RuleMarks, type TabMarks } from './map-marks.js';
 import { createPlacesTab } from './places/tab.js';
-import type { RuleReading } from './reading.js';
+import type { TributeGoodChoice } from './reading/choices.js';
+import type { RuleReading } from './reading/reading.js';
 import { createSignalsTab } from './signals/tab.js';
-import type { RulesTab } from './tabs.js';
 import type { ThingTab } from './things/tab.js';
-import type { UseCandidate } from './uses.js';
+
+/** The tabs of the stage's left column, in their order. */
+export const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'addons'] as const;
+export type RulesTab = (typeof RULES_TABS)[number];
 
 /** The tabs of the Reguły stage that list things, each its own. */
 export type ThingTabId = Extract<RulesTab, 'signals' | 'places' | 'groups'>;

@@ -3,6 +3,7 @@ import { hasEmptyField, outOfPlay, type Referent, type ScriptIndex } from '@open
 import type { Rule, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { foldPhrase } from '../../../shell/search-words.js';
+import type { RuleReading } from '../reading/reading.js';
 import {
   type ListQuery,
   matchesQuery,
@@ -11,9 +12,8 @@ import {
   type RuleFilter,
   type SearchQuery,
   searchedSeat,
-} from '../query.js';
-import type { RuleReading } from '../reading.js';
-import type { UseCandidate } from '../uses.js';
+} from './query.js';
+import type { UseCandidate } from './use-candidates.js';
 
 export interface RuleMatchingDeps {
   readonly words: EditorMessages['rules']['list'];

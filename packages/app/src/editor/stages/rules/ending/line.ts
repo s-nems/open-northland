@@ -23,10 +23,10 @@ import { openEditorDialog } from '../../../shell/dialog.js';
 import { paintMark } from '../../../shell/marks.js';
 import { createNote, noteLine } from '../../../shell/note.js';
 import type { ToastActions } from '../../../shell/toast.js';
-import type { ContentChoice } from '../addons/choices.js';
-import { selectControl } from '../addons/fields.js';
-import { DELETE_DIALOG_WIDTH } from '../delete-dialog.js';
-import type { MapNames } from '../names.js';
+import { selectControl } from '../form/fields.js';
+import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
+import type { ContentChoice } from '../reading/choices.js';
+import type { MapNames } from '../reading/names.js';
 import {
   type EndingEntry,
   endingName,

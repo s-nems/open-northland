@@ -6,7 +6,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../../marks/layer.js';
 import { createShowOnMap } from '../../../../shell/map/show-on-map.js';
 import { createNote } from '../../../../shell/note.js';
-import { field, selectControl } from '../../addons/fields.js';
+import { field, selectControl } from '../../form/fields.js';
 import { markPlace } from '../../map-marks.js';
 import { placeWhere } from '../../slots/entries.js';
 import { pickPlace } from '../../slots/map-picks.js';

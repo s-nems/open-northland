@@ -15,8 +15,8 @@ import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { paintMark } from '../../../shell/marks.js';
 import { KIND_GLYPH } from '../kind-glyphs.js';
-import type { ListItem } from '../layout.js';
 import { DUPLICATE_KEYS } from './keys.js';
+import type { ListItem } from './layout.js';
 import type { RuleListEvents, RuleListSource } from './list.js';
 
 /** The kinds of result a row draws before it counts the rest, an editor design value. */

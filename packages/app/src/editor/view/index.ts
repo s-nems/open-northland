@@ -24,7 +24,7 @@ import {
   servedMap,
   type Unopened,
 } from '../save/open.js';
-import { mapChoices } from '../stages/rules/addons/choices.js';
+import { mapChoices } from '../stages/rules/reading/choices.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';

@@ -1,7 +1,7 @@
 import type { EditorDocument } from '@open-northland/editor/model';
 import type { Ending, EndingReading, EndingSetting } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { ContentChoice } from '../addons/choices.js';
+import type { ContentChoice } from '../reading/choices.js';
 import type { AmountRow } from '../recipes/fields/amounts.js';
 
 /** Editor design values, which the map does not store until a choice

@@ -1,6 +1,6 @@
 import type { FolderId } from '@open-northland/map-format';
 import { keyboardFocusWithin, letterOf, lineWalk } from '../../../shell/keys.js';
-import type { ListItem } from '../layout.js';
+import type { ListItem } from './layout.js';
 import type { RuleListEvents } from './list.js';
 
 /** On a heading the right arrow unfolds its folder and the left one folds it. */

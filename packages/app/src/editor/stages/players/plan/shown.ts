@@ -4,7 +4,7 @@ import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
 import { type ComputerSeat, type SignalSlots, signalSlots } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
-import type { RuleReading } from '../../rules/reading.js';
+import type { RuleReading } from '../../rules/reading/reading.js';
 import type { PlayersContext } from '../context.js';
 import { planRefusalText } from './refusals.js';
 import type { PlanReading } from './rows.js';

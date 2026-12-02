@@ -5,7 +5,7 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { formatMessage } from '../../../../i18n/index.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { createNote } from '../../../shell/note.js';
-import { field, selectControl } from '../addons/fields.js';
+import { field, selectControl } from '../form/fields.js';
 import { unitAt } from '../slots/map-picks.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 

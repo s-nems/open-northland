@@ -28,7 +28,7 @@ import { noteLine } from '../../../shell/note.js';
 import { writeStored } from '../../../shell/stored-text.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
 import { contentName } from '../../../units/names.js';
-import { createSharedTextLine } from '../../rules/shared-text.js';
+import { createSharedTextLine } from '../../rules/opened/shared-text.js';
 import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
 import type { OwnedNames } from './names.js';
 import type { OwnedPlacing } from './placing.js';

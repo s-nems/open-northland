@@ -17,13 +17,13 @@ import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
+import type { UseCandidate } from '../list/use-candidates.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
-import type { RuleReading } from '../reading.js';
+import type { RuleReading } from '../reading/reading.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
-import type { UseCandidate } from '../uses.js';
 import { createPlaceForm, onMap } from './form.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];

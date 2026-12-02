@@ -5,7 +5,7 @@ import type { ActionLine } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { EquipmentContent } from '../../../../../src/editor/stages/objects/owned/equipment.js';
-import type { ContentChoices } from '../../../../../src/editor/stages/rules/addons/choices.js';
+import type { ContentChoices } from '../../../../../src/editor/stages/rules/reading/choices.js';
 import type { NamedSlug } from '../../../../../src/editor/units/choices.js';
 import {
   buttonNamed,

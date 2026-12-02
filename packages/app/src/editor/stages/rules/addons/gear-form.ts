@@ -21,7 +21,7 @@ import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote, type Note } from '../../../shell/note.js';
-import { type Control, field, selectControl } from './fields.js';
+import { type Control, field, selectControl } from '../form/fields.js';
 import {
   type AddonForm,
   type AddonFormDeps,
@@ -29,10 +29,10 @@ import {
   type FormContext,
   type FormEdit,
   shapeOf,
-} from './form.js';
-import { goodsList, seatToggles } from './lists.js';
-import { choicesOf, grid, noticeFields, rangedLabel, section } from './parts.js';
-import { numberCell, numberColumn, rowsTable, tableButton } from './tables.js';
+} from '../form/form.js';
+import { goodsList, seatToggles } from '../form/lists.js';
+import { choicesOf, grid, noticeFields, rangedLabel, section } from '../form/parts.js';
+import { numberCell, numberColumn, rowsTable, tableButton } from '../form/tables.js';
 
 type GearWords = EditorMessages['rules']['addons']['gearSchedule'];
 type GearContext = FormContext<GearSchedule, GearRefusal>;

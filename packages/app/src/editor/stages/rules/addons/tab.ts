@@ -6,13 +6,13 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { noteLine } from '../../../shell/note.js';
-import type { MapNames } from '../names.js';
-import type { ContentChoices, MapChoice } from './choices.js';
+import type { AddonForm, FormMap, FormPoint } from '../form/form.js';
+import type { ContentChoices, MapChoice } from '../reading/choices.js';
+import type { MapNames } from '../reading/names.js';
 import { createDropsForm } from './drops-form.js';
-import type { AddonForm, FormMap, FormPoint } from './form.js';
 import { createGearForm } from './gear-form.js';
 import { createModeForm } from './mode-form.js';
-import { createSiegeForm } from './siege-form.js';
+import { createSiegeForm } from './siege/form.js';
 import './addons.css';
 
 /** The add-ons a map switches on, in the order the tab lists them. */

@@ -26,9 +26,8 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
-import { HOME_ATTRIBUTE } from '../addons/fields.js';
-import { GAP } from '../reading.js';
-import { optionalLabel } from '../sentence-view.js';
+import { HOME_ATTRIBUTE } from '../form/fields.js';
+import { GAP } from '../reading/reading.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
 import { refusalText } from '../things/tab.js';
@@ -37,6 +36,7 @@ import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
 import { actionLines, conditionLines, type EquipmentLines, type LineList, type LineView } from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
+import { optionalLabel } from './sentence-view.js';
 import './editor.css';
 
 /** The four choices of how many conditions must hold, in the order of the script's `successfullif`

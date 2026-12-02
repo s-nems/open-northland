@@ -4,9 +4,9 @@ import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../../shell/control-key.js';
 import { createNote } from '../../../../shell/note.js';
-import type { ContentChoice } from '../../addons/choices.js';
-import { type Control, numberControl } from '../../addons/fields.js';
-import { typedTexts } from '../../addons/parts.js';
+import { type Control, numberControl } from '../../form/fields.js';
+import { typedTexts } from '../../form/parts.js';
+import type { ContentChoice } from '../../reading/choices.js';
 import type { Draftless, FormControl, RecipeContext } from './form.js';
 
 /** A row of `amountRows`: a content choice and how many of it. */

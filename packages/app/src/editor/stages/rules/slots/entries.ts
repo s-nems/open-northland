@@ -9,8 +9,8 @@ import {
 import { type Place, type ScriptDocument, storedIn } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';
-import type { RuleReading } from '../reading.js';
+import { type ContentChoice, type ContentChoices, repeatedNames } from '../reading/choices.js';
+import type { RuleReading } from '../reading/reading.js';
 import { askWords, tributeAsks } from '../signals/links.js';
 
 /** An entry of a slot's list: its words, the value it writes and the further fields it writes with

@@ -4,7 +4,7 @@ import type { PlanNames } from '@open-northland/editor/rules';
 import { type ComputerSeat, MAX_LABEL_CHARS, MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { GAP } from '../../rules/reading.js';
+import { GAP } from '../../rules/reading/reading.js';
 
 /** Why the plan stayed as it was, in words: each cap the format sets named with its number, a name
  *  another condition has, and the delays that count from a condition kept. */

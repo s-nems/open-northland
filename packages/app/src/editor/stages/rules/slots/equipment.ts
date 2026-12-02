@@ -25,8 +25,8 @@ import {
   type EquipmentHolder,
   equipmentBlock,
 } from '../../objects/owned/equipment.js';
-import type { ContentChoices } from '../addons/choices.js';
-import type { RuleReading } from '../reading.js';
+import type { ContentChoices } from '../reading/choices.js';
+import type { RuleReading } from '../reading/reading.js';
 import { refusalText } from '../things/tab.js';
 import { wide } from './makers.js';
 

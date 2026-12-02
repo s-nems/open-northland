@@ -41,10 +41,10 @@ import {
 import { createNote, noteLine } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
-import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
-import type { RuleReading } from '../reading.js';
-import { createSharedTextLine } from '../shared-text.js';
+import { createSharedTextLine } from '../opened/shared-text.js';
+import type { ContentChoices } from '../reading/choices.js';
+import type { RuleReading } from '../reading/reading.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';

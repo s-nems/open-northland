@@ -5,7 +5,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../../shell/control-key.js';
 import { createNote } from '../../../../shell/note.js';
 import { createPopover, type Popover } from '../../../../shell/popover.js';
-import { field } from '../../addons/fields.js';
+import { field } from '../../form/fields.js';
 import { type ChoiceEntry, choiceList } from '../../slots/choice-list.js';
 import { choiceField, type FormControl, type RecipeContext } from './form.js';
 

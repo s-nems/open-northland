@@ -5,7 +5,7 @@ import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { lineKey } from '../../rules/opened/line-view.js';
 import type { LineList } from '../../rules/opened/lines.js';
-import { GAP } from '../../rules/reading.js';
+import { GAP } from '../../rules/reading/reading.js';
 import { choiceList } from '../../rules/slots/choice-list.js';
 import type { PlanFocus } from './focus.js';
 import { type PlanLinks, type PlanUser, USES_MARK, userName, usersOf } from './rows.js';

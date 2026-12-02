@@ -18,9 +18,9 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
-import type { ContentChoices } from '../../rules/addons/choices.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../rules/map-marks.js';
-import { GAP, type RuleReading } from '../../rules/reading.js';
+import type { ContentChoices } from '../../rules/reading/choices.js';
+import { GAP, type RuleReading } from '../../rules/reading/reading.js';
 import { placeWhere } from '../../rules/slots/entries.js';
 import type { PlayersContext } from '../context.js';
 import { createPlanFocus } from './focus.js';

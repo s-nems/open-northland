@@ -24,12 +24,12 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote, NOTE_CLASS, noteLine } from '../../../shell/note.js';
-import type { TributeGoodChoice } from '../addons/choices.js';
-import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
-import { goodsToAdd } from '../addons/lists.js';
-import { rangedLabel, typedTexts } from '../addons/parts.js';
-import { tableHead } from '../addons/tables.js';
-import type { MapNames } from '../names.js';
+import { type Control, field, numberControl, selectControl } from '../form/fields.js';
+import { goodsToAdd } from '../form/lists.js';
+import { rangedLabel, typedTexts } from '../form/parts.js';
+import { tableHead } from '../form/tables.js';
+import type { TributeGoodChoice } from '../reading/choices.js';
+import type { MapNames } from '../reading/names.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 

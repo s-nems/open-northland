@@ -13,7 +13,7 @@ import { createNote, type Note, noteLine } from '../../../shell/note.js';
 import type { Popover } from '../../../shell/popover.js';
 import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
 import { foldPhrase, phraseAt } from '../../../shell/search-words.js';
-import { itemsInView, type ListLayout, layOut } from '../layout.js';
+import { itemsInView, type ListLayout, layOut } from '../list/layout.js';
 import { type AddMenuKind, type AddMenuWords, createAddMenu } from './add-menu.js';
 
 /** Design px of a row (a name over a line of detail), of a kind's heading and of the line a kind

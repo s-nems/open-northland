@@ -36,7 +36,7 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { mapNames } from '../../../src/editor/stages/rules/names.js';
+import { mapNames } from '../../../src/editor/stages/rules/reading/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { pluralForm } from '../../../src/i18n/index.js';
 import { STORED_NAMES } from '../../editor/support/rules-stage.js';
