@@ -29,8 +29,8 @@ const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats',
 
 /**
  * The editor's own checks, `<stage>.<camelCase>`, the stage being the one that fixes the problem.
- * Ids are stored in a map's `intended` marks: renaming one is a format migration step. Table order is
- * the order of rows within a section of the list.
+ * The editor's document stores ids in its `intended` marks: renaming one drops the marks made under the
+ * old id at the next save. Table order is the order of rows within a section of the list.
  */
 export const CHECKS = {
   'rules.noWayToWin': { severity: 'warning', reads: ['rules', 'seats', 'texts'] },
