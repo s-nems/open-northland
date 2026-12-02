@@ -12,7 +12,7 @@ import { type OwnedEntry, type OwnedKinds, ownedEntries, type PeopleKind } from 
 import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
-import type { Taken } from '../place-tool.js';
+import type { Taken } from '../place/take.js';
 import type { ThingOn } from '../replacing.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';

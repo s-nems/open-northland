@@ -11,17 +11,20 @@ import {
   replaceObjects,
 } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
-import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
-import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
-import type { GhostView } from '../../../../../src/entries/editor/stages/objects/ghost.js';
-import type { SownMark } from '../../../../../src/entries/editor/stages/objects/marks.js';
-import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned/placing.js';
-import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
-import { NOTHING_CLEARED, type ThingOn } from '../../../../../src/entries/editor/stages/objects/replacing.js';
-import type { HeldSignpost, SignpostSpot } from '../../../../../src/entries/editor/view/signposts.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { WORLD } from '../../../../support/players-stage.js';
+import { openedFixture } from '../../../../../../../editor/test/fixtures/map.js';
+import { createArmedMap, type MapPick } from '../../../../../../src/entries/editor/shell/armed.js';
+import type { CatalogueEntry } from '../../../../../../src/entries/editor/stages/objects/catalogue.js';
+import type { GhostView } from '../../../../../../src/entries/editor/stages/objects/ghost.js';
+import type { SownMark } from '../../../../../../src/entries/editor/stages/objects/marks.js';
+import type { OwnedPlacing } from '../../../../../../src/entries/editor/stages/objects/owned/placing.js';
+import { createPlaceTool } from '../../../../../../src/entries/editor/stages/objects/place/place-tool.js';
+import {
+  NOTHING_CLEARED,
+  type ThingOn,
+} from '../../../../../../src/entries/editor/stages/objects/replacing.js';
+import type { HeldSignpost, SignpostSpot } from '../../../../../../src/entries/editor/view/signposts.js';
+import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
+import { WORLD } from '../../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
