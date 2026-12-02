@@ -22,7 +22,7 @@ export const FILE_LENGTH_AT = ASSET_ID_HEX_DIGITS;
 export const FILE_HEADER_BYTES = FILE_LENGTH_AT + UINT32_BYTES;
 
 /** The gzip of the envelope of `documents` and the asset `files` in their order. */
-export function mapEnvelopeGzip(
+function mapEnvelopeGzip(
   mapId: string,
   documents: MapTransferDocuments,
   files: ReadonlyMap<string, MapAssetFile> | null,

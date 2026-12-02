@@ -62,7 +62,7 @@ export async function loadPatternColours(
 
 /** Each cell's minimap colour from its ground pattern's mean colour, or null without ground lanes or
  *  pattern colours. */
-export function cellColoursOf(
+function cellColoursOf(
   terrain: SceneTerrain,
   patternColours: readonly (number | undefined)[] | null,
 ): Uint32Array | null {
