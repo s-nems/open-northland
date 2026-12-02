@@ -1,7 +1,7 @@
 import type { GroupId, SubMapId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
-import { groupOf, withoutUnitsAndTrades } from '../players/units.js';
+import { groupOf, withoutUnitsAndTrades } from '../players/unit-removal.js';
 import { shownUnits } from './census.js';
 import { type CategoryFilter, type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';

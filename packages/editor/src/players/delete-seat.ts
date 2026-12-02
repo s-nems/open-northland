@@ -19,7 +19,7 @@ import { recordsSwap } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
 import { isBlankPlan, planOf, seatEligibility } from './control.js';
 import { commitPlayersEdit, type PlayersEdit, playerStep, scriptSwap } from './edit.js';
-import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from './units.js';
+import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from './unit-removal.js';
 
 type Unit = ScriptDocument['units'][number];
 type Group = ScriptDocument['groups'][number];

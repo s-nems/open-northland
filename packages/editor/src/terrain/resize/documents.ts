@@ -7,7 +7,7 @@ import {
   type NodeShift,
   type ResizeFrame,
 } from '../../model/index.js';
-import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from '../../players/units.js';
+import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from '../../players/unit-removal.js';
 import { withoutPlaces } from '../../rules/script/delete.js';
 import { scriptIndex } from '../../rules/script/used-by.js';
 import { withoutWeatherArea } from '../weather.js';

@@ -187,11 +187,5 @@ export {
   startOf,
 } from './start-units.js';
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
-export {
-  groupOf,
-  removalEffects,
-  type StartChange,
-  startsLost,
-  tradedGroupsLeft,
-  untaggedCounters,
-} from './units.js';
+export { groupOf, removalEffects, startsLost, tradedGroupsLeft } from './unit-removal.js';
+export { type StartChange, untaggedCounters } from './units.js';

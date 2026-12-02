@@ -29,7 +29,7 @@ import {
 import { type LeftOut, NOTHING_LEFT_OUT, pastedUnits, seatedOn, seatedUnits } from '../../objects/copies.js';
 import { headquartersOf } from '../../players/start-units.js';
 import type { HeadquartersTest } from '../../players/starts.js';
-import { removalEffects, withoutUnits } from '../../players/units.js';
+import { removalEffects, withoutUnits } from '../../players/unit-removal.js';
 import { groundWriteNames, namesFit } from '../dictionary-room.js';
 import type { GroundRules } from '../ground-rules.js';
 import { clearRegionFish, clearRegionObjects, settleRegion, writeRegion } from './ground.js';

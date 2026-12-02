@@ -3,8 +3,8 @@ import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
 import { nodesWithin, placeShapes, type StartGround, type StartNode } from './placing.js';
 import type { HeadquartersTest } from './starts.js';
+import { groupOf, withoutUnitsAndTrades } from './unit-removal.js';
 import {
-  groupOf,
   namedUnits,
   placementRefusal,
   replaceUnits,
@@ -12,7 +12,6 @@ import {
   shapeOf,
   standingOf,
   type WantedUnit,
-  withoutUnitsAndTrades,
   withPushed,
 } from './units.js';
 
