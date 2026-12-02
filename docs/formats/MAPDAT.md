@@ -84,6 +84,7 @@ all carry the version-2 table and the slot count runs from 0 to 500, 500 on two 
 populated records before their slot count, the largest count 30. On 34 a record past the slot count
 still holds fish (4,711 in all). The pipeline reads the records before the slot count, imports the
 populated ones in slot order, validates their half-cell coordinates against the map's dimensions,
+starts a swarm authored above 30 fish (a user map can hold one) at 30 with a warning,
 and drops the stored continent: on 18 of the pack's maps some records name another water than the one
 under them, so a swarm takes its water from the continent the loader computes at its node
 ([MAP-FORMAT.md](MAP-FORMAT.md) "Stored and computed lanes").

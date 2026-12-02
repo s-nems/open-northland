@@ -12,7 +12,8 @@ export interface MapDatFishSwarm extends MapFishSwarm {
   readonly continent: number;
 }
 
-/** Decode populated slots from the fixed-size `lafm` fish-manager payload. */
+/** Decode populated slots from the fixed-size `lafm` fish-manager payload. A count is as stored: the
+ *  original's editor writes swarms above the stock a swarm holds in play. */
 export function decodeFishSwarms(chunk: MapDatChunk): MapDatFishSwarm[] {
   let capacity: number;
   switch (chunk.version) {
@@ -39,7 +40,6 @@ export function decodeFishSwarms(chunk: MapDatChunk): MapDatFishSwarm[] {
     const offset = i * RECORD_SIZE;
     const count = view.getUint32(offset + 4, true);
     if (count === 0) continue;
-    if (count > 30) throw new Error(`mapdat: lafm slot ${i} has ${count} fish, maximum is 30`);
     swarms.push({
       hx: view.getUint16(offset, true),
       hy: view.getUint16(offset + 2, true),

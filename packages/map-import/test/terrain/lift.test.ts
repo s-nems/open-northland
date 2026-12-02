@@ -82,7 +82,7 @@ describe('liftTerrain', () => {
     expect([lifted.shade.cells, lifted.roughness.nodes]).toEqual([new Uint32Array(0), new Uint32Array(0)]);
   });
 
-  it('names a dictionary entry the map.dat leaves empty, and leaves out a fish swarm off the lattice', () => {
+  it('names a dictionary entry the map.dat leaves empty, and leaves out a fish swarm off the lattice and caps an overfull one', () => {
     const terrain = mapDatToTerrain(liftableMapDat());
     const { objects, transitions, ground } = terrain;
     if (objects === undefined || transitions === undefined || ground === undefined)
@@ -95,6 +95,7 @@ describe('liftTerrain', () => {
       fishSwarms: [
         { hx: 1, hy: 1, count: 5 },
         { hx: 4, hy: 0, count: 5 },
+        { hx: 0, hy: 1, count: 50 },
       ],
     });
     expect([lifted.ground.names, lifted.transitions.names, lifted.objects.names]).toEqual([
@@ -102,13 +103,17 @@ describe('liftTerrain', () => {
       ['unnamed'],
       ['unnamed', 'wall h'],
     ]);
-    expect(lifted.fish).toEqual([{ hx: 1, hy: 1, count: 5 }]);
+    expect(lifted.fish).toEqual([
+      { hx: 1, hy: 1, count: 5 },
+      { hx: 0, hy: 1, count: 30 },
+    ]);
     expect(warnings).toEqual(
       expect.arrayContaining([
         expect.stringContaining('ground pattern entry 1'),
         expect.stringContaining('transition entry 0'),
         expect.stringContaining('landscape object entry 0'),
         "1 fish swarm(s) off the map's lattice left out",
+        '1 fish swarm(s) above 30 fish start with 30',
       ]),
     );
   });

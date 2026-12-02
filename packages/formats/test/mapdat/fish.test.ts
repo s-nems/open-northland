@@ -46,11 +46,13 @@ describe('decodeFishSwarms', () => {
     expect(decodeFishSwarms(chunk(lafm([])))).toEqual([]);
   });
 
-  it('rejects an over-capacity table and a count above the source cap', () => {
+  it('rejects an over-capacity table', () => {
     expect(() => decodeFishSwarms(chunk(lafm([], CAPACITY + 1)))).toThrow(/capacity is 500/);
-    expect(() => decodeFishSwarms(chunk(lafm([{ slot: 0, x: 1, y: 2, count: 31, continent: 1 }])))).toThrow(
-      /maximum is 30/,
-    );
+  });
+
+  it('reads a count above the stock a swarm holds in play as stored', () => {
+    const [swarm] = decodeFishSwarms(chunk(lafm([{ slot: 0, x: 1, y: 2, count: 50, continent: 1 }])));
+    expect(swarm?.count).toBe(50);
   });
 
   it('rejects an unsupported table version instead of interpreting it as v1', () => {

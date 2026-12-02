@@ -13,6 +13,7 @@ import {
   type LaneExceptions,
   laneExceptions,
   MAP_FORMAT_VERSION,
+  MAX_FISH_PER_SWARM,
   type MapConversionView,
   type MapId,
   type MaterialTable,
@@ -170,14 +171,17 @@ function documentRefusal(document: TerrainDocument): string | null {
 }
 
 /** The fish swarms on the map's lattice; one past it, which nobody can fish, is left out with a
- *  warning. */
+ *  warning, and one authored above the stock a swarm holds starts full, with a warning. */
 function fishOnLattice({ width, height, fishSwarms = [] }: LiftedLanes, warn: (message: string) => void) {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const nodeHeight = height * HALF_CELLS_PER_CELL;
   const kept = fishSwarms.filter(({ hx, hy }) => hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight);
   const off = fishSwarms.length - kept.length;
   if (off > 0) warn(`${off} fish swarm(s) off the map's lattice left out`);
-  return kept;
+  const overfull = kept.filter(({ count }) => count > MAX_FISH_PER_SWARM).length;
+  if (overfull > 0)
+    warn(`${overfull} fish swarm(s) above ${MAX_FISH_PER_SWARM} fish start with ${MAX_FISH_PER_SWARM}`);
+  return kept.map((swarm) => ({ ...swarm, count: Math.min(swarm.count, MAX_FISH_PER_SWARM) }));
 }
 
 /** The placement triples as an object list keyed by node, with their levels and owners as columns. */
