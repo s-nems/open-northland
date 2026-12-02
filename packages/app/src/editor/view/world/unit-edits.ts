@@ -148,11 +148,11 @@ function standingAs(entity: Entity, from: Unit, to: Unit, id: number): Entity {
 }
 
 /**
- * The snapshot of `join`'s world with `units`, the documents' units now, drawn in: a unit the documents
- * moved or gave another owner or condition stands where, as whose and as hurt as they say, one they took
- * away is gone, and one they added or gave another look stands as a unit of that look the world placed,
- * under a new id for an added one. A unit whose look the world holds no unit of keeps its entity's look, or is not drawn when
- * added; the rebuilt world draws it. The same snapshot when nothing the world placed changed.
+ * The snapshot of `join`'s world with `units`, the documents' units now, drawn in: a unit the documents moved
+ * or gave another owner or condition stands where, as whose and as hurt as they say, one they took away is
+ * gone, and one they added or gave another look stands as a unit of that look the world placed, under a new
+ * id for an added one. A unit whose look the world holds no unit of keeps its entity's look, or is not drawn
+ * when added; the rebuilt world draws it. The same snapshot when nothing the world placed changed.
  */
 export function drawUnitEdits(join: UnitJoin, units: readonly Unit[]): DrawnUnits {
   /** Each entity the edits change, by id: its new form, or null for one taken away. */

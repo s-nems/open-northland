@@ -71,13 +71,11 @@ export interface BuiltEditorWorld {
 export const EDITOR_WORLD_SEED = 1;
 
 /**
- * The world a match on the map stands in when it starts, watched by an observer with seed
- * {@link EDITOR_WORLD_SEED} and the script off, built by the match's own builder: every entity has a
- * match's id and position, so the looks the renderer picks by id are the match's. But no seat is an enemy
- * of another ({@link withoutEnemies}), every person and animal stands as it spawned ({@link unitsAtRest})
- * and an animal on its stored node ({@link animalsOnStoredNodes}). The resource nodes and bushes the static
- * layer draws until they are worked leave the snapshot. `terrain` is what an earlier world of the same
- * map, IR and content gave.
+ * The world a match on the map starts as, seen by an observer with seed `EDITOR_WORLD_SEED` and the
+ * script off, built by the match's own builder so ids, positions and looks are the match's. No seat is an
+ * enemy of another, units stand as they spawned and animals on their stored nodes; the resource nodes and
+ * bushes the static layer draws leave the snapshot. `terrain` is an earlier world's of the same map, IR
+ * and content.
  */
 export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerrain): BuiltEditorWorld {
   const { map, script, ir, content } = inputs;

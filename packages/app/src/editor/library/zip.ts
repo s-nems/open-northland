@@ -218,15 +218,11 @@ export async function importConvertedMap(
 }
 
 /**
- * Stores `files` in the library as a new map under `order.copy`'s id, through the store's
- * `installNew`, so it never replaces a map: a second read of one file makes a second map. The map goes
- * in only when its documents read as a map's, as the game's loader reads them, and every picture and
- * recording it lists is among its files and passes the checks an installed map's files pass. A map
- * the game would refuse past that goes in as a draft, its check stored as a save stores it. It keeps
- * its title unless a map of `order.taken` carries it in every language; then it takes a copy name. It
- * names the map it copies and that map's revision, whether or not a store holds it, and keeps the
- * editor's document the files hold where this build reads it. Answers the map stored and its
- * documents as they were read.
+ * Stores `files` as a new map under `order.copy`'s id through `installNew`, so it never replaces one.
+ * It goes in only when its documents read as the game's loader reads them and every listed asset is among
+ * the files and passes the install checks; a map the game would refuse past that goes in as a draft. A
+ * title some map of `order.taken` carries in every language takes a copy name. Answers the map stored
+ * and its documents as read.
  */
 async function storeNewMap(
   into: ImportInto,

@@ -51,14 +51,10 @@ export interface BrushInput {
 }
 
 /**
- * The left button on the map as the brush, and the right as its opposite where the tool has one: a press
- * begins a stroke and stamps, a drag stamps along its way, and the release ends the stroke, which is one
- * undo step. A release the canvas never hears of ends it too: a move without the stroke's button, a
- * capture lost without it, a window that lost the focus. Esc, and the other of the two buttons, cancel a
- * stroke in progress. The wheel, the middle button and a Space grab stay the camera's, also while a
- * stroke is held, and painting waits while the view moves: no stamp falls while the middle button is
- * held, a capture lost while the stroke's button is still held waits to be taken back, and a held tool
- * does not repeat while the map slides under the pointer.
+ * The left button on the map as the brush and the right as its opposite: a press begins a stroke, a drag
+ * stamps along it, and the release ends it as one undo step, as does a buttonless move, a capture lost
+ * without the button or a lost window focus. Esc or the other button cancels it. The wheel, the middle
+ * button and a Space grab stay the camera's, and no stamp falls while the view moves.
  */
 export function createBrushInput(deps: BrushInputDeps): BrushInput {
   const { canvas } = deps;

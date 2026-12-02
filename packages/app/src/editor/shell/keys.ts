@@ -191,14 +191,12 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
 }
 
 /**
- * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
- * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
- * letters are the field's, and so are undo and redo while the field holds typing it has not committed
- * (`typing`): its typing first, then the editor's steps. F1, F4, F5, Esc, Ctrl+S, Ctrl+F and the clean
- * view's key `clean` (a function key) reach the shell from anywhere; F5 with any modifier, since the
- * browser's own would reload the page. The see-through view's key `seeThrough` answers only where
- * `mapKeys` gives the keys to the map, so Tab keeps walking the fields, lists and dialogs; it answers held
- * too, so its repeats walk no focus away. Any other held key that toggles or walks acts once.
+ * The shell's answer for a key, or null for one it leaves to the focused control, the camera, a stage or
+ * an input method. Cmd stands for Ctrl. In a text field the letters are the field's, and so are undo and
+ * redo while it holds uncommitted `typing`. F1, F4, F5 (any modifier), Esc, Ctrl+S, Ctrl+F and `clean`
+ * reach the shell from anywhere. `seeThrough` answers only where `mapKeys` gives the keys to the map, so
+ * Tab keeps walking controls, and held too, so its repeats walk no focus away; any other held toggle or
+ * walk acts once.
  */
 export function shellKeyOf(
   event: KeyboardEvent,

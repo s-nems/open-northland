@@ -43,13 +43,11 @@ export function zoomKeyOf(event: KeyboardEvent): 1 | -1 | 'actualSize' | null {
 }
 
 /**
- * The game's camera controller over the map with the player's scrolling settings, edge scrolling
- * included, held to the editor's zoom range. The middle button, or Space and the left button, grab the
- * map; the arrows pan whatever the game binds them to; the wheel zooms a step an event, as in a match, and the zoom keys
- * by steps, halting at 100 %. Integer scaling stays off: its levels end at 50 %, above the editor's
- * floor. It opens on `reopened`, the middle and the zoom a view built anew keeps, else on `?center` and
- * `?zoom` when the address pins them, else on the map's middle at the game's opening zoom; the point
- * stays at the middle of the uncovered view as the panels take their room.
+ * The game's camera controller with the player's scroll settings, held to the editor's zoom range. The
+ * middle button or Space and the left button grab the map; the wheel zooms a step an event and the zoom
+ * keys halt at 100 %. Integer scaling stays off: its levels end above the editor's floor. It opens on
+ * `reopened`, else on `?center` and `?zoom`, else on the map's middle at the game's opening zoom, held at
+ * the middle of the uncovered view as the panels take their room.
  */
 export function createMapCamera(
   canvas: HTMLCanvasElement,

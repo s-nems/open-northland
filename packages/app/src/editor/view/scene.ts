@@ -175,9 +175,9 @@ function startWorld(
 }
 
 /**
- * Draw the main map or sub-map `subMap` of the model as a match's boot draws it, through the same loaders and the presentation
- * pack: the ground with the map's tints, every landscape object a static quad, and the units of the
- * editor's world, which its worker builds while the art loads. Null when missing or stale content
+ * Draw the main map or sub-map `subMap` of the model as a match's boot draws it, through the same loaders and
+ * the presentation pack: the ground with the map's tints, every landscape object a static quad, and the units
+ * of the editor's world, which its worker builds while the art loads. Null when missing or stale content
  * halted the boot with the game's notice.
  */
 export async function buildMapScene(

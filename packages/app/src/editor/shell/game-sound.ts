@@ -64,10 +64,10 @@ const keyOf = (sound: GameSound): string =>
   sound.kind === 'sound' ? `sound:${sound.id}` : `music:${sound.piece}`;
 
 /**
- * The player over the content: a sound id plays the first clip `clips` gives it, in the lossless
- * encoding every clip is served in; a music piece plays its stem's rendered track, which the music
- * manifest, read on the first piece played and again after a read that brought none, names. A plain audio element plays either, outside the
- * game's mixer. A file the browser cannot fetch or play ends as a failure of its sound.
+ * The player over the content: a sound id plays the first clip `clips` gives it, in the lossless encoding
+ * every clip is served in; a music piece plays its stem's rendered track, which the music manifest, read on
+ * the first piece played and again after a read that brought none, names. A plain audio element plays either,
+ * outside the game's mixer. A file the browser cannot fetch or play ends as a failure of its sound.
  */
 export function createGameSoundPlayer(
   clips: (id: number) => readonly string[],

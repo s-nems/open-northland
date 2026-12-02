@@ -117,9 +117,9 @@ function sizeOf(drag: MapPick['drag'], from: Tile, to: Tile): number {
 }
 
 /**
- * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (a press
- * the camera takes for its Space grab picks nothing), and the right button, which cancels a banner pick. One pick at a time:
- * arming again cancels the one before.
+ * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (a press the
+ * camera takes for its Space grab picks nothing), and the right button, which cancels a banner pick. One pick
+ * at a time: arming again cancels the one before.
  */
 export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   const lifetime = new AbortController();

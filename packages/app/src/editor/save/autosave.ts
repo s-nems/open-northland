@@ -40,13 +40,10 @@ export interface Autosave {
 }
 
 /**
- * Saves the open map on its own: `AUTOSAVE_QUIET_MS` after its last change,
- * and under continuous work at the latest `AUTOSAVE_LONGEST_MS` after the first change no save
- * stored. It saves only a map the library holds, so a copy the author has only looked at never
- * enters the library, and only while it holds unsaved changes. It never starts during an edit or
- * beside a running save: it looks again a quiet spell later. A store's refusal is tried again on the
- * same cadence after the next change, never in a loop; a map stored as another's or gone since is not
- * tried again, since the same write would be refused. Turned off, it writes nothing.
+ * Saves the open map `AUTOSAVE_QUIET_MS` after its last change, and under continuous work at the latest
+ * `AUTOSAVE_LONGEST_MS` after the first unsaved one; only a map the library holds, and only with unsaved
+ * changes. During an edit or a running save it looks again a quiet spell later. A refusal is retried after
+ * the next change, never in a loop; a map stored as another's or gone since is not retried.
  */
 export function createAutosave(deps: AutosaveDeps): Autosave {
   const { saver, clock } = deps;

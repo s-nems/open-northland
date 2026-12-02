@@ -41,13 +41,10 @@ const NODE_STEP_Y = TILE_HALF_H / 2;
 const STILL_TICK = 0;
 
 /**
- * The map's landscape objects on the renderer, one per node as the terrain's object lanes hold them.
- * `footprintReach` is how many nodes from its node the widest walk footprint of the content reaches
- * (`walkFootprintReach`): an object is shaded by the ground under its whole footprint.
- * A change places the objects of its box again through the map's own loader, so its cost follows the
- * box; the placing waits for art the loader has not read yet, and changes are drawn in the order they
- * were told. The objects on bare nodes, which the world draws itself or builds over, stay off the layer
- * until the node is bare no more.
+ * The map's landscape objects on the renderer, one per node of the terrain's object lanes, each shaded by
+ * the ground under its whole footprint (`footprintReach`). A change places its box's objects again through
+ * the map's loader, in the order told, once their art is read. Objects on bare nodes, which the world
+ * draws itself or builds over, stay off the layer until the node is bare no more.
  */
 export interface DrawnLandscape {
   /** Draw every object of the map; resolves with the list drawn, in node order, and rejects when the

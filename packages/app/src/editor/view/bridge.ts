@@ -41,12 +41,12 @@ export interface BridgeDeps {
 }
 
 /**
- * Draws the changes of the main map or the sub-map a view shows without loading the map again. What one task changed is on
- * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
- * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
- * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them, the
- * shore waves on moved ground or where a wave came or went, the ground's colours, the tone of grounded
- * buildings, and the world, which the sim builds again from the documents as they then stand.
+ * Draws the changes of the main map or the sub-map a view shows without loading the map again. What one task
+ * changed is on the renderer before the next frame: the scene lanes of each changed box, one region redraw
+ * for the boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
+ * an edit's end needs waits for {@link ModelBridge.settle}: the units where the documents put them, the shore
+ * waves on moved ground or where a wave came or went, the ground's colours, the tone of grounded buildings,
+ * and the world, which the sim builds again from the documents as they then stand.
  */
 export interface ModelBridge {
   /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
