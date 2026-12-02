@@ -2,12 +2,11 @@ import type { DropPlace } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { edgeScrollStep, planeScale } from '../../../../controls/edge-scroll.js';
+import { LEFT_BUTTON, RIGHT_HELD } from '../../../../controls/pointer-buttons.js';
 import { ESCAPE_KEY } from '../../../../shell/keys.js';
 import type { ListLayout } from '../layout.js';
 import { type DropTarget, dropTarget, placeOf } from './target.js';
 
-const LEFT_BUTTON = 0;
-const RIGHT_HELD = 2;
 /** Design px the pointer travels with the button held before a press becomes a drag, so a click with
  *  a shaky hand still opens the rule. Editor design value. */
 const DRAG_FROM_PX = 5;

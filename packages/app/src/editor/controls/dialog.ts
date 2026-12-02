@@ -3,6 +3,7 @@ import { attachTipLayer } from '../../hud/dom/parts/tip-layer.js';
 import { createHudPlane } from '../../hud/dom/root.js';
 import { createHudWindow } from '../../hud/dom/window.js';
 import { createTooltip } from '../../view/tooltip.js';
+import { LEFT_BUTTON } from './pointer-buttons.js';
 import './dialog.css';
 
 /** What can take the keyboard in a dialog. */
@@ -113,7 +114,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   const outside = (event: MouseEvent): boolean => event.target === dialog || event.target === plane.element;
   let pressedOutside = false;
   dialog.addEventListener('pointerdown', (event) => {
-    pressedOutside = event.button === 0 && outside(event);
+    pressedOutside = event.button === LEFT_BUTTON && outside(event);
   });
   dialog.addEventListener('click', (event) => {
     if (pressedOutside && outside(event)) close();

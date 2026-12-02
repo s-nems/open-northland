@@ -15,6 +15,7 @@ import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
+import { LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap } from '../map.js';
@@ -58,9 +59,6 @@ export interface EraseTool {
   refresh(): void;
   dispose(): void;
 }
-
-const SMALLER_KEY = '[';
-const LARGER_KEY = ']';
 
 /**
  * „Gumka”: a drag marks the objects under the brush that the filter takes, a building

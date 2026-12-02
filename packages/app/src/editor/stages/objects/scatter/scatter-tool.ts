@@ -25,7 +25,7 @@ import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
-import { ESC_NAME } from '../../../shell/keys.js';
+import { ESC_NAME, LARGER_KEY, SMALLER_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { FISH_TINT, PLAIN_TINT } from '../amounts.js';
 import { textureOf } from '../ghost.js';
@@ -71,8 +71,6 @@ export interface ScatterTool {
   dispose(): void;
 }
 
-const SMALLER_KEY = '[';
-const LARGER_KEY = ']';
 /** What a stroke left out, named in this order. */
 const SKIPPED_ORDER: readonly SkippedBy[] = ['building', 'unit', 'road'];
 

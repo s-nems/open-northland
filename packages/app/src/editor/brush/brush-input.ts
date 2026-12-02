@@ -1,10 +1,6 @@
 import type { BrushStroke } from '@open-northland/editor/terrain';
-import { LEFT_BUTTON, LEFT_HELD } from '../controls/pointer-buttons.js';
+import { LEFT_BUTTON, LEFT_HELD, RIGHT_BUTTON, RIGHT_HELD } from '../controls/pointer-buttons.js';
 import type { Vertex } from './path.js';
-
-/** The right button as a pointer event's `button` names it, and its bit in `buttons`. */
-const RIGHT_BUTTON = 2;
-const RIGHT_HELD = 2;
 
 /** The button a stroke paints with: the left does the tool's own work, the right its opposite where the
  *  tool has one, as „Wysokość” lowers where it raises. */

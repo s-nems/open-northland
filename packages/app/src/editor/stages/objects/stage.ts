@@ -12,6 +12,7 @@ import { element, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
+import { LEFT_BUTTON } from '../../controls/pointer-buttons.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
@@ -63,7 +64,6 @@ import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
 import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
 
-const LEFT_BUTTON = 0;
 /** „Rozmiar gumki” as the stage opens. An editor design value. */
 const ERASER_SIZE = 5;
 

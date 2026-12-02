@@ -1,11 +1,8 @@
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { Tile } from '../../../../view/picking.js';
 import { listenOnAndOff } from '../../../brush/brush-input.js';
+import { LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../../../controls/pointer-buttons.js';
 import type { NodeRect } from '../weather-outline.js';
-
-const LEFT_BUTTON = 0;
-const LEFT_HELD = 1;
-const RIGHT_HELD = 2;
 
 /** A side of a rectangle of nodes, by the corner field it moves. */
 type RectSide = 'x0' | 'x1' | 'y0' | 'y1';

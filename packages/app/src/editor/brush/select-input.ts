@@ -1,9 +1,8 @@
 import { isFieldKey } from '../../hud/hotkeys.js';
 import type { Tile } from '../../view/picking.js';
-import { LEFT_BUTTON, LEFT_HELD } from '../controls/pointer-buttons.js';
+import { LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../controls/pointer-buttons.js';
 import { listenOnAndOff } from './brush-input.js';
 
-const RIGHT_HELD = 2;
 const ESCAPE_KEY = 'Escape';
 
 /** What a press of the left button does: drag a selection, put the ghost down where it is clicked, or
