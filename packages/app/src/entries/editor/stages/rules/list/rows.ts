@@ -67,8 +67,6 @@ export interface FolderHeadingView {
 
 export type FolderItem = Extract<ListItem, { readonly kind: 'folder' }>;
 
-/** The controls of the list's lines: a rule's row and its duplicate tool, a folder's heading and its
- *  tools. */
 export interface RowParts {
   ruleRow(id: RuleId, view: RuleRowView): HTMLButtonElement;
   /** A rule line's duplicate tool, which only the mouse reaches: Ctrl + D does what it does. */
@@ -79,7 +77,6 @@ export interface RowParts {
   folderLine(item: FolderItem, view: FolderHeadingView): HTMLElement[];
 }
 
-/** The parts of the list's lines; a heading's pen puts its folder's name in a field through `rename`. */
 export function createRowParts(
   words: EditorMessages['rules']['list'],
   source: Pick<RuleListSource, 'seatChip' | 'kindName'>,

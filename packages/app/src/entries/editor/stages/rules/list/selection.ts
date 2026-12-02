@@ -4,9 +4,7 @@ import type { RowPick } from './list.js';
 
 /** The rule open in the list and the bulk selection, which follow the script as rules go. */
 export interface RuleSelection {
-  /** The bulk selection. */
-  readonly picked: Set<RuleId>;
-  /** The rule open; null for none. */
+  readonly picked: ReadonlySet<RuleId>;
   open(): RuleId | null;
   /** Open rule `id`, the bulk selection kept. */
   openRule(id: RuleId | null): void;
@@ -15,17 +13,15 @@ export interface RuleSelection {
   /** Open copy `copy` alone; the rule it was copied from, `source`, opens again when the copy goes. */
   copied(copy: RuleId, source: RuleId): void;
   /** A plain click opens a rule and ends the bulk selection; Ctrl adds or takes one rule, the open one
-   *  joining with the first; Shift takes the range from the open rule in `order`, the rules the list
-   *  shows. */
+   *  joining with the first; Shift takes the range from the open rule. */
   pick(rule: RuleId, pick: RowPick, order: () => readonly RuleId[]): void;
-  /** The bulk selection in run order `order`. */
+  add(ids: readonly RuleId[]): void;
+  replace(ids: readonly RuleId[]): void;
+  drop(ids: readonly RuleId[]): void;
+  clear(): void;
   inOrder(order: readonly RuleId[]): RuleId[];
-  /** The bulk selection `ids` again, those of them the script still holds. */
-  again(ids: readonly RuleId[]): void;
-  /** Rules the script lost leave the bulk selection; whether the open rule went, in which case the rule
-   *  it was copied from opens, else one beside it. */
+  /** Rules the script lost leave the selection; whether the open rule went. */
   settle(): boolean;
-  /** Keep the rules beside the open one in run order `order`, which open when it goes. */
   follow(order: readonly RuleId[]): void;
 }
 
@@ -76,11 +72,18 @@ export function createRuleSelection(index: ScriptIndex): RuleSelection {
         }
       }
     },
-    inOrder: (order) => order.filter((each) => picked.has(each)),
-    again(ids) {
-      picked.clear();
-      for (const id of ids) if (index.rule(id) !== undefined) picked.add(id);
+    add(ids) {
+      for (const id of ids) picked.add(id);
     },
+    replace(ids) {
+      picked.clear();
+      for (const id of ids) picked.add(id);
+    },
+    drop(ids) {
+      for (const id of ids) picked.delete(id);
+    },
+    clear: () => picked.clear(),
+    inOrder: (order) => order.filter((each) => picked.has(each)),
     settle() {
       for (const id of picked) if (index.rule(id) === undefined) picked.delete(id);
       if (selected === null || index.rule(selected) !== undefined) return false;

@@ -17,19 +17,15 @@ import type { UseCandidate } from '../uses.js';
 
 export interface RuleMatchingDeps {
   readonly words: EditorMessages['rules']['list'];
-  /** The main map or the sub-map the view shows. */
   readonly scope: MapScopeModel;
   readonly index: ScriptIndex;
   readonly reading: RuleReading;
-  /** The warnings of rule `id` in the map's problems. */
   readonly warnings: (id: RuleId) => number;
 }
 
 /** Which rules the list's query shows. */
 export interface RuleMatching {
-  /** The query of the search as typed, the filters on and the thing of „Które używają”. */
   query(search: string, filters: ReadonlySet<RuleFilter>, uses: UseCandidate | null): ListQuery;
-  /** The rules `current` shows. */
   shown(current: ListQuery): ReadonlySet<RuleId>;
   /** What a row marks of the search: the phrase, or for a seat its running text, as its lines name it. */
   marked(search: SearchQuery): string;

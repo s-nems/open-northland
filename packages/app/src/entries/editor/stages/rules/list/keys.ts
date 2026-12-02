@@ -19,17 +19,13 @@ export const DUPLICATE_KEYS = `Ctrl + ${DUPLICATE_LETTER.toUpperCase()}`;
 
 export interface ListKeysDeps {
   readonly events: Pick<RuleListEvents, 'rule' | 'folder' | 'pickAll' | 'duplicate' | 'delete' | 'step'>;
-  /** The lines laid out, in order. */
   readonly items: () => readonly ListItem[];
   /** The place of the line the keyboard stands on; -1 for none. */
   readonly at: () => number;
-  /** Put the keyboard on line `index`, scrolled into view. */
   readonly walkTo: (index: number) => void;
-  /** Put folder `id`'s name in a field, the keyboard in it. */
   readonly rename: (id: FolderId) => void;
 }
 
-/** The keys of the list's `lines`, on the line the keyboard stands on. */
 export function listKeys(lines: HTMLElement, deps: ListKeysDeps): void {
   const { events } = deps;
   // A line the mouse focused leaves the arrows to the map.

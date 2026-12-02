@@ -17,13 +17,7 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  formatMessage,
-  messages,
-  type PluralForms,
-  pluralForm,
-} from '../../../../../i18n/index.js';
+import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { paintMark } from '../../../shell/marks.js';
 import { createNote } from '../../../shell/note.js';
@@ -31,7 +25,7 @@ import type { ToastActions } from '../../../shell/toast.js';
 import type { ContentChoice } from '../addons/choices.js';
 import { selectControl } from '../addons/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../delete-dialog.js';
-import { noteLine } from '../listing.js';
+import { countText, noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
 import { declaresVerdict } from '../query.js';
 import {
@@ -92,9 +86,6 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const own = words.rules.ending;
   const said = words.rules.list.ending;
   const names = words.players.ending.choices;
-  const tag = (): string => bcp47Tag();
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, tag()), { count });
   const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
   const draft = freshDraft(deps.goods);
   let detailOpen = false;
@@ -232,9 +223,9 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const parts: string[] = [];
     if (edit.removed.folder !== null && goneName !== null) {
       parts.push(formatMessage(own.removed, { folder: goneName }));
-      if (emptied > 0) parts.push(counted(own.emptied, emptied));
+      if (emptied > 0) parts.push(countText(own.emptied, emptied));
     }
-    if (edit.removed.rows > 0) parts.push(counted(own.rowsRemoved, edit.removed.rows));
+    if (edit.removed.rows > 0) parts.push(countText(own.rowsRemoved, edit.removed.rows));
     if (parts.length > 0)
       deps.toast(joinSentences(words.shell, parts), { label: words.shell.undo, run: deps.undo });
   }
@@ -269,8 +260,8 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       wins + defeats === 0
         ? said.none
         : formatMessage(said.counts, {
-            wins: counted(said.wins, wins),
-            defeats: counted(said.defeats, defeats),
+            wins: countText(said.wins, wins),
+            defeats: countText(said.defeats, defeats),
           }),
     );
     setHidden(verdicts, !byRules);

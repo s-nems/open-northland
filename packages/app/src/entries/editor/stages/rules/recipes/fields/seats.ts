@@ -5,7 +5,7 @@ import { selectControl } from '../../addons/fields.js';
 import { type Draftless, type FormControl, formField, type RecipeContext } from './form.js';
 
 /** The seats of the map in use, by number and name. */
-export function seatChoices(ctx: RecipeContext): DropdownChoice<string>[] {
+function seatChoices(ctx: RecipeContext): DropdownChoice<string>[] {
   return ctx.scope.script.seats
     .filter((row) => row.control !== 'none')
     .map(({ seat }) => ({ id: String(seat), label: ctx.reading.names.seatText(seat) }));

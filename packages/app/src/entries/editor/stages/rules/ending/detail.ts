@@ -1,24 +1,19 @@
 import { MAP_GOAL_GOODS_MAX } from '@open-northland/data';
 import type { FolderId } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
 import {
   blankGoal,
   duration,
   type EndingReading,
   endingSeats,
   endsByLastStanding,
-  type SentenceContext,
   slotPick,
 } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote } from '../../../shell/note.js';
-import type { ContentChoice } from '../addons/choices.js';
 import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
 import { typedTexts } from '../addons/parts.js';
-import { noteLine } from '../listing.js';
-import type { MapNames } from '../names.js';
+import { countText, noteLine } from '../listing.js';
 import { amountRows } from '../recipes/fields/amounts.js';
 import {
   DEFAULT_AMOUNT,
@@ -29,30 +24,21 @@ import {
   LEAST_GOODS,
   unwritten,
 } from './choices.js';
+import type { EndingLineDeps } from './line.js';
 
 /** A time limit falls after at least one second of play: at 0 it would end the match at once. */
 const LEAST_LIMIT_SECONDS = 1;
 
-export interface EndingDetailDeps {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly names: MapNames;
-  /** What a sentence's time reads with. */
-  readonly context: SentenceContext;
-  /** The goods a goods ending may count, by name. */
-  readonly goods: readonly ContentChoice[];
-  /** The numbers the fields hold. */
+export interface EndingDetailDeps
+  extends Pick<EndingLineDeps, 'words' | 'model' | 'names' | 'context' | 'goods' | 'openPlayers'> {
   readonly draft: EndingDraft;
   /** Write the choice in place with the draft's numbers, as a field the author changed asks. */
   readonly rewrite: () => void;
   /** Write the choice in place now, as „Zapisz teraz” asks. */
   readonly writeNow: () => void;
-  readonly openPlayers: () => void;
-  /** The quoted name of folder `id`; null for a folder the script lacks. */
   readonly folderLabel: (id: FolderId | undefined) => string | null;
 }
 
-/** „Szczegóły” of the ending line: what the choice does, the fields of its numbers and what it wrote. */
 export interface EndingDetail {
   readonly element: HTMLElement;
   /** Show the choice of `reading`; `noWin` where the map's own rules give nobody a win. */
@@ -175,9 +161,7 @@ export function createEndingDetail(deps: EndingDetailDeps): EndingDetail {
 
   const seat = (number: number): string => deps.names.seatText(number);
   const peopleText = (choice: 'inhabitants' | 'soldiers', count: number): string =>
-    formatMessage(pluralForm(count, choice === 'soldiers' ? own.soldiers : own.inhabitants, bcp47Tag()), {
-      count,
-    });
+    countText(choice === 'soldiers' ? own.soldiers : own.inhabitants, count);
 
   function show(reading: EndingReading, noWin: boolean): void {
     const { editor } = model;

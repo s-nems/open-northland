@@ -7,30 +7,38 @@ import type {
   SubMapId,
 } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
-  type EditorScriptEdit,
+  addFolder,
+  addRule,
+  duplicateRules,
+  lineTransferRefused,
+  moveLineToRule,
+  moveRules,
+  outOfPlay,
+  pausedLast,
   type ScriptEdit,
   type ScriptIndex,
+  setFolderLabel,
   setRules,
   shiftPlan,
 } from '@open-northland/editor/rules';
 import { element, setAttribute, setHidden, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../../hud/hotkeys.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { letterOf } from '../../../shell/keys.js';
 import { noteCard } from '../../../shell/panels.js';
-import type { ToastActions } from '../../../shell/toast.js';
 import { createBulkBar } from '../bulk.js';
+import { copyName } from '../copy-name.js';
 import { createFilterPopover } from '../filters.js';
-import { createFolderActions } from '../folders.js';
+import { createFolderActions, type FolderActionsDeps } from '../folders.js';
 import { type ListItem, listItems } from '../layout.js';
-import { noteLine } from '../listing.js';
-import { moveEdit, stepPlace } from '../moving/place.js';
+import { countText, noteLine } from '../listing.js';
+import type { LineDropView } from '../moving/line-drops.js';
+import { type DropPlace, moveEdit, stepPlace } from '../moving/place.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { isFiltering, type ListQuery, parseSearch, type RuleFilter } from '../query.js';
 import type { RuleReading } from '../reading.js';
+import type { RulesStageDeps } from '../stage.js';
 import { createCountLine, createRuleToolbar } from '../toolbar.js';
 import { createBulkSteps } from '../travel.js';
 import { type UseCandidate, useCandidates } from '../uses.js';
@@ -39,32 +47,16 @@ import { DUPLICATE_LETTER } from './keys.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMatching } from './matching.js';
 import type { RuleSelection } from './selection.js';
-import { createRuleSteps } from './steps.js';
 
 /** The filters that exclude each other: a rule is on or off at the start. */
 const EXCLUSIVE: Readonly<Partial<Record<RuleFilter, RuleFilter>>> = { on: 'off', off: 'on' };
 
-export interface ListPanelDeps {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
+export interface ListPanelDeps
+  extends Pick<RulesStageDeps, 'words' | 'model' | 'scope' | 'frame' | 'toast' | 'undo' | 'scale'>,
+    Pick<FolderActionsDeps, 'commit' | 'commitEditor' | 'dialog'> {
   readonly index: ScriptIndex;
   readonly reading: RuleReading;
   readonly selection: RuleSelection;
-  readonly commit: (edit: ScriptEdit) => void;
-  /** Commit an edit of the script that changes the editor's document too, as one undo step. */
-  readonly commitEditor: (edit: EditorScriptEdit) => void;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
-  readonly toast: (text: string, actions?: ToastActions) => void;
-  /** Undo the last step, as a toast's „Cofnij” does. */
-  readonly undo: () => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** The dialog the list opened, while it is open; null once it closed. */
-  readonly dialog: (open: { close(): void } | null) => void;
-  /** Put the keyboard on the open rule's name. */
   readonly focusName: () => void;
   /** „Gotowe reguły” pressed. */
   readonly recipes: () => void;
@@ -72,43 +64,32 @@ export interface ListPanelDeps {
   readonly changed: () => void;
 }
 
-/** The Reguły tab's part of the left column: the tools, the count line with the bulk bar, and the rule
- *  list of the script with its folders, or the note of a list that shows nothing. */
+/** The Reguły tab's part of the left column: its tools, the count line and the rule list. */
 export interface ListPanel {
   readonly element: HTMLElement;
-  /** Draw the list as the script, the search, the filters and the selection stand. */
   draw(): void;
-  /** Show „Gotowe reguły” pressed while they show. */
   showRecipes(shown: boolean): void;
-  /** Read the map's problems: a rule's warnings. */
   warn(rows: readonly ProblemRow[]): void;
   /** Open rule `id` alone, shown in the list: a search or a filter that hides it lets go, and its folder
    *  unfolds. */
   select(id: RuleId): void;
   /** The search and every filter off. */
   clear(): void;
-  /** Only the rules `filter` keeps, the search and every other filter off. */
   only(filter: RuleFilter): void;
-  /** Only the rules that name `candidate`, the search and every filter off. */
   usersOf(candidate: UseCandidate): void;
   unfold(id: FolderId): void;
-  /** How the list names a folder of `label`, the `at`-th. */
   folderName(label: string | undefined, at: number): string;
   /** The folder a new rule goes into: the open rule's, else the last open folder, else the last. */
   openFolder(): Folder | undefined;
   duplicate(ids: readonly RuleId[]): void;
   delete(ids: readonly RuleId[]): void;
-  /** The line of the opened rule a drag carries, which a rule of the list may take; null for none. */
   carry(line: CarriedLine | null): void;
-  /** The bulk selection of the bulk edit the step from `before` to `now` undid or redid, or null. */
-  picksOf(before: ScriptDocument, now: ScriptDocument): readonly RuleId[] | null;
+  readonly picksOf: ReturnType<typeof createBulkSteps>['picks'];
   /** The bulk selection `ids` back, the first of them in view and the keyboard in the list. */
   pickAgain(ids: readonly RuleId[]): void;
   focus(): void;
   focusFolder(id: FolderId): void;
-  /** A key pressed anywhere on the Reguły tab: Ctrl + D duplicates, Esc ends the bulk selection. */
   stageKey(event: KeyboardEvent): void;
-  /** The list's popover that is open, which takes the keys. */
   popover(): { close(): void } | undefined;
   dispose(): void;
 }
@@ -140,7 +121,8 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     commit(edit);
   };
   const pickedInRunOrder = (): RuleId[] => selection.inOrder(rules().map((rule) => rule.id));
-  const reveal = (id: RuleId): void => ruleList.reveal((item) => item.kind === 'rule' && item.rule === id);
+  const reveal = (id: RuleId | undefined): void =>
+    ruleList.reveal((item) => item.kind === 'rule' && item.rule === id);
 
   const root = element('div', 'editor-rules__panel');
   const tools = createRuleToolbar(
@@ -155,8 +137,16 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
       script().folders.map((folder, at) => ({ id: folder.id, name: folderName(folder.label, at) })),
     allSkipped: () => [...picked].every((id) => index.rule(id)?.rule.skip === true),
     skip: (skip) => commitBulk(setRules(script(), [...picked], { setting: 'skip', value: skip })),
-    move: (folder) => steps.moveToFolder(folder),
-    duplicate: () => steps.duplicate(pickedInRunOrder()),
+    move: (folder) => {
+      folded.delete(folder);
+      const moved = pickedInRunOrder();
+      const before = folders.numbers(moved);
+      commitBulk(moveRules(script(), moved, folder));
+      folders.moved(moved, before);
+      const [first] = moved;
+      reveal(first);
+    },
+    duplicate: () => duplicate(pickedInRunOrder()),
     switchAtStart: (active) =>
       commitBulk(setRules(script(), [...picked], { setting: 'active', value: active })),
     replace: (kind) => dialogs.replace(kind, pickedInRunOrder()),
@@ -164,7 +154,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     shiftRefusal: () => (shiftPlan(script(), [...picked]).reach === null ? list.bulk.noTimes : null),
     delete: () => dialogs.delete(pickedInRunOrder()),
     clear: () => {
-      picked.clear();
+      selection.clear();
       deps.changed();
     },
   });
@@ -198,10 +188,10 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
       rule: pickRow,
       folder: toggleFolder,
       pickAll() {
-        for (const item of items) if (item.kind === 'rule') picked.add(item.rule);
+        selection.add(items.flatMap((item) => (item.kind === 'rule' ? [item.rule] : [])));
         deps.changed();
       },
-      duplicate: (id) => steps.duplicate(picked.has(id) ? pickedInRunOrder() : [id]),
+      duplicate: (id) => duplicate(picked.has(id) ? pickedInRunOrder() : [id]),
       // A folder's heading is about its folder alone, whatever rules are selected.
       delete(line) {
         if ('folder' in line) folders.remove(line.folder);
@@ -211,19 +201,27 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
       removeFolder: (id) => folders.remove(id),
       moving: (id) => (picked.has(id) ? pickedInRunOrder() : [id]),
       moves: (ids, place) => moveEdit(script(), ids, place) !== null,
-      move: (ids, place) => steps.move(ids, place, ids[0]),
+      move: (ids, place) => moveTo(ids, place, ids[0]),
       // As Delete does, the keys move the selection while there is one.
       step(id, by) {
         if (filtering()) return;
         const ids = picked.size > 0 ? pickedInRunOrder() : [id];
         const place = stepPlace(script(), ids, by);
-        if (place !== null) steps.move(ids, place, id);
+        if (place !== null) moveTo(ids, place, id);
       },
       dropsBetween: () => !filtering(),
-      lineDrop: (id) => (carried === null ? null : steps.lineDrop(carried, id)),
+      lineDrop: (id) => (carried === null ? null : lineDropOf(carried, id)),
       takeLine(id) {
         const held = carried;
-        if (held !== null) steps.takeLine(held, id);
+        if (held === null) return;
+        const edit = moveLineToRule(script(), held.rule, held.list, held.index, id);
+        if (edit.refused !== null) return;
+        // The opened rule stays open: the author is sorting its lines out.
+        commit(edit);
+        deps.toast(formatMessage(list.lineMoved[held.list], { rule: ruleTitle(id) }), {
+          label: words.shell.undo,
+          run: deps.undo,
+        });
       },
     },
   );
@@ -268,27 +266,9 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     toast: deps.toast,
     commit,
     commitBulk,
-    picked,
+    selection,
     dialog: deps.dialog,
     focusList: () => ruleList.focus(),
-  });
-  const steps = createRuleSteps({
-    words,
-    script,
-    index,
-    selection,
-    folded,
-    folders,
-    commit,
-    commitBulk,
-    madeOver: (edit, ids) => bulkSteps.made(edit, ids),
-    toast: deps.toast,
-    undo: deps.undo,
-    clearQuery,
-    hides,
-    changed: deps.changed,
-    list: ruleList,
-    focusName: deps.focusName,
   });
 
   function folderName(label: string | undefined, at: number): string {
@@ -308,7 +288,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     const all = rules();
     const shown = narrowed ? matching.shown(current) : null;
     // A rule the search or a filter hides leaves the bulk selection.
-    if (shown !== null) for (const id of picked) if (!shown.has(id)) picked.delete(id);
+    if (shown !== null) selection.drop([...picked].filter((id) => !shown.has(id)));
     items = listItems(
       script().folders,
       (rule) => shown?.has(rule) ?? true,
@@ -361,6 +341,47 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     filters.clear();
     uses = null;
   }
+  /** Rules `ids` moved to `place` as one undo step, their folder unfolded and rule `shown` in view. A
+   *  move into another folder says the numbers it gave, as „Przenieś do folderu” does. */
+  function moveTo(ids: readonly RuleId[], place: DropPlace, shown: RuleId | undefined): void {
+    const edit = moveEdit(script(), ids, place);
+    if (edit === null) return;
+    const before = folders.numbers(ids);
+    const target = script().folders.find((folder) => folder.id === place.folder);
+    const crossed = ids.some((id) => target?.rules.some((rule) => rule.id === id) !== true);
+    folded.delete(place.folder);
+    if (ids.every((id) => picked.has(id))) commitBulk(edit);
+    else commit(edit);
+    if (crossed) folders.moved(ids, before);
+    reveal(shown);
+  }
+  function openFolder(): Folder | undefined {
+    const { folders } = script();
+    const open = selection.open();
+    const holding =
+      open === null ? undefined : folders.find((folder) => folder.rules.some((rule) => rule.id === open));
+    return holding ?? folders.filter((each) => !folded.has(each.id)).at(-1) ?? folders.at(-1);
+  }
+  /** A new rule after the open one in its folder, else at the end of the last open folder. */
+  function addNewRule(): void {
+    const current = script();
+    const folder = openFolder();
+    if (folder === undefined) return;
+    const after = folder.rules.findIndex((rule) => rule.id === selection.open());
+    const at = after < 0 ? folder.rules.length : after + 1;
+    const edit = addRule(current, { folder: folder.id, at });
+    if (edit.rule === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
+    // What a search or a filter would hide shows.
+    clearQuery();
+    folded.delete(folder.id);
+    selection.only(edit.rule);
+    commit(edit);
+    reveal(edit.rule);
+    deps.focusName();
+  }
   function selectRule(id: RuleId): void {
     if (hides([id])) clearQuery();
     const folder = script().folders.find((each) => each.rules.some((rule) => rule.id === id));
@@ -368,6 +389,83 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     selection.only(id);
     deps.changed();
     reveal(id);
+  }
+  /** Copies of rules `ids` below them, one undo step: one rule's copy opens with its name ready to type
+   *  over, a selection's copies become the selection. A toast says what came, with „Cofnij”, and warns
+   *  of a copy off at the start that nothing switches on, though its rule is switched on. */
+  function duplicate(ids: readonly RuleId[]): void {
+    if (ids.length === 0) return;
+    const edit = duplicateRules(script(), ids, copyName(words.rules.opened));
+    const [first] = edit.copies;
+    if (edit.refused !== null || first === undefined) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
+    for (const folder of script().folders)
+      if (folder.rules.some((rule) => ids.includes(rule.id))) folded.delete(folder.id);
+    const one = edit.copies.length === 1;
+    if (one) selection.copied(first.copy, first.source);
+    else {
+      selection.replace(edit.copies.map(({ copy }) => copy));
+      bulkSteps.made(edit, ids);
+    }
+    commit(edit);
+    // A search or a filter that hides a copy lets go.
+    if (hides(edit.copies.map(({ copy }) => copy))) {
+      clearQuery();
+      deps.changed();
+    }
+    reveal(first.copy);
+    if (one) deps.focusName();
+    const said = one
+      ? formatMessage(list.duplicated, { copy: runNumber(first.copy), source: runNumber(first.source) })
+      : countText(list.duplicatedMany, edit.copies.length);
+    const off = edit.copies.filter(({ source, copy }) => {
+      const made = index.rule(copy)?.rule;
+      const from = index.rule(source)?.rule;
+      return made !== undefined && from !== undefined && outOfPlay(index, made) && !outOfPlay(index, from);
+    }).length;
+    deps.toast(off === 0 ? said : `${said} ${countText(list.copiesOff, off)}`, {
+      label: words.shell.undo,
+      run: deps.undo,
+    });
+  }
+  /** „#12 Fala”: rule `id`'s number in run order and its name. */
+  function ruleTitle(id: RuleId): string {
+    const label = index.rule(id)?.rule.label;
+    return label === undefined ? runNumber(id) : `${runNumber(id)} ${label}`;
+  }
+  /** Where line `line` lands on rule `id`, or why it does not. */
+  function lineDropOf(line: CarriedLine, id: RuleId): LineDropView {
+    const refused = lineTransferRefused(script(), line.rule, line.list, line.index, id);
+    const rule = ruleTitle(id);
+    const drops = list.lineDrop;
+    if (refused !== null) return { takes: false, text: formatMessage(drops[refused], { rule }) };
+    const target = index.rule(id)?.rule;
+    const beforePause = line.list === 'conditions' && target !== undefined && pausedLast(target);
+    return {
+      takes: true,
+      text: formatMessage(beforePause ? drops.conditionsBeforePause : drops[line.list], { rule }),
+    };
+  }
+  /** „#12”: rule `id`'s number in run order. */
+  function runNumber(id: RuleId): string {
+    return formatMessage(list.number, { number: (index.rule(id)?.run ?? 0) + 1 });
+  }
+  /** A new folder at the end, named „Folder n” after the count of folders it makes, its name in a field. */
+  function addNewFolder(): void {
+    const current = script();
+    const added = addFolder(current, current.folders.length);
+    if (added.folder === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
+    const label = formatMessage(list.folderName, { number: current.folders.length + 1 });
+    const named = setFolderLabel(added.script, added.folder, label);
+    clearQuery();
+    commit({ ...named, base: added.base, step: added.step });
+    // The new folder's name takes the keyboard, typed over.
+    ruleList.rename(added.folder);
   }
 
   /** The open rule back in view, as a cleared search or filter leaves the list. */
@@ -390,10 +488,10 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     reveal(found.id);
   };
   tools.filters.addEventListener('click', () => filterPopover.toggle());
-  tools.add.addEventListener('click', () => steps.addRule());
+  tools.add.addEventListener('click', addNewRule);
   setTip(tools.recipes, list.recipesTip);
   tools.recipes.addEventListener('click', () => deps.recipes());
-  tools.newFolder.addEventListener('click', () => steps.addFolder());
+  tools.newFolder.addEventListener('click', addNewFolder);
   countLine.clearFilters.addEventListener('click', () => {
     clearQuery();
     deps.changed();
@@ -409,7 +507,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     event.preventDefault();
     if (event.repeat) return;
     const open = selection.open();
-    steps.duplicate(picked.size > 0 ? pickedInRunOrder() : open === null ? [] : [open]);
+    duplicate(picked.size > 0 ? pickedInRunOrder() : open === null ? [] : [open]);
   }
   /** Esc ends the bulk selection once no popover of the stage takes it. */
   function escapeKey(event: KeyboardEvent): void {
@@ -417,7 +515,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     if (filterPopover.open || bulk.openPopover() !== undefined) return;
     // The selection was the innermost thing: the shell's Esc waits for the next press.
     event.preventDefault();
-    picked.clear();
+    selection.clear();
     deps.changed();
     // A tool of the selection the keyboard stood on went with it.
     const from = event.target;
@@ -446,15 +544,15 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
       folded.delete(id);
     },
     folderName,
-    openFolder: () => steps.openFolder(),
-    duplicate: (ids) => steps.duplicate(ids),
+    openFolder,
+    duplicate,
     delete: (ids) => dialogs.delete(ids),
     carry(line) {
       carried = line;
     },
     picksOf: (before, now) => bulkSteps.picks(before, now),
     pickAgain(ids) {
-      selection.again(ids);
+      selection.replace(ids.filter((id) => index.rule(id) !== undefined));
       deps.changed();
       const [first] = ids;
       if (first !== undefined) reveal(first);

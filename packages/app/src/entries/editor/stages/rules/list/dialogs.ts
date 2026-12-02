@@ -1,4 +1,4 @@
-import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { RuleId } from '@open-northland/data/map-format';
 import {
   type DeletedLines,
   deleteRules,
@@ -7,42 +7,28 @@ import {
   type ScriptIndex,
   shiftPlan,
 } from '@open-northland/editor/rules';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  formatMessage,
-  messages,
-  type PluralForms,
-  pluralForm,
-} from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { openDeleteDialog } from '../delete-dialog.js';
 import { deletionOf } from '../deletion.js';
+import type { FolderActionsDeps } from '../folders.js';
+import { countText } from '../listing.js';
 import type { RuleReading } from '../reading.js';
 import { openReplaceDialog, type ReplaceKind } from '../replace-dialog.js';
 import { openShiftDialog } from '../shift-dialog.js';
+import type { RuleSelection } from './selection.js';
 
-export interface RuleDialogsDeps {
-  readonly words: EditorMessages;
-  readonly script: () => ScriptDocument;
+export interface RuleDialogsDeps
+  extends Pick<
+    FolderActionsDeps,
+    'words' | 'script' | 'commit' | 'toast' | 'scale' | 'dialog' | 'focusList'
+  > {
   readonly index: ScriptIndex;
   readonly reading: RuleReading;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  readonly toast: (text: string) => void;
-  readonly commit: (edit: ScriptEdit) => void;
-  /** Commit an edit of the bulk selection, which an undo or redo of it selects again. */
   readonly commitBulk: (edit: ScriptEdit) => void;
-  /** The bulk selection, which deleted rules leave. */
-  readonly picked: Set<RuleId>;
-  /** The dialog open, while it is open; null once it closed. */
-  readonly dialog: (open: { close(): void } | null) => void;
-  /** Hand the keyboard back to the rule list. */
-  readonly focusList: () => void;
+  readonly selection: Pick<RuleSelection, 'drop'>;
 }
 
-/** The steps over rules of the list that ask first in a dialog. */
 export interface RuleDialogs {
-  /** Delete rules `ids`, after a dialog that lists the lines naming them. */
   delete(ids: readonly RuleId[]): void;
   /** Swap what rules `ids` name of `kind` for another, or say they name nothing of it. */
   replace(kind: ReplaceKind, ids: readonly RuleId[]): void;
@@ -53,8 +39,6 @@ export interface RuleDialogs {
 export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
   const { words, script, index, reading } = deps;
   const list = words.rules.list;
-  const fieldCount = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
   const closed = (): void => deps.dialog(null);
   return {
     delete(ids) {
@@ -68,7 +52,7 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
           title: reading.title,
           line: reading.namingLine,
           confirm: (lines: DeletedLines) => {
-            for (const each of ids) deps.picked.delete(each);
+            deps.selection.drop(ids);
             deps.commit(deleteRules(script(), ids, lines));
             deps.focusList();
           },
@@ -87,11 +71,11 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
         scale: deps.scale(),
         closeLabel: messages().hud.shell.close,
         count: (from, to) =>
-          fieldCount(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
+          countText(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
         replace(from, to) {
           const edit = replaceInRules(script(), ids, from, to);
           deps.commitBulk(edit);
-          deps.toast(fieldCount(list.bulk.replaced, edit.replaced));
+          deps.toast(countText(list.bulk.replaced, edit.replaced));
         },
         closed,
       });
