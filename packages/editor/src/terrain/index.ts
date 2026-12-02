@@ -1,5 +1,5 @@
 export { blankMap, blankScope, type GroundPlan, plannedMap } from './blank-map.js';
-export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
+export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint, steppedBrushSize } from './brush.js';
 export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
 export {
   beginShadeStroke,

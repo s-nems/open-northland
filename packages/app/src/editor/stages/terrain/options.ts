@@ -11,6 +11,7 @@ import {
   type RoadMode,
   type SmoothTarget,
   type Strength,
+  steppedBrushSize,
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { StrokeButton } from '../../brush/brush-input.js';
@@ -77,8 +78,7 @@ export function steppedSize(options: TerrainOptions, direction: 1 | -1): Partial
     const width = options.roadWidth + direction;
     return { roadWidth: Math.min(ROAD_WIDTH.most, Math.max(ROAD_WIDTH.least, width)) };
   }
-  const size = options.size + direction * BRUSH_SIZE.step;
-  return { size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
+  return { size: steppedBrushSize(options.size, direction) };
 }
 
 export function brushOf({ size, shape }: TerrainOptions): Brush {

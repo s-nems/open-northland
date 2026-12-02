@@ -6,6 +6,11 @@ import type { CellBox } from '@open-northland/render/data';
  */
 export const BRUSH_SIZE = { least: 1, most: 25, step: 2, initial: 3 } as const;
 
+/** A brush `size` one step larger (1) or smaller (-1), inside {@link BRUSH_SIZE}'s range. */
+export function steppedBrushSize(size: number, direction: 1 | -1): number {
+  return Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size + direction * BRUSH_SIZE.step));
+}
+
 export type BrushShape = 'circle' | 'square';
 
 export interface Brush {

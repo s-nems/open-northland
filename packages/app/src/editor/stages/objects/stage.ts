@@ -3,7 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -624,10 +624,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   /** One step of the brush of the tool, larger (1) or smaller (-1), within its range. */
   function resizeBrush(direction: 1 | -1): void {
-    const step = direction * BRUSH_SIZE.step;
-    if (tool === 'place') scatter.resize(step);
-    else
-      eraser = { ...eraser, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, eraser.size + step)) };
+    if (tool === 'place') scatter.resize(direction);
+    else eraser = { ...eraser, size: steppedBrushSize(eraser.size, direction) };
     show();
   }
   function chooseTool(id: ToolId): void {

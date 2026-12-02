@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brushFootprint } from '../../src/terrain/brush.js';
+import { BRUSH_SIZE, brushFootprint, steppedBrushSize } from '../../src/terrain/brush.js';
 
 /** A stamp's cells in ascending order with the distance of each. */
 function covered(stamp: { readonly cells: Uint32Array; readonly distances: Float32Array }) {
@@ -61,5 +61,13 @@ describe('brush footprint', () => {
     const stamp = brushFootprint({ size: 3, shape: 'circle' }, WIDTH, WIDTH).stamp(0, 0);
     expect(Array.from(stamp.cells)).toEqual([0, 1, 5]);
     expect(stamp.box).toEqual({ minCol: 0, maxCol: 1, minRow: 0, maxRow: 1 });
+  });
+});
+
+describe('a brush size step', () => {
+  it('steps by the brush step and stops at the range ends', () => {
+    expect(steppedBrushSize(BRUSH_SIZE.initial, 1)).toBe(BRUSH_SIZE.initial + BRUSH_SIZE.step);
+    expect(steppedBrushSize(BRUSH_SIZE.least, -1)).toBe(BRUSH_SIZE.least);
+    expect(steppedBrushSize(BRUSH_SIZE.most, 1)).toBe(BRUSH_SIZE.most);
   });
 });

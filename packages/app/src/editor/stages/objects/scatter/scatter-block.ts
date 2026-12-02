@@ -7,7 +7,7 @@ import {
   type ObjectCategory,
   type ScatterOptions,
 } from '@open-northland/editor/objects';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
+import { steppedBrushSize } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { ObjectsMap } from '../map.js';
@@ -49,8 +49,8 @@ export interface ScatterBlock {
   readonly options: HTMLElement;
   /** Show the options as the author's choices stand, or hide them while the brush is not chosen. */
   show(shown: boolean): void;
-  /** Widen the brush by `step` cells, within its range. */
-  resize(step: number): void;
+  /** Widen (1) or narrow (-1) the brush by one step, within its range. */
+  resize(direction: 1 | -1): void;
   /** Whether the brush sows shoals. */
   sowsShoals(): boolean;
   /** The options a stroke of `source` sows with. */
@@ -128,8 +128,8 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
       panel.show(source, { ...sowing, onlyWhereItGrows: onlyWhereOf(source), parts: partsOf(source) });
       tool.refresh();
     },
-    resize(step) {
-      sowing = { ...sowing, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, sowing.size + step)) };
+    resize(direction) {
+      sowing = { ...sowing, size: steppedBrushSize(sowing.size, direction) };
     },
     sowsShoals: () => deps.source().sowing.sows === 'shoals',
     optionsOf: options,
