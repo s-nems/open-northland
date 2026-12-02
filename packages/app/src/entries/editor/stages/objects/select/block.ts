@@ -20,13 +20,13 @@ import {
   type LandscapeEntry,
   pictureOf,
   type ShoalEntry,
-} from '../catalogue-entries.js';
+} from '../catalogue/entries.js';
 import type { SectionFolds, SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 import type { OwnedUnits } from '../owned/units.js';
+import { createObjectThumbs, paintShoal, THUMB_PX } from '../picker/thumbs.js';
 import type { ObjectsContent } from '../stage.js';
-import { createObjectThumbs, paintShoal, THUMB_PX } from '../thumbs.js';
 import type { ObjectClipboard } from './clipboard.js';
 import { onlyThing, type Thing, thingSet } from './hit.js';
 import { createObjectProperties } from './object-properties.js';

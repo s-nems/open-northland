@@ -3,7 +3,7 @@ import { type LatticeNode, placePeople } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
-import type { OwnedEntry } from '../catalogue-entries.js';
+import type { OwnedEntry } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
 import { squadPlanner } from '../owned/squad.js';
 import type { DragFeedback, PlaceToolDeps, Placing } from './place-tool.js';

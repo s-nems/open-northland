@@ -22,7 +22,7 @@ import { buildingName, contentName } from '../../players/view.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorNote, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 import { buildingConditionRow } from './condition.js';
 import type { OwnedPlacing } from './placing.js';
 

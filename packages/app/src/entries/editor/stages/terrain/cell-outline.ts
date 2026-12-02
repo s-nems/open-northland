@@ -2,7 +2,7 @@ import type { Cell } from '@open-northland/editor/terrain';
 import { Container } from 'pixi.js';
 import { type CellGrid, groundPoint } from '../../layers/cells.js';
 import { createTwoToneLine, type TwoToneStyle } from '../../layers/lines.js';
-import { CELL_CORNERS, cellCorners } from './cell-corners.js';
+import { CELL_CORNERS, cellCorners } from './fix/cell-corners.js';
 
 /** The outlines in screen px: the cell under the pointer as the brush's outline, the chosen cell in the
  *  gold of a selection. Editor design values. */

@@ -9,7 +9,7 @@ import {
 import type {
   CatalogueEntry,
   LevelField,
-} from '../../../../../src/entries/editor/stages/objects/catalogue-entries.js';
+} from '../../../../../src/entries/editor/stages/objects/catalogue/entries.js';
 import { GOOD_MUSHROOM, GOOD_WOOD } from '../../../../../src/game/sandbox/ids/economy/goods.js';
 
 /** A landscape entry of the catalogue: its kind of `category` and what its level means. */

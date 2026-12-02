@@ -3,10 +3,10 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { setAnimalOwner, sharedAnimalOwner } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import type { HerdEntry } from '../catalogue-entries.js';
+import type { HerdEntry } from '../catalogue/entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;
 

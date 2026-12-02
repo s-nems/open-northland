@@ -16,7 +16,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import type { HerdEntry } from '../catalogue-entries.js';
+import type { HerdEntry } from '../catalogue/entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import {
   createInspectorFrame,
@@ -27,7 +27,7 @@ import {
   type SectionFolds,
   type SectionView,
 } from '../inspector/parts.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 import type { Building } from '../owned/condition.js';
 import type { Person } from '../owned/equipment.js';
 import { animalBehaviourSection } from './animal-behaviour.js';

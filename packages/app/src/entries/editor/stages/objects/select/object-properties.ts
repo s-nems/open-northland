@@ -16,8 +16,8 @@ import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import type { ShowPlace } from '../../../shell/show-on-map.js';
-import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue-entries.js';
-import type { ChestRewardName } from '../chest-choices.js';
+import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue/entries.js';
+import { familyOf } from '../catalogue/names.js';
 import {
   createInspectorFrame,
   inspectorHeader,
@@ -28,8 +28,8 @@ import {
   type SectionView,
 } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
-import { familyOf } from '../names.js';
-import { createPlaceOptions, type OwnerChoice } from '../options.js';
+import type { ChestRewardName } from '../options/chest-choices.js';
+import { createPlaceOptions, type OwnerChoice } from '../options/options.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalIdentitySection } from './animal-identity.js';
 import { animalOwnerRow } from './animal-owner.js';

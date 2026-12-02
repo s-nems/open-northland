@@ -30,7 +30,7 @@ import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { type StartWorld, startGround, startRefusal } from '../../players/start-ground.js';
 import { contentName } from '../../players/view.js';
-import type { OwnedEntry } from '../catalogue-entries.js';
+import type { OwnedEntry } from '../catalogue/entries.js';
 import { clears, type MapThing, NOTHING_CLEARED, type ThingOn, withThing } from '../replacing.js';
 import type { OwnedNames } from './names.js';
 

@@ -2,7 +2,7 @@ import { button, element, setChildren, setTip, write } from '../../../../../hud/
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import { type OwnerChoice, paintOwnerChip } from '../options.js';
+import { type OwnerChoice, paintOwnerChip } from '../options/options.js';
 
 /** One chip of the owner's row: a player, „niczyje” for null, or a chip of its own words that only shows
  *  who owns the thing now. */

@@ -11,7 +11,7 @@ import {
   type LineTool,
 } from '../../../../../view/placement/line-tool.js';
 import { PLAIN_TINT } from '../amounts.js';
-import type { CatalogueEntry, LandscapeEntry } from '../catalogue-entries.js';
+import type { CatalogueEntry, LandscapeEntry } from '../catalogue/entries.js';
 import { textureOf } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';
 import type { SownMark } from '../marks.js';

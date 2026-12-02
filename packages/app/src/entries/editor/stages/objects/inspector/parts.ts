@@ -9,7 +9,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { seatInk } from '../../../shell/seat-ink.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 
 /** A row of the inspector: its caption in the caption column, each control on a line of the control
  *  column. A `wide` row lays its controls under the caption, across both columns. */

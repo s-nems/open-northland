@@ -17,9 +17,9 @@ import type { ShowPlace } from '../../shell/show-on-map.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
-import { createCellPictures } from './cell-picture.js';
 import { createTerrainControls } from './controls.js';
-import { createFixTool } from './fix-tool.js';
+import { createCellPictures } from './fix/cell-picture.js';
+import { createFixTool } from './fix/fix-tool.js';
 import { type GroundPlay, groundPlayText } from './ground-play.js';
 import { listenStageKeys } from './keys.js';
 import { toolMouse } from './mouse.js';
@@ -41,8 +41,8 @@ import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette
 import { createToolGrid } from './tool-grid.js';
 import { BRUSH_TOOLS, isBrushTool, TOOL_PICKS, type ToolId } from './tools.js';
 import { createWaterKinds, orderedWaters } from './water-kinds.js';
+import { createWeatherTool } from './weather/weather-tool.js';
 import type { WeatherOutlineView } from './weather-outline.js';
-import { createWeatherTool } from './weather-tool.js';
 import './terrain.css';
 
 /** What the stage asks of the map view. */

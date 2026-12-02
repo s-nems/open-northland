@@ -21,7 +21,7 @@ import {
   type SectionFolds,
   type SectionView,
 } from '../inspector/parts.js';
-import type { OwnerChoice } from '../options.js';
+import type { OwnerChoice } from '../options/options.js';
 import { basicsSection } from './basics.js';
 import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';

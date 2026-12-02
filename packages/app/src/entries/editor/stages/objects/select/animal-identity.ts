@@ -6,7 +6,7 @@ import { setTip } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import type { HerdEntry } from '../catalogue-entries.js';
+import type { HerdEntry } from '../catalogue/entries.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';
 
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;

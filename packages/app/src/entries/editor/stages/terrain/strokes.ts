@@ -13,7 +13,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
 import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex } from '../../brush/path.js';
-import type { FixTool } from './fix-tool.js';
+import type { FixTool } from './fix/fix-tool.js';
 import { brushOf, brushToolOf, roadModeOf, strokeName, type TerrainOptions } from './options.js';
 import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
 import type { MapFree, TerrainMap, TerrainStageDeps } from './stage.js';

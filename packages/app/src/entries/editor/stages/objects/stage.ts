@@ -23,7 +23,6 @@ import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import type { Clothing } from '../../units/clothing.js';
 import type { PlayerChoices } from '../players/choices.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
-import { type BrushSource, kindBrush, presetBrush } from './brush.js';
 import {
   type CatalogueEntry,
   categoryOf,
@@ -33,34 +32,40 @@ import {
   ofNation,
   rarelyPlaced,
   type ShoalEntry,
-} from './catalogue-entries.js';
-import type { ChestRewardName } from './chest-choices.js';
-import { createEraseOptions } from './erase-options.js';
-import { createEraseTool, type EraserOptions } from './erase-tool.js';
+} from './catalogue/entries.js';
+import { presetEntries } from './catalogue/presets.js';
+import { createEraseOptions } from './erase/erase-options.js';
+import { createEraseTool, type EraserOptions } from './erase/erase-tool.js';
 import { createFindFoot } from './find.js';
 import { createHiddenLine } from './hidden-line.js';
 import { createSectionFolds } from './inspector/parts.js';
-import { listenStageKeys, type PlaceMode, type ToolId } from './keys.js';
-import { choiceCategory, type OwnedPicture, type PlaceChoice, placePickerKinds } from './kind-picker.js';
-import { createKindSettings, ownerChoices } from './kind-settings.js';
 import type { ObjectsMap } from './map.js';
-import { createPlaceOptions } from './options.js';
+import type { ChestRewardName } from './options/chest-choices.js';
+import { createKindSettings, ownerChoices } from './options/kind-settings.js';
+import { createPlaceOptions } from './options/options.js';
 import { createNationSwitch } from './owned/nations.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
-import { createPicker } from './picker.js';
+import {
+  choiceCategory,
+  type OwnedPicture,
+  type PlaceChoice,
+  placePickerKinds,
+} from './picker/kind-picker.js';
+import { createPicker } from './picker/picker.js';
+import { createPresetArt } from './picker/preset-art.js';
+import { createShelf } from './picker/shelf.js';
 import { createPlaceTool, type Placing } from './place/place-tool.js';
 import { askingReplacement } from './place/replacement.js';
 import { type Taken, takenEntry } from './place/take.js';
-import { createPresetArt } from './preset-art.js';
-import { presetEntries } from './presets.js';
+import { createVariantStepper } from './place/variants.js';
 import { worldThings } from './replacing.js';
-import { createScatterBlock } from './scatter-block.js';
+import { type BrushSource, kindBrush, presetBrush } from './scatter/brush.js';
+import { createScatterBlock } from './scatter/scatter-block.js';
 import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
 import type { Thing } from './select/hit.js';
-import { createShelf } from './shelf.js';
-import { createToolRow } from './tool-row.js';
-import { createVariantStepper } from './variants.js';
+import { listenStageKeys, type PlaceMode, type ToolId } from './tools/keys.js';
+import { createToolRow } from './tools/tool-row.js';
 import './objects.css';
 
 const LEFT_BUTTON = 0;
