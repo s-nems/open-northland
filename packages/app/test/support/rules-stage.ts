@@ -264,6 +264,11 @@ export async function openRulesStage(
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];
+/** The run numbers of the rows the list draws. */
+export const ruleNumbers = () =>
+  ruleRows().map((each) => each.querySelector('.editor-rules__number')?.textContent);
+/** What the count line says of a narrowed list. */
+export const listSummary = () => document.querySelector('.editor-rules__summary')?.textContent;
 /** The row of the rule numbered `number` in run order. */
 export function ruleRow(number: number): HTMLButtonElement {
   const found = ruleRows().find(
