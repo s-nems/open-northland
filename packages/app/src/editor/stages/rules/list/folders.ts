@@ -75,7 +75,7 @@ export function createFolderActions(deps: FolderActionsDeps): FolderActions {
       const at = deps.script().folders.findIndex((folder) => folder.id === id);
       const folder = deps.script().folders[at];
       // A name typed as the list already shows it changes nothing.
-      if (folder === undefined || name === deps.folderName(folder.label, at)) return;
+      if (folder === undefined || name === (folder.label ?? deps.folderName(undefined, at))) return;
       deps.commit(setFolderLabel(deps.script(), id, name === '' ? undefined : name));
     },
     remove(id) {

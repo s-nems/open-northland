@@ -8,6 +8,7 @@ import { createShowOnMap } from '../../../../shell/map/show-on-map.js';
 import { createNote } from '../../../../shell/note.js';
 import { field, selectControl } from '../../form/fields.js';
 import { markPlace } from '../../map-marks.js';
+import { shownLabel } from '../../reading/names.js';
 import { placeWhere } from '../../slots/entries.js';
 import { pickPlace } from '../../slots/map-picks.js';
 import type { Draftless, FormControl, RecipeContext } from './form.js';
@@ -58,7 +59,7 @@ export function placeField<Kind extends PlaceKind>(
 ): FormControl {
   const own = ctx.words.rules.recipes.field;
   const values = { words: ctx.words.rules, reading: ctx.reading };
-  const nameOf = (place: Place): string => place.label ?? placeWhere(place, values);
+  const nameOf = (place: Place): string => shownLabel(place.label) ?? placeWhere(place, values);
   const select = selectControl<Draftless>({
     key: options.key,
     label: options.label,

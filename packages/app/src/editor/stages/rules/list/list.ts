@@ -152,7 +152,7 @@ export function createRuleList(
   /** A folder's name in a field: Enter or leaving keeps what it holds, Esc lets the name be. */
   function nameField(item: FolderItem, view: FolderHeadingView): HTMLElement[] {
     const field = element('input', 'editor-rules__folder-field');
-    field.value = view.name;
+    field.value = view.typed;
     field.maxLength = MAX_LABEL_CHARS;
     field.setAttribute('aria-label', words.folder.nameLabel);
     let done = false;

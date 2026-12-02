@@ -4,6 +4,7 @@ import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import {
   type SeatCase,
   type SeatChip,
@@ -25,26 +26,37 @@ export interface MapNames extends SentenceNames {
   seatText(seat: number, grammar?: SeatCase): string;
 }
 
-/** One lookup per list of the script, made again only when that list is new. */
-function keyed<Row, Key>(key: (row: Row) => Key): (rows: readonly Row[]) => ReadonlyMap<Key, Row> {
+/** One lookup per list of the script, each row as `shown` gives it, made again only when that list is
+ *  new. */
+function keyed<Row, Key>(
+  key: (row: Row) => Key,
+  shown: (row: Row) => Row = (row) => row,
+): (rows: readonly Row[]) => ReadonlyMap<Key, Row> {
   let held: readonly Row[] | undefined;
   let map: ReadonlyMap<Key, Row> = new Map();
   return (rows) => {
     if (rows !== held) {
       held = rows;
-      map = new Map(rows.map((row) => [key(row), row]));
+      map = new Map(rows.map((row) => [key(row), shown(row)]));
     }
     return map;
   };
 }
 
+/** `row` with its authored label shown safely. */
+const withShownLabel = <Row extends { readonly label?: string | undefined }>(row: Row): Row =>
+  row.label === undefined ? row : { ...row, label: shownMapText(row.label) };
+
+/** An authored label as the stage shows it (`shownMapText`), undefined without one. */
+export const shownLabel = (label: string | undefined): string | undefined =>
+  label === undefined ? undefined : shownMapText(label);
+
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of
  * it falls back to: a seat by its authored name or its lobby colour, one the roster lacks said to be
- * missing, a place, group, tribute or signal
- * by its label, a rule by its label and the number the author sees (`run + 1`), a page by its label,
- * a sub-map by its title, a text by its words. Every answer reads the documents in place at the
- * question.
+ * missing, a place, group, tribute or signal by its label, a rule by its label and the number the
+ * author sees (`run + 1`), a page by its label, a sub-map by its title, a text by its words. Every
+ * authored word is shown safely (`shownMapText`).
  */
 export function mapNames(
   scope: ScopeDocuments,
@@ -55,18 +67,23 @@ export function mapNames(
   words: EditorMessages,
 ): MapNames {
   const seats = keyed((seat: SeatEntry) => seat.seat);
-  const places = keyed((place: ScriptDocument['places'][number]) => place.id as string);
-  const groups = keyed((group: ScriptDocument['groups'][number]) => group.id as string);
-  const tributes = keyed((tribute: ScriptDocument['tributes'][number]) => tribute.id as string);
-  const signals = keyed((signal: ScriptDocument['signals'][number]) => signal.id as string);
+  const places = keyed((place: ScriptDocument['places'][number]) => place.id as string, withShownLabel);
+  const groups = keyed((group: ScriptDocument['groups'][number]) => group.id as string, withShownLabel);
+  const tributes = keyed(
+    (tribute: ScriptDocument['tributes'][number]) => tribute.id as string,
+    withShownLabel,
+  );
+  const signals = keyed((signal: ScriptDocument['signals'][number]) => signal.id as string, withShownLabel);
   const seat = (number: number) => seats(scope.script.seats).get(number);
   // A sentence asks only for the ids its lines hold, each of its slot's kind.
-  const text = (id: string): string | undefined =>
+  const typedText = (id: string): string | undefined =>
     localizedMapText(scope.texts.texts[id as TextId], language);
 
-  /** Seat `number`'s authored name, undefined without one. */
-  const authored = (entry: SeatEntry): string | undefined =>
-    entry.name === undefined ? undefined : text(entry.name);
+  /** Seat `number`'s authored name, shown safely, undefined without one. */
+  const authored = (entry: SeatEntry): string | undefined => {
+    const typed = entry.name === undefined ? undefined : typedText(entry.name);
+    return typed === undefined || typed === '' ? undefined : shownMapText(typed);
+  };
   return {
     ...content,
     seatName(number) {
@@ -86,7 +103,7 @@ export function mapNames(
     group: (id) => groups(scope.script.groups).get(id),
     rule(id) {
       const found = index.rule(id as RuleId);
-      return found === undefined ? undefined : { label: found.rule.label, number: found.run + 1 };
+      return found === undefined ? undefined : { label: shownLabel(found.rule.label), number: found.run + 1 };
     },
     tribute(id) {
       const found = tributes(scope.script.tributes).get(id);
@@ -96,8 +113,11 @@ export function mapNames(
       const found = signals(scope.script.signals).get(id);
       return found === undefined ? undefined : { label: found.label, number: found.slot };
     },
-    page: (id) => scope.briefing.pages.find((page) => page.id === id)?.label,
-    subMap: (id) => subMapName(meta(), id, language, words.rules.slots.subMapApart),
-    text,
+    page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),
+    subMap: (id) => shownLabel(subMapName(meta(), id, language, words.rules.slots.subMapApart)),
+    text(id) {
+      const typed = typedText(id);
+      return typed === undefined ? undefined : shownMapText(typed, { lineBreaks: true });
+    },
   };
 }

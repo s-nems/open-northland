@@ -27,6 +27,7 @@ import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
 import type { ContentChoice } from '../reading/choices.js';
 import type { MapNames } from '../reading/names.js';
+import { shownLabel } from '../reading/names.js';
 import {
   type EndingEntry,
   endingName,
@@ -171,7 +172,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const at = model.main.script.folders.findIndex((folder) => folder.id === id);
     const folder = model.main.script.folders[at];
     if (folder === undefined) return null;
-    return quoted(folder.label ?? formatMessage(words.rules.list.folderName, { number: at + 1 }));
+    return quoted(shownLabel(folder.label) ?? formatMessage(words.rules.list.folderName, { number: at + 1 }));
   }
 
   // ---------- writing a choice ----------

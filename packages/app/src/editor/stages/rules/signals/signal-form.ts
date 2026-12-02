@@ -12,6 +12,7 @@ import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-forma
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import type { RuleReading } from '../reading/reading.js';
 import { createThingHead } from '../things/head.js';
@@ -126,7 +127,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
               ? formatMessage(own.wait, where)
               : formatMessage(own.waitNamed, {
                   ...where,
-                  name: formatMessage(values.quoted, { text: wait.label }),
+                  name: formatMessage(values.quoted, { text: shownMapText(wait.label) }),
                 }),
           );
           item.append(line);

@@ -48,7 +48,7 @@ async function listOf(view: RuleRowView) {
     words.list,
     {
       rule: () => view,
-      folder: () => ({ name: 'Folder 1', count: '1', warned: 0, only: true }),
+      folder: () => ({ name: 'Folder 1', typed: 'Folder 1', count: '1', warned: 0, only: true }),
       seatChip: () => undefined,
       kindName: (kind) => words.vocabulary.categories[kind],
     },

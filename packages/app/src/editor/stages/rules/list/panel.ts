@@ -24,6 +24,7 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { noteLine } from '../../../shell/note.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { createBulkSteps } from '../opened/travel.js';
@@ -175,7 +176,13 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
           ? formatMessage(list.folderShown, { shown: item.shown, count: item.total })
           : String(item.total);
         const only = script().folders.length === 1;
-        return { name: folderName(folder?.label, item.at), count, warned, only };
+        return {
+          name: folderName(folder?.label, item.at),
+          typed: typedFolderName(folder?.label, item.at),
+          count,
+          warned,
+          only,
+        };
       },
       seatChip: (seat) => reading.names.seatChip(seat),
       kindName: (kind) => words.rules.vocabulary.categories[kind],
@@ -267,8 +274,11 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     focusList: () => ruleList.focus(),
   });
 
-  function folderName(label: string | undefined, at: number): string {
+  function typedFolderName(label: string | undefined, at: number): string {
     return label ?? formatMessage(list.folderName, { number: at + 1 });
+  }
+  function folderName(label: string | undefined, at: number): string {
+    return shownMapText(typedFolderName(label, at));
   }
   /** Whether the search or a filter hides one of rules `ids`. */
   function hides(ids: readonly RuleId[]): boolean {
@@ -429,7 +439,7 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
   /** „#12 Fala”: rule `id`'s number in run order and its name. */
   function ruleTitle(id: RuleId): string {
     const label = index.rule(id)?.rule.label;
-    return label === undefined ? runNumber(id) : `${runNumber(id)} ${label}`;
+    return label === undefined ? runNumber(id) : `${runNumber(id)} ${shownMapText(label)}`;
   }
   /** Where line `line` lands on rule `id`, or why it does not. */
   function lineDropOf(line: CarriedLine, id: RuleId): LineDropView {

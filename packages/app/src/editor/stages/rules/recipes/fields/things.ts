@@ -6,6 +6,7 @@ import { KEY_ATTRIBUTE } from '../../../../shell/control-key.js';
 import { createNote } from '../../../../shell/note.js';
 import { createPopover, type Popover } from '../../../../shell/popover.js';
 import { field } from '../../form/fields.js';
+import { shownLabel } from '../../reading/names.js';
 import { type ChoiceEntry, choiceList } from '../../slots/choice-list.js';
 import { choiceField, type FormControl, type RecipeContext } from './form.js';
 
@@ -43,7 +44,7 @@ export function groupField(
   },
 ): FormControl {
   const name = (group: Group) =>
-    group.label ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
   return choiceField(
     ctx,
     options.key,
@@ -79,7 +80,7 @@ export function tributeField(
       { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
       ...ctx.scope.script.tributes.map((tribute) => ({
         id: tribute.id,
-        label: tribute.label ?? formatMessage(values.numbered, { number: tribute.slot }),
+        label: shownLabel(tribute.label) ?? formatMessage(values.numbered, { number: tribute.slot }),
       })),
     ],
     () => liveTribute(ctx, read()) ?? '',

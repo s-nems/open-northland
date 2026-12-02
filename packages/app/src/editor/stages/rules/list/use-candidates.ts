@@ -2,6 +2,7 @@ import { groupText, placeText, type Referent, type SentenceContext } from '@open
 import type { ScriptDocument } from '@open-northland/map-format';
 import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { MapNames } from '../reading/names.js';
+import { shownLabel } from '../reading/names.js';
 
 /** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
  *  groups, a thing's „Pokaż te reguły na liście” any of them. */
@@ -30,13 +31,19 @@ export function useCandidates(
   const places = script.places.flatMap((place): UseCandidate[] =>
     place.kind === 'square'
       ? []
-      : [{ referent: place.id, kind: place.kind, name: place.label ?? placeText(place.id, context) }],
+      : [
+          {
+            referent: place.id,
+            kind: place.kind,
+            name: shownLabel(place.label) ?? placeText(place.id, context),
+          },
+        ],
   );
   const groups = script.groups.map(
     (group): UseCandidate => ({
       referent: group.id,
       kind: 'group',
-      name: group.label ?? groupText(group.id, context),
+      name: shownLabel(group.label) ?? groupText(group.id, context),
     }),
   );
   return [...seats, ...places, ...groups];

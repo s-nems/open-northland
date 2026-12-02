@@ -18,6 +18,7 @@ import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-nor
 import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { noteLine } from '../../../shell/note.js';
+import { shownLabel } from '../reading/names.js';
 import { GAP } from '../reading/reading.js';
 import { refusalText } from '../things/tab.js';
 import type { SlotEditing } from './editing.js';
@@ -135,7 +136,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       GAP,
     );
   const groupName = (group: { readonly label?: string | undefined; readonly number: number }): string =>
-    group.label ?? formatMessage(slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number });
 
   function follow({ value, target, leaveFor }: SlotEditing, pick: SlotPick): (() => void) | null {
     if (pick.kind !== 'page' || typeof value !== 'string' || reading.names.page(value) === undefined)

@@ -11,6 +11,7 @@ import type { BannerPick, MapPick } from '../../shell/armed.js';
 import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/map/show-on-map.js';
 import type { FormPoint } from './form/form.js';
 import type { MapNames } from './reading/names.js';
+import { shownLabel } from './reading/names.js';
 
 /** The map the Reguły stage draws its marks on and picks places and members from. */
 export interface RulesMap {
@@ -262,7 +263,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
   const groupName = (group: Group): string =>
-    group.label ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
 
   /** The member each group's name stands on, kept while it stays a member so the name does not jump as
    *  members come and go. */
@@ -286,7 +287,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     });
   };
 
-  const placeLabel = (place: Place): string => place.label ?? deps.where(place);
+  const placeLabel = (place: Place): string => shownLabel(place.label) ?? deps.where(place);
   /** The marks of `shown`, a tab's own. */
   const tabMarks = (shown: TabMarks): MapMarks => {
     switch (shown.kind) {

@@ -21,10 +21,11 @@ import {
   mapTextLanguage,
   pluralForm,
 } from '../../../../i18n/index.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { phraseIn } from '../../../shell/search-words.js';
 import type { RuleHit, RuleRowView } from '../list/rows.js';
 import type { ContentNames } from './content-names.js';
-import { type MapNames, mapNames } from './names.js';
+import { type MapNames, mapNames, shownLabel } from './names.js';
 import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
@@ -163,7 +164,7 @@ export function ruleReading(
     const found = index.rule(id);
     if (found === undefined) return id;
     const number = formatMessage(list.number, { number: found.run + 1 });
-    return found.rule.label === undefined ? number : `${number} ${quoted(found.rule.label)}`;
+    return found.rule.label === undefined ? number : `${number} ${quoted(shownMapText(found.rule.label))}`;
   };
 
   return {
@@ -181,7 +182,7 @@ export function ruleReading(
       const situation = index.situation(id);
       return {
         number: run + 1,
-        label: rule.label,
+        label: shownLabel(rule.label),
         short:
           rule.label === undefined
             ? shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag)

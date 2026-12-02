@@ -17,10 +17,12 @@ import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { noteCard } from '../../../shell/frame/panels.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
+import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';
 import { byNumber } from '../slots/entries.js';
 import type { ThingSection } from '../things/lists.js';
@@ -84,7 +86,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const nameOf = (group: Group): string =>
     group.label === undefined
       ? formatMessage(values.numbered, { number: group.number })
-      : formatMessage(values.quoted, { text: group.label });
+      : formatMessage(values.quoted, { text: shownMapText(group.label) });
   /** The placed members of each group, read again only when the units are new. */
   let heldUnits: ScriptDocument['units'] | null = null;
   let members: ReadonlyMap<GroupId, readonly Unit[]> = new Map();
@@ -143,7 +145,11 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       open: deps.openLine,
       openPlan: deps.openPlan,
       showAll: (group) =>
-        deps.showUsers({ referent: group.id, kind: 'group', name: group.label ?? String(group.number) }),
+        deps.showUsers({
+          referent: group.id,
+          kind: 'group',
+          name: shownLabel(group.label) ?? String(group.number),
+        }),
       picks,
       members: membersOf,
       name: nameOf,
@@ -168,7 +174,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         // Only a group some rule names is filled by the rules.
         const empty = rulesNaming(index, group.id) > 0 ? own.emptyAtStart : own.empty;
         return {
-          name: group.label ?? formatMessage(slots.groupNumber, { number: group.number }),
+          name: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number }),
           detail: placed === 0 ? empty : formatMessage(slots.members, { count: placed }),
         };
       },

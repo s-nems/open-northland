@@ -57,6 +57,8 @@ export interface RuleRowView {
 /** What a folder's heading shows. */
 export interface FolderHeadingView {
   readonly name: string;
+  /** The name as its field takes it, the label unshown. */
+  readonly typed: string;
   readonly count: string;
   /** Its rules with warnings. */
   readonly warned: number;

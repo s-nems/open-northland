@@ -9,6 +9,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, MetaDocument, Rule, RuleId } from '@open-northland/map-format';
 import { foldPhrase } from '../../../shell/search-words.js';
+import { shownLabel } from './names.js';
 
 /** The texts of a rule the search reads, each as the author sees it. */
 export interface RuleFields {
@@ -67,7 +68,7 @@ export function ruleTexts(
     const sentence = ruleSentence(rule, index.situation(rule.id), context);
     const plain = sentenceText(sentence, gap);
     const fields: RuleFields = {
-      label: rule.label ?? '',
+      label: shownLabel(rule.label) ?? '',
       sentence: plain,
       goal: goalText(rule) ?? '',
       script: [...rule.conditions.map(scriptName), ...rule.actions.map(scriptName)].join(' '),

@@ -6,6 +6,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { createNote } from '../../../shell/note.js';
 import { field, selectControl } from '../form/fields.js';
+import { shownLabel } from '../reading/names.js';
 import { unitAt } from '../slots/map-picks.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 
@@ -44,7 +45,7 @@ export function heroField(
   const script = () => ctx.scope.script;
   const quoted = (text: string) => formatMessage(ctx.words.rules.vocabulary.values.quoted, { text });
   const groupName = (group: Group) =>
-    group.label ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
   const unitOf = (id: UnitId): Unit | undefined => script().units.find((each) => each.id === id);
   const unitName = (unit: Unit): string =>
     formatMessage(said.picked, {

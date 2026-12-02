@@ -16,9 +16,11 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { noteCard } from '../../../shell/frame/panels.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
+import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
@@ -76,7 +78,9 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   const whereOf = (place: Place): string => placeWhere(place, { reading, words: words.rules });
   /** A place as running text names it: „„Plaża””, or where it lies. */
   const nameOf = (place: Place): string =>
-    place.label === undefined ? whereOf(place) : formatMessage(values.quoted, { text: place.label });
+    place.label === undefined
+      ? whereOf(place)
+      : formatMessage(values.quoted, { text: shownMapText(place.label) });
   const section = (kind: PlaceKind): ThingSection => ({
     ...own.sections[kind],
     add: { ...own.addMenu[kind], icon: THING_GLYPH[kind] },
@@ -97,7 +101,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   const rowOf = (place: Place) => {
     const detail = place.label === undefined ? usedIn(place) : whereOf(place);
     return {
-      name: place.label ?? whereOf(place),
+      name: shownLabel(place.label) ?? whereOf(place),
       detail: onMap(place, nodes) ? detail : formatMessage(own.offMap, { where: detail }),
     };
   };
@@ -123,12 +127,16 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       open: deps.openLine,
       openPlan: deps.openPlan,
       showAll: (place) =>
-        deps.showUsers({ referent: place.id, kind: place.kind, name: place.label ?? whereOf(place) }),
+        deps.showUsers({
+          referent: place.id,
+          kind: place.kind,
+          name: shownLabel(place.label) ?? whereOf(place),
+        }),
       map: deps.map,
       marks: deps.marks,
       name: nameOf,
       follow: deps.follow,
-      label: (place) => place.label ?? whereOf(place),
+      label: (place) => shownLabel(place.label) ?? whereOf(place),
     });
     detail.append(intro, form.element);
     const pickDeps: MapPickDeps = {

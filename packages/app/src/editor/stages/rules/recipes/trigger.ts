@@ -13,6 +13,7 @@ import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { selectControl } from '../form/fields.js';
+import { shownLabel } from '../reading/names.js';
 import { choiceField, type FormControl, formField, numberField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { seated, seatField } from './fields/seats.js';
@@ -102,7 +103,7 @@ export function reacherField(
   const { names } = ctx.reading;
   const quoted = (text: string) => formatMessage(ctx.words.rules.vocabulary.values.quoted, { text });
   const groupName = (group: Group) =>
-    group.label ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
   const control = selectControl<null>({
     key,
     label,

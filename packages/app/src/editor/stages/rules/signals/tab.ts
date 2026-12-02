@@ -41,6 +41,8 @@ import { askWords, tributeAsks } from './links.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
+import { shownMapText } from '../../../shell/map-text.js';
+import { shownLabel } from '../reading/names.js';
 
 /** The two kinds the tab lists, in its order, and the script list of each. */
 type Kind = 'tribute' | 'signal';
@@ -153,7 +155,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   const nameOf = (thing: Thing): string =>
     thing.label === undefined
       ? formatMessage(slots.slot, { slot: thing.slot })
-      : formatMessage(values.quoted, { text: thing.label });
+      : formatMessage(values.quoted, { text: shownMapText(thing.label) });
   const kindWords = {
     tribute: {
       full: slots.noFreeTribute,
@@ -222,7 +224,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
     let shown: Kind | null = null;
 
     function showAll(kind: Kind, thing: Thing): void {
-      deps.showUsers({ referent: thing.id, kind, name: thing.label ?? kindWords[kind].unnamed });
+      deps.showUsers({ referent: thing.id, kind, name: shownLabel(thing.label) ?? kindWords[kind].unnamed });
     }
     /** Write the opening rule of `opening.tribute`; the rule made, or null, said in a toast, once the
      *  rule or text ids ran out. */
@@ -286,7 +288,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       sources: (of) => [of.tributes, of.signals],
       kindOf,
       row: (thing) => ({
-        name: thing.label ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
+        name: shownLabel(thing.label) ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
         detail: formatMessage(slots.slot, { slot: thing.slot }),
       }),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.

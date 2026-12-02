@@ -2,6 +2,7 @@ import type { PageChoice } from '@open-northland/editor/rules';
 import type { PageId } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { shownMapText } from '../../../../shell/map-text.js';
 import { noteLine } from '../../../../shell/note.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './form.js';
 
@@ -37,7 +38,7 @@ export function pageField(
     () => [
       ...(options.optional ? [{ id: NONE, label: own.noPage }] : []),
       { id: NEW, label: own.newPage },
-      ...ctx.scope.briefing.pages.map((page) => ({ id: page.id, label: page.label })),
+      ...ctx.scope.briefing.pages.map((page) => ({ id: page.id, label: shownMapText(page.label) })),
     ],
     () => {
       const draft = options.read();

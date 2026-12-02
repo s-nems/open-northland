@@ -5,7 +5,7 @@ import type { BriefingDocument, ScriptDocument, TextId, TextsDocument } from '@o
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../../../i18n/index.js';
 import type { ContentNames } from '../reading/content-names.js';
-import { mapNames } from '../reading/names.js';
+import { mapNames, shownLabel } from '../reading/names.js';
 import { GAP, type RuleReading } from '../reading/reading.js';
 
 /** A rule a recipe would write: its name, its whole sentence and the text the mission objectives show
@@ -53,7 +53,7 @@ export function createRecipePreview(
       if (rule === undefined) return [];
       const sentence = sentenceText(ruleSentence(rule, index.situation(id), context), GAP);
       const goal = rule.objective === undefined ? null : (names.text(rule.objective) ?? null);
-      return [{ label: rule.label ?? id, sentence, goal }];
+      return [{ label: shownLabel(rule.label) ?? id, sentence, goal }];
     });
   };
 }

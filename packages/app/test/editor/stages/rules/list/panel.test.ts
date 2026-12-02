@@ -378,6 +378,26 @@ describe('the rule list of the Reguły tab', () => {
     expect([model.main.script, model.editor.ending.folder]).toEqual([main, 'f2']);
   });
 
+  it("shows a hostile rule or folder name safely, and a folder's field takes its name as written", async () => {
+    const OVERRIDE = '‮';
+    const base = withRule('r1', { label: `${OVERRIDE}Odprawa` });
+    const [first, ...rest] = base.folders;
+    if (first === undefined) throw new Error('the fixture has a folder');
+    const { history } = await open(
+      ScriptSchema.parse({ ...base, folders: [{ ...first, label: `${OVERRIDE}Start` }, ...rest] }),
+    );
+    const heading = document.querySelector('.editor-rules__line--folder .editor-rules__folder-name');
+    expect([heading?.textContent, row(1).querySelector('.editor-rules__name')?.textContent]).toEqual([
+      '�Start',
+      '�Odprawa',
+    ]);
+    click(document.querySelector('.editor-rules__line--folder [aria-label^="Zmień nazwę"]') as Element);
+    const field = document.activeElement as HTMLInputElement;
+    expect(field.value).toBe(`${OVERRIDE}Start`);
+    key(field, { key: 'Enter' });
+    expect(history.nextUndo?.name.key).toBeUndefined();
+  });
+
   it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {
     const { model, history, toasts, stage } = await open();
     const headings = () =>

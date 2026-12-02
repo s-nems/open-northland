@@ -9,7 +9,9 @@ import {
 import { type Place, type ScriptDocument, storedIn } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { shownMapText } from '../../../shell/map-text.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../reading/choices.js';
+import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';
 import { askWords, tributeAsks } from '../signals/links.js';
 
@@ -104,7 +106,7 @@ function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['nam
       const where = placeWhere(place, source);
       return place.label === undefined
         ? { label: where, value: place.id }
-        : { label: place.label, detail: where, value: place.id };
+        : { label: shownMapText(place.label), detail: where, value: place.id };
     });
   const { slots } = source.words;
   if (named === null) return listed;
@@ -128,7 +130,7 @@ function groups(source: ChoiceSource, { group: kind, keep, noGroup }: GroupPick)
     .map((group) => {
       const count = members.get(group.id) ?? 0;
       return {
-        label: group.label ?? formatMessage(slots.groupNumber, { number: group.number }),
+        label: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number }),
         detail: count === 0 ? slots.emptyGroup : formatMessage(slots.members, { count }),
         value: group.id,
       };
@@ -171,7 +173,7 @@ function numbered(
   slotWords: string,
 ): SlotChoice[] {
   return rows.map(({ id, slot, label }) => ({
-    label: label ?? unnamed,
+    label: shownLabel(label) ?? unnamed,
     detail: formatMessage(slotWords, { slot }),
     value: id,
   }));
@@ -240,11 +242,11 @@ export function slotChoices(
       );
     }
     case 'page':
-      return source.pages.map((page) => ({ label: page.label, value: page.id }));
+      return source.pages.map((page) => ({ label: shownMapText(page.label), value: page.id }));
     case 'tribute':
       return source.script.tributes.map(({ id, slot, label }) => ({
         label:
-          label ??
+          shownLabel(label) ??
           tributeAsks(source.index, id, reading.names, askWords(source.words)) ??
           slots.tributeUnnamed,
         detail: formatMessage(slots.slot, { slot }),
