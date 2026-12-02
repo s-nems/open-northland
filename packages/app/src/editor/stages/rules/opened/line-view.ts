@@ -367,11 +367,8 @@ export interface LineListView {
 }
 
 /**
- * The lines of „Warunki” or „Skutki” as one tab stop walked with the arrows ({@link rovingGrid}). An
- * update draws only the lines whose words or place changed and leaves the rest in place, so a press
- * begun on one of them lands. Delete removes the line the keyboard stands on. Alt with the up or down
- * arrow moves that line one place, the keyboard staying on its control, and a drag of the grip drops
- * the line where the insertion line shows.
+ * The lines of „Warunki” or „Skutki” as one tab stop ({@link rovingGrid}). An update redraws only the
+ * changed lines, so a press begun on another lands. Delete removes a line, Alt with up or down moves it.
  */
 export function createLineList(deps: LineDeps): LineListView {
   const list = element('ol', 'editor-rule__lines');

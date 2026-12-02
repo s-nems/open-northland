@@ -130,9 +130,9 @@ export interface RuleColumn {
 }
 
 /**
- * The opened rule with its picker: a picked entry is one undo
- * step, the keyboard then on the new line; an edit that changes how a repeating rule is paced says so
- * in a toast. „Oryginalne nazwy” holds for the session.
+ * The opened rule with its picker: a picked entry is one undo step, the keyboard then on the new line;
+ * an edit that changes how a repeating rule is paced says so in a toast. „Oryginalne nazwy” holds for
+ * the session.
  */
 export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const { words, model, reading, index } = deps;

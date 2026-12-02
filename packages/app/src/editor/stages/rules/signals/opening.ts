@@ -92,12 +92,9 @@ export interface OpeningSection {
 }
 
 /**
- * „Dodaj regułę otwierającą” of a tribute's form: who pays, beside whom the
- * diplomacy window lists the tribute, its description in the map's language, up to the five goods it
- * asks for, and the folder. The button writes one rule, on at start, as one undo step; it waits, saying
- * what is missing, until every part is filled in. A tribute a rule opens already shows that rule in
- * place of the form, since a second opening would start the tribute anew without its goods. What the
- * author filled in stays for the editor session, per tribute, so an undone opening rule leaves it.
+ * „Dodaj regułę otwierającą” of a tribute's form, written as one rule and one undo step once every part
+ * is filled. A tribute a rule opens shows that rule instead, since a second opening would restart it
+ * without its goods. The draft stays per tribute for the editor session, so an undone rule leaves it.
  */
 export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const { words, names } = deps;

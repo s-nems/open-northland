@@ -51,12 +51,9 @@ export interface ShiftDialogDeps {
 }
 
 /**
- * „Przesuń czasy” over a bulk selection: the time conditions the selected rules
- * hold, each with the time it moves to, the amount as a match time and whether later or earlier, then
- * one undo step. While the amount is unreadable, or would take a time before the match's start or past
- * the longest a line holds, the note under it says why, naming the time that bounds it and the most the
- * shift may be, and the primary button waits. The repeating rules whose interval moves, and those whose
- * pause stays, are named.
+ * „Przesuń czasy” over a bulk selection as one undo step. While the amount is unreadable or would move a
+ * time before the match's start or past the longest a line holds, the note names the bound and the
+ * primary button waits.
  */
 export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
   const bulk = deps.words.list.bulk;

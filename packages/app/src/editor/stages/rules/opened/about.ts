@@ -65,12 +65,9 @@ export interface RulePart {
 }
 
 /**
- * „Cele misji”: „Pokaż w celach misji” and, while it is on or the rule has a
- * text there, the objective's text in the map's required language, written with the rule as one undo
- * step; a text the map has no id left for is refused with a note under the field, an emptied one says
- * where it went, and a text the objectives do not show waits dimmed and says so. A text other places
- * name too says so under the field and offers this rule a copy of its own. A rule with a text leads to
- * its row in Teksty i pliki, where its translations are.
+ * „Cele misji”: the switch and the objective's text in the map's required language, written with the
+ * rule as one undo step. A text the objectives do not show waits dimmed; one other places share offers
+ * this rule its own copy.
  */
 export function createObjectives(deps: AboutDeps, current: () => Rule | undefined): RulePart {
   const opened = deps.words.rules.opened;

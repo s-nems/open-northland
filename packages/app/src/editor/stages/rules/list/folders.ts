@@ -43,9 +43,9 @@ export interface FolderActions {
 }
 
 /**
- * The folder actions of the rule list: a name typed
- * in a heading, a folder removed with its rules joined to the folder beside it, which no number
- * changes, and the numbers rules take when they move to another folder.
+ * The folder actions of the rule list: a name typed in a heading, a folder removed with its rules joined
+ * to the folder beside it, which no number changes, and the numbers rules take when they move to another
+ * folder.
  */
 export function createFolderActions(deps: FolderActionsDeps): FolderActions {
   const said = deps.words.rules.list.folder;

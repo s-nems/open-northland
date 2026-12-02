@@ -178,10 +178,10 @@ export interface ThingTab<Thing> {
 }
 
 /**
- * A tab of the Reguły stage that lists things of the main map:
- * one list per kind, a row the name, a line of detail and „14 reguł” or „bez reguł”, and the chosen
- * one's form beside them. A thing that goes leaves the next one in its list chosen; deleting one that
- * lines name asks first. Every change is one undo step; the tab follows the script, undo included.
+ * A tab of the Reguły stage that lists things of the main map: one list per kind, a row the name, a line
+ * of detail and „14 reguł” or „bez reguł”, and the chosen one's form beside them. A thing that goes
+ * leaves the next one in its list chosen; deleting one that lines name asks first. Every change is one
+ * undo step; the tab follows the script, undo included.
  */
 export function createThingTab<Kind extends string, Thing extends ListedThing>(
   deps: ThingTabDeps,

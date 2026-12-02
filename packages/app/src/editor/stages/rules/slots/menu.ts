@@ -112,10 +112,9 @@ export interface SlotMenus {
 }
 
 /**
- * The popover of each slot of the opened rule: a list, a
- * typed value, a text, a few words or a checklist, as the slot's kind takes, and what leads on from
- * there; every pick is one undo step, the keyboard then back on the slot. An optional part that shows
- * can be left out again.
+ * The popover of each slot of the opened rule: a list, a typed value, a text, a few words or a
+ * checklist, as the slot's kind takes, and what leads on from there; every pick is one undo step, the
+ * keyboard then back on the slot. An optional part that shows can be left out again.
  */
 export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const { words, model, reading } = deps;

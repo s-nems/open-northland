@@ -64,9 +64,9 @@ export interface GroupForm {
 }
 
 /**
- * A group's form: its name, what a group of its kind is, how
- * many the map places in it, „Wskaż na mapie”, which picks members until Esc, „Usuń wszystkich z grupy”,
- * a people group's „Strój” and the rules and computer plans that use it. Each change is one undo step.
+ * A group's form: its name, what a group of its kind is, how many the map places in it, „Wskaż na
+ * mapie”, which picks members until Esc, „Usuń wszystkich z grupy”, a people group's „Strój” and the
+ * rules and computer plans that use it. Each change is one undo step.
  */
 export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const { words, reading, index } = deps;

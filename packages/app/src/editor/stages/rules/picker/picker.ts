@@ -66,11 +66,9 @@ const hasOptional = (entry: CatalogueEntry, context: SentenceContext): boolean =
   entrySentence(entry, context).some((part) => part.kind === 'optional');
 
 /**
- * The picker of a new condition or action: the search on top, the shelves on the left
- * („Najczęstsze”, the categories, „Wszystkie”), the entries in the middle, each its sentence with gaps
- * alone, and on the right what the chosen one is with one filled example. The arrows move the choice,
- * Enter or a double click adds it; typing reaches the search wherever the focus rests. Where a rule
- * repeats on an interval, `timePassed` leads to that interval instead of adding a second one.
+ * The picker of a new condition or action. The arrows move the choice, Enter or a double click adds it,
+ * typing reaches the search wherever the focus rests. On a rule repeating on an interval, `timePassed`
+ * leads to that interval instead of adding a second one.
  */
 export function openPicker(deps: PickerDeps): Picker {
   const { words, table, context } = deps;

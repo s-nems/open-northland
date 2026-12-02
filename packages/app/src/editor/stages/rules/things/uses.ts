@@ -75,10 +75,10 @@ export interface UsesView {
 }
 
 /**
- * „Używają go reguły” of a thing: a button that shows them all
- * on the rule list, then per group a link `#n „name”` for each line, which opens its rule at that line,
- * with the line's sentence under it. A group lists {@link SHOWN_LINES} lines and counts the rest. The
- * keyboard stays on the link to the rule it was on when the lines are drawn again.
+ * „Używają go reguły” of a thing: a button that shows them all on the rule list, then per group a link
+ * `#n „name”` for each line, which opens its rule at that line, with the line's sentence under it. A
+ * group lists {@link SHOWN_LINES} lines and counts the rest. The keyboard stays on the link to the rule
+ * it was on when the lines are drawn again.
  */
 export function createUsesView(deps: UsesDeps): UsesView {
   const { words, reading } = deps;

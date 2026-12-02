@@ -68,9 +68,9 @@ export interface GroupsTabDeps {
 }
 
 /**
- * The „Grupy” tab: the groups of the main map by kind, each list
- * with „Dodaj”, which makes a group at once under a free name, and per row the name, how many the map
- * places in it and „14 reguł” or „bez reguł”; the chosen one's form beside them.
+ * The „Grupy” tab: the groups of the main map by kind, each list with „Dodaj”, which makes a group at
+ * once under a free name, and per row the name, how many the map places in it and „14 reguł” or „bez
+ * reguł”; the chosen one's form beside them.
  */
 export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const { words, reading, index } = deps;

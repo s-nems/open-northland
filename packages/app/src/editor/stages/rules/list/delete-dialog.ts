@@ -32,11 +32,8 @@ export interface DeleteDialog {
 }
 
 /**
- * The dialog „Usuń” opens: the rules to delete and every line of
- * another rule that names one of them. Those lines can stay with their rule field empty, which blocks
- * play until the author fills it, or go with the rules; the dialog says what each choice leaves, the
- * rules the second one leaves without a condition among it. Enter confirms the primary choice and Esc
- * cancels.
+ * The dialog „Usuń” opens: the rules to delete and the lines of other rules that name them, which stay
+ * with an empty field (blocking play until filled) or go with the rules. Enter confirms, Esc cancels.
  */
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const { words, deletion } = deps;

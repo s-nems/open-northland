@@ -37,10 +37,10 @@ export interface ThingHead {
 }
 
 /**
- * The head of a thing's form: the name field,
- * the number the game knows it by and „Usuń”, then a line on who sees the name. Enter or leaving the
- * field keeps a typed name; an emptied name and a name another of its kind has are refused with a note
- * under the field, which shows the name the map holds again; Esc puts back the name and leaves the field.
+ * The head of a thing's form: the name field, the number the game knows it by and „Usuń”, then a line on
+ * who sees the name. Enter or leaving the field keeps a typed name; an emptied name and a name another
+ * of its kind has are refused with a note under the field, which shows the name the map holds again; Esc
+ * puts back the name and leaves the field.
  */
 export function createThingHead(deps: ThingHeadDeps): ThingHead {
   const root = element('div', 'editor-thing__top');

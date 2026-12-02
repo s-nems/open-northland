@@ -53,13 +53,8 @@ export interface TributeForm {
   forget(tribute: Tribute): void;
 }
 
-/**
- * A tribute's form: its name and number, what a tribute
- * does in the game, the lines of the rules that open it, ask goods of it, wait for its payment and
- * withdraw it, each a link, and „Dodaj regułę otwierającą”. Lines that wait for a tribute no rule opens
- * hear that it never shows; while no rule waits for its payment the form says the payment changes
- * nothing and offers a rule that waits for it.
- */
+/** A tribute's form: its name and number, the lines of the rules that open it, ask goods of it, wait
+ *  for its payment and withdraw it, each a link, and „Dodaj regułę otwierającą”. */
 export function createTributeForm(deps: TributeFormDeps): TributeForm {
   const { words, reading, index } = deps;
   const own = words.signals;

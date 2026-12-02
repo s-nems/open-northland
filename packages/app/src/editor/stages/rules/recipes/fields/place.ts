@@ -39,9 +39,9 @@ export function liveChoice<Kind extends PlaceKind>(
 const MADE = 'made';
 
 /**
- * A place of `kind` (a select plus „Wskaż na mapie”, the same
- * pick as a slot): one the map holds, or a new one picked on the map and named in the pick's dialog,
- * which the recipe makes with its rules in one step.
+ * A place of `kind` (a select plus „Wskaż na mapie”, the same pick as a slot): one the map holds, or a
+ * new one picked on the map and named in the pick's dialog, which the recipe makes with its rules in one
+ * step.
  */
 export function placeField<Kind extends PlaceKind>(
   ctx: RecipeContext,

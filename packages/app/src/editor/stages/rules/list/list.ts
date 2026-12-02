@@ -88,15 +88,10 @@ const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.fo
 const isFolder = (item: ListItem): boolean => item.kind === 'folder';
 
 /**
- * The virtual rule list: folders in run order with sticky
- * headings, a rule a row. Only the lines in view and a margin around them are in the document, laid
- * out at fixed heights, so a list of the largest script draws as fast as a short one; the line the
- * keyboard stands on stays in the document while it is scrolled away. The list is one tab stop: once
- * the keyboard put the focus in it, the arrows, Home and End walk its lines and Shift with an arrow
- * selects; after a click the arrows pan the map. Ctrl + A selects what it shows, Ctrl + D or a row's
- * duplicate tool, shown while the mouse is over the row, duplicates and Delete deletes. A
- * heading's pen or F2 puts its name in a field, which Enter or leaving keeps and Esc lets be; its bin
- * or Delete removes the folder.
+ * The virtual rule list: only the lines in view and a margin, at fixed heights, are in the document,
+ * so the largest script draws as fast as a short one; the keyboard's line stays while scrolled away.
+ * One tab stop: arrows, Home and End walk it, Shift selects, Ctrl + A, Ctrl + D and Delete act on the
+ * selection; after a click the arrows pan the map. F2 renames a heading, Delete removes its folder.
  */
 export function createRuleList(
   words: EditorMessages['rules']['list'],

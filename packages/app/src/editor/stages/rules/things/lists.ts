@@ -93,12 +93,11 @@ type Line<Kind extends string> =
   | { readonly kind: 'none'; readonly of: Kind };
 
 /**
- * The list of a tab of the Reguły stage: one scrolling list of
- * every kind under its heading, a search over the names and the details over it, and beside the search
- * „Dodaj” with its menu of the kinds and the note a refused kind says. Only the lines in view and a margin are in
- * the document, laid out at fixed heights, so tens of thousands of rows draw as fast as a few. The list
- * is one tab stop: once the keyboard put the focus there, the arrows, Home, End and the page keys walk
- * its rows and choose them.
+ * The list of a tab of the Reguły stage: one scrolling list of every kind under its heading, a search
+ * over the names and the details over it, and beside the search „Dodaj” with its menu of the kinds and
+ * the note a refused kind says. Only the lines in view and a margin are in the document, laid out at
+ * fixed heights, so tens of thousands of rows draw as fast as a few. The list is one tab stop: once the
+ * keyboard put the focus there, the arrows, Home, End and the page keys walk its rows and choose them.
  */
 export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>): ThingLists<Kind> {
   const { words } = deps;
