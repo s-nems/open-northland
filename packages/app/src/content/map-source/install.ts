@@ -4,14 +4,12 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   MAP_DOCUMENT_SUFFIXES,
-  MAP_DOCUMENTS,
   MAP_FORMAT_VERSION,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
   type MapContentNames,
   type MapDocuments,
   type MapFileSuffix,
-  type MapFiles,
   mapRulesFingerprint,
   placedTextDocument,
   SUB_MAP_DOCUMENTS,
@@ -20,6 +18,7 @@ import {
   validateMap,
 } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
+import { readMapFiles } from '../map/documents.js';
 import { servedContentNames } from '../map/loader.js';
 import { readBodyCapped } from '../net.js';
 import { loadVerifiedMapDocuments, type VerifiedMapDocuments } from '../transfer/documents.js';
@@ -31,7 +30,7 @@ import {
   fetchCatalogEntry,
 } from './api.js';
 import { mapAssetsProblem } from './asset-check.js';
-import { assetFileSuffix, DOCUMENT_SUFFIXES } from './files.js';
+import { assetFileSuffix, DOCUMENT_SUFFIXES, storedMapFetch } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
@@ -97,39 +96,20 @@ async function contentNames(options: InstallOptions): Promise<MapContentNames> {
  * The downloaded documents of map `mapId` as the game's loader checks them, so a stored map never
  * fails at its start; the asset files are checked with the pictures' and recordings' own bounds.
  */
-function checkedDocuments(
+async function checkedDocuments(
   mapId: string,
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
-  subMaps: readonly SubMapId[],
   names: MapContentNames,
-): MapDocuments {
-  const checked = validateMap(downloadedDocuments(files, subMaps), names);
+): Promise<MapDocuments> {
+  const read = await readMapFiles(
+    mapId,
+    storedMapFetch(mapId, async (suffix) => files.get(suffix) ?? null),
+    false,
+  );
+  const checked = validateMap(read.files, names);
   if (checked.ok) return checked.map;
   const [first] = checked.refusals;
   throw new CatalogInstallError('verify', `${mapId} is refused at ${checked.stage}: ${first?.reason ?? ''}`);
-}
-
-/** The documents downloaded for one map, as the format's validator reads them. */
-function downloadedDocuments(
-  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
-  subMaps: readonly SubMapId[],
-): MapFiles {
-  const decoder = new TextDecoder();
-  const text = (suffix: MapFileSuffix): string | undefined => {
-    const bytes = files.get(suffix);
-    return bytes === undefined ? undefined : decoder.decode(bytes);
-  };
-  return {
-    copy: 'whole',
-    documents: Object.fromEntries(MAP_DOCUMENTS.map((kind) => [kind, text(MAP_DOCUMENT_SUFFIXES[kind])])),
-    subMaps: new Map(
-      subMaps.map((subMap) => [
-        subMap,
-        Object.fromEntries(SUB_MAP_DOCUMENTS.map((kind) => [kind, text(subMapDocumentSuffix(subMap, kind))])),
-      ]),
-    ),
-    assets: null,
-  };
 }
 
 /** The catalogue map's listing row as the game lists it: its own id and the catalogue provenance. */
@@ -243,7 +223,7 @@ export async function installCatalogEntry(
     const problem = mapAssetsProblem(assets, assetFiles);
     if (problem !== null) throw new CatalogInstallError('verify', `${map.mapId} ${problem}`);
     await options.beforeVerify?.();
-    const checked = checkedDocuments(map.mapId, files, subMaps, names);
+    const checked = await checkedDocuments(map.mapId, files, names);
     // The catalogue lists the map by its rules and its sub-maps', by id in their listed order.
     const fingerprint = mapRulesFingerprint(
       { terrain: checked.main.terrain, script: checked.main.script },
