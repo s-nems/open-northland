@@ -192,7 +192,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const detail = element('div', 'editor-pages__detail');
   const focusList = (): void => list.focusCurrent();
   const picks = createMapPicks({
-    words: own.sheet,
+    words,
     model,
     scope: deps.scope,
     page: opened,
@@ -201,7 +201,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     toast: deps.toast,
     arm: deps.arm,
     release: deps.release,
-    settle: () => wait(null),
+    wait,
     focusList,
     redraw,
   });

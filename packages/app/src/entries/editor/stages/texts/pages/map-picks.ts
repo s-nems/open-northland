@@ -1,43 +1,26 @@
 import type { PageView } from '@open-northland/data/map-format';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { type MoveTarget, setBlockMove, setBlockView, type TextEdit } from '@open-northland/editor/texts';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import type { MapPick } from '../../../shell/armed.js';
-import type { OpenPage } from './open-page.js';
-import type { Sheet, SheetEvents } from './sheet/sheet.js';
+import { type MoveTarget, setBlockMove, setBlockView } from '@open-northland/editor/texts';
+import type { SheetEvents } from './sheet/sheet.js';
+import type { SheetEditsDeps } from './sheet-edits.js';
+import type { PagesTabDeps } from './tab.js';
 
-export interface MapPicksDeps {
-  readonly words: EditorMessages['texts']['pages']['sheet'];
-  readonly model: MapModel;
-  /** The main map or the sub-map the view shows, whose map the armed pick takes. */
-  readonly scope: MapScopeModel;
-  readonly page: OpenPage;
-  /** The sheet the author types into. */
-  readonly sheet: () => Sheet;
-  readonly commit: (edit: TextEdit) => void;
-  readonly toast: (text: string) => void;
-  readonly arm: (pick: MapPick) => void;
-  readonly release: () => void;
-  /** The row waiting for what it shows has its answer and goes. */
-  readonly settle: () => void;
-  readonly focusList: () => void;
-  /** Draw the open page again. */
+export interface MapPicksDeps
+  extends Pick<PagesTabDeps, 'words' | 'model' | 'scope' | 'toast' | 'arm' | 'release'>,
+    Pick<SheetEditsDeps, 'page' | 'sheet' | 'commit' | 'wait' | 'focusList'> {
   readonly redraw: () => void;
 }
 
 export interface MapPicks {
-  /** What the sheet asks of a map view's or a move's place. */
   readonly events: Pick<SheetEvents, 'view' | 'moveView' | 'pickPlace'>;
   /** The armed map stops waiting for a row the open page no longer holds as a map view or a move:
    *  its click would land nowhere. */
   endStale(): void;
-  /** The row whose place the armed map waits for; null while it waits for none. */
   picking(): string | null;
 }
 
-/** A map view's or a move's place on the open page, chosen from the panel or picked on the armed map. */
 export function createMapPicks(deps: MapPicksDeps): MapPicks {
-  const { words, model, page } = deps;
+  const { model, page } = deps;
+  const words = deps.words.texts.pages.sheet;
   /** The map view or move whose place the armed map waits for: its page's key and its row's. */
   let picking: { readonly page: string; readonly key: string } | null = null;
 
@@ -51,7 +34,7 @@ export function createMapPicks(deps: MapPicksDeps): MapPicks {
     if (edit === 'severalViews') deps.toast(words.view.severalViews);
     if (edit === null || edit === 'severalViews') return false;
     // The waiting row goes before the step draws the page.
-    if (target.adds) deps.settle();
+    if (target.adds) deps.wait(null);
     deps.commit(edit);
     const landed = target.adds ? page.keyAt(where.at) : key;
     if (landed === null || !deps.sheet().focus(landed)) deps.focusList();
@@ -67,7 +50,7 @@ export function createMapPicks(deps: MapPicksDeps): MapPicks {
     const edit = setBlockMove(model, where, target, held.adds);
     if (edit === null) return false;
     // The waiting row goes before the step draws the page.
-    if (held.adds) deps.settle();
+    if (held.adds) deps.wait(null);
     deps.commit(edit);
     const landed = held.adds ? page.keyAt(where.at) : key;
     if (landed === null || !deps.sheet().focus(landed)) deps.focusList();

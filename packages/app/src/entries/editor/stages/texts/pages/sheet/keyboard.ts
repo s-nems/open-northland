@@ -15,9 +15,7 @@ export interface SheetKeyboardDeps {
   readonly root: HTMLElement;
   readonly parts: SheetParts;
   readonly selection: RowSelection;
-  /** Write what row `key`'s cell on `side` holds typed; `left` says the caret left the cell. */
   readonly commit: (key: string, side: SheetSide, left: boolean) => void;
-  /** Set the rows as the book reads them with what the cells hold typed. */
   readonly dress: () => void;
   readonly events: Pick<SheetEvents, 'leave' | 'move' | 'remove' | 'gap' | 'after' | 'paragraphs' | 'join'>;
 }
@@ -29,7 +27,6 @@ const keyOf = (event: KeyboardEvent): SheetKey => ({
   whole: event.ctrlKey || event.metaKey,
 });
 
-/** Answer the keys, a paste and a copy on the sheet `root`. */
 export function handleSheetKeys(deps: SheetKeyboardDeps): void {
   const { root, parts, selection, commit, dress, events } = deps;
   const partsOf = parts.of;

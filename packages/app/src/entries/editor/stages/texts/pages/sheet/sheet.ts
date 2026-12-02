@@ -18,11 +18,6 @@ type TextsWords = EditorMessages['texts'];
 /** The sheet a cell stands on: the base one, whose rows the author lays out, or the second one. */
 export type SheetSide = 'base' | 'beside';
 
-/** Where the caret lands after an edit: a row's words at a character, or its end. */
-export interface CaretPlace {
-  readonly at: number | 'end';
-}
-
 export interface SheetEvents {
   /** The caret or the selection moved: the toolbar follows. */
   active(): void;

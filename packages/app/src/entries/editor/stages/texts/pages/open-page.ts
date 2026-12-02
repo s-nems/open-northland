@@ -4,11 +4,9 @@ import type { PageRow } from './rows.js';
 import type { PageSheet, RowTarget } from './sheet/rows.js';
 import type { SheetSide } from './sheet/sheet.js';
 
-/** The open page and its sheet as last drawn, read by a row's key or a block's place. */
 export interface OpenPage {
   row(): PageRow | undefined;
   sheet(): PageSheet | null;
-  /** The language the open page's blocks are read in; null without one. */
   lead(): Language | null;
   /** The block at `at` of the open page, read in the language its blocks are. */
   blockAt(at: number): BlockAt | null;
@@ -18,7 +16,6 @@ export interface OpenPage {
   whereOf(key: string): BlockAt | null;
   /** The key of the row of the open page whose target `is` picks; null for none. */
   keyWhere(is: (target: RowTarget) => boolean): string | null;
-  /** The key of the row of block `at`, not one waiting before it; null for none. */
   keyAt(at: number): string | null;
   /** The kinds of the open page's blocks in the language they are read in. */
   kinds(): readonly string[];

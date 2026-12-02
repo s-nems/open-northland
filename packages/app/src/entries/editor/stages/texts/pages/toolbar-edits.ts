@@ -1,31 +1,18 @@
-import type { HypertextColor, Language } from '@open-northland/data';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { setTextLook, type TextEdit, type TextLook } from '@open-northland/editor/texts';
+import type { HypertextColor } from '@open-northland/data';
+import { setTextLook, type TextLook } from '@open-northland/editor/texts';
 import type { PageEditorEvents } from './editor.js';
-import type { OpenPage } from './open-page.js';
-import { PENDING_KEY, type PendingObject } from './sheet/rows.js';
-import type { ActiveRow, Sheet } from './sheet/sheet.js';
+import { PENDING_KEY } from './sheet/rows.js';
+import type { ActiveRow, SheetEvents } from './sheet/sheet.js';
 import { styleOf } from './sheet/tools.js';
+import type { PageSheetEdits, SheetEditsDeps } from './sheet-edits.js';
+import type { PagesTabDeps } from './tab.js';
 
-export interface ToolbarEditsDeps {
-  readonly model: MapModel;
-  /** The main map or the sub-map the view shows, whose map a new map view's place is picked on. */
-  readonly scope: MapScopeModel;
-  readonly page: OpenPage;
-  /** The sheet the author types into. */
-  readonly sheet: () => Sheet;
-  readonly commit: (edit: TextEdit | null) => boolean;
-  /** Writes the words of row `key` in `language`. */
-  readonly writeText: (key: string, language: Language, value: string) => void;
-  /** Wait on the open page for the picture, recording, map view or move the toolbar added. */
-  readonly wait: (next: PendingObject) => void;
-  /** Draw the tab from the map as it stands. */
-  readonly show: () => void;
-  /** Arm the map for the place the map view or move of row `key` shows or goes to. */
-  readonly pickPlace: (key: string) => void;
-}
+export interface ToolbarEditsDeps
+  extends Pick<PagesTabDeps, 'model' | 'scope'>,
+    Pick<SheetEditsDeps, 'page' | 'sheet' | 'commit' | 'wait' | 'show'>,
+    Pick<PageSheetEdits, 'writeText'>,
+    Pick<SheetEvents, 'pickPlace'> {}
 
-/** What the sheet's toolbar does to the rows it acts on, each one undo step. */
 export function createToolbarEdits(deps: ToolbarEditsDeps): PageEditorEvents['toolbar'] {
   const { model, page } = deps;
   /** Sets `look` on the rows the toolbar acts on, as one step, the caret left where it was. */

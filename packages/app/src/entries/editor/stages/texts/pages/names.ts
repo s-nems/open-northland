@@ -1,25 +1,17 @@
-import type { Language } from '@open-northland/data';
 import type { BriefingDocument, Group, Page } from '@open-northland/data/map-format';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptIndex } from '@open-northland/editor/rules';
-import { hasMadeUpLabel, type MapTexts } from '@open-northland/editor/texts';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { hasMadeUpLabel } from '@open-northland/editor/texts';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { placeText } from '../row-words.js';
 import { type PagePlace, type PageRow, type PageUse, pageTextIds, pageUses } from './rows.js';
+import type { PagesTabDeps } from './tab.js';
 
-export interface PageNamesDeps {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly texts: MapTexts;
+export interface PageNamesDeps extends Pick<PagesTabDeps, 'words' | 'model' | 'texts' | 'beside'> {
   readonly indexOf: (scope: MapScopeModel) => ScriptIndex;
-  /** The language bar's second language, a view choice of the session. */
-  readonly beside: () => Language | null;
 }
 
-/** How the tab names pages, the rules that show them and the groups their views show. */
 export interface PageNames {
-  /** A rule that shows a page, as its link reads, a skipped rule marked so. */
   useText(use: PageUse): string;
   /** What tells a page whose label the conversion made up from the others: the first of the rules
    *  `uses` that show it; null for a page that needs none or that no rule shows. */

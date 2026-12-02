@@ -1,11 +1,9 @@
 import type { Language } from '@open-northland/data';
 import { type AssetId, isPictureAsset } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
 import {
   addParagraph,
   joinParagraph,
   type MapTextEntry,
-  type MapTexts,
   moveRowTo,
   removeRows,
   setBlockPicture,
@@ -16,13 +14,12 @@ import {
   type TextEdit,
   writeParagraphs,
 } from '@open-northland/editor/texts';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import type { PageFiles } from '../files/panel.js';
 import type { PageSlotPlace } from '../files/session.js';
 import type { PageEditorEvents } from './editor.js';
 import type { OpenPage } from './open-page.js';
 import { PENDING_KEY, type PendingObject, slotPlace } from './sheet/rows.js';
 import type { Sheet } from './sheet/sheet.js';
+import type { PagesTabDeps } from './tab.js';
 
 /** Paragraphs part where a text holds a line with no words. */
 const EMPTY_LINES = /\n\s*\n/u;
@@ -31,29 +28,18 @@ const EMPTY_LINES = /\n\s*\n/u;
  *  `uploading` names the slot a file converts for, its language or null for the picture. */
 export type WaitingObject = PendingObject & { readonly uploading?: { readonly language: Language | null } };
 
-export interface SheetEditsDeps {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly texts: MapTexts;
-  readonly files: PageFiles;
+export interface SheetEditsDeps
+  extends Pick<PagesTabDeps, 'words' | 'model' | 'texts' | 'files' | 'commitText' | 'toast'> {
   readonly page: OpenPage;
-  /** The sheet the author types into. */
   readonly sheet: () => Sheet;
-  /** Put `edit` in place as one undo step; false for none. */
   readonly commit: (edit: TextEdit | null) => boolean;
-  /** Write a text of a page in `language`, as every text of the stage is written. */
-  readonly commitText: (entry: MapTextEntry, language: Language, value: string) => void;
-  readonly toast: (text: string) => void;
-  /** Puts the caret in the row of block `at`, or the keyboard on its object. */
   readonly land: (at: number, caret?: number | 'end') => boolean;
   readonly pending: () => WaitingObject | null;
   readonly wait: (next: WaitingObject | null) => void;
-  /** Draw the tab from the map as it stands. */
   readonly show: () => void;
   readonly focusList: () => void;
 }
 
-/** The edits the open page's sheet asks for, each one undo step. */
 export type SheetEdits = Omit<
   PageEditorEvents['sheet'],
   'view' | 'moveView' | 'pickPlace' | 'toggle' | 'openFile' | 'showOnMap' | 'openRule' | 'leave'
@@ -65,7 +51,6 @@ export interface PageSheetEdits {
   writeText(key: string, language: Language, value: string): void;
 }
 
-/** The open page's words, rows and files as its sheet edits them, through the texts model. */
 export function createSheetEdits(deps: SheetEditsDeps): PageSheetEdits {
   const { words, model, texts, page, commit } = deps;
 
@@ -101,7 +86,6 @@ export function createSheetEdits(deps: SheetEditsDeps): PageSheetEdits {
     if (playing !== null && assets.includes(playing) && playing !== next) deps.files.media.stop();
   }
 
-  /** Writes the words of row `key` in `language`. */
   function writeText(key: string, language: Language, value: string): void {
     const row = page.row();
     const target = page.targetOf(key);

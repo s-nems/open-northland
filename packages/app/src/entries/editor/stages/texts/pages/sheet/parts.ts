@@ -13,7 +13,6 @@ import type { SheetEvents, SheetSide } from './sheet.js';
 
 type TextsWords = EditorMessages['texts'];
 
-/** What a row's picture, recording, map view or chip asks of the sheet. */
 type ObjectEvents = Pick<
   SheetEvents,
   | 'pick'
@@ -42,32 +41,21 @@ export interface Parts {
   mirror: HTMLElement | null;
 }
 
-/** The shown rows' parts, made once per row and drawn anew from each view of the page. */
 export interface SheetParts {
-  /** The rows' keys, top down. */
   order(): readonly string[];
-  /** Every shown row's parts, top down. */
   rows(): Parts[];
   of(key: string | null | undefined): Parts | undefined;
   cellOf(key: string, side: SheetSide): SheetCell | undefined;
-  /** Keep the parts of each row of `view` that keeps its kind, make those of the others, and drop
-   *  those of rows gone. */
   keep(view: SheetView): void;
-  /** Draw each row of `view`; `ruled` says a rule shows the page, `picking` names the row whose place
-   *  the armed map waits for. */
   draw(view: SheetView, ruled: boolean, picking: string | null): void;
-  /** Set the rows as the book reads them with what the base cells hold typed; whether the book sets
-   *  the page's centred prose flush left. */
   dress(): boolean;
 }
 
 const NONE: RowLook = { kind: 'none' };
 
-/** The key of the row `target` stands in; null outside the rows. */
 export const keyIn = (target: EventTarget | null): string | null =>
   target instanceof Element ? (target.closest<HTMLElement>('.editor-sheet__row')?.dataset.key ?? null) : null;
 
-/** The sheet `target` stands on. */
 export const sideIn = (target: EventTarget | null): SheetSide =>
   target instanceof Element && target.closest('[data-side="beside"]') !== null ? 'beside' : 'base';
 

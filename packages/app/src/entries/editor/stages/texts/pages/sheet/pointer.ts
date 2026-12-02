@@ -6,31 +6,22 @@ import type { SheetEvents } from './sheet.js';
 
 export interface SheetPointerDeps {
   readonly root: HTMLElement;
-  /** The base sheet and its rows, where a press beside the rows and the grip act. */
   readonly leaf: HTMLElement;
   readonly lines: HTMLElement;
-  /** The grip's tip. */
   readonly tip: string;
   readonly parts: SheetParts;
   readonly selection: RowSelection;
-  /** The row the caret was last in, null before any. */
   readonly active: () => string | null;
-  /** The author adds, moves and styles rows. */
   readonly editable: () => boolean;
   readonly events: Pick<SheetEvents, 'append' | 'moveTo'>;
 }
 
 export interface SheetPointer {
-  /** The grip a row is dragged by, which the sheet holds. */
   readonly handle: HTMLElement;
-  /** Stand the grip beside row `key`, or hide it for null or on a sheet the author does not lay out. */
   showHandle(key: string | null): void;
-  /** The row the grip stands beside; null while it is hidden. */
   handled(): string | null;
 }
 
-/** What the pointer does on the sheet: a press beside the rows, a press with Shift selecting rows, and
- *  the grip that drags a row to another place. */
 export function createSheetPointer(deps: SheetPointerDeps): SheetPointer {
   const { root, leaf, lines, parts, selection, events } = deps;
   const partsOf = parts.of;

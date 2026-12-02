@@ -1,13 +1,11 @@
 import type { SheetParts } from './parts.js';
 
 export interface RowSelection {
-  /** The rows selected, top down. */
   keys(): readonly string[];
   /** Select `keys`; none drops the anchor. */
   select(keys: readonly string[]): void;
   /** Select the rows from `from`, which anchors the selection, to `to`. */
   span(from: string, to: string): void;
-  /** Select every row, anchored at the first. */
   all(): void;
   /** Grow or shrink the selection by a row towards `by`, from row `key` while it anchors nothing. */
   extend(key: string, by: -1 | 1): void;
@@ -15,7 +13,6 @@ export interface RowSelection {
   keep(shown: ReadonlySet<string>): void;
 }
 
-/** The selection of `parts`' rows; `changed` hears of each selection the author makes. */
 export function createRowSelection(parts: SheetParts, changed: () => void): RowSelection {
   /** The rows selected as wholes, from `anchor` on. */
   let selected: string[] = [];
