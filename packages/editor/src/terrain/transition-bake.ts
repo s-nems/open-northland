@@ -22,11 +22,11 @@ export const UNANSWERED = 0xffff;
 /** The transition overlays of one terrain edit. */
 interface TransitionBake {
   /**
-   * Brings the overlays of the cells of `box` up to the ground as it stands. A triangle takes the
-   * rule's overlays in both layers where the rule answers for either otherwise than on the map
-   * before the edit, and the values it held before the edit where the rule answers the same, so
-   * imported overlays the rule does not give back stay until an edit changes the ground they rest on. A cell in `picks` keeps its
-   * layers, and one the edit took out of `picks` takes the rule's overlay in every layer.
+   * Brings the overlays of the cells of `box` up to the ground as it stands. A triangle takes the rule's
+   * overlays in both layers where the rule answers for either otherwise than on the map before the edit, and
+   * the values it held before the edit where the rule answers the same, so imported overlays the rule does
+   * not give back stay until an edit changes the ground they rest on. A cell in `picks` keeps its layers, and
+   * one the edit took out of `picks` takes the rule's overlay in every layer.
    */
   rewrite(box: CellBox): void;
   /** Gives the cells of `box` outside `picks` the rule's overlays in every layer, whatever they held. */

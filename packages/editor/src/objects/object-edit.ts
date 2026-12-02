@@ -163,8 +163,8 @@ export function ownable(
 }
 
 /**
- * Every thing of `set` on the scope `subMap` given to `seat`, or to nobody with null, as one undo step named by
- * `step`: the walls and gates in one edit of the terrain, and the units with the crew ties the change
+ * Every thing of `set` on the scope `subMap` given to `seat`, or to nobody with null, as one undo step named
+ * by `step`: the walls and gates in one edit of the terrain, and the units with the crew ties the change
  * leaves across two owners left out (`setOwner`). A unit always has an owner, so null leaves the units as
  * they are.
  */

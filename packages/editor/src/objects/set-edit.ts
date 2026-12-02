@@ -212,13 +212,13 @@ function nearWith(units: readonly Unit[], changed: ReadonlyMap<UnitId, Unit>): U
 }
 
 /**
- * The edit `request` makes of the scope `subMap` of `model`, its documents made from those in place, or why it
- * makes none. Every thing stands exactly where it lands or the edit is refused, naming the first that
- * does not: a landscape object on ground its kind takes, on no other object, unit that stays, building
- * wall or road; a shoal on water and on no other shoal; an animal where it can walk and on no unit that
- * stays; a building, person, vehicle or signpost as `restandOwned` stands it among the units that stay.
- * Its things keep their shifts from each other, so two that shared a node in the source share it again.
- * Its cost is the things it puts and a pass over the units.
+ * The edit `request` makes of the scope `subMap` of `model`, its documents made from those in place, or why
+ * it makes none. Every thing stands exactly where it lands or the edit is refused, naming the first that does
+ * not: a landscape object on ground its kind takes, on no other object, unit that stays, building wall or
+ * road; a shoal on water and on no other shoal; an animal where it can walk and on no unit that stays; a
+ * building, person, vehicle or signpost as `restandOwned` stands it among the units that stay. Its things
+ * keep their shifts from each other, so two that shared a node in the source share it again. Its cost is the
+ * things it puts and a pass over the units.
  */
 export function planSetEdit(
   model: MapModel,

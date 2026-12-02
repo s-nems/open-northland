@@ -149,9 +149,9 @@ export function losesAnything(lost: ResizeLosses): boolean {
 
 /**
  * Puts `resize` in place as one undo step of the Terrain stage: the terrain in its new frame, its ground
- * brought up to `rules` along the sides that moved (`settleResizedGround`), then the script, the
- * briefing and the editor's document. An undo puts back the very terrain the resize replaced. Refuses a resize made from other
- * documents than those in place before it changes anything; the terrain it holds goes to the model, so
+ * brought up to `rules` along the sides that moved (`settleResizedGround`), then the script, the briefing and
+ * the editor's document. An undo puts back the very terrain the resize replaced. Refuses a resize made from
+ * other documents than those in place before it changes anything; the terrain it holds goes to the model, so
  * a resize is put in place once.
  */
 export function commitResize(model: MapModel, history: History, rules: GroundRules, resize: MapResize): void {

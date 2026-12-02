@@ -155,9 +155,9 @@ export function withRadius(
 
 /**
  * Every seat of `map` in number order: the people and buildings it has, where it starts and the goods its
- * start holds, what lies within `radius` hexes of its start, the objects as the map's measure reads them and the room to
- * build as the ground gives it, and the walking route to its nearest rival ({@link rivalGoals}) along
- * the ground's edges onto the nodes a settler walks, the buildings starts stand in walked through.
+ * start holds, what lies within `radius` hexes of its start, the objects as the map's measure reads them and
+ * the room to build as the ground gives it, and the walking route to its nearest rival ({@link rivalGoals})
+ * along the ground's edges onto the nodes a settler walks, the buildings starts stand in walked through.
  * `flood` keeps the walks' scratch.
  */
 export function compareStarts(map: ComparedMap, flood: WalkFlood, radius: number): readonly ComparedSeat[] {

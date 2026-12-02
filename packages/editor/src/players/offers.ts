@@ -31,8 +31,8 @@ interface OfferHolder {
   readonly offers: readonly Offer[];
 }
 
-/** Why an offer was not added: the map hands the game {@link OFFER_LIMIT} already, or the building's new group
- *  found no id or no room in the list. */
+/** Why an offer was not added: the map hands the game {@link OFFER_LIMIT} already, or the building's new
+ *  group found no id or no room in the list. */
 type OfferRefusal = 'full' | ThingRefusal | IdRefusal;
 
 /** An offer's edit: the script it makes, or the script as it was and why. */

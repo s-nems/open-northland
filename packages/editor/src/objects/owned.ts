@@ -139,7 +139,8 @@ export function placePeople(
   return { script: { ...script, units: [...script.units, ...placed] }, placed };
 }
 
-/** A seat's start and the nodes of its surroundings, as `hy * width + hx`, which a unit placed there joins. */
+/** A seat's start and the nodes of its surroundings, as `hy * width + hx`, which a unit placed there
+ *  joins. */
 export interface StartReach {
   readonly start: Start;
   readonly around: ReadonlySet<number>;

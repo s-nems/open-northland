@@ -76,16 +76,16 @@ export interface MapSaveDeps {
 }
 
 /**
- * What saving `map` over `last` writes, or null when it changes nothing in the store. A map the
- * store holds nothing of (`last` null) writes every document; any other writes the `edited`
- * documents that differ from the stored ones (`saveDocuments`), and over a map its store holds in an
- * older format (`StoredMap.lifted`) every document as soon as it writes anything. An asset is written once, when the
- * meta document lists it and the store lacks it, and leaves the store when the meta document lists
- * it no more; a listed asset nobody holds the bytes of is left out, and the map opens without it.
- * The rules fingerprint, the main map's and every sub-map's together, is read again only when a
- * terrain or a script of any of them is written, since it costs a pass over each terrain. A script the content cannot lower still saves, listed without seats.
- * A map without a picture of its own keeps a terrain preview, a picture file the meta document does
- * not list, which its row names as its picture; the map loses it once the author gives it one.
+ * What saving `map` over `last` writes, or null when it changes nothing in the store. A map the store
+ * holds nothing of (`last` null) writes every document; any other writes the `edited` documents that
+ * differ from the stored ones (`saveDocuments`), and over a map stored in an older format
+ * (`StoredMap.lifted`) every document as soon as it writes anything. An asset is written once, when the
+ * meta document lists it and the store lacks it, and leaves the store when the meta document lists it
+ * no more; a listed asset nobody holds the bytes of is left out, and the map opens without it. The
+ * rules fingerprint of all the map's scopes is read again only when a terrain or a script is written,
+ * since it costs a pass over each terrain. A script the content cannot lower still saves, listed
+ * without seats. A map without a picture of its own keeps a terrain preview, a picture file the meta
+ * document does not list, which its row names as its picture until the author gives it one.
  */
 export function saveMap(
   map: MapContent,

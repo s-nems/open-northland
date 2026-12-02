@@ -174,12 +174,11 @@ export interface FillRun {
 }
 
 /**
- * Begins writing `fill` on exactly the vertices inside `box` of the main map or sub-map `subMap` of
- * `model`, the whole map without one, as the step `name` of `history`: the brush's writes over those vertices in one terrain
- * edit, without a stamp's step to lower-ranked neighbours, so no vertex outside changes, while a
- * triangle at the edge may keep a neighbour's ground. The refusal when it would write nothing, and
- * then no step. Throws what the brush refuses: a material the content lacks, a height outside the
- * tools' range.
+ * Begins writing `fill` on exactly the vertices inside `box` of the main map or sub-map `subMap` of `model`,
+ * the whole map without one, as the step `name` of `history`: the brush's writes over those vertices in one
+ * terrain edit, without a stamp's step to lower-ranked neighbours, so no vertex outside changes, while a
+ * triangle at the edge may keep a neighbour's ground. The refusal when it would write nothing, and then no
+ * step. Throws what the brush refuses: a material the content lacks, a height outside the tools' range.
  */
 export function beginFill(
   model: MapModel,

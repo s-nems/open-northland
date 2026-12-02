@@ -121,9 +121,9 @@ export interface RecipeWriter {
   ruleIds(count: number): readonly RuleId[] | null;
 }
 
-/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule, tribute, page or
- *  sub-map of the map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
- *  rule to write (`empty`). */
+/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule, tribute, page
+ *  or sub-map of the map it names that is gone (`gone`), a rule of the map that no longer fits its field
+ *  (`unfit`), or no rule to write (`empty`). */
 type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
 /** A landscape object a recipe lays on the shown map with its rules, or whose level it sets where that

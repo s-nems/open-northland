@@ -59,29 +59,23 @@ interface NumberPick extends Bounds {
   readonly fromOne: boolean;
 }
 
-/**
- * What a slot of a line takes, which says the picker that opens on it: a seat,
- * with the named form of script player 20 it may hold; a civilization beside a seat or an animal
- * species; a content record, or a good a slot of a person's equipment takes; a `[GfxHouse]` record
- * with its level; a landscape graphic; a number, a size, a distance in hexes, a time, a tint or a sound id within its bounds; a limit, which
- * also takes `all`; a weather density, stored in steps of `step` and typed as their count; a place of a kind, or the named form its field takes in a place's stead; a group of
- * a kind, with the named form that stands for no group (`none` where the line gives a group,
- * `untagged` where it picks by one); another thing of the map by id; an attitude of `stances`;
- * a person's or an animal's traits, a chest's contents, or one building trait by its bit; an info line
- * of `lines`; a sub-map or a separate map's two numbers.
- */
+/** What a slot of a line takes, which says the picker that opens on it. */
 export type SlotPick =
+  // A seat, with the named form of script player 20 it may hold.
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
   | { readonly kind: 'tribe' | 'species' | 'age' | 'house' | 'landscape' }
   | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
+  // A limit also takes `all`.
   | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' | 'limit' })
+  // A weather density, stored in steps of `step` and typed as their count.
   | (Bounds & { readonly kind: 'density'; readonly step: number })
   | { readonly kind: 'place'; readonly place: PlaceKind; readonly named: 'wholeMap' | 'clear' | null }
   | {
       readonly kind: 'group';
       readonly group: GroupKind;
       readonly keep: boolean;
+      /** The form for no group: `none` where the line gives a group, `untagged` where it picks by one. */
       readonly noGroup: 'none' | 'untagged';
     }
   | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' }

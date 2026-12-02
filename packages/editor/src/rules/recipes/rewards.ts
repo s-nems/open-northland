@@ -18,8 +18,8 @@ export type Unlockable =
 export type RevealedArea = PlaceChoice<'area'> | 'wholeMap';
 
 /** What a seat gets for an objective met or a tribute paid: goods into its warehouses, men or a vehicle
- *  with its commander at a point, the unlock of a building, a profession or a product of a tribe, a revealed area or the whole
- *  map, or a new attitude between it and another seat, both ways. */
+ *  with its commander at a point, the unlock of a building, a profession or a product of a tribe, a
+ *  revealed area or the whole map, or a new attitude between it and another seat, both ways. */
 export type Reward =
   | { readonly kind: 'goods'; readonly good: string; readonly amount: number }
   | {

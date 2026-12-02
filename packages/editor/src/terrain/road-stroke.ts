@@ -91,9 +91,9 @@ export interface RoadStroke extends Stroke<RoadStamp> {
 }
 
 /**
- * Begins a stroke of „Droga” on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: one terrain
- * edit of the road's nodes. Laying takes only the nodes of the land kind the ground lattice gives, so
- * water and void get no road; lifting takes the road off every covered node. A roughness exception
+ * Begins a stroke of „Droga” on the main map or sub-map `subMap` of `model`, as the step `name` of `history`:
+ * one terrain edit of the road's nodes. Laying takes only the nodes of the land kind the ground lattice
+ * gives, so water and void get no road; lifting takes the road off every covered node. A roughness exception
  * on a node it changed leaves the lane where the rule then gives its value.
  */
 export function beginRoadStroke(

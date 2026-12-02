@@ -21,11 +21,11 @@ interface MovedBriefing {
 }
 
 /**
- * `briefing` moved by `frame` as its map moves, a map of `from` cells before: every move of the view a
- * page makes onto a node and every map view it shows round a node, at its new node. One onto a node the frame cuts off goes, so its
- * page no longer moves the view there or shows that place; one onto a node the old map did not hold
- * moves on wherever it lands. A page without such a block stays the same object, and so does a briefing
- * without any.
+ * `briefing` moved by `frame` as its map moves, a map of `from` cells before: every move of the view a page
+ * makes onto a node and every map view it shows round a node, at its new node. One onto a node the frame cuts
+ * off goes, so its page no longer moves the view there or shows that place; one onto a node the old map did
+ * not hold moves on wherever it lands. A page without such a block stays the same object, and so does a
+ * briefing without any.
  */
 export function movedBriefing(
   briefing: BriefingDocument,

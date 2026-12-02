@@ -12,21 +12,22 @@ import type { CatalogueText } from '../model/message.js';
 import type { Check, Finding } from './checker.js';
 import type { EditorCheckId } from './ids.js';
 
-/**
- * What a copy lacks of the original-format map it was converted from: lines of its rules no line of
- * the editor holds, an action the game cannot act on left out and a condition stored as one always or
- * never met, rows the game reads that the map format cannot hold, rows about its seats the game does
- * nothing with and so left out, units and their details the game
- * skips, texts and briefing pages its rules name and the folder lacks, and, for a folder or file that held the terrain alone, no script and no texts at all.
- */
+/** What a copy lacks of the original-format map it was converted from. */
 export type ConversionLoss =
+  // Rule lines no editor line holds: an action the game cannot act on left out, a condition stored as
+  // one always or never met.
   | 'resolvedLines'
+  // Rows the game reads that the map format cannot hold.
   | 'lostRows'
+  // Rows about its seats the game does nothing with, left out.
   | 'unreadSeatRows'
+  // Units and their details the game skips.
   | 'skippedUnits'
   | 'droppedDetails'
+  // Texts and briefing pages its rules name and the folder lacks.
   | 'missingTexts'
   | 'missingPages'
+  // A folder or file that held the terrain alone.
   | 'noScript'
   | 'noTexts';
 

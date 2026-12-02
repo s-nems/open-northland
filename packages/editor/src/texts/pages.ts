@@ -172,10 +172,11 @@ type ParagraphRefusal = 'emptyLine';
 
 /**
  * The map with the paragraph at `block` of converted page `id` of scope `subMap` reading `value` in
- * `language`, its ends trimmed, its line ends plain and cut to the format's longest text; an empty
- * value leaves the paragraph in place without text. Every other block, language and recording of the
- * page keeps its object, so the page keeps its layout, pictures, map views and colours. A value with an
- * empty line inside is refused: one paragraph is one block. Null where the page holds no paragraph there, as when it went meanwhile.
+ * `language`, its ends trimmed, its line ends plain and cut to the format's longest text; an empty value
+ * leaves the paragraph in place without text. Every other block, language and recording of the page keeps its
+ * object, so the page keeps its layout, pictures, map views and colours. A value with an empty line inside is
+ * refused: one paragraph is one block. Null where the page holds no paragraph there, as when it went
+ * meanwhile.
  */
 export function setConvertedText(
   map: MapContent,

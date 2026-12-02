@@ -36,9 +36,10 @@ export const takesNoSecondTime = (rule: Rule): boolean =>
 /**
  * How an edit changed the pace of a repeating rule, for the note that tells the author. `added`: the
  * editor wrote the default pause as the last condition. `removed`: the editor took its pause out, as a
- * new time paces the rule, the rule no longer repeats, or not every condition must hold. `unpaced`: the rule now repeats with no time
- * condition, so it fires at every check while its conditions hold; the editor writes no pause where
- * not every condition must hold, since there a pause alone would fire the rule.
+ * new time paces the rule, the rule no longer repeats, or not every condition must hold. `unpaced`:
+ * the rule now repeats with no time condition, so it fires at every check while its conditions hold;
+ * the editor writes no pause where not every condition must hold, since there a pause alone would fire
+ * the rule.
  */
 type PauseChange = 'added' | 'removed' | 'unpaced' | null;
 

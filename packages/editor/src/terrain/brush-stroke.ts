@@ -42,8 +42,9 @@ interface StrokeWrites<Stamp> {
 }
 
 /**
- * Begins a stroke on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: `open` makes its writes
- * over the stroke's one terrain edit. Throws what `open` refuses, and then leaves no step open.
+ * Begins a stroke on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: `open`
+ * makes its writes over the stroke's one terrain edit. Throws what `open` refuses, and then leaves no step
+ * open.
  */
 export function beginStroke<Stamp>(
   model: MapModel,
@@ -90,12 +91,12 @@ export function beginStroke<Stamp>(
 }
 
 /**
- * Begins a stroke of `tool` on the main map or sub-map `subMap` of `model`, as the step `name` of `history`. „Woda”
- * writes its material on the covered vertices as „Podłoże” does and levels those that were not
- * water before the stroke to the height the vertex under the brush's centre had when it began, so
- * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses,
- * before it writes anything: a material the content lacks, or one whose names the terrain's
- * dictionaries have no room for (`groundFits`); then it leaves no step open.
+ * Begins a stroke of `tool` on the main map or sub-map `subMap` of `model`, as the step `name` of `history`.
+ * „Woda” writes its material on the covered vertices as „Podłoże” does and levels those that were not water
+ * before the stroke to the height the vertex under the brush's centre had when it began, so new water lies
+ * flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, before it writes
+ * anything: a material the content lacks, or one whose names the terrain's dictionaries have no room for
+ * (`groundFits`); then it leaves no step open.
  */
 export function beginBrushStroke(
   model: MapModel,

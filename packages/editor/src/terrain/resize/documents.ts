@@ -47,13 +47,13 @@ export interface ScriptLosses {
 }
 
 /**
- * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place, weather
- * area and add-on point at its new node, a weather area that reached an edge at the new edge. What the frame cuts off goes: a unit with every link to it and the offers of a group of
- * buildings it leaves without a building, a place with every field that
- * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a
- * siege target, a sea landing whose ship or shore is cut off, the porters' flag, and the siege whose
- * stronghold is. The add-on that keeps no row goes off. A place the old map did not hold moves on
- * wherever it lands, counted in `strayPlaces`.
+ * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place,
+ * weather area and add-on point at its new node, a weather area that reached an edge at the new edge.
+ * What the frame cuts off goes: a unit with every link to it and the offers of a group of buildings it
+ * leaves without a building, a place with every field that names it emptied, a weather area cut down
+ * to the map or gone when nothing of it is left, a siege target, a sea landing whose ship or shore is
+ * cut off, the porters' flag, and the siege whose stronghold is. The add-on that keeps no row goes
+ * off. A place the old map did not hold moves on wherever it lands, counted in `strayPlaces`.
  */
 export function movedScript(
   script: ScriptDocument,
