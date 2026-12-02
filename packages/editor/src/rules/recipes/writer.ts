@@ -30,6 +30,7 @@ import { freeId, type MapContent, type MapScopeModel, patchStrings, scopeOf } fr
 import { addPage, renamePage } from '../../texts/pages.js';
 import { BRIEFING_PARTS, recordsSwap, writeRecord, writtenText } from '../../texts/records.js';
 import { ruleStep } from '../script/edit.js';
+import { joinGroup } from '../script/groups.js';
 import { hasEmptyField } from '../script/references.js';
 import { setRepeat } from '../script/repeat.js';
 import { addFolder, inserted, ruleIds, setFolderLabel, setRule } from '../script/rules.js';
@@ -38,7 +39,6 @@ import {
   addPlace,
   addTribute,
   type GroupKind,
-  joinGroup,
   type NewPlace,
   type PlaceKind,
   type ThingRefusal,

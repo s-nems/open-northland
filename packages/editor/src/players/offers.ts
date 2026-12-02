@@ -7,7 +7,8 @@ import {
   type UnitId,
 } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../model/index.js';
-import { addGroup, joinGroup, type ThingRefusal } from '../rules/script/things.js';
+import { joinGroup } from '../rules/script/groups.js';
+import { addGroup, type ThingRefusal } from '../rules/script/things.js';
 
 type Group = ScriptDocument['groups'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;

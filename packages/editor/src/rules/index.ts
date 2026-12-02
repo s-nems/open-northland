@@ -152,6 +152,7 @@ export {
   readEnding,
   setEnding,
 } from './script/ending.js';
+export { emptyGroup, groupMembers, holds, joinGroup, leaveGroup, setGroupPalettes } from './script/groups.js';
 export {
   addEntry,
   addLine,
@@ -189,6 +190,14 @@ export {
   peopleGroup,
   placedGoods,
 } from './script/people.js';
+export {
+  coversMap,
+  PLACE_SIZE,
+  type PlaceSpot,
+  placeSize,
+  setPlaceSpot,
+  wholeMapSize,
+} from './script/places.js';
 export { hasEmptyField, type Referent } from './script/references.js';
 export {
   addPause,
@@ -215,30 +224,18 @@ export {
   addPlace,
   addSignal,
   addTribute,
-  coversMap,
-  emptyGroup,
   type GroupKind,
-  groupMembers,
   groupRefusal,
   hasFreeSlot,
-  holds,
-  joinGroup,
   type LabelRefusal,
   labelTaken,
-  leaveGroup,
   type NewPlace,
   type NewThing,
   numberTwins,
-  PLACE_SIZE,
   type PlaceKind,
-  type PlaceSpot,
   placeRefusal,
-  placeSize,
-  setGroupPalettes,
-  setPlaceSpot,
   setThingLabel,
   type ThingRefusal,
-  wholeMapSize,
 } from './script/things.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export { outOfPlay, type RuleSituation, type ScriptIndex, scriptIndex, type Use } from './script/used-by.js';

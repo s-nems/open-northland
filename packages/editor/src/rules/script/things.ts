@@ -3,7 +3,6 @@ import {
   type AreaId,
   type Group,
   type GroupId,
-  INT32_MAX,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -12,14 +11,11 @@ import {
   type SignalId,
   type SquareId,
   type TributeId,
-  type Unit,
-  type UnitId,
 } from '@open-northland/data/map-format';
-import type { ModelPart } from '../../model/index.js';
 import { freeId } from '../../model/index.js';
 import type { ScriptThing } from './delete.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { inserted, rewritten, storedLabel } from './rules.js';
+import { inserted, ruleEdit, storedLabel } from './rules.js';
 
 type Unnamed<Row> = Row extends unknown ? Omit<Row, 'id' | 'label'> : never;
 
@@ -33,13 +29,6 @@ const PLACE_STEP = { point: 'newPoint', area: 'newArea', square: 'newSquare' } a
   PlaceKind,
   RuleStep
 >;
-/** The unit kind each group kind holds. */
-const MEMBER_KIND = {
-  people: 'person',
-  vehicles: 'vehicle',
-  buildings: 'building',
-  animals: 'animal',
-} as const satisfies Record<GroupKind, Unit['kind']>;
 /** Buildings and animals share the game's `objectId` numbers (MAP-FORMAT.md "Script document"). */
 const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
   people: ['people'],
@@ -51,9 +40,6 @@ const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
 export const FIRST_GROUP_NUMBER = 1;
 const FIRST_SLOT = 0;
 
-const RULES: readonly ModelPart[] = ['rules'];
-const MEMBERS: readonly ModelPart[] = ['units', 'rules'];
-
 /** Why a new thing was not made, the script unchanged: every slot of a tribute or a signal is taken, its
  *  kind's ids ran out, or its list holds as many as the format takes. */
 export type ThingRefusal = 'noFreeSlot' | 'noFreeId' | 'listFull';
@@ -63,12 +49,8 @@ export type LabelRefusal = 'taken';
 /** A new thing of the script and its id, or why there is none. */
 export type NewThing<Id> = ScriptEdit & { readonly id: Id | null; readonly refused: ThingRefusal | null };
 
-const edit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep, parts = RULES): ScriptEdit => ({
-  base,
-  script,
-  step: ruleStep(step),
-  parts,
-});
+const edit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep): ScriptEdit =>
+  ruleEdit(base, script, ruleStep(step));
 
 /** `row` with `label` as its name; an empty label leaves it unnamed. */
 function named<Row extends object>(row: Row, label: string | undefined): Row & { readonly label?: string } {
@@ -301,152 +283,4 @@ export function setThingLabel(
     return { ...edit(script, next, step), refused: null };
   }
   throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
-}
-
-/** Where a place lies: its node and, for an area or a square, its size in hexes. */
-export interface PlaceSpot {
-  readonly hx: number;
-  readonly hy: number;
-  /** An area's range or a square's half side; a point has none. */
-  readonly size?: number;
-}
-
-const MOVE_STEP = { point: 'movePoint', area: 'moveArea', square: 'moveSquare' } as const satisfies Record<
-  PlaceKind,
-  RuleStep
->;
-const SIZE_STEP = { area: 'areaRange', square: 'squareHalf' } as const satisfies Record<
-  Exclude<PlaceKind, 'point'>,
-  RuleStep
->;
-
-/** The size place `place` reaches, 0 for a point. */
-export function placeSize(place: Place): number {
-  return place.kind === 'point' ? 0 : place.range;
-}
-
-/** An area's range or a square's half side as the game reads it, in hexes: 0 holds the centre alone,
- *  and a size past the map's edge reaches the whole map. */
-export const PLACE_SIZE = { min: 0, max: INT32_MAX } as const;
-
-/** A map's half-cell lattice, `width` by `height` nodes. */
-interface Lattice {
-  readonly width: number;
-  readonly height: number;
-}
-
-/**
- * The size of an area or a square that reaches the whole map from anywhere on it, whatever reads it: the
- * lattice's width and height in nodes together, the range past which the game reveals the whole map. A
- * tint's disc and a computer plan's range reach less far than a rule's range of the same number.
- */
-export function wholeMapSize(nodes: Lattice): number {
-  return nodes.width + nodes.height;
-}
-
-/** Whether area or square `place` reaches the whole map ({@link wholeMapSize}); a point never. */
-export function coversMap(place: Place, nodes: Lattice): boolean {
-  return place.kind !== 'point' && placeSize(place) >= wholeMapSize(nodes);
-}
-
-/**
- * Place `id` at `spot`: its node and, for an area or a square, its size when `spot` gives one. The step
- * names a move when the node changes, else the new size; the script stays as it was when neither does.
- * Every rule that names the place follows it.
- */
-export function setPlaceSpot(
-  script: ScriptDocument,
-  id: PointId | AreaId | SquareId,
-  spot: PlaceSpot,
-): ScriptEdit {
-  const at = script.places.findIndex((place) => place.id === id);
-  const place = script.places[at];
-  if (place === undefined) throw new Error(`rules: the script has no place ${id}`);
-  const { hx, hy, size = placeSize(place) } = spot;
-  if (![hx, hy, size].every(Number.isInteger) || size < 0)
-    throw new RangeError(`rules: no place at ${hx}, ${hy} of size ${size}`);
-  const moved = hx !== place.hx || hy !== place.hy;
-  const step = moved || place.kind === 'point' ? MOVE_STEP[place.kind] : SIZE_STEP[place.kind];
-  if (!moved && size === placeSize(place)) return edit(script, script, step);
-  const next: Place = place.kind === 'point' ? { ...place, hx, hy } : { ...place, hx, hy, range: size };
-  const places = script.places.map((each, index) => (index === at ? next : each));
-  return edit(script, { ...script, places }, step);
-}
-
-/** Whether placed unit `unit` is of the kind group `group` holds. */
-export function holds(group: Group, unit: Unit): boolean {
-  return unit.kind === MEMBER_KIND[group.kind];
-}
-
-/** The script with placed unit `unit` in group `group`, which must hold units of its kind. */
-export function joinGroup(script: ScriptDocument, unit: UnitId, group: GroupId): ScriptEdit {
-  const target = script.groups.find((each) => each.id === group);
-  if (target === undefined) throw new Error(`rules: the script has no group ${group}`);
-  const at = script.units.findIndex((each) => each.id === unit);
-  const placed = script.units[at];
-  if (placed === undefined) throw new Error(`rules: the script has no unit ${unit}`);
-  if (!holds(target, placed)) throw new RangeError(`rules: group ${group} holds no ${placed.kind}`);
-  if ('group' in placed && placed.group === group) return edit(script, script, 'joinGroup', MEMBERS);
-  // A unit of a group's kind is never a signpost, the one kind without a group.
-  const joined = { ...placed, group } as Unit;
-  const units = script.units.map((each, index) => (index === at ? joined : each));
-  return edit(script, { ...script, units }, 'joinGroup', MEMBERS);
-}
-
-/** The script with placed unit `unit` in no group. */
-export function leaveGroup(script: ScriptDocument, unit: UnitId): ScriptEdit {
-  const at = script.units.findIndex((each) => each.id === unit);
-  const placed = script.units[at];
-  if (placed === undefined) throw new Error(`rules: the script has no unit ${unit}`);
-  if (!('group' in placed) || placed.group === undefined) return edit(script, script, 'leaveGroup', MEMBERS);
-  const { group: _, ...left } = placed;
-  // The unit keeps its kind; only its group goes.
-  const units = script.units.map((each, index) => (index === at ? (left as Unit) : each));
-  return edit(script, { ...script, units }, 'leaveGroup', MEMBERS);
-}
-
-/** The script with every placed unit of group `id` in no group; a rule that puts people into the group
- *  still does. */
-export function emptyGroup(script: ScriptDocument, id: GroupId): ScriptEdit {
-  if (!script.groups.some((group) => group.id === id))
-    throw new Error(`rules: the script has no group ${id}`);
-  const units = rewritten(script.units, (unit) => {
-    if (!('group' in unit) || unit.group !== id) return unit;
-    const { group: _, ...left } = unit;
-    // The unit keeps its kind; only its group goes.
-    return left as Unit;
-  });
-  return edit(script, units === script.units ? script : { ...script, units }, 'emptyGroup', MEMBERS);
-}
-
-/**
- * The script with people group `id` dressing every member the map places in it in the recipes
- * `palettes`, laid in order over the look the game gives each; none leaves the game's own look. A group
- * of another kind, or one that already wears exactly these, is left as it is.
- */
-export function setGroupPalettes(
-  script: ScriptDocument,
-  id: GroupId,
-  palettes: readonly string[],
-): ScriptEdit {
-  const groups = rewritten(script.groups, (group) => {
-    if (group.id !== id || group.kind !== 'people') return group;
-    const held = group.palettes ?? [];
-    if (held.length === palettes.length && held.every((recipe, at) => recipe === palettes[at])) return group;
-    const { palettes: _, ...rest } = group;
-    return palettes.length === 0 ? rest : { ...rest, palettes: [...palettes] };
-  });
-  return edit(script, groups === script.groups ? script : { ...script, groups }, 'groupClothing');
-}
-
-/** The placed units of each group, in placement order. */
-export function groupMembers(units: readonly Unit[]): ReadonlyMap<GroupId, readonly Unit[]> {
-  const members = new Map<GroupId, Unit[]>();
-  for (const unit of units) {
-    if (!('group' in unit) || unit.group === undefined) continue;
-    const held = members.get(unit.group);
-    if (held === undefined) members.set(unit.group, [unit]);
-    else held.push(unit);
-  }
-  return members;
 }

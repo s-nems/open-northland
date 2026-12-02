@@ -5,14 +5,9 @@ import {
   addPlace,
   addSignal,
   addTribute,
-  emptyGroup,
-  groupMembers,
   groupRefusal,
-  joinGroup,
   numberTwins,
   placeRefusal,
-  setGroupPalettes,
-  setPlaceSpot,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
 import { rulesScript } from '../../fixtures/rules.js';
@@ -95,16 +90,6 @@ describe('new things of the script', () => {
     expect(groupRefusal(script)).toBeNull();
   });
 
-  it('puts a placed unit into a group of its kind and refuses one of another kind', () => {
-    const script = rulesScript();
-    const joined = joinGroup(script, 'u3', 'g1');
-    expect(joined.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
-    expect(joined.script.units.filter((unit, at) => unit !== script.units[at])).toHaveLength(1);
-    expect(joined.parts).toContain('units');
-    expect(joinGroup(script, 'u1', 'g1').script).toBe(script);
-    expect(() => joinGroup(script, 'u2', 'g1')).toThrow(RangeError);
-  });
-
   it('names a tribute or a signal, refusing a name another of its kind has', () => {
     const script = addTribute(rulesScript(), 'Myto').script;
     const named = setThingLabel(script, 'tr1', 'Okup');
@@ -143,72 +128,6 @@ describe('new things of the script', () => {
       kind: 'people',
       number: 200,
     });
-  });
-
-  it('moves a place and sizes an area or a square, naming the step by what changed', () => {
-    const script = rulesScript();
-    const moved = setPlaceSpot(script, 'a1', { hx: 7, hy: 8 });
-    expect(moved.script.places[1]).toEqual({
-      id: 'a1',
-      kind: 'area',
-      hx: 7,
-      hy: 8,
-      range: 5,
-      label: 'Wioska',
-    });
-    expect(moved.step.key).toBe('rules.steps.moveArea');
-    expect(moved.script.folders).toBe(script.folders);
-    const sized = setPlaceSpot(script, 'sq1', { hx: 40, hy: 42, size: 9 });
-    expect(sized.script.places[3]).toEqual({ id: 'sq1', kind: 'square', hx: 40, hy: 42, range: 9 });
-    expect(sized.step.key).toBe('rules.steps.squareHalf');
-    expect(setPlaceSpot(script, 'a1', { hx: 20, hy: 22, size: 6 }).step.key).toBe('rules.steps.areaRange');
-    expect(setPlaceSpot(script, 'p1', { hx: 1, hy: 2, size: 4 }).script.places[0]).toEqual({
-      id: 'p1',
-      kind: 'point',
-      hx: 1,
-      hy: 2,
-      label: 'Plaża',
-    });
-    expect(setPlaceSpot(script, 'a1', { hx: 20, hy: 22, size: 5 }).script).toBe(script);
-    expect(canonicalScript(sized.script)).toStrictEqual(sized.script);
-    expect(() => setPlaceSpot(script, 'a1', { hx: 1.5, hy: 2 })).toThrow(RangeError);
-    expect(() => setPlaceSpot(script, 'a1', { hx: 1, hy: 2, size: -1 })).toThrow(RangeError);
-  });
-
-  it('dresses a people group in the chosen looks and gives it back the look the game picks', () => {
-    const script = rulesScript();
-    const people = script.groups.find((group) => group.kind === 'people');
-    if (people === undefined) throw new Error('the fixture holds a people group');
-    const dressed = setGroupPalettes(script, people.id, ['hero_bjarni']);
-    expect(dressed.step.key).toBe('rules.steps.groupClothing');
-    expect(dressed.script.groups.find((group) => group.id === people.id)).toEqual({
-      ...people,
-      palettes: ['hero_bjarni'],
-    });
-    expect(setGroupPalettes(dressed.script, people.id, ['hero_bjarni']).script).toBe(dressed.script);
-    const plain = setGroupPalettes(dressed.script, people.id, []).script;
-    expect(plain.groups).toEqual(script.groups);
-    expect(canonicalScript(dressed.script)).toStrictEqual(dressed.script);
-  });
-
-  it('takes every placed member out of a group and keeps the rest', () => {
-    const script = joinGroup(rulesScript(), 'u3', 'g1').script;
-    const emptied = emptyGroup(script, 'g1');
-    expect(emptied.step.key).toBe('rules.steps.emptyGroup');
-    expect(emptied.parts).toContain('units');
-    expect(emptied.script.units.map((unit) => ('group' in unit ? unit.group : undefined))).toEqual([
-      undefined,
-      'g2',
-      undefined,
-    ]);
-    expect(emptied.script.groups).toBe(script.groups);
-    expect(emptyGroup(emptied.script, 'g1').script).toBe(emptied.script);
-    expect(
-      [...groupMembers(script.units)].map(([group, units]) => [group, units.map((unit) => unit.id)]),
-    ).toEqual([
-      ['g1', ['u1', 'u3']],
-      ['g2', ['u2']],
-    ]);
   });
 
   it('finds the groups the game cannot tell apart, buildings and animals sharing their numbers', () => {
