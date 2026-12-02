@@ -2,7 +2,7 @@ import type { ContentSet, LoweredMapScript, TerrainEntities, TerrainMapFile } fr
 import { decodedTerrainOf, type EditorTerrain } from '@open-northland/editor/model';
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import { lowerMapTerrain } from '../../../content/map/loader.js';
+import { lowerMapTerrain } from '../../../content/map/ground.js';
 import type { WorldTerrain } from '../../../entries/map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
 import { patchedTerrain, type TerrainPost } from './terrain-post.js';

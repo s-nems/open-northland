@@ -5,8 +5,8 @@ import { type LoweredScript, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-for
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
 import * as mapLoader from '../../../src/content/map/loader.js';
-import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { sessionSeating } from '../../../src/game/match/seat-tribes.js';

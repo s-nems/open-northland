@@ -9,7 +9,7 @@ import { LandscapePlacements } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
-import { lowerMapTerrain } from '../../../src/content/map/loader.js';
+import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import {
   buildScriptLandscapeTerrain,
   scriptLandscapeTypes,

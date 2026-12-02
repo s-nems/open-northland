@@ -2,7 +2,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, FOG_MODE, FOG_STATE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../src/content/map/loader.js';
+import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import {

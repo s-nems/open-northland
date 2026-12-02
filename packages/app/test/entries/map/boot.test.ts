@@ -57,10 +57,7 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
 }));
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
 vi.mock('../../../src/content/map-source/index.js', () => ({ findMapSource: async () => mocks.source() }));
-vi.mock('../../../src/content/map/loader.js', async (original) => ({
-  ...(await original<typeof import('../../../src/content/map/loader.js')>()),
-  mapContentNamesOf: () => CONTENT_NAMES,
-}));
+vi.mock('../../../src/content/map/content-names.js', () => ({ mapContentNamesOf: () => CONTENT_NAMES }));
 vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
 
 import {

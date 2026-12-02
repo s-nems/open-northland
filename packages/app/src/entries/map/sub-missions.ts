@@ -8,7 +8,8 @@ import {
   type SubMissionTransition,
 } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { loadMapMeta, loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
+import { lowerMapTerrain } from '../../content/map/ground.js';
+import { loadMapMeta, loadMapScript, loadTerrainMap } from '../../content/map/loader.js';
 import { loadMapSources, type MapSource, mapFetch, servedMap } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';

@@ -21,12 +21,9 @@ import {
 } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import {
-  loadMapScript,
-  loadTerrainMap,
-  mapContentNamesOf,
-  mapGroundTable,
-} from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
+import { mapGroundTable } from '../../../src/content/map/ground.js';
+import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
 import { mapFilePath } from '../../../src/content/map-source/files.js';
 import { savedCheck } from '../../../src/content/map-source/installed.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';

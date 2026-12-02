@@ -73,13 +73,9 @@ import {
 import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import {
-  decodeTerrainDocument,
-  lowerMapScript,
-  lowerMapTerrain,
-  mapContentNamesOf,
-  mapGroundTable,
-} from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
+import { decodeTerrainDocument, lowerMapTerrain, mapGroundTable } from '../../../src/content/map/ground.js';
+import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object-gfx/objects.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';

@@ -16,7 +16,7 @@ import {
 } from '@open-northland/sim';
 import { buildingFootprints } from '../../../content/ir/joins.js';
 import { loadIr } from '../../../content/ir/load.js';
-import { lowerMapTerrain } from '../../../content/map/loader.js';
+import { lowerMapTerrain } from '../../../content/map/ground.js';
 import { loadRuntimeRealContent } from '../../../content/real-content.js';
 import {
   isMapId,

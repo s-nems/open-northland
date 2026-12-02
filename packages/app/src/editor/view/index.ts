@@ -1,6 +1,7 @@
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
-import { mapContentNamesOf, mapGroundRows } from '../../content/map/loader.js';
+import { mapContentNamesOf } from '../../content/map/content-names.js';
+import { mapGroundRows } from '../../content/map/ground.js';
 import { loadMapSources } from '../../content/map-source/index.js';
 import { diag } from '../../diag/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';

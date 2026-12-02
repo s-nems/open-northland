@@ -23,12 +23,9 @@ import {
 import { fx } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import {
-  decodeTerrainDocument,
-  lowerMapScript,
-  lowerMapTerrain,
-  mapContentNamesOf,
-} from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
+import { decodeTerrainDocument, lowerMapTerrain } from '../../../src/content/map/ground.js';
+import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { groundRulesOf } from '../../../src/editor/view/scene.js';

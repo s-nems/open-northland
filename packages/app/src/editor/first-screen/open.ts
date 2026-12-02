@@ -1,5 +1,5 @@
 import { loadIr } from '../../content/ir/load.js';
-import { mapContentNamesOf } from '../../content/map/loader.js';
+import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { carriedParams, menuSearch } from '../../view/params.js';

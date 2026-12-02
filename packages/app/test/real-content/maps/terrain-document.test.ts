@@ -29,7 +29,8 @@ import {
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { decodeTerrainDocument, mapContentNamesOf } from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
+import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
 import {
   contentDir,
   conversionViewUnderTest,

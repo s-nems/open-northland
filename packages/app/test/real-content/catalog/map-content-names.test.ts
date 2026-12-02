@@ -7,7 +7,7 @@ import type { MapContentNames } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The lists of the names view a map document names content by, each a public name space from release

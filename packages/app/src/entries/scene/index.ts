@@ -9,7 +9,7 @@ import {
 import { adminCommand, type Simulation } from '@open-northland/sim';
 import { buildingFootprints } from '../../content/ir/joins.js';
 import { loadIr } from '../../content/ir/load.js';
-import { groundMaterials } from '../../content/map/loader.js';
+import { groundMaterials } from '../../content/map/ground.js';
 import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';

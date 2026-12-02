@@ -13,7 +13,7 @@ import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { soundScenery } from '../../content/audio/scenery.js';
-import { groundMaterials } from '../../content/map/loader.js';
+import { groundMaterials } from '../../content/map/ground.js';
 import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
 import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
 import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';

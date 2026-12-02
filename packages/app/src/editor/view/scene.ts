@@ -8,13 +8,9 @@ import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../content/gui/gfx.js';
 import { landscapeRecordsByName } from '../../content/ir/joins.js';
 import type { ContentIr } from '../../content/ir/rows.js';
+import { groundMaterials, mapGroundTable } from '../../content/map/ground.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
-import {
-  groundMaterials,
-  lowerMapScript,
-  MapScriptUnreadable,
-  mapGroundTable,
-} from '../../content/map/loader.js';
+import { lowerMapScript, MapScriptUnreadable } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { walkFootprintReach } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';

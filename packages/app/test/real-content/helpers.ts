@@ -33,7 +33,7 @@ import {
   sequencesFor,
 } from '../../src/content/ir/joins.js';
 import type { ContentIr } from '../../src/content/ir/rows.js';
-import { decodeTerrainDocument, lowerMapTerrain } from '../../src/content/map/loader.js';
+import { decodeTerrainDocument, lowerMapTerrain } from '../../src/content/map/ground.js';
 import { loadRealContent, mergeRealContent, type RealContentMerge } from '../../src/content/real-content.js';
 import { isAnimalBody } from '../../src/content/settler-gfx/index.js';
 import { resolveAnimalJobLooks, resolveLooks } from '../../src/content/sprite-sheet/character-looks.js';

@@ -23,7 +23,7 @@ import {
   writeMapDocument,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
+import { decodeTerrainDocument } from '../../../src/content/map/ground.js';
 import { pageSegments } from '../../../src/hud/dom/mission-book/page-segments.js';
 import { contentDir, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 import { servedScript, servedTextDocuments } from '../maps/served-documents.js';

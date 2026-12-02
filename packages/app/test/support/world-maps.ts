@@ -11,7 +11,7 @@ import {
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import { GRASS } from '../../src/catalog/buildings.js';
 import type { ContentIr } from '../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../src/content/map/loader.js';
+import { lowerMapTerrain } from '../../src/content/map/ground.js';
 import type { AuthoredEntities } from '../../src/game/world/index.js';
 
 /** The synthetic maps the world-builder tests run over - the one place their grids are described. */

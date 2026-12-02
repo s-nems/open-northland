@@ -16,7 +16,7 @@ import {
 } from '@open-northland/net-protocol';
 import { loadIr } from '../../../content/ir/load.js';
 import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
-import { mapContentNamesOf } from '../../../content/map/loader.js';
+import { mapContentNamesOf } from '../../../content/map/content-names.js';
 import { MapRefusedError } from '../../../content/map/refusal-text.js';
 import {
   createRoomMapTransfer,

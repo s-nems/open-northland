@@ -9,7 +9,7 @@ import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import { mapGroundTable } from '../../../content/map/loader.js';
+import { mapGroundTable } from '../../../content/map/ground.js';
 import { wallCoverNames, wallPostNames } from '../../../content/map/palisade-rows.js';
 import { vehicleTitle } from '../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';

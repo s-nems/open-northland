@@ -1,38 +1,28 @@
-import { HumanPalettes, type SubMapId, type TerrainMapFile } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data';
 import {
   type DecodedTerrain,
-  decodeTerrain,
-  type GroundTable,
-  groundTable,
-  groundView,
   type LoweredScript,
   lowerScript,
-  lowerTerrain,
   MAP_DOCUMENT_SUFFIXES,
   type MapContentNames,
-  type MapEquipmentNames,
-  type MaterialTable,
   type MetaDocument,
-  mapContentNames,
-  materialTable,
   placedDocument,
   placedTextDocument,
   ScriptDocument,
   ScriptNotLowered,
   type SubMapDocumentKind,
   subMapDocumentSuffix,
-  TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
   type TextsDocument,
 } from '@open-northland/map-format';
-import { systems } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
 import { loadIr } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
-import { equipClassOf } from '../real-content.js';
 import { type ContentFetch, contentFetch } from '../url.js';
+import { mapContentNamesOf } from './content-names.js';
+import { decodeTerrainDocument } from './ground.js';
 
 /**
  * The map fetch boundary: app-layer I/O for a map's documents, never allowed in the pure sim. A map
@@ -45,70 +35,6 @@ import { type ContentFetch, contentFetch } from '../url.js';
  */
 function safeMapId(id: string): string | null {
   return /^[a-z0-9_-]+$/i.test(id) ? id : null;
-}
-
-/** A served terrain document with its lanes decoded; throws on a document the format refuses. */
-export function decodeTerrainDocument(raw: unknown): DecodedTerrain {
-  return decodeTerrain(TerrainDocument.parse(raw));
-}
-
-/** The content's rows a map's ground table is made of. */
-export function mapGroundRows(ir: ContentIr): Parameters<typeof groundTable>[0] {
-  return { patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] };
-}
-
-/** The content's ground rows as a map's computed lanes read them. */
-export function mapGroundTable(ir: ContentIr): GroundTable {
-  return groundTable(mapGroundRows(ir));
-}
-
-/** The names of the served content, which a map's documents are checked against, or null for an IR
- *  without the pattern rows; any other lane the IR lacks names nothing. */
-export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
-  const { gfxPatterns, gfxPatternPointTypes, trianglePatternTypes } = ir;
-  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
-    return null;
-  const palettes = HumanPalettes.safeParse(ir.humanPalettes);
-  return mapContentNames(
-    {
-      tribes: ir.tribes ?? [],
-      animals: ir.animals ?? [],
-      jobs: ir.jobs ?? [],
-      goods: ir.goods ?? [],
-      vehicles: ir.vehicles ?? [],
-      buildings: ir.buildings ?? [],
-      jobExperience: ir.jobExperience ?? [],
-      humanPalettes: palettes.success ? palettes.data : { recipes: [] },
-      buildingBobs: ir.buildingBobs ?? [],
-      landscapeGfx: ir.landscapeGfx ?? [],
-      gfxPatternTransitions: ir.gfxPatternTransitions ?? [],
-      gfxPatterns,
-      gfxPatternPointTypes,
-      trianglePatternTypes,
-    },
-    {
-      equipment: equipmentNames(ir),
-      bodies: (ir.jobs ?? []).flatMap((job) =>
-        job.id !== undefined && systems.mayTakeOwnBody(job.id) ? [job.id] : [],
-      ),
-    },
-  );
-}
-
-/** The goods of the served content a placed person may hold, by the game's rule of who holds what. */
-function equipmentNames(ir: ContentIr): MapEquipmentNames {
-  const classes = (ir.goods ?? []).flatMap((good) => {
-    const equip = equipClassOf(good);
-    return equip === undefined ? [] : [{ good: good.id, equip }];
-  });
-  const jobs = new Set((ir.jobs ?? []).flatMap((job) => (job.id === undefined ? [] : [job.id])));
-  return {
-    goods: classes.map(({ good, equip }) => ({ good, slot: equip.category })),
-    holders: [...jobs].flatMap((job) => {
-      const goods = classes.filter(({ equip }) => systems.mayStartWith(job, equip)).map(({ good }) => good);
-      return goods.length === 0 ? [] : [{ job, goods }];
-    }),
-  };
 }
 
 /** The names of the content the page serves, null without content or its ground rows. */
@@ -127,22 +53,6 @@ export async function requireServedContent(): Promise<{
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
   return { ir, names };
-}
-
-/** The game's terrain of a decoded map: its computed lanes over the content's ground rows. */
-export function lowerMapTerrain(terrain: DecodedTerrain, ir: ContentIr): TerrainMapFile {
-  return lowerTerrain(terrain, mapGroundTable(ir));
-}
-
-/** The content's ground materials, or null for an IR without the pattern rows. */
-export function groundMaterials({
-  gfxPatterns,
-  gfxPatternPointTypes,
-  trianglePatternTypes,
-}: ContentIr): MaterialTable | null {
-  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
-    return null;
-  return materialTable(groundView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
 /** Where a map's `kind` document is served: the main map's, `subMap` null, or one sub-map's. */
@@ -268,7 +178,7 @@ export async function loadScriptDocument(
 }
 
 /** The map's documents a script is lowered beside; an absent one names no seat and no sub-map. */
-export interface ScriptNeighbours {
+interface ScriptNeighbours {
   readonly texts?: TextsDocument | null;
   readonly meta?: MetaDocument | null;
 }

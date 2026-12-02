@@ -32,13 +32,10 @@ import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import { WONDER_TRIBE } from '../../catalog/wonders.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
+import { mapContentNamesOf } from '../../content/map/content-names.js';
 import { type ReadMapFiles, readMapFiles } from '../../content/map/documents.js';
-import {
-  lowerMapScript,
-  lowerMapTerrain,
-  MapScriptUnreadable,
-  mapContentNamesOf,
-} from '../../content/map/loader.js';
+import { lowerMapTerrain } from '../../content/map/ground.js';
+import { lowerMapScript, MapScriptUnreadable } from '../../content/map/loader.js';
 import { refusalNamingOf, refusalText } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { findMapSource, type ServedMap } from '../../content/map-source/index.js';

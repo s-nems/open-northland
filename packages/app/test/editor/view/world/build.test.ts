@@ -4,7 +4,7 @@ import { entitiesWith, NODE_FACT, nodeSetIndexOf, positionOfNode } from '@open-n
 import { describe, expect, it } from 'vitest';
 import { JOB_SOLDIER_SWORD } from '../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../src/content/ir/rows.js';
-import { lowerMapTerrain } from '../../../../src/content/map/loader.js';
+import { lowerMapTerrain } from '../../../../src/content/map/ground.js';
 import { buildEditorWorld } from '../../../../src/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../../src/editor/view/world/rebuild.js';
 import { withoutEnemies } from '../../../../src/editor/view/world/still.js';

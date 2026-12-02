@@ -37,7 +37,8 @@ import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts'
 import type { DecodedTerrain, LoweredScript, MapDocuments } from '@open-northland/map-format';
 import type { Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { lowerMapScript, lowerMapTerrain } from '../../../src/content/map/loader.js';
+import { lowerMapTerrain } from '../../../src/content/map/ground.js';
+import { lowerMapScript } from '../../../src/content/map/loader.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 

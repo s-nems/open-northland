@@ -31,12 +31,9 @@ import { components, FOG_STATE, type Simulation, systems } from '@open-northland
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import {
-  loadMapScript,
-  loadTerrainMap,
-  lowerMapTerrain,
-  mapContentNamesOf,
-} from '../../../src/content/map/loader.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
+import { lowerMapTerrain } from '../../../src/content/map/ground.js';
+import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';

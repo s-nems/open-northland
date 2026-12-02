@@ -24,7 +24,7 @@ export function pageListingRefresh(): ListingRefresh {
       const [{ rebuiltListing }, { loadIr }, { mapContentNamesOf }] = await Promise.all([
         import('./relist.js'),
         import('../ir/load.js'),
-        import('../map/loader.js'),
+        import('../map/content-names.js'),
       ]);
       const ir = await loadIr();
       const names = ir === null ? null : mapContentNamesOf(ir);
