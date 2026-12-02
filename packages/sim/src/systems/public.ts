@@ -428,9 +428,9 @@ export { GOODS_SEARCH_SPAN } from './signposts/terrain-reach.js';
 // The company bar under which settlers chat in passing, for the Knowledge window.
 export { CHAT_PASSING_UNITS } from './social/index.js';
 export { createSettler, HUMAN_HITPOINTS, spawnAnimalHerd } from './spawn/index.js';
-// What a placed person may hold from the start and be, which the map format's names list for its check.
 // The behaviour bits every hero is created with, which the map editor shows as given.
 export { HERO_BEHAVIOUR } from './spawn/settlers.js';
+// What a placed person may hold from the start and be, which the map format's names list for its check.
 export { mayStartWith, mayTakeOwnBody } from './spawn/start-equipment.js';
 export {
   buildingRowKeepsPriority,

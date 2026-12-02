@@ -60,8 +60,8 @@ export function declareScriptedVerdict(
 }
 
 /** Reveal the hexagon of `range` map points around the point, or the whole map where the line says
- *  so (original behavior: a zero x, y or range says it), as fully as ground the player's own eye covers, for good under every fog mode. Fog off shows
- *  everything already and holds no mask to write. */
+ *  so (original behavior: a zero x, y or range says it), as fully as ground the player's own eye
+ *  covers, for good under every fog mode. Fog off shows everything already and holds no mask to write. */
 export function exploreScriptedArea(
   pass: MissionPass,
   mission: number,
