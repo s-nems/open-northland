@@ -5,8 +5,9 @@
  *   npx tsc --build packages/data
  *   PORT=8797 ON_CONTENT_DIR=content node packages/app/test/support/mock-catalogue-api.ts
  *
- * With `ON_CONTENT_DIR` each converted map is a copy of a shipped map from that content tree, so it
- * installs and plays; without it every map is a one-cell terrain. `POST /mock/republish/<entry id>`
+ * With `ON_CONTENT_DIR` each converted map is a copy of a shipped map without sub-maps from that
+ * content tree, its documents' headers renamed, so it installs and plays; without it every map is a
+ * one-cell terrain. `POST /mock/republish/<entry id>`
  * gives an entry's maps a new conversion, which an installed copy then shows as an update.
  * `/v1/maps/<id>/file` serves a placeholder for the file an entry's `file.path` names.
  */
@@ -27,11 +28,18 @@ import {
   type ReleaseFeed,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { isMapFileSuffix, MAP_DOCUMENT_SUFFIXES, MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;
-const SIDECARS = ['.terrain.json', '.meta.json', '.script.json', '.texts.json', '.briefing.json', '.png'];
+/** The picture the pipeline draws of a shipped map, which stands in for an entry's thumbnail. */
+const MAP_PICTURE_SUFFIX = '.map.png';
+/** The type a served file goes out as, by its extension; anything else is plain bytes. */
+const FILE_TYPES: Readonly<Record<string, string>> = {
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.ogg': 'audio/ogg',
+};
 /** The terrain files open with their width and height; this many bytes always hold both. */
 const TERRAIN_HEAD_BYTES = 256;
 const BYTES_PER_MB = 1024 * 1024;
@@ -351,14 +359,34 @@ function terrainSize(file: string): { width: number; height: number } | null {
   }
 }
 
+/** Whether shipped map `id` lists sub-maps, whose rules its catalogue fingerprint would hash too. */
+function hasSubMaps(contentDir: string, id: string): boolean {
+  const file = join(contentDir, 'maps', `${id}${MAP_DOCUMENT_SUFFIXES.meta}`);
+  if (!existsSync(file)) return false;
+  const meta = JSON.parse(readFileSync(file, 'utf8')) as { readonly subMaps?: readonly unknown[] };
+  return (meta.subMaps?.length ?? 0) > 0;
+}
+
 function shippedMaps(contentDir: string): readonly ShippedMap[] {
   const rows = JSON.parse(readFileSync(join(contentDir, 'maps-index.json'), 'utf8')) as MapsIndexEntry[];
   return rows.flatMap((row) => {
     const file = join(contentDir, 'maps', `${row.id}.terrain.json`);
-    const size = existsSync(file) && row.campaign === undefined ? terrainSize(file) : null;
+    const copyable = existsSync(file) && row.campaign === undefined && !hasSubMaps(contentDir, row.id);
+    const size = copyable ? terrainSize(file) : null;
     return size === null ? [] : [{ row, ...size }];
   });
 }
+
+/** A shipped map's file served as catalogue map `mapId`'s: a document's header names `mapId`, as the
+ *  install checks, and its rules fingerprint stays, since it leaves headers out. */
+function copiedFile(bytes: Buffer, shippedId: string, mapId: string, suffix: string): Buffer {
+  if (!suffix.endsWith('.json')) return bytes;
+  const named = (id: string): string => `"map":${JSON.stringify(id)}`;
+  return Buffer.from(bytes.toString('utf8').replace(named(shippedId), named(mapId)));
+}
+
+const fileType = (suffix: string): string =>
+  FILE_TYPES[suffix.slice(suffix.lastIndexOf('.'))] ?? 'application/octet-stream';
 
 const listedSeats = (row: MapsIndexEntry): number => row.players?.filter((slot) => !slot.hidden).length ?? 0;
 
@@ -510,10 +538,10 @@ export function mockCatalogue(options: MockCatalogueOptions) {
       entries = SPECS.map(entry);
       return true;
     },
-    /** A served sidecar's bytes and type, or null. */
+    /** A served file of a converted map, its bytes and type, or null. */
     sidecar(irVersion: number, mapId: string, suffix: string): { body: Buffer; type: string } | null {
       const source = sources.get(mapId);
-      if (source === undefined || !SIDECARS.includes(suffix)) return null;
+      if (source === undefined || !isMapFileSuffix(suffix)) return null;
       const served = entries.some(
         (item) =>
           item.conversion?.verdict === 'ok' &&
@@ -521,13 +549,14 @@ export function mockCatalogue(options: MockCatalogueOptions) {
           item.conversion.maps.some((map) => map.mapId === mapId),
       );
       if (!served) return null;
-      const type = suffix === '.png' ? 'image/png' : 'application/json';
+      const type = fileType(suffix);
       if (source.shippedId === null || options.contentDir === null)
-        return suffix === '.terrain.json'
+        return suffix === MAP_DOCUMENT_SUFFIXES.terrain
           ? { body: Buffer.from(JSON.stringify(tinyTerrain(source.revision))), type }
           : null;
       const file = join(options.contentDir, 'maps', `${source.shippedId}${suffix}`);
-      return existsSync(file) ? { body: readFileSync(file), type } : null;
+      if (!existsSync(file)) return null;
+      return { body: copiedFile(readFileSync(file), source.shippedId, mapId, suffix), type };
     },
     /** The kept file an entry's `file.path` names, or null. */
     keptFile(entryId: string): Buffer | null {
@@ -541,10 +570,59 @@ export function mockCatalogue(options: MockCatalogueOptions) {
       const main = found?.conversion?.verdict === 'ok' ? found.conversion.maps[0] : undefined;
       const source = main === undefined ? undefined : sources.get(main.mapId);
       if (source === undefined || source.shippedId === null || options.contentDir === null) return null;
-      const file = join(options.contentDir, 'maps', `${source.shippedId}.png`);
+      const file = join(options.contentDir, 'maps', `${source.shippedId}${MAP_PICTURE_SUFFIX}`);
       return existsSync(file) ? readFileSync(file) : null;
     },
   };
+}
+
+/** One answer of the mock: its status, body, type and extra headers. */
+export interface MockAnswer {
+  readonly status: number;
+  readonly body: string | Buffer;
+  readonly type: string;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** What the mock answers a `method` request for `url`, as the server sends it. */
+export function mockAnswer(
+  catalogue: ReturnType<typeof mockCatalogue>,
+  method: string,
+  url: URL,
+): MockAnswer {
+  const json = 'application/json';
+  const answer = (status: number, body: string | Buffer, type = json): MockAnswer => ({ status, body, type });
+  const republish = /^\/mock\/republish\/([^/]+)$/.exec(url.pathname);
+  if (republish !== null && method === 'POST')
+    return answer(catalogue.republish(republish[1] ?? '') ? 200 : 404, '{}');
+  if (url.pathname === '/v1/catalog')
+    return {
+      ...answer(200, JSON.stringify(catalogue.entries.map(catalogBrowseEntry))),
+      headers: { [CATALOG_MAP_FORMAT_HEADER]: String(MAP_FORMAT_VERSION) },
+    };
+  if (url.pathname === '/v1/news') return answer(200, JSON.stringify(EMPTY_NEWS_DOCUMENT));
+  if (url.pathname === '/releases/feed.json') return answer(200, JSON.stringify(EMPTY_RELEASE_FEED));
+  const thumbnail = /^\/v1\/maps\/([^/]+)\/thumbnail$/.exec(url.pathname);
+  if (thumbnail !== null) {
+    const png = catalogue.thumbnail(thumbnail[1] ?? '');
+    return png === null ? answer(404, '{"error":"no thumbnail"}') : answer(200, png, 'image/png');
+  }
+  const kept = /^\/v1\/maps\/([^/]+)\/file$/.exec(url.pathname);
+  if (kept !== null) {
+    const body = catalogue.keptFile(kept[1] ?? '');
+    return body === null ? answer(404, '{"error":"no file"}') : answer(200, body, 'application/octet-stream');
+  }
+  const single = /^\/v1\/maps\/([^/]+)$/.exec(url.pathname);
+  if (single !== null) {
+    const found = catalogue.entries.find((item) => item.id === single[1]);
+    return found === undefined ? answer(404, '{"error":"unknown"}') : answer(200, JSON.stringify(found));
+  }
+  const file = /^\/v1\/content\/(\d+)\/(\d+)\/maps\/([a-z0-9_-]+)(\.[a-z0-9.-]+)$/i.exec(url.pathname);
+  if (file !== null && Number(file[2]) === MAP_FORMAT_VERSION) {
+    const found = catalogue.sidecar(Number(file[1]), file[3] ?? '', file[4] ?? '');
+    return found === null ? answer(404, '{"error":"absent"}') : answer(200, found.body, found.type);
+  }
+  return answer(404, '{"error":"not found"}');
 }
 
 function serve(port: number, catalogue: ReturnType<typeof mockCatalogue>): void {
@@ -553,46 +631,13 @@ function serve(port: number, catalogue: ReturnType<typeof mockCatalogue>): void 
     'access-control-expose-headers': CATALOG_MAP_FORMAT_HEADER,
   };
   createServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://mock');
-    const send = (
-      status: number,
-      body: string | Buffer,
-      type = 'application/json',
-      headers: Record<string, string> = {},
-    ): void => {
-      response.writeHead(status, { ...cors, ...headers, 'content-type': type });
-      response.end(body);
-    };
-    const republish = /^\/mock\/republish\/([^/]+)$/.exec(url.pathname);
-    if (republish !== null && request.method === 'POST')
-      return send(catalogue.republish(republish[1] ?? '') ? 200 : 404, '{}');
-    if (url.pathname === '/v1/catalog')
-      return send(200, JSON.stringify(catalogue.entries.map(catalogBrowseEntry)), 'application/json', {
-        [CATALOG_MAP_FORMAT_HEADER]: String(MAP_FORMAT_VERSION),
-      });
-    if (url.pathname === '/v1/news') return send(200, JSON.stringify(EMPTY_NEWS_DOCUMENT));
-    if (url.pathname === '/releases/feed.json') return send(200, JSON.stringify(EMPTY_RELEASE_FEED));
-    const thumbnail = /^\/v1\/maps\/([^/]+)\/thumbnail$/.exec(url.pathname);
-    if (thumbnail !== null) {
-      const png = catalogue.thumbnail(thumbnail[1] ?? '');
-      return png === null ? send(404, '{"error":"no thumbnail"}') : send(200, png, 'image/png');
-    }
-    const kept = /^\/v1\/maps\/([^/]+)\/file$/.exec(url.pathname);
-    if (kept !== null) {
-      const body = catalogue.keptFile(kept[1] ?? '');
-      return body === null ? send(404, '{"error":"no file"}') : send(200, body, 'application/octet-stream');
-    }
-    const single = /^\/v1\/maps\/([^/]+)$/.exec(url.pathname);
-    if (single !== null) {
-      const found = catalogue.entries.find((item) => item.id === single[1]);
-      return found === undefined ? send(404, '{"error":"unknown"}') : send(200, JSON.stringify(found));
-    }
-    const file = /^\/v1\/content\/(\d+)\/(\d+)\/maps\/([a-z0-9_-]+)(\.[a-z.]+)$/i.exec(url.pathname);
-    if (file !== null && Number(file[2]) === MAP_FORMAT_VERSION) {
-      const found = catalogue.sidecar(Number(file[1]), file[3] ?? '', file[4] ?? '');
-      return found === null ? send(404, '{"error":"absent"}') : send(200, found.body, found.type);
-    }
-    send(404, '{"error":"not found"}');
+    const { status, body, type, headers } = mockAnswer(
+      catalogue,
+      request.method ?? 'GET',
+      new URL(request.url ?? '/', 'http://mock'),
+    );
+    response.writeHead(status, { ...cors, ...headers, 'content-type': type });
+    response.end(body);
   }).listen(port, '127.0.0.1', () => {
     process.stdout.write(`mock catalogue API on http://127.0.0.1:${port}\n`);
   });
