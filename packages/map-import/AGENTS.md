@@ -1,0 +1,24 @@
+# Map import package contract
+
+`packages/map-import` lifts an original map folder or archive into map-format documents. The inverse,
+lowering documents to the game's rows, lives in `packages/data/src/map-format/lower/`; both sides read
+data's constants and tables. The root [`AGENTS.md`](../../AGENTS.md) applies; the documents are
+[`MAP-FORMAT.md`](../../docs/formats/MAP-FORMAT.md) and the source folder
+[`MAP-FOLDER.md`](../../docs/formats/MAP-FOLDER.md).
+
+## Boundary
+
+- Imports `@open-northland/data`, `@open-northland/formats` and the archive decoders only. No `node:`
+  module, DOM, app, sim or render: the browser, the desktop app, the api and the asset pipeline run
+  the same code (`test/browser.test.ts` bundles it).
+- What needs a host comes from the caller: the Opus encoder, the unrar WebAssembly and the content tables.
+
+## Layout
+
+- `archives/` opens an archive into a file tree, `terrain/` lifts `map.dat`, `script/` lifts the
+  script and reports every line it changed, dropped or lost (`report.ts`).
+- The top level reads the folder (`tree.ts`, `layout.ts`, `folder.ts`) and converts it (`convert.ts`,
+  `sub-maps.ts`, `additions.ts`, translation `overlays.ts`). `documents.ts` gathers the texts,
+  pictures and recordings into documents and assets (`meta`, `briefing`, `text`, `voices`,
+  `recording`, `pictures`, `minimap`). `index-entry.ts` builds the maps-index row; `limits.ts` holds
+  the import bounds.
