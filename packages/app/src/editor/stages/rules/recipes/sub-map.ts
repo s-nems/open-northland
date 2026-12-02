@@ -5,7 +5,7 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
-import { shownLabel } from '../reading/names.js';
+import { shownLabel } from '../../../reading/names.js';
 import { placeWhere } from '../slots/entries.js';
 import { choiceField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';

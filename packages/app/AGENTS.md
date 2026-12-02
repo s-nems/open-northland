@@ -218,7 +218,9 @@ Group code by user-facing concern, one feature folder each:
 
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
 - `editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
-  `view/`, `save/`, `library/`, `check/`, ...); its words are in `i18n/editor/<lang>/`;
+  `view/`, `save/`, `library/`, `check/`, ...); parts several stages share sit beside them, never in
+  a stage: `controls/`, `units/`, `marks/`, `reading/` (how the editor names the map's content and
+  rules); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a

@@ -16,6 +16,7 @@ import { addressedSubMap, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
+import { mapChoices } from '../reading/map-choices.js';
 import {
   copyStamp,
   type OpenedMap,
@@ -24,7 +25,6 @@ import {
   servedMap,
   type Unopened,
 } from '../save/open.js';
-import { mapChoices } from '../stages/rules/reading/choices.js';
 import { type ListedMaps, showMapView } from './map-view.js';
 import { groundRulesOf } from './scene.js';
 import { openEditorSession } from './session.js';

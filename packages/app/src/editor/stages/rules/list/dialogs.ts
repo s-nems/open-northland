@@ -9,7 +9,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
 import { bcp47Tag, countText, messages } from '../../../../i18n/index.js';
-import type { RuleReading } from '../reading/reading.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import type { FolderActionsDeps } from './folders.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';

@@ -1,7 +1,7 @@
 import { type ScriptIndex, type SentenceNames, tributeLines } from '@open-northland/editor/rules';
 import type { TributeId } from '@open-northland/map-format';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { countText, formatMessage, type PluralForms } from '../../../../i18n/index.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { countText, formatMessage, type PluralForms } from '../../i18n/index.js';
 
 /** Goods a tribute's title names at most, an editor design value; „+2” counts the rest. */
 const TITLE_GOODS = 3;

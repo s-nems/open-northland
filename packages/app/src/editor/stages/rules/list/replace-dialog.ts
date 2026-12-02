@@ -12,7 +12,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
-import type { MapNames } from '../reading/names.js';
+import type { MapNames } from '../../../reading/names.js';
 
 /** Design px of the dialog, an editor design value. */
 const DIALOG_WIDTH = 460;

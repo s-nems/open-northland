@@ -10,10 +10,10 @@ import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, MapId } from '@open-northland/m
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote } from '../../../controls/note.js';
+import type { MapChoice } from '../../../reading/map-choices.js';
 import { type Control, field, selectControl, textControl } from '../form/fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from '../form/form.js';
 import { grid, section } from '../form/parts.js';
-import type { MapChoice } from '../reading/choices.js';
 
 /**
  * The „Tryb tej mapy” form (MAP-FORMAT.md `listing.mode`): the map this one is a mode

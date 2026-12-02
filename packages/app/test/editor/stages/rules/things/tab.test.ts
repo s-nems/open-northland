@@ -11,7 +11,7 @@ import {
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { ruleReading } from '../../../../../src/editor/stages/rules/reading/reading.js';
+import { ruleReading } from '../../../../../src/editor/reading/reading.js';
 import {
   createThingTab,
   listChange,

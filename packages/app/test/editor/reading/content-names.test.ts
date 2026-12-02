@@ -1,8 +1,8 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { testContent } from '../../../../../../sim/test/fixtures/content.js';
-import type { UiString } from '../../../../../src/content/gui/gfx.js';
-import { contentNames } from '../../../../../src/editor/stages/rules/reading/content-names.js';
+import { testContent } from '../../../../sim/test/fixtures/content.js';
+import type { UiString } from '../../../src/content/gui/gfx.js';
+import { contentNames } from '../../../src/editor/reading/content-names.js';
 
 const WOLVES = 9;
 const SOLDIER = 31;

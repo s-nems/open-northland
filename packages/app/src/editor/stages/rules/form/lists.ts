@@ -5,7 +5,7 @@ import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, type Note } from '../../../controls/note.js';
-import { type ContentChoice, repeatedNames } from '../reading/choices.js';
+import { type ContentChoice, repeatedNames } from '../../../reading/choices.js';
 import { type Control, field } from './fields.js';
 import type { FormContext } from './form.js';
 

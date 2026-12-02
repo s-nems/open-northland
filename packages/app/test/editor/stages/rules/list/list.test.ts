@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RuleRowView } from '../../../../../src/editor/reading/reading.js';
 import { createRuleList } from '../../../../../src/editor/stages/rules/list/list.js';
-import type { RuleRowView } from '../../../../../src/editor/stages/rules/list/rows.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
 /** Hands the test the list's resize callback; jsdom lays nothing out. */

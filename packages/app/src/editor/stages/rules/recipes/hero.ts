@@ -4,9 +4,9 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote } from '../../../controls/note.js';
+import { shownLabel } from '../../../reading/names.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { field, selectControl } from '../form/fields.js';
-import { shownLabel } from '../reading/names.js';
 import { unitAt } from '../slots/map-picks.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 

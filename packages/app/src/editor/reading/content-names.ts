@@ -1,11 +1,11 @@
 import { staticGroupsByLogicSoundType } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
-import { localizedBuildingName } from '../../../../catalog/building-i18n.js';
-import type { UiString } from '../../../../content/gui/gfx.js';
-import { technologyName } from '../../../../game/technology.js';
-import { diplomacyStanceText } from '../../../../hud/dom/diplomacy-window/model.js';
-import { goodName, messages } from '../../../../i18n/index.js';
+import { localizedBuildingName } from '../../catalog/building-i18n.js';
+import type { UiString } from '../../content/gui/gfx.js';
+import { technologyName } from '../../game/technology.js';
+import { diplomacyStanceText } from '../../hud/dom/diplomacy-window/model.js';
+import { goodName, messages } from '../../i18n/index.js';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map. */
 export type ContentNames = Pick<SentenceNames, 'content' | 'building' | 'stance' | 'sound'>;

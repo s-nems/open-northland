@@ -19,9 +19,9 @@ import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js'
 import type { EditorDialog } from '../../../../controls/dialog.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
 import type { NodeGrid } from '../../../../layers/range.js';
+import type { ContentChoices } from '../../../../reading/choices.js';
+import type { RuleReading } from '../../../../reading/reading.js';
 import type { GuardedMap, RuleMarks } from '../../../rules/map-marks.js';
-import type { ContentChoices } from '../../../rules/reading/choices.js';
-import type { RuleReading } from '../../../rules/reading/reading.js';
 import '../../../rules/slots/slots.css';
 import { NAME_FIELD } from '../rows.js';
 import type { ShownPlan } from '../shown.js';

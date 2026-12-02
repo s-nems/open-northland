@@ -12,6 +12,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import type { RuleHit, RuleRowView } from '../../../reading/reading.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { paintMark } from '../../../shell/marks.js';
 import { KIND_GLYPH } from '../kind-glyphs.js';
@@ -21,38 +22,6 @@ import type { RuleListEvents, RuleListSource } from './list.js';
 
 /** The kinds of result a row draws before it counts the rest, an editor design value. */
 const RESULT_KINDS_SHOWN = 3;
-
-/** Where the search's phrase stands in a rule: the field, the words before it, the match and the rest. */
-export interface RuleHit {
-  readonly field: 'label' | 'sentence' | 'goal' | 'script';
-  readonly before: string;
-  readonly match: string;
-  readonly after: string;
-}
-
-/** What a rule's row shows. */
-export interface RuleRowView {
-  readonly number: number;
-  readonly label: string | undefined;
-  /** What a rule without a name shows in its name's place; null for a named rule. */
-  readonly short: ShortForm | null;
-  readonly kinds: RuleKinds;
-  /** Where the search found the rule: marked in its name, or shown beside it as the words around the
-   *  phrase; null while the search has no phrase or found the rule by its number. */
-  readonly hit: RuleHit | null;
-  /** The repeat glyph's tooltip; null for a rule that fires once. */
-  readonly repeat: string | null;
-  readonly goal: boolean;
-  /** Shown in the mission objectives with no text, which the player then does not see. */
-  readonly goalEmpty: boolean;
-  readonly offAtStart: boolean;
-  readonly skipped: boolean;
-  readonly warnings: number;
-  /** The rule the author opened. */
-  readonly selected: boolean;
-  /** In the bulk selection. */
-  readonly picked: boolean;
-}
 
 /** What a folder's heading shows. */
 export interface FolderHeadingView {

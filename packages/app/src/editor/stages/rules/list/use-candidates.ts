@@ -1,8 +1,8 @@
 import { groupText, placeText, type Referent, type SentenceContext } from '@open-northland/editor/rules';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
-import type { MapNames } from '../reading/names.js';
-import { shownLabel } from '../reading/names.js';
+import type { MapNames } from '../../../reading/names.js';
+import { shownLabel } from '../../../reading/names.js';
 
 /** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
  *  groups, a thing's „Pokaż te reguły na liście” any of them. */

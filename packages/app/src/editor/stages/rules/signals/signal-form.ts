@@ -13,8 +13,8 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import type { RuleReading } from '../reading/reading.js';
 import { createThingHead } from '../things/head.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
 

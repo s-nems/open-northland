@@ -23,12 +23,12 @@ import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/pa
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { createBulkSteps } from '../opened/travel.js';
-import type { RuleReading } from '../reading/reading.js';
 import type { RulesStageDeps } from '../stage.js';
 import { createBulkBar } from './bulk.js';
 import { copyName } from './copy-name.js';

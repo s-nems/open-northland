@@ -12,8 +12,8 @@ import type { Group, GroupId, RuleId, TributeId } from '@open-northland/map-form
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
+import { shownLabel } from '../../../reading/names.js';
 import { selectControl } from '../form/fields.js';
-import { shownLabel } from '../reading/names.js';
 import { choiceField, type FormControl, formField, numberField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { seated, seatField } from './fields/seats.js';

@@ -1,11 +1,11 @@
 import { scriptIndex } from '@open-northland/editor/rules';
 import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { shownMapText } from '../../../../../src/editor/shell/map-text.js';
-import type { ContentNames } from '../../../../../src/editor/stages/rules/reading/content-names.js';
-import { mapNames } from '../../../../../src/editor/stages/rules/reading/names.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
+import type { ContentNames } from '../../../src/editor/reading/content-names.js';
+import { mapNames } from '../../../src/editor/reading/names.js';
+import { shownMapText } from '../../../src/editor/shell/map-text.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const CONTENT: ContentNames = {
   content: (_kind, name) => name,

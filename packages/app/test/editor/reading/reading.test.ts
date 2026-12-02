@@ -1,10 +1,10 @@
 import { type ShortPiece, scriptIndex } from '@open-northland/editor/rules';
 import { type Rule, type RuleId, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { ruleReading } from '../../../../../src/editor/stages/rules/reading/reading.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { STORED_NAMES } from '../../../support/rules-stage.js';
+import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
+import { ruleReading } from '../../../src/editor/reading/reading.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { STORED_NAMES } from '../support/rules-stage.js';
 
 const TEN_MINUTES = 600;
 const time = { kind: 'timePassed', seconds: TEN_MINUTES } as const;

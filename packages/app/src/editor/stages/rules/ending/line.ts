@@ -22,12 +22,12 @@ import { countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
+import type { ContentChoice } from '../../../reading/choices.js';
+import type { MapNames } from '../../../reading/names.js';
+import { shownLabel } from '../../../reading/names.js';
 import { paintMark } from '../../../shell/marks.js';
 import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
-import type { ContentChoice } from '../reading/choices.js';
-import type { MapNames } from '../reading/names.js';
-import { shownLabel } from '../reading/names.js';
 import {
   type EndingEntry,
   endingName,

@@ -5,8 +5,8 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
 import { createNote } from '../../../../controls/note.js';
 import { createPopover, type Popover } from '../../../../controls/popover.js';
+import { shownLabel } from '../../../../reading/names.js';
 import { field } from '../../form/fields.js';
-import { shownLabel } from '../../reading/names.js';
 import { type ChoiceEntry, choiceList } from '../../slots/choice-list.js';
 import { choiceField, type FormControl, type RecipeContext } from './form.js';
 

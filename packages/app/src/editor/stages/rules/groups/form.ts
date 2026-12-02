@@ -18,9 +18,9 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
-import type { RuleReading } from '../reading/reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
 import type { ThingActions } from '../things/tab.js';

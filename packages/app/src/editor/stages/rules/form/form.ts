@@ -18,8 +18,8 @@ import { type EditorMessages, joinSentences } from '../../../../i18n/editor/inde
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, NOTE_CLASS, type Note, noteLine } from '../../../controls/note.js';
-import type { ContentChoices } from '../reading/choices.js';
-import type { MapNames } from '../reading/names.js';
+import type { ContentChoices } from '../../../reading/choices.js';
+import type { MapNames } from '../../../reading/names.js';
 import { type Control, HOME_ATTRIBUTE, type PointPick } from './fields.js';
 
 /** The words every add-on form shares. */

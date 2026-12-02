@@ -13,7 +13,7 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
-import type { ShipChoice } from '../reading/choices.js';
+import type { ShipChoice } from '../../../reading/choices.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import { choiceField, contentEntries, type RecipeContext, switchField } from './fields/form.js';
 import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';

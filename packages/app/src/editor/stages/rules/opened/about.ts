@@ -21,8 +21,8 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../controls/note.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import { field, textControl } from '../form/fields.js';
-import type { RuleReading } from '../reading/reading.js';
 import { createSharedTextLine } from './shared-text.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in

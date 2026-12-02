@@ -1,9 +1,9 @@
 import { scriptIndex } from '@open-northland/editor/rules';
 import { ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { thingsScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { testNames } from '../../../../../../editor/test/support/rule-vocabulary.js';
-import { tributeAsks } from '../../../../../src/editor/stages/rules/signals/links.js';
+import { thingsScript } from '../../../../editor/test/fixtures/rules.js';
+import { testNames } from '../../../../editor/test/support/rule-vocabulary.js';
+import { tributeAsks } from '../../../src/editor/reading/tribute-asks.js';
 
 describe('the title of a tribute without a name', () => {
   it('titles a tribute by its first three goods and counts the rest in words', () => {

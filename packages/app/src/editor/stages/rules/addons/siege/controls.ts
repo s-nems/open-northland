@@ -24,6 +24,7 @@ import {
 import { write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, type Note } from '../../../../controls/note.js';
+import type { ContentChoice } from '../../../../reading/choices.js';
 import { type Control, field, numberControl, selectControl } from '../../form/fields.js';
 import {
   choicesOf,
@@ -33,7 +34,6 @@ import {
   rangedLabel,
   typedTexts,
 } from '../../form/parts.js';
-import type { ContentChoice } from '../../reading/choices.js';
 import type { SiegeFormContext } from './form.js';
 
 // The siege form's fields, each a control of one value of the siege committed as one edit.

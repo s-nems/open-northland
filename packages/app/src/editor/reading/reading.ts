@@ -3,34 +3,61 @@ import {
   GAP,
   goalSentence,
   type NamingLine,
+  type RuleKinds,
   resultSentence,
   ruleKinds,
   ruleSentence,
   type ScriptIndex,
   type SentenceContext,
+  type ShortForm,
   sentenceText,
   shortForm,
 } from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
 import type { Rule, RuleId, TextId } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import {
-  bcp47Tag,
-  currentLocale,
-  formatMessage,
-  mapTextLanguage,
-  pluralForm,
-} from '../../../../i18n/index.js';
-import { phraseIn } from '../../../controls/search-words.js';
-import { shownMapText } from '../../../shell/map-text.js';
-import type { RuleHit, RuleRowView } from '../list/rows.js';
+import type { EditorMessages } from '../../i18n/editor/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, pluralForm } from '../../i18n/index.js';
+import { phraseIn } from '../controls/search-words.js';
+import { shownMapText } from '../shell/map-text.js';
 import type { ContentNames } from './content-names.js';
 import { type MapNames, mapNames, shownLabel } from './names.js';
 import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
 export const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
+
+/** Where the search's phrase stands in a rule: the field, the words before it, the match and the rest. */
+export interface RuleHit {
+  readonly field: 'label' | 'sentence' | 'goal' | 'script';
+  readonly before: string;
+  readonly match: string;
+  readonly after: string;
+}
+
+/** What a rule's row shows. */
+export interface RuleRowView {
+  readonly number: number;
+  readonly label: string | undefined;
+  /** What a rule without a name shows in its name's place; null for a named rule. */
+  readonly short: ShortForm | null;
+  readonly kinds: RuleKinds;
+  /** Where the search found the rule: marked in its name, or shown beside it as the words around the
+   *  phrase; null while the search has no phrase or found the rule by its number. */
+  readonly hit: RuleHit | null;
+  /** The repeat glyph's tooltip; null for a rule that fires once. */
+  readonly repeat: string | null;
+  readonly goal: boolean;
+  /** Shown in the mission objectives with no text, which the player then does not see. */
+  readonly goalEmpty: boolean;
+  readonly offAtStart: boolean;
+  readonly skipped: boolean;
+  readonly warnings: number;
+  /** The rule the author opened. */
+  readonly selected: boolean;
+  /** In the bulk selection. */
+  readonly picked: boolean;
+}
 
 /** What a row shows of the author's work beside the rule itself. */
 export interface RowMarks {

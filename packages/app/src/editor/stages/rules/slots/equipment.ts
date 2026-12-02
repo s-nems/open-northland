@@ -19,14 +19,14 @@ import type { Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
+import type { ContentChoices } from '../../../reading/choices.js';
+import type { RuleReading } from '../../../reading/reading.js';
 import {
   EQUIPMENT_CATEGORIES,
   type EquipmentContent,
   type EquipmentHolder,
   equipmentBlock,
 } from '../../objects/owned/equipment.js';
-import type { ContentChoices } from '../reading/choices.js';
-import type { RuleReading } from '../reading/reading.js';
 import { refusalText } from '../things/tab.js';
 import { wide } from './makers.js';
 

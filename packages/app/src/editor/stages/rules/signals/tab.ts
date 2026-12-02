@@ -32,18 +32,18 @@ import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Note } from '../../../controls/note.js';
+import type { TributeGoodChoice } from '../../../reading/choices.js';
+import type { RuleReading } from '../../../reading/reading.js';
+import { askWords, tributeAsks } from '../../../reading/tribute-asks.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
-import type { TributeGoodChoice } from '../reading/choices.js';
-import type { RuleReading } from '../reading/reading.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
-import { askWords, tributeAsks } from './links.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
+import { shownLabel } from '../../../reading/names.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { shownLabel } from '../reading/names.js';
 
 /** The two kinds the tab lists, in its order, and the script list of each. */
 type Kind = 'tribute' | 'signal';

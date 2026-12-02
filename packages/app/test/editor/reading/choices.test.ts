@@ -1,10 +1,8 @@
-import { MAP_TYPE, type MapsIndexEntry, parseContentSet } from '@open-northland/data';
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { testContent } from '../../../../../../sim/test/fixtures/content.js';
-import { contentChoices, mapChoices } from '../../../../../src/editor/stages/rules/reading/choices.js';
-import type { ContentNames } from '../../../../../src/editor/stages/rules/reading/content-names.js';
-
-import { TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
+import { testContent } from '../../../../sim/test/fixtures/content.js';
+import { contentChoices } from '../../../src/editor/reading/choices.js';
+import type { ContentNames } from '../../../src/editor/reading/content-names.js';
 
 const NAMES: ContentNames = {
   content: (_kind, name) => name,
@@ -112,31 +110,5 @@ describe('content choices of the add-on forms', () => {
       { id: 7, name: '7', clips: ['static/horn.wav'] },
       { id: 9, name: '9', clips: [] },
     ]);
-  });
-});
-
-describe('the maps a mode may be of', () => {
-  const entry = (id: string, mapTypes: readonly number[], mode?: string): MapsIndexEntry => ({
-    id,
-    name: { eng: id },
-    provenance: { kind: 'mod', folder: id },
-    fingerprint: TINY_FINGERPRINT,
-    minimap: false,
-    mapTypes: [...mapTypes],
-    ...(mode === undefined ? {} : { mode: { of: mode, name: { eng: id } } }),
-  });
-
-  it('lists the multiplayer maps first, then the free ones, leaving out a sub-mission and a mode', () => {
-    const maps = mapChoices(
-      [
-        entry('bay', [MAP_TYPE.SINGLE_PLAYER_FREE]),
-        entry('cave', [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN]),
-        entry('fortress', [MAP_TYPE.MULTI_PLAYER_FREE]),
-        entry('fortress_ragnarok', [MAP_TYPE.MULTI_PLAYER_FREE], 'fortress'),
-        entry('arena', [MAP_TYPE.MULTI_PLAYER_FREE]),
-      ],
-      'eng',
-    );
-    expect(maps.map((map) => map.id)).toEqual(['arena', 'fortress', 'bay']);
   });
 });

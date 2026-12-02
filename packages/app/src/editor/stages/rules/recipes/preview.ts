@@ -4,9 +4,9 @@ import { GAP, type RecipeEdit, ruleSentence, scriptIndex, sentenceText } from '@
 import type { BriefingDocument, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../../../i18n/index.js';
-import type { ContentNames } from '../reading/content-names.js';
-import { mapNames, shownLabel } from '../reading/names.js';
-import type { RuleReading } from '../reading/reading.js';
+import type { ContentNames } from '../../../reading/content-names.js';
+import { mapNames, shownLabel } from '../../../reading/names.js';
+import type { RuleReading } from '../../../reading/reading.js';
 
 /** A rule a recipe would write: its name, its whole sentence and the text the mission objectives show
  *  for it, null for none. */

@@ -3,6 +3,7 @@ import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map
 import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import type { RuleRowView } from '../../../reading/reading.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { listKeys } from './keys.js';
 import {
@@ -15,7 +16,7 @@ import {
 } from './layout.js';
 import { createRowDrag } from './moving/drag.js';
 import { followLineDrops, type LineAim, type LineDropView } from './moving/line-drops.js';
-import { createRowParts, type FolderHeadingView, type FolderItem, type RuleRowView } from './rows.js';
+import { createRowParts, type FolderHeadingView, type FolderItem } from './rows.js';
 
 /** Line heights in design px, editor design values; a row keeps the 32 px target. */
 const heights: ItemHeights = { folder: 34, rule: 32 };

@@ -6,8 +6,8 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createNote, type Note } from '../../../controls/note.js';
+import type { ContentChoice } from '../../../reading/choices.js';
 import { clockText } from '../clock.js';
-import type { ContentChoice } from '../reading/choices.js';
 import { type Control, field, pointControl, type TypedTexts, textControl } from './fields.js';
 import type { FormContext, FormEdit, FormWords } from './form.js';
 
