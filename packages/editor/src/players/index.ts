@@ -88,7 +88,6 @@ export {
   isPlanCondition,
   isPlanFlag,
   judgedSeldom,
-  NO_SOLDIER_CAP,
   ON_DEACTIVATION_FIELD,
   PLAN_BOUNDS,
   PLAN_SECONDS,

@@ -17,7 +17,7 @@ type SheetWords = EditorMessages['texts']['pages']['sheet'];
 
 /** A style the toolbar gives a paragraph. A page's first heading is its title. */
 export type StyleChoice = 'heading' | 'solemn' | 'text' | 'speech' | 'signature';
-export const STYLE_CHOICES: readonly StyleChoice[] = ['heading', 'solemn', 'text', 'speech', 'signature'];
+const STYLE_CHOICES: readonly StyleChoice[] = ['heading', 'solemn', 'text', 'speech', 'signature'];
 /** The alignments the book sets a paragraph in, left first, which a block holds as none. */
 export type AlignChoice = HypertextAlign | null;
 const ALIGNS: readonly AlignChoice[] = [null, 'center', 'right', 'justify'];

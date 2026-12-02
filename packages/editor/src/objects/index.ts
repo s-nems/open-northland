@@ -51,7 +51,6 @@ export {
   hiddenGraphic,
   type KindGroup,
   OTHER_GROUPS,
-  type OtherGraphic,
   otherGroupOf,
   PLANT_GROUPS,
   plantGroupOf,

@@ -9,7 +9,6 @@ export {
 export {
   type ConvertedMark,
   type ConvertedRow,
-  type ConvertedRows,
   convertedView,
   type ParagraphCell,
 } from './converted-view.js';
@@ -36,8 +35,8 @@ export {
   type TextPlace,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
-export { type MoveTarget, moveOf, setBlockMove } from './moves.js';
-export { type PageChange, pageChange, type SeenPages, seenPages } from './page-changes.js';
+export { type MoveTarget, setBlockMove } from './moves.js';
+export { type PageChange, pageChange, seenPages } from './page-changes.js';
 export {
   type PagePlace,
   type PageRow,
@@ -70,12 +69,6 @@ export {
   swapRows,
   writeParagraphs,
 } from './sheet.js';
-export {
-  changedText,
-  firstChangedLanguage,
-  type TextChange,
-  type TextDocuments,
-  textDocuments,
-} from './text-changes.js';
+export { changedText, type TextChange, type TextDocuments, textDocuments } from './text-changes.js';
 export { type TextUse, textUses } from './uses.js';
 export { groupViewsGone, setBlockView, soleView } from './views.js';

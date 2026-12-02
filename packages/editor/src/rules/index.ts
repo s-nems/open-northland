@@ -1,7 +1,6 @@
 export {
   type ActionKind,
   type CatalogueEntry,
-  COMMON_GOALS,
   COMMON_RESULTS,
   type ConditionKind,
   catalogueEntries,
@@ -218,15 +217,7 @@ export {
   setRequire,
   takesNoSecondTime,
 } from './script/repeat.js';
-export {
-  LINK_KINDS,
-  type LinkKind,
-  type RuleLink,
-  ruleLinks,
-  shownBy,
-  type UsedThing,
-  usedThings,
-} from './script/rule-links.js';
+export { LINK_KINDS, ruleLinks, shownBy, usedThings } from './script/rule-links.js';
 export { type DropPlace, moveEdit, stepPlace } from './script/rule-moves.js';
 export { ownText, setObjective } from './script/rule-texts.js';
 export {
@@ -247,14 +238,10 @@ export {
   planUses,
   rulesNaming,
   SIGNAL_ROLES,
-  type SignalLines,
-  type SignalRole,
-  type SignalWait,
   signalLines,
   signalWaits,
   type ThingLine,
   TRIBUTE_ROLES,
-  type TributeRole,
   tributeLines,
 } from './script/thing-lines.js';
 export {
@@ -282,13 +269,7 @@ export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
-export {
-  changedWords,
-  type Flip,
-  lineFlips,
-  pageFields,
-  unshownFields,
-} from './sentences/line-fields.js';
+export { changedWords, type Flip, lineFlips, pageFields, unshownFields } from './sentences/line-fields.js';
 export { conditionNames, type PlanNames, planConditionSentence, planTaskSentence } from './sentences/plan.js';
 export {
   actionRowSentence,
@@ -304,7 +285,6 @@ export {
   type SentencePart,
   sentenceText,
   slotFields,
-  type UnfilledSlot,
   unfilledSlots,
 } from './sentences/sentence.js';
 export { type ShortForm, type ShortPiece, seatIn, shortForm } from './sentences/short.js';
@@ -317,13 +297,11 @@ export {
   type SlotName,
 } from './sentences/values.js';
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
-export { type PickerTable, type Shelf, type ShelfView, shelvesOf } from './shelves.js';
+export { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
 export {
   filledSlot,
   flippedSlot,
-  flippedValue,
   RANGE_MAX,
-  readInWords,
   restingSlot,
   type SlotLine,
   type SlotPick,
