@@ -3,8 +3,8 @@ import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { createSlider } from '../../../controls/slider.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { optionSwitch } from '../options/options.js';
 import type { BrushSource } from './brush.js';
 

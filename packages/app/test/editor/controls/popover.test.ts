@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { createPopover } from '../../../src/editor/shell/popover.js';
+import { createPopover } from '../../../src/editor/controls/popover.js';
 
 /** A frame with the popover's control, a way out in the popover, and a control after both. */
 function framed() {

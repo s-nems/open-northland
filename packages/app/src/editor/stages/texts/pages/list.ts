@@ -1,9 +1,9 @@
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { lineWalk } from '../../../shell/keys.js';
+import { noteLine } from '../../../controls/note.js';
+import { createSearchField } from '../../../controls/search-field.js';
+import { lineWalk } from '../../../controls/walk.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { noteLine } from '../../../shell/note.js';
-import { createSearchField } from '../../../shell/search-field.js';
 
 type PagesWords = EditorMessages['texts']['pages'];
 

@@ -1,7 +1,7 @@
 import { button, element, setAttribute, setStyleVar, setTip, write } from '../../hud/dom/parts/dom.js';
-import { KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { type GridPlace, gridWalk, keyboardFocusWithin } from '../shell/keys.js';
-import { createPopover, type Popover } from '../shell/popover.js';
+import { KEY_ATTRIBUTE } from './control-key.js';
+import { createPopover, type Popover } from './popover.js';
+import { type GridPlace, gridWalk, keyboardFocusWithin } from './walk.js';
 import './controls.css';
 
 /** One colour the palette offers. */

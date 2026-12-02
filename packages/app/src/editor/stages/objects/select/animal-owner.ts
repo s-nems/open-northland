@@ -4,7 +4,7 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { commitUnitsEdit, setAnimalOwner, sharedAnimalOwner } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { noteLine } from '../../../shell/note.js';
+import { noteLine } from '../../../controls/note.js';
 import type { HerdEntry } from '../catalogue/entries.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';

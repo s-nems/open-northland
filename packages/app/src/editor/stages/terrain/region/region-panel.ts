@@ -4,7 +4,7 @@ import { button, element, setDisabled, setTip, write } from '../../../../hud/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { noteLine } from '../../../shell/note.js';
+import { noteLine } from '../../../controls/note.js';
 import { KEY_NAMES } from './keys.js';
 import type { RegionMode } from './region-tool.js';
 

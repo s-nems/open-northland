@@ -12,7 +12,7 @@ import type { UnitId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { openEditorDialog } from '../../shell/dialog.js';
+import { openEditorDialog } from '../../controls/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 

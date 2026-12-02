@@ -11,9 +11,9 @@ import {
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
+import { noteLine } from '../../../controls/note.js';
 import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';
-import { noteLine } from '../../../shell/note.js';
 
 /** The keys of the actions, as the keyboard prints them. */
 const KEY_NAMES = {

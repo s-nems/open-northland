@@ -19,10 +19,10 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../../shell/dialog.js';
+import { openEditorDialog } from '../../../controls/dialog.js';
+import { createNote, noteLine } from '../../../controls/note.js';
+import type { ToastActions } from '../../../controls/toast.js';
 import { paintMark } from '../../../shell/marks.js';
-import { createNote, noteLine } from '../../../shell/note.js';
-import type { ToastActions } from '../../../shell/toast.js';
 import { selectControl } from '../form/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../list/delete-dialog.js';
 import type { ContentChoice } from '../reading/choices.js';

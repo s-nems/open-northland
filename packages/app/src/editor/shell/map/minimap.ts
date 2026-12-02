@@ -39,7 +39,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
 import { minimapSizeGlyph } from '../glyphs.js';
-import { createPreviewBake } from '../preview-bake.js';
+import { createPreviewBake } from './preview-bake.js';
 
 /** The minimap's longer side at each size, design px, each at most this share of the view's width and
  *  of its height, so the map keeps its room in a 1366 x 768 window. Editor design values. */

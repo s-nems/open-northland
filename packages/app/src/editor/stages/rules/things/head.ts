@@ -2,8 +2,8 @@ import type { LabelRefusal } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { createNote } from '../../../shell/note.js';
-import { showStored, writeStored } from '../../../shell/stored-text.js';
+import { createNote } from '../../../controls/note.js';
+import { showStored, writeStored } from '../../../controls/stored-text.js';
 
 /** What the head of a thing's form names and does. */
 export interface ThingHeadDeps {

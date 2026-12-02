@@ -1,6 +1,6 @@
 import { isFieldKey } from '../../hud/hotkeys.js';
 import type { Tile } from '../../view/picking.js';
-import { listenOnAndOff } from '../brush/brush-input.js';
+import { listenOnAndOff } from './brush-input.js';
 
 const LEFT_BUTTON = 0;
 const LEFT_HELD = 1;

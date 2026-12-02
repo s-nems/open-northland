@@ -9,7 +9,7 @@ import {
 } from '@open-northland/editor/objects';
 import { type ChestKind, systems } from '@open-northland/sim';
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
-import { findOf, wordRank } from '../../../shell/search-words.js';
+import { findOf, wordRank } from '../../../controls/search-words.js';
 
 /**
  * What a kind's object level means and the values a placement offers: one value for a kind of one

@@ -5,7 +5,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { noteLine } from '../../../shell/note.js';
+import { noteLine } from '../../../controls/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { buildingName, contentName, controlName } from '../../../units/names.js';
 import { createOffersBlock } from '../../../units/offers.js';

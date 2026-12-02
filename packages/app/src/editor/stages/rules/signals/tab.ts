@@ -31,8 +31,8 @@ import {
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import type { Note } from '../../../controls/note.js';
 import { noteCard } from '../../../shell/frame/panels.js';
-import type { Note } from '../../../shell/note.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
 import type { TributeGoodChoice } from '../reading/choices.js';

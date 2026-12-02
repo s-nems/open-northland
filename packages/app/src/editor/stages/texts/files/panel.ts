@@ -23,7 +23,7 @@ import {
 import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText } from '../../../../i18n/index.js';
-import type { EditorDialog } from '../../../shell/dialog.js';
+import type { EditorDialog } from '../../../controls/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';

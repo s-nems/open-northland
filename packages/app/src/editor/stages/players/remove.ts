@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
-import { noteLine } from '../../shell/note.js';
+import { noteLine } from '../../controls/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { groupTitle } from '../../units/names.js';
 import { type PlayersContext, ruleName } from './context.js';

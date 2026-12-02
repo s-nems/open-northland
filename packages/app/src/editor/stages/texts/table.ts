@@ -9,8 +9,8 @@ import {
   write,
 } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
+import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';
 import { shownMapText } from '../../shell/map-text.js';
-import { showStored, typedOver, writeStored } from '../../shell/stored-text.js';
 import type { TextRow } from './rows.js';
 
 /** Design px of a row: the „Gdzie” link over the kind of text, and two lines of a text. An editor

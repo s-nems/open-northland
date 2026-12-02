@@ -26,7 +26,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { createFlash } from '../../../shell/flash.js';
+import { createFlash } from '../../../controls/flash.js';
 import { HOME_ATTRIBUTE } from '../form/fields.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';

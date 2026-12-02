@@ -1,8 +1,8 @@
 import type { LanguageRemoval } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../../../i18n/index.js';
-import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
-import { noteLine } from '../../../shell/note.js';
+import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
+import { noteLine } from '../../../controls/note.js';
 
 /** Design px of the dialog's width, an editor design value. */
 const DIALOG_WIDTH = 480;

@@ -7,9 +7,9 @@ import { button, element, setDisabled, setHidden, setTip, write } from '../../hu
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
+import { createNote, noteLine } from '../controls/note.js';
+import { showStored, writeStored } from '../controls/stored-text.js';
 import { shownMapText } from '../shell/map-text.js';
-import { createNote, noteLine } from '../shell/note.js';
-import { showStored, writeStored } from '../shell/stored-text.js';
 import type { SubMapActions } from './actions.js';
 import './sub-maps.css';
 

@@ -1,8 +1,8 @@
 import { type GoodIconPainter, goodIconMarkup } from '../../hud/dom/good-art.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
-import { KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { createNote } from '../shell/note.js';
+import { KEY_ATTRIBUTE } from '../controls/control-key.js';
+import { createNote } from '../controls/note.js';
 
 /** A good's icon before its name in a list, in design px. An editor design value. */
 const GOOD_ICON_PX = 22;

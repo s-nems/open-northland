@@ -4,7 +4,7 @@ import { element, setAttribute, setHidden, setTip, write } from '../../../hud/do
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { showStored, typedOver, writeStored } from '../../shell/stored-text.js';
+import { showStored, typedOver, writeStored } from '../../controls/stored-text.js';
 
 type TextsWords = EditorMessages['texts'];
 type Control = HTMLInputElement | HTMLTextAreaElement;

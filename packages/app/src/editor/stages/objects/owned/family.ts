@@ -16,9 +16,9 @@ import type { Family, ScriptDocument, UnitId } from '@open-northland/map-format'
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
-import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import {
   type InspectorNotes,

@@ -1,6 +1,6 @@
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { walkStripWithArrows } from '../../shell/strip-keys.js';
+import { walkStripWithArrows } from '../../controls/walk.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundSwatch, paintSwatch } from './palette.js';
 

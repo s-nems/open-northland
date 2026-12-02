@@ -20,7 +20,7 @@ import {
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages, type PluralForms } from '../../../../i18n/index.js';
-import type { Note } from '../../../shell/note.js';
+import type { Note } from '../../../controls/note.js';
 import type { RuleReading } from '../reading/reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
 import { computerSeats } from './lines.js';

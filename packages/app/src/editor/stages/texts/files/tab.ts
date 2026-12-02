@@ -14,9 +14,9 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
-import { createFlash } from '../../../shell/flash.js';
+import { createFlash } from '../../../controls/flash.js';
+import { noteLine } from '../../../controls/note.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { noteLine } from '../../../shell/note.js';
 import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';

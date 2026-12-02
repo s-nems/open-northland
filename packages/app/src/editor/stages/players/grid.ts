@@ -15,9 +15,9 @@ import { button, element, setAttribute, setStyleVar, setTip, write } from '../..
 import { createSegmented, type Segmented } from '../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { rovingGrid } from '../../shell/grid.js';
-import { noteLine } from '../../shell/note.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { rovingGrid } from '../../controls/grid.js';
+import { noteLine } from '../../controls/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { noticeLine, type PlayersContext, switchRow } from './context.js';

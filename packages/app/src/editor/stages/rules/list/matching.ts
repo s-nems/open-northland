@@ -2,7 +2,7 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { hasEmptyField, outOfPlay, type Referent, type ScriptIndex } from '@open-northland/editor/rules';
 import type { Rule, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { foldPhrase } from '../../../shell/search-words.js';
+import { foldPhrase } from '../../../controls/search-words.js';
 import type { RuleReading } from '../reading/reading.js';
 import {
   type ListQuery,

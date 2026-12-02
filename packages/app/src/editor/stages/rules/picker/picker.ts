@@ -17,9 +17,9 @@ import { button, element, setAttribute, setDisabled, write } from '../../../../h
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../../shell/dialog.js';
-import { lineWalk } from '../../../shell/keys.js';
-import { noteLine } from '../../../shell/note.js';
+import { openEditorDialog } from '../../../controls/dialog.js';
+import { noteLine } from '../../../controls/note.js';
+import { lineWalk } from '../../../controls/walk.js';
 import { optionalLabel, sentenceNodes } from '../opened/sentence-view.js';
 import './picker.css';
 

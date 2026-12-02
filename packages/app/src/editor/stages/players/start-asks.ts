@@ -2,8 +2,8 @@ import type { Seat } from '@open-northland/data';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, messages } from '../../../i18n/index.js';
-import { type AskingDialog, openEditorDialog } from '../../shell/dialog.js';
-import { noteLine } from '../../shell/note.js';
+import { type AskingDialog, openEditorDialog } from '../../controls/dialog.js';
+import { noteLine } from '../../controls/note.js';
 import { type PlayersContext, ruleLink } from './context.js';
 import type { PlayersView } from './view.js';
 

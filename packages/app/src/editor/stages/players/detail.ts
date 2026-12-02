@@ -16,10 +16,10 @@ import { button, element, setHidden, setStyleVar, setTip, write } from '../../..
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { noteLine } from '../../shell/note.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { noteLine } from '../../controls/note.js';
+import { createTabRow } from '../../controls/tab-row.js';
 import { seatChipOf, seatNaming, seatText } from '../../shell/seat-ink.js';
-import { createTabRow } from '../../shell/tab-row.js';
 import { countedLabel } from '../../units/list.js';
 import { buildingName, controlName } from '../../units/names.js';
 import { createOffersBlock } from '../../units/offers.js';

@@ -2,7 +2,8 @@ import { STAGES, type StageId } from '@open-northland/editor/model';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { FIRST_STAGE_DIGIT, keyboardFocusWithin, rowWalk } from '../keys.js';
+import { keyboardFocusWithin, rowWalk } from '../../controls/walk.js';
+import { FIRST_STAGE_DIGIT } from '../keys.js';
 import { paintMark, type StageMark } from '../marks.js';
 
 export interface StageTabs {

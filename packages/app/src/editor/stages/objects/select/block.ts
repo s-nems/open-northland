@@ -13,7 +13,7 @@ import {
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { GroupId, RuleId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { focusFirstKey } from '../../../shell/control-key.js';
+import { focusFirstKey } from '../../../controls/control-key.js';
 import {
   type CatalogueEntry,
   type HerdEntry,

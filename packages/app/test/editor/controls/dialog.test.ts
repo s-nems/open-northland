@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DialogActions, openEditorDialog } from '../../../src/editor/shell/dialog.js';
+import { type DialogActions, openEditorDialog } from '../../../src/editor/controls/dialog.js';
 import { setDisabled, setTip } from '../../../src/hud/dom/parts/dom.js';
 import { TIP_DELAY_MS } from '../../../src/hud/dom/parts/tip-layer.js';
 

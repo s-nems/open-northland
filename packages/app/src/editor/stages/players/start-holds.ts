@@ -3,8 +3,8 @@ import { playerStep, setStock, startEdit, unitsStart } from '@open-northland/edi
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { noteLine } from '../../shell/note.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { noteLine } from '../../controls/note.js';
 import { countedLabel, listHead } from '../../units/list.js';
 import { buildingName, contentName } from '../../units/names.js';
 import { stockList } from '../../units/stock.js';

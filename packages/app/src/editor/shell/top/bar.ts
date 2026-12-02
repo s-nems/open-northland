@@ -4,10 +4,10 @@ import { button, element, setHidden, setTip, write } from '../../../hud/dom/part
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
+import { showStored, writeStored } from '../../controls/stored-text.js';
+import { TOAST_MS } from '../../controls/toast.js';
 import { SHELL_GLYPH } from '../glyphs.js';
 import { typedMapName } from '../map-text.js';
-import { showStored, writeStored } from '../stored-text.js';
-import { TOAST_MS } from '../toast.js';
 
 /**
  * The top bar: „Moje mapy”, the stage tabs, the map's name as a field, the sub-map

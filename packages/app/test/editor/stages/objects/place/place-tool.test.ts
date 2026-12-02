@@ -12,7 +12,7 @@ import {
 import { groundLatticeOf, groundTable, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import { createArmedMap, type MapPick } from '../../../../../src/editor/shell/armed.js';
+import { createArmedMap, type MapPick } from '../../../../../src/editor/shell/map/armed.js';
 import type { CatalogueEntry } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
 import type { GhostView } from '../../../../../src/editor/stages/objects/ghost.js';
 import type { SownMark } from '../../../../../src/editor/stages/objects/marks.js';

@@ -10,9 +10,9 @@ import {
 import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { rovingGrid } from '../../shell/grid.js';
-import { noteLine } from '../../shell/note.js';
-import { createSearchField } from '../../shell/search-field.js';
+import { rovingGrid } from '../../controls/grid.js';
+import { noteLine } from '../../controls/note.js';
+import { createSearchField } from '../../controls/search-field.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundName } from './options.js';
 

@@ -60,7 +60,7 @@
   color: #fff6de;
 }
 
-/* A stage's row of tabs (shell/tab-row.ts). */
+/* A stage's row of tabs (controls/tab-row.ts). */
 /* The tabs keep one line: in a column too narrow for them their names shorten, the counts stay whole. */
 .on-hud .editor-tabs {
   display: flex;

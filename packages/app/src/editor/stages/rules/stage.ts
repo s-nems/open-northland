@@ -28,12 +28,12 @@ import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/d
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
+import { createTabRow } from '../../controls/tab-row.js';
+import type { ToastActions } from '../../controls/toast.js';
 import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/frame/layout.js';
 import { noteCard } from '../../shell/frame/panels.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { nodePlace } from '../../shell/map/show-on-map.js';
-import { createTabRow } from '../../shell/tab-row.js';
-import type { ToastActions } from '../../shell/toast.js';
 import type { Clothing } from '../../units/clothing.js';
 import type { EquipmentContent } from '../objects/owned/equipment.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';

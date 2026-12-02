@@ -3,8 +3,8 @@ import { button, element, setAttribute, setChildren, setTip, write } from '../..
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import { createSearchField } from '../../../shell/search-field.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
+import { createSearchField } from '../../../controls/search-field.js';
 import { type SearchWords, searchCatalogue } from '../catalogue/entries.js';
 import { layCategoryChips } from './category-chips.js';
 import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';

@@ -38,6 +38,7 @@ import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
+import { createToasts } from '../controls/toast.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
 import type { ViewLayerId } from '../layers/catalogue.js';
@@ -75,7 +76,6 @@ import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import type { SignpostAids } from '../view/signposts.js';
 import type { UnitPreview } from '../view/unit-preview.js';
-import { createArmedMap } from './armed.js';
 import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame/frame.js';
 import { watchFoldedClick } from './frame/panel-fold.js';
@@ -91,6 +91,7 @@ import {
   watchFieldTyping,
   watchMapKeys,
 } from './keys.js';
+import { createArmedMap } from './map/armed.js';
 import { watchBrushWheel } from './map/brush-wheel.js';
 import { createCleanView } from './map/clean-view.js';
 import { watchHeldPointer } from './map/held-pointer.js';
@@ -112,7 +113,6 @@ import { hexLineText } from './status/hex-line.js';
 import { watchMouseHint } from './status/mouse-hint.js';
 import type { CursorPosition } from './status/position.js';
 import { createTrail } from './status/trail.js';
-import { createToasts } from './toast.js';
 import { createTopBar } from './top/bar.js';
 import { createTopMenus } from './top/menus.js';
 import { createSaveState } from './top/save-state.js';

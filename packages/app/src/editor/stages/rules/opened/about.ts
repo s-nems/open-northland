@@ -20,7 +20,7 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
-import { createNote, noteLine } from '../../../shell/note.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import { field, textControl } from '../form/fields.js';
 import type { RuleReading } from '../reading/reading.js';
 import { createSharedTextLine } from './shared-text.js';

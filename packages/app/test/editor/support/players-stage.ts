@@ -6,10 +6,10 @@ import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/si
 import { afterEach, beforeEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../../editor/test/fixtures/map.js';
 import { playersScript } from '../../../../editor/test/fixtures/players.js';
+import type { ToastAction } from '../../../src/editor/controls/toast.js';
 import type { StartGhost } from '../../../src/editor/marks/starts.js';
-import type { BannerPick, MapPick } from '../../../src/editor/shell/armed.js';
+import type { BannerPick, MapPick } from '../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
-import type { ToastAction } from '../../../src/editor/shell/toast.js';
 import type { PlayersMap } from '../../../src/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../../src/editor/stages/players/stage.js';
 import type { PlayerChoices } from '../../../src/editor/units/choices.js';

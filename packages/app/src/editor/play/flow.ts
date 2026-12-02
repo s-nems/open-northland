@@ -9,14 +9,14 @@ import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';
 import type { EditorReturn } from '../../view/editor-address.js';
 import { editorSeats } from '../check/sentence.js';
-import type { SaveFailure } from '../save/protocol.js';
 import {
   type AskingDialog,
   type DialogActions,
   type EditorDialogSpec,
   openEditorDialog,
-} from '../shell/dialog.js';
-import { noteLine } from '../shell/note.js';
+} from '../controls/dialog.js';
+import { noteLine } from '../controls/note.js';
+import type { SaveFailure } from '../save/protocol.js';
 import type { SaveState } from '../shell/top/save-state.js';
 import './play.css';
 

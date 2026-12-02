@@ -8,8 +8,8 @@ import {
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../../shell/dialog.js';
-import { noteLine } from '../../../shell/note.js';
+import { openEditorDialog } from '../../../controls/dialog.js';
+import { noteLine } from '../../../controls/note.js';
 import { DELETE_DIALOG_WIDTH } from './delete-dialog.js';
 
 export interface FolderActionsDeps {

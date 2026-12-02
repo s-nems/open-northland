@@ -6,8 +6,8 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { showStored, writeStored } from '../../../controls/stored-text.js';
 import { MOVE_ARROWS } from '../../../shell/glyphs.js';
-import { showStored, writeStored } from '../../../shell/stored-text.js';
 import { DUPLICATE_KEYS } from '../list/keys.js';
 
 /** The focus key of the name field. */

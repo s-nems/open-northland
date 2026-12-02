@@ -30,8 +30,8 @@ import {
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import type { EditorDialog } from '../../../shell/dialog.js';
-import { createNote, noteLine } from '../../../shell/note.js';
+import type { EditorDialog } from '../../../controls/dialog.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import {
   createLineList,
   type LineActions,

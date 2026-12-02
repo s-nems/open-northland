@@ -4,7 +4,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { contentName, controlName } from '../../units/names.js';
 import type { PlayersContext } from './context.js';

@@ -11,8 +11,8 @@ import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../../shell/dialog.js';
-import { createNote, noteLine } from '../../../shell/note.js';
+import { openEditorDialog } from '../../../controls/dialog.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import { readTyped, shownValue, type TypedBounds } from '../slots/inputs.js';
 import { cappedList } from './capped-list.js';
 

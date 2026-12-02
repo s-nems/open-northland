@@ -1,5 +1,5 @@
 import { element } from '../../../../hud/dom/parts/dom.js';
-import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
+import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
 
 /** Design px of a window whose rows read a sentence beside their names, and of one that lists names
  *  alone; a narrower screen keeps the dialog's own margin. Editor design values. */

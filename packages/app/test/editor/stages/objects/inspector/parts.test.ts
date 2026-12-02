@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { noteLine } from '../../../../../src/editor/shell/note.js';
+import { noteLine } from '../../../../../src/editor/controls/note.js';
 import {
   createInspectorFrame,
   createSectionFolds,

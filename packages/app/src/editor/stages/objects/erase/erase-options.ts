@@ -1,8 +1,8 @@
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
-import { noteLine } from '../../../shell/note.js';
 import { createCategoryChips } from '../picker/category-chips.js';
 import type { EraserOptions } from './erase-tool.js';
 

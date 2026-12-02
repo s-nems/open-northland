@@ -15,10 +15,10 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { noteLine } from '../../../shell/note.js';
 import { countedLabel } from '../../../units/list.js';
 import { type PlayersContext, switchRow } from '../context.js';
 

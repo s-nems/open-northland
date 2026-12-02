@@ -11,7 +11,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { Note } from '../../../../shell/note.js';
+import type { Note } from '../../../../controls/note.js';
 import {
   type AddonForm,
   type AddonFormDeps,

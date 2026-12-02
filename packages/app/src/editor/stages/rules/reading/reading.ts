@@ -22,8 +22,8 @@ import {
   mapTextLanguage,
   pluralForm,
 } from '../../../../i18n/index.js';
+import { phraseIn } from '../../../controls/search-words.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { phraseIn } from '../../../shell/search-words.js';
 import type { RuleHit, RuleRowView } from '../list/rows.js';
 import type { ContentNames } from './content-names.js';
 import { type MapNames, mapNames, shownLabel } from './names.js';

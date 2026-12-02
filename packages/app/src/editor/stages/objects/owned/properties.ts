@@ -6,9 +6,9 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
+import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
-import { createNote, noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import type { Clothing } from '../../../units/clothing.js';
 import {

@@ -5,9 +5,9 @@ import { houseFireHealthPct } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { inspectorRow } from '../inspector/parts.js';
 

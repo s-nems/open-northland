@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createSearchField } from '../../../src/editor/shell/search-field.js';
+import { createSearchField } from '../../../src/editor/controls/search-field.js';
 import { TIP_ATTRIBUTE } from '../../../src/hud/dom/parts/dom.js';
 
 describe('the search field', () => {

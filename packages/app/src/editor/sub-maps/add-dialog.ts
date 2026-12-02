@@ -1,9 +1,9 @@
 import { setDisabled, setHidden } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { messages } from '../../i18n/index.js';
+import { openEditorDialog } from '../controls/dialog.js';
+import { createNote } from '../controls/note.js';
 import { createMapFields, type MapFieldValues } from '../first-screen/new-map-dialog.js';
-import { openEditorDialog } from '../shell/dialog.js';
-import { createNote } from '../shell/note.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 
 /** Design px, as „Nowa mapa”: an editor design value. */

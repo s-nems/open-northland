@@ -20,9 +20,9 @@ import {
 import { searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
+import { noteLine } from '../../controls/note.js';
+import { createSearchField } from '../../controls/search-field.js';
 import { noteCard } from '../../shell/frame/panels.js';
-import { noteLine } from '../../shell/note.js';
-import { createSearchField } from '../../shell/search-field.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
 import type { MapTabText } from './map-tab.js';
 import type { PagesTabDeps } from './pages/tab.js';

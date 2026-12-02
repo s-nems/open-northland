@@ -3,7 +3,7 @@ import { button, element, setAttribute, setStyleVar, write } from '../../../../h
 import { foldText, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { lineWalk } from '../../../shell/keys.js';
+import { lineWalk } from '../../../controls/walk.js';
 
 /** A list offers its search from this many entries on. */
 const SEARCH_FROM = 9;

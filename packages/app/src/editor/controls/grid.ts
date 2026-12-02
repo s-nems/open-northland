@@ -1,4 +1,4 @@
-import { type GridPlace, gridWalk, keyboardFocusWithin } from './keys.js';
+import { type GridPlace, gridWalk, keyboardFocusWithin } from './walk.js';
 
 /** The controls of a list, line by line, in order. */
 export type GridLines = readonly (readonly HTMLElement[])[];

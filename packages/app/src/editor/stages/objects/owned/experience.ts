@@ -4,8 +4,8 @@ import { CATAPULT_TRACK, FIGHT_TRACK, type ScriptDocument } from '@open-northlan
 import { systems } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';
-import { noteLine } from '../../../shell/note.js';
 import type { ExperienceTrackChoice, PlayerChoices } from '../../../units/choices.js';
 import { listAdder, listRow } from '../../../units/list.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';

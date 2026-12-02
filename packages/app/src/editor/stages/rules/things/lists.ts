@@ -7,12 +7,12 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { focusBack } from '../../../shell/armed.js';
-import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
-import { createNote, type Note, noteLine } from '../../../shell/note.js';
-import type { Popover } from '../../../shell/popover.js';
-import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
-import { foldPhrase, phraseAt } from '../../../shell/search-words.js';
+import { createNote, type Note, noteLine } from '../../../controls/note.js';
+import type { Popover } from '../../../controls/popover.js';
+import { createSearchField, type SearchFieldWords } from '../../../controls/search-field.js';
+import { foldPhrase, phraseAt } from '../../../controls/search-words.js';
+import { keyboardFocusWithin, lineWalk } from '../../../controls/walk.js';
+import { focusBack } from '../../../shell/map/armed.js';
 import { itemsInView, type ListLayout, layOut } from '../list/layout.js';
 import { type AddMenuKind, type AddMenuWords, createAddMenu } from './add-menu.js';
 

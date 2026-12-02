@@ -2,7 +2,7 @@ import { type ScriptEdit, setGroupPalettes } from '@open-northland/editor/rules'
 import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { noteLine } from '../../../shell/note.js';
+import { noteLine } from '../../../controls/note.js';
 import { type Clothing, createClothingPick } from '../../../units/clothing.js';
 
 /** The key of the pick and its tiles, which the keyboard finds again once they are drawn anew. */

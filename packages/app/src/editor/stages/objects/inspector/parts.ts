@@ -8,7 +8,7 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import type { OwnerChoice } from '../options/options.js';
 

@@ -4,10 +4,10 @@ import { button, element, setAttribute, setTip, write } from '../../../../hud/do
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, formatNumber } from '../../../../i18n/index.js';
+import { noteLine } from '../../../controls/note.js';
 import { createSlider } from '../../../controls/slider.js';
+import { walkStripWithArrows } from '../../../controls/walk.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
-import { noteLine } from '../../../shell/note.js';
-import { walkStripWithArrows } from '../../../shell/strip-keys.js';
 
 const DELETE_KEY = 'Delete';
 /** The fraction digits a stored density keeps on screen, as „Natężenie” counts it. */

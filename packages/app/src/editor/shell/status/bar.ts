@@ -14,10 +14,10 @@ import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../../view/camera.js';
 import { SHELL_GLYPH } from '../glyphs.js';
 import { BLOCKING_SIGN, type ProblemSummary, paintMark } from '../marks.js';
-import { writeRich } from '../rich-text.js';
 import type { HexLine } from './hex-line.js';
 import { createMouseLine, type ToolHint } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
+import { writeRich } from './rich-text.js';
 
 /** Cells across and down. */
 interface MapSize {

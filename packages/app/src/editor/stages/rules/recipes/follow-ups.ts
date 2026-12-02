@@ -1,7 +1,7 @@
 import { followUp, type Trigger } from '@open-northland/editor/rules';
 import { element } from '../../../../hud/dom/parts/dom.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { PlaceMark } from '../../../marks/layer.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 import { computerSeat, humanSeat } from './fields/seats.js';
 import { type HeroDraft, heroField } from './hero.js';

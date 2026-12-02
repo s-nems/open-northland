@@ -1,6 +1,6 @@
 import { declaresVerdict, type Referent } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
-import { foldPhrase, phraseAt } from '../../../shell/search-words.js';
+import { foldPhrase, phraseAt } from '../../../controls/search-words.js';
 
 /** The toggles of „Filtry”, in the popover's order. */
 export const RULE_FILTERS = [

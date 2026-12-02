@@ -4,9 +4,9 @@ import { localizedMapText } from '../../game/map/strings.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';
-import { openEditorDialog } from '../shell/dialog.js';
+import { openEditorDialog } from '../controls/dialog.js';
+import { noteLine } from '../controls/note.js';
 import { shownMapText } from '../shell/map-text.js';
-import { noteLine } from '../shell/note.js';
 
 /** The width of every dialog of loading a map, in design px: an editor design value. */
 export const LOADING_DIALOG_WIDTH = 620;

@@ -20,12 +20,12 @@ import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/d
 import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
+import { noteLine } from '../../../controls/note.js';
 import { createNumberField } from '../../../controls/number-field.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import { noteLine } from '../../../shell/note.js';
-import { createSearchField } from '../../../shell/search-field.js';
-import { findsWords } from '../../../shell/search-words.js';
+import { createSearchField } from '../../../controls/search-field.js';
+import { findsWords } from '../../../controls/search-words.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import { depositUnits } from '../amounts.js';
 import {

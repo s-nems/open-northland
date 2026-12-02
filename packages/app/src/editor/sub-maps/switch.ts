@@ -4,8 +4,8 @@ import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../i18n/index.js';
+import { createPopover, type Popover } from '../controls/popover.js';
 import { shownMapText } from '../shell/map-text.js';
-import { createPopover, type Popover } from '../shell/popover.js';
 import { subMapName } from './name.js';
 import './sub-maps.css';
 

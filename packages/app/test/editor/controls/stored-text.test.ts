@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { showStored, typedOver, writeStored } from '../../../src/editor/shell/stored-text.js';
+import { showStored, typedOver, writeStored } from '../../../src/editor/controls/stored-text.js';
 
 afterEach(() => {
   document.body.replaceChildren();

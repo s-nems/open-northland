@@ -1,4 +1,4 @@
-import { formatMessage } from '../../i18n/index.js';
+import { formatMessage } from '../../../i18n/index.js';
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 

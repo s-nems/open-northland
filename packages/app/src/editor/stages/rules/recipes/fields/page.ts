@@ -2,8 +2,8 @@ import type { PageChoice } from '@open-northland/editor/rules';
 import type { PageId } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { noteLine } from '../../../../controls/note.js';
 import { shownMapText } from '../../../../shell/map-text.js';
-import { noteLine } from '../../../../shell/note.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './form.js';
 
 /** What a page field holds: a page the map has, a new page, or none where the field allows none. */

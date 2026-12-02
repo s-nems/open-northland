@@ -11,11 +11,11 @@ import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
+import { noteLine } from '../../controls/note.js';
 import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
-import { focusBack, type MapPick } from '../../shell/armed.js';
-import { noteLine } from '../../shell/note.js';
-import { walkStripWithArrows } from '../../shell/strip-keys.js';
+import { walkStripWithArrows } from '../../controls/walk.js';
+import { focusBack, type MapPick } from '../../shell/map/armed.js';
 import type { TerrainOptions } from './options.js';
 import { roadBlockersText } from './road-blockers.js';
 

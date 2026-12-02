@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createArmedMap, type MapPick } from '../../../src/editor/shell/armed.js';
-import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
-import type { Tile } from '../../../src/view/picking.js';
+import { createArmedMap, type MapPick } from '../../../../src/editor/shell/map/armed.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import type { Tile } from '../../../../src/view/picking.js';
 
 /** One client px a node, so a pointer's client point is the node it stands on. */
 async function armedMap(grabs = false) {

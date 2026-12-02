@@ -19,7 +19,7 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { listHead } from '../../units/list.js';
 import { contentName } from '../../units/names.js';
 import { type PlayersContext, ruleLink } from './context.js';

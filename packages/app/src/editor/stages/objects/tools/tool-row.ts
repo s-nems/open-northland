@@ -1,8 +1,8 @@
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { BRUSH_LETTER, SINGLE_LETTER, TOOLS, type ToolId } from './keys.js';
 
 /** The row of the stage's tools, one tile each. */

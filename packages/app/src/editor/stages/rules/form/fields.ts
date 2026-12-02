@@ -15,9 +15,9 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import type { Note } from '../../../controls/note.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import type { Note } from '../../../shell/note.js';
 import { shownValue, typedNumber } from '../slots/inputs.js';
 
 /**

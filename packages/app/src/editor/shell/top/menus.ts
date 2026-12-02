@@ -1,9 +1,9 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { createPopover, type Popover } from '../../controls/popover.js';
 import { fillHelp } from '../../help/help.js';
 import { createEditorMenu, type EditorMenuDeps } from '../../menu/menu.js';
 import type { EditorSettings } from '../../menu/settings.js';
 import type { ShellLanding } from '../navigation/landing.js';
-import { createPopover, type Popover } from '../popover.js';
 import type { TopBar } from './bar.js';
 
 export interface TopMenusDeps extends Pick<EditorMenuDeps, 'hud' | 'leave' | 'holdMap'> {

@@ -4,7 +4,7 @@ import { element, setTip } from '../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import type { PlayersContext } from './context.js';
 import type { PlayersView } from './view.js';

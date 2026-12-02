@@ -10,10 +10,10 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
+import { rovingGrid } from '../../controls/grid.js';
+import { noteLine } from '../../controls/note.js';
+import { walkStripWithArrows } from '../../controls/walk.js';
 import { tintedSample } from '../../layers/tints.js';
-import { rovingGrid } from '../../shell/grid.js';
-import { noteLine } from '../../shell/note.js';
-import { walkStripWithArrows } from '../../shell/strip-keys.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundName } from './options.js';
 import { paintSwatch } from './palette.js';

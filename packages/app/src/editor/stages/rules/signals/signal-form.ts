@@ -12,8 +12,8 @@ import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-forma
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../controls/note.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { noteLine } from '../../../shell/note.js';
 import type { RuleReading } from '../reading/reading.js';
 import { createThingHead } from '../things/head.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';

@@ -1,7 +1,7 @@
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 
 /** The fewest tiles to a line, which the narrowest panel shows; a wider one fits more (objects.css). */
 const LEAST_TILES_PER_LINE = 3;

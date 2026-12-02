@@ -1,8 +1,8 @@
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
-import { noteLine } from '../../../shell/note.js';
+import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
+import { noteLine } from '../../../controls/note.js';
 
 /** Design px of the dialogs' widths, editor design values. */
 const REMOVE_WIDTH = 480;

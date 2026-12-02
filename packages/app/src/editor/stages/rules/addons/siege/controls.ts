@@ -23,7 +23,7 @@ import {
 } from '@open-northland/editor/rules';
 import { write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { createNote, type Note } from '../../../../shell/note.js';
+import { createNote, type Note } from '../../../../controls/note.js';
 import { type Control, field, numberControl, selectControl } from '../../form/fields.js';
 import {
   choicesOf,

@@ -11,7 +11,7 @@ import {
 } from '@open-northland/editor/rules';
 import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { Note } from '../../../../shell/note.js';
+import type { Note } from '../../../../controls/note.js';
 import { type Control, selectControl } from '../../form/fields.js';
 import { choicesOf } from '../../form/parts.js';
 import {

@@ -15,11 +15,11 @@ import {
 import type { GroundRules } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, messages } from '../../i18n/index.js';
-import { openEditorDialog } from '../shell/dialog.js';
+import { openEditorDialog } from '../controls/dialog.js';
+import { noteLine } from '../controls/note.js';
+import type { ToastActions } from '../controls/toast.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ShellNotice } from '../shell/navigation/landing.js';
-import { noteLine } from '../shell/note.js';
-import type { ToastActions } from '../shell/toast.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import { openSubMapDialog } from './add-dialog.js';
 

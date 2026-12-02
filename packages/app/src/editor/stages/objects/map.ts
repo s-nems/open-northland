@@ -4,7 +4,7 @@ import type { ElevationField } from '@open-northland/render';
 import type { Tile } from '../../../view/picking.js';
 import type { OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
-import type { MapPick } from '../../shell/armed.js';
+import type { MapPick } from '../../shell/map/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { StartWorld } from '../../units/start-ground.js';

@@ -1,7 +1,7 @@
 import { element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
-import { writeRich } from '../rich-text.js';
+import { writeRich } from './rich-text.js';
 
 /** Where the cursor is: on a node of the map, past its edge, or over the interface or out of the window. */
 export type CursorPosition = Tile | 'offMap' | null;

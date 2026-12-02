@@ -10,8 +10,8 @@ import { element, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../../shell/dialog.js';
-import { noteLine } from '../../../shell/note.js';
+import { openEditorDialog } from '../../../controls/dialog.js';
+import { noteLine } from '../../../controls/note.js';
 import type { MapNames } from '../reading/names.js';
 
 /** Design px of the dialog, an editor design value. */

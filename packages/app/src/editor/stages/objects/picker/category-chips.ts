@@ -1,7 +1,7 @@
 import { type CategoryFilter, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 
 /** Everything, then each category, in the order of their chips. */
 const FILTERS: readonly CategoryFilter[] = ['all', ...OBJECT_CATEGORIES];

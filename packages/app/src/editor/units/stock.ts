@@ -3,8 +3,8 @@ import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
-import { KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { countedLabel, type ListChoice, listAdder, listHead, listRow } from './list.js';
 
 /** The goods a stock holds of one kind where the content names no slots for its building, and the step

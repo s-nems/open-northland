@@ -3,8 +3,8 @@ import { button, element, setTip } from '../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { createNote } from '../shell/note.js';
+import { KEY_ATTRIBUTE } from './control-key.js';
+import { createNote } from './note.js';
 import './controls.css';
 
 /** A count's bounds, the least 0 unless `min` says otherwise, and the step its buttons move it by. */

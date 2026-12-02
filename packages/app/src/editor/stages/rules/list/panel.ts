@@ -22,10 +22,10 @@ import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-north
 import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { countText, formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../controls/note.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { noteLine } from '../../../shell/note.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { createBulkSteps } from '../opened/travel.js';
 import type { RuleReading } from '../reading/reading.js';

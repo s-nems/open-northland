@@ -16,7 +16,7 @@ import {
 import type { ScriptDocument } from '@open-northland/map-format';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { contentName, personName } from '../../units/names.js';
 import {

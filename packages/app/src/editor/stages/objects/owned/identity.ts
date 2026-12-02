@@ -23,10 +23,10 @@ import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/d
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
+import { writeStored } from '../../../controls/stored-text.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { noteLine } from '../../../shell/note.js';
-import { writeStored } from '../../../shell/stored-text.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
 import { contentName } from '../../../units/names.js';
 import { createSharedTextLine } from '../../rules/opened/shared-text.js';

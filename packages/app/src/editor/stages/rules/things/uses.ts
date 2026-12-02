@@ -11,7 +11,7 @@ import type { RuleId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { noteLine } from '../../../shell/note.js';
+import { noteLine } from '../../../controls/note.js';
 import { cappedList } from '../list/capped-list.js';
 import type { RuleReading } from '../reading/reading.js';
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { showStored, writeStored } from '../../../src/editor/controls/stored-text.js';
 import { followFieldEdit } from '../../../src/editor/shell/field-edit.js';
 import { watchFieldTyping } from '../../../src/editor/shell/keys.js';
-import { showStored, writeStored } from '../../../src/editor/shell/stored-text.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

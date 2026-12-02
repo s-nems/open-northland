@@ -16,11 +16,11 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { createNote, noteLine } from '../../../controls/note.js';
 import type { NodeGrid } from '../../../layers/range.js';
-import { focusBack } from '../../../shell/armed.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { createNote, noteLine } from '../../../shell/note.js';
 import { field, HOME_ATTRIBUTE, numberControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';

@@ -3,8 +3,8 @@ import { addSeats, freeSeats, playerStep, SEAT_LIMIT, scriptEdit } from '@open-n
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { countText, formatMessage, messages } from '../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { keyboardFocusWithin, lineWalk } from '../../controls/walk.js';
 import { countedLabel } from '../../units/list.js';
 import type { PlayersContext } from './context.js';
 import { createSeatRow, rowKey, type SeatRow } from './seat-row.js';

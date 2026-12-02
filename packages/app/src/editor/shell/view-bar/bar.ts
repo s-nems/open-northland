@@ -9,6 +9,8 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
+import { createPopover, type Popover } from '../../controls/popover.js';
+import { keyboardFocusWithin } from '../../controls/walk.js';
 import {
   DRAWS_FROM_ZOOM,
   GROUND_WASH_PARTNER,
@@ -18,8 +20,7 @@ import {
 } from '../../layers/catalogue.js';
 import type { HeightRange } from '../../layers/land-heights.js';
 import { mouseGlyph } from '../glyphs.js';
-import { FLAT_VIEW_LETTER, GRID_LETTER, keyboardFocusWithin } from '../keys.js';
-import { createPopover, type Popover } from '../popover.js';
+import { FLAT_VIEW_LETTER, GRID_LETTER } from '../keys.js';
 import { LAYER_GLYPH } from './glyphs.js';
 import { createLegend } from './legend.js';
 

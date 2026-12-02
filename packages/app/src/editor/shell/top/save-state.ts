@@ -4,14 +4,19 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import {
+  type AskingDialog,
+  type DialogActions,
+  type EditorDialogSpec,
+  openEditorDialog,
+} from '../../controls/dialog.js';
+import { noteLine } from '../../controls/note.js';
+import { createPopover, type Popover } from '../../controls/popover.js';
 import { type AutosaveClock, createAutosave } from '../../save/autosave.js';
 import type { CopyOf } from '../../save/open.js';
 import { mayRetry } from '../../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../save/saver.js';
-import { type AskingDialog, type DialogActions, type EditorDialogSpec, openEditorDialog } from '../dialog.js';
 import { shownMapText } from '../map-text.js';
-import { noteLine } from '../note.js';
-import { createPopover, type Popover } from '../popover.js';
 import {
   type SaveAction,
   type SaveMark,

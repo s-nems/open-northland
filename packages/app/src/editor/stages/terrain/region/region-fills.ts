@@ -21,7 +21,7 @@ import {
   messages,
   pluralForm,
 } from '../../../../i18n/index.js';
-import { type AskingDialog, openEditorDialog } from '../../../shell/dialog.js';
+import { type AskingDialog, openEditorDialog } from '../../../controls/dialog.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { groundName } from '../options.js';
 import { type FillChoices, groundForm, heightForm } from './fill-forms.js';

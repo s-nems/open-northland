@@ -21,9 +21,9 @@ import { button, element, setAttribute, setTip, write } from '../../../hud/dom/p
 import { createSegmented, type SegmentedOption } from '../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
-import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { createNote, noteLine } from '../../controls/note.js';
 import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';
-import { createNote, noteLine } from '../../shell/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { buildingName, contentName, groupTitle } from '../../units/names.js';

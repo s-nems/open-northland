@@ -2,8 +2,8 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { createSearchField } from '../../../controls/search-field.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { createSearchField } from '../../../shell/search-field.js';
 
 /** The row over the list: search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and the „Nowy folder” glyph,
  *  kept on one line. */

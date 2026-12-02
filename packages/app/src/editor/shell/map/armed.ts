@@ -1,11 +1,11 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
-import { isTypingTarget } from '../../hud/hotkeys.js';
-import type { EditorMessages } from '../../i18n/editor/index.js';
-import { setCanvasCursor } from '../../view/cursors/element.js';
-import type { CursorState } from '../../view/cursors/model.js';
-import type { Tile } from '../../view/picking.js';
-import { createFlash } from './flash.js';
+import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { isTypingTarget } from '../../../hud/hotkeys.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { setCanvasCursor } from '../../../view/cursors/element.js';
+import type { CursorState } from '../../../view/cursors/model.js';
+import type { Tile } from '../../../view/picking.js';
+import { createFlash } from '../../controls/flash.js';
 
 const LEFT_BUTTON = 0;
 /** A banner pick's press and release this far apart on screen or nearer is a click; farther, a drag

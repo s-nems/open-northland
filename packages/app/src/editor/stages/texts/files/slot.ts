@@ -11,7 +11,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { createFlash } from '../../../shell/flash.js';
+import { createFlash } from '../../../controls/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { UPLOAD_ACCEPT } from './tab.js';
 import type { FileWordsContext } from './words.js';

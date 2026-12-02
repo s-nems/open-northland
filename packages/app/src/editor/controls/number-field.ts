@@ -1,6 +1,6 @@
 import { element, setHidden, setTip, setValue } from '../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
-import { createNote } from '../shell/note.js';
+import { createNote } from './note.js';
 import './controls.css';
 
 export interface NumberField {

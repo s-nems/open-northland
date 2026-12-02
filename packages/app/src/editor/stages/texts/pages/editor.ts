@@ -10,8 +10,8 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { noteLine } from '../../../shell/note.js';
-import { showStored } from '../../../shell/stored-text.js';
+import { noteLine } from '../../../controls/note.js';
+import { showStored } from '../../../controls/stored-text.js';
 import { textField } from '../field-pair.js';
 import type { FileWordsContext } from '../files/words.js';
 import { createAbsentLines } from './absent-lines.js';

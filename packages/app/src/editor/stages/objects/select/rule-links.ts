@@ -5,9 +5,9 @@ import type { GroupId, RuleId, ScriptDocument } from '@open-northland/map-format
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { shownMapText } from '../../../shell/map-text.js';
-import { noteLine } from '../../../shell/note.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';
 
 type Unit = ScriptDocument['units'][number];

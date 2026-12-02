@@ -26,8 +26,8 @@ import {
 } from '../../../../../editor/test/support/ground.js';
 import type { OutlineShape } from '../../../../src/editor/brush/outline.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
-import type { MapPick } from '../../../../src/editor/shell/armed.js';
 import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../src/editor/shell/keys.js';
+import type { MapPick } from '../../../../src/editor/shell/map/armed.js';
 import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
 import type { ToolMouse } from '../../../../src/editor/shell/status/mouse-line.js';
 import type { CellOutlineView } from '../../../../src/editor/stages/terrain/cell-outline.js';

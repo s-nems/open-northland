@@ -11,9 +11,9 @@ import {
 } from '../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
+import { noteLine } from '../controls/note.js';
 import { showOnMapButton } from '../shell/map/show-on-map.js';
 import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
-import { noteLine } from '../shell/note.js';
 
 /** The most links an unfolded row shows; the walk steps through the rest. An editor design value. */
 const SHOWN_LINKS = 100;

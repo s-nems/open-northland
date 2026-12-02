@@ -6,7 +6,7 @@ import {
   phraseIn,
   textWords,
   wordRank,
-} from '../../../src/editor/shell/search-words.js';
+} from '../../../src/editor/controls/search-words.js';
 import { searchWords } from '../../../src/hud/dom/parts/name-search.js';
 
 describe('a word found by its start, its stem or inside a word', () => {

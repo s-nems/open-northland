@@ -2,7 +2,7 @@ import { LANGUAGES, type Language } from '@open-northland/data';
 import type { CatalogueText } from '@open-northland/editor/model';
 import { commitTextEdit, type MapTexts, removeLanguage, textStep } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { EditorDialog } from '../../../shell/dialog.js';
+import type { EditorDialog } from '../../../controls/dialog.js';
 import type { TextsStageDeps } from '../stage.js';
 import { createLanguageBar, type LanguageBar } from './bar.js';
 import { openRemovalDialog } from './removal-dialog.js';

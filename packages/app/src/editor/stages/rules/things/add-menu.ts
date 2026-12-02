@@ -1,7 +1,7 @@
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { lineWalk } from '../../../shell/keys.js';
-import { createPopover, type Popover } from '../../../shell/popover.js';
+import { createPopover, type Popover } from '../../../controls/popover.js';
+import { lineWalk } from '../../../controls/walk.js';
 
 /** The key that opens the menu from its button beside Enter and Space. */
 const OPEN_KEY = 'ArrowDown';

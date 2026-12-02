@@ -4,8 +4,8 @@ import type { MapDocuments, PictureType } from '@open-northland/map-format';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { IN_THREAD_ENVELOPES } from '../../../src/content/transfer/index.js';
-import type { MapPick } from '../../../src/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../../src/editor/shell/game-sound.js';
+import type { MapPick } from '../../../src/editor/shell/map/armed.js';
 import {
   createTextsStage,
   type RuleOpening,

@@ -11,9 +11,9 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { noteLine } from '../../../controls/note.js';
+import { createPopover, type Popover } from '../../../controls/popover.js';
 import { paintMark } from '../../../shell/marks.js';
-import { noteLine } from '../../../shell/note.js';
-import { createPopover, type Popover } from '../../../shell/popover.js';
 
 /** An optional language of the map and the texts it misses. */
 export interface LanguageChip {

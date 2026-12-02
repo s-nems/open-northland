@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/dom.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { noteLine } from '../../shell/note.js';
+import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import { noteLine } from '../../controls/note.js';
 import { seatChipOf } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { noticeLine, type PlayersContext } from './context.js';

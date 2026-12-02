@@ -9,9 +9,9 @@ import {
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../../../shell/note.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './fields/form.js';
 import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';

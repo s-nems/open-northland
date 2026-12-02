@@ -3,7 +3,7 @@ import { button, element, isDisabled, setAttribute, setTip, write } from '../../
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { createPopover, type Popover } from '../../../shell/popover.js';
+import { createPopover, type Popover } from '../../../controls/popover.js';
 import { RULE_FILTERS, type RuleFilter } from './query.js';
 import { findCandidates, type UseCandidate } from './use-candidates.js';
 

@@ -1,5 +1,5 @@
 import { button, element, setAttribute, setHidden, write } from '../../hud/dom/parts/dom.js';
-import { keyboardFocusWithin, rowWalk } from './keys.js';
+import { keyboardFocusWithin, rowWalk } from './walk.js';
 
 export interface TabRow<Tab extends string> {
   readonly element: HTMLElement;

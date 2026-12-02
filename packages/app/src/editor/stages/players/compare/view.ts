@@ -12,9 +12,9 @@ import {
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i18n/index.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { createStepper } from '../../../controls/stepper.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../../../shell/note.js';
 import { seatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';

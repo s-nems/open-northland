@@ -10,10 +10,10 @@ import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } fro
 import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { createTooltip } from '../../view/tooltip.js';
+import { menuButton } from '../controls/menu-button.js';
 import { libraryShelf } from '../library/cards.js';
 import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';
 import { createMapFileLoad } from '../map-file/load.js';
-import { menuButton } from '../shell/menu-button.js';
 import { blankMapPicture } from './pictures.js';
 import type { NewMapRequest } from './request.js';
 import type { StartDialogs } from './start.js';

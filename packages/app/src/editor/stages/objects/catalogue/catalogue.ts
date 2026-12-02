@@ -31,7 +31,7 @@ import {
   creatureName,
   resourceName,
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
-import { textWords } from '../../../shell/search-words.js';
+import { textWords } from '../../../controls/search-words.js';
 import {
   type CategoryWords,
   CHEST_TYPES,

@@ -7,7 +7,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { textWords } from '../../../shell/search-words.js';
+import { textWords } from '../../../controls/search-words.js';
 import type { SearchWords } from './entries.js';
 import { familyWordOf } from './names.js';
 

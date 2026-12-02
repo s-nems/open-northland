@@ -10,8 +10,8 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
+import { keyboardFocusWithin } from '../../controls/walk.js';
 import { SHELL_GLYPH } from '../glyphs.js';
-import { keyboardFocusWithin } from '../keys.js';
 import {
   ARMED_LIST_ASIDE_PX,
   ARMED_VIEW_SHARE,

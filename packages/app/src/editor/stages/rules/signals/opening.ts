@@ -22,8 +22,8 @@ import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote, NOTE_CLASS, noteLine } from '../../../shell/note.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { createNote, NOTE_CLASS, noteLine } from '../../../controls/note.js';
 import { type Control, field, numberControl, selectControl } from '../form/fields.js';
 import { goodsToAdd } from '../form/lists.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';

@@ -9,8 +9,8 @@ import {
   weatherChange,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { noteLine } from '../../../shell/note.js';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
+import { noteLine } from '../../../controls/note.js';
 import { choiceField, numberField, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { humanSeat } from './fields/seats.js';

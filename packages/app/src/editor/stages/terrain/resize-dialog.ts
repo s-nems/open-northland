@@ -24,9 +24,9 @@ import { button, element, setAttribute, setDisabled, setTip, write } from '../..
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
+import { openEditorDialog } from '../../controls/dialog.js';
+import { createNote, noteLine } from '../../controls/note.js';
 import { sideRefusalText } from '../../controls/side.js';
-import { openEditorDialog } from '../../shell/dialog.js';
-import { createNote, noteLine } from '../../shell/note.js';
 import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */

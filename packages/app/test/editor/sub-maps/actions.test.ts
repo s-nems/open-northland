@@ -5,8 +5,8 @@ import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../editor/test/support/ground.js';
+import type { ToastAction } from '../../../src/editor/controls/toast.js';
 import type { ShellNotice } from '../../../src/editor/shell/navigation/landing.js';
-import type { ToastAction } from '../../../src/editor/shell/toast.js';
 import { createSubMapActions } from '../../../src/editor/sub-maps/actions.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 

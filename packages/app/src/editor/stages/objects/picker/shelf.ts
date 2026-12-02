@@ -2,7 +2,7 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { walkStripWithArrows } from '../../../shell/strip-keys.js';
+import { walkStripWithArrows } from '../../../controls/walk.js';
 import { BRUSH_LETTER, MODES, type PlaceMode, SINGLE_LETTER, type ToolId } from '../tools/keys.js';
 import type { PlaceChoice } from './kind-picker.js';
 import type { Picker } from './picker.js';

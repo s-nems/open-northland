@@ -19,9 +19,9 @@ import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../i18n/index.js';
+import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../controls/control-key.js';
+import { createNote, noteLine } from '../controls/note.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
-import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { createNote, noteLine } from '../shell/note.js';
 import { countedLabel, listHead } from './list.js';
 import { groupTitle } from './names.js';
 

@@ -12,8 +12,8 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { rovingGrid } from '../../../controls/grid.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import { rovingGrid } from '../../../shell/grid.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';

@@ -4,13 +4,13 @@ import { InstalledMapChangedError, type InstalledMapRecord } from '../../content
 import { localizedMapText } from '../../game/map/strings.js';
 import { joinSentences } from '../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../i18n/index.js';
+import { type DialogAction, openEditorDialog } from '../controls/dialog.js';
+import { noteLine } from '../controls/note.js';
+import type { ToastAction } from '../controls/toast.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
 import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
-import { type DialogAction, openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
-import { noteLine } from '../shell/note.js';
-import type { ToastAction } from '../shell/toast.js';
 import { mibText } from '../shell/top/save-view.js';
 import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
 import { BIN_KEEPS_DAYS, type BinCard, type MapCard, type UnreadableCard } from './cards.js';
