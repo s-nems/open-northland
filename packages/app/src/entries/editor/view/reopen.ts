@@ -1,5 +1,5 @@
 import type { SubMapId } from '@open-northland/data/map-format';
-import type { ShellLanding, ShellNotice } from '../shell/index.js';
+import type { ShellLanding, ShellNotice } from '../shell/navigation/landing.js';
 import type { MapCentre } from './camera.js';
 
 /** Where a view opens: the main map or sub-map it shows, over the cells the view before showed at its

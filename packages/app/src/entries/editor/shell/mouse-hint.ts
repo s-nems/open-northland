@@ -1,21 +1,14 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import type { ToolHint, ToolMouse } from './mouse-line.js';
+import type { ToolMouse } from './mouse-line.js';
+import type { StatusBar } from './status-bar.js';
 
 /** The key a held Space is, as the camera reads it. */
 const SPACE_CODE = 'Space';
 
-export interface MouseHintDeps {
+export interface MouseHintDeps extends Pick<StatusBar, 'setMouse' | 'setWheel'> {
   readonly words: EditorMessages['shell']['mouse'];
   /** Whether a held Space grabs the map, as the camera decides. */
   readonly spaceGrabs: () => boolean;
-  /** Whether the open stage's tool has a brush the wheel may size. */
-  readonly brushed: () => boolean;
-  /** Whether the wheel over the map sizes the armed brush rather than zooming. */
-  readonly wheelSizes: () => boolean;
-  /** Show what the left button does and the hints after it in the status bar. */
-  readonly setMouse: (left: string | null, hints: readonly ToolHint[]) => void;
-  /** Show what the wheel over the map does in the status bar. */
-  readonly setWheel: (does: string) => void;
 }
 
 /** What the mouse does now, which the status bar shows: the armed map's left button first, else the open
@@ -25,8 +18,19 @@ export interface MouseHint {
   tool(mouse: ToolMouse | null): void;
   /** What the left button does for the armed map; null once the map is not armed. */
   armed(mouse: string | null): void;
+  /** From now on the wheel's hint follows `wheel`, shown at once; until then the hint leaves it alone,
+   *  as the stages and the view bar it reads are made after the hint. */
+  followWheel(wheel: WheelSource): void;
   /** What the wheel does, which follows the tool and the view bar's wheel toggle. */
   wheel(): void;
+}
+
+/** What the wheel's hint reads. */
+export interface WheelSource {
+  /** Whether the open stage's tool has a brush the wheel may size. */
+  readonly brushed: () => boolean;
+  /** Whether the wheel over the map sizes the armed brush rather than zooming. */
+  readonly sizes: () => boolean;
 }
 
 export function watchMouseHint(deps: MouseHintDeps, signal: AbortSignal): MouseHint {
@@ -35,8 +39,11 @@ export function watchMouseHint(deps: MouseHintDeps, signal: AbortSignal): MouseH
   let toolMouse: ToolMouse | null = null;
   /** Whether a held Space grabs the map, so the left button moves the view whatever the tool. */
   let grabbing = false;
-  const wheel = (): void =>
-    deps.setWheel(!deps.brushed() ? words.zooms : deps.wheelSizes() ? words.wheelSizes : words.wheelZooms);
+  let source: WheelSource | null = null;
+  const wheel = (): void => {
+    if (source === null) return;
+    deps.setWheel(!source.brushed() ? words.zooms : source.sizes() ? words.wheelSizes : words.wheelZooms);
+  };
   const show = (): void => {
     wheel();
     deps.setMouse(
@@ -81,6 +88,10 @@ export function watchMouseHint(deps: MouseHintDeps, signal: AbortSignal): MouseH
     armed(mouse) {
       armedMouse = mouse;
       show();
+    },
+    followWheel(next) {
+      source = next;
+      wheel();
     },
     wheel,
   };

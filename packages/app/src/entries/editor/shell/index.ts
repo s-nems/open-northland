@@ -27,11 +27,12 @@ import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { EditorReturn } from '../../../view/editor-address.js';
+import { detailModeOf } from '../../../view/graphics/enhancements.js';
+import { applyWhenWarmed } from '../../../view/graphics/shader-warmup.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { patchStoredSettings, readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { OPENING_STAGE } from '../address.js';
-import { createBrushOutline } from '../brush/outline.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowSentence } from '../check/sentence.js';
@@ -43,18 +44,15 @@ import type { GridCell } from '../layers/cells.js';
 import { hexAt } from '../layers/hexes.js';
 import { visibleNodes } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
-import type { LibraryDeps } from '../library/view.js';
+import { createLibrary, type LibraryDeps } from '../library/view.js';
 import { createOpenMapExport } from '../map-file/export.js';
-import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
-import { createStartMarks } from '../marks/starts.js';
+import type { MarksLayer } from '../marks/layer.js';
+import { createEditorSettings } from '../menu/settings.js';
 import { createPlay } from '../play/flow.js';
 import { windowClock } from '../save/autosave.js';
 import { copyTitle } from '../save/copy-name.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
-import { createObjectGhost } from '../stages/objects/ghost.js';
-import { createObjectMarks } from '../stages/objects/marks.js';
-import { createRingSizes } from '../stages/objects/ring-sizes.js';
 import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
@@ -63,16 +61,13 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import type { RulesMap } from '../stages/rules/map-marks.js';
 import { createRulesStage } from '../stages/rules/stage.js';
-import { createCellOutline } from '../stages/terrain/cell-outline.js';
 import type { GroundPlay } from '../stages/terrain/ground-play.js';
 import type { RegionClipboard } from '../stages/terrain/region/clipboard.js';
-import { createRegionOverlay } from '../stages/terrain/region/region-overlay.js';
-import { createRoadMarks } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
-import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createSubMapActions } from '../sub-maps/actions.js';
 import { createSubMapList } from '../sub-maps/list.js';
+import { createScopeSwitch } from '../sub-maps/switch.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundArt } from '../view/ground-art.js';
@@ -107,10 +102,10 @@ import { watchMouseHint } from './mouse-hint.js';
 import { createLanding, type ShellLanding, type ShellNotice } from './navigation/landing.js';
 import { createStageLinks } from './navigation/links.js';
 import { createUndoTravel } from './navigation/travel.js';
+import { createMapOverlays } from './overlays.js';
 import { watchFoldedClick } from './panel-fold.js';
 import { readPanelWidth, storePanelWidth } from './panel-width.js';
 import { createStagePanels } from './panels.js';
-import { createPlaceMarker } from './place-marker.js';
 import type { CursorPosition } from './position.js';
 import { createSaveState } from './save-state.js';
 import { createPlaceShower, placeAround } from './show-on-map.js';
@@ -124,7 +119,6 @@ import { createViewFit } from './view-fit.js';
 import { createWorldReads } from './world-reads.js';
 import './shell.css';
 
-export type { ShellLanding, ShellNotice } from './navigation/landing.js';
 export type { CursorPosition } from './position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
@@ -340,8 +334,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const fit = createViewFit({ camera, cells, view: () => frame.view });
   const seats = editorSeats(deps.model);
   const sentence = (row: ProblemRow): string => rowSentence(words, row, seats);
-  // The ring at a place the view moved to, from „Pokaż na mapie” or a step of Sprawdzenie.
-  const placeMarker = createPlaceMarker(camera);
+  const overlays = createMapOverlays({
+    renderer: deps.renderer,
+    camera,
+    terrain: deps.terrain,
+    elevation: deps.elevation,
+    model: deps.model,
+    scope: deps.scope,
+    world: deps.world,
+    objectBounds: deps.objectBounds,
+    cells,
+    fit,
+  });
+  const { placeMarker, brushOutline } = overlays;
   const showPlace = createPlaceShower({
     giveMap: () => frame.giveMap(),
     worldBox: (box) => fit.worldBoxOf(box),
@@ -365,12 +370,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     show: (finding) => landing.showFix(finding),
     showProblems: () => showProblems(),
   });
-  // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
-  const marks = createMarksLayer(cells, deps.elevation);
-  deps.renderer.addViewMarks(marks.container);
-  // The places a computer plan names, shown on the Gracze stage while its plan is open.
-  const planMarks = createMarksLayer(cells, deps.elevation);
-  deps.renderer.addViewMarks(planMarks.container);
   /** The map a stage draws places on and picks them from, over its own layer of marks. */
   const mapOver = (layer: MarksLayer): RulesMap => ({
     show: (shown) => layer.show(shown),
@@ -390,24 +389,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     {
       words: shell.mouse,
       spaceGrabs: () => camera.spaceGrabs(),
-      brushed: () => brushed(),
-      wheelSizes: () => viewBar.wheelSizes(),
       setMouse: (left, hints) => status.setMouse(left, hints),
       setWheel: (does) => status.setWheel(does),
     },
     lifetime.signal,
   );
-  // The brush's outline, over every sprite.
-  const brushOutline = createBrushOutline(cells);
-  deps.renderer.addViewMarks(brushOutline.container);
-  const weatherOutline = createWeatherOutline(cells);
-  deps.renderer.addViewMarks(weatherOutline.container);
-  const cellOutline = createCellOutline(cells);
-  deps.renderer.addViewMarks(cellOutline.container);
-  const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, deps.scope, () => deps.world().hexes);
-  deps.renderer.addViewMarks(roadMarks.container);
-  const regionOverlay = createRegionOverlay(cells);
-  deps.renderer.addViewMarks(regionOverlay.container);
   const worldReads = createWorldReads({
     world: () => deps.world(),
     units: () => deps.scope.script.units,
@@ -439,8 +425,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       zoom: () => camera.camera().scale ?? 1,
       outline: (at, shape) => brushOutline.show(at, shape),
       outlineNodes: (nodes) => brushOutline.showNodes(nodes),
-      weather: (view) => weatherOutline.show(view),
-      roads: (shown) => roadMarks.setShown(shown),
+      weather: (view) => overlays.weatherOutline.show(view),
+      roads: (shown) => overlays.roadMarks.setShown(shown),
       roadBlocker: worldReads.roadBlocker,
       setMouse: (next) => mouse.tool(next),
       tool: (name) => status.setArmed(name),
@@ -449,16 +435,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       reveal: (box) => fit.reveal(box),
       showPlace,
       cellAt: deps.cellAt,
-      cells: (view) => cellOutline.show(view),
-      region: (view) => regionOverlay.show(view),
+      cells: (view) => overlays.cellOutline.show(view),
+      region: (view) => overlays.regionOverlay.show(view),
     },
   });
-  // The players' starts and the ghost of the one being placed, shown on the Gracze stage alone.
-  const startMarks = createStartMarks(
-    (hx, hy) => fit.worldOf(hx, hy),
-    () => fit.covering(),
-  );
-  deps.renderer.addViewMarks(startMarks.container);
   /** Shows `next` in place of the map shown, a field's typing taken into the map first. */
   const showScope = (
     next: SubMapId | null,
@@ -512,21 +492,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     sounds,
     subMaps: subMapList.element,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
-    map: mapOver(marks),
+    map: mapOver(overlays.marks),
   });
-  // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer, and the eraser's
-  // marks and the ring of a found object.
-  const ghost = createObjectGhost(deps.elevation);
-  const objectMarks = createObjectMarks(
-    deps.elevation,
-    nodeBounds(deps.terrain),
-    createRingSizes({
-      world: () => deps.world(),
-      renderer: deps.renderer,
-      objectBounds: deps.objectBounds,
-      nodeWidth: () => nodeBounds(deps.terrain).width,
-    }),
-  );
   const objects = createObjectsStage({
     words,
     model: deps.model,
@@ -545,7 +512,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       spaceGrabs: () => camera.spaceGrabs(),
       armed: () => armed.current() !== null,
       outline: (at, shape, refused) => brushOutline.show(at, shape, refused),
-      marks: objectMarks,
+      marks: overlays.objectMarks,
       centreOn: (hx, hy) => fit.centreOn(hx, hy),
       showPlace,
       scale: () => root.currentScale(),
@@ -559,7 +526,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       reveal: (box) => fit.reveal(box),
       shownNodes: () =>
         visibleNodes(camera.uncoveredView(), deps.elevation.maxLift, nodeBounds(deps.terrain)),
-      ghost: (view) => ghost.show(view),
+      ghost: (view) => overlays.ghost.show(view),
       signposts: {
         hold: (held) => mapLayers.holdSignpost(held),
         listen: (listener) => deps.signposts.listen(listener),
@@ -642,7 +609,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     goodIcons: deps.goodIcons,
     ruleContent: deps.ruleContent,
     ruleChoices: deps.ruleChoices,
-    planMap: mapOver(planMarks),
+    planMap: mapOver(overlays.planMarks),
     objectMeasure: deps.objects.measure,
     frame: () => frame.element,
     trail: (label, back) => {
@@ -652,8 +619,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
       world: () => deps.world(),
-      starts: (shown) => startMarks.show(shown),
-      ghost: (ghost) => startMarks.ghost(ghost),
+      starts: (shown) => overlays.startMarks.show(shown),
+      ghost: (ghost) => overlays.startMarks.ghost(ghost),
       units: deps.units,
       ownerColour: deps.ownerColour,
     },
@@ -701,7 +668,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     camera,
     clear() {
-      closePopovers();
+      menus.closePopovers();
       armed.cancel();
     },
   });
@@ -718,13 +685,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   /** Set when the uncovered part of the view moved, which a symmetric move does without a camera move. */
   let viewMoved = true;
-  /** The rules' marks show on the Reguły stage, the plan's and the starts' on Gracze, and cost nothing
-   *  otherwise. */
-  const showMarks = (): void => {
-    marks.setShown(stage === 'rules');
-    planMarks.setShown(stage === 'players');
-    startMarks.setShown(stage === 'players');
-  };
   const frame = createShellFrame(
     shell,
     { top: top.element, panel: panels.element, status: status.element },
@@ -782,13 +742,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const { layers, bar: viewBar } = mapLayers;
   const stopMarkedLanes = deps.model.listen((change) => mapLayers.lanesChanged(change));
-  deps.renderer.addViewMarks(ghost.container);
-  deps.renderer.addViewMarks(objectMarks.container);
+  overlays.addOverLayers();
   /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
   const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
     stage === 'terrain' ? terrain : stage === 'objects' ? objects : null;
   const brushed = (): boolean => brushStage()?.brushed() === true;
-  mouse.wheel();
+  mouse.followWheel({ brushed, sizes: () => viewBar.wheelSizes() });
   watchBrushWheel(
     {
       canvas: deps.canvas,
@@ -826,7 +785,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     copyStamp: deps.copyStamp,
     onOpen: deps.onOpen,
     hold: (held) => hold.set(held),
-    openLibrary: () => menus.showLibrary(),
+    openLibrary: () => showLibrary(),
     exportFile: () => void openExport.asOpen((text) => toasts.show(text)),
     changes: (listener) => deps.model.listen(listener),
     // An autosave waits for a stroke, a drag, a held editor and typing to end.
@@ -868,36 +827,70 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     play: deps.onPlay,
   });
   top.play.addEventListener('click', () => play.start());
-  const menus = createTopMenus({
-    root,
+  const library = createLibrary({
+    ...deps.library,
     words,
-    renderer: deps.renderer,
-    camera,
-    model: deps.model,
-    saver: deps.saver,
+    scale: () => root.currentScale(),
+    openMapId: () => deps.saver.mapId,
     copyStamp: deps.copyStamp,
-    library: deps.library,
-    dialogs: deps.dialogs,
-    onOpen: deps.onOpen,
-    onNew: deps.onNew,
-    onSettings: deps.onSettings,
-    shown: deps.scope.subMap,
+    open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
+    exportOpenMap: (toast) => openExport.saved(toast),
+    play: (mapId) =>
+      mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
+    // Another map takes this one's place only after the question a map with unsaved work asks.
+    start: {
+      newMap: () => deps.dialogs.newMap((request) => save.leaveAfterAsking(() => deps.onNew(request))),
+      copyGameMap: () => deps.dialogs.gameMaps((mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId))),
+    },
+    leave,
+    closeLabel: words.library.close,
+    closed: () => top.library.focus({ preventScroll: true }),
+  });
+  /** „Moje mapy” over the map, which stays open and keeps its history under it. */
+  const showLibrary = (): void => {
+    menus.closePopovers();
+    library.show();
+  };
+  // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
+  // which the settings page's closing asks for.
+  const settings = createEditorSettings(
+    {
+      uiScale: (scale) => root.setUiScale(scale),
+      enhancements: applyWhenWarmed((next) => deps.renderer.setGraphicsEnhancements(next)),
+      weather: applyWhenWarmed(
+        (shown: boolean) => deps.renderer.setWeatherEnabled(shown),
+        (shown) => shown,
+      ),
+      distantDetail: (full) => deps.renderer.setDetailMode(detailModeOf(full)),
+      camera: (input) => camera.setInputSettings(input),
+    },
+    shell.menu.settingsNote,
+  );
+  const menus = createTopMenus({
+    words,
+    hud: root,
     top,
     frame: frame.element,
-    save,
-    viewBar,
-    play: () => play.start(),
-    exportOpenMap: (toast) => openExport.saved(toast),
+    save: save.popover,
+    settings,
+    rebuild: (landing) => deps.onSettings(landing),
     leave,
-    showScope: (subMap) => showScope(subMap),
-    addSubMap: () => subMapActions.add(),
-    cleanKey,
-    seeThroughKey,
+    holdMap: (held) => camera.setSuspended(held),
+    keys: { clean: cleanKey, seeThrough: seeThroughKey },
   });
-  const { popovers, menu, closePopovers, toggleHelp } = menus;
+  const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
+    words,
+    model: deps.model,
+    shown: deps.scope.subMap,
+    choose: (subMap) => showScope(subMap),
+    add: () => subMapActions.add(),
+  });
+  menus.register(scopeSwitch.popover, top.scope);
+  menus.register(viewBar.list, viewBar.more);
+  top.library.addEventListener('click', showLibrary);
 
   function openStage(next: StageId): void {
-    closePopovers();
+    menus.closePopovers();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
     // A pick waits for a click of the stage that armed it.
@@ -910,7 +903,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const entering = next !== stage;
     stage = next;
     terrain.shown(next === 'terrain');
-    showMarks();
+    overlays.showFor(next);
     frame.setStage(next, panels.stretches(next));
     panels.show(next);
     showProblems();
@@ -936,7 +929,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     players,
     texts,
     objects,
-    menu,
+    menu: { open: () => menus.openMenu(), openSettings: () => menus.openSettings() },
     openStage: (next) => openStage(next),
     showScope,
     showPlace,
@@ -953,7 +946,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openStage: (next) => openStage(next),
     trailBack: links.trailBack,
     showScope: (subMap, notice) => showScope(subMap, notice),
-    subMapTitle: (subMap) => menus.scopeSwitch.nameOf(subMap),
+    subMapTitle: (subMap) => scopeSwitch.nameOf(subMap),
     onStage: (next) => deps.onStage(next),
     travelled(step) {
       if (step.stage === 'terrain') terrain.travelled();
@@ -967,10 +960,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   const keys: ShellKeyActions = {
     openPopover: () =>
-      (menu.isOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
-      popovers.find((popover) => popover.open) ??
+      (menus.menuOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
+      menus.openPopover() ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
-      (menus.library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
+      (library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
       rules.openPopover() ??
       players.openPopover() ??
       texts.openPopover(),
@@ -980,9 +973,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const own =
         target instanceof HTMLElement && (isTypingTarget(target) || target.closest('dialog') !== null);
       if (own || hold.held || popoverShown()) return;
-      if (!putToolDown()) menu.open();
+      if (!putToolDown()) menus.openMenu();
     },
-    help: toggleHelp,
+    help: () => menus.toggleHelp(),
     save() {
       commitTyping();
       save.shortcut();
@@ -1141,10 +1134,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     groundDrawn() {
       layers.changed('ground');
-      brushOutline.groundDrawn();
-      weatherOutline.groundDrawn();
-      cellOutline.groundDrawn();
-      regionOverlay.groundDrawn();
+      overlays.groundDrawn();
     },
     groundSettled(box) {
       layers.changed('ground');
@@ -1174,21 +1164,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const scale = view.scale ?? 1;
         const shown = camera.uncoveredView();
         layers.frame(shown, scale);
-        marks.frame(shown, scale);
-        planMarks.frame(shown, scale);
-        ghost.frame(shown, scale);
-        startMarks.frame(shown, scale);
+        overlays.frame(shown, scale);
         deps.units.frame(shown, scale);
-        objectMarks.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
-        brushOutline.setScale(scale);
-        cellOutline.setScale(scale);
-        weatherOutline.frame(shown, scale);
-        regionOverlay.frame(shown, scale);
       }
-      roadMarks.frame(camera.uncoveredView());
+      overlays.everyFrame(camera.uncoveredView());
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
@@ -1204,32 +1186,24 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.setEdgeHold(null);
       play.dispose();
       save.dispose();
+      library.dispose();
       menus.dispose();
+      scopeSwitch.dispose();
       subMapList.dispose();
-      placeMarker.dispose();
       stopProblems();
       terrain.dispose();
       stopMarkedLanes();
       rules.dispose();
       texts.dispose();
       objects.dispose();
-      ghost.dispose();
-      objectMarks.dispose();
       sounds.dispose();
       players.dispose();
       armed.dispose();
       // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.
-      brushOutline.dispose();
-      weatherOutline.dispose();
-      cellOutline.dispose();
-      regionOverlay.dispose();
-      roadMarks.dispose();
+      overlays.dispose();
       minimap.dispose();
       viewBar.dispose();
       layers.dispose();
-      marks.dispose();
-      planMarks.dispose();
-      startMarks.dispose();
       status.dispose();
       toasts.dispose();
       frame.dispose();
