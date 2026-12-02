@@ -187,7 +187,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const compare = compareLabels();
   // The lists of a unit's people call each by the name the game gives him.
   const calling = withGivenNames(names, scope, () => model.meta.language);
-  const links = createPeopleLinks({
+  const peopleLinks = createPeopleLinks({
     words: deps.words,
     scope,
     choices,
@@ -202,11 +202,10 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     choices,
     names: calling,
     map,
+    peopleLinks,
     commit,
     select: deps.select,
   });
-  // A crew's pick takes the map's click as a link's does.
-  const peopleLinks: PeopleLinks = { ...links, picking: () => links.picking() || crew.picking() };
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
     switch (unit.kind) {
       case 'building': {

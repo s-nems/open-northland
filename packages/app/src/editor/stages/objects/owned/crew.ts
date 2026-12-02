@@ -12,18 +12,15 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { Tile } from '../../../../view/picking.js';
-import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { type InspectorNotes, inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
-import { ownedOn } from './hit.js';
 import type { OwnedNames } from './names.js';
+import type { PeopleLinks } from './people-links.js';
 
-type Unit = ScriptDocument['units'][number];
 type Person = Extract<OwnedUnit, { kind: 'person' }>;
 type Vehicle = Extract<OwnedUnit, { kind: 'vehicle' }>;
 
@@ -36,7 +33,9 @@ export interface CrewDeps {
   readonly scope: MapScopeModel;
   readonly choices: Pick<PlayerChoices, 'crewRules'>;
   readonly names: OwnedNames;
-  readonly map: Pick<ObjectsMap, 'arm' | 'unitAt' | 'buildingOn' | 'showPlace'>;
+  readonly map: Pick<ObjectsMap, 'showPlace'>;
+  /** The person pick of the links, which „Dodaj…” arms. */
+  readonly peopleLinks: Pick<PeopleLinks, 'pickPerson'>;
   /** Put `next` in place as one undo step of `unit`. */
   readonly commit: (next: ScriptDocument, step: 'crew', unit: OwnedUnit) => void;
   /** Select `unit`, as a click on it would. */
@@ -47,8 +46,6 @@ export interface CrewDeps {
 export interface Crew {
   /** A vehicle's „Załoga”, or the vehicle a person crews; null for a unit of no crew. */
   section(unit: OwnedUnit, notes: InspectorNotes): SectionView | null;
-  /** Whether „Dodaj…” waits for a click on the map, which no selection then takes. */
-  picking(): boolean;
 }
 
 /**
@@ -61,7 +58,6 @@ export function createCrew(deps: CrewDeps): Crew {
   const { scope, map } = deps;
   const own = deps.words.objects.properties.crew;
   const rules = deps.choices.crewRules;
-  let picking = false;
   const refusedText = (reason: keyof typeof own.refusals): string =>
     formatMessage(deps.words.objects.properties.refused, { reason: own.refusals[reason] });
 
@@ -169,40 +165,15 @@ export function createCrew(deps: CrewDeps): Crew {
 
   /** „Dodaj…”: the next click on a person seats him on `vehicle`. */
   function pickPerson(vehicle: Vehicle, notes: InspectorNotes): void {
-    const take = (at: Tile, press: MapPress | null): void => {
-      picking = false;
-      const drawn = press === null ? null : map.unitAt(press.clientX, press.clientY);
-      const under: Unit | null | undefined =
-        drawn === null ? null : scope.script.units.find((unit) => unit.id === drawn);
-      const picked = under?.kind === 'person' ? under : ownedOn(scope, map, at.col, at.row);
-      if (picked?.kind !== 'person') {
-        notes.tell(KEYS.add, deps.words.objects.properties.links.noPerson);
-        return;
-      }
+    const purpose = formatMessage(own.banner, { vehicle: deps.names.unitName(vehicle) });
+    deps.peopleLinks.pickPerson(purpose, KEYS.add, notes, (picked) => {
       const change = seatInCrew(scope.script, picked.id, vehicle.id, rules);
       if ('refused' in change) notes.tell(KEYS.add, refusedText(change.refused));
       else if (change.script !== scope.script) deps.commit(change.script, 'crew', vehicle);
-    };
-    picking = true;
-    map.arm({
-      purpose: formatMessage(own.banner, { vehicle: deps.names.unitName(vehicle) }),
-      mouse: deps.words.objects.properties.links.mice.person,
-      drag: null,
-      stays: false,
-      picked: (at, _size, press) => take(at, press),
-      enter: (at) => take(at, null),
-      // The Esc that cancels the pick reaches the selection's own keys after it: it waits a task, so that
-      // Esc does not also let the selection go.
-      cancelled: () => {
-        setTimeout(() => {
-          picking = false;
-        });
-      },
     });
   }
 
   return {
-    picking: () => picking,
     section(unit, notes) {
       if (unit.kind === 'vehicle') return vehicleSection(unit, notes);
       if (unit.kind === 'person') return personSection(unit);
