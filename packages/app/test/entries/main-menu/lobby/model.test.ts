@@ -21,7 +21,7 @@ import {
   setVacantMode,
 } from '../../../../src/entries/main-menu/lobby/roster-state.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
-import { editorReturnOf } from '../../../../src/view/editor-address.js';
+import { editorReturnOf } from '../../../../src/view/address/editor-address.js';
 
 /** `TRIBE_TYPE_HUMAN_*` codes the rosters below name. */
 const VIKING = 1;

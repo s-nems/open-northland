@@ -28,8 +28,8 @@ import {
   createWorldRenderer,
   haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
-} from '../../view/runtime/world-bootstrap.js';
-import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../view/runtime/world-sheet.js';
+} from '../../view/runtime/world/bootstrap.js';
+import { loadGrowingWorldSpriteSheet, worldBodySheet } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { type GroundPlay, groundPlays } from '../stages/terrain/ground-play.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';

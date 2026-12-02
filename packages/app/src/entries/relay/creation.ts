@@ -8,7 +8,7 @@ import { findMapSource, servedMap } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';
-import { floatParam } from '../../view/params.js';
+import { floatParam } from '../../view/address/params.js';
 import {
   authoredVacantMode,
   offersDifficulty,

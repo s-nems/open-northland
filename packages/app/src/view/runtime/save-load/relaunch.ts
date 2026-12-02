@@ -1,5 +1,5 @@
 import { mapIdParam, subMapIdParam, withSubMapParam } from '../../../game/match/session-url.js';
-import { formatSearch } from '../../params.js';
+import { formatSearch } from '../../address/params.js';
 import { type SavedWorld, SCENE_TOKEN_PREFIX, worldTokenOf } from './world-names.js';
 
 /** The world token a launch search selects, as {@link worldTokenOf} names a save header's world. */

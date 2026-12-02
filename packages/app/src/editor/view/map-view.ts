@@ -11,15 +11,15 @@ import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, mapTextLanguage } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
+import { asksToFix, matchStartEntry } from '../../view/address/editor-address.js';
+import { carriedParams, menuSearch } from '../../view/address/params.js';
 import type { BootProgress } from '../../view/boot/progress.js';
-import { asksToFix, matchStartEntry } from '../../view/editor-address.js';
 import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
-import { carriedParams, menuSearch } from '../../view/params.js';
 import { makeGhostPlotAt } from '../../view/placement/ghost-plot.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../view/runtime/entry-exit.js';
-import { createWorldTeardown } from '../../view/runtime/world-teardown.js';
+import { createWorldTeardown } from '../../view/runtime/world/teardown.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { targetSearch } from '../../view/target-search.js';
 import {

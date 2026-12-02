@@ -52,9 +52,9 @@ import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
+import { draftEntry } from '../../view/address/editor-address.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
-import { draftEntry } from '../../view/editor-address.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { drawMapLandscape } from '../../view/map-objects/landscape.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
@@ -68,8 +68,8 @@ import {
   haltOnUnknownSubMap,
   haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
-} from '../../view/runtime/world-bootstrap.js';
-import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world-sheet.js';
+} from '../../view/runtime/world/bootstrap.js';
+import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { haltOnRefusedMap } from './refused.js';
 import type { MapWorldDocuments, MapWorldPlacements } from './world-inputs.js';

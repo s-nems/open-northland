@@ -1,5 +1,5 @@
 import { SubMapId } from '@open-northland/data';
-import { isMapId } from '../content/transfer/documents.js';
+import { isMapId } from '../../content/transfer/documents.js';
 
 /** The `?editor` value naming the map to open; empty or absent opens the first screen, or the new map
  *  `NEW_MAP_PARAMS` ask for. The menu and a match build the editor's address from here, so neither

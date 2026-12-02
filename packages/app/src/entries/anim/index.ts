@@ -21,9 +21,9 @@ import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
 import { loadBodyClips, loadGalleryLayers, loadIr, MissingAtlasError } from '../../content/ir/load.js';
 import { bodyCharacterPalette, humanPaletteBook } from '../../content/sprite-sheet/human-palettes.js';
 import { formatMessage, messages } from '../../i18n/index.js';
+import { floatParam, intParam } from '../../view/address/params.js';
 import { createCameraController, MIN_ZOOM } from '../../view/camera/index.js';
 import { mountMessage } from '../../view/overlay.js';
-import { floatParam, intParam } from '../../view/params.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import {
   buildAnimCells,

@@ -1,8 +1,8 @@
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
+import { menuSearch } from '../../view/address/params.js';
 import { type BootNoticeAction, dismissBootProgress, mountBootNotice } from '../../view/boot/progress.js';
-import { menuSearch } from '../../view/params.js';
 import { releaseDocument } from '../../view/platform/navigation-guard.js';
 import { targetSearch } from '../../view/target-search.js';
 

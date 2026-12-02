@@ -1,6 +1,6 @@
 import type { WorldRenderer } from '@open-northland/render';
 import { type Application, TexturePool } from 'pixi.js';
-import type { CameraController } from '../camera/index.js';
+import type { CameraController } from '../../camera/index.js';
 
 export function createWorldTeardown(deps: {
   readonly app: Application;

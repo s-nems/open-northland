@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entrySearch, menuSearch } from '../../src/view/params.js';
+import { entrySearch, menuSearch } from '../../../src/view/address/params.js';
 
 describe('entrySearch', () => {
   it('records only the world and seat selection, dropping settings and diagnostic pins', () => {

@@ -20,7 +20,7 @@ import {
   editorReturnEntry,
   NEW_MAP_PARAMS,
   REFUSALS_STAGE,
-} from '../../src/view/editor-address.js';
+} from '../../src/view/address/editor-address.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
 const SAVED_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';

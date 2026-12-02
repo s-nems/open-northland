@@ -10,7 +10,7 @@ import type { CheckedStage } from '../../../../src/content/map-source/installed.
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
 import { messages } from '../../../../src/i18n/index.js';
-import { draftEntry, editorEntry } from '../../../../src/view/editor-address.js';
+import { draftEntry, editorEntry } from '../../../../src/view/address/editor-address.js';
 import {
   API,
   CATALOG_CONTENT_NAMES,

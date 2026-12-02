@@ -112,6 +112,8 @@ import { currentLocale, mapTextLanguage, messages } from '../../i18n/index.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';
+import { editorReturnEntry, editorReturnOf } from '../address/editor-address.js';
+import { floatParam, introParam, menuSearch, tintParam, weatherParam } from '../address/params.js';
 import type { AmbientWeather } from '../ambient-weather.js';
 import { seatBookingsOf } from '../assistant/bookings.js';
 import { assistantCountersSeam } from '../assistant/counters.js';
@@ -122,7 +124,6 @@ import type { CameraController } from '../camera/index.js';
 import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
 import { clearCanvasCursors } from '../cursors/element.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
-import { editorReturnEntry, editorReturnOf } from '../editor-address.js';
 import { ATTACK_MUSIC } from '../escalation/attack-music.js';
 import { mountSiegePresentation } from '../escalation/index.js';
 import {
@@ -143,7 +144,6 @@ import { createMapPingSession } from '../map-ping/session.js';
 import { mountNetOverlays } from '../net/overlays.js';
 import type { NetReadout } from '../net/readout.js';
 import { createSeatSurrender } from '../net/surrender.js';
-import { floatParam, introParam, menuSearch, tintParam, weatherParam } from '../params.js';
 import { nodeBounds } from '../picking.js';
 import { createPlacementGates } from '../placement/gates.js';
 import { makeGhostPlotAt } from '../placement/ghost-plot.js';
@@ -211,8 +211,8 @@ import {
   startReplay,
 } from './sub-missions.js';
 import { rememberedFog, viewerFog } from './viewer-fog.js';
-import { createWorldEventHandler } from './world-events.js';
-import { createWorldTeardown } from './world-teardown.js';
+import { createWorldEventHandler } from './world/events.js';
+import { createWorldTeardown } from './world/teardown.js';
 
 /** The assembled world and per-session flags a playable entry (`?map=` or `?scene=`) hands the shared runtime. */
 export interface GameViewDeps {

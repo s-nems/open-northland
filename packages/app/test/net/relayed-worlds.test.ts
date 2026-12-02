@@ -5,7 +5,7 @@ import { hostMapWorld, type MapBootPlan } from '../../src/entries/map/boot.js';
 import type { MapWorldDocuments } from '../../src/entries/map/world-inputs.js';
 import { RelayedWorlds, WorldNotAdoptedError } from '../../src/net/relayed-worlds.js';
 import type { WorkerSessionOptions } from '../../src/session/worker/protocol.js';
-import * as bootstrap from '../../src/view/runtime/world-bootstrap.js';
+import * as bootstrap from '../../src/view/runtime/world/bootstrap.js';
 import { SILENT_STALL_REPORTS } from '../support/session-worker/start-worker.js';
 
 const OPTIONS = { speed: 1 } as WorkerSessionOptions;

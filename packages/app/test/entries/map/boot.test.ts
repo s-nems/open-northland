@@ -44,7 +44,7 @@ vi.mock('../../../src/content/map/terrain.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/terrain.js')>()),
   loadRealTerrain: mocks.terrain,
 }));
-vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
+vi.mock('../../../src/view/runtime/world/bootstrap.js', () => ({
   CONTENT_HALTED: mocks.contentHalted,
   loadLocalizedRealContentOrHalt: mocks.realContent,
   createWorldRenderer: () => {

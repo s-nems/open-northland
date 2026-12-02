@@ -3,22 +3,22 @@ import { StaleContentError } from '@open-northland/data';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ realContent: vi.fn() }));
-vi.mock('../../../src/content/real-content.js', () => ({
+vi.mock('../../../../src/content/real-content.js', () => ({
   loadRuntimeRealContent: mocks.realContent,
   logRealContentGaps: () => undefined,
 }));
-vi.mock('../../../src/content/gui/gfx.js', () => ({ loadGuiStrings: async () => null }));
-vi.mock('../../../src/content/gui/personal-names.js', () => ({
+vi.mock('../../../../src/content/gui/gfx.js', () => ({ loadGuiStrings: async () => null }));
+vi.mock('../../../../src/content/gui/personal-names.js', () => ({
   installPersonalNames: async () => undefined,
 }));
 
-import { messages } from '../../../src/i18n/index.js';
-import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
+import { messages } from '../../../../src/i18n/index.js';
+import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/evaluate.js';
 import {
   CONTENT_HALTED,
   haltOnFailedRestore,
   loadLocalizedRealContentOrHalt,
-} from '../../../src/view/runtime/world-bootstrap.js';
+} from '../../../../src/view/runtime/world/bootstrap.js';
 
 beforeEach(() => document.body.replaceChildren());
 

@@ -1,5 +1,5 @@
 import { GAME_VERSION } from '../../build-version.js';
-import { editorEntry } from '../../view/editor-address.js';
+import { editorEntry } from '../../view/address/editor-address.js';
 import type { MapContentTab } from './map-select/model.js';
 
 export type MenuScreen =

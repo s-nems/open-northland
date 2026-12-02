@@ -2,31 +2,31 @@ import { StaleContentError } from '@open-northland/data';
 import type { SpriteSheet, TerrainTextureSet } from '@open-northland/render';
 import { WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { loadBerthPostArt } from '../../content/gui/berth-post-art.js';
-import { loadGuiStrings } from '../../content/gui/gfx.js';
-import { loadMapPingPinArt } from '../../content/gui/map-ping-pin-art.js';
-import { installOriginalNames } from '../../content/gui/original-names.js';
-import { installPersonalNames } from '../../content/gui/personal-names.js';
-import { loadPlanRoadArt } from '../../content/gui/plan-road-art.js';
-import { loadPlanStakeArt } from '../../content/gui/plan-stake-art.js';
-import { loadRallyBannerArt } from '../../content/gui/rally-banner-art.js';
-import { loadSiteEarthArt } from '../../content/gui/site-earth-art.js';
+import { loadBerthPostArt } from '../../../content/gui/berth-post-art.js';
+import { loadGuiStrings } from '../../../content/gui/gfx.js';
+import { loadMapPingPinArt } from '../../../content/gui/map-ping-pin-art.js';
+import { installOriginalNames } from '../../../content/gui/original-names.js';
+import { installPersonalNames } from '../../../content/gui/personal-names.js';
+import { loadPlanRoadArt } from '../../../content/gui/plan-road-art.js';
+import { loadPlanStakeArt } from '../../../content/gui/plan-stake-art.js';
+import { loadRallyBannerArt } from '../../../content/gui/rally-banner-art.js';
+import { loadSiteEarthArt } from '../../../content/gui/site-earth-art.js';
 import {
   loadRuntimeRealContent,
   logRealContentGaps,
   type RealContentMerge,
-} from '../../content/real-content.js';
-import { diag } from '../../diag/index.js';
-import { reportProblem } from '../../diag/report/problem.js';
-import { localeParam, messages } from '../../i18n/index.js';
-import { dismissBootProgress } from '../boot/progress.js';
-import { enhancementsOf } from '../graphics/enhancements.js';
-import { mountMessage, navButton } from '../overlay.js';
-import { postFxParam } from '../params.js';
-import { releaseDocument } from '../platform/navigation-guard.js';
-import { readStoredSettings } from '../settings/store.js';
-import type { GameViewDeps } from './game-view.js';
-import { MapChangedSinceSave } from './save-load/evaluate.js';
+} from '../../../content/real-content.js';
+import { diag } from '../../../diag/index.js';
+import { reportProblem } from '../../../diag/report/problem.js';
+import { localeParam, messages } from '../../../i18n/index.js';
+import { postFxParam } from '../../address/params.js';
+import { dismissBootProgress } from '../../boot/progress.js';
+import { enhancementsOf } from '../../graphics/enhancements.js';
+import { mountMessage, navButton } from '../../overlay.js';
+import { releaseDocument } from '../../platform/navigation-guard.js';
+import { readStoredSettings } from '../../settings/store.js';
+import type { GameViewDeps } from '../game-view.js';
+import { MapChangedSinceSave } from '../save-load/evaluate.js';
 
 /** Stands for a boot {@link loadLocalizedRealContentOrHalt} halted. */
 export const CONTENT_HALTED = Symbol('content halted');

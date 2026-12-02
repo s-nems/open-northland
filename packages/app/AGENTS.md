@@ -105,7 +105,7 @@ Paths below are under `editor/`.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other.
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
-  build the editor address from `view/editor-address.ts` alone, never an editor module.
+  build the editor address from `view/address/editor-address.ts` alone, never an editor module.
 - Every stage edits the view's scope (main map or sub-map, `?submap=`); a link or undo into another
   scope opens it (`ShellLanding`).
 - A new map's address (`?editor&new=…`) is read as a forged link may carry it; the map is stored only
@@ -221,9 +221,10 @@ Group code by user-facing concern, one feature folder each:
   `view/`, `save/`, `library/`, `check/`, ...); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
-- `view/runtime/`: frame loop, game view and the host's cached answers; `view/<feature>/`: platform,
-  boot, settings, graphics, script, placement, map-objects, net, unit-controls (orders, panels,
-  right-click resolution, action-hint: the cursor label naming a click's action), admin-debug (debug
+- `view/runtime/`: frame loop, game view and the host's cached answers, `view/runtime/world/` a
+  world's bootstrap, events, sheet and teardown; `view/<feature>/`: address (URL parameters and the
+  editor's address), platform, boot, settings, graphics, script, placement, map-objects, net,
+  unit-controls (orders, panels, right-click resolution, action-hint: the cursor label naming a click's action), admin-debug (debug
   panel tools and catalogs), assistant (builder assistant orders in flight), camera (pan, zoom and
   drag), cursors (cursor theme and hotspots), map-overlays (signpost reach overlay), map-ping (a relayed game's pings to allies), escalation (a map's
   siege notices, attack night, mode mark and countdown), projections (per-frame snapshot

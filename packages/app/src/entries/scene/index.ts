@@ -54,8 +54,8 @@ import {
   haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
   terrainColourOption,
-} from '../../view/runtime/world-bootstrap.js';
-import { loadWorldSpriteSheet } from '../../view/runtime/world-sheet.js';
+} from '../../view/runtime/world/bootstrap.js';
+import { loadWorldSpriteSheet } from '../../view/runtime/world/sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { mountUnknownSceneOverlay } from './overlay.js';
 import { mountSceneStages } from './stages.js';

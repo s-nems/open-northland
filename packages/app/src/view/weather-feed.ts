@@ -8,8 +8,8 @@ import {
   type WeatherRegionInput,
   winterWeather,
 } from '@open-northland/render/data';
+import { PERCENT_FULL, type WeatherParam } from './address/params.js';
 import type { AmbientWeather } from './ambient-weather.js';
-import { PERCENT_FULL, type WeatherParam } from './params.js';
 
 /** Mirrors the sim's weather regions into the renderer's sector field. */
 export interface WeatherFeed {

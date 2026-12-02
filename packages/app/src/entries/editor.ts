@@ -6,8 +6,8 @@ import { showEditorNotice } from '../editor/notice.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/editor/index.js';
 import { currentLocale } from '../i18n/index.js';
 import type { EntryRunner } from '../routes.js';
-import { EDITOR_PARAM } from '../view/editor-address.js';
-import { carriedParams, formatSearch } from '../view/params.js';
+import { EDITOR_PARAM } from '../view/address/editor-address.js';
+import { carriedParams, formatSearch } from '../view/address/params.js';
 import '../editor/editor.css';
 
 /** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both:

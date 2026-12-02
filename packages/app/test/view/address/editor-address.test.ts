@@ -10,7 +10,7 @@ import {
   REFUSALS_STAGE,
   withEditorReturn,
   withoutEditorReturn,
-} from '../../src/view/editor-address.js';
+} from '../../../src/view/address/editor-address.js';
 
 const returnOf = (value: string) => editorReturnOf(new URLSearchParams({ [EDITOR_RETURN_PARAM]: value }));
 

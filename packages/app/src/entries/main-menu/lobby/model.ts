@@ -35,8 +35,8 @@ import {
   seatMode,
   sessionSearch,
 } from '../../../game/match/session-url.js';
-import { type EditorReturn, withEditorReturn } from '../../../view/editor-address.js';
-import { formatSearch } from '../../../view/params.js';
+import { type EditorReturn, withEditorReturn } from '../../../view/address/editor-address.js';
+import { formatSearch } from '../../../view/address/params.js';
 import type { MapSelectItem } from '../map-select/model.js';
 import {
   absentSeats,

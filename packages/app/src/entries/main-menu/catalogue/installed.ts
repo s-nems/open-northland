@@ -6,7 +6,7 @@ import {
 } from '../../../content/map-source/installed.js';
 import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
-import { draftEntry, editorEntry } from '../../../view/editor-address.js';
+import { draftEntry, editorEntry } from '../../../view/address/editor-address.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';

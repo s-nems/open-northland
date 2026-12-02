@@ -7,7 +7,7 @@ CULTURESNATION - POWRÓT GATO and MROCZNY ŚWIAT: a textureSource or textureSamp
 still bound to a shader. The latter two scenarios transition automatically between maps. No
 JavaScript exception was observed.
 
-`packages/app/src/view/runtime/world-teardown.ts` now clears idle `TexturePool` targets before app
+`packages/app/src/view/runtime/world/teardown.ts` now clears idle `TexturePool` targets before app
 destruction to address a bound-filter-target warning. The affected campaign transitions have not been
 rechecked against that cleanup, so a remaining resource-lifetime defect is unconfirmed.
 

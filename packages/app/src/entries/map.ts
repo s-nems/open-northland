@@ -16,13 +16,13 @@ import {
 import { formatMessage, messages } from '../i18n/index.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
-import { formatSearch, introParam, SUB_MAP_PARAM } from '../view/params.js';
+import { formatSearch, introParam, SUB_MAP_PARAM } from '../view/address/params.js';
 import { bindDisplayMode } from '../view/platform/fullscreen.js';
 import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../view/runtime/save-load/replay.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
-import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world-bootstrap.js';
+import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world/bootstrap.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
 import type { MapWorkerBoot, MapWorldDocuments, MapWorldPlacements } from './map/world-inputs.js';

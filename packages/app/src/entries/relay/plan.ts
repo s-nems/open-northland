@@ -1,6 +1,6 @@
 import { MAX_ROOM_ID_LENGTH } from '@open-northland/net-protocol';
 import { relayAddress } from '../../net/address.js';
-import { intParam } from '../../view/params.js';
+import { intParam } from '../../view/address/params.js';
 
 /** The `room=` value that creates a room instead of joining one. */
 export const NEW_ROOM = 'new';

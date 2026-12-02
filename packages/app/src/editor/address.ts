@@ -8,7 +8,7 @@ import {
   EDITOR_STAGE_PARAM,
   EDITOR_SUB_MAP_PARAM,
   NEW_MAP_PARAMS,
-} from '../view/editor-address.js';
+} from '../view/address/editor-address.js';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 

@@ -10,8 +10,8 @@ import { loadRealTerrain } from '../content/map/terrain.js';
 import { loadHumanSpriteSheet, syntheticSpriteSheet } from '../content/sprite-sheet/index.js';
 import { HUMAN_PLAYER } from '../game/rules.js';
 import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';
+import { floatParam, intParam } from '../view/address/params.js';
 import { cameraFor } from '../view/camera/index.js';
-import { floatParam, intParam } from '../view/params.js';
 import { hudLabels } from '../view/projections/index.js';
 
 /**

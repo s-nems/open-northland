@@ -2,7 +2,7 @@ import type { MusicSilencer } from '../../../campaign/movie.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
-import { draftEntry } from '../../../view/editor-address.js';
+import { draftEntry } from '../../../view/address/editor-address.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { campaignTabBody } from '../campaign/screen.js';
 import { initialLobbyState, lobbyStartEntry, localLobbyOptions } from '../lobby/model.js';

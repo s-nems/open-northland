@@ -7,7 +7,7 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { countText, formatMessage, messages } from '../../../i18n/index.js';
-import type { EditorReturn } from '../../../view/editor-address.js';
+import type { EditorReturn } from '../../../view/address/editor-address.js';
 import { editorSeats } from '../../check/sentence.js';
 import {
   type AskingDialog,

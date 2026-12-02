@@ -6,8 +6,8 @@ import { displayViewOf, uiScaleFor } from '../hud/ui-scale.js';
 import type { EditorMessages } from '../i18n/editor/index.js';
 import { messages } from '../i18n/index.js';
 import { swapToEntry } from '../launch.js';
+import { menuSearch } from '../view/address/params.js';
 import { mountMenuBackdrop } from '../view/boot/menu-backdrop.js';
-import { menuSearch } from '../view/params.js';
 import { readStoredSettings } from '../view/settings/store.js';
 import { createTooltip } from '../view/tooltip.js';
 

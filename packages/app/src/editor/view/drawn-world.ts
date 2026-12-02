@@ -16,10 +16,10 @@ import { wallLevelHitpoints, wallStrengthScales } from '../../content/map/palisa
 import { diag } from '../../diag/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
+import { tintParam, weatherParam } from '../../view/address/params.js';
 import { forEachBareNode } from '../../view/map-objects/footprint-clearing.js';
 import { ambientCreatureSprites } from '../../view/map-objects/landscape.js';
-import { tintParam, weatherParam } from '../../view/params.js';
-import type { WorldBodySheet } from '../../view/runtime/world-sheet.js';
+import type { WorldBodySheet } from '../../view/runtime/world/sheet.js';
 import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { createWeatherFeed } from '../../view/weather-feed.js';

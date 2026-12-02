@@ -1,19 +1,19 @@
 import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import type { SpriteSheet } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import { authoredBuildingSheet, rebindableBuildingSheet } from '../../content/building-gfx/authored.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import type { GoodRef } from '../../content/settler-gfx/index.js';
+import { authoredBuildingSheet, rebindableBuildingSheet } from '../../../content/building-gfx/authored.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
+import type { GoodRef } from '../../../content/settler-gfx/index.js';
 import {
   type GrowingSpriteSheet,
   resolveGrowingSpriteSheet,
   resolveSpriteSheet,
-} from '../../content/sprite-sheet/index.js';
-import { diag } from '../../diag/index.js';
-import { resolveAuthoredPlacements } from '../../game/world/authored-placements.js';
-import type { WorldTribes } from '../../game/world-tribes.js';
-import type { PresentationPack } from '../../presentation/pack.js';
-import { nodeBounds } from '../picking.js';
+} from '../../../content/sprite-sheet/index.js';
+import { diag } from '../../../diag/index.js';
+import { resolveAuthoredPlacements } from '../../../game/world/authored-placements.js';
+import type { WorldTribes } from '../../../game/world-tribes.js';
+import type { PresentationPack } from '../../../presentation/pack.js';
+import { nodeBounds } from '../../picking.js';
 
 /**
  * The sheet a world draws its people, buildings, animals and vehicles with: the presentation pack's,
