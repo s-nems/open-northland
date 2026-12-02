@@ -8,6 +8,7 @@ import {
   VICTORY_ROW_KINDS,
 } from '@open-northland/map-format';
 import { z } from 'zod';
+import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
 
 /** The version of the editor document this build reads and writes; the map format's version is apart. */
 export const EDITOR_FORMAT = 1;
@@ -108,10 +109,6 @@ export function writeEditorDocument(document: EditorDocument): string {
   return JSON.stringify(EditorDocument.parse(document));
 }
 
-/** The actions that decide a player's match. */
-const WON = 'winMatch';
-const FAILED = 'loseMatch';
-
 /**
  * The editor document of map `map`, whose script is `script`, that holds none: a map with a lobby is a
  * skirmish, any other a scenario. A skirmish's ending is read off its victory table and its rules: a first
@@ -134,8 +131,10 @@ function skirmishEnding(script: ScriptDocument): EditorDocument['ending']['choic
   const [first] = script.victory;
   if (first?.kind === 'goods') return 'goods';
   if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
-  const actions = script.folders.flatMap((folder) => folder.rules.flatMap((rule) => rule.actions));
-  const names = (verdict: string): boolean => actions.some((line) => line.kind === verdict);
+  const rules = script.folders.flatMap((folder) => folder.rules);
+  const declares = (verdict: Verdict): boolean => rules.some((rule) => declaresVerdict(rule, verdict));
   const rows = script.victory.map((row) => ({ kind: VICTORY_ROW_KINDS[row.kind] }));
-  return addsLastStanding(rows, { won: names(WON), failed: names(FAILED) }) ? 'eliminate' : 'ownRules';
+  return addsLastStanding(rows, { won: declares('won'), failed: declares('lost') })
+    ? 'eliminate'
+    : 'ownRules';
 }

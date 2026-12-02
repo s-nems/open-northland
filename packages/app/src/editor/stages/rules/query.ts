@@ -1,4 +1,4 @@
-import type { Referent } from '@open-northland/editor/rules';
+import { declaresVerdict, type Referent } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
 import { foldPhrase, phraseAt } from '../../../hud/dom/parts/name-search.js';
 
@@ -15,17 +15,6 @@ export const RULE_FILTERS = [
   'unused',
 ] as const;
 export type RuleFilter = (typeof RULE_FILTERS)[number];
-
-/** The action that declares a player won, and the one that declares a player lost. */
-const VERDICTS = { won: 'winMatch', lost: 'loseMatch' } as const;
-type Verdict = keyof typeof VERDICTS;
-
-/** Whether `rule` declares a player won or lost, or only `verdict`: a rule that ends the game for a
- *  player. */
-export function declaresVerdict(rule: Rule, verdict?: Verdict): boolean {
-  const kinds: readonly string[] = verdict === undefined ? Object.values(VERDICTS) : [VERDICTS[verdict]];
-  return rule.actions.some((line) => kinds.includes(line.kind));
-}
 
 /** What the search and the filters read of a rule. */
 export interface RuleFacts {

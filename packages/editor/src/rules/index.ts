@@ -277,7 +277,7 @@ export {
 } from './script/things.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export { outOfPlay, type RuleSituation, type ScriptIndex, scriptIndex, type Use } from './script/used-by.js';
-export { endsByLastStanding } from './script/victory-rows.js';
+export { declaresVerdict, endsByLastStanding, type Verdict } from './script/victory-rows.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';

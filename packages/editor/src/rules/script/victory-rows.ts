@@ -1,5 +1,5 @@
 import { addsLastStanding, MAP_MULTIPLAYER_GOALS_MAX } from '@open-northland/data';
-import { type ScriptDocument, VICTORY_ROW_KINDS } from '@open-northland/map-format';
+import { type Rule, type ScriptDocument, VICTORY_ROW_KINDS } from '@open-northland/map-format';
 import type { Ending, EndingSetting } from './ending.js';
 
 // A skirmish ends by its victory table (MAP-FORMAT.md "Script document" `victory`): its rows that count
@@ -84,17 +84,25 @@ export function withVictory(script: ScriptDocument, victory: readonly VictoryRow
   return { ...script, victory: [...victory] };
 }
 
+/** The action that declares a player won, and the one that declares a player lost. */
+const VERDICTS = { won: 'winMatch', lost: 'loseMatch' } as const;
+export type Verdict = keyof typeof VERDICTS;
+
+/** Whether `rule` declares a player won or lost, or only `verdict`: a rule that ends the game for a
+ *  player. */
+export function declaresVerdict(rule: Rule, verdict?: Verdict): boolean {
+  const kinds: readonly string[] = verdict === undefined ? Object.values(VERDICTS) : [VERDICTS[verdict]];
+  return rule.actions.some((line) => kinds.includes(line.kind));
+}
+
 /** Whether a match on a map with a lobby ends with the game's last-one-standing rule, as the game reads
  *  the script: no rule it plays declares a player won or lost, and no victory table row counts goods
  *  or people. */
 export function endsByLastStanding(script: ScriptDocument): boolean {
-  const declares = (kind: 'winMatch' | 'loseMatch'): boolean =>
+  const declares = (verdict: Verdict): boolean =>
     script.folders.some((folder) =>
-      folder.rules.some((rule) => rule.skip !== true && rule.actions.some((line) => line.kind === kind)),
+      folder.rules.some((rule) => rule.skip !== true && declaresVerdict(rule, verdict)),
     );
   const rows = script.victory.map((row) => ({ kind: VICTORY_ROW_KINDS[row.kind] }));
-  return addsLastStanding(rows, {
-    won: declares('winMatch'),
-    failed: declares('loseMatch'),
-  });
+  return addsLastStanding(rows, { won: declares('won'), failed: declares('lost') });
 }

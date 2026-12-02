@@ -2,6 +2,7 @@ import type { History } from '@open-northland/editor/history';
 import type { EditorDocument, MapModel } from '@open-northland/editor/model';
 import {
   commitEndingEdit,
+  declaresVerdict,
   type EditedEnding,
   type Ending,
   type EndingReading,
@@ -27,7 +28,6 @@ import { selectControl } from '../addons/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../delete-dialog.js';
 import { countText, noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
-import { declaresVerdict } from '../query.js';
 import {
   type EndingEntry,
   endingName,

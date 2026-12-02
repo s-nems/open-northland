@@ -6,6 +6,7 @@ import {
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
+  declaresVerdict,
   labelTaken,
   outOfPlay,
   type PlanUse,
@@ -45,7 +46,7 @@ import { createRuleSelection } from './list/selection.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
 import type { LineList } from './opened/lines.js';
-import { declaresVerdict, type RuleFilter } from './query.js';
+import type { RuleFilter } from './query.js';
 import { ruleReading } from './reading.js';
 import { createRecipePanel, madeText } from './recipes/panel.js';
 import type { RecipeId } from './recipes/view.js';
