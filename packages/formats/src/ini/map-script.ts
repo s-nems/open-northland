@@ -67,8 +67,6 @@ const MACRO_MARK = '#';
 
 const code = (token: string | undefined): number | undefined => codeOf(token, MACRO_CODES);
 
-const int = safeInt;
-
 function asLine(p: RuleProp): MapScriptLine {
   return { key: p.key, values: [...p.values] };
 }
@@ -117,18 +115,18 @@ function mission(sec: RuleSection): MapScript['missions'][number] {
         if (p.values[0] !== undefined) out.debugName = p.values[0];
         break;
       case 'description': {
-        const id = int(p.values[0]);
+        const id = safeInt(p.values[0]);
         if (id !== undefined) out.descriptionStringId = id;
         break;
       }
       case 'active':
-        out.active = int(p.values[0]) !== 0;
+        out.active = safeInt(p.values[0]) !== 0;
         break;
       case 'visible':
-        out.visible = int(p.values[0]) !== 0;
+        out.visible = safeInt(p.values[0]) !== 0;
         break;
       case 'successfullif': {
-        const n = int(p.values[0]);
+        const n = safeInt(p.values[0]);
         if (n !== undefined) out.successfullIf = n;
         break;
       }

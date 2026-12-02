@@ -1,6 +1,5 @@
 import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from '@open-northland/map-import';
-
-const MIB = 1024 * 1024;
+import { MIB } from '../config.js';
 
 /** The server's byte bounds stay sized to the catalogue (largest archive 20 MB unpacked, largest entry
  *  5.7 MB), below what a player's own import accepts, since it converts archives nobody here chose. */

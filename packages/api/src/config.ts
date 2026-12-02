@@ -25,7 +25,7 @@ const MAX_CONVERT_CONCURRENCY = 8;
 const DEFAULT_CONVERT_TIMEOUT_SECONDS = 120;
 const MAX_CONVERT_TIMEOUT_SECONDS = 600;
 const KIB = 1024;
-const MIB = KIB * KIB;
+export const MIB = KIB * KIB;
 const GIB = KIB * MIB;
 /** Bounds of the report limits a deployment may set: wide enough to tune, never unbounded. */
 const MAX_REPORT_BODY_BYTES = 64 * MIB;
