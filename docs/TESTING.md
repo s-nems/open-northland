@@ -346,12 +346,12 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 The editor journey runs an author's path end to end: copy a game map, edit, save, reload, play, return
 to the editor, export and reimport. It catches breaks between the editor's documents, the game's loaders
 and the map stores. Its maps, edits and tick count live in
-`packages/app/test/real-content/editor-journey.ts`.
+`packages/app/test/real-content/editor/editor-journey.ts`.
 
 | Run | Test file under `packages/app/` | Needs |
 | --- | --- | --- |
-| `test:content` | `test/real-content/maps/editor-corpus.test.ts`: every content map takes each edit kind and reads back with exactly those edits; five maps then build and run | local content |
-| `test:content` | `test/real-content/maps/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
+| `test:content` | `test/real-content/editor/editor-corpus.test.ts`: every content map takes each edit kind and reads back with exactly those edits; five maps then build and run | local content |
+| `test:content` | `test/real-content/editor/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
 | `test:gate`, `test:desktop` | `test-e2e/editor-journey/`, in the browser and in the shell: also a folder in the old game's format read in from the first screen, every stage opened, a raised stroke and a placed tree that show on the map and undo, a resize and a new sub-map that redraw the view, and the question before „Nowa mapa” leaves unsaved changes; any console error fails it | `piracka_utopia_1_0`; the gate run skips without it |
 
 `ON_JOURNEY_MAPS=walhalla,magiczny_las` runs the browser and shell journeys once per named map instead,

@@ -34,15 +34,6 @@ import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js'
 import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
 import { playerChoices } from '../../../src/entries/editor/stages/players/choices.js';
 import {
-  JOURNEY_TICKS,
-  journeyDifferences,
-  journeyWorld,
-  makeJourneyEdits,
-  modelWorld,
-  PLAYED_MAPS,
-  worldFacts,
-} from '../editor-journey.js';
-import {
   conversionViewUnderTest,
   hasRealIr,
   loadContentUnderTest,
@@ -51,6 +42,15 @@ import {
   rawIrUnderTest,
   transitionRecordsUnderTest,
 } from '../helpers.js';
+import {
+  JOURNEY_TICKS,
+  journeyDifferences,
+  journeyWorld,
+  makeJourneyEdits,
+  modelWorld,
+  PLAYED_MAPS,
+  worldFacts,
+} from './editor-journey.js';
 
 /**
  * Every content map as the editor opens it, read once for both parts of this file. The editor's

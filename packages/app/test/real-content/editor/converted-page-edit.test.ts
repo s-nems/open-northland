@@ -22,7 +22,7 @@ import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import { convertedView } from '../../../src/entries/editor/stages/texts/pages/converted.js';
 import { pageSegments } from '../../../src/hud/dom/mission-book/page-segments.js';
 import { contentDir, hasRealIr, mapIds, mapsDir } from '../helpers.js';
-import { servedScript, servedTextDocuments } from './served-documents.js';
+import { servedScript, servedTextDocuments } from '../maps/served-documents.js';
 
 /**
  * A paragraph of a converted briefing page edited in the editor, on served maps: the mission book

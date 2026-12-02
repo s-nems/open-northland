@@ -35,10 +35,10 @@ import {
 } from '@open-northland/editor/terrain';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import type { Simulation } from '@open-northland/sim';
-import type { ContentIr } from '../../src/content/ir/rows.js';
-import { lowerMapScript, lowerMapTerrain } from '../../src/content/map/loader.js';
-import { buildMapWorldFromInputs } from '../../src/entries/map/world-inputs.js';
-import { mapSession } from '../../src/game/match/session-url.js';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { lowerMapScript, lowerMapTerrain } from '../../../src/content/map/loader.js';
+import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
+import { mapSession } from '../../../src/game/match/session-url.js';
 
 /**
  * The editor journey's scripted part: one edit per stage on a map the editor opened as a copy,

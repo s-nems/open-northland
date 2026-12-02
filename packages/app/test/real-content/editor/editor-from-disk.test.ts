@@ -22,15 +22,6 @@ import { playerChoices } from '../../../src/entries/editor/stages/players/choice
 import { libraryClientOver } from '../../entries/editor/library/support.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import {
-  FROM_DISK_MAPS,
-  JOURNEY_TICKS,
-  journeyDifferences,
-  journeyWorld,
-  makeJourneyEdits,
-  modelWorld,
-  worldFacts,
-} from '../editor-journey.js';
-import {
   conversionViewUnderTest,
   hasRealIr,
   loadContentUnderTest,
@@ -38,6 +29,15 @@ import {
   rawIrUnderTest,
   transitionRecordsUnderTest,
 } from '../helpers.js';
+import {
+  FROM_DISK_MAPS,
+  JOURNEY_TICKS,
+  journeyDifferences,
+  journeyWorld,
+  makeJourneyEdits,
+  modelWorld,
+  worldFacts,
+} from './editor-journey.js';
 
 /**
  * The editor journey from disk: a content map's ground, heights and landscape in the old
