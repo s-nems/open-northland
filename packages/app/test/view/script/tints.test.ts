@@ -42,8 +42,8 @@ const rgbAt = (colors: Float32Array, node: number): number[] =>
 
 describe('splitScriptTints', () => {
   it('grades the scene with the dominant tint as written and softens a torch glow under its darkness', () => {
-    const { scene, colors } = splitScriptTints(tints, palette);
-    expect(scene).toEqual([0.5, 0.5, 0.5]);
+    const { table, colors } = splitScriptTints(tints, palette);
+    expect(table.scene).toEqual([0.5, 0.5, 0.5]);
     for (const node of [0, 6, 7]) expect(rgbAt(colors, node)).toEqual([1, 1, 1]);
     // (1.5, 1, 0.5) asked: a fifth of its excess over 1, not divided by the scene.
     expect(rgbAt(colors, 8).map((c) => Number(c.toFixed(3)))).toEqual([1.1, 1, 0.9]);
@@ -62,12 +62,12 @@ describe('splitScriptTints', () => {
   it('treats a tint under the whole-map share, or a neutral one, as no scene tint', () => {
     const half = Uint8Array.from([DARK, DARK, DARK, DARK, DARK, NEUTRAL, NEUTRAL, NEUTRAL, TORCH, TORCH]);
     const split = splitScriptTints(half, palette);
-    expect(split.scene).toBeNull();
+    expect(split.table.scene).toBeNull();
     expect(rgbAt(split.colors, 0)).toEqual([0.5, 0.5, 0.5]);
     expect(rgbAt(split.colors, 9)).toEqual([1.5, 1, 0.5]);
     const reset = new Uint8Array(10).fill(NEUTRAL);
     reset.set([TORCH, TORCH, TORCH], 7);
-    expect(splitScriptTints(reset, palette).scene).toBeNull();
+    expect(splitScriptTints(reset, palette).table.scene).toBeNull();
   });
 
   it('passes a brightening tint through above 1 and reuses a fitting buffer', () => {
@@ -76,7 +76,7 @@ describe('splitScriptTints', () => {
     const out = new Float32Array(30);
     const split = splitScriptTints(warm, palette, out);
     const rounded = (values: number[]) => values.map((c) => Number(c.toFixed(3)));
-    expect(rounded([...(split.scene ?? [])])).toEqual([1.344, 1.148, 0.898]);
+    expect(rounded([...(split.table.scene ?? [])])).toEqual([1.344, 1.148, 0.898]);
     expect(rgbAt(split.colors, 0)).toEqual([1, 1, 1]);
     // A torch under it shows its own colour: its palette over the scene's (1, 1, 0.898) multiply.
     expect(rounded(rgbAt(split.colors, 9))).toEqual([1.5, 1, 0.557]);
@@ -85,7 +85,7 @@ describe('splitScriptTints', () => {
 
   it('holds a pinned index as the whole-map tint', () => {
     const split = splitScriptTints(tints, palette, undefined, () => WARM);
-    expect(split.scene?.[0]).toBeGreaterThan(1);
+    expect(split.table.scene?.[0]).toBeGreaterThan(1);
     // 0x40 grey over the scene's (1, 1, 0.898) multiply.
     expect(rgbAt(split.colors, 0).map((c) => Number(c.toFixed(3)))).toEqual([0.5, 0.5, 0.557]);
   });
@@ -94,22 +94,22 @@ describe('splitScriptTints', () => {
     const NEUTRAL_TWIN = 53;
     const cells = Uint8Array.from([...new Array<number>(9).fill(NEUTRAL_TWIN), DIM]);
     const split = splitScriptTints(cells, palette, undefined, undefined, [0.5, 0.5, 0.5]);
-    expect(split.scene).toEqual([0.5, 0.5, 0.5]);
+    expect(split.table.scene).toEqual([0.5, 0.5, 0.5]);
     expect(rgbAt(split.colors, 9)).toEqual([0.75, 0.75, 0.75]);
   });
 
   it("lets a map's tint darken the cycle and never brighten it", () => {
     const cycle: LightGrade = [0.5, 0.5, 0.5];
     const dark = splitScriptTints(new Uint8Array(10).fill(DARK), palette, undefined, undefined, cycle);
-    expect(dark.scene).toEqual([0.25, 0.25, 0.25]);
+    expect(dark.table.scene).toEqual([0.25, 0.25, 0.25]);
     expect(rgbAt(dark.colors, 0)).toEqual([1, 1, 1]);
     const sun = splitScriptTints(new Uint8Array(10).fill(TORCH), palette, undefined, undefined, cycle);
-    expect(sun.scene).toEqual([0.5, 0.5, 0.25]);
+    expect(sun.table.scene).toEqual([0.5, 0.5, 0.25]);
   });
 
   it('holds daylight over the dominant index, the ground included', () => {
     const split = splitScriptTints(tints, palette, undefined, () => NEUTRAL);
-    expect(split.scene).toBeNull();
+    expect(split.table.scene).toBeNull();
     expect(rgbAt(split.colors, 0)).toEqual([1, 1, 1]);
   });
 });

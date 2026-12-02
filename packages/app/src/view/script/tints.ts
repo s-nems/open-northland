@@ -33,16 +33,6 @@ const CORNERS_PER_CELL = 2;
 /** Share of a brightening local tint's excess over 1 the ground keeps under a scene tint. Tuned by eye. */
 const LOCAL_GLOW_SHARE = 0.2;
 
-/** A script's tint state, split into what grades the whole scene and what stays on the ground. */
-export interface ScriptTintSplit {
-  /** The palette colour the whole-map tint asks for; null for daylight or no whole-map tint. */
-  readonly scene: LightGrade | null;
-  /** RGB terrain multipliers per map cell over the scene's multiply: the map's tint as the scene
-   *  light shows it, clamped to 1; a cell of the whole-map tint is 1, so the ground brightens only as
-   *  the scene pass does. */
-  readonly colors: Float32Array;
-}
-
 function channels(color: number): LightGrade {
   return [
     ((color >>> 16) & 255) / NEUTRAL_CHANNEL,
@@ -82,9 +72,10 @@ function dominantIndex(tints: Uint8Array): number | null {
 
 /** What a split gives every palette index: the scene's grade, and the RGB multipliers a cell of the
  *  index takes, for the dominant index and the scene index it was made for. */
-interface TintTable {
+export interface TintTable {
   readonly dominant: number | null;
   readonly chosen: number | null;
+  /** The palette colour the whole-map tint asks for; null for daylight or no whole-map tint. */
   readonly scene: LightGrade | null;
   readonly byIndex: Float32Array;
 }
@@ -109,6 +100,10 @@ function writeCellColor(tints: Uint8Array, table: TintTable, colors: Float32Arra
  * tint: the tint darkens it and cannot brighten it, so a clearing's sun never shines at night. No
  * script cleared the ground for that light, so local tints are divided by the map's tint alone and
  * darken with the cycle. `out` is reused when it fits.
+ *
+ * `colors` holds RGB terrain multipliers per map cell over the scene's multiply, clamped to 1 where a
+ * cell holds the whole-map tint; `counts` how many cells hold each index, which a later change of a
+ * few cells redraws by.
  */
 export function splitScriptTints(
   tints: Uint8Array,
@@ -116,19 +111,6 @@ export function splitScriptTints(
   out?: Float32Array,
   sceneFor: (dominant: number | null) => number | null = (dominant) => dominant,
   cycle: LightGrade | null = null,
-): ScriptTintSplit {
-  const { table, colors } = splitTints(tints, palette, out, sceneFor, cycle);
-  return { scene: table.scene, colors };
-}
-
-/** {@link splitScriptTints} with the table it painted by and how many cells hold each index, which a
- *  later change of a few cells redraws by. */
-function splitTints(
-  tints: Uint8Array,
-  palette: readonly number[],
-  out: Float32Array | undefined,
-  sceneFor: (dominant: number | null) => number | null,
-  cycle: LightGrade | null,
 ): { readonly table: TintTable; readonly colors: Float32Array; readonly counts: Uint32Array } {
   const colors = out?.length === tints.length * RGB ? out : new Float32Array(tints.length * RGB);
   const counts = indexCounts(tints);
@@ -426,7 +408,13 @@ export async function mountScriptTints(
       if (request !== asked || disposed) return;
       answered = request;
       if (palette === null) return;
-      const split = splitTints(edits.tints, palette, cellColors, sceneIndexOf(palette), cycleOf(palette));
+      const split = splitScriptTints(
+        edits.tints,
+        palette,
+        cellColors,
+        sceneIndexOf(palette),
+        cycleOf(palette),
+      );
       const { table, counts } = split;
       cellColors = split.colors;
       nodeColors = cellColorsToCorners(cellColors, edits.tintColumns, nodeColors);
