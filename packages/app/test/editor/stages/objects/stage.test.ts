@@ -1,4 +1,3 @@
-import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 // @vitest-environment jsdom
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
@@ -19,6 +18,7 @@ import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../editor/test
 import { openGround, uniformGround } from '../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
 import type { MapPick } from '../../../../src/editor/shell/armed.js';
+import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
 import type { CatalogueEntry } from '../../../../src/editor/stages/objects/catalogue/entries.js';
 import {
