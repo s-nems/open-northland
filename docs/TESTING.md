@@ -357,14 +357,6 @@ and the map stores. Its maps, edits and tick count live in
 `ON_JOURNEY_MAPS=walhalla,magiczny_las` runs the browser and shell journeys once per named map instead,
 and fails on a named map the content lacks.
 
-## Map list pass
-
-`npm run test:map-list -- --origin=http://127.0.0.1:<port>` (`scripts/test-modes/map-list.mjs`) checks
-how New Game lists, refuses and starts editor maps at 1366 x 768 and 1920 x 1080. It covers a saved
-copy, a draft naming a missing tribe and a map in a newer map format. Screenshots go under `--shots`
-(default `bench-out/map-list/`). The maps it stores leave the library at the end. It needs a running dev
-server and local content, and never runs in CI.
-
 ## Sim worker host
 
 Paths are under `packages/app/test/`.
@@ -387,20 +379,22 @@ The last two run the worker under `worker_threads` beside inline headless client
 relay. The worker cannot follow a virtual clock, so `PacedStage` (`test/support/net-worker/`)
 advances the network and relay by the real time each turn took.
 
-## Web original-game gate and map storage
+## Browser gate
 
-`npm run test:gate` serves the app from its Vite dev server, which checks only when the URL carries
-`originalGameCheck`, and drives headless Chromium through the browser build's original-game folder
-check: a fresh profile sees the gate, an unrecognized folder shows the failure line, a synthetic
-install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. It
-needs no content, only `npx playwright install chromium`; with the content it also walks the
-[editor journey](#editor-journey). Every browser harness that opens the menu or a map seeds the flag
-through `scripts/browser/harness-settings.mjs` or its own one helper.
+`npm run test:gate` runs the files under `packages/app/test-e2e/` in headless Chromium, each over a Vite
+dev server of its own on a free port. It needs `npx playwright install chromium`, and the files that copy
+a content map skip without it. CI does not run it.
 
-`npm test` covers the web installed-map store's write rules over `fake-indexeddb`
-(`packages/app/test/content/map-source/store.test.ts`). `test:gate` covers what only Chromium's own
-IndexedDB shows (`packages/app/test-e2e/installed-map-storage.test.ts`): writes stay atomic when a
-request fails, and a full quota reaches the page as `MapStorageFullError`.
+| File | Checks | Needs |
+| --- | --- | --- |
+| `original-game-gate.test.ts` | The browser build's original-game folder check, which the dev server runs only when the URL carries `originalGameCheck`: a fresh profile sees the gate, an unrecognized folder shows the failure line, a synthetic install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. | nothing |
+| `installed-map-storage.test.ts` | What only Chromium's own IndexedDB shows of the installed-map store: writes stay atomic when a request fails, and a full quota reaches the page as `MapStorageFullError`. `npm test` covers its write rules over `fake-indexeddb` (`packages/app/test/content/map-source/store.test.ts`). | nothing |
+| `editor-journey.test.ts` | The [editor journey](#editor-journey). | `piracka_utopia_1_0` |
+| `map-list.test.ts` | How New Game lists, refuses and starts the author's maps: a saved copy, a draft naming a tribe the game lacks and a map in a newer map format, each with its tags and reason; the draft's link refused with the reason; the draft's card opening the editor on Sprawdzenie with the reason marked. Any console error fails it. | `lowcypustyni2` |
+
+Every browser harness that opens the menu or a map seeds the original-game flag: the gate's files
+through `test-e2e/settings.ts`, the scripts through `scripts/browser/harness-settings.mjs` or a helper of
+their own.
 
 ## Desktop boot and persistence
 
@@ -676,9 +670,9 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
-| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:gate` (the [editor journey](#editor-journey)) |
+| The editor (`packages/app/src/entries/editor`) or the main menu (`packages/app/src/entries/main-menu`) | standard gates plus `npm run test:gate` ([browser gate](#browser-gate)), with local content for the editor journey and the map list |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
-| How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:map-list` against a dev server |
+| How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:gate` |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
 | The web image (`deploy/web`) or the content URL layout | `npm run build`, `npm run web:image`, then `node deploy/web/smoke-image.mjs`: on a read-only root, the image serves the build's `/c/<content>/` tree immutable, redirects another hash to the bare path, and revalidates the bare paths ([web image](BUILDING.md#web-image)) |
 | Visual or audio work | matching automated checks plus a stated human review step |

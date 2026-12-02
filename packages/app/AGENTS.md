@@ -70,7 +70,7 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   the check is owed; `launch.ts` sends an owed `?map=`, `?relay=` or `?editor` visit to the menu. A
   browser-served production page owes it until `originalGameVerified` is set in the menu settings
   store; a dev server checks only when the URL carries `originalGameCheck`, and browser harnesses
-  seed the flag (`scripts/browser/harness-settings.mjs`). Under the desktop shell,
+  seed the flag (`scripts/browser/harness-settings.mjs`, `test-e2e/settings.ts`). Under the desktop shell,
   `window.desktop.originalGame` decides instead: `status()` owes the check when it is required and
   unverified, and the pick button calls `pickFolder()`, whose native dialog checks the folder in
   the shell. Browser folder access goes through the `@open-northland/ownership` rule and reads only
@@ -243,7 +243,9 @@ Group code by user-facing concern, one feature folder each:
 
 Tests mirror `src/` under `test/` (`test/content/` holds the `src/content/` tests). `test/real-content/`
 is the opt-in real-content tier (vitest `content` project, `npm run test:content`); `test/support/` and
-`test/engines/` hold shared helpers and the cross-engine check.
+`test/engines/` hold shared helpers and the cross-engine check. `test-e2e/` is the browser gate
+(`npm run test:gate`); `test-e2e/editor-journey/` holds the journey's steps, which the desktop shell's
+run takes too.
 
 Do not extend this list with a file-by-file inventory. The tree and local barrels are the current
 source of truth.
