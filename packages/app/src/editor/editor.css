@@ -58,3 +58,14 @@
   color: var(--text-hi);
   font: inherit;
 }
+/* A link in a stage's words: to a control, a rule or another stage. */
+.on-hud .editor-link {
+  min-height: var(--editor-min-target);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #ffe9a8;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

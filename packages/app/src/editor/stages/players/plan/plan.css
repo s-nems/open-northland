@@ -76,7 +76,7 @@
   border-radius: 3px;
   color: var(--text-hi);
 }
-.on-hud .editor-plan__unfilled .editor-players__link {
+.on-hud .editor-plan__unfilled .editor-link {
   min-height: 0;
 }
 .on-hud .editor-plan__blank {

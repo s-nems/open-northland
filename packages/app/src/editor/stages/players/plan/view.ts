@@ -164,7 +164,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
 
   const unfilled = element('p', 'editor-plan__unfilled');
   const unfilledText = element('span', '');
-  const unfilledGo = button('editor-players__link');
+  const unfilledGo = button('editor-link');
   write(unfilledGo, own.unfilledGo);
   unfilledGo.dataset.focus = UNFILLED_KEY;
   unfilledGo.addEventListener('click', () => {

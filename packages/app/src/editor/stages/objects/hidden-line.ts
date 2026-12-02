@@ -31,7 +31,7 @@ export function createHiddenLine(words: EditorMessages['objects'], open: (seat: 
         const line = element('p', 'editor-note');
         const objects = countText(words.hidden.objects, count, tag);
         write(line, `${formatMessage(words.hidden.line, { objects, seat })} `);
-        const link = button('editor-objects__link');
+        const link = button('editor-link');
         write(link, words.hidden.open);
         link.addEventListener('click', () => open(seat));
         line.append(link);

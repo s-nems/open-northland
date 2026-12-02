@@ -17,18 +17,6 @@
   flex: 1;
   min-height: 0;
 }
-/* A link in the stage's words: to Reguły, to a rule. */
-.on-hud .editor-players__link {
-  min-height: var(--editor-min-target);
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: #ffe9a8;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 /* „Ilu graczy?” */
 .on-hud .editor-players__question {
@@ -372,7 +360,7 @@
   color: var(--text-hi);
   line-height: 1.35;
 }
-.on-hud .editor-players__status .editor-players__link {
+.on-hud .editor-players__status .editor-link {
   min-height: 0;
 }
 /* A closed player's line with „Otwórz”, over the tabs. */
@@ -688,7 +676,7 @@
 .on-hud .editor-players__ban:hover {
   border-color: #ffc2b3;
 }
-.on-hud .editor-players__lifting .editor-players__link {
+.on-hud .editor-players__lifting .editor-link {
   min-height: 0;
 }
 .on-hud .editor-players__locks {
@@ -908,7 +896,7 @@
 .on-hud .editor-players__settingvalue b {
   color: var(--text-hi);
 }
-.on-hud .editor-players__settingvalue .editor-players__link {
+.on-hud .editor-players__settingvalue .editor-link {
   min-height: 0;
 }
 

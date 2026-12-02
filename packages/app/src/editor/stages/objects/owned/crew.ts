@@ -134,7 +134,7 @@ export function createCrew(deps: CrewDeps): Crew {
     if (vehicle === undefined) line.append(noteLine(label));
     else {
       // The vehicle's name is the way to its own inspector.
-      const link = button('editor-objects__link editor-objects__link-name');
+      const link = button('editor-link editor-objects__link-name');
       write(link, label);
       setTip(link, own.openVehicle);
       link.setAttribute(KEY_ATTRIBUTE, 'unit.crew.vehicle');

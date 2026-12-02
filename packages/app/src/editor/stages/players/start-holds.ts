@@ -123,7 +123,7 @@ function summary(ctx: PlayersContext, units: readonly Unit[], opened: UnitId, no
   row(own.people, people);
   row(own.buildings, buildings);
 
-  const edit = button('editor-players__link');
+  const edit = button('editor-link');
   edit.setAttribute(KEY_ATTRIBUTE, OBJECTS_KEY);
   write(edit, own.toObjects);
   edit.addEventListener('click', () => ctx.openUnit(opened));

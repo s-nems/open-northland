@@ -75,7 +75,7 @@ export function ruleNameOf(ctx: PlayersContext, rule: RuleId): string {
 
 /** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */
 export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLElement {
-  const link = button('editor-players__link editor-players__rule');
+  const link = button('editor-link editor-players__rule');
   link.setAttribute(KEY_ATTRIBUTE, key);
   write(link, ruleNameOf(ctx, rule));
   link.addEventListener('click', () => ctx.openRule(rule));

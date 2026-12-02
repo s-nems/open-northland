@@ -64,7 +64,7 @@ export function createMapWide(deps: MapWideDeps): MapWide {
   const status = element('p', 'editor-players__status');
   status.setAttribute('role', 'status');
   const statusText = element('span', '');
-  const unfilledLink = button('editor-players__link');
+  const unfilledLink = button('editor-link');
   unfilledLink.setAttribute(KEY_ATTRIBUTE, UNFILLED_KEY);
   unfilledLink.addEventListener('click', () => ctx.openUnfilled());
   status.append(statusText, ' ', unfilledLink);
@@ -72,7 +72,7 @@ export function createMapWide(deps: MapWideDeps): MapWide {
   const facts = element('div', '');
   const ending = element('div', 'editor-players__setting editor-players__setting--words');
   const endingChoice = element('b', '');
-  const toRules = button('editor-players__link');
+  const toRules = button('editor-link');
   write(toRules, own.ending.change);
   toRules.setAttribute(KEY_ATTRIBUTE, ENDING_KEY);
   toRules.addEventListener('click', () => deps.openEnding());

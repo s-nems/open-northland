@@ -519,18 +519,6 @@
   padding-top: 4px;
   border-top: 1px dashed var(--wood-lo);
 }
-/* A link in the stage's words: to Gracze, to a group or a rule in Reguły. */
-.on-hud .editor-objects__link {
-  min-height: var(--editor-min-target);
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: #ffe9a8;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 /* „Zaznacz”'s block: the filter, what is selected, which scrolls, and the row of its actions, which
    never scrolls off. With nothing selected it is a short line over the catalogue. */

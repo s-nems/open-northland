@@ -2066,7 +2066,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     );
     const { stage, canvas, seen } = await selectingStage(model);
     click(canvas, 1, 1);
-    const link = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__link')].find(
+    const link = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-link')].find(
       (each) => each.textContent === 'Grupa 4',
     );
     expect(stage.element.textContent).toContain('Żadna reguła go nie używa.');

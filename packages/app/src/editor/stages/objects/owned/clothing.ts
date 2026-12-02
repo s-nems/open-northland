@@ -40,7 +40,7 @@ export function clothingSection(deps: ClothingDeps): Section<OwnedUnit> {
     const parts: HTMLElement[] = [clothingPicture(deps.clothing, figure, worn)];
     if (group === undefined) parts.push(noteLine(own.noGroup));
     else {
-      const link = button('editor-objects__link');
+      const link = button('editor-link');
       const name =
         group.label === undefined
           ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group.number })

@@ -257,7 +257,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     if (starts === undefined) return [];
     const line = (text: string, label: string, run: () => void): HTMLElement => {
       const note = noteLine(`${text} `);
-      const link = button('editor-objects__link');
+      const link = button('editor-link');
       write(link, label);
       link.addEventListener('click', run);
       note.append(link);

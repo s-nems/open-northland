@@ -82,17 +82,6 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
-/* A link inside the opened rule's words: a warning's way to its control, another rule. */
-.on-hud .editor-link {
-  min-height: var(--editor-min-target);
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: #ffe9a8;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .on-hud .editor-rule__warnings {
   display: grid;
   gap: 4px;

@@ -51,7 +51,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
   const index: ScriptIndex = scriptIndex(deps.scope);
   const tag = bcp47Tag();
   const link = (text: string, key: string, run: () => void): HTMLButtonElement => {
-    const control = button('editor-objects__link');
+    const control = button('editor-link');
     write(control, text);
     control.setAttribute(KEY_ATTRIBUTE, key);
     control.addEventListener('click', run);
