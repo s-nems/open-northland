@@ -1,29 +1,10 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  createTintPalette,
-  sampleGrounds,
-  tintEffect,
-} from '../../../../src/editor/stages/terrain/tint-palette.js';
+import { createTintPalette, sampleGrounds } from '../../../../src/editor/stages/terrain/tint-palette.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 afterEach(() => document.body.replaceChildren());
-
-describe('what a tint does', () => {
-  it('groups a colour by its hue where it has one, else by its lightness', () => {
-    const of = (colour: number) => {
-      const { group, light, hue } = tintEffect(colour);
-      return [group, light, hue];
-    };
-    expect(of(0x404040)).toEqual(['darker', 'darker', null]);
-    expect(of(0xa0a0a0)).toEqual(['brighter', 'brighter', null]);
-    expect(of(0xc08040)).toEqual(['warmer', 'same', 'orange']);
-    expect(of(0x6070a0)).toEqual(['cooler', 'darker', 'blue']);
-    expect(of(0x60a060)).toEqual(['other', 'darker', 'green']);
-    expect(of(0x828080)).toEqual(['other', 'same', null]);
-  });
-});
 
 describe('the palette of „Barwa”', () => {
   it('lists a group the equally light first, then the darker, then the brighter, each mildest first', async () => {

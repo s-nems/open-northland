@@ -3,7 +3,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import type { Hex } from '../../layers/hexes.js';
-import { tintName } from '../../stages/terrain/tint-palette.js';
+import { tintName } from '../../stages/terrain/tint-effect.js';
 import type { HexNames, NamedThing } from '../../view/hex-names.js';
 
 /** The tint of a hex's cell: its entry, and its colour once the game's table is read. */

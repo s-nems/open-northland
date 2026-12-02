@@ -40,7 +40,8 @@ import type { RegionOverlayView } from './region/region-overlay.js';
 import { createRegionTool } from './region/region-tool.js';
 import type { RoadBlocker } from './road-blockers.js';
 import { createStrokes } from './strokes.js';
-import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
+import { swatchEntryOf } from './tint-effect.js';
+import { createTintPalette } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';
 import { BRUSH_TOOLS, isBrushTool, TOOL_PICKS, type ToolId } from './tools.js';
 import { createWaterKinds, orderedWaters } from './water-kinds.js';
@@ -478,8 +479,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     quiet,
     began(tool) {
       if (tool === 'ground') recent = withRecent(recent, options.ground);
-      if (tool === 'tint' && options.tint !== NO_TINT)
-        recentTints = withRecentTint(recentTints, options.tint);
+      if (tool === 'tint' && options.tint !== NO_TINT) recentTints = withRecent(recentTints, options.tint);
     },
     ended() {
       changed = null;

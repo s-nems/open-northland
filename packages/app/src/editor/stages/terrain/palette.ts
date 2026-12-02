@@ -103,9 +103,9 @@ export function paintSwatch(
   setAttribute(tile, 'aria-pressed', String(material === chosen));
 }
 
-/** `recent` with `ground` put first, the oldest dropped past {@link RECENT_GROUNDS}. */
-export function withRecent(recent: readonly string[], ground: string): readonly string[] {
-  return [ground, ...recent.filter((other) => other !== ground)].slice(0, RECENT_GROUNDS);
+/** `recent` with `item` put first, the oldest dropped past {@link RECENT_GROUNDS}. */
+export function withRecent<Item>(recent: readonly Item[], item: Item): readonly Item[] {
+  return [item, ...recent.filter((other) => other !== item)].slice(0, RECENT_GROUNDS);
 }
 
 export interface GroundPalette {
