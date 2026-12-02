@@ -115,21 +115,9 @@ export interface PlaceTool {
   dispose(): void;
 }
 
-/**
- * „Postaw” placing singly: each press places one object of the chosen kind, level and
- * owner on the node under the pointer as one undo step, shown while the button is held, and the tool
- * stays armed; a spot the placement
- * refuses, off the map too, shows the ghost with a cross and the reason, naming what stands there, which
- * also replaces the left button's hint, and a click there places nothing and says why. Alt + click takes
- * the kind, level and owner of the object drawn front-most under the pointer, and while Alt is held the
- * hint says so. The ghost hides over the object just placed until the pointer leaves its node or the
- * history steps. A person's press places on the release instead: a drag lays a squad in ranks over the
- * rectangle it spans, each body marked and their count at the pointer, as one undo step. So does a
- * palisade's: a drag lays a run from the press to the pointer as the game's wall line routes it, around
- * what stands in the way, Shift keeping it straight; each post shows as a ghost, red with a cross from the
- * first refused one on, and the release lays the posts before it as one undo step. Esc and the right
- * button take a run back.
- */
+/** „Postaw” placing singly: a press places one object as one undo step and the tool stays armed; a
+ *  refused spot shows the ghost crossed with its reason and places nothing. A person's or a palisade's
+ *  press places on the release: a drag lays a squad in ranks or a wall run, as one step. */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, scope, map } = deps;
   const lifetime = new AbortController();

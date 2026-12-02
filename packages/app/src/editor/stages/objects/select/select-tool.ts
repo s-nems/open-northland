@@ -114,16 +114,9 @@ export interface SelectTool {
   dispose(): void;
 }
 
-/**
- * „Zaznacz”: a click selects the thing under the pointer, Shift +
- * click adds it or takes it out, and a drag from elsewhere selects the rectangle it covers of the kind
- * „Zaznaczaj” names; a drag of a selected thing moves the selection, which lands on the click of the
- * release. „Wklej” has the clipboard's ghost follow the pointer and pastes on each click until Esc. Esc
- * and the right button end a paste, then a drag, then let the selection go. A move, a paste and a removal
- * are one undo step each; one refused says why under the pointer and changes nothing. A double click on
- * a wall or gate selects the whole run it stands in. The selection follows its things through every edit
- * and drops what the map no longer holds.
- */
+/** „Zaznacz” of the Objects stage. A move, a paste and a removal are one undo step each, a refused one
+ *  changes nothing; Esc and the right button end a paste, then a drag, then let the selection go. The
+ *  selection follows its things through every edit and drops what the map no longer holds. */
 export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const { model, scope, map } = deps;
   const words = deps.words.objects;

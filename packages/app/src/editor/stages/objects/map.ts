@@ -44,8 +44,7 @@ export interface ObjectsMap {
   shownNodes(): NodeRange | null;
   /** Show the ghost, or hide it with null. */
   ghost(view: GhostView | null): void;
-  /** A held signpost shows its seat's networks, the ground where a player of the seat could not raise
-   *  one, and its own reach, as the game shows a player placing one; a click still places it. */
+  /** What a held signpost shows, as the game shows a player placing one. */
   readonly signposts: Pick<SignpostAids, 'hold' | 'listen'>;
   /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
    *  for none: the game clears the landscape objects there when it places the building. */
@@ -69,9 +68,7 @@ export interface ObjectsMap {
   armed(): boolean;
   /** Outline `shape` round node `at`, red where the brush would place nothing; null shows no outline. */
   outline(at: MapNode | null, shape: OutlineShape, refused?: boolean): void;
-  /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and what
-   *  „Zaznacz” selected with the rectangle it drags, the shoals while the shoal is chosen and the ghosts of
-   *  what a stroke of „Rozsiej” sows. */
+  /** What the tools mark over the map. */
   readonly marks: Pick<
     ObjectMarks,
     'erasing' | 'found' | 'selected' | 'rectangle' | 'shoals' | 'sowing' | 'sown' | 'links'

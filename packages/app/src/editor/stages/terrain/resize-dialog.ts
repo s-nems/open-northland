@@ -53,15 +53,9 @@ export interface ResizeDialogDeps {
   readonly closed: () => void;
 }
 
-/**
- * „Zmień rozmiar mapy”: the new size in cells, 60 to 1000 a
- * side, the side that stays in place on a nine-way picker, a picture of the map against the new frame
- * drawn at the dialog's own size, what each side gains or loses, and everything a crop cuts off with its
- * count by kind and the rules each cut place leaves with an empty field. A size a field refuses is said
- * on the field's own line and holds the button. A crop that cuts something off is confirmed only by its
- * marked button, never by Enter. The resize is one undo step; the dialog closes on any other change of
- * the map, which its list would no longer tell.
- */
+/** „Zmień rozmiar mapy”: one undo step. A crop that cuts something off is confirmed only by its marked
+ *  button, never by Enter; the dialog closes on any other change of the map, which its list would no
+ *  longer tell. */
 export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
   const { words, model, scope } = deps;
   const own = words.terrain.resize;

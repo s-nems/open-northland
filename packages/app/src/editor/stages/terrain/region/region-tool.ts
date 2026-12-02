@@ -112,15 +112,9 @@ const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
   shoals: MAX_FISH_SWARMS,
 };
 
-/**
- * „Zaznacz” of the Terrain stage: a drag selects the cells a screen rectangle covers;
- * „Kopiuj”, „Wytnij”, „Wklej” and „Przenieś” work the clipboard and the map, „Odbij w poziomie”, „Odbij w
- * pionie”, „Obróć o 180°” and „Obróć o 90°” lay the clipboard out, and „Razem z obiektami” says whether
- * objects and units go along. A paste is sticky until Esc or the right button; a move keeps its source
- * until the drop. What a paste or a cut would take off the map is asked first; a refused one says why
- * under the pointer and pastes nothing. A region copied on another map names that map and says whose
- * its units are here.
- */
+/** „Zaznacz” of the Terrain stage: selects cells and works the clipboard. A paste is sticky until Esc or
+ *  the right button, a move keeps its source until the drop, and what a paste or a cut would take off
+ *  the map is asked first. */
 export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const { model, scope, history, rules, map } = deps;
   const words = deps.words.region;

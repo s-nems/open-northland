@@ -106,15 +106,9 @@ export function unitCalled(scope: MapScopeModel, names: OwnedNames, language: La
   return givenName(scope, unit, language) ?? names.unitName(unit);
 }
 
-/**
- * „Tożsamość” of a placed person or vehicle. A person's „Imię”, the name the game shows at him, written in
- * the map's required language with Enter or as the field is left, Esc putting back what the map holds; ×
- * or an emptied field removes it. Under it the translations it lacks with the way to them in Teksty i
- * pliki, and a text other places share, with „Użyj osobnego tekstu”. Original behavior: the first person
- * of a group's number carries the group's name, so another of the group can have none, which the row says
- * instead. A person's „Lud” and a vehicle's „Rodzaj” offer what „Postaw” places; the unit stays where it
- * is with all that still holds, and the row says what went.
- */
+/** „Tożsamość” of a placed person or vehicle: the name in the map's required language, and a person's
+ *  „Lud” or a vehicle's „Rodzaj”. Original behavior: the first person of a group's number carries the
+ *  group's name, so another of the group shows none. */
 export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const own = deps.words.objects.properties.identity;
   const { scope } = deps;

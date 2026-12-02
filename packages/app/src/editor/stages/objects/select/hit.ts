@@ -105,15 +105,9 @@ export function thingAt(
 /** World px between neighbouring nodes of a row, and between node rows. */
 const NODE_STEP = { x: halfCellToScreenX(1, 0), y: halfCellToScreenY(1) } as const;
 
-/**
- * The things of `filter` whose node the ground shows inside the world box `box`, lifted by `lift` as the
- * view draws them, and that `held` lacks, as a rectangle of „Zaznacz” takes them: landscape objects by
- * the category their kind has in `kinds` (one the content lacks under „Inne”), the shoals, animals and
- * the buildings, people, vehicles and signposts the view holds. Where they and `held` come to more than
- * {@link MOST_SELECTED}, how many they come to. Its cost is the nodes of the box and of the rows below
- * it the highest lift can raise into it, the shoals and a pass over the units; past the most a selection
- * holds it only counts.
- */
+/** The things of `filter` a rectangle of „Zaznacz” over world box `box` takes that `held` lacks, or
+ *  past {@link MOST_SELECTED} only how many. Its cost is the box's nodes, the rows below it the highest
+ *  `lift` raises into it, the shoals and a pass over the units. */
 export function thingsIn(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,

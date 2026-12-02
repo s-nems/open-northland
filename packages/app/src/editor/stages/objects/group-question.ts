@@ -50,17 +50,9 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly closed: () => void;
 }
 
-/**
- * Take off or move what an eraser's stroke, „Usuń” or a drag of „Zaznacz” holds, asking first when that
- * does more than the objects themselves: „Usunąć obiekty z grup?” or
- * „Przenieść obiekty z grup?” with one line per group a unit of them is in, how many of its members they
- * are, how many rules use it and, for a removal, whether it is left empty, the subtitle only where a rule
- * names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie” or „Przenieś wszystkie”; for a
- * removal also the links other units hold to the removed ones (a home, a workplace, a family, a crew) and
- * the trade offers of a group of buildings left without a building, each with its count. A moved member
- * takes its group entry along. A removal that leaves a player without a headquarters, so without a
- * start, also says so per player with the goods of its store. Without such a loss it goes ahead at once.
- */
+/** Take off or move what an eraser, „Usuń” or a drag holds, asking first when that does more than the
+ *  objects themselves: groups it empties or splits, links, trade offers and starts it removes. Without
+ *  such a loss it goes ahead at once. */
 export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDeps<Objects>): void {
   const { scope, objects } = deps;
   const names = { script: scope.script, texts: scope.texts, language: deps.language };
