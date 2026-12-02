@@ -120,7 +120,6 @@ export {
   type TaskKind,
 } from './plan/fields.js';
 export {
-  conditionUses,
   type EmptyField,
   emptyPlanFields,
   slotUsers,

@@ -110,15 +110,3 @@ export function actionRowAt(
   if (row === undefined) throw new RangeError(`rules: no action row starts at line ${index}`);
   return row;
 }
-
-/** The row of `actions` that holds line `line`, such as a line a use (`usesOf`) or a check names;
- *  throws for a line past the end. */
-export function actionRowOf(
-  actions: readonly ActionLine[],
-  line: number,
-  own: ReadonlySet<GroupId>,
-): ActionRow {
-  const row = actionRows(actions, own).find(({ index, count }) => line >= index && line < index + count);
-  if (row === undefined) throw new RangeError(`rules: no action ${line} in a list of ${actions.length}`);
-  return row;
-}

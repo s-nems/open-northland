@@ -1,24 +1,8 @@
 import { type ComputerSeat, computerReferences } from '@open-northland/data/map-format';
-import type { PlanRef } from './fields.js';
 import { weighted } from './fields.js';
 
 /** Whole percent, the share a weight takes. */
 const PERCENT = 100;
-
-/** How many references of `plan` name each slot: the tasks' conditions, the conditions combined
- *  conditions join, and the conditions a delay counts from. */
-export function conditionUses(plan: ComputerSeat): ReadonlyMap<number, number> {
-  const uses = new Map<number, number>();
-  const count = (ref: PlanRef): void => {
-    if (typeof ref === 'number') uses.set(ref, (uses.get(ref) ?? 0) + 1);
-  };
-  for (const row of plan.conditions) {
-    if (row.kind === 'combined') for (const ref of row.conditions) count(ref);
-    if (row.kind === 'delayedChange') count(row.of);
-  }
-  for (const task of plan.tasks) count(task.condition);
-  return uses;
-}
 
 /** The rows of `plan` that name slot `slot`, by index: conditions that join it or count their delay
  *  from it, and tasks that wait for it. */

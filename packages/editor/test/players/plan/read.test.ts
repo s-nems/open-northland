@@ -1,6 +1,6 @@
 import type { ComputerSeat } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { conditionUses, emptyPlanFields, slotUsers, soldierShares } from '../../../src/players/plan/read.js';
+import { emptyPlanFields, slotUsers, soldierShares } from '../../../src/players/plan/read.js';
 
 const plan: ComputerSeat = {
   seat: 2,
@@ -22,11 +22,7 @@ const plan: ComputerSeat = {
 };
 
 describe('reading a computer plan', () => {
-  it('counts the references to each slot, shares the soldiers by weight and lists the unfilled fields', () => {
-    expect([...conditionUses(plan)]).toEqual([
-      [4, 3],
-      [7, 2],
-    ]);
+  it('shares the soldiers by weight and lists the unfilled fields', () => {
     expect([...soldierShares(plan)]).toEqual([
       [0, 25],
       [1, 75],
