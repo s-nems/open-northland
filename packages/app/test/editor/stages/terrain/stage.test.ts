@@ -538,7 +538,9 @@ describe('the Terrain stage', () => {
     click(4, 4);
     history.undo();
     view.travelled();
-    expect(seen.revealed).toEqual([{ x0: 6, x1: 11, y0: 6, y1: 10 }]);
+    // Cells 3..5 of rows 3..5 changed, corner to corner: an even row's south-west corner at node
+    // 2 * 3 - 1, an odd row's north-east one at 2 * 5 + 1 + 2, the last row's south edge at 2 * 5 + 2.
+    expect(seen.revealed).toEqual([{ x0: 5, x1: 13, y0: 6, y1: 12 }]);
   });
 
   it('paints „Barwa” with a swatch of the table and takes it off with „Bez barwy”', async () => {

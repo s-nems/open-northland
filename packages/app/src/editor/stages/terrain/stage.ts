@@ -20,6 +20,7 @@ import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
 import { createTerrainControls } from './controls.js';
+import { cellBoxNodes } from './fix/cell-corners.js';
 import { createCellPictures } from './fix/cell-picture.js';
 import { createFixTool } from './fix/fix-tool.js';
 import { type GroundPlay, groundPlayText } from './ground-play.js';
@@ -174,7 +175,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const stopListening = model.listen((change) => {
     if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells') {
-      changed = joinedRange(changed, vertexNodes(change.box));
+      changed = joinedRange(changed, cellBoxNodes(change.box));
     } else if (change.kind === 'nodes' && change.lane === 'roads') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = joinedRange(changed, { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
