@@ -1,6 +1,5 @@
 import type { ProblemRow } from '@open-northland/editor/check';
-import type { History } from '@open-northland/editor/history';
-import { createStepWatch } from '@open-northland/editor/history';
+import { createStepWatch, type History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
 import {
   commitEndingEdit,
@@ -9,10 +8,12 @@ import {
   commitScriptEdit,
   labelTaken,
   outOfPlay,
+  type PlanUse,
   readEnding,
   type ScriptEdit,
   scriptIndex,
   type TextScriptEdit,
+  type ThingLine,
 } from '@open-northland/editor/rules';
 import {
   type GroundTable,
@@ -52,7 +53,6 @@ import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
-import type { PlanUse, ThingLine } from './things/lines.js';
 import { changedByStep, changedFolder } from './travel.js';
 import type { UseCandidate } from './uses.js';
 import './rules.css';

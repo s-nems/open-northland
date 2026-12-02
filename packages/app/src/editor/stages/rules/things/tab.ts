@@ -1,7 +1,9 @@
-import type { NamingLine } from '@open-northland/editor/rules';
 import {
+  computerUsers,
   deleteFromScript,
   type LabelRefusal,
+  type NamingLine,
+  rulesNaming,
   type ScriptEdit,
   type ScriptIndex,
   type ScriptThing,
@@ -21,7 +23,7 @@ import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from 
 import type { Note } from '../../../shell/note.js';
 import type { RuleReading } from '../reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
-import { computerSeats, computerUsers, rulesNaming } from './lines.js';
+import { computerSeats } from './lines.js';
 import { createThingLists, type ThingSection } from './lists.js';
 import './things.css';
 

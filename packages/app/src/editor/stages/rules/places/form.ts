@@ -3,10 +3,12 @@ import {
   coversMap,
   PLACE_SIZE,
   type PlaceSpot,
+  type PlanUse,
   placeSize,
   type ScriptEdit,
   type ScriptIndex,
   setPlaceSpot,
+  type ThingLine,
   wholeMapSize,
 } from '@open-northland/editor/rules';
 import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
@@ -25,7 +27,6 @@ import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import type { PlanUse, ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 

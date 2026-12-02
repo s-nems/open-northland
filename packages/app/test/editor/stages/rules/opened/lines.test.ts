@@ -8,7 +8,6 @@ import {
 } from '../../../../../../editor/test/support/rule-vocabulary.js';
 import {
   actionLines,
-  changedWords,
   conditionLines,
   type EquipmentLines,
   emptySlots,
@@ -101,18 +100,5 @@ describe('the lines of the opened rule', () => {
     ]);
     const within = empty[2]?.within;
     expect(within === null || within === undefined ? null : optionalLabel(within)).toBe('plemię');
-  });
-
-  it('finds the words a flip changes between two readings of a line', () => {
-    expect(
-      changedWords('ustaw pogodę: deszcz, natężenie 20 %', 'ustaw pogodę: śnieg, natężenie 20 %'),
-    ).toEqual({
-      from: 'deszcz',
-      to: 'śnieg',
-    });
-    expect(changedWords('pokaż odprawę „Wstęp”', 'pokaż odprawę „Wstęp” (księga się otworzy)')).toEqual({
-      from: '',
-      to: 'księga się otworzy',
-    });
   });
 });

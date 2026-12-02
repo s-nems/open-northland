@@ -1,6 +1,5 @@
 import type { Finding } from '@open-northland/editor/check';
-import type { MapModel } from '@open-northland/editor/model';
-import { changesOf, postedMap } from '@open-northland/editor/model';
+import { changesOf, type MapModel, postedMap } from '@open-northland/editor/model';
 import { diag } from '../../../diag/index.js';
 import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 

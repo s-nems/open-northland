@@ -141,6 +141,56 @@ export function rulesScript(): ScriptDocument {
   });
 }
 
+/** {@link rulesScript} with r4 asking goods of `tr1`, withdrawing it and the signal, r5 waiting for the payment
+ *  and sending the signal to seat 2, r3 left out of the game and sending it to seat 0, and a second
+ *  computer seat whose plan waits for the signal raised at the start. */
+export function thingsScript(): ScriptDocument {
+  const base = rulesScript();
+  const lines: Readonly<Record<string, { conditions?: readonly object[]; actions?: readonly object[] }>> = {
+    r3: { actions: [{ kind: 'setSignal', seat: 0, signal: 'sg1', raised: true }] },
+    r4: {
+      actions: [
+        { kind: 'addTributeGoods', tribute: 'tr1', good: 'wood', amount: 20 },
+        { kind: 'withdrawTribute', tribute: 'tr1' },
+        { kind: 'setSignal', seat: 1, signal: 'sg1', raised: false },
+      ],
+    },
+    r5: {
+      conditions: [{ kind: 'tributePaid', tribute: 'tr1' }],
+      actions: [{ kind: 'setSignal', seat: 2, signal: 'sg1', raised: null }],
+    },
+  };
+  const computer = base.computer[0];
+  return ScriptDocument.parse({
+    ...base,
+    folders: base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => {
+        const extra = lines[rule.id];
+        if (extra === undefined) return rule;
+        return {
+          ...rule,
+          ...(rule.id === 'r3' ? { skip: true } : {}),
+          conditions: [...rule.conditions, ...(extra.conditions ?? [])],
+          actions: [...rule.actions, ...(extra.actions ?? [])],
+        };
+      }),
+    })),
+    computer: [
+      ...base.computer,
+      {
+        ...computer,
+        seat: 2,
+        conditions: [
+          { kind: 'signalRaised', signal: 'sg1', label: 'Brama', raised: true },
+          { kind: 'signalRaised', signal: 'sg4' },
+        ],
+        tasks: [],
+      },
+    ],
+  });
+}
+
 /** The size of the largest content script: rules, conditions, actions, units and places. */
 export const LARGEST_SCRIPT = { rules: 526, conditions: 526, actions: 5844, units: 2422, places: 497 };
 /** Groups, tributes and signals of the large script; the content's largest script names fewer. */

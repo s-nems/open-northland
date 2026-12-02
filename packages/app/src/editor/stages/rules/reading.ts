@@ -1,7 +1,7 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { NamingLine } from '@open-northland/editor/rules';
 import {
   goalSentence,
+  type NamingLine,
   resultSentence,
   ruleKinds,
   ruleSentence,

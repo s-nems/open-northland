@@ -9,9 +9,12 @@ import {
   hasFreeSlot,
   type LinedRuleStep,
   type ListedLine,
+  type PlanUse,
   type ScriptEdit,
   type ScriptIndex,
+  signalWaits,
   type TextScriptEdit,
+  type ThingLine,
   type TributeOpening,
 } from '@open-northland/editor/rules';
 import {
@@ -32,10 +35,9 @@ import type { Note } from '../../../shell/note.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import { GAP, type RuleReading } from '../reading.js';
-import type { PlanUse, ThingLine } from '../things/lines.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
-import { askWords, signalWaits, tributeAsks } from './links.js';
+import { askWords, tributeAsks } from './links.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';

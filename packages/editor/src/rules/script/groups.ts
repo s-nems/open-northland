@@ -99,3 +99,27 @@ export function groupMembers(units: readonly Unit[]): ReadonlyMap<GroupId, reado
   }
   return members;
 }
+
+/** The group a member change from `before` to `now` moved a placed unit into or out of, `prefer` among
+ *  them where it is one; undefined when no unit's group changed. */
+export function memberChange(
+  before: ScriptDocument,
+  now: ScriptDocument,
+  prefer: string | undefined,
+): Group | undefined {
+  const groupOf = (unit: Unit | undefined) =>
+    unit !== undefined && 'group' in unit ? unit.group : undefined;
+  const length = Math.min(before.units.length, now.units.length);
+  let first: string | undefined;
+  for (let at = 0; at < length; at++) {
+    const was = before.units[at];
+    const is = now.units[at];
+    if (was === is || groupOf(was) === groupOf(is)) continue;
+    if (prefer !== undefined && (groupOf(is) === prefer || groupOf(was) === prefer)) {
+      first = prefer;
+      break;
+    }
+    first ??= groupOf(is) ?? groupOf(was);
+  }
+  return first === undefined ? undefined : now.groups.find((each) => each.id === first);
+}

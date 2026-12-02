@@ -1,8 +1,7 @@
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
 import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
-import type { DocumentRef, MapContent } from '@open-northland/editor/model';
-import { changed, editedRefs } from '@open-northland/editor/model';
+import { changed, type DocumentRef, editedRefs, type MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import {
   assetOfSuffix,

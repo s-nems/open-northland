@@ -1,4 +1,12 @@
-import { emptyGroup, numberTwins, type ScriptEdit, type ScriptIndex } from '@open-northland/editor/rules';
+import {
+  emptyGroup,
+  numberTwins,
+  type PlanUse,
+  rulesNaming,
+  type ScriptEdit,
+  type ScriptIndex,
+  type ThingLine,
+} from '@open-northland/editor/rules';
 import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
 import {
   button,
@@ -15,7 +23,6 @@ import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js'
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import type { GroupClothing } from './clothing.js';

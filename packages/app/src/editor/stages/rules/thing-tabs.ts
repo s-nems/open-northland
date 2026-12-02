@@ -1,5 +1,11 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
+import type {
+  PlanUse,
+  ScriptEdit,
+  ScriptIndex,
+  TextScriptEdit,
+  ThingLine,
+} from '@open-northland/editor/rules';
 import type { TextEdit } from '@open-northland/editor/texts';
 import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
@@ -12,7 +18,6 @@ import { createPlacesTab } from './places/tab.js';
 import type { RuleReading } from './reading.js';
 import { createSignalsTab } from './signals/tab.js';
 import type { RulesTab } from './tabs.js';
-import type { PlanUse, ThingLine } from './things/lines.js';
 import type { ThingTab } from './things/tab.js';
 import type { UseCandidate } from './uses.js';
 

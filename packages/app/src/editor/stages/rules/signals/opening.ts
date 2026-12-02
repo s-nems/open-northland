@@ -1,6 +1,12 @@
 import type { Seat } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import { type Bounds, blankResult, slotPick, type TributeOpening } from '@open-northland/editor/rules';
+import {
+  type Bounds,
+  blankResult,
+  slotPick,
+  type ThingLine,
+  type TributeOpening,
+} from '@open-northland/editor/rules';
 import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
@@ -25,7 +31,6 @@ import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
 import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
-import type { ThingLine } from '../things/lines.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 

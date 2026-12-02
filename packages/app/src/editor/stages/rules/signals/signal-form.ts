@@ -1,13 +1,20 @@
-import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
+import {
+  type LabelRefusal,
+  type PlanUse,
+  rulesNaming,
+  type ScriptIndex,
+  SIGNAL_ROLES,
+  signalLines,
+  signalWaits,
+  type ThingLine,
+} from '@open-northland/editor/rules';
 import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
-import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
-import { SIGNAL_ROLES, signalLines, signalWaits } from './links.js';
 
 type Signal = ScriptDocument['signals'][number];
 

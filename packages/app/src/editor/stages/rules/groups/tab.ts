@@ -4,8 +4,12 @@ import {
   type GroupKind,
   groupMembers,
   groupRefusal,
+  memberChange,
+  type PlanUse,
+  rulesNaming,
   type ScriptEdit,
   type ScriptIndex,
+  type ThingLine,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/map-format';
@@ -18,7 +22,6 @@ import { THING_GLYPH } from '../kind-glyphs.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { byNumber } from '../slots/entries.js';
-import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
@@ -61,30 +64,6 @@ export interface GroupsTabDeps {
   /** The tab shows `group` with its placed `members`, chosen `anew` when another one than before; null
    *  for none. */
   readonly shown: (group: Group | null, members: readonly Unit[], anew: boolean) => void;
-}
-
-/** The group a member change from `before` to `now` moved a placed unit into or out of, `prefer` among
- *  them where it is one; undefined when no unit's group changed. */
-function memberChange(
-  before: ScriptDocument,
-  now: ScriptDocument,
-  prefer: string | undefined,
-): Group | undefined {
-  const groupOf = (unit: Unit | undefined) =>
-    unit !== undefined && 'group' in unit ? unit.group : undefined;
-  const length = Math.min(before.units.length, now.units.length);
-  let first: string | undefined;
-  for (let at = 0; at < length; at++) {
-    const was = before.units[at];
-    const is = now.units[at];
-    if (was === is || groupOf(was) === groupOf(is)) continue;
-    if (prefer !== undefined && (groupOf(is) === prefer || groupOf(was) === prefer)) {
-      first = prefer;
-      break;
-    }
-    first ??= groupOf(is) ?? groupOf(was);
-  }
-  return first === undefined ? undefined : now.groups.find((each) => each.id === first);
 }
 
 /**

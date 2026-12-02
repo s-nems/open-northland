@@ -3,35 +3,34 @@ import {
   actionRows,
   EQUIPMENT_FIELD,
   type EquipmentOffer,
-  flippedValue,
+  type Flip,
   goalSentence,
   isPeopleLine,
+  lineFlips,
   NO_OWN_GROUPS,
+  type OptionalPart,
   originalNames,
   type PeopleLine,
+  pageFields,
   type RuleSituation,
-  readInWords,
   repeatTimes,
   resultSentence,
   type Sentence,
   type SentenceContext,
-  type SentencePart,
   type Shortcut,
   seatIn,
-  sentenceText,
   timeReadings,
+  unfilledSlots,
+  unshownFields,
 } from '@open-northland/editor/rules';
 import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
-  type LineField,
   RESULT_FIELDS,
   type Rule,
   storedIn,
 } from '@open-northland/map-format';
-import { GAP } from '../reading.js';
-import type { OptionalPart } from '../sentence-view.js';
 
 export type LineList = 'conditions' | 'actions';
 
@@ -88,97 +87,6 @@ export interface LineMark {
   readonly go?: (from: HTMLButtonElement) => void;
 }
 
-/** A field of a line its words read, a flag or a kind of weather, the sentence the line reads once it
- *  is flipped, and the words the flip changes: those of the line now and those it takes. */
-export interface Flip {
-  readonly field: string;
-  readonly sentence: Sentence;
-  readonly from: string;
-  readonly to: string;
-}
-
-/** What a word of the changed words loses at its ends: punctuation and quotes. */
-const WORD_EDGES = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
-
-/**
- * The words `after` changes of `before`, two readings of one line: what stands between the words both
- * start with and the words both end with, in each, without the punctuation at its ends.
- */
-export function changedWords(before: string, after: string): { readonly from: string; readonly to: string } {
-  const was = before.split(/\s+/);
-  const is = after.split(/\s+/);
-  let lead = 0;
-  while (lead < was.length && lead < is.length && was[lead] === is[lead]) lead++;
-  let tail = 0;
-  while (
-    tail < was.length - lead &&
-    tail < is.length - lead &&
-    was[was.length - 1 - tail] === is[is.length - 1 - tail]
-  )
-    tail++;
-  const middle = (words: readonly string[]): string =>
-    words
-      .slice(lead, words.length - tail)
-      .join(' ')
-      .replace(WORD_EDGES, '');
-  return { from: middle(was), to: middle(is) };
-}
-
-/** The fields of the slots `parts` holds, in order, the slots of an optional part left out among them. */
-export function slotFields(parts: readonly SentencePart[]): string[] {
-  const fieldsOf = (part: SentencePart): string[] => {
-    switch (part.kind) {
-      case 'text':
-        return [];
-      case 'slot':
-        return [part.field];
-      case 'optional':
-      case 'line':
-        return slotFields(part.parts);
-    }
-  };
-  return parts.flatMap(fieldsOf);
-}
-
-/** The fields of `fields` but those read in words that `sentence` shows no slot of. */
-function unshownOf(fields: readonly LineField[], sentence: Sentence): string[] {
-  const shown = new Set(slotFields(sentence));
-  return fields.filter((field) => !readInWords(field) && !shown.has(field.name)).map((field) => field.name);
-}
-
-/** The fields of `fields` that name a briefing page the map has in `line`. */
-function pagesOf(
-  line: ConditionLine | ActionLine,
-  fields: readonly LineField[],
-  context: SentenceContext,
-): string[] {
-  return fields
-    .filter((field) => field.value === 'page')
-    .map((field) => field.name)
-    .filter((name) => {
-      const page = storedIn(line, name);
-      return typeof page === 'string' && context.names.page(page) !== undefined;
-    });
-}
-
-/** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
-function flipsOf<Line extends ConditionLine | ActionLine>(
-  line: Line,
-  fields: readonly LineField[],
-  read: (line: Line) => Sentence,
-): Flip[] {
-  const flags = fields.filter(readInWords);
-  if (flags.length === 0) return [];
-  const now = sentenceText(read(line), GAP);
-  return flags.map((field) => {
-    const { name } = field;
-    // A field of the line's own, flipped, keeps it a line of its kind.
-    const flipped = { ...line, [name]: flippedValue(field, storedIn(line, field)) } as Line;
-    const sentence = read(flipped);
-    return { field: name, sentence, ...changedWords(now, sentenceText(sentence, GAP)) };
-  });
-}
-
 /** A slot of the opened rule the author has not filled, and the optional part it stands in. */
 export interface EmptySlot {
   readonly list: LineList;
@@ -208,11 +116,11 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       names: [goalName(line)],
       pause: index === pause && reading === 'pause',
       shortcut: null,
-      flips: flipsOf(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
-      unshown: unshownOf(GOAL_FIELDS[line.kind], sentence),
+      flips: lineFlips(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
+      unshown: unshownFields(GOAL_FIELDS[line.kind], sentence),
       toggles: [],
       marks: [],
-      leads: pagesOf(line, GOAL_FIELDS[line.kind], context),
+      leads: pageFields(line, GOAL_FIELDS[line.kind], context),
       seat: (field) => seatIn(line, 'conditions', field),
       stored: (field) => storedIn(line, field),
     };
@@ -262,38 +170,20 @@ export function actionLines(
       names: lines.map(resultName),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
-      flips: flipsOf(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
-      unshown: unshownOf(RESULT_FIELDS[line.kind], sentence),
+      flips: lineFlips(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
+      unshown: unshownFields(RESULT_FIELDS[line.kind], sentence),
       toggles: [],
       marks,
-      leads: pagesOf(line, RESULT_FIELDS[line.kind], context),
+      leads: pageFields(line, RESULT_FIELDS[line.kind], context),
       seat: (field) => seatIn(line, 'actions', field),
       stored: (field) => storedIn(line, field),
     };
   });
 }
 
-type Unfilled = Pick<EmptySlot, 'field' | 'within'>;
-
-function emptyFields(parts: readonly SentencePart[], within: OptionalPart | null): Unfilled[] {
-  const fieldsOf = (part: SentencePart): Unfilled[] => {
-    switch (part.kind) {
-      case 'text':
-        return [];
-      case 'slot':
-        return part.text === null ? [{ field: part.field, within }] : [];
-      case 'optional':
-        return part.shown ? emptyFields(part.parts, part) : [];
-      case 'line':
-        return emptyFields(part.parts, within);
-    }
-  };
-  return parts.flatMap(fieldsOf);
-}
-
 /** The slots `lines` show unfilled, in order: what „Uzupełnij” names. */
 export function emptySlots(lines: readonly LineView[]): EmptySlot[] {
   return lines.flatMap(({ list, index, sentence }) =>
-    emptyFields(sentence, null).map((slot) => ({ list, index, ...slot })),
+    unfilledSlots(sentence).map((slot) => ({ list, index, ...slot })),
   );
 }

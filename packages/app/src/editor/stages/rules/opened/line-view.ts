@@ -1,4 +1,4 @@
-import { sentenceText } from '@open-northland/editor/rules';
+import { type OptionalPart, sentenceText, slotFields } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
@@ -17,9 +17,9 @@ import { rovingGrid } from '../../../shell/grid.js';
 import { showOnMapButton } from '../../../shell/map/show-on-map.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import { GAP } from '../reading.js';
-import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
+import { optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { followLineDrag, GRIP_CLASS } from './line-drag.js';
-import { type LineList, type LineView, slotFields } from './lines.js';
+import type { LineList, LineView } from './lines.js';
 
 type Words = EditorMessages['rules']['opened'];
 /** The words a line draws with: its slots' nouns, its chips' and tools' tips and its notes. */

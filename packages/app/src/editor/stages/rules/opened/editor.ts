@@ -9,6 +9,7 @@ import {
   moveActionRow,
   moveCondition,
   movedConditions,
+  type OptionalPart,
   ownGroups,
   type PacedEdit,
   type RuleSituation,
@@ -27,7 +28,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { HOME_ATTRIBUTE } from '../addons/fields.js';
 import { GAP } from '../reading.js';
-import { type OptionalPart, optionalLabel } from '../sentence-view.js';
+import { optionalLabel } from '../sentence-view.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { equipmentGroupLabel } from '../slots/equipment.js';
 import { refusalText } from '../things/tab.js';

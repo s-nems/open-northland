@@ -1,7 +1,6 @@
-import type { Sentence, SentencePart } from '@open-northland/editor/rules';
+import type { OptionalPart, Sentence, SentencePart } from '@open-northland/editor/rules';
 
 export type SlotPart = Extract<SentencePart, { readonly kind: 'slot' }>;
-export type OptionalPart = Extract<SentencePart, { readonly kind: 'optional' }>;
 
 /** How a sentence draws its slots, each with the shown optional part it stands in, if any, and the
  *  optional parts it leaves out. */

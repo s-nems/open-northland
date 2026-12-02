@@ -1,0 +1,79 @@
+import { type ActionLine, type ConditionLine, type LineField, storedIn } from '@open-northland/map-format';
+import { flippedValue, readInWords } from '../slots.js';
+import { type Sentence, sentenceText, slotFields } from './sentence.js';
+import type { SentenceContext } from './values.js';
+
+/** A field of a line its words read, a flag or a kind of weather, the sentence the line reads once it
+ *  is flipped, and the words the flip changes: those of the line now and those it takes. */
+export interface Flip {
+  readonly field: string;
+  readonly sentence: Sentence;
+  readonly from: string;
+  readonly to: string;
+}
+
+/** What a word of the changed words loses at its ends: punctuation and quotes. */
+const WORD_EDGES = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
+
+/**
+ * The words `after` changes of `before`, two readings of one line: what stands between the words both
+ * start with and the words both end with, in each, without the punctuation at its ends.
+ */
+export function changedWords(before: string, after: string): { readonly from: string; readonly to: string } {
+  const was = before.split(/\s+/);
+  const is = after.split(/\s+/);
+  let lead = 0;
+  while (lead < was.length && lead < is.length && was[lead] === is[lead]) lead++;
+  let tail = 0;
+  while (
+    tail < was.length - lead &&
+    tail < is.length - lead &&
+    was[was.length - 1 - tail] === is[is.length - 1 - tail]
+  )
+    tail++;
+  const middle = (words: readonly string[]): string =>
+    words
+      .slice(lead, words.length - tail)
+      .join(' ')
+      .replace(WORD_EDGES, '');
+  return { from: middle(was), to: middle(is) };
+}
+
+/** The fields of `fields` but those read in words that `sentence` shows no slot of. */
+export function unshownFields(fields: readonly LineField[], sentence: Sentence): string[] {
+  const shown = new Set(slotFields(sentence));
+  return fields.filter((field) => !readInWords(field) && !shown.has(field.name)).map((field) => field.name);
+}
+
+/** The fields of `fields` that name a briefing page the map has in `line`. */
+export function pageFields(
+  line: ConditionLine | ActionLine,
+  fields: readonly LineField[],
+  context: SentenceContext,
+): string[] {
+  return fields
+    .filter((field) => field.value === 'page')
+    .map((field) => field.name)
+    .filter((name) => {
+      const page = storedIn(line, name);
+      return typeof page === 'string' && context.names.page(page) !== undefined;
+    });
+}
+
+/** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
+export function lineFlips<Line extends ConditionLine | ActionLine>(
+  line: Line,
+  fields: readonly LineField[],
+  read: (line: Line) => Sentence,
+): Flip[] {
+  const flags = fields.filter(readInWords);
+  if (flags.length === 0) return [];
+  const now = sentenceText(read(line));
+  return flags.map((field) => {
+    const { name } = field;
+    // A field of the line's own, flipped, keeps it a line of its kind.
+    const flipped = { ...line, [name]: flippedValue(field, storedIn(line, field)) } as Line;
+    const sentence = read(flipped);
+    return { field: name, sentence, ...changedWords(now, sentenceText(sentence)) };
+  });
+}

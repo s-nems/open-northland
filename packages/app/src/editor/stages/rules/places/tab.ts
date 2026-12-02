@@ -3,10 +3,12 @@ import {
   addPlace,
   labelTaken,
   type PlaceKind,
+  type PlanUse,
   placeRefusal,
   placeSize,
   type ScriptEdit,
   type ScriptIndex,
+  type ThingLine,
 } from '@open-northland/editor/rules';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
@@ -19,7 +21,6 @@ import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
-import type { PlanUse, ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';

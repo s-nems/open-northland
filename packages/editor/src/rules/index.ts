@@ -154,7 +154,15 @@ export {
   readEnding,
   setEnding,
 } from './script/ending.js';
-export { emptyGroup, groupMembers, holds, joinGroup, leaveGroup, setGroupPalettes } from './script/groups.js';
+export {
+  emptyGroup,
+  groupMembers,
+  holds,
+  joinGroup,
+  leaveGroup,
+  memberChange,
+  setGroupPalettes,
+} from './script/groups.js';
 export {
   addEntry,
   addLine,
@@ -232,6 +240,24 @@ export {
 } from './script/rules.js';
 export { actionRows } from './script/shortcuts.js';
 export {
+  computerUsers,
+  type LineUse,
+  lineOf,
+  type PlanUse,
+  planUses,
+  rulesNaming,
+  SIGNAL_ROLES,
+  type SignalLines,
+  type SignalRole,
+  type SignalWait,
+  signalLines,
+  signalWaits,
+  type ThingLine,
+  TRIBUTE_ROLES,
+  type TributeRole,
+  tributeLines,
+} from './script/thing-lines.js';
+export {
   addGroup,
   addPlace,
   addSignal,
@@ -256,6 +282,13 @@ export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search
 export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
+export {
+  changedWords,
+  type Flip,
+  lineFlips,
+  pageFields,
+  unshownFields,
+} from './sentences/line-fields.js';
 export { conditionNames, type PlanNames, planConditionSentence, planTaskSentence } from './sentences/plan.js';
 export {
   actionRowSentence,
@@ -264,7 +297,15 @@ export {
   ruleSentence,
   timeReadings,
 } from './sentences/rule.js';
-export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
+export {
+  type OptionalPart,
+  type Sentence,
+  type SentencePart,
+  sentenceText,
+  slotFields,
+  type UnfilledSlot,
+  unfilledSlots,
+} from './sentences/sentence.js';
 export { type ShortForm, type ShortPiece, seatIn, shortForm } from './sentences/short.js';
 export {
   duration,

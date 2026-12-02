@@ -1,4 +1,12 @@
-import type { LabelRefusal, ScriptIndex, TributeOpening } from '@open-northland/editor/rules';
+import {
+  type LabelRefusal,
+  rulesNaming,
+  type ScriptIndex,
+  type ThingLine,
+  TRIBUTE_ROLES,
+  type TributeOpening,
+  tributeLines,
+} from '@open-northland/editor/rules';
 import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -6,9 +14,8 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
-import { rulesNaming, type ThingLine } from '../things/lines.js';
 import { createUsesView, lackLine } from '../things/uses.js';
-import { askWords, TRIBUTE_ROLES, tributeAsks, tributeLines } from './links.js';
+import { askWords, tributeAsks } from './links.js';
 import { createOpeningSection } from './opening.js';
 
 type Tribute = ScriptDocument['tributes'][number];

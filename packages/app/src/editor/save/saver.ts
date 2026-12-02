@@ -2,8 +2,15 @@ import type { AssetId } from '@open-northland/data';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
-import type { CatalogueText, EditedDocument, EditorDocument, MapModel } from '@open-northland/editor/model';
-import { changesOf, type PostedChange, postedMap } from '@open-northland/editor/model';
+import {
+  type CatalogueText,
+  changesOf,
+  type EditedDocument,
+  type EditorDocument,
+  type MapModel,
+  type PostedChange,
+  postedMap,
+} from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { LoweringRows, MapAssetFile, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { diag } from '../../diag/index.js';

@@ -16,6 +16,8 @@ import {
   soldierShares,
 } from '@open-northland/editor/players';
 import {
+  changedWords,
+  type Flip,
   type PlanNames,
   planConditionSentence,
   planTaskSentence,
@@ -28,13 +30,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
-import {
-  changedWords,
-  type Flip,
-  type LineMark,
-  type LineToggle,
-  type LineView,
-} from '../../rules/opened/lines.js';
+import type { LineMark, LineToggle, LineView } from '../../rules/opened/lines.js';
 import { GAP } from '../../rules/reading.js';
 
 /** The field of a condition's name and of a task's, which leads its line. */
