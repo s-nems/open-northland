@@ -14,6 +14,7 @@ import {
   planValue,
   slotUsers,
   soldierShares,
+  withPlanField,
 } from '@open-northland/editor/players';
 import {
   changedWords,
@@ -118,16 +119,10 @@ const TASK_KEYWORDS: Readonly<Record<PlanTask['kind'], string>> = {
   disband: 'AI_MainTask_SelfDestroyPlayer',
 };
 
-/** `row` with flag `field` on or off: a flag that is off is the absent field. */
-function withFlag<Row extends PlanCondition | PlanTask>(row: Row, field: string, on: boolean): Row {
-  const { [field]: _, ...rest } = row as Row & Readonly<Record<string, unknown>>;
-  return (on ? { ...row, [field]: true } : rest) as Row;
-}
-
 /** `row` with every option's flag down, whose sentence reads no option: the icons say them. */
 function withoutOptions<Row extends PlanCondition | PlanTask>(row: Row): Row {
   return OPTIONS.reduce(
-    (shown, { field }) => (isPlanFlag(row, field) ? withFlag(shown, field, false) : shown),
+    (shown, { field }) => (isPlanFlag(row, field) ? withPlanField(shown, field, false) : shown),
     row,
   );
 }
@@ -148,7 +143,7 @@ function flipsOf<Row extends PlanCondition | PlanTask>(row: Row, read: (row: Row
   return WORD_FLAGS.flatMap((field) => {
     const value = planFlag(row, field);
     if (value === undefined) return [];
-    const sentence = read(withFlag(row, field, !value));
+    const sentence = read(withPlanField(row, field, !value));
     return [{ field, sentence, ...changedWords(now, sentenceText(sentence, GAP)) }];
   });
 }

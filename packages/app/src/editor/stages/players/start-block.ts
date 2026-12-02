@@ -1,6 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import {
   copyStart,
+  goodsIn,
   kitOf,
   playerStep,
   removalEffects,
@@ -49,13 +50,6 @@ export const START_KEYS = {
 const COUNTERS_KEY = 'start.counters.rule';
 /** The key of choice `choice` of the kits' strip. */
 const choiceKey = (choice: StartChoice): string => `${START_KEYS.kit}.${choice}`;
-
-/** The goods the stores of `buildings` hold. */
-const goodsIn = (buildings: readonly Building[]): number =>
-  buildings.reduce(
-    (sum, building) => sum + (building.stock ?? []).reduce((all, row) => all + row.amount, 0),
-    0,
-  );
 
 /** The start part of a player's detail: where it starts, its kit, what it holds, and the copy of all of
  *  it to the other players. */

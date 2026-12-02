@@ -2,6 +2,7 @@ export { lowestGoods, lowestOf, MARKED_SHARE_OF_MEDIAN } from './comparison/mark
 export {
   COMPARISON_RADIUS_HEXES,
   COMPARISON_RADIUS_RANGE,
+  goodsIn,
   type MeasuredObject,
   type ObjectMeasure,
 } from './comparison/measure.js';
@@ -124,6 +125,7 @@ export {
   setTaskLabel,
   signalForCondition,
   signalWaitUsers,
+  withPlanField,
 } from './plan/rows.js';
 export {
   type PlanSwitch,

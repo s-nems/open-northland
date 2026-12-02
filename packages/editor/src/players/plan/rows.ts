@@ -118,7 +118,11 @@ export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefault
  *  `conditions.<n>` is one of its references, a soldiers' task's `min` and `max` lie in its
  *  `soldiers`, and a cap of none and a flag that is off are the absent field. Throws for a value the
  *  row's field cannot hold. */
-function withField<Row extends PlanCondition | PlanTask>(row: Row, field: string, value: unknown): Row {
+export function withPlanField<Row extends PlanCondition | PlanTask>(
+  row: Row,
+  field: string,
+  value: unknown,
+): Row {
   const joined = combinedIndex(field);
   if (joined !== null) {
     if (row.kind !== 'combined') throw new RangeError(`plan: ${row.kind} joins no condition`);
@@ -148,14 +152,14 @@ export function setConditionField(
   value: unknown,
 ): ComputerSeat {
   const row = at(plan.conditions, index, 'condition');
-  const next = withField(row, field, value);
+  const next = withPlanField(row, field, value);
   return { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) };
 }
 
 /** `plan` with field `field` of task `index` holding `value`; undefined takes an optional field off. */
 export function setTaskField(plan: ComputerSeat, index: number, field: string, value: unknown): ComputerSeat {
   const row = at(plan.tasks, index, 'task');
-  const next = withField(row, field, value);
+  const next = withPlanField(row, field, value);
   return { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) };
 }
 
