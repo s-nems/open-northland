@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, messages } from '../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../shell/dialog.js';
 import { noteLine } from '../../shell/note.js';
 import { type PlayersContext, ruleLink } from './context.js';
@@ -51,8 +51,8 @@ export function startCounts(
   const other = start.units.filter((unit) => unit.kind === 'building' && unit !== start.headquarters).length;
   const people = start.units.filter((unit) => unit.kind === 'person').length;
   return {
-    buildings: formatMessage(pluralForm(other, own.buildingsCount, tag), { count: other }),
-    people: formatMessage(pluralForm(people, own.peopleCount, tag), { count: people }),
+    buildings: countText(own.buildingsCount, other, tag),
+    people: countText(own.peopleCount, people, tag),
     other,
   };
 }
@@ -70,9 +70,7 @@ export function countersLine(
   const first = rules[0];
   if (first === undefined) return [];
   const own = ctx.words.players.start;
-  const line = noteLine(
-    formatMessage(pluralForm(rules.length, own.counters, bcp47Tag()), { count: rules.length }),
-  );
+  const line = noteLine(countText(own.counters, rules.length));
   if (key === null) return [line];
   const lead = element('span', '');
   lead.append(` ${own.countersFirst} `);

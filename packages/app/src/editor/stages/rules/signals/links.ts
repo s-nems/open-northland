@@ -1,7 +1,7 @@
 import { type ScriptIndex, type SentenceNames, tributeLines } from '@open-northland/editor/rules';
 import type { TributeId } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage, type PluralForms } from '../../../../i18n/index.js';
 
 /** Goods a tribute's title names at most, an editor design value; „+2” counts the rest. */
 const TITLE_GOODS = 3;
@@ -29,9 +29,7 @@ export function tributeAsks(
   );
   const title = goods.slice(0, TITLE_GOODS).join(words.list);
   const rest = goods.length - TITLE_GOODS;
-  return rest > 0
-    ? `${title} ${formatMessage(pluralForm(rest, words.more, bcp47Tag()), { count: rest })}`
-    : title;
+  return rest > 0 ? `${title} ${countText(words.more, rest)}` : title;
 }
 
 /** The words of a tribute's title: one good asked, the joiner of two and the count of the rest. */

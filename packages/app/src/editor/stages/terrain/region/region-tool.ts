@@ -28,7 +28,7 @@ import {
 import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { createSelectInput } from '../../../shell/select-input.js';
@@ -216,12 +216,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     const { seatless, unowned } = lackingOf(region);
     const tag = bcp47Tag();
     return [
-      ...(seatless === 0
-        ? []
-        : [formatMessage(pluralForm(seatless, words.ghostSeatless, tag), { count: seatless })]),
-      ...(unowned === 0
-        ? []
-        : [formatMessage(pluralForm(unowned, words.ghostUnowned, tag), { count: unowned })]),
+      ...(seatless === 0 ? [] : [countText(words.ghostSeatless, seatless, tag)]),
+      ...(unowned === 0 ? [] : [countText(words.ghostUnowned, unowned, tag)]),
     ];
   };
 

@@ -11,7 +11,7 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { paintMark } from '../../../shell/marks.js';
 import { KIND_GLYPH } from '../kind-glyphs.js';
@@ -204,9 +204,7 @@ export function createRowParts(
     if (view.offAtStart) tags.append(tagView(words.tags.offAtStart, words.tags.offAtStartTip));
     if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, 'dashed'));
     if (view.warnings > 0) {
-      const tip = formatMessage(pluralForm(view.warnings, words.tags.warnings, tag), {
-        count: view.warnings,
-      });
+      const tip = countText(words.tags.warnings, view.warnings, tag);
       tags.append(warningMark(view.warnings, tip));
     }
     const content = element('span', 'editor-rules__content');

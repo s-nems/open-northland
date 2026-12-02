@@ -6,7 +6,7 @@ import { lobbySeatNumber } from '../../content/map/refusal-text.js';
 import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, write } from '../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../i18n/index.js';
 import type { EditorReturn } from '../../view/editor-address.js';
 import { editorSeats } from '../check/sentence.js';
 import type { SaveFailure } from '../save/protocol.js';
@@ -100,7 +100,7 @@ export function createPlay(deps: PlayDeps): Play {
     const count = rows.length;
     const dialog = ask({
       title: said.title,
-      subtitle: formatMessage(pluralForm(count, said.count, bcp47Tag()), { count }),
+      subtitle: countText(said.count, count),
       actions: { cancel: said.cancel, primary: { label: said.openCheck, run: deps.openCheck } },
     });
     const list = element('ul', 'editor-refusals__list editor-play__refusals');
@@ -127,9 +127,7 @@ export function createPlay(deps: PlayDeps): Play {
     const more = count - SHOWN_ROWS;
     dialog.body.append(
       list,
-      ...(more > 0
-        ? [noteLine(formatMessage(pluralForm(more, said.more, bcp47Tag()), { count: more }))]
-        : []),
+      ...(more > 0 ? [noteLine(countText(said.more, more))] : []),
       noteLine(said.note),
     );
   };

@@ -1,6 +1,6 @@
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage } from '../../i18n/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';
 import { mibText } from '../shell/top/save-view.js';
@@ -89,9 +89,7 @@ export function mapCardElement(
   const facts = [
     words.kind[card.kind],
     formatMessage(words.cells, { width: card.width, height: card.height }),
-    ...(card.players > 0
-      ? [formatMessage(pluralForm(card.players, words.players, tag), { count: card.players })]
-      : []),
+    ...(card.players > 0 ? [countText(words.players, card.players, tag)] : []),
     dated(card.savedAt, text),
     formatMessage(words.size, { size: mibText(card.bytes) }),
   ];

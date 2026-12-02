@@ -2,7 +2,7 @@ import { countProblems, type ProblemRow } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import { GLYPH } from '../../hud/dom/icons.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, type PluralForms, pluralForm } from '../../i18n/index.js';
+import { countText } from '../../i18n/index.js';
 
 /**
  * The state of a stage or of the whole map, never told by colour alone: an empty ring, a tick, a count in a
@@ -55,14 +55,12 @@ export function problemSummary(
   localeTag: string,
 ): ProblemSummary {
   const counts = countProblems(problems);
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, localeTag), { count });
   const parts: string[] = [];
-  if (counts.blocks > 0) parts.push(counted(words.blocks, counts.blocks));
-  if (counts.warnings > 0) parts.push(counted(words.warnings, counts.warnings));
+  if (counts.blocks > 0) parts.push(countText(words.blocks, counts.blocks, localeTag));
+  if (counts.warnings > 0) parts.push(countText(words.warnings, counts.warnings, localeTag));
   if (parts.length > 0) {
     return { state: counts.blocks > 0 ? 'blocking' : 'warnings', text: parts.join(words.separator) };
   }
-  if (counts.todo > 0) return { state: 'empty', text: counted(words.todo, counts.todo) };
+  if (counts.todo > 0) return { state: 'empty', text: countText(words.todo, counts.todo, localeTag) };
   return { state: 'started', text: words.ready };
 }

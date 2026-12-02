@@ -1,6 +1,6 @@
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { countText } from '../../../i18n/index.js';
 
 /** The line under a text field of a rule while other places name the same text. */
 export interface SharedTextLine {
@@ -30,8 +30,7 @@ export function createSharedTextLine(
     show(places) {
       const others = places - 1;
       setHidden(root, others < 1);
-      if (others >= 1)
-        write(said, formatMessage(pluralForm(others, words.line, bcp47Tag()), { count: others }));
+      if (others >= 1) write(said, countText(words.line, others));
     },
   };
 }

@@ -19,14 +19,14 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import { searchWords } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage } from '../../../i18n/index.js';
 import { noteCard } from '../../shell/frame/panels.js';
 import { noteLine } from '../../shell/note.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
 import type { MapTabText } from './map-tab.js';
 import type { PagesTabDeps } from './pages/tab.js';
-import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
+import { type RowContext, rowLeads, rowSearchText, rowView, tableCount } from './row-words.js';
 import { createRowMaker, filteredRows, type RowFilter, type TableFilter, type TextRow } from './rows.js';
 import type { TextsStageDeps } from './stage.js';
 import { createTextTable, type TableCell } from './table.js';
@@ -239,9 +239,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     const beside = languages.beside();
     const missing = beside === null ? 0 : texts.missingCount(beside);
     if (missing > 0) {
-      const line = noteLine(
-        formatMessage(pluralForm(missing, table.empty.missingElsewhere, tag), { count: missing }),
-      );
+      const line = noteLine(countText(table.empty.missingElsewhere, missing, tag));
       nodes.push(line);
     }
     if (!skirmish) {
@@ -299,7 +297,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     },
     showCount() {
       const beside = languages.beside();
-      const text = countText(allRows(), listed.length, filter, searchWords(search).length > 0, context());
+      const text = tableCount(allRows(), listed.length, filter, searchWords(search).length > 0, context());
       const inPages = filter === 'missing' && beside !== null ? deps.missingCount(beside) : 0;
       // „Wszystko jest przetłumaczone” would be false beside paragraphs of pages that wait.
       const onlyPages = inPages > 0 && beside !== null && texts.missingCount(beside) === 0;
@@ -309,7 +307,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       if (beside !== null) {
         write(
           pagesCount,
-          `${formatMessage(pluralForm(inPages, table.missingPages, tag), { count: inPages, inLanguage: own.inLanguage[beside] })} `,
+          `${countText(table.missingPages, inPages, tag, { inLanguage: own.inLanguage[beside] })} `,
         );
       }
     },

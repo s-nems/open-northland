@@ -1,7 +1,7 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type CopiedObjects, seatedOn } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { ToolHint, ToolMouse } from '../../../shell/status/mouse-line.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
@@ -89,12 +89,8 @@ export function pasteLacking(
     const { seatless, unowned } = known;
     const tag = bcp47Tag();
     return [
-      ...(seatless === 0
-        ? []
-        : [formatMessage(pluralForm(seatless, words.ghostSeatless, tag), { count: seatless })]),
-      ...(unowned === 0
-        ? []
-        : [formatMessage(pluralForm(unowned, words.ghostUnowned, tag), { count: unowned })]),
+      ...(seatless === 0 ? [] : [countText(words.ghostSeatless, seatless, tag)]),
+      ...(unowned === 0 ? [] : [countText(words.ghostUnowned, unowned, tag)]),
     ];
   };
 }

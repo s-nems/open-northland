@@ -19,7 +19,7 @@ import {
 } from '@open-northland/map-format';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages, type PluralForms } from '../../../../i18n/index.js';
 import type { Note } from '../../../shell/note.js';
 import type { RuleReading } from '../reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
@@ -249,9 +249,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
   /** „14 reguł” or „bez reguł”. */
   const stateOf = (id: string): string => {
     const count = rulesNaming(index, id);
-    return count === 0
-      ? words.rules.things.noRules
-      : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count });
+    return count === 0 ? words.rules.things.noRules : countText(words.rules.list.rules, count, tag);
   };
 
   const { things } = words.rules;

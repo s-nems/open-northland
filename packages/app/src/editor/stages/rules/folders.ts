@@ -7,7 +7,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { noteLine } from '../../shell/note.js';
 import { DELETE_DIALOG_WIDTH } from './delete-dialog.js';
@@ -102,9 +102,7 @@ export function createFolderActions(deps: FolderActionsDeps): FolderActions {
         },
       });
       dialog.body.append(
-        noteLine(
-          formatMessage(pluralForm(count, said.removeText, bcp47Tag()), { count, into: nameOf(into.id) }),
-        ),
+        noteLine(countText(said.removeText, count, bcp47Tag(), { into: nameOf(into.id) })),
         noteLine(deps.words.rules.list.delete.undo),
       );
       deps.dialog(dialog);
@@ -119,8 +117,7 @@ export function createFolderActions(deps: FolderActionsDeps): FolderActions {
       const folder = deps.script().folders[at];
       const shown = first === last ? `#${first}` : formatMessage(said.numberRange, { first, last });
       deps.toast(
-        formatMessage(pluralForm(now.length, said.moved, bcp47Tag()), {
-          count: now.length,
+        countText(said.moved, now.length, bcp47Tag(), {
           folder: quoted(deps.folderName(folder?.label, at)),
           numbers: shown,
         }),

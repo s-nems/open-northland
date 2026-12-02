@@ -2,7 +2,7 @@ import type { DropPlace, RuleCategory } from '@open-northland/editor/rules';
 import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map-format';
 import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { SeatChip } from '../../../shell/seat-ink.js';
 import {
   type ItemHeights,
@@ -360,8 +360,7 @@ export function createRuleList(
     moving: (id) => events.moving(id),
     ghost(ids) {
       const [first] = ids;
-      if (ids.length !== 1 || first === undefined)
-        return formatMessage(pluralForm(ids.length, words.rules, tag), { count: ids.length });
+      if (ids.length !== 1 || first === undefined) return countText(words.rules, ids.length, tag);
       const view = source.rule(first);
       const number = formatMessage(words.number, { number: view.number });
       return view.label === undefined ? number : `${number} ${view.label}`;

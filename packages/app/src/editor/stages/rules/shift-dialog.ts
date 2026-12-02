@@ -10,7 +10,7 @@ import { element, setAttribute, setHidden, write } from '../../../hud/dom/parts/
 import { createSegmented } from '../../../hud/dom/parts/segmented.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote, noteLine } from '../../shell/note.js';
 import { cappedList } from './listing.js';
@@ -62,8 +62,6 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
   const bulk = deps.words.list.bulk;
   const tag = bcp47Tag();
   const { plan } = deps;
-  const counted = (forms: PluralForms, count: number, values: Readonly<Record<string, string>> = {}) =>
-    formatMessage(pluralForm(count, forms, tag), { count, ...values });
   const clock = (seconds: number): string => shownValue(AMOUNT, seconds);
   const ruleNames = (ids: readonly RuleId[]): string => ids.map(deps.title).join(bulk.shiftJoiner);
   let way: Way = 'later';
@@ -88,7 +86,7 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
       },
     },
   });
-  const count = noteLine(counted(bulk.shiftCount, plan.times.length));
+  const count = noteLine(countText(bulk.shiftCount, plan.times.length, tag));
   let list = element('ul', '');
   const row = element('div', 'editor-shift__row');
   const caption = element('span', '');
@@ -163,10 +161,12 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
     listTimes(edit === null ? null : by);
     const paced = edit?.paceChanged ?? [];
     const said = [
-      ...(paced.length === 0 ? [] : [counted(bulk.shiftPace, paced.length, { rules: ruleNames(paced) })]),
+      ...(paced.length === 0
+        ? []
+        : [countText(bulk.shiftPace, paced.length, tag, { rules: ruleNames(paced) })]),
       ...(plan.paused.length === 0
         ? []
-        : [counted(bulk.shiftPause, plan.paused.length, { rules: ruleNames(plan.paused) })]),
+        : [countText(bulk.shiftPause, plan.paused.length, tag, { rules: ruleNames(plan.paused) })]),
     ];
     write(repeats, joinSentences(deps.shell, said));
     setHidden(repeats, said.length === 0);

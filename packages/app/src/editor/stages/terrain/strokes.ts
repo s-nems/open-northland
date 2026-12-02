@@ -9,7 +9,7 @@ import {
   roadFootprint,
 } from '@open-northland/editor/terrain';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText } from '../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex } from '../../brush/path.js';
@@ -153,8 +153,7 @@ export function createStrokes(deps: StrokesDeps): Strokes {
       ...(ended.skipped > 0 ? [words.road.skipped] : []),
       ...(waiting > 0
         ? [
-            formatMessage(pluralForm(waiting, words.road.waiting, bcp47Tag()), {
-              count: waiting,
+            countText(words.road.waiting, waiting, bcp47Tag(), {
               blockers: roadBlockersText(words.road, blockers),
             }),
           ]

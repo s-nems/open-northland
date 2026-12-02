@@ -3,7 +3,7 @@ import { refusalText } from '../../content/map/refusal-text.js';
 import { InstalledMapChangedError, type InstalledMapRecord } from '../../content/map-source/installed.js';
 import { localizedMapText } from '../../game/map/strings.js';
 import { joinSentences } from '../../i18n/editor/index.js';
-import { formatMessage, messages, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
 import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
@@ -213,7 +213,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         async () => {
           try {
             await store.removeKept(card.mapId);
-            toast(formatMessage(pluralForm(1, own.toast.removedForGood, tag), { count: 1 }));
+            toast(countText(own.toast.removedForGood, 1, tag));
           } catch (error) {
             told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
           }
@@ -260,7 +260,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
       const store = deps.store();
       const binned = deps.binned();
       if (store === null || binned.length === 0) return;
-      const body = formatMessage(pluralForm(binned.length, own.bin.emptyBody, tag), { count: binned.length });
+      const body = countText(own.bin.emptyBody, binned.length, tag);
       ask(own.bin.emptyTitle, body, async () => {
         const ended = await removeForGood(
           store,
@@ -269,7 +269,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         const done = ended.filter((each) => each === 'done').length;
         toast(
           joinSentences(deps.words.shell, [
-            formatMessage(pluralForm(done, own.toast.removedForGood, tag), { count: done }),
+            countText(own.toast.removedForGood, done, tag),
             ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
           ]),
         );

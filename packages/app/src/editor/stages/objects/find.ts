@@ -13,7 +13,7 @@ import {
 import { button, element, setDisabled, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, compareLabels, formatMessage, formatNumber, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, compareLabels, countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
 
@@ -249,7 +249,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     const line = named
       .map((category) => {
         const total = census.categories.get(category) ?? 0;
-        return formatMessage(pluralForm(total, words.count[category], tag), { count: formatNumber(total) });
+        return countText(words.count[category], total, tag, { count: formatNumber(total) });
       })
       .join(words.count.separator);
     write(count, formatMessage(words.count.line, { list: line }));

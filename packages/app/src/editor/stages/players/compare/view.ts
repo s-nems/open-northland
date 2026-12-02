@@ -11,7 +11,7 @@ import {
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
@@ -168,7 +168,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
 
   const amount = (value: number): string => formatNumber(value);
   const counted = (forms: typeof own.hexes, count: number): string =>
-    formatMessage(pluralForm(count, forms, tag), { count: amount(count) });
+    countText(forms, count, tag, { count: amount(count) });
 
   /** A cell's value, its line under it and its marks, each a warning sign with its words. */
   function valueCell(main: string, detail: string, marks: readonly string[]): HTMLTableCellElement {

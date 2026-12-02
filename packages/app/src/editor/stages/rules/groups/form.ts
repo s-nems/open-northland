@@ -17,7 +17,7 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import type { RuleReading } from '../reading.js';
@@ -90,9 +90,9 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const lead = element('p', 'editor-note editor-thing__lead');
   const twins = element('p', 'editor-thing__warning');
   const count = element('p', 'editor-group__members');
-  const countText = element('span', '');
+  const countNode = element('span', '');
   const show = createShowOnMap(deps.shell);
-  count.append(countText, show.element);
+  count.append(countNode, show.element);
   const pick = button('on-button on-button--primary');
   const clear = button('on-button');
   write(clear, own.emptyGroup);
@@ -162,14 +162,14 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       const around = placeAround(members);
       show.set(around === null ? null : () => deps.picks.map.showPlace(around), deps.name(group));
       write(
-        countText,
+        countNode,
         placed === 0
           ? // Only a group some rule names is filled by the rules.
             joinSentences(deps.shell, [
               own.nobody[group.kind],
               ...(rulesNaming(index, group.id) > 0 ? [own.filled] : []),
             ])
-          : formatMessage(pluralForm(placed, own.members[group.kind], tag), { count: placed }),
+          : countText(own.members[group.kind], placed, tag),
       );
       setDisabled(clear, placed === 0);
       setAttribute(pick, 'aria-pressed', String(picking));

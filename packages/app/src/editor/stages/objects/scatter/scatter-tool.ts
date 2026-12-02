@@ -20,7 +20,7 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { Rng } from '@open-northland/sim';
 import type { Texture } from 'pixi.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
@@ -309,10 +309,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
               return;
             }
             if (!write(sowing, sown, count)) return;
-            const replaced =
-              open.replaced === 0
-                ? null
-                : formatMessage(pluralForm(open.replaced, scatter.replaced, tag), { count: open.replaced });
+            const replaced = open.replaced === 0 ? null : countText(scatter.replaced, open.replaced, tag);
             const told = [replaced, skippedText(sowing.source, open.skipped)].flatMap((text) =>
               text === null ? [] : [text],
             );

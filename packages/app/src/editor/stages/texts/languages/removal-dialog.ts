@@ -1,6 +1,6 @@
 import type { LanguageRemoval } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../../shell/dialog.js';
 import { noteLine } from '../../../shell/note.js';
 
@@ -24,15 +24,13 @@ export interface RemovalDialogDeps {
  *  undo brings them back. It opens on „Anuluj”, so Enter keeps the language. */
 export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
   const { words, removal } = deps;
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, deps.localeTag), { count });
   const counts = [
     [words.texts, removal.texts],
     [words.pages, removal.pages],
     [words.voices, removal.voices],
   ] as const;
   const body = counts.flatMap(([forms, count]) =>
-    count > 0 ? [noteLine(counted(forms, count), 'editor-dialog__choice')] : [],
+    count > 0 ? [noteLine(countText(forms, count, deps.localeTag), 'editor-dialog__choice')] : [],
   );
   body.push(noteLine(words.undo));
   const dialog = openEditorDialog({

@@ -1,6 +1,6 @@
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import { createSearchField } from '../shell/search-field.js';
@@ -27,7 +27,7 @@ const rowName = (row: GameMapRow): string => (row.name === null ? row.id : shown
 /** What a row says under its name: the kind, a campaign mission, the players. */
 function rowLine(row: GameMapRow, words: EditorMessages): string {
   const own = words.first.gameMaps;
-  const players = formatMessage(pluralForm(row.players, own.players, bcp47Tag()), { count: row.players });
+  const players = countText(own.players, row.players);
   const campaign = row.group === 'free' ? [] : [own.campaign];
   return [words.library.kind[row.kind], ...campaign, players].join(LINE_JOINER);
 }

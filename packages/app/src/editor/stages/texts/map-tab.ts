@@ -9,7 +9,7 @@ import {
 } from '../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage } from '../../../i18n/index.js';
 import {
   createPreviewButtons,
   type GameSoundPlayer,
@@ -367,7 +367,7 @@ export function mapTabView(
   const line = [
     map.kinds[model.editor.kind],
     formatMessage(map.size, { width, height }),
-    formatMessage(pluralForm(players, map.players, localeTag), { count: players }),
+    countText(map.players, players, localeTag),
     ...(meta.author === undefined ? [] : [formatMessage(map.by, { name: meta.author.name })]),
   ].join(map.metaJoiner);
   const holdsHidden = (text: TextWords): boolean =>

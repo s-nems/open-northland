@@ -3,7 +3,7 @@ import { hiddenUnits } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { button, element, setChildren, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 
 /** The lines under the count that say what the view hides of closed players. */
 export interface HiddenLine {
@@ -29,7 +29,7 @@ export function createHiddenLine(words: EditorMessages['objects'], open: (seat: 
       const tag = bcp47Tag();
       const lines = [...hiddenUnits(script)].map(([seat, count]) => {
         const line = element('p', 'editor-note');
-        const objects = formatMessage(pluralForm(count, words.hidden.objects, tag), { count });
+        const objects = countText(words.hidden.objects, count, tag);
         write(line, `${formatMessage(words.hidden.line, { objects, seat })} `);
         const link = button('editor-objects__link');
         write(link, words.hidden.open);

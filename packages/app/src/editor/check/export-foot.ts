@@ -1,7 +1,7 @@
 import type { ProblemRow } from '@open-northland/editor/check';
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../i18n/index.js';
+import { countText } from '../../i18n/index.js';
 
 /** The Check stage's foot: what a file of the map is for, or that it is a draft
  *  while the game refuses the map, and „Zapisz do pliku”. */
@@ -31,12 +31,7 @@ export function createExportFoot(
     element: foot,
     show(rows) {
       const blocking = rows.filter((row) => row.blocksPlay).length;
-      write(
-        note,
-        blocking === 0
-          ? words.note
-          : formatMessage(pluralForm(blocking, words.draftNote, tag), { count: blocking }),
-      );
+      write(note, blocking === 0 ? words.note : countText(words.draftNote, blocking, tag));
       write(press, blocking === 0 ? words.save : words.saveDraft);
     },
   };

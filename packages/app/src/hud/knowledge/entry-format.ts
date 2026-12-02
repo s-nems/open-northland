@@ -1,12 +1,5 @@
 import type { EquipClass } from '@open-northland/data';
-import {
-  bcp47Tag,
-  formatMessage,
-  formatNumber,
-  messages,
-  type PluralForms,
-  pluralForm,
-} from '../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, formatNumber, messages, pluralForm } from '../../i18n/index.js';
 import { SECONDS_PER_TICK } from './base.js';
 import { clipSeconds, isRanged, perSecond } from './combat.js';
 import type { KnowledgeMeal, KnowledgeRequirement, KnowledgeStatus, KnowledgeWeapon } from './model.js';
@@ -38,10 +31,6 @@ export const ticksText = (ticks: number): string => secondsText(ticks * SECONDS_
 /** A percent multiplier as a factor: 125 reads ×1,25 in Polish. */
 export const factorText = (percent: number): string => `×${numberTextOfFactor(percent / PERCENT)}`;
 const numberTextOfFactor = (factor: number): string => formatted(factor, WHOLE_DIGITS, PRECISE_DIGITS);
-
-export function counted(count: number, forms: PluralForms): string {
-  return formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
-}
 
 export function weaponClassText(weapon: Pick<KnowledgeWeapon, 'mainType'>, unarmedType: number): string {
   const names = copy().weaponClass;
@@ -178,7 +167,7 @@ export function equipDurability(equip: EquipClass): string | null {
   if (!equip.wears || equip.uses === undefined) return null;
   if (equip.category === 'boots') return formatMessage(text.usesBoots, { count: wholeText(equip.uses) });
   if (equip.category === 'tool') return formatMessage(text.usesTool, { count: equip.uses });
-  return counted(equip.uses, text.usesSip);
+  return countText(text.usesSip, equip.uses);
 }
 
 /** A meal away from home and at home. */

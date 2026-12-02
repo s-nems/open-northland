@@ -308,3 +308,14 @@ export function pluralForm(count: number, forms: PluralForms, localeTag: string)
   const category = rules.select(count);
   return category === 'one' ? forms.one : category === 'few' ? forms.few : forms.many;
 }
+
+/** `forms` in the plural form `tag`'s language takes for `count`, filled with `count` and `values`; a
+ *  `count` in `values` is the number as written. */
+export function countText(
+  forms: PluralForms,
+  count: number,
+  tag: string = bcp47Tag(),
+  values: Readonly<Record<string, string | number>> = {},
+): string {
+  return formatMessage(pluralForm(count, forms, tag), { count, ...values });
+}

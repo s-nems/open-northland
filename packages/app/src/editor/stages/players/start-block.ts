@@ -19,7 +19,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented, type SegmentedOption } from '../../../hud/dom/parts/segmented.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';
 import { createNote, noteLine } from '../../shell/note.js';
@@ -151,10 +151,7 @@ export function createStartBlock(
     const start = view.starts.get(seat);
     const nodes: HTMLElement[] = [position(view, entry, start)];
     // What the start's edits leave where it stands.
-    if (start !== undefined && start.outside > 0)
-      nodes.push(
-        noteLine(formatMessage(pluralForm(start.outside, own.outside, bcp47Tag()), { count: start.outside })),
-      );
+    if (start !== undefined && start.outside > 0) nodes.push(noteLine(countText(own.outside, start.outside)));
 
     // A monster people has no headquarters and no trades, so no kit: what it starts with is its units.
     const monster = ctx.choices.isMonster(entry.tribe);
@@ -312,11 +309,8 @@ export function createStartBlock(
     const tag = bcp47Tag();
     const headquarters = seatHeadquarters(view.script.units, seat, isHeadquarters);
     const goods = goodsIn(headquarters);
-    const gone = formatMessage(pluralForm(headquarters.length, own.noneAskText, tag), {
-      count: headquarters.length,
-    });
-    const stock =
-      goods === 0 ? '' : formatMessage(pluralForm(goods, own.noneAskStock, tag), { count: goods });
+    const gone = countText(own.noneAskText, headquarters.length, tag);
+    const stock = goods === 0 ? '' : countText(own.noneAskStock, goods, tag);
     const { emptied } = removalEffects(view.script, new Set(headquarters.map((unit) => unit.id)));
     askFirst(ctx, scale(), {
       title: own.noneAskTitle,
@@ -391,10 +385,9 @@ export function createStartBlock(
       const tag = bcp47Tag();
       const given = others - change.unplaced.length;
       const parts = [formatMessage(own.copied, { player: seatText(ctx.words.players, now, seat) })];
-      if (given > 0) parts.push(formatMessage(pluralForm(given, own.copiedGiven, tag), { count: given }));
+      if (given > 0) parts.push(countText(own.copiedGiven, given, tag));
       const unplaced = change.unplaced.length;
-      if (unplaced > 0)
-        parts.push(formatMessage(pluralForm(unplaced, own.copiedUnplaced, tag), { count: unplaced }));
+      if (unplaced > 0) parts.push(countText(own.copiedUnplaced, unplaced, tag));
       if (change.skipped > 0) parts.push(formatMessage(own.copiedSkipped, { count: change.skipped }));
       ctx.toast(joinSentences(ctx.words.shell, parts));
     }
@@ -404,9 +397,7 @@ export function createStartBlock(
   /** The line that the headquarters' stock gives way to the kit's, with its count; none when empty. */
   function stockLine(stock: readonly { readonly amount: number }[] | undefined): HTMLElement[] {
     const goods = stock?.reduce((sum, row) => sum + row.amount, 0) ?? 0;
-    return goods === 0
-      ? []
-      : [noteLine(formatMessage(pluralForm(goods, own.stockReplaced, bcp47Tag()), { count: goods }))];
+    return goods === 0 ? [] : [noteLine(countText(own.stockReplaced, goods))];
   }
 
   function show(view: PlayersView, entry: SeatEntry, force = false): void {

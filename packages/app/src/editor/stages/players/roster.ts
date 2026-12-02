@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import { addSeats, freeSeats, playerStep, SEAT_LIMIT, scriptEdit } from '@open-northland/editor/players';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
 import { countedLabel, type PlayersContext } from './context.js';
@@ -64,10 +64,7 @@ export function createRoster(ctx: PlayersContext, events: RosterEvents): Roster 
     const tile = button('on-button editor-players__tile');
     tile.setAttribute(KEY_ATTRIBUTE, `${COUNT_KEY_PREFIX}${count}`);
     write(tile, String(count));
-    tile.setAttribute(
-      'aria-label',
-      formatMessage(pluralForm(count, own.empty.countLabel, bcp47Tag()), { count }),
-    );
+    tile.setAttribute('aria-label', countText(own.empty.countLabel, count));
     tile.addEventListener('click', () => addPlayers(count));
     counts.append(tile);
   }

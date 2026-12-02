@@ -7,7 +7,7 @@ import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
@@ -125,7 +125,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
         (each) => each.kind === 'person' && each.crews?.vehicle === unit.id,
       ).length;
       if (count === 0) return [];
-      text = formatMessage(pluralForm(count, own.crewVehicle, bcp47Tag()), { count });
+      text = countText(own.crewVehicle, count);
     } else return [];
     const note = noteLine(text);
     note.classList.add('editor-objects__crew');

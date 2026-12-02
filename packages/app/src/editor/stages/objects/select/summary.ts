@@ -13,7 +13,7 @@ import {
 } from '@open-northland/editor/objects';
 import { element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
@@ -129,9 +129,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     const rest = counts.slice(MOST_KINDS);
     const rows: HTMLElement[] = [list];
     if (rest.length > 0) {
-      const more = noteLine(
-        formatMessage(pluralForm(rest.length, own.kindsMore, tag), { count: rest.length }),
-      );
+      const more = noteLine(countText(own.kindsMore, rest.length, tag));
       setTip(
         more,
         rest.map(([name, held]) => formatMessage(own.kindCount, { kind: name, count: held })).join('\n'),
@@ -263,8 +261,8 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       const kinds = kindCounts(set);
       frame.lay(
         inspectorHeader({
-          title: formatMessage(pluralForm(count, own.count, tag), { count }),
-          kind: formatMessage(pluralForm(kinds.length, own.kindsTotal, tag), { count: kinds.length }),
+          title: countText(own.count, count, tag),
+          kind: countText(own.kindsTotal, kinds.length, tag),
           ...(owner === undefined ? {} : { owner }),
           badge: formatNumber(count),
         }),

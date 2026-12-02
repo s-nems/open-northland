@@ -1,7 +1,7 @@
 import { buildingFootprintFor, PRAYER_SITE } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { JOB_SOLDIER_UNARMED } from '../../../../catalog/jobs.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { fillTokens } from '../../../knowledge/articles.js';
 import { buildingHitpoints } from '../../../knowledge/base.js';
 import { materialBuildings, totalCost } from '../../../knowledge/build-cost.js';
@@ -17,7 +17,7 @@ import {
   type TechRows,
   techSize,
 } from '../../../knowledge/entry-blocks.js';
-import { counted, stepsText, wholeText } from '../../../knowledge/entry-format.js';
+import { stepsText, wholeText } from '../../../knowledge/entry-format.js';
 import { factText } from '../../../knowledge/facts/index.js';
 import type { KnowledgeBuilding } from '../../../knowledge/model.js';
 import { button } from '../../parts/dom.js';
@@ -132,7 +132,7 @@ function workersBlock(context: KnowledgeContext, building: KnowledgeBuilding): E
             'li',
             '',
             jobLink(context, worker.jobType, worker.name),
-            node('span', '', counted(worker.count, text.seats)),
+            node('span', '', countText(text.seats, worker.count)),
           ),
         ),
       ),

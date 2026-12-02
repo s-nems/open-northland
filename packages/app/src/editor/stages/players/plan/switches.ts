@@ -14,7 +14,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
@@ -264,7 +264,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
         .filter((rule) =>
           rule.actions.some((line) => line.kind === SEND_SIGNAL && line.seat === plan.seat),
         ).length;
-      write(signalsNote, formatMessage(pluralForm(rules, own.signalsNote, bcp47Tag()), { count: rules }));
+      write(signalsNote, countText(own.signalsNote, rules));
     },
   };
 }

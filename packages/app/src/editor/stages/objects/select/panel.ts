@@ -10,7 +10,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { noteLine } from '../../../shell/note.js';
 
@@ -126,8 +126,7 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
       if (copied !== null)
         write(
           held,
-          formatMessage(pluralForm(copied.count, copied.from === null ? own.copied : own.copiedFrom, tag), {
-            count: copied.count,
+          countText(copied.from === null ? own.copied : own.copiedFrom, copied.count, tag, {
             map: copied.from ?? '',
           }),
         );

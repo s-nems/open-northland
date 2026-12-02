@@ -28,7 +28,7 @@ import {
 import { type ComputerSeat, conditionSlot, type SignalSlots } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { LineMark, LineToggle, LineView } from '../../rules/opened/lines.js';
 import { GAP } from '../../rules/reading.js';
@@ -178,9 +178,6 @@ function seatOf(row: PlanCondition | PlanTask, field: string): number | undefine
   return typeof value === 'number' ? value : undefined;
 }
 
-const plural = (reading: PlanReading, count: number, forms: { one: string; few: string; many: string }) =>
-  formatMessage(pluralForm(count, forms, reading.tag), { count });
-
 /** How a row that uses a condition is named: a condition by its name, a task by its number. */
 export function userName(plan: ComputerSeat, user: PlanUser, reading: PlanReading): string {
   if (user.list === 'actions') return formatMessage(reading.words.taskName, { number: user.index + 1 });
@@ -199,7 +196,7 @@ function usesMark(plan: ComputerSeat, index: number, reading: PlanReading, links
   const [only] = users;
   if (only === undefined)
     return { key: USES_MARK, text: words.conditions.unused, tip: words.conditions.unusedTip, tone: 'quiet' };
-  const text = plural(reading, users.length, words.conditions.uses);
+  const text = countText(words.conditions.uses, users.length, reading.tag);
   if (users.length === 1)
     return {
       key: USES_MARK,

@@ -1,5 +1,4 @@
 import { element, write } from '../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 
 // The plain parts the Reguły stage lists what it names with.
 
@@ -21,7 +20,3 @@ export function cappedList<Item>(
   }
   return list;
 }
-
-/** `forms` in the plural form the language takes for `count`, `count` filled in. */
-export const countText = (forms: PluralForms, count: number): string =>
-  formatMessage(pluralForm(count, forms, bcp47Tag()), { count });

@@ -11,7 +11,7 @@ import { scriptIndex } from '@open-northland/editor/rules';
 import type { UnitId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { seatText } from '../../shell/seat-ink.js';
 import { seatNaming } from './owned/placing.js';
@@ -100,8 +100,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     const rules = new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule])))
       .size;
     named ||= rules > 0;
-    const used =
-      rules === 0 ? words.noRules : formatMessage(pluralForm(rules, words.rules, tag), { count: rules });
+    const used = rules === 0 ? words.noRules : countText(words.rules, rules, tag);
     const total = members.get(id) ?? held;
     const told = formatMessage(words.line, { group: name, held, total, rules: used });
     // A group a removal leaves without members still stands in the rules that name it.
@@ -115,7 +114,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
   const lost = (count: number, forms: EditorMessages['objects']['groupQuestion']['links']): void => {
     if (count === 0) return;
     const line = element('li', '');
-    write(line, formatMessage(pluralForm(count, forms, tag), { count }));
+    write(line, countText(forms, count, tag));
     lines.append(line);
   };
   lost(links, words.links);
@@ -123,7 +122,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
   for (const { seat, goods } of stores) {
     const line = element('li', '');
     const player = seatText(deps.words.shell, seat, seatNaming(scope, seat));
-    write(line, formatMessage(pluralForm(goods, words.storeGoes, tag), { player, count: goods }));
+    write(line, countText(words.storeGoes, goods, tag, { player }));
     lines.append(line);
   }
   for (const { seat, goods } of starts) {
@@ -131,12 +130,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
       player: seatText(deps.words.shell, seat, seatNaming(scope, seat)),
     });
     const line = element('li', '');
-    write(
-      line,
-      goods === 0
-        ? told
-        : formatMessage(pluralForm(goods, words.stockGoes, tag), { line: told, count: goods }),
-    );
+    write(line, goods === 0 ? told : countText(words.stockGoes, goods, tag, { line: told }));
     lines.append(line);
   }
   const note = element('p', 'editor-note');

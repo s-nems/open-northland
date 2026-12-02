@@ -25,7 +25,7 @@ import { dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote, noteLine } from '../../shell/note.js';
@@ -206,18 +206,8 @@ export function createIdentity(
     const tag = bcp47Tag();
     const named = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
     if (moved.length > 0)
-      ctx.tell(
-        at,
-        formatMessage(pluralForm(moved.length, own.row.bansMoved, tag), {
-          count: moved.length,
-          tribe: named(next),
-        }),
-      );
-    if (stale > 0)
-      ctx.tell(
-        at,
-        formatMessage(pluralForm(stale, own.row.liftsStale, tag), { count: stale, tribe: named(held) }),
-      );
+      ctx.tell(at, countText(own.row.bansMoved, moved.length, tag, { tribe: named(next) }));
+    if (stale > 0) ctx.tell(at, countText(own.row.liftsStale, stale, tag, { tribe: named(held) }));
   }
 
   /** Who plays `seat` changes as one undo step; the toast says what else the change did. */

@@ -1,5 +1,5 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, formatNumber, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage, formatNumber } from '../../../i18n/index.js';
 import type { CopyOf } from '../../save/open.js';
 import type { SaveFailure } from '../../save/protocol.js';
 import type { MapSaver } from '../../save/saver.js';
@@ -77,9 +77,7 @@ export function saveCause(failure: SaveFailure, words: SaveWords): string {
 /** How many changes no save stored, counted in steps of the history; null when it cannot tell, or
  *  when there are none. */
 export function unsavedStepsLine(steps: number | null, words: SaveWords, tag: string): string | null {
-  return steps === null || steps === 0
-    ? null
-    : formatMessage(pluralForm(steps, words.unsavedSteps, tag), { count: steps });
+  return steps === null || steps === 0 ? null : countText(words.unsavedSteps, steps, tag);
 }
 
 /** The save state of `saver` as the author reads it, the copy notice telling what `copyOf` is. */
@@ -109,9 +107,7 @@ export function saveView(
   // An edited copy counts what nothing keeps yet.
   const label =
     mark === 'copyChanged' && steps !== null && steps > 0
-      ? formatMessage(pluralForm(steps, fresh ? words.newMap.changes : words.copyChanges, tag), {
-          count: steps,
-        })
+      ? countText(fresh ? words.newMap.changes : words.copyChanges, steps, tag)
       : mark === 'copy' || mark === 'copyChanged'
         ? unsavedState[mark]
         : words.state[mark];

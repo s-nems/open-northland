@@ -21,7 +21,7 @@ import type { RuleId, TextId } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { MapPick } from '../../../shell/armed.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { noteCard } from '../../../shell/frame/panels.js';
@@ -144,11 +144,6 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return index;
   };
   const required = (): Language => model.meta.language;
-  const counted = (
-    forms: PluralForms,
-    count: number,
-    params: Readonly<Record<string, number>> = {},
-  ): string => formatMessage(pluralForm(count, forms, deps.localeTag), { ...params, count });
 
   /** The open page's key; the first page's when it is gone. */
   let selected: string | null = null;
@@ -422,7 +417,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
           : row.missing && beside !== null
             ? formatMessage(own.missing, { language: names[beside] })
             : own.made,
-        rules: row.uses.length === 0 ? own.noRules : counted(own.rules, row.uses.length),
+        rules: row.uses.length === 0 ? own.noRules : countText(own.rules, row.uses.length, deps.localeTag),
         heading:
           row.subMap !== null && listed[at - 1]?.subMap !== row.subMap
             ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
@@ -442,7 +437,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function showList(): void {
     const kept = found;
     const listed = kept === null ? rows : rows.filter((row) => kept.has(row.key));
-    const said = kept === null ? '' : counted(own.foundPages, rows.length, { matched: listed.length });
+    const said =
+      kept === null ? '' : countText(own.foundPages, rows.length, deps.localeTag, { matched: listed.length });
     list.show(listRows(listed), selected, said);
   }
 

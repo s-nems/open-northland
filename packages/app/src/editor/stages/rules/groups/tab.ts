@@ -15,7 +15,7 @@ import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
@@ -216,7 +216,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         const placed = membersOf(group).length;
         const gone = groupViewsGone(deps.model, scope.subMap, group);
         const counted = (count: number, forms: typeof said.members): string[] =>
-          count === 0 ? [] : [formatMessage(pluralForm(count, forms, tag), { count })];
+          count === 0 ? [] : [countText(forms, count, tag)];
         return {
           title: formatMessage(said.title, { name }),
           confirm: said.confirm,

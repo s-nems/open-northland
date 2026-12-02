@@ -18,7 +18,7 @@ import {
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { listHead } from '../../units/list.js';
 import { type PlayersContext, ruleLink } from './context.js';
@@ -183,13 +183,13 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       return line;
     }
     const tag = bcp47Tag();
-    line.append(formatMessage(pluralForm(rules.length, own.lifting, tag), { count: rules.length }), ' ');
+    line.append(countText(own.lifting, rules.length, tag), ' ');
     for (const [at, rule] of rules.slice(0, SHOWN_RULES).entries()) {
       if (at > 0) line.append(own.joiner);
       line.append(ruleLink(ctx, rule, `bans.rule.${rule}`));
     }
     const rest = rules.length - SHOWN_RULES;
-    if (rest > 0) line.append(formatMessage(pluralForm(rest, own.more, tag), { count: rest }));
+    if (rest > 0) line.append(countText(own.more, rest, tag));
     return line;
   }
 

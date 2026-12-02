@@ -15,7 +15,7 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
 import { seatChipOf } from '../../shell/seat-ink.js';
@@ -228,7 +228,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
         count === 0
           ? ''
           : formatMessage(own.closed.holds, {
-              objects: formatMessage(pluralForm(count, ctx.words.players.objects, bcp47Tag()), { count }),
+              objects: countText(ctx.words.players.objects, count),
             });
       write(closedText, joinSentences(ctx.words.shell, [own.closed.text, holds]));
       const control = controlName(ctx, reopenedControl(view.script, seat, identity.reopensAs(seat)));

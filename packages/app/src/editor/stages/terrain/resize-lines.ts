@@ -5,7 +5,7 @@ import { scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
 import type { Place, RuleId, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, formatNumber, type PluralForms, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, formatNumber, type PluralForms } from '../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 
@@ -16,10 +16,7 @@ const LISTED_PLACES = 8;
 const LISTED_RULES = 3;
 
 const counted = (forms: PluralForms, count: number, values: Readonly<Record<string, string | number>> = {}) =>
-  formatMessage(pluralForm(count, forms, bcp47Tag()), {
-    count: formatNumber(count),
-    ...values,
-  });
+  countText(forms, count, bcp47Tag(), { count: formatNumber(count), ...values });
 
 /** What each side of a map of `current` cells gains and loses in `frame`: „Dochodzi: …”, „Ubywa: …”. */
 export function sideLines(words: ResizeWords, current: CellSize, frame: ResizeFrame): string[] {

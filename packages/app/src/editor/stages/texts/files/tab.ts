@@ -13,7 +13,7 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { noteLine } from '../../../shell/note.js';
@@ -427,7 +427,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       write(addLabel, words.add);
       const count = view.pending.length;
       setHidden(converting, count === 0);
-      write(convertingText, formatMessage(pluralForm(count, words.convertingCount, localeTag), { count }));
+      write(convertingText, countText(words.convertingCount, count, localeTag));
       const line = (text: string): HTMLLIElement => {
         const item = element('li', '');
         write(item, text);
@@ -505,10 +505,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
 
       const unused = view.rows.filter((row) => row.uses.length === 0).length;
       setHidden(unusedLine, unused === 0);
-      write(
-        unusedText,
-        `${formatMessage(pluralForm(unused, words.unusedLine, localeTag), { count: unused })} `,
-      );
+      write(unusedText, `${countText(words.unusedLine, unused, localeTag)} `);
       write(removeUnused, words.removeUnused);
     },
     focusReplace(id) {

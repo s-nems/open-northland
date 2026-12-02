@@ -4,7 +4,7 @@ import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/ed
 import { MAX_TEXT_CHARS } from '@open-northland/map-format';
 import { foldText } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
+import { countText, formatMessage } from '../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { OFFERED_DESCRIPTION_CHARS, OFFERED_NAME_CHARS } from './map-tab.js';
 import { filteredRows, holdsLines, type RowWhere, type TableFilter, type TextRow } from './rows.js';
@@ -28,13 +28,6 @@ export interface RowContext {
   readonly stale: StaleMarks;
   readonly localeTag: string;
 }
-
-const counted = (
-  forms: PluralForms,
-  count: number,
-  tag: string,
-  params: Readonly<Record<string, string>> = {},
-) => formatMessage(pluralForm(count, forms, tag), { ...params, count });
 
 /** A text in `language`, else in the first language it holds. */
 function wordsIn(words: TextWords, language: Language): string {
@@ -145,7 +138,7 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
   const where = whereText(row, context.map, words);
   const kindParts = [words.kinds[row.kind]];
   if (row.skipped) kindParts.push(table.skipped);
-  if (row.others > 0) kindParts.push(counted(table.others, row.others, context.localeTag));
+  if (row.others > 0) kindParts.push(countText(table.others, row.others, context.localeTag));
   const maxLength = offeredLength(row);
   const lineBreaks = holdsLines(row.kind);
   const cell = (language: Language, translation: boolean): CellView => ({
@@ -184,7 +177,7 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
 
 /** What the count line over the table says: the missing texts of the second language and how many
  *  stand outside the rules, the unused texts, or the texts of the rules and players and the matches. */
-export function countText(
+export function tableCount(
   rows: readonly TextRow[],
   listed: number,
   filter: TableFilter,
@@ -198,14 +191,16 @@ export function countText(
     if (missing.length === 0) return formatMessage(table.allTranslated, { language: names[beside] });
     if (searching) return formatMessage(table.matching, { shown: listed, count: missing.length });
     const outside = missing.filter((row) => !row.ofRules).length;
-    const count = counted(table.missing, missing.length, localeTag, { inLanguage: words.inLanguage[beside] });
-    return `${count}${outside > 0 ? counted(table.outside, outside, localeTag) : table.missingEnd}`;
+    const count = countText(table.missing, missing.length, localeTag, {
+      inLanguage: words.inLanguage[beside],
+    });
+    return `${count}${outside > 0 ? countText(table.outside, outside, localeTag) : table.missingEnd}`;
   }
   if (filter === 'unused') {
-    return listed === 0 && !searching ? table.noUnused : counted(table.unusedCount, listed, localeTag);
+    return listed === 0 && !searching ? table.noUnused : countText(table.unusedCount, listed, localeTag);
   }
   const all = filteredRows(rows, { kind: 'rules' }).length;
   return searching
     ? formatMessage(table.matching, { shown: listed, count: all })
-    : counted(table.count, all, localeTag);
+    : countText(table.count, all, localeTag);
 }

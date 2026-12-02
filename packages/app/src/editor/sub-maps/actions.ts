@@ -14,7 +14,7 @@ import {
 } from '@open-northland/editor/sub-maps';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ShellNotice } from '../shell/navigation/landing.js';
@@ -126,12 +126,10 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
       const title = titleOf(id);
       const lost = subMapRemoval(model, id);
       const said = own.remove;
-      const counted = (forms: typeof said.rules, count: number): string =>
-        formatMessage(pluralForm(count, forms, tag), { count });
       const items = [
-        lost.rules > 0 ? counted(said.rules, lost.rules) : null,
-        lost.pages > 0 ? counted(said.pages, lost.pages) : null,
-        lost.texts > 0 ? counted(said.texts, lost.texts) : null,
+        lost.rules > 0 ? countText(said.rules, lost.rules, tag) : null,
+        lost.pages > 0 ? countText(said.pages, lost.pages, tag) : null,
+        lost.texts > 0 ? countText(said.texts, lost.texts, tag) : null,
       ].filter((item): item is string => item !== null);
       const paragraph = (text: string): HTMLElement => {
         const line = noteLine(text);
@@ -155,7 +153,7 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
         ...(items.length === 0
           ? []
           : [paragraph(formatMessage(said.lost, { list: items.join(words.shell.listJoiner) }))]),
-        ...(lost.emptied.length === 0 ? [] : [paragraph(counted(said.emptied, lost.emptied.length))]),
+        ...(lost.emptied.length === 0 ? [] : [paragraph(countText(said.emptied, lost.emptied.length, tag))]),
         paragraph(said.undo),
       );
       dialog = asking;

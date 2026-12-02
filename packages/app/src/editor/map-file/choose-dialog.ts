@@ -3,7 +3,7 @@ import type { PreparedLocalImport } from '../../content/local-import/convert.js'
 import { localizedMapText } from '../../game/map/strings.js';
 import { element, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { formatMessage, messages, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import { noteLine } from '../shell/note.js';
@@ -37,7 +37,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
   return new Promise((resolve) => {
     const dialog = openEditorDialog({
       title: own.title,
-      subtitle: formatMessage(pluralForm(count, own.subtitle, deps.tag), { name: deps.name, count }),
+      subtitle: countText(own.subtitle, count, deps.tag, { name: deps.name }),
       width: LOADING_DIALOG_WIDTH,
       scale: deps.scale,
       closeLabel: messages().hud.shell.close,
@@ -72,7 +72,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
       write(name, shownMapText(localizedMapText(map.record.index.name, deps.language) ?? folder));
       const seats = (map.record.index.players ?? []).filter((slot) => slot.type !== 'none').length;
       const line = element('span', '');
-      write(line, formatMessage(pluralForm(seats, players, deps.tag), { count: seats }));
+      write(line, countText(players, seats, deps.tag));
       label.append(box, name, line);
       item.append(label);
       list.append(item);

@@ -18,7 +18,7 @@ import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../i18n/index.js';
+import { countText, formatMessage } from '../../i18n/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { createNote, noteLine } from '../shell/note.js';
@@ -220,15 +220,14 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
         title,
         formatMessage(own.group, {
           group: groupTitle(deps.words, group),
-          buildings: formatMessage(pluralForm(count, own.buildings, bcp47Tag()), { count }),
+          buildings: countText(own.buildings, count),
         }),
       );
     }
     box.append(title);
     // Offers belong to the group, so they hold at the buildings other players have in it too.
     const others = buildings.filter((building) => building.seat !== seat).length;
-    if (others > 0)
-      box.append(noteLine(formatMessage(pluralForm(others, own.othersHold, bcp47Tag()), { count: others })));
+    if (others > 0) box.append(noteLine(countText(own.othersHold, others)));
     const list = element('ul', 'editor-players__offerlist');
     for (const [index, offer] of offers.entries())
       list.append(offerRow(seat, group, index, offer, title.textContent ?? ''));

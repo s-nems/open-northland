@@ -4,7 +4,7 @@ import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import type { GroupId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
 import { inspectorRow, type SectionView } from '../inspector/parts.js';
@@ -100,7 +100,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     const more = ids.length - MOST_RULE_LINKS;
     if (more > 0) {
       const rest = element('span', 'editor-note');
-      write(rest, formatMessage(pluralForm(more, own.usedByMore, tag), { count: more }));
+      write(rest, countText(own.usedByMore, more, tag));
       used.append(rest);
     }
     return used;

@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../shell/note.js';
 import { groupTitle, type PlayersContext, ruleName } from './context.js';
 import { askFirst } from './start-asks.js';
@@ -89,30 +89,28 @@ export function removeSeat(
 function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   const own = ctx.words.players.remove;
   const tag = bcp47Tag();
-  const counted = (forms: Parameters<typeof pluralForm>[1], count: number) =>
-    formatMessage(pluralForm(count, forms, tag), { count });
   const lines: HTMLElement[] = [];
   const units = [
     ...UNIT_KINDS.filter((kind) => lost.units[kind] > 0).map((kind) =>
-      counted(own.kinds[kind], lost.units[kind]),
+      countText(own.kinds[kind], lost.units[kind], tag),
     ),
-    ...(lost.objects > 0 ? [counted(own.kinds.wall, lost.objects)] : []),
+    ...(lost.objects > 0 ? [countText(own.kinds.wall, lost.objects, tag)] : []),
   ];
   if (units.length > 0) lines.push(noteLine(formatMessage(own.units, { list: units.join(own.joiner) })));
-  if (lost.links > 0) lines.push(noteLine(counted(own.links, lost.links)));
+  if (lost.links > 0) lines.push(noteLine(countText(own.links, lost.links, tag)));
   const start = ctx.words.players.start;
   for (const group of lost.emptied) {
     lines.push(noteLine(formatMessage(start.askGroup, { group: groupTitle(ctx.words, group) })));
   }
-  if (lost.offers > 0) lines.push(noteLine(counted(own.offers, lost.offers)));
+  if (lost.offers > 0) lines.push(noteLine(countText(own.offers, lost.offers, tag)));
   const also = [
-    ...(lost.papers > 0 ? [counted(own.papers, lost.papers)] : []),
-    ...(lost.bans > 0 ? [counted(own.bans, lost.bans)] : []),
+    ...(lost.papers > 0 ? [countText(own.papers, lost.papers, tag)] : []),
+    ...(lost.bans > 0 ? [countText(own.bans, lost.bans, tag)] : []),
     ...(lost.plan ? [own.plan] : []),
   ];
   if (also.length > 0) lines.push(noteLine(formatMessage(own.also, { list: also.join(own.joiner) })));
   const moduleText = ({ module, off, count }: ModuleLoss): string => {
-    if (module === 'siege') return off ? own.modules.siegeOff : counted(own.modules.siege, count);
+    if (module === 'siege') return off ? own.modules.siegeOff : countText(own.modules.siege, count, tag);
     return off ? own.modules.off : own.modules[module];
   };
   for (const loss of lost.modules) {
@@ -120,12 +118,12 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     lines.push(noteLine(formatMessage(moduleText(loss), { name })));
   }
   if (lost.rules.length > 0) {
-    lines.push(noteLine(counted(own.rules, lost.rules.length)));
+    lines.push(noteLine(countText(own.rules, lost.rules.length, tag)));
     const list = element('ul', 'editor-players__lost');
     const rest = lost.rules.length - SHOWN_RULES;
     const names = [
       ...lost.rules.slice(0, SHOWN_RULES).map((rule) => ruleName(ctx, rule)),
-      ...(rest > 0 ? [counted(own.rulesMore, rest)] : []),
+      ...(rest > 0 ? [countText(own.rulesMore, rest, tag)] : []),
     ];
     for (const name of names) {
       const item = element('li', '');
@@ -134,7 +132,7 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     }
     lines.push(list, noteLine(own.rulesEmpty));
   }
-  if (lost.planLines > 0) lines.push(noteLine(counted(own.planLines, lost.planLines)));
+  if (lost.planLines > 0) lines.push(noteLine(countText(own.planLines, lost.planLines, tag)));
   if (lost.lastPerson) lines.push(noteLine(own.lastPerson));
   return lines;
 }

@@ -18,7 +18,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { paintMark } from '../../../shell/marks.js';
 import { createNote, noteLine } from '../../../shell/note.js';
@@ -26,7 +26,6 @@ import type { ToastActions } from '../../../shell/toast.js';
 import type { ContentChoice } from '../addons/choices.js';
 import { selectControl } from '../addons/fields.js';
 import { DELETE_DIALOG_WIDTH } from '../delete-dialog.js';
-import { countText } from '../listing.js';
 import type { MapNames } from '../names.js';
 import {
   type EndingEntry,

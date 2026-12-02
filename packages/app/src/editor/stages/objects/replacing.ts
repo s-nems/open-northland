@@ -13,7 +13,7 @@ import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { entityById, GROUND_FACT, nodeOfPosition } from '@open-northland/sim';
 import { positionOf } from '../../../game/snapshot/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../i18n/index.js';
+import { countText } from '../../../i18n/index.js';
 import { hexAt } from '../../layers/hexes.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { StartWorld } from '../players/start-ground.js';
@@ -212,9 +212,7 @@ export function replacedWords(
   if (shoals > 0) counts.set('fish', (counts.get('fish') ?? 0) + shoals);
   const list = OBJECT_CATEGORIES.flatMap((category) => {
     const many = counts.get(category);
-    return many === undefined
-      ? []
-      : [formatMessage(pluralForm(many, words.count[category], tag), { count: many })];
+    return many === undefined ? [] : [countText(words.count[category], many, tag)];
   });
   return { text: list.join(words.count.separator), warns };
 }

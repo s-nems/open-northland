@@ -1,6 +1,6 @@
 import { herdSowing, kindSowing, type LandscapeKind, type Sowing } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import type { CatalogueEntry } from '../catalogue/entries.js';
 import { type PresetEntry, presetGrows } from '../catalogue/presets.js';
 
@@ -40,7 +40,7 @@ export function presetBrush(
     parts: entry.parts,
     habitat: preset.sows === 'landscape',
     grows: presetGrows(preset, kinds),
-    counted: (count, tag) => formatMessage(pluralForm(count, own.count, tag), { count }),
+    counted: (count, tag) => countText(own.count, count, tag),
     notOn: (where) =>
       formatMessage(preset.category === 'plants' ? scatter.grows : scatter.lies, {
         things: own.things,
@@ -77,7 +77,7 @@ export function kindBrush(
         parts: [entry.label],
         habitat: false,
         grows: false,
-        counted: (count, tag) => formatMessage(pluralForm(count, scatter.herds, tag), { count }),
+        counted: (count, tag) => countText(scatter.herds, count, tag),
         notOn: () => '',
       };
     case 'landscape': {
@@ -92,7 +92,7 @@ export function kindBrush(
         parts: [thing],
         habitat,
         grows: kind.grows && kind.highest > 1,
-        counted: (count, tag) => formatMessage(pluralForm(count, words.count[kind.category], tag), { count }),
+        counted: (count, tag) => countText(words.count[kind.category], count, tag),
         notOn: (where) =>
           formatMessage(kind.category === 'plants' ? scatter.kindGrows : scatter.kindLies, { thing, where }),
       };

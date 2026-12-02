@@ -27,7 +27,7 @@ import {
 } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { joinedRange, type NodeRange } from '../../../layers/range.js';
 import type { WorldBox } from '../../../marks/hexagon.js';
@@ -204,7 +204,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   };
   /** Why a selection of `count` things is not taken. */
   const tooManyText = (count: number): string =>
-    formatMessage(pluralForm(count, own.tooMany, bcp47Tag()), { count, most: MOST_SELECTED });
+    countText(own.tooMany, count, bcp47Tag(), { most: MOST_SELECTED });
   const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
   const lacking = pasteLacking(region, scope);
   /** What a paste of the clipboard leaves out on this map. */

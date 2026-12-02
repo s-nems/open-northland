@@ -1,6 +1,6 @@
 import type { NamingLine } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { countText, type PluralForms } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { noteLine } from '../../../shell/note.js';
 import { DELETE_DIALOG_WIDTH, dialogList } from '../delete-dialog.js';
@@ -40,9 +40,7 @@ export function openThingDeleteDialog(deps: ThingDeleteDeps): { close(): void } 
   const count = deps.lines.length;
   const dialog = openEditorDialog({
     title: deps.title,
-    ...(count === 0
-      ? {}
-      : { subtitle: formatMessage(pluralForm(count, deps.counted, deps.localeTag), { count }) }),
+    ...(count === 0 ? {} : { subtitle: countText(deps.counted, count, deps.localeTag) }),
     width: DELETE_DIALOG_WIDTH,
     scale: deps.scale,
     closeLabel: deps.closeLabel,

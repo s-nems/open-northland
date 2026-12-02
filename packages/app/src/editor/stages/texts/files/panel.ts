@@ -22,7 +22,7 @@ import {
 } from '@open-northland/map-format';
 import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { countText } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
@@ -198,7 +198,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       show();
       const { count } = edit.step.params;
       if (typeof count === 'number' && count > 0) {
-        deps.toast(formatMessage(pluralForm(count, own.toasts.removedUnused, deps.localeTag), { count }));
+        deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag));
       }
       tab.focusRowAt(0);
     },

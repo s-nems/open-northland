@@ -3,7 +3,7 @@ import { commitRecipe, type RecipeEdit } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { noteLine } from '../../../shell/note.js';
 import type { ContentNames } from '../content-names.js';
@@ -274,5 +274,5 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
 
 /** How the made toast counts the rules. */
 export function madeText(words: RecipePanelDeps['context']['words'], count: number, folder: string): string {
-  return formatMessage(pluralForm(count, words.rules.recipes.made, bcp47Tag()), { count, folder });
+  return countText(words.rules.recipes.made, count, bcp47Tag(), { folder });
 }

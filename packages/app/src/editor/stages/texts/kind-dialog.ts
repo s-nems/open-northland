@@ -5,7 +5,7 @@ import { changeKind, commitKindChange, type KindChange } from '@open-northland/e
 import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { element, setDisabled, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { controlName } from '../players/seat-row.js';
@@ -39,15 +39,13 @@ function folderName(script: ScriptDocument, id: FolderId, words: EditorMessages)
 export function kindChangeLines(change: KindChange, model: MapModel, words: EditorMessages): KindChangeLines {
   const own = words.texts.map.kindDialog;
   const tag = bcp47Tag();
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, tag), { count });
   const lists = messages().mainMenu.mapSelect.filters;
   const scenario = change.kind === 'scenario';
   const changes: string[] = [formatMessage(scenario ? own.listsScenario : own.listsSkirmish, lists)];
   if (scenario) {
     changes.push(own.lobbyGone);
     if (change.fixedColors) changes.push(own.fixedColoursGone);
-    if (change.victoryRows > 0) changes.push(counted(own.goalsGone, change.victoryRows));
+    if (change.victoryRows > 0) changes.push(countText(own.goalsGone, change.victoryRows, tag));
   }
   const seatOf = (seat: number): string => {
     const entry = change.script.seats.find((row) => row.seat === seat);
@@ -75,9 +73,9 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
       }),
     );
   if (change.stances > 0)
-    changes.push(counted(scenario ? own.stancesScenario : own.stancesSkirmish, change.stances));
+    changes.push(countText(scenario ? own.stancesScenario : own.stancesSkirmish, change.stances, tag));
   else if (scenario) changes.push(own.grid);
-  if (change.relationFlags > 0) changes.push(counted(own.locksGone, change.relationFlags));
+  if (change.relationFlags > 0) changes.push(countText(own.locksGone, change.relationFlags, tag));
   changes.push(...endingLines(change, words));
   // The rules that stay are the map's own, without the ending's folder that goes.
   const rules = change.base.folders

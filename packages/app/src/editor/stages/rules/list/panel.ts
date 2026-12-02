@@ -21,7 +21,7 @@ import {
 import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { countText, formatMessage } from '../../../../i18n/index.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
 import { noteLine } from '../../../shell/note.js';
@@ -30,7 +30,6 @@ import { copyName } from '../copy-name.js';
 import { createFilterPopover } from '../filters.js';
 import { createFolderActions, type FolderActionsDeps } from '../folders.js';
 import { type ListItem, listItems } from '../layout.js';
-import { countText } from '../listing.js';
 import type { LineDropView } from '../moving/line-drops.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { isFiltering, type ListQuery, parseSearch, type RuleFilter } from '../query.js';

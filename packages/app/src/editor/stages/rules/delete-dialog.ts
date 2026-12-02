@@ -2,7 +2,7 @@ import type { DeletedLines, Deletion, NamingLine } from '@open-northland/editor/
 import type { RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { noteLine } from '../../shell/note.js';
 import { cappedList } from './listing.js';
@@ -41,10 +41,8 @@ export interface DeleteDialog {
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const { words, deletion } = deps;
   const tag = bcp47Tag();
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, tag), { count });
   const rules = deletion.rules.length;
-  const title = counted(words.title, rules);
+  const title = countText(words.title, rules, tag);
   const named = deletion.lines.length;
   const one = rules === 1;
   const subtitle =
@@ -52,7 +50,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
       ? one
         ? words.unnamedOne
         : words.unnamedMany
-      : counted(one ? words.namedOne : words.namedMany, named);
+      : countText(one ? words.namedOne : words.namedMany, named, tag);
   const listOf = <Item>(items: readonly Item[], text: (item: Item) => string): HTMLElement =>
     dialogList(items, text, words.andMore);
   const body: HTMLElement[] = [listOf(deletion.rules, deps.title)];
@@ -89,9 +87,9 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
     closed: deps.closed,
     actions: {
       cancel: words.cancel,
-      choices: named > 0 ? [{ label: counted(words.keepLines, rules), run: choose('clear') }] : [],
+      choices: named > 0 ? [{ label: countText(words.keepLines, rules, tag), run: choose('clear') }] : [],
       primary: {
-        label: counted(named === 0 ? words.delete : words.deleteWithLines, rules),
+        label: countText(named === 0 ? words.delete : words.deleteWithLines, rules, tag),
         run: choose('remove'),
       },
       danger: true,

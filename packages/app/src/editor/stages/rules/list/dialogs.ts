@@ -8,10 +8,9 @@ import {
   shiftPlan,
 } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, messages } from '../../../../i18n/index.js';
 import { openDeleteDialog } from '../delete-dialog.js';
 import type { FolderActionsDeps } from '../folders.js';
-import { countText } from '../listing.js';
 import type { RuleReading } from '../reading.js';
 import { openReplaceDialog, type ReplaceKind } from '../replace-dialog.js';
 import { openShiftDialog } from '../shift-dialog.js';
@@ -99,8 +98,7 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
           shift(edit, applied) {
             deps.commitBulk(edit);
             deps.toast(
-              formatMessage(pluralForm(applied.moved, list.bulk.shifted, bcp47Tag()), {
-                count: applied.moved,
+              countText(list.bulk.shifted, applied.moved, bcp47Tag(), {
                 amount: applied.amount,
                 way: applied.way,
               }),

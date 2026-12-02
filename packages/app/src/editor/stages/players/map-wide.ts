@@ -3,7 +3,7 @@ import { seatControl, seatEligibility } from '@open-northland/editor/players';
 import { readEnding } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import { joinSentences } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
 import { countedLabel, type PlayersContext } from './context.js';
@@ -105,16 +105,14 @@ export function createMapWide(deps: MapWideDeps): MapWide {
       (entry) => seatEligibility(view.script, entry).claimable && !view.holdings.has(entry.seat),
     ).length;
     const parts: string[] = [];
-    if (empty > 0)
-      parts.push(formatMessage(pluralForm(empty, own.count.withoutUnits, tag), { count: empty }));
+    if (empty > 0) parts.push(countText(own.count.withoutUnits, empty, tag));
     // A closed person's seat reads closed, so it counts as none.
     if (
       view.kind === 'scenario' &&
       !view.script.seats.some((entry) => seatControl(view.script, entry) === 'human')
     )
       parts.push(formatMessage(own.count.noPerson, { human: lobby.human }));
-    if (view.unfilled > 0)
-      parts.push(formatMessage(pluralForm(view.unfilled, own.unfilled.line, tag), { count: view.unfilled }));
+    if (view.unfilled > 0) parts.push(countText(own.unfilled.line, view.unfilled, tag));
     return parts;
   }
 

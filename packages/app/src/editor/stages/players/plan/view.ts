@@ -16,7 +16,7 @@ import {
 } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, countText, formatMessage, messages } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { ContentChoices } from '../../rules/addons/choices.js';
 import { type GuardedMap, mapPlaceOf, type RuleMarks } from '../../rules/map-marks.js';
@@ -268,7 +268,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     setHidden(blank, planOf(view.script, current.seat) !== undefined);
     const empty = emptyPlanFields(current).length;
     setHidden(unfilled, empty === 0);
-    write(unfilledText, formatMessage(pluralForm(empty, own.unfilled, tag), { count: empty }));
+    write(unfilledText, countText(own.unfilled, empty, tag));
     switches.show(current);
     lists.show(current, shown.planReading());
     showPlaces(current);
