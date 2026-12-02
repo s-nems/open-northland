@@ -18,6 +18,7 @@ import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.
 import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { mapFootfallGround } from '../../content/object-gfx/footfall.js';
+import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
 import { petNamesOf } from '../../game/character-names/pet-names.js';
 import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
 import { playerTribe } from '../../game/map/roster.js';
@@ -176,6 +177,13 @@ export async function presentMapWorld(
         )
       : null;
 
+  const loadObjects =
+    ir === null
+      ? undefined
+      : (objects: MapObjectsData) =>
+          pack !== null
+            ? pack.mapObjects(app.renderer, objects, ir, world.elevation)
+            : loadMapObjects(objects, ir, world.elevation, renderer.brightnessField());
   const landscapes =
     host.missions !== undefined && ir !== null
       ? bindScriptLandscapes(
@@ -187,9 +195,7 @@ export async function presentMapWorld(
             ir,
             world.elevation,
             renderer.brightnessField(),
-            pack !== null
-              ? (objects) => pack.mapObjects(app.renderer, objects, ir, world.elevation)
-              : undefined,
+            loadObjects,
           ),
           world.groundWaves,
         )
@@ -258,6 +264,7 @@ export async function presentMapWorld(
     sheet: world.sheet,
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, host.content.goods) } : {}),
+    ...(loadObjects !== undefined ? { loadMarkerObjects: loadObjects } : {}),
     host,
     driver: runtime.driver,
     ...(runtime.offThreadTickCost !== undefined ? { offThreadTickCost: runtime.offThreadTickCost } : {}),

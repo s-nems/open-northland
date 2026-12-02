@@ -13,6 +13,7 @@ import { loadIr } from '../../content/ir/load.js';
 import { loadMinimapCellColours } from '../../content/map/minimap-ground.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
+import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
 import type { RealContentMerge } from '../../content/real-content.js';
 import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
@@ -243,6 +244,10 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     sheet,
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, sim.content.goods) } : {}),
+    // A presentation pack loads map objects onto a map's elevation, which a scene does not build.
+    ...(pack === null && ir !== null
+      ? { loadMarkerObjects: (objects: MapObjectsData) => loadMapObjects(objects, ir) }
+      : {}),
     ...(scene.graphicTribes !== undefined ? { tribes: scene.graphicTribes } : {}),
     ...(playerColourOf !== undefined ? { playerColourOf } : {}),
     host,

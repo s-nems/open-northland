@@ -12,6 +12,7 @@ import type { UnitControls } from '../unit-controls/index.js';
 import type { WeatherFeed } from '../weather-feed.js';
 import { createScriptCamera } from './camera.js';
 import type { CameraJitter, ScriptEffects } from './effects.js';
+import type { GroundMarkers } from './ground-markers.js';
 import type { ScriptMarkers } from './markers.js';
 import { mountMissionTrace } from './mission-trace.js';
 
@@ -40,6 +41,8 @@ export interface ScriptPresentationDeps {
   readonly screen: () => { readonly width: number; readonly height: number };
   readonly elevation?: ElevationField;
   readonly markers: ScriptMarkers;
+  /** Absent without landscape art, as in a scene without content. */
+  readonly groundMarkers?: GroundMarkers;
   readonly effects: ScriptEffects;
   readonly weather: WeatherFeed;
   /** The map's own string by id, for the info lines. */
@@ -75,7 +78,7 @@ export interface ScriptPresentation {
  * diagnostics log for what the script asked for and did not get.
  */
 export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPresentation {
-  const { host, toolPanel, controls, markers, effects, weather } = deps;
+  const { host, toolPanel, controls, markers, groundMarkers, effects, weather } = deps;
   const trace = deps.missionTrace === true ? mountMissionTrace(host) : null;
   let linesTick = Number.NEGATIVE_INFINITY;
   let linesSeat: number | null = null;
@@ -87,18 +90,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     for (const marker of saved.guiMarkers) {
       markers.apply({ kind: 'missionGuiMarker', ...marker, placed: true });
     }
-    for (const marker of saved.groundMarkers) {
-      markers.apply(
-        marker.style === 'import'
-          ? { kind: 'missionImportMarker', point: marker.point, placed: true }
-          : {
-              kind: 'missionAreaMarkers',
-              points: [marker.point],
-              magic: marker.style === 'magic',
-              placed: true,
-            },
-      );
-    }
+    groundMarkers?.restore(saved.groundMarkers);
     weather.writeAll(saved.weather);
   };
   void host.missionPresentation().then((saved) => {
@@ -135,9 +127,11 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             break;
           }
           case 'missionGuiMarker':
+            markers.apply(event);
+            break;
           case 'missionAreaMarkers':
           case 'missionImportMarker':
-            markers.apply(event);
+            groundMarkers?.apply(event);
             break;
           case 'missionWeather':
             weather.write(event);
@@ -209,6 +203,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       lineAnswers.dispose();
       trace?.dispose();
       markers.dispose();
+      groundMarkers?.dispose();
     },
   };
 }

@@ -14,6 +14,7 @@ import type { MissionInfoRow } from '../../../src/game/map/info-lines.js';
 import { messages } from '../../../src/i18n/index.js';
 import type { GameToolPanelHandle } from '../../../src/view/game-tool-panel.js';
 import type { ScriptEffects } from '../../../src/view/script/effects.js';
+import type { GroundMarkers } from '../../../src/view/script/ground-markers.js';
 import type { ScriptMarkers } from '../../../src/view/script/markers.js';
 import { createScriptPresentation } from '../../../src/view/script/presentation.js';
 import type { WeatherFeed } from '../../../src/view/weather-feed.js';
@@ -76,6 +77,11 @@ function harness(
     update: () => undefined,
     dispose: () => undefined,
   };
+  const groundMarkers: GroundMarkers = {
+    apply: (event) => calls.push(`ground:${event.kind}`),
+    restore: (saved) => calls.push(`ground:restore:${saved.map((marker) => marker.style).join()}`),
+    dispose: () => undefined,
+  };
   const effects: ScriptEffects = {
     startEarthquake: (seconds) => calls.push(`quake:${seconds}`),
     jitter: () => null,
@@ -101,6 +107,7 @@ function harness(
     },
     screen: () => SCREEN,
     markers,
+    groundMarkers,
     effects,
     weather,
     mapText: (id) => (id === 7 ? 'Held: %d of %d' : undefined),
@@ -138,14 +145,12 @@ describe('createScriptPresentation', () => {
     await landed();
     expect(calls).toEqual([
       'marker:missionGuiMarker',
-      'marker:missionAreaMarkers',
-      'marker:missionAreaMarkers',
-      'marker:missionImportMarker',
+      'ground:restore:area,magic,import',
       'weather:rain',
       'weather:snow',
     ]);
     presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(4);
   });
 
   it('routes each display event to its surface', () => {
@@ -157,6 +162,7 @@ describe('createScriptPresentation', () => {
       { kind: 'missionSelectHuman', entity: HERO, select: true },
       { kind: 'missionSelectHuman', entity: HERO, select: false },
       { kind: 'missionGuiMarker', marker: 1, point: HERO_NODE, placed: true },
+      { kind: 'missionAreaMarkers', points: [HERO_NODE], magic: false, placed: true },
       { kind: 'missionWeather', weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 100 },
       { kind: 'missionEarthquake', seconds: 3 },
       { kind: 'missionUnsupported', mission: 2, opcode: 'SetVehicle' },
@@ -166,6 +172,7 @@ describe('createScriptPresentation', () => {
       'open:500',
       `select:${HERO}`,
       'marker:missionGuiMarker',
+      'ground:missionAreaMarkers',
       'weather:snow',
       'quake:3',
     ]);

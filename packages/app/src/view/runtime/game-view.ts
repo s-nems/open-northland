@@ -160,6 +160,7 @@ import {
   windTrailGoods,
 } from '../projections/index.js';
 import { createScriptEffects } from '../script/effects.js';
+import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
 import { createScriptPresentation } from '../script/presentation.js';
 import { mountScriptTints } from '../script/tints.js';
@@ -225,6 +226,9 @@ export interface GameViewDeps {
   readonly sheet?: SpriteSheet;
   /** The falling clips felled trees play; absent, a felled tree gives way to its trunk at once. */
   readonly fellingClips?: FellingClips;
+  /** Loads the landscape art of the script's ground markers; absent without decoded content and in a
+   *  scene a presentation pack draws, which then shows no ground markers. */
+  readonly loadMarkerObjects?: LoadMarkerObjects;
   /** The world as the runtime reads it; the entry owns the simulation behind it. */
   readonly host: SessionHost;
   /** The session this client runs: it decides which ticks run, owns tempo and pause, and is where every
@@ -1417,7 +1421,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     pickableDoorBadges = () => drawnDoorBadgesFor(host.snapshot());
     renderer.setHouseBodies(houseBodyOf);
 
-    // The script's markers draw over the world and under every HUD plane.
+    // The script's GUI markers draw over the world and under every HUD plane.
     const scriptOverlay = new Container();
     cleanup.push(() => scriptOverlay.destroy({ children: true }));
     scriptOverlay.zIndex = SCRIPT_OVERLAY_Z;
@@ -1442,6 +1446,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         () => deps.playerColourOf?.(viewerPlayer()) ?? viewerPlayer(),
         deps.elevation,
       ),
+      ...(deps.loadMarkerObjects !== undefined
+        ? { groundMarkers: createGroundMarkers(renderer, deps.loadMarkerObjects) }
+        : {}),
       effects: createScriptEffects(),
       weather: createWeatherFeed(
         deps.mapSize,
