@@ -138,7 +138,7 @@ export function placePickerKinds(
 /** The look of the catalogue's kinds: the label, the graphic's name in the tooltip, a rock's size and the
  *  mark of a kind drawn with another's picture, and the picture the map's loader gives the kind or the
  *  game's art of a building. */
-export function kindTileLook(
+function kindTileLook(
   words: EditorMessages['objects'],
   pictures: KindPictures,
   thumbs: ObjectThumbs,

@@ -24,7 +24,7 @@ export function weatherAreaLabel(words: EditorMessages['terrain']['weather'], ar
 }
 
 /** An area as its row names it: its kind, its density as „Natężenie” counts it and its corners. */
-export function weatherAreaText(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
+function weatherAreaText(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
   return formatMessage(words.area, {
     kind: words.kinds[area.kind],
     density: densityText(area.density),

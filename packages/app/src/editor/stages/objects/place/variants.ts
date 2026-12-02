@@ -26,7 +26,7 @@ import type { Placing } from './place-tool.js';
  * „Buk 2”, „Buk 3” of `beech 01` to `beech 03`; the rarely placed ones only beside a rarely placed entry.
  * Any other entry is its own one variant.
  */
-export function familyVariants(
+function familyVariants(
   catalogue: readonly CatalogueEntry[],
   entry: CatalogueEntry,
 ): readonly CatalogueEntry[] {
@@ -57,7 +57,7 @@ export interface PresetVariantsDeps {
  * animal preset's species, the shoal; or why the node takes none of a landscape preset. Off the map, the
  * kinds of its first part on the part's first ground, which the ghost shows meanwhile.
  */
-export function presetVariantsAt(
+function presetVariantsAt(
   deps: PresetVariantsDeps,
   entry: PresetEntry,
   options: ScatterOptions,

@@ -1,7 +1,7 @@
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 
 /** The kinds of reward a chest hands out itself, in the order „Zawartość skrzyni” groups them. */
-export const CHEST_REWARD_KINDS = ['goods', 'papers', 'settlers', 'animals', 'vehicles'] as const;
+const CHEST_REWARD_KINDS = ['goods', 'papers', 'settlers', 'animals', 'vehicles'] as const;
 export type ChestRewardKind = (typeof CHEST_REWARD_KINDS)[number];
 
 /** What one contents type hands out: its kind of reward and its words. */

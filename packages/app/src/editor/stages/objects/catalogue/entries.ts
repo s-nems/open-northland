@@ -3,6 +3,7 @@ import {
   type KindGroup,
   type LandscapeKind,
   type ObjectCategory,
+  type OwnedUnit,
   SHOAL_FISH,
   unitCategory,
 } from '@open-northland/editor/objects';
@@ -78,9 +79,8 @@ export interface ShoalEntry {
   readonly search: SearchWords;
 }
 
-/** What a unit a seat owns is, which the catalogue lists in this order. */
-export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
-export type OwnedKind = (typeof OWNED_KINDS)[number];
+/** What a unit a seat owns is. */
+export type OwnedKind = OwnedUnit['kind'];
 
 /** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
  *  class, a life stage without a trade, a hero, a monster or a wonder. */
