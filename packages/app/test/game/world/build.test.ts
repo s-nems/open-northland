@@ -2,6 +2,7 @@ import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { grassTerrain, VIKING } from '../../../src/catalog/buildings.js';
 import { JOB_BUILDER } from '../../../src/catalog/jobs.js';
+import { HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { enqueuePlacements } from '../../../src/game/world/build.js';
 import { createSceneWorld } from '../../../src/scenes/runtime.js';
 
@@ -25,11 +26,11 @@ it("gives a placed person the map's own hit points and drawn size, and another h
           tribe: VIKING,
           x: boss.hx,
           y: boss.hy,
-          owner: 0,
+          owner: HUMAN_PLAYER,
           hitpoints: POOL,
           scalePct: SCALE_PCT,
         },
-        { kind: 'human', jobType: JOB_BUILDER, tribe: VIKING, x: plain.hx, y: plain.hy, owner: 0 },
+        { kind: 'human', jobType: JOB_BUILDER, tribe: VIKING, x: plain.hx, y: plain.hy, owner: HUMAN_PLAYER },
       ]),
   });
   sim.step();
@@ -52,10 +53,10 @@ it("starts a placed building at the map's condition, marked for its owner's buil
           tribe: VIKING,
           x: hurt.hx,
           y: hurt.hy,
-          owner: 0,
+          owner: HUMAN_PLAYER,
           conditionPct: CONDITION,
         },
-        { kind: 'building', typeId: HOME, tribe: VIKING, x: whole.hx, y: whole.hy, owner: 0 },
+        { kind: 'building', typeId: HOME, tribe: VIKING, x: whole.hx, y: whole.hy, owner: HUMAN_PLAYER },
       ]),
   });
   sim.step();
