@@ -66,3 +66,21 @@ export function joinSentences(
 ): string {
   return sentences.filter((sentence) => sentence !== '').join(shell.sentenceJoint);
 }
+
+const NAME_OR_NUMBER = /(\{name\}|\{number\})/;
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+
+/** `name` without the copy name one of `templates` („{name} (kopia {number})”) gave it, so a copy of
+ *  a copy is named after the original, never „Fala (kopia) (kopia)”. */
+export function copiedFrom(templates: readonly string[], name: string): string {
+  for (const template of templates) {
+    const pieces = template.split(NAME_OR_NUMBER).map((piece) => {
+      if (piece === '{name}') return '(.+)';
+      if (piece === '{number}') return '\\d+';
+      return piece.replace(REGEX_SPECIAL, '\\$&');
+    });
+    const base = new RegExp(`^${pieces.join('')}$`, 'su').exec(name)?.[1];
+    if (base !== undefined) return base;
+  }
+  return name;
+}

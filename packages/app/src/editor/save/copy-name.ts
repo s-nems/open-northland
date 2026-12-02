@@ -1,6 +1,7 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import { clipText, MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/map-format';
 import { inBin, installedMapStore, loadMapSources } from '../../content/map-source/index.js';
+import { copiedFrom } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 
 type Title = MetaDocument['title'];
@@ -8,19 +9,10 @@ type Title = MetaDocument['title'];
 /** The number of the first copy of a name, which its copy name leaves out. */
 const FIRST_COPY = 1;
 
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const escaped = (text: string): string => text.replace(REGEX_SPECIAL, '\\$&');
-
-/** `name` without the copy name `language` gave it, so a copy of a copy is numbered, not nested. */
-function baseName(language: Language, name: string): string {
+const templatesOf = (language: Language): readonly string[] => {
   const { first, numbered } = messages(language).mapCatalogue.copyName;
-  for (const pattern of [first, numbered]) {
-    const shape = escaped(pattern).replace(escaped('{name}'), '(.+)').replace(escaped('{number}'), '\\d+');
-    const base = new RegExp(`^${shape}$`, 'u').exec(name)?.[1];
-    if (base !== undefined) return base;
-  }
-  return name;
-}
+  return [first, numbered];
+};
 
 /** The copy name `language` gives `name` as copy `number`, its end cut where the format's title
  *  would not hold it. */
@@ -54,7 +46,7 @@ export function copyTitle(title: Title, taken: readonly Title[]): Title | null {
     languages.map((language) => [
       language,
       // A source name's own spaces at its ends stay out of the copy's.
-      copyName(language, baseName(language, (title[language] ?? '').trim()), number),
+      copyName(language, copiedFrom(templatesOf(language), (title[language] ?? '').trim()), number),
     ]);
   for (let number = FIRST_COPY; ; number++) {
     const candidate = named(number);
