@@ -22,6 +22,7 @@ export const shell = {
   mapFilesMissing: 'Mancano questi file della mappa: {files}.',
   mapFilesMore: 'e altri {count}',
   listJoiner: ', ',
+  partJoiner: ' · ',
   sentenceJoint: ' ',
   leftOut: {
     parts: {
@@ -257,7 +258,6 @@ export const shell = {
       slower: 'passo più lento che su questo suolo (dalla mappa)',
       set: 'velocità del passo salvata nella mappa',
     },
-    separator: ' · ',
     owned: '{thing}, giocatore {player} ({colour})',
     beside: 'accanto a: {thing}',
     road: 'Strada, {ground}',

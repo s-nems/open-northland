@@ -29,7 +29,6 @@ export const players = {
         '{count} частей стен и ворот',
       ),
     },
-    joiner: ', ',
     links: forms(
       'Пропадёт {count} связь других юнитов с его юнитами: дом, работа, экипаж или семья.',
       'Пропадут {count} связи других юнитов с его юнитами: дом, работа, экипаж или семья.',
@@ -239,7 +238,6 @@ export const players = {
       'Запреты этого игрока снимают {count} правила:',
       'Запреты этого игрока снимают {count} правил:',
     ),
-    joiner: ', ',
     more: forms(' и ещё {count}', ' и ещё {count}', ' и ещё {count}'),
     rule: '#{number} «{label}»',
     ruleNumber: '#{number}',
@@ -502,7 +500,6 @@ export const players = {
   },
   list: {
     label: 'Список игроков',
-    joiner: ' · ',
     map: 'Вся карта',
     mapScenario: 'команды, настрой, комната',
     mapSkirmish: 'команды, комната',

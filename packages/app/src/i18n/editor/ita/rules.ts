@@ -360,7 +360,6 @@ export const rules = {
     skipTip: "La regola resta nell'editor ma non in partita. Utile per provare la mappa",
     warningsLabel: 'Cosa manca alla regola',
     fill: 'Completa: ',
-    joiner: ', ',
     end: '.',
     neverOn: "Disattivata all'inizio e nessuna regola la attiva, quindi non scatterà mai.",
     unpaced: 'Si ripete ogni {time}, finché le condizioni sono soddisfatte.',
@@ -462,7 +461,6 @@ export const rules = {
     showWhole: 'Mostra tutta la frase',
     foldWhole: 'Riduci la frase',
     fillGroup: '{line}: ',
-    groupJoiner: ' · ',
     writeInTexts: 'Traduci in «Testi e file»',
     shared: {
       line: counted(

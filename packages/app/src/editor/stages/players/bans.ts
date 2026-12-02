@@ -182,7 +182,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const tag = bcp47Tag();
     line.append(countText(own.lifting, rules.length, tag), ' ');
     for (const [at, rule] of rules.slice(0, SHOWN_RULES).entries()) {
-      if (at > 0) line.append(own.joiner);
+      if (at > 0) line.append(ctx.words.shell.listJoiner);
       line.append(ruleLink(ctx, rule, `bans.rule.${rule}`));
     }
     const rest = rules.length - SHOWN_RULES;

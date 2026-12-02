@@ -389,7 +389,6 @@ export const rules = {
     skipTip: 'Правило остаётся в редакторе, но в игре его нет. Удобно для проб карты',
     warningsLabel: 'Чего не хватает правилу',
     fill: 'Заполните: ',
-    joiner: ', ',
     end: '.',
     neverOn: 'Выключено в начале, и ни одно правило его не включает, поэтому оно не сработает.',
     unpaced: 'Повторяется раз в {time}, пока условия выполняются.',
@@ -484,7 +483,6 @@ export const rules = {
     showWhole: 'Показать всё предложение',
     foldWhole: 'Свернуть предложение',
     fillGroup: '{line}: ',
-    groupJoiner: ' · ',
     writeInTexts: 'Перевести в «Текстах»',
     shared: {
       line: forms(

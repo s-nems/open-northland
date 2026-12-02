@@ -118,9 +118,7 @@ export function equipmentBlock(
       : [
           noteLine(
             formatMessage(own.notShared, {
-              slots: absent
-                .map((slot) => slotNames[SLOT_WORDS[slot]])
-                .join(deps.words.objects.properties.separator),
+              slots: absent.map((slot) => slotNames[SLOT_WORDS[slot]]).join(deps.words.shell.listJoiner),
             }),
           ),
         ];

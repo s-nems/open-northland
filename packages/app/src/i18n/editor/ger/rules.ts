@@ -357,7 +357,6 @@ export const rules = {
     skipTip: 'Die Regel bleibt im Editor, im Spiel fehlt sie. Nützlich zum Ausprobieren der Karte',
     warningsLabel: 'Was der Regel fehlt',
     fill: 'Ausfüllen: ',
-    joiner: ', ',
     end: '.',
     neverOn: 'Zu Beginn ausgeschaltet, und keine Regel schaltet sie ein: Sie löst nie aus.',
     unpaced: 'Wiederholt sich alle {time}, solange die Bedingungen erfüllt sind.',
@@ -458,7 +457,6 @@ export const rules = {
     showWhole: 'Ganzen Satz zeigen',
     foldWhole: 'Satz einklappen',
     fillGroup: '{line}: ',
-    groupJoiner: ' · ',
     writeInTexts: 'In „Texte und Dateien“ übersetzen',
     shared: {
       line: counted(

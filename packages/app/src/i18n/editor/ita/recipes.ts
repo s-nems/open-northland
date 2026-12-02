@@ -10,7 +10,6 @@ export const recipes = {
   once: 'Il modulo scrive una sola volta regole normali nella nuova cartella {folder}. Poi non si può più riaprire su di esse: da lì cambi le regole stesse.',
   create: 'Crea le regole',
   missing: 'Manca: {parts}.',
-  joiner: ', ',
   made: {
     one: 'Nella cartella {folder} è nata {count} regola. La cambi come tutte le altre.',
     few: 'Nella cartella {folder} sono nate {count} regole. Le cambi come tutte le altre.',

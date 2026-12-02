@@ -191,7 +191,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     const detail = [...held]
       .sort((a, b) => b[1] - a[1])
       .map(([good, units]) => formatMessage(own.good, { good, units: amount(units) }))
-      .join(own.goodsJoiner);
+      .join(ctx.words.shell.partJoiner);
     const marks = [...goods].flatMap(([good, lowest]) =>
       (held.get(good) ?? 0) === lowest
         ? [formatMessage(lowest === 0 ? own.goodMissing : own.goodLowest, { good })]

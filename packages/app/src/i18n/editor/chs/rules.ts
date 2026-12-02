@@ -307,7 +307,6 @@ export const rules = {
     skipTip: '规则留在编辑器中，但游戏中没有它。试玩地图时很有用',
     warningsLabel: '规则还缺少什么',
     fill: '请填写：',
-    joiner: '、',
     end: '。',
     neverOn: '开局时关闭，且没有规则启用它，所以它不会触发。',
     unpaced: '条件成立期间每隔 {time} 重复一次。',
@@ -397,7 +396,6 @@ export const rules = {
     showWhole: '显示完整句子',
     foldWhole: '收起句子',
     fillGroup: '{line}：',
-    groupJoiner: ' · ',
     writeInTexts: '在“文本和文件”中翻译',
     shared: {
       line: anyCount('这段文本还用在另外 {count} 处：修改会同时改变所有这些地方。'),

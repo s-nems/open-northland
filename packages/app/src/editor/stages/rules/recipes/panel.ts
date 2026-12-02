@@ -236,7 +236,10 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     view.show();
     const gaps = view.missing();
     setDisabled(create, gaps.length > 0);
-    write(missing, gaps.length === 0 ? '' : formatMessage(own.missing, { parts: gaps.join(own.joiner) }));
+    write(
+      missing,
+      gaps.length === 0 ? '' : formatMessage(own.missing, { parts: gaps.join(words.shell.listJoiner) }),
+    );
     setHidden(missing, gaps.length === 0);
     const edit = gaps.length === 0 ? view.write() : null;
     const shown = edit === null || edit.refused !== null ? [] : preview(edit);

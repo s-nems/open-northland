@@ -21,6 +21,7 @@ export const shell = {
   mapFilesMissing: '地圖缺少這些檔案：{files}。',
   mapFilesMore: '以及另外 {count} 個',
   listJoiner: '、',
+  partJoiner: ' · ',
   sentenceJoint: '',
   leftOut: {
     parts: {
@@ -245,7 +246,6 @@ export const shell = {
       slower: '步速比這種地面慢（來自地圖）',
       set: '地圖中設定的步速',
     },
-    separator: ' · ',
     owned: '{thing}，玩家 {player}（{colour}）',
     beside: '旁邊：{thing}',
     road: '道路，{ground}',

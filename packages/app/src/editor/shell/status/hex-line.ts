@@ -35,7 +35,7 @@ export function hexLineText(
   rough: RoughnessException | null,
 ): HexLine {
   const { shell } = words;
-  const { separator } = shell.hexLine;
+  const separator = shell.partJoiner;
   const thing = hex.taker === null ? null : names.thing(hex.taker);
   const named = thing === null ? groundText(hex, at, names, shell) : thingText(hex, thing, names, shell);
   const tinted =

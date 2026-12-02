@@ -21,6 +21,7 @@ export const shell = {
   mapFilesMissing: 'Не хватает этих файлов карты: {files}.',
   mapFilesMore: 'и ещё {count}',
   listJoiner: ', ',
+  partJoiner: ' · ',
   sentenceJoint: ' ',
   leftOut: {
     parts: {
@@ -251,7 +252,6 @@ export const shell = {
       slower: 'шаг медленнее, чем на этой почве (задано картой)',
       set: 'скорость шага задана в карте',
     },
-    separator: ' · ',
     owned: '{thing}, игрок {player} ({colour})',
     beside: 'рядом: {thing}',
     road: 'Дорога, {ground}',

@@ -835,7 +835,6 @@ export const objects = {
       removeNameTip: '移除所有语言中的名字。此人仍留在地图上。',
       second: '游戏只把群组的名字给群组在地图上的第一个人：{first}。此人不能有名字。',
       missing: '未翻译：{languages}。',
-      joint: '、',
       translate: '在“文本和文件”中翻译',
       groupsFull: '地图上的群组已达上限，而名字需要一个群组。',
       people: '民族',
@@ -912,7 +911,6 @@ export const objects = {
       fightNote: '开局时的战斗经验点数。达到 {full} 时他就是老兵。',
       general: '{job}：通用',
       track: '{job}：{goods}',
-      joint: '、',
       add: '添加经验…',
       workNote: '数字表示他做过这项工作的次数。它会像游戏中的工作一样计入职业学习。',
       hero: '地图给这位英雄设置了经验，但游戏不给英雄经验。',
@@ -1022,7 +1020,6 @@ export const objects = {
     cargoOver: '只装得下 {max}：其余的游戏不会装载。',
     cargoNoRoom: '已经没有空间：游戏不会装载这些。',
     fromMap: '来自地图：{fields}',
-    separator: '、',
     fromMapTip: '地图把这些保存在单位上，这里没有字段可以修改它们。单位移动时会带着它们。',
     kept: {
       behaviour: '行为',

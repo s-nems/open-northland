@@ -237,7 +237,9 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const kept = keptFields(unit);
     if (kept.length === 0) return [];
     const line = noteLine(
-      formatMessage(own.fromMap, { fields: kept.map((each) => own.kept[each]).join(own.separator) }),
+      formatMessage(own.fromMap, {
+        fields: kept.map((each) => own.kept[each]).join(deps.words.shell.listJoiner),
+      }),
     );
     line.classList.add('editor-objects__kept');
     setTip(line, own.fromMapTip);

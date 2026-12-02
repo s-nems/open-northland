@@ -877,7 +877,6 @@ export const objects = {
       second:
         'Il gioco dà il nome del gruppo solo alla prima persona del gruppo sulla mappa: {first}. Questa persona non può avere un nome.',
       missing: 'Traduzione mancante: {languages}.',
-      joint: ', ',
       translate: 'Traduzioni nella fase Testi e file',
       groupsFull: 'La mappa ha già tutti i gruppi che può avere, e un nome ha bisogno di un gruppo.',
       people: 'Popolo',
@@ -961,7 +960,6 @@ export const objects = {
       fightNote: "Punti di esperienza in combattimento all'inizio. A {full} è un veterano.",
       general: '{job}: generale',
       track: '{job}: {goods}',
-      joint: ', ',
       add: 'Aggiungi esperienza…',
       workNote:
         'Il numero è quante volte ha svolto il lavoro. Conta per imparare le professioni come il lavoro nel gioco.',
@@ -1074,7 +1072,6 @@ export const objects = {
     cargoOver: "C'è posto per {max}: il resto il gioco non lo carica.",
     cargoNoRoom: "Non c'è più posto: il gioco non lo carica.",
     fromMap: 'Dalla mappa: {fields}',
-    separator: ', ',
     fromMapTip:
       "La mappa lo ha salvato con l'unità e nessun campo qui lo cambia. L'unità lo porta con sé quando si sposta.",
     kept: {

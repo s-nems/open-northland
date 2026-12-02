@@ -22,6 +22,7 @@ export const shell = {
   mapFilesMore: 'and {count} more',
   /** Between the items of a list in running text, and between two sentences (none in Chinese). */
   listJoiner: ', ',
+  partJoiner: ' · ',
   sentenceJoint: ' ',
   leftOut: {
     parts: {
@@ -253,7 +254,6 @@ export const shell = {
       slower: 'slower step than on this ground (from the map)',
       set: 'step pace set in the map',
     },
-    separator: ' · ',
     owned: '{thing}, player {player} ({colour})',
     beside: 'beside: {thing}',
     road: 'Road, {ground}',

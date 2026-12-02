@@ -12,7 +12,6 @@ export const recipes = {
   once: 'Formularz raz napisze zwykłe reguły do nowego folderu {folder}. Potem nie da się go już na nich otworzyć: zmieniasz wtedy same reguły.',
   create: 'Utwórz reguły',
   missing: 'Brakuje: {parts}.',
-  joiner: ', ',
   made: forms(
     'W folderze {folder} powstała {count} reguła. Zmienisz ją jak każdą inną.',
     'W folderze {folder} powstały {count} reguły. Zmienisz je jak każde inne.',

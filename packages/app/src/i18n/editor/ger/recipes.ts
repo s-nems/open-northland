@@ -10,7 +10,6 @@ export const recipes = {
   once: 'Das Formular schreibt einmal gewöhnliche Regeln in den neuen Ordner {folder}. Später lässt es sich auf ihnen nicht wieder öffnen: Dann änderst du die Regeln selbst.',
   create: 'Regeln anlegen',
   missing: 'Es fehlt: {parts}.',
-  joiner: ', ',
   made: {
     one: 'Im Ordner {folder} ist {count} Regel entstanden. Du änderst sie wie jede andere.',
     few: 'Im Ordner {folder} sind {count} Regeln entstanden. Du änderst sie wie jede andere.',

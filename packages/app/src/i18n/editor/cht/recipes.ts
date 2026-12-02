@@ -10,7 +10,6 @@ export const recipes = {
   once: '表單只會把普通規則寫入新資料夾 {folder} 一次。之後無法再在這些規則上開啟它：屆時你直接修改規則本身。',
   create: '建立規則',
   missing: '缺少：{parts}。',
-  joiner: '、',
   made: {
     one: '已在資料夾{folder}中建立 {count} 條規則。你可以像修改其他規則一樣修改它們。',
     few: '已在資料夾{folder}中建立 {count} 條規則。你可以像修改其他規則一樣修改它們。',

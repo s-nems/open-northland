@@ -146,7 +146,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     const [first] = titles;
     if (first === undefined) return opened.goalHidden;
     if (titles.length === 1) return formatMessage(opened.goalShownBy, { rule: first });
-    return formatMessage(opened.goalShownByMany, { rules: titles.join(opened.joiner) });
+    return formatMessage(opened.goalShownByMany, { rules: titles.join(deps.words.shell.listJoiner) });
   };
   goalField.append(missing, emphasis, unseen, shared.element);
 
@@ -206,7 +206,7 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
     const node = element('p', 'editor-rule__links');
     node.append(
       `${lead} `,
-      ...items.flatMap((item, at) => (at === 0 ? [item] : [opened.joiner, item])),
+      ...items.flatMap((item, at) => (at === 0 ? [item] : [deps.words.shell.listJoiner, item])),
       opened.end,
     );
     return node;

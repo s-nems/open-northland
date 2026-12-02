@@ -25,7 +25,6 @@ export const players = {
       signpost: counted('{count} 座路標'),
       wall: counted('{count} 段城牆或城門'),
     },
-    joiner: '、',
     links: counted('其他單位與這名玩家的單位之間的 {count} 個關聯會消失：住所、工作、乘員或家庭。'),
     offers: counted('這名玩家建築中的 {count} 個交易提議會消失。'),
     also: '同時消失：{list}。',
@@ -205,7 +204,6 @@ export const players = {
     note: '禁令一直有效，直到某條規則將其解除（「解除地圖禁令」）。',
     noLifting: '沒有規則解除該玩家的禁令。',
     lifting: counted('{count} 條規則解除該玩家的禁令：'),
-    joiner: '、',
     more: counted('，另有 {count} 條'),
     rule: '#{number}「{label}」',
     ruleNumber: '#{number}',
@@ -443,7 +441,6 @@ export const players = {
   },
   list: {
     label: '玩家清單',
-    joiner: ' · ',
     map: '整張地圖',
     mapScenario: '隊伍、態度、房間',
     mapSkirmish: '隊伍、房間',

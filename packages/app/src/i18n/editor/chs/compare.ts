@@ -41,7 +41,6 @@ export const compareWords = {
   noRival: '没有对手',
   noRoute: '步行无法到达',
   straight: '直线距离 {hexes}，对手：{player}',
-  goodsJoiner: ' · ',
   good: '{good} {units}',
   goodMissing: '{good}：无',
   goodLowest: '{good}：最少',

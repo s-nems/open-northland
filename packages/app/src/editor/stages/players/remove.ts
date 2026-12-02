@@ -97,7 +97,8 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     ),
     ...(lost.objects > 0 ? [countText(own.kinds.wall, lost.objects, tag)] : []),
   ];
-  if (units.length > 0) lines.push(noteLine(formatMessage(own.units, { list: units.join(own.joiner) })));
+  if (units.length > 0)
+    lines.push(noteLine(formatMessage(own.units, { list: units.join(ctx.words.shell.listJoiner) })));
   if (lost.links > 0) lines.push(noteLine(countText(own.links, lost.links, tag)));
   const start = ctx.words.players.start;
   for (const group of lost.emptied) {
@@ -109,7 +110,8 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     ...(lost.bans > 0 ? [countText(own.bans, lost.bans, tag)] : []),
     ...(lost.plan ? [own.plan] : []),
   ];
-  if (also.length > 0) lines.push(noteLine(formatMessage(own.also, { list: also.join(own.joiner) })));
+  if (also.length > 0)
+    lines.push(noteLine(formatMessage(own.also, { list: also.join(ctx.words.shell.listJoiner) })));
   const moduleText = ({ module, off, count }: ModuleLoss): string => {
     if (module === 'siege') return off ? own.modules.siegeOff : countText(own.modules.siege, count, tag);
     return off ? own.modules.off : own.modules[module];

@@ -29,7 +29,6 @@ export const players = {
         '{count} elementów murów i bram',
       ),
     },
-    joiner: ', ',
     links: forms(
       'Znika {count} powiązanie innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
       'Znikają {count} powiązania innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
@@ -235,7 +234,6 @@ export const players = {
       'Zakazy tego gracza zdejmują {count} reguły:',
       'Zakazy tego gracza zdejmuje {count} reguł:',
     ),
-    joiner: ', ',
     more: forms(' i jeszcze {count}', ' i jeszcze {count}', ' i jeszcze {count}'),
     rule: '#{number} „{label}”',
     ruleNumber: '#{number}',
@@ -497,7 +495,6 @@ export const players = {
   },
   list: {
     label: 'Lista graczy',
-    joiner: ' · ',
     map: 'Cała mapa',
     mapScenario: 'drużyny, stosunki, pokój',
     mapSkirmish: 'drużyny, pokój',

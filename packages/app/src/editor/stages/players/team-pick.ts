@@ -80,7 +80,7 @@ export function teamNotice(all: EditorMessages, before: PlayersView, after: Play
   const words = all.players;
   const change = teamChange(before.teams, after.teams);
   const players = (view: PlayersView, team: readonly Seat[]) =>
-    team.map((seat) => seatText(all.shell, seat, seatNaming(view, seat))).join(words.bans.joiner);
+    team.map((seat) => seatText(all.shell, seat, seatNaming(view, seat))).join(all.shell.listJoiner);
   return joinSentences(all.shell, [
     ...change.formed.map((team) => formatMessage(words.team.formed, { players: players(after, team) })),
     ...change.broken.map((team) => formatMessage(words.team.broken, { players: players(before, team) })),

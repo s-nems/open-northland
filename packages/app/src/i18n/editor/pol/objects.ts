@@ -854,7 +854,6 @@ export const objects = {
       second:
         'Imię jego grupy gra daje tylko pierwszemu z niej na mapie: {first}. Ten człowiek imienia mieć nie może.',
       missing: 'Brak tłumaczenia: {languages}.',
-      joint: ', ',
       translate: 'Tłumaczenia w etapie Teksty i pliki',
       groupsFull: 'Mapa ma już najwięcej grup, ile może, a imię potrzebuje grupy.',
       people: 'Lud',
@@ -935,7 +934,6 @@ export const objects = {
       fightNote: 'Punkty doświadczenia w walce na start. Przy {full} jest weteranem.',
       general: '{job}: ogólne',
       track: '{job}: {goods}',
-      joint: ', ',
       add: 'Dodaj doświadczenie…',
       workNote: 'Liczba to tyle razy wykonanej pracy. Liczy się do nauki zawodów tak samo jak praca w grze.',
       hero: 'Mapa zapisała bohaterowi doświadczenie, ale gra go bohaterom nie nadaje.',
@@ -1045,7 +1043,6 @@ export const objects = {
     cargoOver: 'Zmieści się {max}: reszty gra nie załaduje.',
     cargoNoRoom: 'Nie ma już miejsca: gra tego nie załaduje.',
     fromMap: 'Z mapy: {fields}',
-    separator: ', ',
     fromMapTip:
       'Mapa zapisała to przy jednostce, a żadne pole tu tego nie zmienia. Jednostka zabiera to przy przeniesieniu.',
     kept: {

@@ -10,7 +10,6 @@ export const recipes = {
   once: '表单只会把普通规则写入新文件夹 {folder} 一次。之后无法再在这些规则上打开它：届时你直接修改规则本身。',
   create: '创建规则',
   missing: '缺少：{parts}。',
-  joiner: '、',
   made: {
     one: '已在文件夹{folder}中创建 {count} 条规则。你可以像修改其他规则一样修改它们。',
     few: '已在文件夹{folder}中创建 {count} 条规则。你可以像修改其他规则一样修改它们。',

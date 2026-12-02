@@ -105,9 +105,12 @@ export function createRemarks(deps: RemarksDeps): {
         text.append(
           opened.fill,
           ...remark.lines.flatMap(({ line, slots: own }, at) => [
-            ...(at === 0 ? [] : [opened.groupJoiner]),
+            ...(at === 0 ? [] : [deps.words.shell.partJoiner]),
             formatMessage(opened.fillGroup, { line }),
-            ...own.flatMap((slot, place) => [...(place === 0 ? [] : [opened.joiner]), link(slot)]),
+            ...own.flatMap((slot, place) => [
+              ...(place === 0 ? [] : [deps.words.shell.listJoiner]),
+              link(slot),
+            ]),
           ]),
           opened.end,
         );

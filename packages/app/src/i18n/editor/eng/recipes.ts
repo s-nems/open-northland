@@ -12,7 +12,6 @@ export const recipes = {
   once: 'The form writes ordinary rules into the new folder {folder}, once. It cannot be opened on them again later: you then change the rules themselves.',
   create: 'Write the rules',
   missing: 'Missing: {parts}.',
-  joiner: ', ',
   made: counted(
     '{count} rule was written in the folder {folder}. Change it like any other.',
     '{count} rules were written in the folder {folder}. Change them like any other.',

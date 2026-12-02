@@ -872,7 +872,6 @@ export const objects = {
       second:
         'Den Namen seiner Gruppe gibt das Spiel nur der ersten Person der Gruppe auf der Karte: {first}. Diese Person kann keinen Namen haben.',
       missing: 'Nicht übersetzt: {languages}.',
-      joint: ', ',
       translate: 'Übersetzungen in Texte und Dateien',
       groupsFull:
         'Die Karte hat schon so viele Gruppen, wie sie fassen kann, und ein Name braucht eine Gruppe.',
@@ -959,7 +958,6 @@ export const objects = {
       fightNote: 'Kampferfahrungspunkte zu Beginn. Bei {full} ist er ein Veteran.',
       general: '{job}: allgemein',
       track: '{job}: {goods}',
-      joint: ', ',
       add: 'Erfahrung hinzufügen…',
       workNote:
         'Die Zahl gibt an, wie oft er die Arbeit verrichtet hat. Sie zählt beim Erlernen von Berufen wie Arbeit im Spiel.',
@@ -1072,7 +1070,6 @@ export const objects = {
     cargoOver: 'Platz ist für {max}: Den Rest lädt das Spiel nicht.',
     cargoNoRoom: 'Es ist kein Platz mehr: Das Spiel lädt das nicht.',
     fromMap: 'Von der Karte: {fields}',
-    separator: ', ',
     fromMapTip:
       'Die Karte hat das bei der Einheit gespeichert, und kein Eingabefeld hier ändert es. Die Einheit nimmt es beim Verschieben mit.',
     kept: {

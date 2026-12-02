@@ -835,7 +835,6 @@ export const objects = {
       removeNameTip: '移除所有語言中的名字。此人仍留在地圖上。',
       second: '遊戲只把群組的名字給群組在地圖上的第一個人：{first}。此人不能有名字。',
       missing: '未翻譯：{languages}。',
-      joint: '、',
       translate: '在「文字和檔案」中翻譯',
       groupsFull: '地圖上的群組已達上限，而名字需要一個群組。',
       people: '民族',
@@ -912,7 +911,6 @@ export const objects = {
       fightNote: '開局時的戰鬥經驗點數。達到 {full} 時他就是老兵。',
       general: '{job}：通用',
       track: '{job}：{goods}',
-      joint: '、',
       add: '新增經驗…',
       workNote: '數字表示他做過這項工作的次數。它會像遊戲中的工作一樣計入職業學習。',
       hero: '地圖給這位英雄設定了經驗，但遊戲不給英雄經驗。',
@@ -1022,7 +1020,6 @@ export const objects = {
     cargoOver: '只裝得下 {max}：其餘的遊戲不會裝載。',
     cargoNoRoom: '已經沒有空間：遊戲不會裝載這些。',
     fromMap: '來自地圖：{fields}',
-    separator: '、',
     fromMapTip: '地圖把這些儲存在單位上，這裡沒有欄位可以修改它們。單位移動時會帶著它們。',
     kept: {
       behaviour: '行為',

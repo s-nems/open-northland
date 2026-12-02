@@ -26,7 +26,6 @@ export const players = {
       signpost: counted('{count} cartello indicatore', '{count} cartelli indicatori'),
       wall: counted('{count} tratto di mura o porta', '{count} tratti di mura e porte'),
     },
-    joiner: ', ',
     links: counted(
       'Sparisce {count} legame di altre unità con le sue unità: una casa, un lavoro, un equipaggio o una famiglia.',
       'Spariscono {count} legami di altre unità con le sue unità: case, lavori, equipaggi o famiglie.',
@@ -231,7 +230,6 @@ export const players = {
       '{count} regola toglie i divieti di questo giocatore:',
       '{count} regole tolgono i divieti di questo giocatore:',
     ),
-    joiner: ', ',
     more: counted(' e altre {count}', ' e altre {count}'),
     rule: '#{number} «{label}»',
     ruleNumber: '#{number}',
@@ -496,7 +494,6 @@ export const players = {
   },
   list: {
     label: 'Lista dei giocatori',
-    joiner: ' · ',
     map: 'Tutta la mappa',
     mapScenario: 'squadre, atteggiamenti, stanza',
     mapSkirmish: 'squadre, stanza',

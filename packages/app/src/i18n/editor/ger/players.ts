@@ -26,7 +26,6 @@ export const players = {
       signpost: counted('{count} Wegweiser', '{count} Wegweiser'),
       wall: counted('{count} Mauer- oder Torstück', '{count} Mauer- und Torstücke'),
     },
-    joiner: ', ',
     links: counted(
       '{count} Verbindung anderer Einheiten zu seinen Einheiten fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
       '{count} Verbindungen anderer Einheiten zu seinen Einheiten fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
@@ -233,7 +232,6 @@ export const players = {
       '{count} Regel hebt Verbote dieses Spielers auf:',
       '{count} Regeln heben Verbote dieses Spielers auf:',
     ),
-    joiner: ', ',
     more: counted(' und {count} weitere', ' und {count} weitere'),
     rule: '#{number} „{label}“',
     ruleNumber: '#{number}',
@@ -494,7 +492,6 @@ export const players = {
   },
   list: {
     label: 'Spielerliste',
-    joiner: ' · ',
     map: 'Ganze Karte',
     mapScenario: 'Teams, Verhältnisse, Raum',
     mapSkirmish: 'Teams, Raum',

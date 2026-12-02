@@ -39,7 +39,10 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
   const trackName = (track: ExperienceTrackChoice): string =>
     track.goods.length === 0
       ? formatMessage(own.general, { job: track.jobName })
-      : formatMessage(own.track, { job: track.jobName, goods: track.goods.join(own.joint) });
+      : formatMessage(own.track, {
+          job: track.jobName,
+          goods: track.goods.join(deps.words.shell.listJoiner),
+        });
 
   return (unit) => {
     if (unit.kind !== 'person') return null;

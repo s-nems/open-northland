@@ -44,7 +44,6 @@ export const compareWords = {
   noRival: 'nessun rivale',
   noRoute: 'a piedi non ci arriva',
   straight: "{hexes} in linea d'aria, rivale: {player}",
-  goodsJoiner: ' · ',
   good: '{good} {units}',
   goodMissing: '{good}: assente',
   goodLowest: '{good}: il minimo',

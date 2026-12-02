@@ -185,7 +185,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     const line = element('p', 'editor-note');
     if (missing.length > 0) {
       const names = messages().mainMenu.settings.languageNames;
-      const list = missing.map((language) => names[language]).join(own.joint);
+      const list = missing.map((language) => names[language]).join(deps.words.shell.listJoiner);
       line.append(`${formatMessage(own.missing, { languages: list })} `);
     }
     const open = button('editor-link');
@@ -325,10 +325,14 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
           formatMessage(own.goodCount, { good: contentName(deps.words, choices, 'good', good), count }),
         );
         const said = joinSentences(deps.words.shell, [
-          goods.length === 0 ? '' : formatMessage(own.droppedCargo, { goods: goods.join(own.joint) }),
+          goods.length === 0
+            ? ''
+            : formatMessage(own.droppedCargo, { goods: goods.join(deps.words.shell.listJoiner) }),
           crews.lost.length === 0
             ? ''
-            : formatMessage(own.droppedCrew, { people: crews.lost.map(called).join(own.joint) }),
+            : formatMessage(own.droppedCrew, {
+                people: crews.lost.map(called).join(deps.words.shell.listJoiner),
+              }),
         ]);
         if (said !== '') notes.tell(KEYS.vehicle, said);
       },

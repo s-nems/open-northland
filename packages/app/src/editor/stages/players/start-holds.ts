@@ -116,7 +116,7 @@ function summary(ctx: PlayersContext, units: readonly Unit[], opened: UnitId, no
         ? own.none
         : held
             .map((item) => formatMessage(own.heldItem, { name: item.name, count: item.count }))
-            .join(ctx.words.players.list.joiner),
+            .join(ctx.words.shell.partJoiner),
     );
     holds.append(term, text);
   };

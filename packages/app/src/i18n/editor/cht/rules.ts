@@ -307,7 +307,6 @@ export const rules = {
     skipTip: '規則留在編輯器中，但遊戲中沒有它。試玩地圖時很有用',
     warningsLabel: '規則還缺少什麼',
     fill: '請填寫：',
-    joiner: '、',
     end: '。',
     neverOn: '開局時關閉，且沒有規則啟用它，所以它不會觸發。',
     unpaced: '條件成立期間每隔 {time} 重複一次。',
@@ -397,7 +396,6 @@ export const rules = {
     showWhole: '顯示完整句子',
     foldWhole: '收合句子',
     fillGroup: '{line}：',
-    groupJoiner: ' · ',
     writeInTexts: '在「文字和檔案」中翻譯',
     shared: {
       line: anyCount('這段文字還用在另外 {count} 處：修改會同時改變所有這些地方。'),

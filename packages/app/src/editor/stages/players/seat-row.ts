@@ -96,7 +96,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
           ...(team === undefined
             ? []
             : [formatMessage(messages().mainMenu.lineup.team, { n: view.teams.indexOf(team) + 1 })]),
-        ].join(own.list.joiner),
+        ].join(ctx.words.shell.partJoiner),
       );
 
       // A seat a person may take needs a unit to start with, a headquarters or not; the map's own

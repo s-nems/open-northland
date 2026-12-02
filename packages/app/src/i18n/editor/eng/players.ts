@@ -27,7 +27,6 @@ export const players = {
       signpost: counted('{count} signpost', '{count} signposts'),
       wall: counted('{count} piece of wall or gate', '{count} pieces of walls and gates'),
     },
-    joiner: ', ',
     links: counted(
       '{count} link of other units to its units goes: a home, a workplace, a crew or a family.',
       '{count} links of other units to its units go: homes, workplaces, crews or families.',
@@ -222,7 +221,6 @@ export const players = {
     note: 'A ban holds until a rule lifts it (“lift the map ban”).',
     noLifting: "No rule lifts this player's bans.",
     lifting: counted("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
-    joiner: ', ',
     more: counted(' and {count} more', ' and {count} more'),
     rule: '#{number} “{label}”',
     ruleNumber: '#{number}',
@@ -474,7 +472,6 @@ export const players = {
   } satisfies Readonly<Record<PlayerStep, string>>,
   list: {
     label: 'Player list',
-    joiner: ' · ',
     map: 'Whole map',
     mapScenario: 'teams, attitudes, room',
     mapSkirmish: 'teams, room',

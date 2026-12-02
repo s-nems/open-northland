@@ -358,7 +358,6 @@ export const rules = {
     skipTip: 'The rule stays in the editor but not in the game. Useful for trying the map out',
     warningsLabel: 'What the rule lacks',
     fill: 'Fill in: ',
-    joiner: ', ',
     end: '.',
     neverOn: 'Switched off at start and no rule switches it on, so it never fires.',
     unpaced: 'Repeats every {time} while its conditions hold.',
@@ -454,7 +453,6 @@ export const rules = {
     showWhole: 'Show the whole sentence',
     foldWhole: 'Fold the sentence',
     fillGroup: '{line}: ',
-    groupJoiner: ' · ',
     writeInTexts: 'Translate in Texts',
     shared: {
       line: counted(

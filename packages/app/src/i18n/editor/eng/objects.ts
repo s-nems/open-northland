@@ -851,7 +851,6 @@ export const objects = {
       second:
         "The game gives his group's name only to the group's first person on the map: {first}. This person cannot have a name.",
       missing: 'Not translated: {languages}.',
-      joint: ', ',
       translate: 'Translations in Texts and files',
       groupsFull: 'The map already holds as many groups as it can, and a name needs a group.',
       people: 'People',
@@ -933,7 +932,6 @@ export const objects = {
       fightNote: 'Points of fight experience at the start. At {full} he is a veteran.',
       general: '{job}: general',
       track: '{job}: {goods}',
-      joint: ', ',
       add: 'Add experience…',
       workNote:
         'The number is how many times he did the work. It counts towards learning trades as work in the game does.',
@@ -1044,7 +1042,6 @@ export const objects = {
     cargoOver: 'There is room for {max}: the game does not load the rest.',
     cargoNoRoom: 'No room is left: the game does not load this.',
     fromMap: 'From the map: {fields}',
-    separator: ', ',
     fromMapTip:
       'The map stored this with the unit, and no field here changes it. The unit takes it along when it moves.',
     kept: {

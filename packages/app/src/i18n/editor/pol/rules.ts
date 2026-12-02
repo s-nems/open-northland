@@ -383,7 +383,6 @@ export const rules = {
     skipTip: 'Reguła zostaje w edytorze, w grze jej nie ma. Przydaje się przy próbach mapy',
     warningsLabel: 'Czego brakuje regule',
     fill: 'Uzupełnij: ',
-    joiner: ', ',
     end: '.',
     neverOn: 'Wyłączona na starcie i żadna reguła jej nie włącza, więc nie zadziała.',
     unpaced: 'Powtarza się co {time}, dopóki warunki są spełnione.',
@@ -478,7 +477,6 @@ export const rules = {
     showWhole: 'Pokaż całe zdanie',
     foldWhole: 'Zwiń zdanie',
     fillGroup: '{line}: ',
-    groupJoiner: ' · ',
     writeInTexts: 'Przetłumacz w Tekstach',
     shared: {
       line: forms(
