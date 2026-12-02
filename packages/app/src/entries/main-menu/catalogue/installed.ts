@@ -28,6 +28,10 @@ function installedDate(at: number): string {
   return new Intl.DateTimeFormat(bcp47Tag(), { dateStyle: 'medium' }).format(new Date(at));
 }
 
+/** Whether `group` holds maps of the editor, which count against no limit. */
+const authored = (group: InstalledGroup): boolean =>
+  group.records.some((record) => record.source === 'editor');
+
 interface InstalledActions {
   pick(record: InstalledMapRecord): void;
   rebuild(entryId: string): void;
@@ -49,7 +53,7 @@ function groupRow(
   const title =
     row?.entry.title ?? (map === null ? (group.source?.name ?? group.entryId) : mapItem(map.index).title);
   const name = node('div', 'catalogue-installed__title', title);
-  const authored = group.records.some((record) => record.source === 'editor');
+  const fromEditor = authored(group);
   const parts = [
     formatMessage(pluralForm(map === null ? group.records.length : 1, text.installedView.maps, bcp47Tag()), {
       count: map === null ? group.records.length : 1,
@@ -57,14 +61,14 @@ function groupRow(
     formatBytes(map?.size ?? group.bytes, bcp47Tag()),
     ...(group.records.length > 0
       ? [
-          formatMessage(authored ? text.installedView.savedOn : text.installedView.installedOn, {
+          formatMessage(fromEditor ? text.installedView.savedOn : text.installedView.installedOn, {
             date: installedDate(group.installedAt),
           }),
         ]
       : []),
     ...(group.source !== undefined
       ? [text.localImport.local]
-      : authored
+      : fromEditor
         ? [text.installedView.fromEditor]
         : row === null
           ? [text.installedView.notListed]
@@ -76,7 +80,7 @@ function groupRow(
   info.append(name, meta);
   if (state !== null) name.append(state);
   const actions = node('div', 'catalogue-installed__actions');
-  const editorMap = authored ? group.records[0] : undefined;
+  const editorMap = fromEditor ? group.records[0] : undefined;
   if (editorMap !== undefined) {
     // A draft opens as New Game opens it: on Sprawdzenie, its first row that blocks play marked.
     const draft = listedRefusal(editorMap, RUNNING_CONTENT)?.kind === 'draft';
@@ -170,9 +174,7 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
     paint(groups: readonly InstalledGroup[], selectedId: string | null): void {
       const rows = installedMapRows(groups);
       heading.textContent = formatMessage(catalogue.tabs.installed, { count: rows.length });
-      // The editor's maps count against no limit: their bytes are named apart.
-      const authored = (group: InstalledGroup): boolean =>
-        group.records.some((record) => record.source === 'editor');
+      // The editor's maps' bytes are named apart.
       const bytesOf = (counted: readonly InstalledGroup[]): number =>
         counted.reduce((sum, group) => sum + group.bytes, 0);
       const bytes = bytesOf(groups.filter((group) => !authored(group)));
