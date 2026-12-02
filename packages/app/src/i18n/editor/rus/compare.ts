@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 /** Слова «Porównanie startów» на этапе Gracze. */
 export const compareWords = {
@@ -38,8 +37,8 @@ export const compareWords = {
     rival:
       'Шаги пешком до ближайшего соперника, в обход воды и всего, что стоит на пути. Соперник: враг (до его штаба, а без штаба до его ближайшего здания или человека) или нейтральный игрок со штабом (до штаба); союзник никогда.',
   },
-  room: forms('{count} клетка', '{count} клетки', '{count} клеток'),
-  hexes: forms('{count} гекс', '{count} гекса', '{count} гексов'),
+  room: plural('{count} клетка', '{count} клетки', '{count} клеток'),
+  hexes: plural('{count} гекс', '{count} гекса', '{count} гексов'),
   rival: 'соперник: {player}',
   noRival: 'нет соперника',
   noRoute: 'пешком не дойти',

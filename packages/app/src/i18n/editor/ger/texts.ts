@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` for the count 1, `many` for every other; German has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const texts = {
   name: 'Texte und Dateien',
@@ -72,12 +70,12 @@ export const texts = {
     fallback: 'Fehlt eine Übersetzung, sieht der Spieler den Text {inLanguage}.',
     dialog: {
       title: '{language} entfernen?',
-      texts: counted('{count} übersetzter Text verschwindet.', '{count} übersetzte Texte verschwinden.'),
-      pages: counted(
+      texts: plural('{count} übersetzter Text verschwindet.', '{count} übersetzte Texte verschwinden.'),
+      pages: plural(
         '{count} Einleitungsseite der umgewandelten Karte verliert ihren Text in dieser Sprache.',
         '{count} Einleitungsseiten der umgewandelten Karte verlieren ihren Text in dieser Sprache.',
       ),
-      voices: counted(
+      voices: plural(
         'Eine Einleitungsseite verliert {count} Sprecheraufnahme; die Datei bleibt im Reiter Dateien.',
         'Einleitungsseiten verlieren {count} Sprecheraufnahmen; die Dateien bleiben im Reiter Dateien.',
       ),
@@ -98,7 +96,7 @@ export const texts = {
     made: 'Seite des Editors',
     converted: 'aus einer umgewandelten Karte',
     missing: 'Übersetzung fehlt: {language}',
-    rules: counted('{count} Regel', '{count} Regeln'),
+    rules: plural('{count} Regel', '{count} Regeln'),
     noRules: 'keine Regel',
     name: 'Name der Seite',
     nameTip: 'Unter diesem Namen wählst du die Seite in einer Regel. Der Spieler sieht ihn nie.',
@@ -143,7 +141,7 @@ export const texts = {
       'Bis zur Übersetzung sieht der Spieler leere Absätze anstelle des Textes {inShown}.',
     search: 'Seiten suchen',
     searchTip: 'Sucht im Namen der Seite, in den Regeln, die sie zeigen, und in ihrem Text',
-    foundPages: counted('{matched} von {count} Seite passt.', '{matched} von {count} Seiten passen.'),
+    foundPages: plural('{matched} von {count} Seite passt.', '{matched} von {count} Seiten passen.'),
     usedBy: 'Regel {rule}',
     usedByMore: 'Regel {rule} und weitere',
     named: '{label} ({where})',
@@ -268,7 +266,7 @@ export const texts = {
     },
     dialog: {
       title: 'Seite „{label}“ löschen?',
-      shownBy: counted('{count} Regel zeigt sie.', '{count} Regeln zeigen sie.'),
+      shownBy: plural('{count} Regel zeigt sie.', '{count} Regeln zeigen sie.'),
       note: 'In diesen Regeln bleibt ein leeres Feld, das die Prüfung unter „Verhindert das Spiel“ zeigt. Rückgängig (Strg + Z) holt alles zurück.',
       cancel: 'Abbrechen',
       confirm: 'Seite löschen',
@@ -344,7 +342,7 @@ export const texts = {
     enough: 'Ein Gefecht braucht nicht mehr.',
     card: 'So sieht der Spieler sie',
     size: '{width} x {height} Felder',
-    players: counted('{count} Spieler', '{count} Spieler'),
+    players: plural('{count} Spieler', '{count} Spieler'),
     by: 'Autor: {name}',
     noDescription: 'Keine Beschreibung. Der Spieler sieht nur den Namen.',
     cardNote: 'Spielerzahl, Größe und Sprachen liest das Spiel selbst aus der Karte.',
@@ -406,10 +404,10 @@ export const texts = {
     noBytes: 'Der Editor hat diese Datei nicht, darum lässt sie sich weder ansehen noch abspielen.',
     missing: 'Die Datei wurde nicht aus der Karte geladen: Ersetze oder entferne sie.',
     converting: 'Wandle die Aufnahme um…',
-    convertingCount: counted('Wandle {count} Datei um…', 'Wandle {count} Dateien um…'),
+    convertingCount: plural('Wandle {count} Datei um…', 'Wandle {count} Dateien um…'),
     unused: 'unbenutzt',
     unusedNote: 'und zählt zum Limit',
-    unusedLine: counted(
+    unusedLine: plural(
       '{count} Datei wird nirgends verwendet.',
       '{count} Dateien werden nirgends verwendet.',
     ),
@@ -454,7 +452,7 @@ export const texts = {
       notReplaced: 'Die Datei „{name}“ wurde nicht ersetzt.',
       pageGone:
         'Die Seite, für die sie gedacht war, gibt es nicht mehr: Die Datei bleibt nur im Reiter Dateien.',
-      removedUnused: counted('{count} unbenutzte Datei entfernt.', '{count} unbenutzte Dateien entfernt.'),
+      removedUnused: plural('{count} unbenutzte Datei entfernt.', '{count} unbenutzte Dateien entfernt.'),
     },
     refusals: {
       empty: 'Die Datei „{name}“ ist leer.',
@@ -506,20 +504,20 @@ export const texts = {
     where: 'Wo',
     required: 'Pflicht',
     listLabel: 'Texte der Regeln und Spieler',
-    count: counted('{count} Text der Regeln und Spieler.', '{count} Texte der Regeln und Spieler.'),
+    count: plural('{count} Text der Regeln und Spieler.', '{count} Texte der Regeln und Spieler.'),
     matching: '{shown} von {count} passen.',
-    missing: counted('{count} Text fehlt {inLanguage}', '{count} Texte fehlen {inLanguage}'),
-    outside: counted(', davon {count} außerhalb der Regeln.', ', davon {count} außerhalb der Regeln.'),
+    missing: plural('{count} Text fehlt {inLanguage}', '{count} Texte fehlen {inLanguage}'),
+    outside: plural(', davon {count} außerhalb der Regeln.', ', davon {count} außerhalb der Regeln.'),
     missingEnd: '.',
     allTranslated: 'Alles ist übersetzt: {language}.',
-    unusedCount: counted(
+    unusedCount: plural(
       '{count} Text, den das Spiel nicht zeigt.',
       '{count} Texte, die das Spiel nicht zeigt.',
     ),
     noUnused: 'Es gibt keine unbenutzten Texte.',
     noMatch:
       'Kein Text passt zur Suche. Den Text der Einleitungsseiten durchsuchst du im Reiter Einleitungen.',
-    missingPages: counted(
+    missingPages: plural(
       '{count} Absatz der Einleitungen wartet auf eine Übersetzung {inLanguage}.',
       '{count} Absätze der Einleitungen warten auf eine Übersetzung {inLanguage}.',
     ),
@@ -542,7 +540,7 @@ export const texts = {
     openRule: 'Regel öffnen',
     openMap: 'Diese Stelle öffnen',
     skipped: 'Regel im Spiel ausgelassen',
-    others: counted('und {count} weitere Stelle', 'und {count} weitere Stellen'),
+    others: plural('und {count} weitere Stelle', 'und {count} weitere Stellen'),
     cellLabel: '{where}, {kind}, {language}',
     trail: 'Regeltexte',
     oneLanguage:
@@ -553,7 +551,7 @@ export const texts = {
       scenario:
         'Ein Text erscheint hier von selbst, sobald eine Regel ein Missionsziel, eine Infozeile oder eine Tributbeschreibung bekommt.',
       recipes: 'Mit fertigen Regeln beginnen',
-      missingElsewhere: counted(
+      missingElsewhere: plural(
         '{count} Text außerhalb der Regeln wartet auf eine Übersetzung: „Nur fehlende“ zeigt ihn.',
         '{count} Texte außerhalb der Regeln warten auf eine Übersetzung: „Nur fehlende“ zeigt sie.',
       ),

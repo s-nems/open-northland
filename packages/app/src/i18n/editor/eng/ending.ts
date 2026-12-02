@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** The select of „How the match ends” over the Rules tabs, its details and what it says when it writes. */
 export const ending = {
@@ -38,8 +37,8 @@ export const ending = {
     unwritten: 'The rule of this ending is not written: you took the editor’s write back.',
     write: 'Write the rule',
   },
-  inhabitants: counted('{count} inhabitant', '{count} inhabitants'),
-  soldiers: counted('{count} soldier', '{count} soldiers'),
+  inhabitants: plural('{count} inhabitant', '{count} inhabitants'),
+  soldiers: plural('{count} soldier', '{count} soldiers'),
   fields: {
     amount: 'How many',
     goods: 'Goods, all of them at once',
@@ -62,11 +61,11 @@ export const ending = {
     cancel: 'Cancel',
   },
   removed: 'The folder {folder} went with the previous ending.',
-  emptied: counted(
+  emptied: plural(
     '{count} line of another rule that named it is now empty.',
     '{count} lines of other rules that named it are now empty.',
   ),
-  rowsRemoved: counted('{count} row left the goal table.', '{count} rows left the goal table.'),
+  rowsRemoved: plural('{count} row left the goal table.', '{count} rows left the goal table.'),
   pending: 'The map has its players now, so the editor wrote the ending rule into the folder {folder}.',
   pendingAgain: 'The players on the map changed, so the editor wrote the ending rule again.',
 } as const;

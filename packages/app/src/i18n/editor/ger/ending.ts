@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` für die Zahl 1, `many` für jede andere; Deutsch hat kein `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const ending = {
   waiting: 'wartet auf Spieler',
@@ -43,8 +41,8 @@ export const ending = {
       'Die Regel dieses Spielendes ist nicht geschrieben: Du hast das Schreiben des Editors rückgängig gemacht.',
     write: 'Regel schreiben',
   },
-  inhabitants: counted('{count} Einwohner', '{count} Einwohner'),
-  soldiers: counted('{count} Soldaten', '{count} Soldaten'),
+  inhabitants: plural('{count} Einwohner', '{count} Einwohner'),
+  soldiers: plural('{count} Soldaten', '{count} Soldaten'),
   fields: {
     amount: 'Wie viele',
     goods: 'Waren, alle zugleich',
@@ -67,11 +65,11 @@ export const ending = {
     cancel: 'Abbrechen',
   },
   removed: 'Der Ordner {folder} ist mit dem vorigen Spielende verschwunden.',
-  emptied: counted(
+  emptied: plural(
     '{count} Zeile einer anderen Regel, die ihn nannte, ist jetzt leer.',
     '{count} Zeilen anderer Regeln, die ihn nannten, sind jetzt leer.',
   ),
-  rowsRemoved: counted(
+  rowsRemoved: plural(
     '{count} Zeile ist aus der Zieltabelle verschwunden.',
     '{count} Zeilen sind aus der Zieltabelle verschwunden.',
   ),

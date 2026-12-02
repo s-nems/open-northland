@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` per il numero 1, `many` per ogni altro; l'italiano non ha `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const places = {
   intro: {
@@ -87,7 +85,7 @@ export const places = {
       area: 'Area {name} eliminata.',
       square: 'Quadrato {name} eliminato.',
     },
-    lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
+    lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     computer: 'Il piano del computer ({seats}) perde questo luogo: il suo campo resterà vuoto.',
   },
 } as const satisfies EditorMessages['rules']['places'];

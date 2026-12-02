@@ -1,9 +1,7 @@
 import type { PlayerStep } from '@open-northland/editor/players';
+import { plural } from '../plural.js';
 import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
-
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
 
 export const players = {
   name: 'Players',
@@ -12,7 +10,7 @@ export const players = {
   chip: '{seat} {name}',
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (closed)',
-  objects: counted('{count} object', '{count} objects'),
+  objects: plural('{count} object', '{count} objects'),
   remove: {
     label: 'Delete player {seat}',
     title: 'Delete {player}?',
@@ -20,37 +18,34 @@ export const players = {
       'The other players keep their numbers: number {seat} becomes free. Undo (Ctrl + Z) brings everything back.',
     units: 'Everything this player has leaves the map: {list}.',
     kinds: {
-      building: counted('{count} building', '{count} buildings'),
-      person: counted('{count} person', '{count} people'),
-      animal: counted('{count} animal', '{count} animals'),
-      vehicle: counted('{count} vehicle', '{count} vehicles'),
-      signpost: counted('{count} signpost', '{count} signposts'),
-      wall: counted('{count} piece of wall or gate', '{count} pieces of walls and gates'),
+      building: plural('{count} building', '{count} buildings'),
+      person: plural('{count} person', '{count} people'),
+      animal: plural('{count} animal', '{count} animals'),
+      vehicle: plural('{count} vehicle', '{count} vehicles'),
+      signpost: plural('{count} signpost', '{count} signposts'),
+      wall: plural('{count} piece of wall or gate', '{count} pieces of walls and gates'),
     },
-    links: counted(
+    links: plural(
       '{count} link of other units to its units goes: a home, a workplace, a crew or a family.',
       '{count} links of other units to its units go: homes, workplaces, crews or families.',
     ),
-    offers: counted(
-      '{count} trade offer of its buildings goes.',
-      '{count} trade offers of its buildings go.',
-    ),
+    offers: plural('{count} trade offer of its buildings goes.', '{count} trade offers of its buildings go.'),
     also: 'Also gone: {list}.',
-    papers: counted('{count} start paper', '{count} start papers'),
-    bans: counted('{count} map ban', '{count} map bans'),
+    papers: plural('{count} start paper', '{count} start papers'),
+    bans: plural('{count} map ban', '{count} map bans'),
     plan: 'the computer plan',
-    rules: counted('{count} rule uses it:', '{count} rules use it:'),
-    rulesMore: counted('and {count} more rule', 'and {count} more rules'),
+    rules: plural('{count} rule uses it:', '{count} rules use it:'),
+    rulesMore: plural('and {count} more rule', 'and {count} more rules'),
     rulesEmpty:
       'The fields that name it become empty, and the game will not load the map until they are filled. The rule list shows these rules under the filter “To fill in”.',
-    planLines: counted(
+    planLines: plural(
       "Other players' computer plans name it in {count} line. It stays and names a player the map lacks; the game loads the map all the same.",
       "Other players' computer plans name it in {count} lines. They stay and name a player the map lacks; the game loads the map all the same.",
     ),
     modules: {
       siegeOff:
         'The mechanic “{name}” switches off: this player holds its stronghold or is its last target. For now it cannot be switched back on; only undo brings it back.',
-      siege: counted(
+      siege: plural(
         'The mechanic “{name}” loses {count} target in which this player attacks or is attacked.',
         'The mechanic “{name}” loses {count} targets in which this player attacks or is attacked.',
       ),
@@ -64,7 +59,7 @@ export const players = {
     done: 'Deleted {player}. The other players keep their numbers.',
   },
   unfilled: {
-    line: counted(
+    line: plural(
       '{count} rule has an empty field: the game will not load the map.',
       '{count} rules have empty fields: the game will not load the map.',
     ),
@@ -88,7 +83,7 @@ export const players = {
   },
   empty: {
     question: 'How many players?',
-    countLabel: counted('{count} player', '{count} players'),
+    countLabel: plural('{count} player', '{count} players'),
     skirmish: 'In a skirmish the room decides who plays which player, and with which tribe.',
     scenario:
       'In a scenario the first player gets the control “{human}” and the others “{computer}”. You can change that in the list.',
@@ -96,7 +91,7 @@ export const players = {
   add: 'Add player',
   addFull: 'A map holds at most 16 players, numbers 0 to 15.',
   count: {
-    withoutUnits: counted(
+    withoutUnits: plural(
       '{count} player without any unit blocks play.',
       '{count} players without any unit block play.',
     ),
@@ -149,17 +144,17 @@ export const players = {
     nameLabel: 'Name of player {seat}',
     namePlaceholder: '{colour} (no name)',
     colourLabel: 'Colour of player {seat}',
-    colourWorn: counted('player {seats} wears it', 'players {seats} wear it'),
+    colourWorn: plural('player {seats} wears it', 'players {seats} wear it'),
     tribeLabel: 'Tribe of player {seat}',
     controlLabel: 'Control of player {seat}',
     teamLabel: 'Team of player {seat}',
     noStart: 'no start',
     blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
-    bansMoved: counted(
+    bansMoved: plural(
       '{count} map ban moved to the tribe {tribe}.',
       '{count} map bans moved to the tribe {tribe}.',
     ),
-    liftsStale: counted(
+    liftsStale: plural(
       '{count} rule lifts them for the tribe {tribe}, so it no longer lifts them.',
       '{count} rules lift them for the tribe {tribe}, so they no longer lift them.',
     ),
@@ -220,8 +215,8 @@ export const players = {
     add: 'Add a ban…',
     note: 'A ban holds until a rule lifts it (“lift the map ban”).',
     noLifting: "No rule lifts this player's bans.",
-    lifting: counted("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
-    more: counted(' and {count} more', ' and {count} more'),
+    lifting: plural("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
+    more: plural(' and {count} more', ' and {count} more'),
     rule: '#{number} “{label}”',
     ruleNumber: '#{number}',
   },
@@ -235,8 +230,8 @@ export const players = {
     takeGood: 'What the merchant gets',
     remove: 'Remove offer: {building}',
     group: 'The whole group {group} ({buildings}) has these offers.',
-    buildings: counted('{count} building', '{count} buildings'),
-    othersHold: counted(
+    buildings: plural('{count} building', '{count} buildings'),
+    othersHold: plural(
       '{count} of them belongs to another player: the offers work there too.',
       '{count} of them belong to other players: the offers work there too.',
     ),
@@ -372,7 +367,7 @@ export const players = {
     copy: 'Copy to the other players',
     copyNote: 'Replaces their people, buildings, stock, papers and bans. Start places and offers stay.',
     copied: '{player}: start copied. The places of the starts on the map did not change.',
-    copiedUnplaced: counted(
+    copiedUnplaced: plural(
       'Only the papers and the map bans went to {count} player without a headquarters.',
       'Only the papers and the map bans went to {count} players without a headquarters.',
     ),
@@ -383,13 +378,13 @@ export const players = {
       'The start has {buildings} besides the headquarters and {people}. Only the headquarters stays, without them and without stock.',
     bareAskTextPeople: 'The start has {people}. Only the headquarters stays, without them and without stock.',
     noneAskTitle: 'Remove the headquarters?',
-    noneAskText: counted('The headquarters leaves the map.', '{count} headquarters leave the map.'),
-    noneAskStock: counted('{count} good in store goes too.', '{count} goods in store go too.'),
+    noneAskText: plural('The headquarters leaves the map.', '{count} headquarters leave the map.'),
+    noneAskStock: plural('{count} good in store goes too.', '{count} goods in store go too.'),
     noneAskStays: "The player's people and other buildings stay on the map.",
     noneAskRemove: 'Remove the headquarters',
     askGroup: 'The group {group} is left empty.',
     groupNumber: 'no. {number}',
-    outside: counted(
+    outside: plural(
       'Outside the start: {count} unit; the start leaves it alone.',
       'Outside the start: {count} units; the start leaves them alone.',
     ),
@@ -399,14 +394,14 @@ export const players = {
     kitAskTextPeople:
       'The start has {people}. The kit "{kit}" replaces them with its own people, buildings and stock.',
     kitAskReplace: 'Replace with the kit',
-    buildingsCount: counted('{count} building', '{count} buildings'),
-    peopleCount: counted('{count} person', '{count} people'),
-    counters: counted(
+    buildingsCount: plural('{count} building', '{count} buildings'),
+    peopleCount: plural('{count} person', '{count} people'),
+    counters: plural(
       '{count} rule counts units of this player that no group holds, so changing the start changes what it counts.',
       '{count} rules count units of this player that no group holds, so changing the start changes what they count.',
     ),
     countersFirst: 'The first of them:',
-    stockReplaced: counted(
+    stockReplaced: plural(
       "{count} good in the headquarters' store gives way to the kit's stock.",
       "{count} goods in the headquarters' store give way to the kit's stock.",
     ),
@@ -415,7 +410,7 @@ export const players = {
     copyAskSeat: '{player}: {buildings} besides the headquarters and {people}.',
     copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Replace the starts',
-    copiedGiven: counted(
+    copiedGiven: plural(
       'People, buildings and stock went to {count} player.',
       'People, buildings and stock went to {count} players.',
     ),

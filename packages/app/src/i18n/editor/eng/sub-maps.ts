@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** Sub-maps: the switch on the top bar, their list under the mechanics, adding and deleting one. */
 export const subMaps = {
@@ -49,10 +48,10 @@ export const subMaps = {
     title: 'Delete the sub-map "{title}"?',
     terrain: 'Its terrain of {width} x {height} cells goes, with everything on it.',
     lost: 'Also gone: {list}.',
-    rules: counted('{count} rule', '{count} rules'),
-    pages: counted('{count} briefing page', '{count} briefing pages'),
-    texts: counted('{count} text', '{count} texts'),
-    emptied: counted(
+    rules: plural('{count} rule', '{count} rules'),
+    pages: plural('{count} briefing page', '{count} briefing pages'),
+    texts: plural('{count} text', '{count} texts'),
+    emptied: plural(
       '{count} rule of another map travels there: its field turns empty, to fill in.',
       '{count} rules of other maps travel there: their field turns empty, to fill in.',
     ),

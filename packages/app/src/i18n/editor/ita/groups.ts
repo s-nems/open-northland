@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` per il numero 1, `many` per ogni altro; l'italiano non ha `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const groups = {
   intro: {
@@ -60,10 +58,10 @@ export const groups = {
       'Fanno parte del gruppo gli animali posti sulla mappa che indichi qui e quelli che crea una regola con il campo «gruppo». Una regola li conta o controlla se sono vivi.',
   },
   members: {
-    people: counted('Sulla mappa: {count} persona.', 'Sulla mappa: {count} persone.'),
-    buildings: counted('Sulla mappa: {count} edificio.', 'Sulla mappa: {count} edifici.'),
-    vehicles: counted('Sulla mappa: {count} veicolo.', 'Sulla mappa: {count} veicoli.'),
-    animals: counted('Sulla mappa: {count} animale.', 'Sulla mappa: {count} animali.'),
+    people: plural('Sulla mappa: {count} persona.', 'Sulla mappa: {count} persone.'),
+    buildings: plural('Sulla mappa: {count} edificio.', 'Sulla mappa: {count} edifici.'),
+    vehicles: plural('Sulla mappa: {count} veicolo.', 'Sulla mappa: {count} veicoli.'),
+    animals: plural('Sulla mappa: {count} animale.', 'Sulla mappa: {count} animali.'),
   },
   nobody: {
     people: 'Sulla mappa nessuno fa parte di questo gruppo.',
@@ -92,16 +90,16 @@ export const groups = {
     title: 'Eliminare il gruppo {name}?',
     confirm: 'Elimina il gruppo',
     deleted: 'Gruppo {name} eliminato.',
-    lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
-    members: counted(
+    lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
+    members: plural(
       '{count} membro sulla mappa resterà senza gruppo.',
       '{count} membri sulla mappa resteranno senza gruppo.',
     ),
-    views: counted(
+    views: plural(
       '{count} vista della mappa nei briefing mostra questo gruppo: sparisce insieme a esso.',
       '{count} viste della mappa nei briefing mostrano questo gruppo: spariscono insieme a esso.',
     ),
-    moves: counted(
+    moves: plural(
       '{count} spostamento della telecamera nei briefing porta a questo gruppo: sparisce insieme a esso.',
       '{count} spostamenti della telecamera nei briefing portano a questo gruppo: spariscono insieme a esso.',
     ),

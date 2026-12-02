@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
@@ -9,10 +10,8 @@ import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 const hexes = (before: string, after: string) =>
-  forms(
+  plural(
     `${before} {range} hex ${after}`,
     `${before} {range} hexy ${after}`,
     `${before} {range} hexów ${after}`,
@@ -20,14 +19,18 @@ const hexes = (before: string, after: string) =>
 
 /** „1 zwierzę, 2 zwierzęta, 5 zwierząt gatunku …” z czasownikiem w formie, której wymaga liczba. */
 const wildAnimals = (where: string) =>
-  forms(
+  plural(
     `${where} żyje dziko co najmniej {count} zwierzę gatunku {species}`,
     `${where} żyją dziko co najmniej {count} zwierzęta gatunku {species}`,
     `${where} żyje dziko co najmniej {count} zwierząt gatunku {species}`,
   );
 
 const counts = (before: string, words: readonly [string, string, string], after: string) =>
-  forms(`${before} ${words[0]} ${after}`, `${before} ${words[1]} ${after}`, `${before} ${words[2]} ${after}`);
+  plural(
+    `${before} ${words[0]} ${after}`,
+    `${before} ${words[1]} ${after}`,
+    `${before} ${words[2]} ${after}`,
+  );
 
 const SECOND = '[, drugie %d w tekście: {secondNumber}]';
 
@@ -36,7 +39,7 @@ export const rules = {
   summary: 'Co się dzieje w trakcie gry i jak się ona kończy.',
   steps: {
     newRule: 'nowa reguła',
-    deleteRules: forms('usunięcie reguły', 'usunięcie {count} reguł', 'usunięcie {count} reguł'),
+    deleteRules: plural('usunięcie reguły', 'usunięcie {count} reguł', 'usunięcie {count} reguł'),
     moveRule: 'przesunięcie reguły',
     label: 'zmiana nazwy reguły',
     switchOn: 'włączenie reguły na starcie',
@@ -140,12 +143,12 @@ export const rules = {
     },
     rowDuplicate: 'Duplikuj regułę ({keys})',
     duplicated: 'Dodano {copy}, kopię reguły {source}.',
-    duplicatedMany: forms(
+    duplicatedMany: plural(
       'Dodano {count} kopię pod oryginałem.',
       'Dodano {count} kopie pod oryginałami.',
       'Dodano {count} kopii pod oryginałami.',
     ),
-    copiesOff: forms(
+    copiesOff: plural(
       'Kopia jest wyłączona na starcie i nic jej nie włącza: dodaj ją tam, gdzie inna reguła włącza oryginał.',
       '{count} kopie są wyłączone na starcie i nic ich nie włącza: dodaj je tam, gdzie inne reguły włączają oryginały.',
       '{count} kopii jest wyłączonych na starcie i nic ich nie włącza: dodaj je tam, gdzie inne reguły włączają oryginały.',
@@ -154,7 +157,7 @@ export const rules = {
     pickTip: 'Ctrl + klik zaznacza kilka reguł, Shift + klik zaznacza od otwartej do klikniętej',
     clearFilters: 'Wyczyść filtry',
     clearSearch: 'Wyczyść',
-    rules: forms('{count} reguła', '{count} reguły', '{count} reguł'),
+    rules: plural('{count} reguła', '{count} reguły', '{count} reguł'),
     matching: 'Pasuje {shown} z {count}',
     folderName: 'Folder {number}',
     folderShown: '{shown} z {count}',
@@ -164,14 +167,14 @@ export const rules = {
       remove: 'Usuń folder (Delete)',
       removeOnly: 'Reguły mają zawsze co najmniej jeden folder.',
       removeTitle: 'Usunąć folder {name}?',
-      removeText: forms(
+      removeText: plural(
         'Jego {count} reguła przejdzie do folderu {into}; żadna reguła nie zmieni numeru.',
         'Jego {count} reguły przejdą do folderu {into}; żadna reguła nie zmieni numeru.',
         'Jego {count} reguł przejdzie do folderu {into}; żadna reguła nie zmieni numeru.',
       ),
       removeConfirm: 'Usuń folder',
       removed: 'Usunięto folder {name}.',
-      moved: forms(
+      moved: plural(
         'Przeniesiono {count} regułę do folderu {folder}: ma teraz numer {numbers}.',
         'Przeniesiono {count} reguły do folderu {folder}: mają teraz numery {numbers}.',
         'Przeniesiono {count} reguł do folderu {folder}: mają teraz numery {numbers}.',
@@ -204,7 +207,7 @@ export const rules = {
       offAtStartTip: 'Wyłączona na starcie: czeka, aż inna reguła ją włączy',
       skipped: 'pominięta',
       skippedTip: 'Pominięta w grze: zostaje w edytorze, w grze jej nie ma',
-      warnings: forms('{count} uwaga', '{count} uwagi', '{count} uwag'),
+      warnings: plural('{count} uwaga', '{count} uwagi', '{count} uwag'),
     },
     noMatch: 'Żadna reguła nie pasuje. Zmień wyszukiwanie albo wyczyść filtry.',
     empty: {
@@ -218,8 +221,8 @@ export const rules = {
     hits: { goal: 'cel misji:', script: 'w skrypcie:' },
     ending: {
       label: 'Jak kończy się gra',
-      wins: forms('{count} reguła wygranej', '{count} reguły wygranej', '{count} reguł wygranej'),
-      defeats: forms('{count} reguła porażki', '{count} reguły porażki', '{count} reguł porażki'),
+      wins: plural('{count} reguła wygranej', '{count} reguły wygranej', '{count} reguł wygranej'),
+      defeats: plural('{count} reguła porażki', '{count} reguły porażki', '{count} reguł porażki'),
       counts: '{wins}, {defeats}',
       none: 'Żadna reguła nie daje wygranej ani porażki.',
       show: 'Pokaż je',
@@ -272,17 +275,17 @@ export const rules = {
       replaceTo: 'na',
       replaceConfirm: 'Zamień',
       replaceCancel: 'Anuluj',
-      willReplace: forms(
+      willReplace: plural(
         'Zmieni się {count} pole w zaznaczonych regułach.',
         'Zmienią się {count} pola w zaznaczonych regułach.',
         'Zmieni się {count} pól w zaznaczonych regułach.',
       ),
-      replaced: forms('Zamieniono {count} pole.', 'Zamieniono {count} pola.', 'Zamieniono {count} pól.'),
+      replaced: plural('Zamieniono {count} pole.', 'Zamieniono {count} pola.', 'Zamieniono {count} pól.'),
       replaceNote:
         'Zmienią się tylko zaznaczone reguły; plan komputera i jednostki na mapie zostają przy swoim.',
       noSeats: 'Zaznaczone reguły nie nazywają żadnego gracza.',
       noPlaces: 'Zaznaczone reguły nie nazywają żadnego punktu, obszaru ani grupy.',
-      shiftCount: forms(
+      shiftCount: plural(
         'Przesunie się {count} warunek czasu:',
         'Przesuną się {count} warunki czasu, każdy o tyle samo:',
         'Przesunie się {count} warunków czasu, każdy o tyle samo:',
@@ -292,13 +295,13 @@ export const rules = {
       shiftMore: 'i jeszcze {count}',
       shiftTooEarly: '{rule} czeka na {time}: wcześniej da się przesunąć najwyżej o {most}.',
       shiftTooLate: '{rule} czeka na {time}: później da się przesunąć najwyżej o {most}.',
-      shiftPace: forms(
+      shiftPace: plural(
         'Reguła {rules} powtarza się co ten czas, więc zmieni się, jak często działa.',
         'Reguły {rules} powtarzają się co ten czas, więc zmieni się, jak często działają.',
         'Reguły {rules} powtarzają się co ten czas, więc zmieni się, jak często działają.',
       ),
       shiftJoiner: ', ',
-      shiftPause: forms(
+      shiftPause: plural(
         'Odstęp powtarzania reguły {rules} zostaje, jaki był.',
         'Odstęp powtarzania reguł {rules} zostaje, jaki był.',
         'Odstęp powtarzania reguł {rules} zostaje, jaki był.',
@@ -310,7 +313,7 @@ export const rules = {
       shiftConfirm: 'Przesuń',
       shiftCancel: 'Anuluj',
       noTimes: 'Zaznaczone reguły nie czekają na żaden czas.',
-      shifted: forms(
+      shifted: plural(
         'Przesunięto {count} warunek czasu o {amount} {way}.',
         'Przesunięto {count} warunki czasu o {amount} {way}.',
         'Przesunięto {count} warunków czasu o {amount} {way}.',
@@ -319,13 +322,13 @@ export const rules = {
       clear: 'Odznacz wszystkie',
     },
     delete: {
-      title: forms('Usunąć regułę?', 'Usunąć {count} reguły?', 'Usunąć {count} reguł?'),
-      namedOne: forms(
+      title: plural('Usunąć regułę?', 'Usunąć {count} reguły?', 'Usunąć {count} reguł?'),
+      namedOne: plural(
         'Odwołuje się do niej {count} linia innej reguły.',
         'Odwołują się do niej {count} linie innych reguł.',
         'Odwołuje się do niej {count} linii innych reguł.',
       ),
-      namedMany: forms(
+      namedMany: plural(
         'Odwołuje się do nich {count} linia innej reguły.',
         'Odwołują się do nich {count} linie innych reguł.',
         'Odwołuje się do nich {count} linii innych reguł.',
@@ -336,12 +339,12 @@ export const rules = {
       keep: 'Zostaw linie: zostanie w nich puste pole reguły, mapa nie ruszy, dopóki go nie uzupełnisz.',
       remove: 'Usuń też linie: {what}.',
       removeOnly: 'znikną z innych reguł',
-      firesAtOnce: forms(
+      firesAtOnce: plural(
         'reguła {rules} straci jedyny warunek i zadziała zaraz po włączeniu',
         'reguły {rules} stracą jedyny warunek i zadziałają zaraz po włączeniu',
         'reguły {rules} stracą jedyny warunek i zadziałają zaraz po włączeniu',
       ),
-      neverFires: forms(
+      neverFires: plural(
         'reguła {rules} straci jedyny warunek i nigdy nie zadziała, bo wystarcza jej którykolwiek z warunków',
         'reguły {rules} stracą jedyny warunek i nigdy nie zadziałają, bo wystarcza im którykolwiek z warunków',
         'reguły {rules} stracą jedyny warunek i nigdy nie zadziałają, bo wystarcza im którykolwiek z warunków',
@@ -351,9 +354,13 @@ export const rules = {
       andMore: 'i jeszcze {count}',
       undo: 'Cofnij (Ctrl + Z) przywraca wszystko.',
       cancel: 'Anuluj',
-      delete: forms('Usuń regułę', 'Usuń reguły', 'Usuń reguły'),
-      deleteWithLines: forms('Usuń regułę i te linie', 'Usuń reguły i te linie', 'Usuń reguły i te linie'),
-      keepLines: forms('Usuń regułę, linie zostaw', 'Usuń reguły, linie zostaw', 'Usuń reguły, linie zostaw'),
+      delete: plural('Usuń regułę', 'Usuń reguły', 'Usuń reguły'),
+      deleteWithLines: plural('Usuń regułę i te linie', 'Usuń reguły i te linie', 'Usuń reguły i te linie'),
+      keepLines: plural(
+        'Usuń regułę, linie zostaw',
+        'Usuń reguły, linie zostaw',
+        'Usuń reguły, linie zostaw',
+      ),
     },
   },
   opened: {
@@ -479,7 +486,7 @@ export const rules = {
     fillGroup: '{line}: ',
     writeInTexts: 'Przetłumacz w Tekstach',
     shared: {
-      line: forms(
+      line: plural(
         'Ten tekst jest też w {count} innym miejscu: zmiana zmieni go w obu.',
         'Ten tekst jest też w {count} innych miejscach: zmiana zmieni je wszystkie.',
         'Ten tekst jest też w {count} innych miejscach: zmiana zmieni je wszystkie.',
@@ -628,12 +635,12 @@ export const rules = {
       buildingOnLand:
         'gracz {seat} ma budynek {houseType} na tym samym lądzie co punkt {point} (place budowy się nie liczą)',
       stanceIs: 'gracz {from} ma wobec gracza {to} stosunek {stance}',
-      housedCount: forms(
+      housedCount: plural(
         'gracz {seat} ma co najmniej {count} dorosłego, który mieszka w domu',
         'gracz {seat} ma co najmniej {count} dorosłych, którzy mieszkają w domu',
         'gracz {seat} ma co najmniej {count} dorosłych, którzy mieszkają w domu',
       ),
-      soldierCount: forms(
+      soldierCount: plural(
         'gracz {seat} ma co najmniej {count} żołnierza',
         'gracz {seat} ma co najmniej {count} żołnierzy',
         'gracz {seat} ma co najmniej {count} żołnierzy',
@@ -642,7 +649,7 @@ export const rules = {
       timePassed: 'minęło {seconds}, odkąd tę regułę włączono',
       ruleHolds: 'warunki reguły {rule} są w tej chwili spełnione',
       tributePaid: 'trybut {tribute} jest zapłacony',
-      inhabitantCount: forms(
+      inhabitantCount: plural(
         'gracz {seat} ma co najmniej {count} mieszkańca',
         'gracz {seat} ma co najmniej {count} mieszkańców',
         'gracz {seat} ma co najmniej {count} mieszkańców',
@@ -650,7 +657,7 @@ export const rules = {
       seatMet: 'gracz {seer} spotkał już gracza {seen}',
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
-      soldierDeathCount: forms(
+      soldierDeathCount: plural(
         'zginął już co najmniej {count} żołnierz gracza {seat}',
         'zginęło już co najmniej {count} żołnierzy gracza {seat}',
         'zginęło już co najmniej {count} żołnierzy gracza {seat}',
@@ -659,18 +666,18 @@ export const rules = {
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
       jobDiscovered: 'gracz {seat} ma odkryty zawód {job}[ (plemię: {tribe})]',
       goodProducible: 'gracz {seat} może wytwarzać towar {good}[ (plemię: {tribe})]',
-      deathCount: forms(
+      deathCount: plural(
         'zginął już co najmniej {count} człowiek gracza {seat}',
         'zginęło już co najmniej {count} ludzi gracza {seat}',
         'zginęło już co najmniej {count} ludzi gracza {seat}',
       ),
       animalsRevealed: 'zwierzę z grupy {animals} stoi na terenie odkrytym przez gracza {seat}',
-      tradedGoodsAmount: forms(
+      tradedGoodsAmount: plural(
         'kupcy gracza {seat} odebrali już od gracza {partner} co najmniej {amount} sztukę towaru',
         'kupcy gracza {seat} odebrali już od gracza {partner} co najmniej {amount} sztuki towaru',
         'kupcy gracza {seat} odebrali już od gracza {partner} co najmniej {amount} sztuk towaru',
       ),
-      workerCount: forms(
+      workerCount: plural(
         'gracz {seat} ma co najmniej {count} człowieka w zawodzie {job}, który ma miejsce pracy',
         'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
         'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
@@ -686,19 +693,19 @@ export const rules = {
         ),
         wild: wildAnimals('na mapie'),
       },
-      killCount: forms(
+      killCount: plural(
         'gracz {seat} zabił już co najmniej {count} człowieka',
         'gracz {seat} zabił już co najmniej {count} ludzi',
         'gracz {seat} zabił już co najmniej {count} ludzi',
       ),
       peopleOnLand: 'ktoś z grupy {people} jest na tym samym lądzie co punkt {point}',
       ruleLastHeld: 'reguła {rule} już zadziałała',
-      soldierCountInArea: forms(
+      soldierCountInArea: plural(
         'gracz {seat} ma w obszarze {area} co najmniej {count} żołnierza (bez bohaterów)',
         'gracz {seat} ma w obszarze {area} co najmniej {count} żołnierzy (bez bohaterów)',
         'gracz {seat} ma w obszarze {area} co najmniej {count} żołnierzy (bez bohaterów)',
       ),
-      civilianCountInArea: forms(
+      civilianCountInArea: plural(
         'gracz {seat} ma w obszarze {area} co najmniej {count} cywila (bez bohaterów)',
         'gracz {seat} ma w obszarze {area} co najmniej {count} cywilów (bez bohaterów)',
         'gracz {seat} ma w obszarze {area} co najmniej {count} cywilów (bez bohaterów)',
@@ -896,7 +903,7 @@ export const rules = {
         fromWild: 'gracz {to} oswaja dzikie zwierzęta z obszaru {area}: {limit} {species}',
         toWild: 'zwierzęta gracza {from} z obszaru {area} dziczeją: {limit} {species}',
       },
-      damageBuildingsInArea: forms(
+      damageBuildingsInArea: plural(
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
@@ -907,7 +914,7 @@ export const rules = {
       moveCamera: 'przesuń kamerę do punktu {point}',
       spawnPeople:
         'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
-      damageBuildingsInAreaExcept: forms(
+      damageBuildingsInAreaExcept: plural(
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
         'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
@@ -922,7 +929,7 @@ export const rules = {
         on: 'zabroń budować w obszarze {area}',
         off: 'pozwól budować w obszarze {area}',
       },
-      teleportPeople: forms(
+      teleportPeople: plural(
         'przenieś od razu (bez marszu) najwyżej {most} osobę z grupy {people} do punktu {point}',
         'przenieś od razu (bez marszu) najwyżej {most} osoby z grupy {people} do punktu {point}',
         'przenieś od razu (bez marszu) najwyżej {most} osób z grupy {people} do punktu {point}',
@@ -935,12 +942,12 @@ export const rules = {
       },
       groupVehiclesInArea: 'wehikuły gracza {seat} w obszarze {area} trafiają do grupy {vehicles}',
       removeVehiclesCapped: {
-        on: forms(
+        on: plural(
           'usuń najwyżej {most} wehikuł z grupy {vehicles} razem z załogą',
           'usuń najwyżej {most} wehikuły z grupy {vehicles} razem z załogami',
           'usuń najwyżej {most} wehikułów z grupy {vehicles} razem z załogami',
         ),
-        off: forms(
+        off: plural(
           'usuń najwyżej {most} wehikuł z grupy {vehicles}',
           'usuń najwyżej {most} wehikuły z grupy {vehicles}',
           'usuń najwyżej {most} wehikułów z grupy {vehicles}',
@@ -1010,7 +1017,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
       square: '{x}, {y} (pół boku {range})',
-      hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),
+      hexes: plural('{count} hex', '{count} hexy', '{count} hexów'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',

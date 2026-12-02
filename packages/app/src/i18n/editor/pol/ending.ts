@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const ending = {
   waiting: 'czeka na graczy',
@@ -39,8 +38,8 @@ export const ending = {
     unwritten: 'Reguła tego zakończenia nie jest zapisana: cofnąłeś zapis edytora.',
     write: 'Zapisz regułę',
   },
-  inhabitants: forms('{count} mieszkańca', '{count} mieszkańców', '{count} mieszkańców'),
-  soldiers: forms('{count} żołnierza', '{count} żołnierzy', '{count} żołnierzy'),
+  inhabitants: plural('{count} mieszkańca', '{count} mieszkańców', '{count} mieszkańców'),
+  soldiers: plural('{count} żołnierza', '{count} żołnierzy', '{count} żołnierzy'),
   fields: {
     amount: 'Ile',
     goods: 'Towary, wszystkie naraz',
@@ -63,12 +62,12 @@ export const ending = {
     cancel: 'Anuluj',
   },
   removed: 'Folder {folder} zniknął razem z poprzednim zakończeniem.',
-  emptied: forms(
+  emptied: plural(
     '{count} linia innej reguły, która go nazywała, jest teraz pusta.',
     '{count} linie innych reguł, które go nazywały, są teraz puste.',
     '{count} linii innych reguł, które go nazywały, jest teraz pustych.',
   ),
-  rowsRemoved: forms(
+  rowsRemoved: plural(
     'Z tabeli celów zniknął {count} wiersz.',
     'Z tabeli celów zniknęły {count} wiersze.',
     'Z tabeli celów zniknęło {count} wierszy.',

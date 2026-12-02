@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** The "Places" tab of the Rules stage: its points, areas and squares and a place's form. */
 export const places = {
@@ -81,7 +80,7 @@ export const places = {
       area: 'Deleted area {name}.',
       square: 'Deleted square {name}.',
     },
-    lines: counted('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
+    lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
     computer: 'The computer plan ({seats}) loses this place: its field stays empty.',
   },
 } as const;

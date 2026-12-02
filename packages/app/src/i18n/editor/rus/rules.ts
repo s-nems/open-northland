@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
@@ -9,10 +10,8 @@ import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 const hexes = (before: string, after: string) =>
-  forms(
+  plural(
     `${before} {range} гекса ${after}`,
     `${before} {range} гексов ${after}`,
     `${before} {range} гексов ${after}`,
@@ -20,14 +19,18 @@ const hexes = (before: string, after: string) =>
 
 /** «не менее 1 дикого животного, 2 диких животных вида …»: после «не менее» глагол стоит в единственном числе. */
 const wildAnimals = (where: string) =>
-  forms(
+  plural(
     `${where} живёт не менее {count} дикого животного вида {species}`,
     `${where} живёт не менее {count} диких животных вида {species}`,
     `${where} живёт не менее {count} диких животных вида {species}`,
   );
 
 const counts = (before: string, words: readonly [string, string, string], after: string) =>
-  forms(`${before} ${words[0]} ${after}`, `${before} ${words[1]} ${after}`, `${before} ${words[2]} ${after}`);
+  plural(
+    `${before} ${words[0]} ${after}`,
+    `${before} ${words[1]} ${after}`,
+    `${before} ${words[2]} ${after}`,
+  );
 
 const SECOND = '[, второе %d в тексте: {secondNumber}]';
 
@@ -36,7 +39,7 @@ export const rules = {
   summary: 'Что происходит во время партии и чем она заканчивается.',
   steps: {
     newRule: 'новое правило',
-    deleteRules: forms('удаление правила', 'удаление {count} правил', 'удаление {count} правил'),
+    deleteRules: plural('удаление правила', 'удаление {count} правил', 'удаление {count} правил'),
     moveRule: 'перемещение правила',
     label: 'переименование правила',
     switchOn: 'включение правила в начале',
@@ -139,12 +142,12 @@ export const rules = {
     },
     rowDuplicate: 'Дублировать правило ({keys})',
     duplicated: 'Добавлено правило {copy}, копия правила {source}.',
-    duplicatedMany: forms(
+    duplicatedMany: plural(
       'Добавлена {count} копия под оригиналом.',
       'Добавлены {count} копии под оригиналами.',
       'Добавлено {count} копий под оригиналами.',
     ),
-    copiesOff: forms(
+    copiesOff: plural(
       'Копия выключена в начале, и ничто её не включает: добавьте её туда, где другое правило включает оригинал.',
       '{count} копии выключены в начале, и ничто их не включает: добавьте их туда, где другие правила включают оригиналы.',
       '{count} копий выключено в начале, и ничто их не включает: добавьте их туда, где другие правила включают оригиналы.',
@@ -153,7 +156,7 @@ export const rules = {
     pickTip: 'Ctrl + щелчок выбирает несколько правил, Shift + щелчок выбирает всё от открытого до нажатого',
     clearFilters: 'Сбросить фильтры',
     clearSearch: 'Очистить',
-    rules: forms('{count} правило', '{count} правила', '{count} правил'),
+    rules: plural('{count} правило', '{count} правила', '{count} правил'),
     matching: 'Подходят {shown} из {count}',
     folderName: 'Папка {number}',
     folderShown: '{shown} из {count}',
@@ -163,14 +166,14 @@ export const rules = {
       remove: 'Удалить папку (Delete)',
       removeOnly: 'У правил всегда есть хотя бы одна папка.',
       removeTitle: 'Удалить папку {name}?',
-      removeText: forms(
+      removeText: plural(
         'Её {count} правило перейдёт в папку {into}; номера правил не изменятся.',
         'Её {count} правила перейдут в папку {into}; номера правил не изменятся.',
         'Её {count} правил перейдут в папку {into}; номера правил не изменятся.',
       ),
       removeConfirm: 'Удалить папку',
       removed: 'Папка {name} удалена.',
-      moved: forms(
+      moved: plural(
         '{count} правило перенесено в папку {folder}: теперь у него номер {numbers}.',
         '{count} правила перенесены в папку {folder}: теперь у них номера {numbers}.',
         '{count} правил перенесены в папку {folder}: теперь у них номера {numbers}.',
@@ -203,7 +206,7 @@ export const rules = {
       offAtStartTip: 'Выключено в начале: ждёт, пока его включит другое правило',
       skipped: 'пропущено',
       skippedTip: 'Пропущено в игре: остаётся в редакторе, в игре его нет',
-      warnings: forms('{count} замечание', '{count} замечания', '{count} замечаний'),
+      warnings: plural('{count} замечание', '{count} замечания', '{count} замечаний'),
     },
     noMatch: 'Ни одно правило не подходит. Измените поиск или сбросьте фильтры.',
     empty: {
@@ -218,8 +221,8 @@ export const rules = {
     hits: { goal: 'цель миссии:', script: 'в скрипте:' },
     ending: {
       label: 'Как заканчивается игра',
-      wins: forms('{count} правило победы', '{count} правила победы', '{count} правил победы'),
-      defeats: forms('{count} правило поражения', '{count} правила поражения', '{count} правил поражения'),
+      wins: plural('{count} правило победы', '{count} правила победы', '{count} правил победы'),
+      defeats: plural('{count} правило поражения', '{count} правила поражения', '{count} правил поражения'),
       counts: '{wins}, {defeats}',
       none: 'Ни одно правило не даёт победы или поражения.',
       show: 'Показать их',
@@ -272,16 +275,16 @@ export const rules = {
       replaceTo: 'на',
       replaceConfirm: 'Заменить',
       replaceCancel: 'Отмена',
-      willReplace: forms(
+      willReplace: plural(
         'Изменится {count} поле в выбранных правилах.',
         'Изменятся {count} поля в выбранных правилах.',
         'Изменятся {count} полей в выбранных правилах.',
       ),
-      replaced: forms('Заменено {count} поле.', 'Заменено {count} поля.', 'Заменено {count} полей.'),
+      replaced: plural('Заменено {count} поле.', 'Заменено {count} поля.', 'Заменено {count} полей.'),
       replaceNote: 'Изменятся только выбранные правила; план компьютера и юниты на карте останутся как есть.',
       noSeats: 'Выбранные правила не указывают ни одного игрока.',
       noPlaces: 'Выбранные правила не указывают ни точки, ни области, ни группы.',
-      shiftCount: forms(
+      shiftCount: plural(
         'Сдвинется {count} условие времени:',
         'Сдвинутся {count} условия времени, каждое на одну и ту же величину:',
         'Сдвинутся {count} условий времени, каждое на одну и ту же величину:',
@@ -291,13 +294,13 @@ export const rules = {
       shiftMore: 'и ещё {count}',
       shiftTooEarly: '{rule} ждёт {time}: раньше можно сдвинуть не больше чем на {most}.',
       shiftTooLate: '{rule} ждёт {time}: позже можно сдвинуть не больше чем на {most}.',
-      shiftPace: forms(
+      shiftPace: plural(
         'Правило {rules} повторяется с этим промежутком, поэтому изменится и то, как часто оно срабатывает.',
         'Правила {rules} повторяются с этим промежутком, поэтому изменится и то, как часто они срабатывают.',
         'Правила {rules} повторяются с этим промежутком, поэтому изменится и то, как часто они срабатывают.',
       ),
       shiftJoiner: ', ',
-      shiftPause: forms(
+      shiftPause: plural(
         'Промежуток повтора правила {rules} остаётся прежним.',
         'Промежуток повтора правил {rules} остаётся прежним.',
         'Промежуток повтора правил {rules} остаётся прежним.',
@@ -309,7 +312,7 @@ export const rules = {
       shiftConfirm: 'Сдвинуть',
       shiftCancel: 'Отмена',
       noTimes: 'Выбранные правила не ждут никакого времени.',
-      shifted: forms(
+      shifted: plural(
         'Сдвинуто {count} условие времени на {amount} {way}.',
         'Сдвинуто {count} условия времени на {amount} {way}.',
         'Сдвинуто {count} условий времени на {amount} {way}.',
@@ -318,13 +321,13 @@ export const rules = {
       clear: 'Снять выделение',
     },
     delete: {
-      title: forms('Удалить правило?', 'Удалить {count} правила?', 'Удалить {count} правил?'),
-      namedOne: forms(
+      title: plural('Удалить правило?', 'Удалить {count} правила?', 'Удалить {count} правил?'),
+      namedOne: plural(
         'На него ссылается {count} строка другого правила.',
         'На него ссылаются {count} строки других правил.',
         'На него ссылаются {count} строк других правил.',
       ),
-      namedMany: forms(
+      namedMany: plural(
         'На них ссылается {count} строка другого правила.',
         'На них ссылаются {count} строки других правил.',
         'На них ссылаются {count} строк других правил.',
@@ -335,12 +338,12 @@ export const rules = {
       keep: 'Оставить строки: в них останется пустое поле правила, и карта не запустится, пока вы его не заполните.',
       remove: 'Удалить и строки: {what}.',
       removeOnly: 'они исчезнут из других правил',
-      firesAtOnce: forms(
+      firesAtOnce: plural(
         'правило {rules} потеряет единственное условие и сработает сразу после включения',
         'правила {rules} потеряют единственное условие и сработают сразу после включения',
         'правила {rules} потеряют единственное условие и сработают сразу после включения',
       ),
-      neverFires: forms(
+      neverFires: plural(
         'правило {rules} потеряет единственное условие и никогда не сработает, ведь ему хватает любого условия',
         'правила {rules} потеряют единственное условие и никогда не сработают, ведь им хватает любого условия',
         'правила {rules} потеряют единственное условие и никогда не сработают, ведь им хватает любого условия',
@@ -350,13 +353,13 @@ export const rules = {
       andMore: 'и ещё {count}',
       undo: 'Отмена (Ctrl + Z) вернёт всё.',
       cancel: 'Отмена',
-      delete: forms('Удалить правило', 'Удалить правила', 'Удалить правила'),
-      deleteWithLines: forms(
+      delete: plural('Удалить правило', 'Удалить правила', 'Удалить правила'),
+      deleteWithLines: plural(
         'Удалить правило и эти строки',
         'Удалить правила и эти строки',
         'Удалить правила и эти строки',
       ),
-      keepLines: forms(
+      keepLines: plural(
         'Удалить правило, строки оставить',
         'Удалить правила, строки оставить',
         'Удалить правила, строки оставить',
@@ -485,7 +488,7 @@ export const rules = {
     fillGroup: '{line}: ',
     writeInTexts: 'Перевести в «Текстах»',
     shared: {
-      line: forms(
+      line: plural(
         'Этот текст есть ещё в {count} другом месте: правка изменит его в обоих местах.',
         'Этот текст есть ещё в {count} других местах: правка изменит его везде.',
         'Этот текст есть ещё в {count} других местах: правка изменит его везде.',
@@ -642,12 +645,12 @@ export const rules = {
       buildingOnLand:
         'у игрока {seat} есть здание {houseType} на одном участке суши с точкой {point} (не считая стройплощадок)',
       stanceIs: 'у игрока {from} к игроку {to} настрой {stance}',
-      housedCount: forms(
+      housedCount: plural(
         'у игрока {seat} не менее {count} взрослого, живущего в доме',
         'у игрока {seat} не менее {count} взрослых, живущих в доме',
         'у игрока {seat} не менее {count} взрослых, живущих в доме',
       ),
-      soldierCount: forms(
+      soldierCount: plural(
         'у игрока {seat} не менее {count} солдата',
         'у игрока {seat} не менее {count} солдат',
         'у игрока {seat} не менее {count} солдат',
@@ -656,7 +659,7 @@ export const rules = {
       timePassed: 'с включения этого правила прошло {seconds}',
       ruleHolds: 'условия правила {rule} выполняются прямо сейчас',
       tributePaid: 'дань {tribute} уплачена',
-      inhabitantCount: forms(
+      inhabitantCount: plural(
         'у игрока {seat} не менее {count} жителя',
         'у игрока {seat} не менее {count} жителей',
         'у игрока {seat} не менее {count} жителей',
@@ -667,7 +670,7 @@ export const rules = {
         'человек либо машина игрока {seat} находится не дальше',
         'от кого-нибудь из группы {people}',
       ),
-      soldierDeathCount: forms(
+      soldierDeathCount: plural(
         'у игрока {seat} уже погибло не менее {count} солдата',
         'у игрока {seat} уже погибло не менее {count} солдат',
         'у игрока {seat} уже погибло не менее {count} солдат',
@@ -676,18 +679,18 @@ export const rules = {
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
       jobDiscovered: 'у игрока {seat} открыта профессия {job}[ (племя: {tribe})]',
       goodProducible: 'игрок {seat} может производить товар {good}[ (племя: {tribe})]',
-      deathCount: forms(
+      deathCount: plural(
         'у игрока {seat} уже погибло не менее {count} человека',
         'у игрока {seat} уже погибло не менее {count} человек',
         'у игрока {seat} уже погибло не менее {count} человек',
       ),
       animalsRevealed: 'животное из группы {animals} стоит на местности, разведанной игроком {seat}',
-      tradedGoodsAmount: forms(
+      tradedGoodsAmount: plural(
         'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единицы товара',
         'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единиц товара',
         'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единиц товара',
       ),
-      workerCount: forms(
+      workerCount: plural(
         'у игрока {seat} не менее {count} человека с профессией {job}, у которого есть рабочее место',
         'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
         'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
@@ -704,19 +707,19 @@ export const rules = {
         ),
         wild: wildAnimals('на карте'),
       },
-      killCount: forms(
+      killCount: plural(
         'игрок {seat} уже убил не менее {count} человека',
         'игрок {seat} уже убил не менее {count} человек',
         'игрок {seat} уже убил не менее {count} человек',
       ),
       peopleOnLand: 'кто-нибудь из группы {people} находится на одном участке суши с точкой {point}',
       ruleLastHeld: 'правило {rule} уже сработало',
-      soldierCountInArea: forms(
+      soldierCountInArea: plural(
         'у игрока {seat} в области {area} не менее {count} солдата (не считая героев)',
         'у игрока {seat} в области {area} не менее {count} солдат (не считая героев)',
         'у игрока {seat} в области {area} не менее {count} солдат (не считая героев)',
       ),
-      civilianCountInArea: forms(
+      civilianCountInArea: plural(
         'у игрока {seat} в области {area} не менее {count} гражданского (не считая героев)',
         'у игрока {seat} в области {area} не менее {count} гражданских (не считая героев)',
         'у игрока {seat} в области {area} не менее {count} гражданских (не считая героев)',
@@ -914,7 +917,7 @@ export const rules = {
         fromWild: 'игрок {to} приручает диких животных в области {area}: {limit} {species}',
         toWild: 'животные игрока {from} в области {area} дичают: {limit} {species}',
       },
-      damageBuildingsInArea: forms(
+      damageBuildingsInArea: plural(
         'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}',
         'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}',
         'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}',
@@ -925,7 +928,7 @@ export const rules = {
       moveCamera: 'наведи камеру на точку {point}',
       spawnPeople:
         'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behavior}]',
-      damageBuildingsInAreaExcept: forms(
+      damageBuildingsInAreaExcept: plural(
         'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
         'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
         'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
@@ -940,7 +943,7 @@ export const rules = {
         on: 'запрети строить в области {area}',
         off: 'разреши строить в области {area}',
       },
-      teleportPeople: forms(
+      teleportPeople: plural(
         'мгновенно перенеси (без ходьбы) не более {most} человека из группы {people} в точку {point}',
         'мгновенно перенеси (без ходьбы) не более {most} человек из группы {people} в точку {point}',
         'мгновенно перенеси (без ходьбы) не более {most} человек из группы {people} в точку {point}',
@@ -953,12 +956,12 @@ export const rules = {
       },
       groupVehiclesInArea: 'машины игрока {seat} в области {area} попадают в группу {vehicles}',
       removeVehiclesCapped: {
-        on: forms(
+        on: plural(
           'убери не более {most} машины из группы {vehicles} вместе с экипажем',
           'убери не более {most} машин из группы {vehicles} вместе с экипажами',
           'убери не более {most} машин из группы {vehicles} вместе с экипажами',
         ),
-        off: forms(
+        off: plural(
           'убери не более {most} машины из группы {vehicles}',
           'убери не более {most} машин из группы {vehicles}',
           'убери не более {most} машин из группы {vehicles}',
@@ -1028,7 +1031,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
       square: '{x}, {y} (половина стороны {range})',
-      hexes: forms('{count} гекс', '{count} гекса', '{count} гексов'),
+      hexes: plural('{count} гекс', '{count} гекса', '{count} гексов'),
       minutes: '{minutes} мин',
       seconds: '{seconds} с',
       minutesSeconds: '{minutes} мин {seconds} с',

@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** The "Groups" tab of the Rules stage: its groups by kind and a group's form. */
 export const groups = {
@@ -53,10 +52,10 @@ export const groups = {
       'The group holds the animals placed on the map that you point out here, and those a rule with a "group" field creates. A rule counts them or checks whether they live.',
   },
   members: {
-    people: counted('On the map: {count} person.', 'On the map: {count} people.'),
-    buildings: counted('On the map: {count} building.', 'On the map: {count} buildings.'),
-    vehicles: counted('On the map: {count} vehicle.', 'On the map: {count} vehicles.'),
-    animals: counted('On the map: {count} animal.', 'On the map: {count} animals.'),
+    people: plural('On the map: {count} person.', 'On the map: {count} people.'),
+    buildings: plural('On the map: {count} building.', 'On the map: {count} buildings.'),
+    vehicles: plural('On the map: {count} vehicle.', 'On the map: {count} vehicles.'),
+    animals: plural('On the map: {count} animal.', 'On the map: {count} animals.'),
   },
   nobody: {
     people: 'Nobody on the map belongs to this group.',
@@ -85,16 +84,16 @@ export const groups = {
     title: 'Delete group {name}?',
     confirm: 'Delete group',
     deleted: 'Deleted group {name}.',
-    lines: counted('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
-    members: counted(
+    lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
+    members: plural(
       '{count} member on the map is left without a group.',
       '{count} members on the map are left without a group.',
     ),
-    views: counted(
+    views: plural(
       '{count} map view in the briefings shows this group: it goes with it.',
       '{count} map views in the briefings show this group: they go with it.',
     ),
-    moves: counted(
+    moves: plural(
       '{count} camera move in the briefings goes to this group: it goes with it.',
       '{count} camera moves in the briefings go to this group: they go with it.',
     ),

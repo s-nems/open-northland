@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const counted = (form: string) => ({ one: form, few: form, many: form });
+import { plural } from '../plural.js';
 
 /** 玩家階段“起點對比”的用詞。 */
 export const compareWords = {
@@ -35,8 +34,8 @@ export const compareWords = {
     rival:
       '步行到最近對手的步數，繞開水域和擋路的東西。對手是敵人（算到其大本營；沒有大本營則算到其最近的建築或人）或擁有大本營的中立玩家（算到其大本營）；盟友從不算作對手。',
   },
-  room: counted('{count} 個地塊'),
-  hexes: counted('{count} 格'),
+  room: plural('{count} 個地塊'),
+  hexes: plural('{count} 格'),
   rival: '對手：{player}',
   noRival: '沒有對手',
   noRoute: '步行無法到達',

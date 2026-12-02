@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const anyCount = (text: string) => ({ one: text, few: text, many: text });
+import { plural } from '../plural.js';
 
 export const places = {
   intro: {
@@ -79,7 +78,7 @@ export const places = {
       area: '已刪除區域 {name}。',
       square: '已刪除方形區域 {name}。',
     },
-    lines: anyCount('規則中有 {count} 行使用它。'),
+    lines: plural('規則中有 {count} 行使用它。'),
     computer: '電腦計畫（{seats}）將失去這個地點：相應欄位會留空。',
   },
 } as const satisfies EditorMessages['rules']['places'];

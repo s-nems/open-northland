@@ -1,8 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
 export const players = {
   name: 'Игроки',
@@ -10,7 +9,7 @@ export const players = {
   chip: '{seat} {name}',
   startMark: 'Старт: {player}',
   startMarkClosed: 'Старт: {player} (закрыт)',
-  objects: forms('{count} объект', '{count} объекта', '{count} объектов'),
+  objects: plural('{count} объект', '{count} объекта', '{count} объектов'),
   remove: {
     label: 'Удалить игрока {seat}',
     title: 'Удалить: {player}?',
@@ -18,40 +17,40 @@ export const players = {
       'Номера остальных игроков не меняются: номер {seat} станет свободным. Отмена (Ctrl + Z) вернёт всё.',
     units: 'С карты исчезнет всё, что есть у этого игрока: {list}.',
     kinds: {
-      building: forms('{count} здание', '{count} здания', '{count} зданий'),
-      person: forms('{count} человек', '{count} человека', '{count} человек'),
-      animal: forms('{count} животное', '{count} животных', '{count} животных'),
-      vehicle: forms('{count} машина', '{count} машины', '{count} машин'),
-      signpost: forms('{count} знак', '{count} знака', '{count} знаков'),
-      wall: forms(
+      building: plural('{count} здание', '{count} здания', '{count} зданий'),
+      person: plural('{count} человек', '{count} человека', '{count} человек'),
+      animal: plural('{count} животное', '{count} животных', '{count} животных'),
+      vehicle: plural('{count} машина', '{count} машины', '{count} машин'),
+      signpost: plural('{count} знак', '{count} знака', '{count} знаков'),
+      wall: plural(
         '{count} часть стены или ворот',
         '{count} части стен и ворот',
         '{count} частей стен и ворот',
       ),
     },
-    links: forms(
+    links: plural(
       'Пропадёт {count} связь других юнитов с его юнитами: дом, работа, экипаж или семья.',
       'Пропадут {count} связи других юнитов с его юнитами: дом, работа, экипаж или семья.',
       'Пропадут {count} связей других юнитов с его юнитами: дом, работа, экипаж или семья.',
     ),
-    offers: forms(
+    offers: plural(
       'Пропадёт {count} торговое предложение его зданий.',
       'Пропадут {count} торговых предложения его зданий.',
       'Пропадут {count} торговых предложений его зданий.',
     ),
     also: 'Пропадут также: {list}.',
-    papers: forms('{count} бумага на старт', '{count} бумаги на старт', '{count} бумаг на старт'),
-    bans: forms('{count} запрет карты', '{count} запрета карты', '{count} запретов карты'),
+    papers: plural('{count} бумага на старт', '{count} бумаги на старт', '{count} бумаг на старт'),
+    bans: plural('{count} запрет карты', '{count} запрета карты', '{count} запретов карты'),
     plan: 'план компьютера',
-    rules: forms(
+    rules: plural(
       'Его использует {count} правило:',
       'Его используют {count} правила:',
       'Его используют {count} правил:',
     ),
-    rulesMore: forms('и ещё {count} правило', 'и ещё {count} правила', 'и ещё {count} правил'),
+    rulesMore: plural('и ещё {count} правило', 'и ещё {count} правила', 'и ещё {count} правил'),
     rulesEmpty:
       'Поля, которые указывают на него, станут пустыми, и игра не загрузит карту, пока вы их не заполните. Список правил покажет эти правила под фильтром «Нужно заполнить».',
-    planLines: forms(
+    planLines: plural(
       'Планы компьютера других игроков указывают на него в {count} строке. Она останется и будет указывать на игрока, которого нет на карте; игра всё равно загрузит карту.',
       'Планы компьютера других игроков указывают на него в {count} строках. Они останутся и будут указывать на игрока, которого нет на карте; игра всё равно загрузит карту.',
       'Планы компьютера других игроков указывают на него в {count} строках. Они останутся и будут указывать на игрока, которого нет на карте; игра всё равно загрузит карту.',
@@ -59,7 +58,7 @@ export const players = {
     modules: {
       siegeOff:
         'Механика «{name}» выключится: в ней крепость этого игрока, или этот игрок её последняя цель. Пока её нельзя включить снова; вернёт её только отмена.',
-      siege: forms(
+      siege: plural(
         'Механика «{name}» потеряет {count} цель, в которой этот игрок нападает или подвергается нападению.',
         'Механика «{name}» потеряет {count} цели, в которых этот игрок нападает или подвергается нападению.',
         'Механика «{name}» потеряет {count} целей, в которых этот игрок нападает или подвергается нападению.',
@@ -74,7 +73,7 @@ export const players = {
     done: 'Удалено: {player}. Номера остальных игроков не меняются.',
   },
   unfilled: {
-    line: forms(
+    line: plural(
       '{count} правило с пустым полем: игра не загрузит карту.',
       '{count} правила с пустыми полями: игра не загрузит карту.',
       '{count} правил с пустыми полями: игра не загрузит карту.',
@@ -99,7 +98,7 @@ export const players = {
   },
   empty: {
     question: 'Сколько игроков?',
-    countLabel: forms('{count} игрок', '{count} игрока', '{count} игроков'),
+    countLabel: plural('{count} игрок', '{count} игрока', '{count} игроков'),
     skirmish: 'В схватке комната решает, кто играет каким игроком и каким племенем.',
     scenario:
       'В сценарии первый игрок получает управление «{human}», остальные получают «{computer}». Это можно изменить в списке.',
@@ -107,7 +106,7 @@ export const players = {
   add: 'Добавить игрока',
   addFull: 'На карте может быть не больше 16 игроков, номера от 0 до 15.',
   count: {
-    withoutUnits: forms(
+    withoutUnits: plural(
       '{count} игрок без единого юнита блокирует игру.',
       '{count} игрока без единого юнита блокируют игру.',
       '{count} игроков без единого юнита блокируют игру.',
@@ -161,18 +160,18 @@ export const players = {
     nameLabel: 'Имя игрока {seat}',
     namePlaceholder: '{colour} (без имени)',
     colourLabel: 'Цвет игрока {seat}',
-    colourWorn: forms('он у игрока {seats}', 'он у игроков {seats}', 'он у игроков {seats}'),
+    colourWorn: plural('он у игрока {seats}', 'он у игроков {seats}', 'он у игроков {seats}'),
     tribeLabel: 'Племя игрока {seat}',
     controlLabel: 'Управление игрока {seat}',
     teamLabel: 'Команда игрока {seat}',
     noStart: 'без старта',
     blankName: 'Одни пробелы не могут быть именем. Очистите поле, чтобы игрок носил название своего цвета.',
-    bansMoved: forms(
+    bansMoved: plural(
       '{count} запрет карты перешёл на племя {tribe}.',
       '{count} запрета карты перешли на племя {tribe}.',
       '{count} запретов карты перешли на племя {tribe}.',
     ),
-    liftsStale: forms(
+    liftsStale: plural(
       '{count} правило снимает их для племени {tribe}, поэтому больше их не снимет.',
       '{count} правила снимают их для племени {tribe}, поэтому больше их не снимут.',
       '{count} правил снимают их для племени {tribe}, поэтому больше их не снимут.',
@@ -233,12 +232,12 @@ export const players = {
     add: 'Добавить запрет…',
     note: 'Запрет действует, пока его не снимет правило («сними запрет карты»).',
     noLifting: 'Ни одно правило не снимает запреты этого игрока.',
-    lifting: forms(
+    lifting: plural(
       'Запреты этого игрока снимает {count} правило:',
       'Запреты этого игрока снимают {count} правила:',
       'Запреты этого игрока снимают {count} правил:',
     ),
-    more: forms(' и ещё {count}', ' и ещё {count}', ' и ещё {count}'),
+    more: plural(' и ещё {count}', ' и ещё {count}', ' и ещё {count}'),
     rule: '#{number} «{label}»',
     ruleNumber: '#{number}',
   },
@@ -252,8 +251,8 @@ export const players = {
     takeGood: 'Что получает купец',
     remove: 'Удалить предложение: {building}',
     group: 'Эти предложения у всей группы {group} ({buildings}).',
-    buildings: forms('{count} здание', '{count} здания', '{count} зданий'),
-    othersHold: forms(
+    buildings: plural('{count} здание', '{count} здания', '{count} зданий'),
+    othersHold: plural(
       '{count} из них принадлежит другому игроку: там эти предложения тоже действуют.',
       '{count} из них принадлежат другим игрокам: там эти предложения тоже действуют.',
       '{count} из них принадлежат другим игрокам: там эти предложения тоже действуют.',
@@ -389,7 +388,7 @@ export const players = {
     copy: 'Скопировать другим игрокам',
     copyNote: 'Заменяет их людей, здания, запасы, бумаги и запреты. Места стартов и предложения остаются.',
     copied: '{player}: старт скопирован. Места стартов на карте не изменились.',
-    copiedUnplaced: forms(
+    copiedUnplaced: plural(
       'Только бумаги и запреты карты достались {count} игроку без штаба.',
       'Только бумаги и запреты карты достались {count} игрокам без штаба.',
       'Только бумаги и запреты карты достались {count} игрокам без штаба.',
@@ -401,12 +400,12 @@ export const players = {
       'У старта {buildings} помимо штаба и {people}. Останется только штаб, без них и без запасов.',
     bareAskTextPeople: 'У старта {people}. Останется только штаб, без них и без запасов.',
     noneAskTitle: 'Удалить штаб?',
-    noneAskText: forms(
+    noneAskText: plural(
       '{count} штаб исчезнет с карты.',
       '{count} штаба исчезнут с карты.',
       '{count} штабов исчезнут с карты.',
     ),
-    noneAskStock: forms(
+    noneAskStock: plural(
       'Со склада исчезнет {count} товар.',
       'Со склада исчезнут {count} товара.',
       'Со склада исчезнут {count} товаров.',
@@ -415,7 +414,7 @@ export const players = {
     noneAskRemove: 'Удалить штаб',
     askGroup: 'Группа {group} останется пустой.',
     groupNumber: '№ {number}',
-    outside: forms(
+    outside: plural(
       'Вне старта: {count} юнит; старт его не трогает.',
       'Вне старта: {count} юнита; старт их не трогает.',
       'Вне старта: {count} юнитов; старт их не трогает.',
@@ -425,15 +424,15 @@ export const players = {
       'У старта {buildings} помимо штаба и {people}. Набор «{kit}» заменит их своими людьми, зданиями и запасами.',
     kitAskTextPeople: 'У старта {people}. Набор «{kit}» заменит их своими людьми, зданиями и запасами.',
     kitAskReplace: 'Заменить набором',
-    buildingsCount: forms('{count} здание', '{count} здания', '{count} зданий'),
-    peopleCount: forms('{count} человек', '{count} человека', '{count} человек'),
-    counters: forms(
+    buildingsCount: plural('{count} здание', '{count} здания', '{count} зданий'),
+    peopleCount: plural('{count} человек', '{count} человека', '{count} человек'),
+    counters: plural(
       '{count} правило считает юниты этого игрока без группы, поэтому правка старта меняет то, что оно считает.',
       '{count} правила считают юниты этого игрока без группы, поэтому правка старта меняет то, что они считают.',
       '{count} правил считают юниты этого игрока без группы, поэтому правка старта меняет то, что они считают.',
     ),
     countersFirst: 'Первое из них:',
-    stockReplaced: forms(
+    stockReplaced: plural(
       '{count} товар со склада штаба сменят запасы набора.',
       '{count} товара со склада штаба сменят запасы набора.',
       '{count} товаров со склада штаба сменят запасы набора.',
@@ -443,7 +442,7 @@ export const players = {
     copyAskSeat: '{player}: {buildings} помимо штаба и {people}.',
     copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Заменить старты',
-    copiedGiven: forms(
+    copiedGiven: plural(
       'Люди, здания и запасы достались {count} игроку.',
       'Люди, здания и запасы достались {count} игрокам.',
       'Люди, здания и запасы достались {count} игрокам.',

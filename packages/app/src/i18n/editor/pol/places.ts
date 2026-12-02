@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const places = {
   intro: {
@@ -85,7 +84,7 @@ export const places = {
       area: 'Usunięto obszar {name}.',
       square: 'Usunięto kwadrat {name}.',
     },
-    lines: forms(
+    lines: plural(
       'Używa go {count} linia reguł.',
       'Używają go {count} linie reguł.',
       'Używa go {count} linii reguł.',

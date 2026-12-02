@@ -1,5 +1,6 @@
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
+import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
@@ -10,11 +11,8 @@ import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
 
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
-
 const hexes = (before: string, after: string) =>
-  counted(`${before} {range} hex ${after}`, `${before} {range} hexes ${after}`);
+  plural(`${before} {range} hex ${after}`, `${before} {range} hexes ${after}`);
 
 export const rules = {
   name: 'Scripts',
@@ -22,7 +20,7 @@ export const rules = {
   /** Undo steps, in words that complete „Undo: …”. */
   steps: {
     newRule: 'new rule',
-    deleteRules: counted('deleting a rule', 'deleting {count} rules'),
+    deleteRules: plural('deleting a rule', 'deleting {count} rules'),
     moveRule: 'moving a rule',
     label: 'renaming a rule',
     switchOn: 'switching a rule on at start',
@@ -96,7 +94,7 @@ export const rules = {
     recipe: 'recipe: {name}',
     addSubMap: 'new sub-map "{title}"',
     deleteSubMap: 'deleting the sub-map "{title}"',
-  } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof counted>>>,
+  } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof plural>>>,
   list: {
     tabsLabel: 'Parts of the rules',
     tabs: {
@@ -125,11 +123,11 @@ export const rules = {
     },
     rowDuplicate: 'Duplicate the rule ({keys})',
     duplicated: 'Added {copy}, a copy of rule {source}.',
-    duplicatedMany: counted(
+    duplicatedMany: plural(
       'Added {count} copy below its original.',
       'Added {count} copies below their originals.',
     ),
-    copiesOff: counted(
+    copiesOff: plural(
       'The copy is off at the start and nothing switches it on: add it where another rule switches the original on.',
       '{count} copies are off at the start and nothing switches them on: add them where other rules switch the originals on.',
     ),
@@ -138,7 +136,7 @@ export const rules = {
       'Ctrl + click selects several rules, Shift + click selects from the open rule to the clicked one',
     clearFilters: 'Clear filters',
     clearSearch: 'Clear',
-    rules: counted('{count} rule', '{count} rules'),
+    rules: plural('{count} rule', '{count} rules'),
     matching: '{shown} of {count} match',
     folderName: 'Folder {number}',
     folderShown: '{shown} of {count}',
@@ -148,13 +146,13 @@ export const rules = {
       remove: 'Remove the folder (Delete)',
       removeOnly: 'The rules always keep at least one folder.',
       removeTitle: 'Remove folder {name}?',
-      removeText: counted(
+      removeText: plural(
         'Its {count} rule moves to folder {into}; no rule changes its number.',
         'Its {count} rules move to folder {into}; no rule changes its number.',
       ),
       removeConfirm: 'Remove the folder',
       removed: 'Removed folder {name}.',
-      moved: counted(
+      moved: plural(
         'Moved {count} rule to folder {folder}: it is now number {numbers}.',
         'Moved {count} rules to folder {folder}: they are now numbers {numbers}.',
       ),
@@ -187,7 +185,7 @@ export const rules = {
       offAtStartTip: 'Switched off at the start: it waits for another rule to switch it on',
       skipped: 'left out',
       skippedTip: 'Left out of the game: it stays in the editor, the game does not have it',
-      warnings: counted('{count} warning', '{count} warnings'),
+      warnings: plural('{count} warning', '{count} warnings'),
     },
     noMatch: 'No rule matches. Change the search or clear the filters.',
     empty: {
@@ -201,8 +199,8 @@ export const rules = {
     hits: { goal: 'mission goal:', script: 'in the script:' },
     ending: {
       label: 'How the match ends',
-      wins: counted('{count} win rule', '{count} win rules'),
-      defeats: counted('{count} defeat rule', '{count} defeat rules'),
+      wins: plural('{count} win rule', '{count} win rules'),
+      defeats: plural('{count} defeat rule', '{count} defeat rules'),
       counts: '{wins}, {defeats}',
       none: 'No rule gives a win or a defeat.',
       show: 'Show them',
@@ -255,16 +253,16 @@ export const rules = {
       replaceTo: 'with',
       replaceConfirm: 'Replace',
       replaceCancel: 'Cancel',
-      willReplace: counted(
+      willReplace: plural(
         '{count} field in the selected rules will change.',
         '{count} fields in the selected rules will change.',
       ),
-      replaced: counted('Replaced {count} field.', 'Replaced {count} fields.'),
+      replaced: plural('Replaced {count} field.', 'Replaced {count} fields.'),
       replaceNote:
         'Only the selected rules change; the computer plan and the units on the map keep what they name.',
       noSeats: 'The selected rules name no player.',
       noPlaces: 'The selected rules name no point, area or group.',
-      shiftCount: counted(
+      shiftCount: plural(
         '{count} time condition will move:',
         '{count} time conditions will move, each by the same amount:',
       ),
@@ -273,12 +271,12 @@ export const rules = {
       shiftMore: 'and {count} more',
       shiftTooEarly: '{rule} waits for {time}: it can move earlier by {most} at most.',
       shiftTooLate: '{rule} waits for {time}: it can move later by {most} at most.',
-      shiftPace: counted(
+      shiftPace: plural(
         'Rule {rules} repeats on this interval, so how often it fires changes too.',
         'Rules {rules} repeat on this interval, so how often they fire changes too.',
       ),
       shiftJoiner: ', ',
-      shiftPause: counted(
+      shiftPause: plural(
         'The repeat pause of rule {rules} stays as it was.',
         'The repeat pause of rules {rules} stays as it was.',
       ),
@@ -289,7 +287,7 @@ export const rules = {
       shiftConfirm: 'Shift',
       shiftCancel: 'Cancel',
       noTimes: 'The selected rules wait for no time.',
-      shifted: counted(
+      shifted: plural(
         'Shifted {count} time condition {amount} {way}.',
         'Shifted {count} time conditions {amount} {way}.',
       ),
@@ -297,12 +295,12 @@ export const rules = {
       clear: 'Clear the selection',
     },
     delete: {
-      title: counted('Delete the rule?', 'Delete {count} rules?'),
-      namedOne: counted(
+      title: plural('Delete the rule?', 'Delete {count} rules?'),
+      namedOne: plural(
         '{count} line of another rule refers to it.',
         '{count} lines of other rules refer to it.',
       ),
-      namedMany: counted(
+      namedMany: plural(
         '{count} line of another rule refers to them.',
         '{count} lines of other rules refer to them.',
       ),
@@ -312,11 +310,11 @@ export const rules = {
       keep: 'Keep the lines: an empty rule field stays in them, and the map will not start until you fill it.',
       remove: 'Delete the lines too: {what}.',
       removeOnly: 'they leave the other rules',
-      firesAtOnce: counted(
+      firesAtOnce: plural(
         'rule {rules} loses its only condition and fires as soon as it is switched on',
         'rules {rules} lose their only condition and fire as soon as they are switched on',
       ),
-      neverFires: counted(
+      neverFires: plural(
         'rule {rules} loses its only condition and never fires, as any one condition would do for it',
         'rules {rules} lose their only condition and never fire, as any one condition would do for them',
       ),
@@ -325,9 +323,9 @@ export const rules = {
       andMore: 'and {count} more',
       undo: 'Undo (Ctrl + Z) brings everything back.',
       cancel: 'Cancel',
-      delete: counted('Delete the rule', 'Delete the rules'),
-      deleteWithLines: counted('Delete the rule and these lines', 'Delete the rules and these lines'),
-      keepLines: counted('Delete the rule, keep the lines', 'Delete the rules, keep the lines'),
+      delete: plural('Delete the rule', 'Delete the rules'),
+      deleteWithLines: plural('Delete the rule and these lines', 'Delete the rules and these lines'),
+      keepLines: plural('Delete the rule, keep the lines', 'Delete the rules, keep the lines'),
     },
   },
   /** The opened rule; `slots` names an unfilled slot by its field. */
@@ -455,7 +453,7 @@ export const rules = {
     fillGroup: '{line}: ',
     writeInTexts: 'Translate in Texts',
     shared: {
-      line: counted(
+      line: plural(
         'This text is also in {count} other place: a change changes both.',
         'This text is also in {count} other places: a change changes them all.',
       ),
@@ -564,11 +562,11 @@ export const rules = {
     goals: {
       always: 'at once (no condition)',
       never: 'never (a condition that is never met)',
-      vehicleCount: counted(
+      vehicleCount: plural(
         'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
         'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
       ),
-      personCount: counted(
+      personCount: plural(
         'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {people}]',
         'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {people}]',
       ),
@@ -603,11 +601,11 @@ export const rules = {
       buildingOnLand:
         'player {seat} has a building {houseType} on the same land as point {point} (construction sites not counted)',
       stanceIs: 'player {from} has a {stance} attitude toward player {to}',
-      housedCount: counted(
+      housedCount: plural(
         'player {seat} has at least {count} adult who lives in a home',
         'player {seat} has at least {count} adults who live in a home',
       ),
-      soldierCount: counted(
+      soldierCount: plural(
         'player {seat} has at least {count} soldier',
         'player {seat} has at least {count} soldiers',
       ),
@@ -615,14 +613,14 @@ export const rules = {
       timePassed: '{seconds} has passed since this rule was switched on',
       ruleHolds: 'the conditions of rule {rule} hold right now',
       tributePaid: 'tribute {tribute} is paid',
-      inhabitantCount: counted(
+      inhabitantCount: plural(
         'player {seat} has at least {count} inhabitant',
         'player {seat} has at least {count} inhabitants',
       ),
       seatMet: 'player {seer} has met player {seen}',
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
-      soldierDeathCount: counted(
+      soldierDeathCount: plural(
         'at least {count} soldier of player {seat} has died',
         'at least {count} soldiers of player {seat} have died',
       ),
@@ -630,20 +628,20 @@ export const rules = {
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
       jobDiscovered: 'player {seat} has discovered the profession {job}[ (tribe: {tribe})]',
       goodProducible: 'player {seat} can make the good {good}[ (tribe: {tribe})]',
-      deathCount: counted(
+      deathCount: plural(
         'at least {count} person of player {seat} has died',
         'at least {count} people of player {seat} have died',
       ),
       animalsRevealed: 'an animal in group {animals} stands on ground player {seat} has revealed',
-      tradedGoodsAmount: counted(
+      tradedGoodsAmount: plural(
         'merchants of player {seat} have taken at least {amount} unit of goods from player {partner}',
         'merchants of player {seat} have taken at least {amount} units of goods from player {partner}',
       ),
-      workerCount: counted(
+      workerCount: plural(
         'player {seat} has at least {count} person with the profession {job} who has a workplace',
         'player {seat} has at least {count} people with the profession {job} who have a workplace',
       ),
-      wildAnimalCount: counted(
+      wildAnimalCount: plural(
         'at least {count} animal of the species {species} lives wild on the map',
         'at least {count} animals of the species {species} live wild on the map',
       ),
@@ -651,26 +649,26 @@ export const rules = {
         'a random time ({half} up to just under {seconds}) has passed since this rule was switched on',
       ruleActive: 'rule {rule} is switched on and waits for its conditions',
       animalCount: {
-        seat: counted(
+        seat: plural(
           'player {seat} owns at least {count} animal of the species {species}',
           'player {seat} owns at least {count} animals of the species {species}',
         ),
-        wild: counted(
+        wild: plural(
           'at least {count} animal of the species {species} lives wild on the map',
           'at least {count} animals of the species {species} live wild on the map',
         ),
       },
-      killCount: counted(
+      killCount: plural(
         'player {seat} has killed at least {count} person',
         'player {seat} has killed at least {count} people',
       ),
       peopleOnLand: 'someone in group {people} is on the same land as point {point}',
       ruleLastHeld: 'rule {rule} has already fired',
-      soldierCountInArea: counted(
+      soldierCountInArea: plural(
         'player {seat} has at least {count} soldier in area {area} (heroes not counted)',
         'player {seat} has at least {count} soldiers in area {area} (heroes not counted)',
       ),
-      civilianCountInArea: counted(
+      civilianCountInArea: plural(
         'player {seat} has at least {count} civilian in area {area} (heroes not counted)',
         'player {seat} has at least {count} civilians in area {area} (heroes not counted)',
       ),
@@ -681,16 +679,16 @@ export const rules = {
         'player {seat} has at least {count} × {houseType} in area {area} (construction sites not counted)',
       goodsAmountInBuildingsInArea:
         'the buildings of player {seat} in area {area} hold at least {amount} × {good} in stock in total',
-      vehicleCountInArea: counted(
+      vehicleCountInArea: plural(
         'player {seat} has at least {count} vehicle of the type {vehicleType} in area {area}',
         'player {seat} has at least {count} vehicles of the type {vehicleType} in area {area}',
       ),
       animalCountInArea: {
-        seat: counted(
+        seat: plural(
           'player {seat} has at least {count} animal of the species {species} in area {area}',
           'player {seat} has at least {count} animals of the species {species} in area {area}',
         ),
-        wild: counted(
+        wild: plural(
           'at least {count} animal of the species {species} lives wild in area {area}',
           'at least {count} animals of the species {species} live wild in area {area}',
         ),
@@ -873,7 +871,7 @@ export const rules = {
         fromWild: 'player {to} tames the wild animals in area {area}: {limit} {species}',
         toWild: 'the animals of player {from} in area {area} turn wild: {limit} {species}',
       },
-      damageBuildingsInArea: counted(
+      damageBuildingsInArea: plural(
         'take {hitpoints} hit point from the buildings of player {seat} in area {area}',
         'take {hitpoints} hit points from the buildings of player {seat} in area {area}',
       ),
@@ -883,7 +881,7 @@ export const rules = {
       moveCamera: 'move the camera to point {point}',
       spawnPeople:
         'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behavior}]',
-      damageBuildingsInAreaExcept: counted(
+      damageBuildingsInAreaExcept: plural(
         'take {hitpoints} hit point from the buildings of player {seat} in area {area}, except group {buildings}',
         'take {hitpoints} hit points from the buildings of player {seat} in area {area}, except group {buildings}',
       ),
@@ -897,7 +895,7 @@ export const rules = {
         on: 'forbid building in area {area}',
         off: 'allow building in area {area}',
       },
-      teleportPeople: counted(
+      teleportPeople: plural(
         'move up to {most} person of group {people} to point {point} at once, without walking',
         'move up to {most} people of group {people} to point {point} at once, without walking',
       ),
@@ -909,11 +907,11 @@ export const rules = {
       },
       groupVehiclesInArea: 'the vehicles of player {seat} in area {area} join group {vehicles}',
       removeVehiclesCapped: {
-        on: counted(
+        on: plural(
           'remove up to {most} vehicle of group {vehicles} with its crew',
           'remove up to {most} vehicles of group {vehicles} with their crews',
         ),
-        off: counted(
+        off: plural(
           'remove up to {most} vehicle of group {vehicles}',
           'remove up to {most} vehicles of group {vehicles}',
         ),
@@ -982,7 +980,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half side {range})',
-      hexes: counted('{count} hex', '{count} hexes'),
+      hexes: plural('{count} hex', '{count} hexes'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',

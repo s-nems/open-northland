@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 
 /** Die Sätze des Computerplans eines Spielers. */
 export const planVocabulary = {
@@ -72,8 +73,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 /** Die Wörter des Computerplans im Abschnitt Spieler. */
 export const planWords = {
   notOffered: 'Der Computer steuert diesen Spieler nicht, also hat er keinen Plan.',
@@ -81,7 +80,7 @@ export const planWords = {
   originals: 'Originalnamen',
   originalsTip: 'Zeigt unter jeder Zeile das Schlüsselwort des Skripts',
   trail: 'Computerplan',
-  unfilled: forms(
+  unfilled: plural(
     'Auszufüllen: {count} Feld. Ohne es lädt das Spiel die Karte nicht.',
     'Auszufüllen: {count} Felder. Ohne sie lädt das Spiel die Karte nicht.',
     'Auszufüllen: {count} Felder. Ohne sie lädt das Spiel die Karte nicht.',
@@ -109,7 +108,7 @@ export const planWords = {
     postEmpty: 'auszufüllen',
     postPick: 'Neues Gebiet auf der Karte wählen',
     signals: 'Signale aus den Regeln',
-    signalsNote: forms(
+    signalsNote: plural(
       '{count} Regel sendet diesem Spieler ein Signal.',
       '{count} Regeln senden diesem Spieler ein Signal.',
       '{count} Regeln senden diesem Spieler ein Signal.',
@@ -133,7 +132,7 @@ export const planWords = {
     empty: 'Noch keine.',
     add: 'Bedingung hinzufügen',
     pickTitle: 'Computerbedingung hinzufügen',
-    uses: forms('{count} Verwendung', '{count} Verwendungen', '{count} Verwendungen'),
+    uses: plural('{count} Verwendung', '{count} Verwendungen', '{count} Verwendungen'),
     unused: 'unbenutzt',
     unusedTip: 'Keine Zeile des Plans verwendet sie.',
     usedBy: 'Verwendet von {user}. Dorthin gehen.',

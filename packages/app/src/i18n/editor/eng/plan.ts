@@ -1,4 +1,5 @@
 import type { PlanVocabulary } from '@open-northland/editor/rules';
+import { plural } from '../plural.js';
 
 /** The sentences of a computer seat's plan. */
 export const planVocabulary = {
@@ -72,8 +73,6 @@ export const planVocabulary = {
   },
 } satisfies PlanVocabulary;
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 /** The words of the plan tab of the Gracze stage. */
 export const planWords = {
   notOffered: 'The computer does not run this player, so it has no plan.',
@@ -81,7 +80,7 @@ export const planWords = {
   originals: 'Original names',
   originalsTip: 'Shows the script keyword under each line',
   trail: 'Computer plan',
-  unfilled: forms(
+  unfilled: plural(
     'To fill in: {count} field. The game will not load the map without it.',
     'To fill in: {count} fields. The game will not load the map without them.',
     'To fill in: {count} fields. The game will not load the map without them.',
@@ -109,7 +108,7 @@ export const planWords = {
     postEmpty: 'to fill in',
     postPick: 'Pick a new area on the map',
     signals: 'Signals from the rules',
-    signalsNote: forms(
+    signalsNote: plural(
       '{count} rule sends this player a signal.',
       '{count} rules send this player a signal.',
       '{count} rules send this player a signal.',
@@ -133,7 +132,7 @@ export const planWords = {
     empty: 'None yet.',
     add: 'Add a condition',
     pickTitle: 'Add a computer condition',
-    uses: forms('{count} use', '{count} uses', '{count} uses'),
+    uses: plural('{count} use', '{count} uses', '{count} uses'),
     unused: 'unused',
     unusedTip: 'No line of the plan uses it.',
     usedBy: 'Used by {user}. Go there.',

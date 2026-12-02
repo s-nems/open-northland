@@ -1,4 +1,4 @@
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 /** The words of „Porównanie startów” in the Gracze stage. */
 export const compareWords = {
@@ -36,8 +36,8 @@ export const compareWords = {
     rival:
       'Steps on foot to the nearest rival, round water and whatever stands in the way. A rival is an enemy (to its headquarters, or without one to its nearest building or person) or a neutral player with headquarters (to them); never an ally.',
   },
-  room: forms('{count} cell', '{count} cells', '{count} cells'),
-  hexes: forms('{count} hex', '{count} hexes', '{count} hexes'),
+  room: plural('{count} cell', '{count} cells', '{count} cells'),
+  hexes: plural('{count} hex', '{count} hexes', '{count} hexes'),
   rival: 'to {player}',
   noRival: 'no rival',
   noRoute: 'no way on foot',

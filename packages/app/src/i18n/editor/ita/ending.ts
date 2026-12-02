@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` per il numero 1, `many` per ogni altro; l'italiano non ha `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const ending = {
   waiting: 'in attesa dei giocatori',
@@ -43,8 +41,8 @@ export const ending = {
     unwritten: "La regola di questa fine non è scritta: hai annullato la scrittura dell'editor.",
     write: 'Scrivi la regola',
   },
-  inhabitants: counted('{count} abitante', '{count} abitanti'),
-  soldiers: counted('{count} soldato', '{count} soldati'),
+  inhabitants: plural('{count} abitante', '{count} abitanti'),
+  soldiers: plural('{count} soldato', '{count} soldati'),
   fields: {
     amount: 'Quanti',
     goods: 'Merci, tutte insieme',
@@ -67,11 +65,11 @@ export const ending = {
     cancel: 'Annulla',
   },
   removed: 'La cartella {folder} è sparita con la fine precedente.',
-  emptied: counted(
+  emptied: plural(
     "{count} riga di un'altra regola che la nominava ora è vuota.",
     '{count} righe di altre regole che la nominavano ora sono vuote.',
   ),
-  rowsRemoved: counted(
+  rowsRemoved: plural(
     '{count} riga è sparita dalla tabella degli obiettivi.',
     '{count} righe sono sparite dalla tabella degli obiettivi.',
   ),

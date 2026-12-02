@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const signals = {
   tributes: 'Trybuty',
@@ -85,7 +84,7 @@ export const signals = {
   deleting: {
     tribute: 'Usunąć trybut {name}?',
     signal: 'Usunąć sygnał {name}?',
-    lines: forms(
+    lines: plural(
       'Używa go {count} linia reguł.',
       'Używają go {count} linie reguł.',
       'Używa go {count} linii reguł.',

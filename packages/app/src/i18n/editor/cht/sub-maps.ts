@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const counted = (form: string) => ({ one: form, few: form, many: form });
+import { plural } from '../plural.js';
 
 export const subMaps = {
   main: '主地圖',
@@ -47,10 +46,10 @@ export const subMaps = {
     title: '刪除子地圖「{title}」？',
     terrain: '它 {width} × {height} 地塊的地形會連同上面的一切一起消失。',
     lost: '同時消失：{list}。',
-    rules: counted('{count} 條規則'),
-    pages: counted('{count} 個簡報頁'),
-    texts: counted('{count} 條文字'),
-    emptied: counted('其他地圖有 {count} 條規則通往這裡：規則中的這一項會變為空，待填寫。'),
+    rules: plural('{count} 條規則'),
+    pages: plural('{count} 個簡報頁'),
+    texts: plural('{count} 條文字'),
+    emptied: plural('其他地圖有 {count} 條規則通往這裡：規則中的這一項會變為空，待填寫。'),
     undo: '這一步可以復原。',
     confirm: '刪除子地圖',
     cancel: '取消',

@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` per il numero 1, `many` per ogni altro; l'italiano non ha `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const signals = {
   tributes: 'Tributi',
@@ -87,7 +85,7 @@ export const signals = {
   deleting: {
     tribute: 'Eliminare il tributo {name}?',
     signal: 'Eliminare il segnale {name}?',
-    lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
+    lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     waits: 'Spariscono con esso le condizioni del computer che aspettano questo segnale: {conditions}.',
     emptied: 'Bisognerà completare ciò che le aspettava: {rows}.',
     counted:

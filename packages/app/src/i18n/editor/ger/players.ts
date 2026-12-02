@@ -1,9 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
-
-/** `one` for the count 1, `many` for every other; German has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
 
 export const players = {
   name: 'Spieler',
@@ -11,7 +9,7 @@ export const players = {
   chip: '{seat} {name}',
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (geschlossen)',
-  objects: counted('{count} Objekt', '{count} Objekte'),
+  objects: plural('{count} Objekt', '{count} Objekte'),
   remove: {
     label: 'Spieler {seat} löschen',
     title: '{player} löschen?',
@@ -19,37 +17,37 @@ export const players = {
       'Die übrigen Spieler behalten ihre Nummern: Nummer {seat} wird frei. Rückgängig (Strg + Z) stellt alles wieder her.',
     units: 'Alles, was dieser Spieler hat, verschwindet von der Karte: {list}.',
     kinds: {
-      building: counted('{count} Gebäude', '{count} Gebäude'),
-      person: counted('{count} Person', '{count} Personen'),
-      animal: counted('{count} Tier', '{count} Tiere'),
-      vehicle: counted('{count} Fahrzeug', '{count} Fahrzeuge'),
-      signpost: counted('{count} Wegweiser', '{count} Wegweiser'),
-      wall: counted('{count} Mauer- oder Torstück', '{count} Mauer- und Torstücke'),
+      building: plural('{count} Gebäude', '{count} Gebäude'),
+      person: plural('{count} Person', '{count} Personen'),
+      animal: plural('{count} Tier', '{count} Tiere'),
+      vehicle: plural('{count} Fahrzeug', '{count} Fahrzeuge'),
+      signpost: plural('{count} Wegweiser', '{count} Wegweiser'),
+      wall: plural('{count} Mauer- oder Torstück', '{count} Mauer- und Torstücke'),
     },
-    links: counted(
+    links: plural(
       '{count} Verbindung anderer Einheiten zu seinen Einheiten fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
       '{count} Verbindungen anderer Einheiten zu seinen Einheiten fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
     ),
-    offers: counted(
+    offers: plural(
       '{count} Handelsangebot seiner Gebäude fällt weg.',
       '{count} Handelsangebote seiner Gebäude fallen weg.',
     ),
     also: 'Ebenfalls weg: {list}.',
-    papers: counted('{count} Brief zum Start', '{count} Briefe zum Start'),
-    bans: counted('{count} Kartenverbot', '{count} Kartenverbote'),
+    papers: plural('{count} Brief zum Start', '{count} Briefe zum Start'),
+    bans: plural('{count} Kartenverbot', '{count} Kartenverbote'),
     plan: 'der Computerplan',
-    rules: counted('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
-    rulesMore: counted('und {count} weitere Regel', 'und {count} weitere Regeln'),
+    rules: plural('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
+    rulesMore: plural('und {count} weitere Regel', 'und {count} weitere Regeln'),
     rulesEmpty:
       'Die Felder, die ihn nennen, werden leer, und das Spiel lädt die Karte erst, wenn du sie ausfüllst. Die Regelliste zeigt diese Regeln unter dem Filter „Auszufüllen“.',
-    planLines: counted(
+    planLines: plural(
       'Computerpläne anderer Spieler nennen ihn in {count} Zeile. Sie bleibt und nennt einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
       'Computerpläne anderer Spieler nennen ihn in {count} Zeilen. Sie bleiben und nennen einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
     ),
     modules: {
       siegeOff:
         'Die Mechanik „{name}“ wird ausgeschaltet: Dieser Spieler hält darin die Festung oder ist ihr letztes Ziel. Vorerst lässt sie sich nicht wieder einschalten; nur Rückgängig holt sie zurück.',
-      siege: counted(
+      siege: plural(
         'Die Mechanik „{name}“ verliert {count} Ziel, in dem dieser Spieler angreift oder angegriffen wird.',
         'Die Mechanik „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
       ),
@@ -63,7 +61,7 @@ export const players = {
     done: '{player} gelöscht. Die übrigen Spieler behalten ihre Nummern.',
   },
   unfilled: {
-    line: counted(
+    line: plural(
       '{count} Regel hat ein leeres Feld: Das Spiel lädt die Karte nicht.',
       '{count} Regeln haben leere Felder: Das Spiel lädt die Karte nicht.',
     ),
@@ -87,7 +85,7 @@ export const players = {
   },
   empty: {
     question: 'Wie viele Spieler?',
-    countLabel: counted('{count} Spieler', '{count} Spieler'),
+    countLabel: plural('{count} Spieler', '{count} Spieler'),
     skirmish: 'Im Gefecht entscheidet der Raum, wer welchen Spieler spielt und mit welchem Stamm.',
     scenario:
       'Im Szenario bekommt der erste Spieler die Steuerung „{human}“, die anderen „{computer}“. Das änderst du in der Liste.',
@@ -95,7 +93,7 @@ export const players = {
   add: 'Spieler hinzufügen',
   addFull: 'Eine Karte fasst höchstens 16 Spieler, Nummern 0 bis 15.',
   count: {
-    withoutUnits: counted(
+    withoutUnits: plural(
       '{count} Spieler ohne jede Einheit verhindert das Spiel.',
       '{count} Spieler ohne jede Einheit verhindern das Spiel.',
     ),
@@ -149,18 +147,18 @@ export const players = {
     nameLabel: 'Name von Spieler {seat}',
     namePlaceholder: '{colour} (namenlos)',
     colourLabel: 'Farbe von Spieler {seat}',
-    colourWorn: counted('Spieler {seats} trägt sie', 'Spieler {seats} tragen sie'),
+    colourWorn: plural('Spieler {seats} trägt sie', 'Spieler {seats} tragen sie'),
     tribeLabel: 'Stamm von Spieler {seat}',
     controlLabel: 'Steuerung von Spieler {seat}',
     teamLabel: 'Team von Spieler {seat}',
     noStart: 'ohne Start',
     blankName:
       'Leerzeichen allein sind kein Name. Leere das Feld, damit der Spieler den Namen seiner Farbe trägt.',
-    bansMoved: counted(
+    bansMoved: plural(
       '{count} Kartenverbot ging auf den Stamm {tribe} über.',
       '{count} Kartenverbote gingen auf den Stamm {tribe} über.',
     ),
-    liftsStale: counted(
+    liftsStale: plural(
       '{count} Regel hebt sie für den Stamm {tribe} auf und erreicht sie darum nicht mehr.',
       '{count} Regeln heben sie für den Stamm {tribe} auf und erreichen sie darum nicht mehr.',
     ),
@@ -228,11 +226,11 @@ export const players = {
     add: 'Verbot hinzufügen…',
     note: 'Ein Verbot gilt, bis eine Regel es aufhebt („hebe das Kartenverbot auf“).',
     noLifting: 'Keine Regel hebt die Verbote dieses Spielers auf.',
-    lifting: counted(
+    lifting: plural(
       '{count} Regel hebt Verbote dieses Spielers auf:',
       '{count} Regeln heben Verbote dieses Spielers auf:',
     ),
-    more: counted(' und {count} weitere', ' und {count} weitere'),
+    more: plural(' und {count} weitere', ' und {count} weitere'),
     rule: '#{number} „{label}“',
     ruleNumber: '#{number}',
   },
@@ -246,8 +244,8 @@ export const players = {
     takeGood: 'Was der Händler bekommt',
     remove: 'Angebot entfernen: {building}',
     group: 'Diese Angebote hat die ganze Gruppe {group} ({buildings}).',
-    buildings: counted('{count} Gebäude', '{count} Gebäude'),
-    othersHold: counted(
+    buildings: plural('{count} Gebäude', '{count} Gebäude'),
+    othersHold: plural(
       '{count} davon gehört einem anderen Spieler: Dort gelten die Angebote auch.',
       '{count} davon gehören anderen Spielern: Dort gelten die Angebote auch.',
     ),
@@ -386,7 +384,7 @@ export const players = {
     copy: 'Auf die anderen Spieler kopieren',
     copyNote: 'Ersetzt ihre Leute, Gebäude, Vorräte, Briefe und Verbote. Startorte und Angebote bleiben.',
     copied: '{player}: Start kopiert. Die Plätze der Starts auf der Karte blieben gleich.',
-    copiedUnplaced: counted(
+    copiedUnplaced: plural(
       'Nur die Briefe und Kartenverbote gingen an {count} Spieler ohne Hauptquartier.',
       'Nur die Briefe und Kartenverbote gingen an {count} Spieler ohne Hauptquartier.',
     ),
@@ -397,11 +395,11 @@ export const players = {
       'Der Start hat {buildings} neben dem Hauptquartier und {people}. Nur das Hauptquartier bleibt, ohne sie und ohne Vorräte.',
     bareAskTextPeople: 'Der Start hat {people}. Nur das Hauptquartier bleibt, ohne sie und ohne Vorräte.',
     noneAskTitle: 'Hauptquartier entfernen?',
-    noneAskText: counted(
+    noneAskText: plural(
       'Das Hauptquartier verschwindet von der Karte.',
       '{count} Hauptquartiere verschwinden von der Karte.',
     ),
-    noneAskStock: counted(
+    noneAskStock: plural(
       '{count} Ware im Lager verschwindet mit.',
       '{count} Waren im Lager verschwinden mit.',
     ),
@@ -409,7 +407,7 @@ export const players = {
     noneAskRemove: 'Hauptquartier entfernen',
     askGroup: 'Die Gruppe {group} bleibt leer.',
     groupNumber: 'Nr. {number}',
-    outside: counted(
+    outside: plural(
       'Außerhalb des Starts: {count} Einheit; der Start lässt sie in Ruhe.',
       'Außerhalb des Starts: {count} Einheiten; der Start lässt sie in Ruhe.',
     ),
@@ -419,14 +417,14 @@ export const players = {
     kitAskTextPeople:
       'Der Start hat {people}. Die Ausstattung „{kit}“ ersetzt sie durch ihre eigenen Leute, Gebäude und Vorräte.',
     kitAskReplace: 'Durch die Ausstattung ersetzen',
-    buildingsCount: counted('{count} Gebäude', '{count} Gebäude'),
-    peopleCount: counted('{count} Person', '{count} Personen'),
-    counters: counted(
+    buildingsCount: plural('{count} Gebäude', '{count} Gebäude'),
+    peopleCount: plural('{count} Person', '{count} Personen'),
+    counters: plural(
       '{count} Regel zählt Einheiten dieses Spielers ohne Gruppe, also ändert eine Änderung am Start, was sie zählt.',
       '{count} Regeln zählen Einheiten dieses Spielers ohne Gruppe, also ändert eine Änderung am Start, was sie zählen.',
     ),
     countersFirst: 'Die erste davon:',
-    stockReplaced: counted(
+    stockReplaced: plural(
       '{count} Ware im Lager des Hauptquartiers weicht den Vorräten der Ausstattung.',
       '{count} Waren im Lager des Hauptquartiers weichen den Vorräten der Ausstattung.',
     ),
@@ -435,7 +433,7 @@ export const players = {
     copyAskSeat: '{player}: {buildings} neben dem Hauptquartier und {people}.',
     copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Starts ersetzen',
-    copiedGiven: counted(
+    copiedGiven: plural(
       'Leute, Gebäude und Vorräte gingen an {count} Spieler.',
       'Leute, Gebäude und Vorräte gingen an {count} Spieler.',
     ),

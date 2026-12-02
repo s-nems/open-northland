@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const anyCount = (text: string) => ({ one: text, few: text, many: text });
+import { plural } from '../plural.js';
 
 export const ending = {
   waiting: '等待玩家',
@@ -36,8 +35,8 @@ export const ending = {
     unwritten: '這種結束方式的規則沒有寫入：你復原了編輯器的寫入。',
     write: '寫入規則',
   },
-  inhabitants: anyCount('{count} 名居民'),
-  soldiers: anyCount('{count} 名士兵'),
+  inhabitants: plural('{count} 名居民'),
+  soldiers: plural('{count} 名士兵'),
   fields: {
     amount: '數量',
     goods: '貨物，全部同時達到',
@@ -60,8 +59,8 @@ export const ending = {
     cancel: '取消',
   },
   removed: '資料夾{folder}已隨之前的結束方式一起刪除。',
-  emptied: anyCount('其他規則中曾指定它的 {count} 行現在是空的。'),
-  rowsRemoved: anyCount('目標表中刪去了 {count} 行。'),
+  emptied: plural('其他規則中曾指定它的 {count} 行現在是空的。'),
+  rowsRemoved: plural('目標表中刪去了 {count} 行。'),
   pending: '地圖上已經有玩家了，所以編輯器把結束規則寫入了資料夾{folder}。',
   pendingAgain: '地圖上的玩家有了變化，所以編輯器重新寫入了結束規則。',
 } as const satisfies EditorMessages['rules']['ending'];

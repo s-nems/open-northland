@@ -1,8 +1,6 @@
 import type { AssetStep } from '@open-northland/editor/assets';
 import type { TextStep } from '@open-northland/editor/texts';
-
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const texts = {
   name: 'Texts and files',
@@ -77,12 +75,12 @@ export const texts = {
     fallback: 'Where a translation is missing, the player sees the text {inLanguage}.',
     dialog: {
       title: 'Remove {language}?',
-      texts: counted('{count} translated text will go.', '{count} translated texts will go.'),
-      pages: counted(
+      texts: plural('{count} translated text will go.', '{count} translated texts will go.'),
+      pages: plural(
         '{count} briefing page from the converted map loses its text in this language.',
         '{count} briefing pages from the converted map lose their text in this language.',
       ),
-      voices: counted(
+      voices: plural(
         '{count} briefing recording will no longer play; its file stays in the Files tab.',
         '{count} briefing recordings will no longer play; their files stay in the Files tab.',
       ),
@@ -105,7 +103,7 @@ export const texts = {
     made: 'editor page',
     converted: 'from a converted map',
     missing: 'translation missing: {language}',
-    rules: counted('{count} rule', '{count} rules'),
+    rules: plural('{count} rule', '{count} rules'),
     noRules: 'no rules',
     name: 'Page name',
     nameTip: 'The name you pick the page by in a rule. The player never sees it.',
@@ -149,7 +147,7 @@ export const texts = {
       'Until it is translated the player sees empty paragraphs in place of the text {inShown}.',
     search: 'Search pages',
     searchTip: 'Searches the page name, the rules that show it and its text',
-    foundPages: counted('{matched} of {count} page matches.', '{matched} of {count} pages match.'),
+    foundPages: plural('{matched} of {count} page matches.', '{matched} of {count} pages match.'),
     usedBy: 'rule {rule}',
     usedByMore: 'rule {rule} and others',
     named: '{label} ({where})',
@@ -269,7 +267,7 @@ export const texts = {
     },
     dialog: {
       title: 'Delete the page "{label}"?',
-      shownBy: counted('{count} rule shows it.', '{count} rules show it.'),
+      shownBy: plural('{count} rule shows it.', '{count} rules show it.'),
       note: 'Those rules keep an empty field, which Check lists under "Blocks play". Undo (Ctrl + Z) brings everything back.',
       cancel: 'Cancel',
       confirm: 'Delete page',
@@ -346,7 +344,7 @@ export const texts = {
     enough: 'A skirmish needs nothing more.',
     card: 'What the player will see',
     size: '{width} x {height} cells',
-    players: counted('{count} player', '{count} players'),
+    players: plural('{count} player', '{count} players'),
     by: 'author: {name}',
     noDescription: 'No description. The player will see only the name.',
     cardNote: 'The game reads the player count, the size and the languages from the map itself.',
@@ -408,10 +406,10 @@ export const texts = {
     noBytes: 'The editor does not hold this file, so it cannot be previewed or played.',
     missing: 'The file did not load from the map: replace it or remove it.',
     converting: 'Converting the recording…',
-    convertingCount: counted('Converting {count} file…', 'Converting {count} files…'),
+    convertingCount: plural('Converting {count} file…', 'Converting {count} files…'),
     unused: 'unused',
     unusedNote: 'and counts towards the limit',
-    unusedLine: counted('{count} file is not used anywhere.', '{count} files are not used anywhere.'),
+    unusedLine: plural('{count} file is not used anywhere.', '{count} files are not used anywhere.'),
     removeUnused: 'Remove unused',
     preview: 'Preview',
     previewClose: 'Close the preview',
@@ -451,7 +449,7 @@ export const texts = {
       refused: 'The file "{name}" was not added.',
       notReplaced: 'The file "{name}" was not replaced.',
       pageGone: 'The page it was for is gone: the file stays in Files only.',
-      removedUnused: counted('Removed {count} unused file.', 'Removed {count} unused files.'),
+      removedUnused: plural('Removed {count} unused file.', 'Removed {count} unused files.'),
     },
     refusals: {
       empty: 'The file "{name}" is empty.',
@@ -504,16 +502,16 @@ export const texts = {
     where: 'Where',
     required: 'required',
     listLabel: 'Texts of the rules and players',
-    count: counted('{count} text of the rules and players.', '{count} texts of the rules and players.'),
+    count: plural('{count} text of the rules and players.', '{count} texts of the rules and players.'),
     matching: '{shown} of {count} match.',
-    missing: counted('{count} text missing {inLanguage}', '{count} texts missing {inLanguage}'),
-    outside: counted(', {count} of them outside the rules.', ', {count} of them outside the rules.'),
+    missing: plural('{count} text missing {inLanguage}', '{count} texts missing {inLanguage}'),
+    outside: plural(', {count} of them outside the rules.', ', {count} of them outside the rules.'),
     missingEnd: '.',
     allTranslated: 'Everything is translated into {language}.',
-    unusedCount: counted('{count} text the game will not show.', '{count} texts the game will not show.'),
+    unusedCount: plural('{count} text the game will not show.', '{count} texts the game will not show.'),
     noUnused: 'There are no unused texts.',
     noMatch: 'No text matches the search. Search the text of briefing pages on the Briefings tab.',
-    missingPages: counted(
+    missingPages: plural(
       '{count} paragraph of the briefings waits for a translation {inLanguage}.',
       '{count} paragraphs of the briefings wait for a translation {inLanguage}.',
     ),
@@ -536,7 +534,7 @@ export const texts = {
     openRule: 'Open the rule',
     openMap: 'Open this place',
     skipped: 'rule left out of the game',
-    others: counted('and {count} more place', 'and {count} more places'),
+    others: plural('and {count} more place', 'and {count} more places'),
     cellLabel: '{where}, {kind}, {language}',
     trail: 'Rule texts',
     oneLanguage: 'One language is enough. You will see a second column after clicking "Add language".',
@@ -546,7 +544,7 @@ export const texts = {
       scenario:
         'A text appears here by itself once a rule gets a mission objective, an info line or a tribute description.',
       recipes: 'Start from ready-made rules',
-      missingElsewhere: counted(
+      missingElsewhere: plural(
         '{count} text outside the rules waits for a translation: "Missing only" shows it.',
         '{count} texts outside the rules wait for a translation: "Missing only" shows them.',
       ),

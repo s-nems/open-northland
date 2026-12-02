@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const recipes = {
   title: 'Gotowe reguły',
@@ -12,7 +11,7 @@ export const recipes = {
   once: 'Formularz raz napisze zwykłe reguły do nowego folderu {folder}. Potem nie da się go już na nich otworzyć: zmieniasz wtedy same reguły.',
   create: 'Utwórz reguły',
   missing: 'Brakuje: {parts}.',
-  made: forms(
+  made: plural(
     'W folderze {folder} powstała {count} reguła. Zmienisz ją jak każdą inną.',
     'W folderze {folder} powstały {count} reguły. Zmienisz je jak każde inne.',
     'W folderze {folder} powstało {count} reguł. Zmienisz je jak każde inne.',

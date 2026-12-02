@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 /** Słowa „Porównania startów” w etapie Gracze. */
 export const compareWords = {
@@ -38,8 +37,8 @@ export const compareWords = {
     rival:
       'Kroki pieszo do najbliższego rywala, z obejściem wody i tego, co stoi na drodze. Rywal to wróg (do jego kwatery głównej, a bez kwatery do najbliższego budynku lub człowieka) albo gracz neutralny z kwaterą główną (do niej); sojusznik nigdy.',
   },
-  room: forms('{count} pole', '{count} pola', '{count} pól'),
-  hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),
+  room: plural('{count} pole', '{count} pola', '{count} pól'),
+  hexes: plural('{count} hex', '{count} hexy', '{count} hexów'),
   rival: 'rywal: {player}',
   noRival: 'brak rywala',
   noRoute: 'pieszo nie dojdzie',

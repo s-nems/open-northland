@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** „Recipes” of the Skrypty stage: the list of recipes in the right column and each recipe's form. */
 export const recipes = {
@@ -12,7 +11,7 @@ export const recipes = {
   once: 'The form writes ordinary rules into the new folder {folder}, once. It cannot be opened on them again later: you then change the rules themselves.',
   create: 'Write the rules',
   missing: 'Missing: {parts}.',
-  made: counted(
+  made: plural(
     '{count} rule was written in the folder {folder}. Change it like any other.',
     '{count} rules were written in the folder {folder}. Change them like any other.',
   ),

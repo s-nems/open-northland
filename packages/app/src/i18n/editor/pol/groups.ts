@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const groups = {
   intro: {
@@ -47,18 +46,18 @@ export const groups = {
       'Do grupy należą zwierzęta postawione na mapie, które tu wskażesz, i te, które stworzy reguła z polem „grupa”. Reguła liczy je albo sprawdza, czy żyją.',
   },
   members: {
-    people: forms('Na mapie: {count} osoba.', 'Na mapie: {count} osoby.', 'Na mapie: {count} osób.'),
-    buildings: forms(
+    people: plural('Na mapie: {count} osoba.', 'Na mapie: {count} osoby.', 'Na mapie: {count} osób.'),
+    buildings: plural(
       'Na mapie: {count} budynek.',
       'Na mapie: {count} budynki.',
       'Na mapie: {count} budynków.',
     ),
-    vehicles: forms(
+    vehicles: plural(
       'Na mapie: {count} wehikuł.',
       'Na mapie: {count} wehikuły.',
       'Na mapie: {count} wehikułów.',
     ),
-    animals: forms(
+    animals: plural(
       'Na mapie: {count} zwierzę.',
       'Na mapie: {count} zwierzęta.',
       'Na mapie: {count} zwierząt.',
@@ -91,22 +90,22 @@ export const groups = {
     title: 'Usunąć grupę {name}?',
     confirm: 'Usuń grupę',
     deleted: 'Usunięto grupę {name}.',
-    lines: forms(
+    lines: plural(
       'Używa jej {count} linia reguł.',
       'Używają jej {count} linie reguł.',
       'Używa jej {count} linii reguł.',
     ),
-    members: forms(
+    members: plural(
       'Na mapie {count} członek grupy zostanie bez grupy.',
       'Na mapie {count} członków grupy zostanie bez grupy.',
       'Na mapie {count} członków grupy zostanie bez grupy.',
     ),
-    views: forms(
+    views: plural(
       '{count} widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.',
       '{count} widoki mapy w odprawach pokazują tę grupę: znikną razem z nią.',
       '{count} widoków mapy w odprawach pokazuje tę grupę: znikną razem z nią.',
     ),
-    moves: forms(
+    moves: plural(
       '{count} przesunięcie widoku gry w odprawach prowadzi do tej grupy: zniknie razem z nią.',
       '{count} przesunięcia widoku gry w odprawach prowadzą do tej grupy: znikną razem z nią.',
       '{count} przesunięć widoku gry w odprawach prowadzi do tej grupy: znikną razem z nią.',

@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Mappa principale',
@@ -50,10 +49,10 @@ export const subMaps = {
     title: 'Eliminare la sottomappa «{title}»?',
     terrain: 'Sparisce il suo terreno di {width} x {height} caselle con tutto ciò che vi si trova.',
     lost: 'Spariscono anche: {list}.',
-    rules: counted('{count} regola', '{count} regole'),
-    pages: counted('{count} pagina di briefing', '{count} pagine di briefing'),
-    texts: counted('{count} testo', '{count} testi'),
-    emptied: counted(
+    rules: plural('{count} regola', '{count} regole'),
+    pages: plural('{count} pagina di briefing', '{count} pagine di briefing'),
+    texts: plural('{count} testo', '{count} testi'),
+    emptied: plural(
       "{count} regola di un'altra mappa porta lì: il suo campo resterà vuoto, da compilare.",
       '{count} regole di altre mappe portano lì: il loro campo resterà vuoto, da compilare.',
     ),

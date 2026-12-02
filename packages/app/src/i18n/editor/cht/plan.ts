@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 
 /** 玩家電腦計畫的句子。 */
 export const planVocabulary = {
@@ -70,8 +71,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 /** 玩家階段中電腦計畫的文字。 */
 export const planWords = {
   notOffered: '這位玩家不由電腦操控，所以沒有計畫。',
@@ -79,7 +78,7 @@ export const planWords = {
   originals: '原始名稱',
   originalsTip: '在每一行下方顯示它在腳本中的關鍵字',
   trail: '電腦計畫',
-  unfilled: forms(
+  unfilled: plural(
     '待填寫：{count} 個欄位。不填寫，遊戲就不會載入這張地圖。',
     '待填寫：{count} 個欄位。不填寫，遊戲就不會載入這張地圖。',
     '待填寫：{count} 個欄位。不填寫，遊戲就不會載入這張地圖。',
@@ -106,7 +105,7 @@ export const planWords = {
     postEmpty: '待填寫',
     postPick: '在地圖上指定新區域',
     signals: '來自規則的訊號',
-    signalsNote: forms(
+    signalsNote: plural(
       '{count} 條規則向這位玩家傳送訊號。',
       '{count} 條規則向這位玩家傳送訊號。',
       '{count} 條規則向這位玩家傳送訊號。',
@@ -130,7 +129,7 @@ export const planWords = {
     empty: '還沒有。',
     add: '新增條件',
     pickTitle: '新增電腦條件',
-    uses: forms('使用 {count} 次', '使用 {count} 次', '使用 {count} 次'),
+    uses: plural('使用 {count} 次', '使用 {count} 次', '使用 {count} 次'),
     unused: '未使用',
     unusedTip: '計畫中沒有任何一行使用它。',
     usedBy: '{user}使用它。轉到那裡。',

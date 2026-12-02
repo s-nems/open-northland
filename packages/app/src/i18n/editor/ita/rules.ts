@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
@@ -9,11 +10,8 @@ import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
 
-/** `one` for the count 1, `many` for every other; Italian has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
-
 const hexes = (before: string, after: string) =>
-  counted(`${before} {range} esagono ${after}`, `${before} {range} esagoni ${after}`);
+  plural(`${before} {range} esagono ${after}`, `${before} {range} esagoni ${after}`);
 
 const SECOND = '[, secondo %d nel testo: {secondNumber}]';
 
@@ -22,7 +20,7 @@ export const rules = {
   summary: 'Che cosa accade durante la partita e come finisce.',
   steps: {
     newRule: 'nuova regola',
-    deleteRules: counted('eliminazione di una regola', 'eliminazione di {count} regole'),
+    deleteRules: plural('eliminazione di una regola', 'eliminazione di {count} regole'),
     moveRule: 'spostamento di una regola',
     label: 'rinomina di una regola',
     switchOn: "attivazione della regola all'inizio",
@@ -125,11 +123,11 @@ export const rules = {
     },
     rowDuplicate: 'Duplica la regola ({keys})',
     duplicated: 'Aggiunta {copy}, copia della regola {source}.',
-    duplicatedMany: counted(
+    duplicatedMany: plural(
       "Aggiunta {count} copia sotto l'originale.",
       'Aggiunte {count} copie sotto gli originali.',
     ),
-    copiesOff: counted(
+    copiesOff: plural(
       "La copia è spenta all'inizio e niente la attiva: aggiungila dove un'altra regola attiva l'originale.",
       "{count} copie sono spente all'inizio e niente le attiva: aggiungile dove altre regole attivano gli originali.",
     ),
@@ -137,7 +135,7 @@ export const rules = {
     pickTip: 'Ctrl + clic seleziona più regole, Maiusc + clic seleziona da quella aperta a quella cliccata',
     clearFilters: 'Azzera i filtri',
     clearSearch: 'Cancella',
-    rules: counted('{count} regola', '{count} regole'),
+    rules: plural('{count} regola', '{count} regole'),
     matching: '{shown} su {count} corrispondono',
     folderName: 'Cartella {number}',
     folderShown: '{shown} su {count}',
@@ -147,13 +145,13 @@ export const rules = {
       remove: 'Rimuovi la cartella (Canc)',
       removeOnly: 'Le regole hanno sempre almeno una cartella.',
       removeTitle: 'Rimuovere la cartella {name}?',
-      removeText: counted(
+      removeText: plural(
         'La sua {count} regola passa nella cartella {into}; nessuna regola cambia numero.',
         'Le sue {count} regole passano nella cartella {into}; nessuna regola cambia numero.',
       ),
       removeConfirm: 'Rimuovi la cartella',
       removed: 'Cartella {name} rimossa.',
-      moved: counted(
+      moved: plural(
         '{count} regola spostata nella cartella {folder}: ora ha il numero {numbers}.',
         '{count} regole spostate nella cartella {folder}: ora hanno i numeri {numbers}.',
       ),
@@ -186,7 +184,7 @@ export const rules = {
       offAtStartTip: "Spenta all'inizio: aspetta che un'altra regola la attivi",
       skipped: 'esclusa',
       skippedTip: "Esclusa dalla partita: resta nell'editor, ma in partita non c'è",
-      warnings: counted('{count} avviso', '{count} avvisi'),
+      warnings: plural('{count} avviso', '{count} avvisi'),
     },
     noMatch: 'Nessuna regola corrisponde. Cambia la ricerca o azzera i filtri.',
     empty: {
@@ -201,8 +199,8 @@ export const rules = {
     hits: { goal: 'obiettivo:', script: 'nello script:' },
     ending: {
       label: 'Come finisce la partita',
-      wins: counted('{count} regola di vittoria', '{count} regole di vittoria'),
-      defeats: counted('{count} regola di sconfitta', '{count} regole di sconfitta'),
+      wins: plural('{count} regola di vittoria', '{count} regole di vittoria'),
+      defeats: plural('{count} regola di sconfitta', '{count} regole di sconfitta'),
       counts: '{wins}, {defeats}',
       none: 'Nessuna regola dà una vittoria o una sconfitta.',
       show: 'Mostrale',
@@ -258,16 +256,16 @@ export const rules = {
       replaceTo: 'con',
       replaceConfirm: 'Sostituisci',
       replaceCancel: 'Annulla',
-      willReplace: counted(
+      willReplace: plural(
         'Cambierà {count} campo nelle regole selezionate.',
         'Cambieranno {count} campi nelle regole selezionate.',
       ),
-      replaced: counted('Sostituito {count} campo.', 'Sostituiti {count} campi.'),
+      replaced: plural('Sostituito {count} campo.', 'Sostituiti {count} campi.'),
       replaceNote:
         'Cambiano solo le regole selezionate; il piano del computer e le unità sulla mappa restano come sono.',
       noSeats: 'Le regole selezionate non nominano alcun giocatore.',
       noPlaces: 'Le regole selezionate non nominano alcun punto, area o gruppo.',
-      shiftCount: counted(
+      shiftCount: plural(
         'Si sposta {count} condizione di tempo:',
         'Si spostano {count} condizioni di tempo, ognuna della stessa quantità:',
       ),
@@ -276,12 +274,12 @@ export const rules = {
       shiftMore: 'e altre {count}',
       shiftTooEarly: '{rule} aspetta {time}: si può anticipare al massimo di {most}.',
       shiftTooLate: '{rule} aspetta {time}: si può posticipare al massimo di {most}.',
-      shiftPace: counted(
+      shiftPace: plural(
         'La regola {rules} si ripete a questo intervallo, quindi cambia anche quanto spesso scatta.',
         'Le regole {rules} si ripetono a questo intervallo, quindi cambia anche quanto spesso scattano.',
       ),
       shiftJoiner: ', ',
-      shiftPause: counted(
+      shiftPause: plural(
         "L'intervallo di ripetizione della regola {rules} resta com'era.",
         "L'intervallo di ripetizione delle regole {rules} resta com'era.",
       ),
@@ -292,7 +290,7 @@ export const rules = {
       shiftConfirm: 'Sposta',
       shiftCancel: 'Annulla',
       noTimes: 'Le regole selezionate non aspettano alcun tempo.',
-      shifted: counted(
+      shifted: plural(
         'Spostata {count} condizione di tempo di {amount} {way}.',
         'Spostate {count} condizioni di tempo di {amount} {way}.',
       ),
@@ -300,12 +298,12 @@ export const rules = {
       clear: 'Deseleziona tutto',
     },
     delete: {
-      title: counted('Eliminare la regola?', 'Eliminare {count} regole?'),
-      namedOne: counted(
+      title: plural('Eliminare la regola?', 'Eliminare {count} regole?'),
+      namedOne: plural(
         "{count} riga di un'altra regola vi fa riferimento.",
         '{count} righe di altre regole vi fanno riferimento.',
       ),
-      namedMany: counted(
+      namedMany: plural(
         "{count} riga di un'altra regola vi fa riferimento.",
         '{count} righe di altre regole vi fanno riferimento.',
       ),
@@ -315,11 +313,11 @@ export const rules = {
       keep: 'Tieni le righe: vi resterà un campo regola vuoto, e il gioco non caricherà la mappa finché non lo compili.',
       remove: 'Elimina anche le righe: {what}.',
       removeOnly: 'spariranno dalle altre regole',
-      firesAtOnce: counted(
+      firesAtOnce: plural(
         'la regola {rules} perderà la sua unica condizione e scatterà appena attivata',
         'le regole {rules} perderanno la loro unica condizione e scatteranno appena attivate',
       ),
-      neverFires: counted(
+      neverFires: plural(
         'la regola {rules} perderà la sua unica condizione e non scatterà mai, perché le basta una condizione qualsiasi',
         'le regole {rules} perderanno la loro unica condizione e non scatteranno mai, perché basta loro una condizione qualsiasi',
       ),
@@ -328,9 +326,9 @@ export const rules = {
       andMore: 'e altre {count}',
       undo: 'Annulla (Ctrl + Z) riporta tutto.',
       cancel: 'Annulla',
-      delete: counted('Elimina la regola', 'Elimina le regole'),
-      deleteWithLines: counted('Elimina la regola e queste righe', 'Elimina le regole e queste righe'),
-      keepLines: counted('Elimina la regola, tieni le righe', 'Elimina le regole, tieni le righe'),
+      delete: plural('Elimina la regola', 'Elimina le regole'),
+      deleteWithLines: plural('Elimina la regola e queste righe', 'Elimina le regole e queste righe'),
+      keepLines: plural('Elimina la regola, tieni le righe', 'Elimina le regole, tieni le righe'),
     },
   },
   opened: {
@@ -463,7 +461,7 @@ export const rules = {
     fillGroup: '{line}: ',
     writeInTexts: 'Traduci in «Testi e file»',
     shared: {
-      line: counted(
+      line: plural(
         'Questo testo è anche in {count} altro punto: una modifica li cambia entrambi.',
         'Questo testo è anche in {count} altri punti: una modifica li cambia tutti.',
       ),
@@ -571,11 +569,11 @@ export const rules = {
     goals: {
       always: 'subito (nessuna condizione)',
       never: 'mai (una condizione che non è mai soddisfatta)',
-      vehicleCount: counted(
+      vehicleCount: plural(
         'il giocatore {seat} possiede almeno {count} veicolo del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
         'il giocatore {seat} possiede almeno {count} veicoli del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {vehicles})]',
       ),
-      personCount: counted(
+      personCount: plural(
         'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
         'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {people})]',
       ),
@@ -621,11 +619,11 @@ export const rules = {
       buildingOnLand:
         'il giocatore {seat} ha un edificio {houseType} sulla stessa terraferma del punto {point} (cantieri esclusi)',
       stanceIs: 'il giocatore {from} ha un atteggiamento {stance} verso il giocatore {to}',
-      housedCount: counted(
+      housedCount: plural(
         "il giocatore {seat} ha almeno {count} adulto che vive in un'abitazione",
         "il giocatore {seat} ha almeno {count} adulti che vivono in un'abitazione",
       ),
-      soldierCount: counted(
+      soldierCount: plural(
         'il giocatore {seat} ha almeno {count} soldato',
         'il giocatore {seat} ha almeno {count} soldati',
       ),
@@ -633,7 +631,7 @@ export const rules = {
       timePassed: 'sono trascorsi {seconds} da quando questa regola è stata attivata',
       ruleHolds: 'le condizioni della regola {rule} sono soddisfatte in questo momento',
       tributePaid: 'il tributo {tribute} è stato pagato',
-      inhabitantCount: counted(
+      inhabitantCount: plural(
         'il giocatore {seat} ha almeno {count} abitante',
         'il giocatore {seat} ha almeno {count} abitanti',
       ),
@@ -643,7 +641,7 @@ export const rules = {
         'una persona oppure un veicolo del giocatore {seat} è a non più di',
         'da qualcuno del gruppo {people}',
       ),
-      soldierDeathCount: counted(
+      soldierDeathCount: plural(
         'è già morto almeno {count} soldato del giocatore {seat}',
         'sono già morti almeno {count} soldati del giocatore {seat}',
       ),
@@ -651,20 +649,20 @@ export const rules = {
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
       jobDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
       goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
-      deathCount: counted(
+      deathCount: plural(
         'è già morta almeno {count} persona del giocatore {seat}',
         'sono già morte almeno {count} persone del giocatore {seat}',
       ),
       animalsRevealed: 'un animale del gruppo {animals} si trova su terreno esplorato dal giocatore {seat}',
-      tradedGoodsAmount: counted(
+      tradedGoodsAmount: plural(
         'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzo di merce dal giocatore {partner}',
         'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzi di merce dal giocatore {partner}',
       ),
-      workerCount: counted(
+      workerCount: plural(
         'il giocatore {seat} ha almeno {count} persona con la professione {job} che ha un luogo di lavoro',
         'il giocatore {seat} ha almeno {count} persone con la professione {job} che hanno un luogo di lavoro',
       ),
-      wildAnimalCount: counted(
+      wildAnimalCount: plural(
         'sulla mappa vive allo stato selvatico almeno {count} animale della specie {species}',
         'sulla mappa vivono allo stato selvatico almeno {count} animali della specie {species}',
       ),
@@ -672,26 +670,26 @@ export const rules = {
         'è trascorso un tempo casuale (da {half} a poco meno di {seconds}) da quando questa regola è stata attivata',
       ruleActive: 'la regola {rule} è attiva (attende le sue condizioni)',
       animalCount: {
-        seat: counted(
+        seat: plural(
           'il giocatore {seat} possiede almeno {count} animale della specie {species}',
           'il giocatore {seat} possiede almeno {count} animali della specie {species}',
         ),
-        wild: counted(
+        wild: plural(
           'sulla mappa vive allo stato selvatico almeno {count} animale della specie {species}',
           'sulla mappa vivono allo stato selvatico almeno {count} animali della specie {species}',
         ),
       },
-      killCount: counted(
+      killCount: plural(
         'il giocatore {seat} ha già ucciso almeno {count} persona',
         'il giocatore {seat} ha già ucciso almeno {count} persone',
       ),
       peopleOnLand: 'qualcuno del gruppo {people} è sulla stessa terraferma del punto {point}',
       ruleLastHeld: 'la regola {rule} è già scattata',
-      soldierCountInArea: counted(
+      soldierCountInArea: plural(
         "il giocatore {seat} ha almeno {count} soldato nell'area {area} (eroi esclusi)",
         "il giocatore {seat} ha almeno {count} soldati nell'area {area} (eroi esclusi)",
       ),
-      civilianCountInArea: counted(
+      civilianCountInArea: plural(
         "il giocatore {seat} ha almeno {count} civile nell'area {area} (eroi esclusi)",
         "il giocatore {seat} ha almeno {count} civili nell'area {area} (eroi esclusi)",
       ),
@@ -702,16 +700,16 @@ export const rules = {
         "il giocatore {seat} ha almeno {count} × {houseType} nell'area {area} (cantieri esclusi)",
       goodsAmountInBuildingsInArea:
         "gli edifici del giocatore {seat} nell'area {area} hanno nelle scorte in tutto almeno {amount} × {good}",
-      vehicleCountInArea: counted(
+      vehicleCountInArea: plural(
         "il giocatore {seat} ha almeno {count} veicolo del tipo {vehicleType} nell'area {area}",
         "il giocatore {seat} ha almeno {count} veicoli del tipo {vehicleType} nell'area {area}",
       ),
       animalCountInArea: {
-        seat: counted(
+        seat: plural(
           "il giocatore {seat} ha almeno {count} animale della specie {species} nell'area {area}",
           "il giocatore {seat} ha almeno {count} animali della specie {species} nell'area {area}",
         ),
-        wild: counted(
+        wild: plural(
           "nell'area {area} vive allo stato selvatico almeno {count} animale della specie {species}",
           "nell'area {area} vivono allo stato selvatico almeno {count} animali della specie {species}",
         ),
@@ -894,7 +892,7 @@ export const rules = {
         fromWild: "il giocatore {to} addomestica gli animali selvatici nell'area {area}: {limit} {species}",
         toWild: "gli animali del giocatore {from} nell'area {area} tornano selvatici: {limit} {species}",
       },
-      damageBuildingsInArea: counted(
+      damageBuildingsInArea: plural(
         "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}",
         "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}",
       ),
@@ -904,7 +902,7 @@ export const rules = {
       moveCamera: 'sposta la telecamera sul punto {point}',
       spawnPeople:
         'il giocatore {seat} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behavior}]',
-      damageBuildingsInAreaExcept: counted(
+      damageBuildingsInAreaExcept: plural(
         "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}, tranne il gruppo {buildings}",
         "togli {hitpoints} punti di salute agli edifici del giocatore {seat} nell'area {area}, tranne il gruppo {buildings}",
       ),
@@ -918,7 +916,7 @@ export const rules = {
         on: "vieta di costruire nell'area {area}",
         off: "consenti di costruire nell'area {area}",
       },
-      teleportPeople: counted(
+      teleportPeople: plural(
         'sposta subito, senza farla camminare, fino a {most} persona del gruppo {people} al punto {point}',
         'sposta subito, senza farle camminare, fino a {most} persone del gruppo {people} al punto {point}',
       ),
@@ -930,11 +928,11 @@ export const rules = {
       },
       groupVehiclesInArea: "i veicoli del giocatore {seat} nell'area {area} entrano nel gruppo {vehicles}",
       removeVehiclesCapped: {
-        on: counted(
+        on: plural(
           'togli fino a {most} veicolo del gruppo {vehicles} con il suo equipaggio',
           'togli fino a {most} veicoli del gruppo {vehicles} con i loro equipaggi',
         ),
-        off: counted(
+        off: plural(
           'togli fino a {most} veicolo del gruppo {vehicles}',
           'togli fino a {most} veicoli del gruppo {vehicles}',
         ),
@@ -1004,7 +1002,7 @@ export const rules = {
       point: '{x}, {y}',
       area: '{x}, {y} (raggio {range})',
       square: '{x}, {y} (semilato {range})',
-      hexes: counted('{count} esagono', '{count} esagoni'),
+      hexes: plural('{count} esagono', '{count} esagoni'),
       minutes: '{minutes} min',
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',

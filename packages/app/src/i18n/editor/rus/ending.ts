@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const ending = {
   waiting: 'ждёт игроков',
@@ -40,8 +39,8 @@ export const ending = {
     unwritten: 'Правило этого окончания не записано: вы отменили запись редактора.',
     write: 'Записать правило',
   },
-  inhabitants: forms('{count} житель', '{count} жителя', '{count} жителей'),
-  soldiers: forms('{count} солдат', '{count} солдата', '{count} солдат'),
+  inhabitants: plural('{count} житель', '{count} жителя', '{count} жителей'),
+  soldiers: plural('{count} солдат', '{count} солдата', '{count} солдат'),
   fields: {
     amount: 'Сколько',
     goods: 'Товары, все сразу',
@@ -64,12 +63,12 @@ export const ending = {
     cancel: 'Отмена',
   },
   removed: 'Папка {folder} исчезла вместе с прежним окончанием.',
-  emptied: forms(
+  emptied: plural(
     '{count} строка другого правила, которая её называла, теперь пуста.',
     '{count} строки других правил, которые её называли, теперь пусты.',
     '{count} строк других правил, которые её называли, теперь пусты.',
   ),
-  rowsRemoved: forms(
+  rowsRemoved: plural(
     'Из таблицы целей исчезла {count} строка.',
     'Из таблицы целей исчезли {count} строки.',
     'Из таблицы целей исчезло {count} строк.',

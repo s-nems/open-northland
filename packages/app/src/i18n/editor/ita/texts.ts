@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` for the count 1, `many` for every other; Italian has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const texts = {
   name: 'Testi e file',
@@ -72,12 +70,12 @@ export const texts = {
     fallback: 'Dove manca una traduzione, il giocatore vede il testo {inLanguage}.',
     dialog: {
       title: 'Rimuovere {language}?',
-      texts: counted('Sparirà {count} testo tradotto.', 'Spariranno {count} testi tradotti.'),
-      pages: counted(
+      texts: plural('Sparirà {count} testo tradotto.', 'Spariranno {count} testi tradotti.'),
+      pages: plural(
         '{count} pagina di briefing della mappa convertita perde il testo in questa lingua.',
         '{count} pagine di briefing della mappa convertita perdono il testo in questa lingua.',
       ),
-      voices: counted(
+      voices: plural(
         'Le pagine del briefing perderanno {count} registrazione del narratore; il file resta nella scheda File.',
         'Le pagine del briefing perderanno {count} registrazioni del narratore; i file restano nella scheda File.',
       ),
@@ -98,7 +96,7 @@ export const texts = {
     made: "pagina dell'editor",
     converted: 'da una mappa convertita',
     missing: 'traduzione mancante: {language}',
-    rules: counted('{count} regola', '{count} regole'),
+    rules: plural('{count} regola', '{count} regole'),
     noRules: 'nessuna regola',
     name: 'Nome della pagina',
     nameTip: 'Il nome con cui scegli la pagina in una regola. Il giocatore non lo vede.',
@@ -143,7 +141,7 @@ export const texts = {
       'Finché non è tradotta, il giocatore vedrà paragrafi vuoti al posto del testo {inShown}.',
     search: 'Cerca pagine',
     searchTip: 'Cerca nel nome della pagina, nelle regole che la mostrano e nel suo testo',
-    foundPages: counted(
+    foundPages: plural(
       'Corrisponde {matched} di {count} pagina.',
       'Corrispondono {matched} di {count} pagine.',
     ),
@@ -279,7 +277,7 @@ export const texts = {
     },
     dialog: {
       title: 'Eliminare la pagina «{label}»?',
-      shownBy: counted('{count} regola la mostra.', '{count} regole la mostrano.'),
+      shownBy: plural('{count} regola la mostra.', '{count} regole la mostrano.'),
       note: 'In queste regole resterà un campo vuoto, che la Verifica mostrerà sotto «Blocca il gioco». Annulla (Ctrl + Z) riporta tutto indietro.',
       cancel: 'Annulla',
       confirm: 'Elimina la pagina',
@@ -358,7 +356,7 @@ export const texts = {
     enough: 'A una schermaglia non serve altro.',
     card: 'Così la vedrà il giocatore',
     size: '{width} x {height} caselle',
-    players: counted('{count} giocatore', '{count} giocatori'),
+    players: plural('{count} giocatore', '{count} giocatori'),
     by: 'autore: {name}',
     noDescription: 'Nessuna descrizione. Il giocatore vedrà solo il nome.',
     cardNote: 'Il numero di giocatori, la dimensione e le lingue il gioco li legge dalla mappa da solo.',
@@ -420,10 +418,10 @@ export const texts = {
     noBytes: "L'editor non ha questo file, quindi non si può vedere né ascoltare.",
     missing: 'Il file non si è caricato dalla mappa: sostituiscilo o rimuovilo.',
     converting: 'Converto la registrazione…',
-    convertingCount: counted('Converto {count} file…', 'Converto {count} file…'),
+    convertingCount: plural('Converto {count} file…', 'Converto {count} file…'),
     unused: 'inutilizzato',
     unusedNote: 'e conta nel limite',
-    unusedLine: counted(
+    unusedLine: plural(
       '{count} file non è usato da nessuna parte.',
       '{count} file non sono usati da nessuna parte.',
     ),
@@ -467,7 +465,7 @@ export const texts = {
       refused: 'Il file «{name}» non è stato aggiunto.',
       notReplaced: 'Il file «{name}» non è stato sostituito.',
       pageGone: "La pagina a cui era destinato non c'è più: il file resta solo nella scheda File.",
-      removedUnused: counted('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
+      removedUnused: plural('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
     refusals: {
       empty: 'Il file «{name}» è vuoto.',
@@ -520,23 +518,23 @@ export const texts = {
     where: 'Dove',
     required: 'obbligatoria',
     listLabel: 'Testi delle regole e dei giocatori',
-    count: counted(
+    count: plural(
       '{count} testo delle regole e dei giocatori.',
       '{count} testi delle regole e dei giocatori.',
     ),
     matching: 'Corrispondono {shown} su {count}.',
-    missing: counted('Manca {count} testo {inLanguage}', 'Mancano {count} testi {inLanguage}'),
-    outside: counted(', di cui {count} fuori dalle regole.', ', di cui {count} fuori dalle regole.'),
+    missing: plural('Manca {count} testo {inLanguage}', 'Mancano {count} testi {inLanguage}'),
+    outside: plural(', di cui {count} fuori dalle regole.', ', di cui {count} fuori dalle regole.'),
     missingEnd: '.',
     allTranslated: 'È tutto tradotto: {language}.',
-    unusedCount: counted(
+    unusedCount: plural(
       '{count} testo che il gioco non mostrerà.',
       '{count} testi che il gioco non mostrerà.',
     ),
     noUnused: 'Non ci sono testi inutilizzati.',
     noMatch:
       'Nessun testo corrisponde alla ricerca. Cerca il testo delle pagine di briefing nella scheda Briefing.',
-    missingPages: counted(
+    missingPages: plural(
       '{count} paragrafo dei briefing attende la traduzione {inLanguage}.',
       '{count} paragrafi dei briefing attendono la traduzione {inLanguage}.',
     ),
@@ -559,7 +557,7 @@ export const texts = {
     openRule: 'Apri la regola',
     openMap: 'Apri questo punto',
     skipped: 'regola esclusa dalla partita',
-    others: counted('e ancora {count} posto', 'e ancora {count} posti'),
+    others: plural('e ancora {count} posto', 'e ancora {count} posti'),
     cellLabel: '{where}, {kind}, {language}',
     trail: 'Testi delle regole',
     oneLanguage: 'Una lingua basta. La seconda colonna compare dopo aver cliccato «Aggiungi una lingua».',
@@ -569,7 +567,7 @@ export const texts = {
       scenario:
         'Un testo compare qui da solo quando una regola riceve un obiettivo della missione, una riga informativa o la descrizione di un tributo.',
       recipes: 'Comincia dalle regole pronte',
-      missingElsewhere: counted(
+      missingElsewhere: plural(
         '{count} testo fuori dalle regole attende una traduzione: lo mostra «Solo mancanti».',
         '{count} testi fuori dalle regole attendono una traduzione: li mostra «Solo mancanti».',
       ),

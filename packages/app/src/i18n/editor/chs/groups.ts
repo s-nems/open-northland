@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const anyCount = (text: string) => ({ one: text, few: text, many: text });
+import { plural } from '../plural.js';
 
 export const groups = {
   intro: {
@@ -47,10 +46,10 @@ export const groups = {
       '群组包括你在这里指定的、放置在地图上的动物，以及带有“群组”字段的规则创建的动物。规则清点它们，或检查它们是否还活着。',
   },
   members: {
-    people: anyCount('地图上：{count} 人。'),
-    buildings: anyCount('地图上：{count} 座建筑。'),
-    vehicles: anyCount('地图上：{count} 辆载具。'),
-    animals: anyCount('地图上：{count} 只动物。'),
+    people: plural('地图上：{count} 人。'),
+    buildings: plural('地图上：{count} 座建筑。'),
+    vehicles: plural('地图上：{count} 辆载具。'),
+    animals: plural('地图上：{count} 只动物。'),
   },
   nobody: {
     people: '地图上没有人属于这个群组。',
@@ -75,10 +74,10 @@ export const groups = {
     title: '删除群组 {name}？',
     confirm: '删除群组',
     deleted: '已删除群组 {name}。',
-    lines: anyCount('规则中有 {count} 行使用它。'),
-    members: anyCount('地图上的 {count} 个成员将不再属于任何群组。'),
-    views: anyCount('简报中有 {count} 个地图视图显示这个群组：它们会随之消失。'),
-    moves: anyCount('简报中有 {count} 个视角移动指向这个群组：它们将一并删除。'),
+    lines: plural('规则中有 {count} 行使用它。'),
+    members: plural('地图上的 {count} 个成员将不再属于任何群组。'),
+    views: plural('简报中有 {count} 个地图视图显示这个群组：它们会随之消失。'),
+    moves: plural('简报中有 {count} 个视角移动指向这个群组：它们将一并删除。'),
     computer: '电脑计划（{seats}）将失去这个群组。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

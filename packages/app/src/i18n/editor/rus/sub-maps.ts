@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Главная карта',
@@ -50,10 +49,10 @@ export const subMaps = {
     title: 'Удалить вложенную карту «{title}»?',
     terrain: 'Исчезнет её местность {width} x {height} клеток со всем, что на ней стоит.',
     lost: 'Исчезнут также: {list}.',
-    rules: forms('{count} правило', '{count} правила', '{count} правил'),
-    pages: forms('{count} страница брифинга', '{count} страницы брифингов', '{count} страниц брифингов'),
-    texts: forms('{count} текст', '{count} текста', '{count} текстов'),
-    emptied: forms(
+    rules: plural('{count} правило', '{count} правила', '{count} правил'),
+    pages: plural('{count} страница брифинга', '{count} страницы брифингов', '{count} страниц брифингов'),
+    texts: plural('{count} текст', '{count} текста', '{count} текстов'),
+    emptied: plural(
       '{count} правило другой карты ведёт на неё: его поле станет пустым, и его нужно будет заполнить.',
       '{count} правила других карт ведут на неё: их поля станут пустыми, и их нужно будет заполнить.',
       '{count} правил других карт ведут на неё: их поля станут пустыми, и их нужно будет заполнить.',

@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Mapa główna',
@@ -49,10 +48,10 @@ export const subMaps = {
     title: 'Usunąć mapę podrzędną „{title}”?',
     terrain: 'Zniknie jej teren {width} x {height} pól ze wszystkim, co na nim stoi.',
     lost: 'Znikną też: {list}.',
-    rules: forms('{count} reguła', '{count} reguły', '{count} reguł'),
-    pages: forms('{count} strona odprawy', '{count} strony odpraw', '{count} stron odpraw'),
-    texts: forms('{count} tekst', '{count} teksty', '{count} tekstów'),
-    emptied: forms(
+    rules: plural('{count} reguła', '{count} reguły', '{count} reguł'),
+    pages: plural('{count} strona odprawy', '{count} strony odpraw', '{count} stron odpraw'),
+    texts: plural('{count} tekst', '{count} teksty', '{count} tekstów'),
+    emptied: plural(
       '{count} reguła innej mapy przenosi na nią: jej pole zostanie puste, do uzupełnienia.',
       '{count} reguły innych map przenoszą na nią: ich pole zostanie puste, do uzupełnienia.',
       '{count} reguł innych map przenosi na nią: ich pole zostanie puste, do uzupełnienia.',

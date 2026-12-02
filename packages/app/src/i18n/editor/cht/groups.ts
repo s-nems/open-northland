@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const anyCount = (text: string) => ({ one: text, few: text, many: text });
+import { plural } from '../plural.js';
 
 export const groups = {
   intro: {
@@ -47,10 +46,10 @@ export const groups = {
       '群組包括你在這裡指定的、放置在地圖上的動物，以及帶有「群組」欄位的規則建立的動物。規則清點它們，或檢查它們是否還活著。',
   },
   members: {
-    people: anyCount('地圖上：{count} 人。'),
-    buildings: anyCount('地圖上：{count} 座建築。'),
-    vehicles: anyCount('地圖上：{count} 輛載具。'),
-    animals: anyCount('地圖上：{count} 隻動物。'),
+    people: plural('地圖上：{count} 人。'),
+    buildings: plural('地圖上：{count} 座建築。'),
+    vehicles: plural('地圖上：{count} 輛載具。'),
+    animals: plural('地圖上：{count} 隻動物。'),
   },
   nobody: {
     people: '地圖上沒有人屬於這個群組。',
@@ -75,10 +74,10 @@ export const groups = {
     title: '刪除群組 {name}？',
     confirm: '刪除群組',
     deleted: '已刪除群組 {name}。',
-    lines: anyCount('規則中有 {count} 行使用它。'),
-    members: anyCount('地圖上的 {count} 個成員將不再屬於任何群組。'),
-    views: anyCount('簡報中有 {count} 個地圖視圖顯示這個群組：它們會隨之消失。'),
-    moves: anyCount('簡報中有 {count} 個視角移動指向這個群組：它們會一併刪除。'),
+    lines: plural('規則中有 {count} 行使用它。'),
+    members: plural('地圖上的 {count} 個成員將不再屬於任何群組。'),
+    views: plural('簡報中有 {count} 個地圖視圖顯示這個群組：它們會隨之消失。'),
+    moves: plural('簡報中有 {count} 個視角移動指向這個群組：它們會一併刪除。'),
     computer: '電腦計畫（{seats}）將失去這個群組。',
   },
 } as const satisfies EditorMessages['rules']['groups'];

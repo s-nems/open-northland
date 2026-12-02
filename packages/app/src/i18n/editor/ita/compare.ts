@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 /** Le parole di „Porównanie startów” nella fase Gracze. */
 export const compareWords = {
@@ -38,8 +37,8 @@ export const compareWords = {
     rival:
       "Passi a piedi fino al rivale più vicino, aggirando l'acqua e ciò che sta in mezzo. Un rivale è un nemico (fino al suo quartier generale o, senza, al suo edificio o alla sua persona più vicina) o un giocatore neutrale con quartier generale (fino a esso); mai un alleato.",
   },
-  room: forms('{count} casella', '{count} caselle', '{count} caselle'),
-  hexes: forms('{count} esagono', '{count} esagoni', '{count} esagoni'),
+  room: plural('{count} casella', '{count} caselle', '{count} caselle'),
+  hexes: plural('{count} esagono', '{count} esagoni', '{count} esagoni'),
   rival: 'rivale: {player}',
   noRival: 'nessun rivale',
   noRoute: 'a piedi non ci arriva',

@@ -1,7 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-/** `one` für die Zahl 1, `many` für jede andere; Deutsch hat kein `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const groups = {
   intro: {
@@ -57,10 +55,10 @@ export const groups = {
       'Zur Gruppe gehören die auf der Karte gesetzten Tiere, die du hier auswählst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel zählt sie oder prüft, ob sie leben.',
   },
   members: {
-    people: counted('Auf der Karte: {count} Person.', 'Auf der Karte: {count} Personen.'),
-    buildings: counted('Auf der Karte: {count} Gebäude.', 'Auf der Karte: {count} Gebäude.'),
-    vehicles: counted('Auf der Karte: {count} Fahrzeug.', 'Auf der Karte: {count} Fahrzeuge.'),
-    animals: counted('Auf der Karte: {count} Tier.', 'Auf der Karte: {count} Tiere.'),
+    people: plural('Auf der Karte: {count} Person.', 'Auf der Karte: {count} Personen.'),
+    buildings: plural('Auf der Karte: {count} Gebäude.', 'Auf der Karte: {count} Gebäude.'),
+    vehicles: plural('Auf der Karte: {count} Fahrzeug.', 'Auf der Karte: {count} Fahrzeuge.'),
+    animals: plural('Auf der Karte: {count} Tier.', 'Auf der Karte: {count} Tiere.'),
   },
   nobody: {
     people: 'Auf der Karte gehört niemand zu dieser Gruppe.',
@@ -89,16 +87,16 @@ export const groups = {
     title: 'Gruppe {name} löschen?',
     confirm: 'Gruppe löschen',
     deleted: 'Gruppe {name} gelöscht.',
-    lines: counted('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
-    members: counted(
+    lines: plural('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
+    members: plural(
       '{count} Mitglied auf der Karte bleibt ohne Gruppe.',
       '{count} Mitglieder auf der Karte bleiben ohne Gruppe.',
     ),
-    views: counted(
+    views: plural(
       '{count} Kartenansicht in den Einleitungen zeigt diese Gruppe: Sie verschwindet mit ihr.',
       '{count} Kartenansichten in den Einleitungen zeigen diese Gruppe: Sie verschwinden mit ihr.',
     ),
-    moves: counted(
+    moves: plural(
       '{count} Kameraschwenk in den Einleitungen führt zu dieser Gruppe: Er verschwindet mit ihr.',
       '{count} Kameraschwenks in den Einleitungen führen zu dieser Gruppe: Sie verschwinden mit ihr.',
     ),

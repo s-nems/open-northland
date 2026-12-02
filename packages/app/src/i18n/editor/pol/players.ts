@@ -1,8 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
 export const players = {
   name: 'Gracze',
@@ -10,7 +9,7 @@ export const players = {
   chip: '{seat} {name}',
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (zamknięty)',
-  objects: forms('{count} obiekt', '{count} obiekty', '{count} obiektów'),
+  objects: plural('{count} obiekt', '{count} obiekty', '{count} obiektów'),
   remove: {
     label: 'Usuń gracza {seat}',
     title: 'Usunąć: {player}?',
@@ -18,36 +17,36 @@ export const players = {
       'Numery pozostałych graczy się nie zmieniają: numer {seat} zostanie wolny. Cofnij (Ctrl + Z) przywraca wszystko.',
     units: 'Z mapy znika wszystko, co ma ten gracz: {list}.',
     kinds: {
-      building: forms('{count} budynek', '{count} budynki', '{count} budynków'),
-      person: forms('{count} osoba', '{count} osoby', '{count} osób'),
-      animal: forms('{count} zwierzę', '{count} zwierzęta', '{count} zwierząt'),
-      vehicle: forms('{count} wehikuł', '{count} wehikuły', '{count} wehikułów'),
-      signpost: forms('{count} drogowskaz', '{count} drogowskazy', '{count} drogowskazów'),
-      wall: forms(
+      building: plural('{count} budynek', '{count} budynki', '{count} budynków'),
+      person: plural('{count} osoba', '{count} osoby', '{count} osób'),
+      animal: plural('{count} zwierzę', '{count} zwierzęta', '{count} zwierząt'),
+      vehicle: plural('{count} wehikuł', '{count} wehikuły', '{count} wehikułów'),
+      signpost: plural('{count} drogowskaz', '{count} drogowskazy', '{count} drogowskazów'),
+      wall: plural(
         '{count} element muru lub bramy',
         '{count} elementy murów i bram',
         '{count} elementów murów i bram',
       ),
     },
-    links: forms(
+    links: plural(
       'Znika {count} powiązanie innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
       'Znikają {count} powiązania innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
       'Znika {count} powiązań innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
     ),
-    offers: forms(
+    offers: plural(
       'Znika {count} oferta handlowa jego budynków.',
       'Znikają {count} oferty handlowe jego budynków.',
       'Znika {count} ofert handlowych jego budynków.',
     ),
     also: 'Znikają też: {list}.',
-    papers: forms('{count} papier na start', '{count} papiery na start', '{count} papierów na start'),
-    bans: forms('{count} zakaz mapy', '{count} zakazy mapy', '{count} zakazów mapy'),
+    papers: plural('{count} papier na start', '{count} papiery na start', '{count} papierów na start'),
+    bans: plural('{count} zakaz mapy', '{count} zakazy mapy', '{count} zakazów mapy'),
     plan: 'plan komputera',
-    rules: forms('Używa go {count} reguła:', 'Używają go {count} reguły:', 'Używa go {count} reguł:'),
-    rulesMore: forms('i jeszcze {count} reguła', 'i jeszcze {count} reguły', 'i jeszcze {count} reguł'),
+    rules: plural('Używa go {count} reguła:', 'Używają go {count} reguły:', 'Używa go {count} reguł:'),
+    rulesMore: plural('i jeszcze {count} reguła', 'i jeszcze {count} reguły', 'i jeszcze {count} reguł'),
     rulesEmpty:
       'Pola, które go wskazują, zostaną puste i gra nie wczyta mapy, dopóki ich nie uzupełnisz. Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.',
-    planLines: forms(
+    planLines: plural(
       'Plany komputera innych graczy wskazują go w {count} wierszu. Ten wiersz zostanie i będzie wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
       'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
       'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
@@ -55,7 +54,7 @@ export const players = {
     modules: {
       siegeOff:
         'Mechanika „{name}” się wyłącza: ten gracz ma w niej twierdzę albo jest jej ostatnim celem. Na razie nie da się jej włączyć z powrotem; przywróci ją tylko cofnięcie.',
-      siege: forms(
+      siege: plural(
         'Mechanika „{name}” traci {count} cel, w którym ten gracz atakuje albo jest atakowany.',
         'Mechanika „{name}” traci {count} cele, w których ten gracz atakuje albo jest atakowany.',
         'Mechanika „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
@@ -70,7 +69,7 @@ export const players = {
     done: 'Usunięto: {player}. Numery pozostałych graczy się nie zmieniają.',
   },
   unfilled: {
-    line: forms(
+    line: plural(
       '{count} reguła ma puste pole: gra nie wczyta mapy.',
       '{count} reguły mają puste pola: gra nie wczyta mapy.',
       '{count} reguł ma puste pola: gra nie wczyta mapy.',
@@ -95,7 +94,7 @@ export const players = {
   },
   empty: {
     question: 'Ilu graczy?',
-    countLabel: forms('{count} gracz', '{count} graczy', '{count} graczy'),
+    countLabel: plural('{count} gracz', '{count} graczy', '{count} graczy'),
     skirmish: 'W potyczce o tym, kto gra którym graczem i jakim plemieniem, decyduje pokój.',
     scenario:
       'W scenariuszu pierwszy gracz dostaje sterowanie „{human}”, pozostali „{computer}”. Zmienisz to na liście.',
@@ -103,7 +102,7 @@ export const players = {
   add: 'Dodaj gracza',
   addFull: 'Mapa mieści najwyżej 16 graczy, numery od 0 do 15.',
   count: {
-    withoutUnits: forms(
+    withoutUnits: plural(
       '{count} gracz bez żadnej jednostki blokuje grę.',
       '{count} gracze bez żadnej jednostki blokują grę.',
       '{count} graczy bez żadnej jednostki blokuje grę.',
@@ -157,18 +156,18 @@ export const players = {
     nameLabel: 'Nazwa gracza {seat}',
     namePlaceholder: '{colour} (bez nazwy)',
     colourLabel: 'Kolor gracza {seat}',
-    colourWorn: forms('ma go gracz {seats}', 'mają go gracze {seats}', 'mają go gracze {seats}'),
+    colourWorn: plural('ma go gracz {seats}', 'mają go gracze {seats}', 'mają go gracze {seats}'),
     tribeLabel: 'Plemię gracza {seat}',
     controlLabel: 'Sterowanie gracza {seat}',
     teamLabel: 'Drużyna gracza {seat}',
     noStart: 'bez startu',
     blankName: 'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
-    bansMoved: forms(
+    bansMoved: plural(
       '{count} zakaz mapy przeszedł na plemię {tribe}.',
       '{count} zakazy mapy przeszły na plemię {tribe}.',
       '{count} zakazów mapy przeszło na plemię {tribe}.',
     ),
-    liftsStale: forms(
+    liftsStale: plural(
       '{count} reguła zdejmuje je dla plemienia {tribe}, więc już ich nie zdejmie.',
       '{count} reguły zdejmują je dla plemienia {tribe}, więc już ich nie zdejmą.',
       '{count} reguł zdejmuje je dla plemienia {tribe}, więc już ich nie zdejmą.',
@@ -229,12 +228,12 @@ export const players = {
     add: 'Dodaj zakaz…',
     note: 'Zakaz trwa, dopóki nie zdejmie go reguła („zdejmij zakaz mapy”).',
     noLifting: 'Żadna reguła nie zdejmuje zakazów tego gracza.',
-    lifting: forms(
+    lifting: plural(
       'Zakazy tego gracza zdejmuje {count} reguła:',
       'Zakazy tego gracza zdejmują {count} reguły:',
       'Zakazy tego gracza zdejmuje {count} reguł:',
     ),
-    more: forms(' i jeszcze {count}', ' i jeszcze {count}', ' i jeszcze {count}'),
+    more: plural(' i jeszcze {count}', ' i jeszcze {count}', ' i jeszcze {count}'),
     rule: '#{number} „{label}”',
     ruleNumber: '#{number}',
   },
@@ -248,8 +247,8 @@ export const players = {
     takeGood: 'Co dostaje kupiec',
     remove: 'Usuń ofertę: {building}',
     group: 'Te oferty ma cała grupa {group} ({buildings}).',
-    buildings: forms('{count} budynek', '{count} budynki', '{count} budynków'),
-    othersHold: forms(
+    buildings: plural('{count} budynek', '{count} budynki', '{count} budynków'),
+    othersHold: plural(
       '{count} z nich należy do innego gracza: tam te oferty też działają.',
       '{count} z nich należą do innych graczy: tam te oferty też działają.',
       '{count} z nich należy do innych graczy: tam te oferty też działają.',
@@ -384,7 +383,7 @@ export const players = {
     copy: 'Skopiuj innym graczom',
     copyNote: 'Zastępuje ich ludzi, budynki, zapasy, papiery i zakazy. Miejsca startów i oferty zostają.',
     copied: '{player}: start skopiowany. Miejsca startów na mapie się nie zmieniły.',
-    copiedUnplaced: forms(
+    copiedUnplaced: plural(
       'Tylko papiery i zakazy mapy trafiły do {count} gracza bez kwatery głównej.',
       'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
       'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
@@ -396,12 +395,12 @@ export const players = {
       'Start ma {buildings} poza kwaterą główną i {people}. Zostanie sama kwatera, bez nich i bez zapasów.',
     bareAskTextPeople: 'Start ma {people}. Zostanie sama kwatera, bez nich i bez zapasów.',
     noneAskTitle: 'Usunąć kwaterę główną?',
-    noneAskText: forms(
+    noneAskText: plural(
       'Kwatera główna zniknie z mapy.',
       '{count} kwatery główne znikną z mapy.',
       '{count} kwater głównych zniknie z mapy.',
     ),
-    noneAskStock: forms(
+    noneAskStock: plural(
       'W magazynie znika {count} towar.',
       'W magazynie znikają {count} towary.',
       'W magazynie znika {count} towarów.',
@@ -410,7 +409,7 @@ export const players = {
     noneAskRemove: 'Usuń kwaterę',
     askGroup: 'Grupa {group} zostanie pusta.',
     groupNumber: 'nr {number}',
-    outside: forms(
+    outside: plural(
       'Poza startem: {count} jednostka; start jej nie rusza.',
       'Poza startem: {count} jednostki; start ich nie rusza.',
       'Poza startem: {count} jednostek; start ich nie rusza.',
@@ -420,15 +419,15 @@ export const players = {
       'Start ma {buildings} poza kwaterą główną i {people}. Zestaw „{kit}” zastąpi je swoimi ludźmi, budynkami i zapasami.',
     kitAskTextPeople: 'Start ma {people}. Zestaw „{kit}” zastąpi je swoimi ludźmi, budynkami i zapasami.',
     kitAskReplace: 'Zastąp zestawem',
-    buildingsCount: forms('{count} budynek', '{count} budynki', '{count} budynków'),
-    peopleCount: forms('{count} osobę', '{count} osoby', '{count} osób'),
-    counters: forms(
+    buildingsCount: plural('{count} budynek', '{count} budynki', '{count} budynków'),
+    peopleCount: plural('{count} osobę', '{count} osoby', '{count} osób'),
+    counters: plural(
       '{count} reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.',
       '{count} reguły liczą jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co liczą.',
       '{count} reguł liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co liczą.',
     ),
     countersFirst: 'Pierwsza z nich:',
-    stockReplaced: forms(
+    stockReplaced: plural(
       '{count} towar z magazynu kwatery zastąpią zapasy zestawu.',
       '{count} towary z magazynu kwatery zastąpią zapasy zestawu.',
       '{count} towarów z magazynu kwatery zastąpią zapasy zestawu.',
@@ -438,7 +437,7 @@ export const players = {
     copyAskSeat: '{player}: {buildings} poza kwaterą główną i {people}.',
     copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Zastąp starty',
-    copiedGiven: forms(
+    copiedGiven: plural(
       'Ludzie, budynki i zapasy trafiły do {count} gracza.',
       'Ludzie, budynki i zapasy trafiły do {count} graczy.',
       'Ludzie, budynki i zapasy trafiły do {count} graczy.',

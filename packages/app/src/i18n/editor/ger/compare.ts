@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
+import { plural } from '../plural.js';
 
 /** Die Wörter von „Porównanie startów“ in der Stufe Gracze. */
 export const compareWords = {
@@ -38,8 +37,8 @@ export const compareWords = {
     rival:
       'Schritte zu Fuß zum nächsten Gegner, um Wasser und Hindernisse herum. Als Gegner zählt ein Feind (bis zu seinem Hauptquartier, ohne eines bis zu seinem nächsten Gebäude oder Menschen) oder ein neutraler Spieler mit Hauptquartier (bis dorthin); nie ein Verbündeter.',
   },
-  room: forms('{count} Feld', '{count} Felder', '{count} Felder'),
-  hexes: forms('{count} Hexfeld', '{count} Hexfelder', '{count} Hexfelder'),
+  room: plural('{count} Feld', '{count} Felder', '{count} Felder'),
+  hexes: plural('{count} Hexfeld', '{count} Hexfelder', '{count} Hexfelder'),
   rival: 'Gegner: {player}',
   noRival: 'kein Gegner',
   noRoute: 'zu Fuß nicht erreichbar',

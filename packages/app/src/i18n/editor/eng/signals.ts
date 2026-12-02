@@ -1,5 +1,4 @@
-/** `one` for the count 1, `many` for every other; English has no `few`. */
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 /** The "Tributes and signals" tab of the Rules stage: its two lists and the tribute and signal forms. */
 export const signals = {
@@ -85,7 +84,7 @@ export const signals = {
   deleting: {
     tribute: 'Delete tribute {name}?',
     signal: 'Delete signal {name}?',
-    lines: counted('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
+    lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
     waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
     emptied: 'What waited for them will need filling in: {rows}.',
     counted:

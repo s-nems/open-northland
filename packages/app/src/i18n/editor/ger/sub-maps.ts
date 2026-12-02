@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const counted = (one: string, many: string) => ({ one, few: many, many });
+import { plural } from '../plural.js';
 
 export const subMaps = {
   main: 'Hauptkarte',
@@ -50,10 +49,10 @@ export const subMaps = {
     title: 'Unterkarte „{title}“ löschen?',
     terrain: 'Ihr Gelände von {width} x {height} Feldern verschwindet mit allem, was darauf steht.',
     lost: 'Ebenso verschwinden: {list}.',
-    rules: counted('{count} Regel', '{count} Regeln'),
-    pages: counted('{count} Einleitungsseite', '{count} Einleitungsseiten'),
-    texts: counted('{count} Text', '{count} Texte'),
-    emptied: counted(
+    rules: plural('{count} Regel', '{count} Regeln'),
+    pages: plural('{count} Einleitungsseite', '{count} Einleitungsseiten'),
+    texts: plural('{count} Text', '{count} Texte'),
+    emptied: plural(
       '{count} Regel einer anderen Karte führt dorthin: ihr Feld wird leer und muss ausgefüllt werden.',
       '{count} Regeln anderer Karten führen dorthin: ihr Feld wird leer und muss ausgefüllt werden.',
     ),

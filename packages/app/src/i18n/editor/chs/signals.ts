@@ -1,6 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
-
-const anyCount = (text: string) => ({ one: text, few: text, many: text });
+import { plural } from '../plural.js';
 
 export const signals = {
   tributes: '贡品',
@@ -84,7 +83,7 @@ export const signals = {
   deleting: {
     tribute: '删除贡品{name}？',
     signal: '删除信号{name}？',
-    lines: anyCount('规则中有 {count} 行使用它。'),
+    lines: plural('规则中有 {count} 行使用它。'),
     waits: '等待这个信号的电脑条件将一并删除：{conditions}。',
     emptied: '原本等待它们的内容需要重新填写：{rows}。',
     counted: '无法删除这个信号：其他条件从等待它的条件开始计时：{rows}。请先修改这些条件。',

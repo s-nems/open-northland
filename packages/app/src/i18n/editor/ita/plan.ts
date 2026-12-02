@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { plural } from '../plural.js';
 
 /** Le frasi del piano del computer di un giocatore. */
 export const planVocabulary = {
@@ -72,8 +73,6 @@ export const planVocabulary = {
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
 
-const forms = (one: string, few: string, many: string) => ({ one, few, many });
-
 /** Le parole del piano del computer nella fase Giocatori. */
 export const planWords = {
   notOffered: 'Questo giocatore non lo controlla il computer, quindi non ha un piano.',
@@ -81,7 +80,7 @@ export const planWords = {
   originals: 'Nomi originali',
   originalsTip: 'Mostra sotto ogni riga la parola chiave dello script',
   trail: 'Piano del computer',
-  unfilled: forms(
+  unfilled: plural(
     'Da completare: {count} campo. Senza, il gioco non caricherà la mappa.',
     'Da completare: {count} campi. Senza, il gioco non caricherà la mappa.',
     'Da completare: {count} campi. Senza, il gioco non caricherà la mappa.',
@@ -109,7 +108,7 @@ export const planWords = {
     postEmpty: 'da compilare',
     postPick: 'Indica sulla mappa una nuova area',
     signals: 'Segnali dalle regole',
-    signalsNote: forms(
+    signalsNote: plural(
       '{count} regola invia un segnale a questo giocatore.',
       '{count} regole inviano un segnale a questo giocatore.',
       '{count} regole inviano un segnale a questo giocatore.',
@@ -133,7 +132,7 @@ export const planWords = {
     empty: 'Ancora nessuna.',
     add: 'Aggiungi una condizione',
     pickTitle: 'Aggiungi una condizione del computer',
-    uses: forms('{count} uso', '{count} usi', '{count} usi'),
+    uses: plural('{count} uso', '{count} usi', '{count} usi'),
     unused: 'inutilizzata',
     unusedTip: 'Nessuna riga del piano la usa.',
     usedBy: 'La usa {user}. Vai lì.',
