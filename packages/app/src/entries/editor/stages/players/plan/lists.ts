@@ -55,7 +55,7 @@ import { choiceList } from '../../rules/slots/choice-list.js';
 import type { PlayersContext } from '../context.js';
 import type { PlanFocus } from './focus.js';
 import { conditionViews, leadSlot, type PlanLinks, type PlanReading, taskViews } from './rows.js';
-import type { PlanSlots } from './slots.js';
+import type { PlanSlots } from './slots/slots.js';
 import { openPlanWindow } from './window.js';
 
 /** The control under each list that adds a line to it. */

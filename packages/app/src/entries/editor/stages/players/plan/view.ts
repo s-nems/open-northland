@@ -32,7 +32,7 @@ import { createPlanLinks } from './links.js';
 import { ADD_KEYS, createPlanLists } from './lists.js';
 import { planRefusalText } from './refusals.js';
 import type { PlanReading } from './rows.js';
-import { createPlanSlots } from './slots.js';
+import { createPlanSlots } from './slots/slots.js';
 import { createSwitches, SWITCH_CONTROL_KEYS } from './switches.js';
 import './plan.css';
 

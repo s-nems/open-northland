@@ -2,7 +2,7 @@
 
 import { conditionSlot, signalSlots } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
+import { seatRow } from '../../../../../../../../editor/test/fixtures/players.js';
 import {
   click,
   control,
@@ -11,7 +11,7 @@ import {
   openDetailTab,
   openPlayersStage,
   usePlayersStageDom,
-} from '../../../../../support/players-stage.js';
+} from '../../../../../../support/players-stage.js';
 
 usePlayersStageDom();
 
