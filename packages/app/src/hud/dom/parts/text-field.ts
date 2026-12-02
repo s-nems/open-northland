@@ -3,7 +3,7 @@
  * spelling marks. macOS AutoFill (codes from Messages) ignores these attributes, so a window must
  * also not focus a text field on its own.
  */
-export function quietTextField<Field extends HTMLInputElement | HTMLTextAreaElement>(input: Field): Field {
+export function quietTextField(input: HTMLInputElement): HTMLInputElement {
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.autocapitalize = 'off';
