@@ -182,11 +182,16 @@ function cornerCells(terrain: EditorTerrain, hx: number, hy: number): number[] {
   return cells;
 }
 
+/** Odd multipliers that spread the bits of a pattern point over the hash, then mix them (32-bit). */
+const HASH_X = 0x27d4eb2d;
+const HASH_Y = 0x165667b1;
+const HASH_MIX = [0x85ebca6b, 0xc2b2ae35] as const;
+
 /** A hash of a point of the clump pattern and the stroke's seed, 0 up to 1. */
 function hashed(x: number, y: number, seed: number): number {
-  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ seed;
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  let h = Math.imul(x, HASH_X) ^ Math.imul(y, HASH_Y) ^ seed;
+  h = Math.imul(h ^ (h >>> 15), HASH_MIX[0]);
+  h = Math.imul(h ^ (h >>> 13), HASH_MIX[1]);
   return ((h ^ (h >>> 16)) >>> 0) / UINT32_RANGE;
 }
 
