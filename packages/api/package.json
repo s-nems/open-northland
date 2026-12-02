@@ -12,9 +12,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --build",
-    "start": "node dist/main.js",
-    "test": "vitest run"
+    "build": "tsc --build"
   },
   "dependencies": {
     "@evan/opus": "1.0.3",
