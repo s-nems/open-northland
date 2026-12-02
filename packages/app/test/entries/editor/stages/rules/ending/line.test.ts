@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data/map-format';
 import { type MapModel, writeEditorDocument } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
   buttonNamed,
   click,
@@ -16,7 +16,7 @@ import {
   pickChoice,
   rulesOf,
   stubRulesLayout,
-} from '../../../../support/rules-stage.js';
+} from '../../../../../support/rules-stage.js';
 
 const GOODS = {
   ...NO_CHOICES,

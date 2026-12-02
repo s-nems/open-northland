@@ -70,7 +70,7 @@ import type { ContentNames } from './content-names.js';
 import { copyName } from './copy-name.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
-import { createEndingLine } from './ending-line.js';
+import { createEndingLine } from './ending/line.js';
 import { createFilterPopover } from './filters.js';
 import { createFolderActions } from './folders.js';
 import { type ListItem, listItems } from './layout.js';

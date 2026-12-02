@@ -10,7 +10,7 @@ import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { controlName } from '../players/seat-row.js';
 import { seatName } from '../players/view.js';
-import { endingName } from '../rules/ending-line.js';
+import { endingName } from '../rules/ending/choices.js';
 
 /** Design px, an editor design value. */
 const DIALOG_WIDTH = 600;
