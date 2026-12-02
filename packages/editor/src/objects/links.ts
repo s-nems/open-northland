@@ -148,7 +148,7 @@ export function linkIndex(script: ScriptDocument, rules: LinkRules): LinkIndex {
 
 /** The role building `id` of `script` plays to a person linked to it; null for a unit that is no
  *  building of a known record. */
-export function linkRoleOf(script: ScriptDocument, id: UnitId, rules: LinkRules): LinkRole | null {
+function linkRoleOf(script: ScriptDocument, id: UnitId, rules: LinkRules): LinkRole | null {
   const unit = script.units.find((each) => each.id === id);
   if (unit?.kind !== 'building') return null;
   const kind = rules.building(unit.house, unit.level);

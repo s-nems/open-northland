@@ -12,10 +12,10 @@ export type SeatColor = SeatEntry['color'];
 /** How many seats a map holds: the script numbers 0 to 15, one per sim player. */
 export const SEAT_LIMIT = SEAT_MAX + 1;
 /** The tribe a new player takes. An editor design value. */
-export const NEW_SEAT_TRIBE = 'viking';
+const NEW_SEAT_TRIBE = 'viking';
 
 /** The roster row of `seat`, the first of its rows. */
-export function seatEntry(script: ScriptDocument, seat: Seat): SeatEntry | undefined {
+function seatEntry(script: ScriptDocument, seat: Seat): SeatEntry | undefined {
   return script.seats.find((entry) => entry.seat === seat);
 }
 

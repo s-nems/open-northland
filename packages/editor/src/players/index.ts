@@ -80,7 +80,6 @@ export {
   type MonsterTest,
   monsterTest,
   type PeopleChange,
-  SEAT_MONSTER_TRIBES,
   setPeople,
 } from './peoples.js';
 export {

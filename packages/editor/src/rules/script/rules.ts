@@ -87,11 +87,7 @@ export function rewritten<Item>(list: Item[], change: (item: Item, at: number) =
 }
 
 /** `script` with folder `at` changed by `change`; the same script when it returns the same folder. */
-export function withFolder(
-  script: ScriptDocument,
-  at: number,
-  change: (folder: Folder) => Folder,
-): ScriptDocument {
+function withFolder(script: ScriptDocument, at: number, change: (folder: Folder) => Folder): ScriptDocument {
   const folder = script.folders[at];
   if (folder === undefined) throw new Error(`rules: the script has no folder at ${at}`);
   const next = change(folder);

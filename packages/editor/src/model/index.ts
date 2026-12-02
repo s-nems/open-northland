@@ -6,7 +6,6 @@ export {
   defaultEditorDocument,
   EDITOR_FORMAT,
   EditorDocument,
-  ENDING_CHOICES,
   type IntendedMark,
   RELEASED_EDITOR_FORMAT,
   RELEASED_EDITOR_FORMATS,

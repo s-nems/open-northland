@@ -68,7 +68,7 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly C
 
 /** „gracz … ma kogoś w obszarze …” or „ktoś z grupy … jest w obszarze …”; null once the group is gone
  *  or the map ran out of room for it. */
-export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): ConditionLine | null {
+function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): ConditionLine | null {
   if ('seat' in who) return { kind: 'seatInArea', seat: who.seat, area };
   const people = writer.group(who.group, 'people');
   return people === null ? null : { kind: 'peopleInArea', people, area };

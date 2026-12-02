@@ -52,11 +52,11 @@ export interface GroundPlan {
 }
 
 /** The most materials a plan names: a cell holds its index in a byte. */
-export const MOST_PLAN_GROUNDS = 0x100;
+const MOST_PLAN_GROUNDS = 0x100;
 
 /** The plan of `size` cells all of `ground`. Throws a RangeError for a side `sideRefusal` refuses,
  *  before it allocates the cells. */
-export function uniformPlan(size: CellSize, ground: string): GroundPlan {
+function uniformPlan(size: CellSize, ground: string): GroundPlan {
   refuseSides(size);
   return { size, names: [ground], cells: new Uint8Array(size.width * size.height) };
 }
@@ -149,7 +149,7 @@ export function blankScope(
  * names, or cells that do not cover the size with indexes into `names`. It costs a few passes over the
  * cells.
  */
-export function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: GroundRules): MapScope {
+function plannedScope(place: BlankScopePlace, plan: GroundPlan, rules: GroundRules): MapScope {
   refuseSides(plan.size);
   if (plan.names.length === 0 || plan.names.length > MOST_PLAN_GROUNDS)
     throw new RangeError(`blank map: a plan of ${plan.names.length} grounds`);

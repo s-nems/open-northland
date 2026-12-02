@@ -73,7 +73,7 @@ export interface FamilyIndex {
 }
 
 /** The units a family line names. */
-export const lineUnits = (line: Family): readonly UnitId[] =>
+const lineUnits = (line: Family): readonly UnitId[] =>
   line.kind === 'couple' ? [line.woman, line.man] : [line.child, line.mother];
 
 /**

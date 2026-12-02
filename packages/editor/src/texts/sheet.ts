@@ -65,7 +65,7 @@ interface Reshaped {
  * the format's longest text are cut, and the edit says so. Null without the page, for a piece that
  * names no block, and once the text ids ran out.
  */
-export function reshapePage(
+function reshapePage(
   map: MapContent,
   where: SheetAt,
   step: TextStep,

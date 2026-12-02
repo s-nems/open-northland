@@ -5,7 +5,7 @@ import { setTribe } from './seats.js';
 
 /** The tribe codes of the monster peoples a seat may be. The game's computer player never runs such a
  *  seat, only the map's plan, and the lobby keeps its people and offers it no difficulty. */
-export const SEAT_MONSTER_TRIBES: readonly number[] = [WERESNAKE_TRIBE, WEREWOLF_TRIBE];
+const SEAT_MONSTER_TRIBES: readonly number[] = [WERESNAKE_TRIBE, WEREWOLF_TRIBE];
 
 /** The controls a monster people's seat may have: the map's plan plays it, or it is closed. */
 export const MONSTER_CONTROLS: readonly WrittenControl[] = ['mapAi', 'closed'];

@@ -28,10 +28,7 @@ export type NewPlace = Unnamed<Place>;
 export type PlaceKind = Place['kind'];
 export type GroupKind = Group['kind'];
 
-export const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<
-  PlaceKind,
-  string
->;
+const PLACE_PREFIX = { point: 'p', area: 'a', square: 'sq' } as const satisfies Record<PlaceKind, string>;
 const PLACE_STEP = { point: 'newPoint', area: 'newArea', square: 'newSquare' } as const satisfies Record<
   PlaceKind,
   RuleStep
@@ -44,7 +41,7 @@ const MEMBER_KIND = {
   animals: 'animal',
 } as const satisfies Record<GroupKind, Unit['kind']>;
 /** Buildings and animals share the game's `objectId` numbers (MAP-FORMAT.md "Script document"). */
-export const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
+const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
   people: ['people'],
   vehicles: ['vehicles'],
   buildings: ['buildings', 'animals'],
@@ -122,7 +119,7 @@ function freeSlot(rows: readonly { readonly slot: number }[], slots: number): nu
 }
 
 /** The next free id of a place of `kind`, or null once its ids ran out. */
-export function freePlaceId(script: ScriptDocument, kind: PlaceKind) {
+function freePlaceId(script: ScriptDocument, kind: PlaceKind) {
   const taken = script.places.filter((each) => each.kind === kind).map((each) => each.id);
   return freeId(PLACE_PREFIX[kind], taken);
 }
@@ -139,7 +136,7 @@ export function groupRefusal(script: ScriptDocument): ThingRefusal | null {
   return freeGroupId(script) === null ? 'noFreeId' : null;
 }
 
-export function freeGroupId(script: ScriptDocument) {
+function freeGroupId(script: ScriptDocument) {
   return freeId(
     'g',
     script.groups.map((group) => group.id),
@@ -180,7 +177,7 @@ export function addGroup(
 
 /** The script with a new empty group of `kind` under number `number`, named `label`, under the next free
  *  id. */
-export function addNumberedGroup(
+function addNumberedGroup(
   script: ScriptDocument,
   kind: GroupKind,
   number: number,
@@ -216,11 +213,7 @@ export function addTribute(script: ScriptDocument, label: string | undefined): N
 }
 
 /** The script with a new tribute named `label` at slot `slot`, which no tribute takes yet. */
-export function addTributeAt(
-  script: ScriptDocument,
-  slot: number,
-  label: string | undefined,
-): NewThing<TributeId> {
+function addTributeAt(script: ScriptDocument, slot: number, label: string | undefined): NewThing<TributeId> {
   const id = freeId(
     'tr',
     script.tributes.map((tribute) => tribute.id),

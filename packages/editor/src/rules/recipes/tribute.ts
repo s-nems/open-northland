@@ -38,7 +38,7 @@ export interface TributeNames {
 }
 
 /** Refuses a price the format cannot ask: none, more goods than a tribute holds, or a good twice. */
-export function checkPrice(price: readonly PriceGood[]): void {
+function checkPrice(price: readonly PriceGood[]): void {
   if (price.length === 0 || price.length > MISSION_TRIBUTE_GOODS)
     throw new RangeError(`rules: a tribute asks for 1 to ${MISSION_TRIBUTE_GOODS} goods`);
   if (new Set(price.map((each) => each.good)).size < price.length)

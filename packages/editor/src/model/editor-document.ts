@@ -30,14 +30,7 @@ const MAX_CHECK_CHARS = 64;
 const MAX_TARGET_ID_CHARS = 64;
 
 /** How the main map's match ends, as the editor offers it. */
-export const ENDING_CHOICES = [
-  'eliminate',
-  'goods',
-  'inhabitants',
-  'soldiers',
-  'timeLimit',
-  'ownRules',
-] as const;
+const ENDING_CHOICES = ['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules'] as const;
 
 /** What an intended mark is about in its scope: the map, a seat, a terrain cell by its index, a thing
  *  by its id, or an asset, which is map-wide. */

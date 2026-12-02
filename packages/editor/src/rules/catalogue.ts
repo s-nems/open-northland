@@ -41,7 +41,7 @@ type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
 /** An optional part beside a seat hides while it names that seat's own tribe. */
 export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
 /** The behavior a spawned person or animal has at rest: no trait. */
-export const NO_TRAITS: readonly never[] = [];
+const NO_TRAITS: readonly never[] = [];
 /** The building trait the catalogue reads a `setBuildingBehavior` line by. */
 const INDESTRUCTIBLE: BuildingTrait = 'indestructible';
 /** The value at which an optional part hides. */

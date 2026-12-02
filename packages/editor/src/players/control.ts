@@ -40,7 +40,7 @@ const CONTROL_ORDER: readonly LobbyControl[] = ['human', 'computer', 'none'];
 export const EMPTY_LOBBY: Lobby = { offers: [] };
 
 /** The first lobby row of `seat`, the one the game reads. */
-export function lobbyRow(script: ScriptDocument, seat: Seat): Lobby['offers'][number] | undefined {
+function lobbyRow(script: ScriptDocument, seat: Seat): Lobby['offers'][number] | undefined {
   return script.lobby?.offers.find((offer) => offer.seat === seat);
 }
 

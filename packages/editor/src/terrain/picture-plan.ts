@@ -115,7 +115,7 @@ export type PictureRefusal =
 
 /** The strange colours a plan names, and the most distinct ones it counts apart before it lumps the
  *  rest together: a photograph holds a colour a pixel. Editor design values. */
-export const SHOWN_STRANGE_COLOURS = 4;
+const SHOWN_STRANGE_COLOURS = 4;
 const COUNTED_STRANGE_COLOURS = 4096;
 
 const OPAQUE = 0xff;

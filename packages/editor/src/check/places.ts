@@ -287,7 +287,7 @@ interface IndexedRule {
 }
 
 /** A rule of `script` and its run index, the number the author sees less one. */
-export function ruleAt(script: ScriptDocument, id: RuleId): IndexedRule | undefined {
+function ruleAt(script: ScriptDocument, id: RuleId): IndexedRule | undefined {
   let held = runs.get(script.folders);
   if (held === undefined) {
     const rules = script.folders.flatMap((folder) => folder.rules);
