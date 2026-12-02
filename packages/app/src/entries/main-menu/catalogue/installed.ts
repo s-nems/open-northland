@@ -6,6 +6,7 @@ import {
 } from '../../../content/map-source/installed.js';
 import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { draftEntry, editorEntry } from '../../../view/editor-address.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
@@ -77,7 +78,10 @@ function groupRow(
   const actions = node('div', 'catalogue-installed__actions');
   const editorMap = authored ? group.records[0] : undefined;
   if (editorMap !== undefined) {
-    if (ctx.edit !== null) actions.append(editButton(editorMap.mapId, ctx.edit));
+    // A draft opens as New Game opens it: on Sprawdzenie, its first row that blocks play marked.
+    const draft = listedRefusal(editorMap, RUNNING_CONTENT)?.kind === 'draft';
+    const entry = draft ? draftEntry(editorMap.mapId) : editorEntry(editorMap.mapId);
+    if (ctx.edit !== null) actions.append(editButton(entry, ctx.edit));
   } else if (ctx.canStore) actions.append(removeButton(group.entryId, ctx));
   if (row !== null && (row.status === 'updatable' || row.status === 'redownload') && ctx.canStore)
     actions.append(downloadButton(row, ctx, 'main-menu__ghost is-accent'));

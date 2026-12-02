@@ -62,8 +62,8 @@ export interface CatalogueViewOptions {
   /** `play` opens the lobby from the main menu; `choose` picks the map for a multiplayer room. */
   readonly purpose: 'play' | 'choose';
   readonly onPick: (item: MapSelectItem) => void;
-  /** Opens a map of the editor in the editor; absent where a map is picked for a room. */
-  readonly onEdit?: (mapId: string) => void;
+  /** Opens the editor at an address on a map of the editor; absent where a map is picked for a room. */
+  readonly onEdit?: (entry: string) => void;
   /** Maps were installed or removed; the owner's map lists read their sources again. */
   readonly onInstalledChanged?: () => void;
 }

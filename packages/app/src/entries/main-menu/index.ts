@@ -5,7 +5,7 @@ import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
-import { editorEntry, editorReturnOf } from '../../view/editor-address.js';
+import { editorReturnOf } from '../../view/editor-address.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
 import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { bindDisplayMode } from '../../view/platform/fullscreen.js';
@@ -201,8 +201,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       case 'newGame':
         return mapSelectScreen(show, mapSelectMemory, openLobby, launch, sound.silenceMusic);
       case 'catalogue':
-        return catalogueScreen(show, catalogueBack, catalogueMemory, openLobby, (mapId) =>
-          launch(targetSearch(editorEntry(mapId))),
+        return catalogueScreen(show, catalogueBack, catalogueMemory, openLobby, (entry) =>
+          launch(targetSearch(entry)),
         );
       case 'multiplayer':
         return networkScreen(show, launch, params, sound);

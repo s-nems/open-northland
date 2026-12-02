@@ -11,7 +11,7 @@ export function catalogueScreen(
   back: MenuScreen,
   memory: CatalogueMemory,
   openLobby: (item: MapSelectItem) => void,
-  openEditor: (mapId: string) => void,
+  openEditor: (entry: string) => void,
 ): MountedScreen {
   const section = document.createElement('section');
   section.className = 'main-menu__screen catalogue-screen';

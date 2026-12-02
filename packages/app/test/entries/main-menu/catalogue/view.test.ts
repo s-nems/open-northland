@@ -3,11 +3,14 @@ import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { CLIENT_BUILD } from '../../../../src/build-version.js';
 import * as mapList from '../../../../src/content/map/maps-index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
+import type { CheckedStage } from '../../../../src/content/map-source/installed.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
 import { messages } from '../../../../src/i18n/index.js';
+import { draftEntry, editorEntry } from '../../../../src/view/editor-address.js';
 import {
   API,
   CATALOG_CONTENT_NAMES,
@@ -44,7 +47,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-async function mounted(memory = initialCatalogueMemory(), onEdit?: (mapId: string) => void) {
+async function mounted(memory = initialCatalogueMemory(), onEdit?: (entry: string) => void) {
   const view = catalogueView({
     memory,
     purpose: 'play',
@@ -189,7 +192,12 @@ it.each(['inventory', 'sources'] as const)(
 it('offers a map of the editor „Otwórz w edytorze” in place of removal, and lists none in the bin', async () => {
   const backing = memoryInstalledStorage();
   const store = sources.createInstalledMapStore(backing.storage, { budget: null });
-  const authored = (mapId: string, name: string, binnedAt: number | null): sources.InstalledMapRecord => ({
+  const authored = (
+    mapId: string,
+    name: string,
+    binnedAt: number | null,
+    refused: readonly CheckedStage[] = [],
+  ): sources.InstalledMapRecord => ({
     version: sources.INSTALLED_MAP_RECORD_VERSION,
     source: 'editor',
     revision: '00000000-0000-4000-8000-000000000001',
@@ -214,25 +222,34 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
       height: 4,
       copyOf: null,
       binnedAt,
-      check: { pack: null, release: '0.9.0', build: null, format: MAP_FORMAT_VERSION, refused: [] },
+      check: { pack: null, release: '0.9.0', build: CLIENT_BUILD, format: MAP_FORMAT_VERSION, refused },
     },
   });
-  for (const record of [authored('mine', 'Moja dolina', null), authored('binned', 'W koszu', 1)])
+  const playable: CheckedStage = {
+    stage: 'playable',
+    refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 2 } }],
+    omitted: 0,
+  };
+  for (const record of [
+    authored('mine', 'Moja dolina', null),
+    authored('draft', 'Szkic', null, [playable]),
+    authored('binned', 'W koszu', 1),
+  ])
     await store.install(record.mapId, [{ record, files: new Map([['.terrain.json', new Uint8Array(1)]]) }]);
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
   const edited: string[] = [];
-  const { view } = await mounted(initialCatalogueMemory(), (mapId) => edited.push(mapId));
+  const { view } = await mounted(initialCatalogueMemory(), (entry) => edited.push(entry));
   (view.tabs.children[1] as HTMLElement).click();
   const copy = messages().mapCatalogue;
   const rows = [...view.body.querySelectorAll<HTMLElement>('.catalogue-installed__row')];
-  expect(rows.map((row) => row.dataset.mapId)).toEqual(['mine']);
-  const labels = [...(rows[0]?.querySelectorAll('button') ?? [])].map((button) => button.textContent);
-  expect(labels).toContain(copy.installedView.openInEditor);
-  expect(labels).not.toContain(copy.remove);
-  [...(rows[0]?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
-    .find((button) => button.textContent === copy.installedView.openInEditor)
-    ?.click();
-  expect(edited).toEqual(['mine']);
+  expect(rows.map((row) => row.dataset.mapId).sort()).toEqual(['draft', 'mine']);
+  for (const row of rows) {
+    const buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
+    expect(buttons.map((button) => button.textContent)).not.toContain(copy.remove);
+    buttons.find((button) => button.textContent === copy.installedView.openInEditor)?.click();
+  }
+  // A draft opens on Sprawdzenie with its first blocking row marked, as New Game opens it.
+  expect(edited.sort()).toEqual([draftEntry('draft'), editorEntry('mine')].sort());
 });
 
 it('prevents dropped files from navigating away while storage is unavailable', async () => {

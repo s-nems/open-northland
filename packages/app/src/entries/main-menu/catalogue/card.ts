@@ -20,9 +20,9 @@ export interface CatalogueContext {
   failure(entryId: string): string | undefined;
   download(row: CatalogueRow): void;
   remove(entryId: string): void;
-  /** Opens a map of the editor in the editor, where it is removed too; null where a map is picked
-   *  for a room. */
-  readonly edit: ((mapId: string) => void) | null;
+  /** Opens the editor at `entry`, its address on a map of the editor, where that map is removed too;
+   *  null where a map is picked for a room. */
+  readonly edit: ((entry: string) => void) | null;
   pick(row: CatalogueRow): void;
   /** Shows the entry in the detail panel. */
   open(entryId: string): void;
@@ -175,9 +175,9 @@ export function downloadButton(
 }
 
 /** „Otwórz w edytorze” on a map of the editor, which only the editor's „Moje mapy” removes. */
-export function editButton(mapId: string, edit: (mapId: string) => void): HTMLButtonElement {
+export function editButton(entry: string, edit: (entry: string) => void): HTMLButtonElement {
   const text = messages().mapCatalogue.installedView;
-  const open = button('main-menu__ghost', text.openInEditor, () => edit(mapId));
+  const open = button('main-menu__ghost', text.openInEditor, () => edit(entry));
   open.title = text.openInEditorTip;
   return open;
 }
