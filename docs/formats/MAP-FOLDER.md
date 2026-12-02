@@ -70,6 +70,15 @@ change form as the game reads them; only `roundedTime` changes play:
 | `debuginfo` past 256 characters | cut to 256 (`labelCut`) |
 | computer condition time between whole seconds | the nearer second (`roundedTime`) |
 
+**Mapped rows.** These rows are stored under the format's own names, with no change to play:
+
+| Old-folder input | What the importer writes | Note |
+| --- | --- | --- |
+| `setexpierence` on tracks 71..75 and 78 | one `fight` row of their sum | held to 2147483647; track 76 becomes one `catapult` row the same way, 77 is dropped (`unreadExperience`) |
+| `attachtohouse` role 1, role 2 | the person's `home`, `work` | role 1 needs a home and role 2 another building; role 4 (builder) and other roles attach nothing |
+| `[AIData]` task priority 0; soldier cap 0 or `AI_MaxUnitLimit` 0 | an `inactive` task of `weight` 1; no `max`, no civilian `cap` | 0 is the original's "never runs" and "no cap" |
+| a point, or a point and range, in a `goal` or `result` line | a named place: one `point` per node, one `area` per node and range (`square` for `SetWeather`) | the same values reuse one place; ids `p1`, `a1`, `sq1` count up in order of first use |
+
 **Resolved lines.** A `goal` or `result` line no typed line holds is reported with its rule, tokens
 and outcome (`ResolvedLine`, `packages/map-import/src/script/report.ts`). It names no place, group,
 signal or tribute.
