@@ -64,12 +64,12 @@ import {
   pageTextIds,
   pageUses,
 } from './rows.js';
+import { pageSheet } from './sheet/page-sheet.js';
 import {
   fileBlockAt,
   type PageSheet,
   PENDING_KEY,
   type PendingObject,
-  pageSheet,
   type RowTarget,
   slotPlace,
 } from './sheet/rows.js';

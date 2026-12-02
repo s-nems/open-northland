@@ -15,7 +15,8 @@ import {
 import { dropdownControl } from '../../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../../i18n/index.js';
-import type { SheetObject, ViewShows } from './rows.js';
+import type { ViewShows } from './map-rows.js';
+import type { SheetObject } from './rows.js';
 
 type TextsWords = EditorMessages['texts'];
 type ViewObject = Extract<SheetObject, { kind: 'view' }>;

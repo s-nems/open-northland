@@ -1,46 +1,34 @@
-import {
-  type HypertextAlign,
-  type HypertextColor,
-  LANGUAGES,
-  type Language,
-  textReadingOrder,
-} from '@open-northland/data';
+import type { HypertextAlign, HypertextColor, Language } from '@open-northland/data';
 import {
   type AssetId,
   type BookBlock,
   bookPictureFile,
   type Group,
-  type GroupId,
   isPictureAsset,
-  lowerConvertedBlock,
   type Page,
-  type PageView,
-  type ParagraphRole,
-  type SubMapId,
   type TextId,
-  viewIcon,
 } from '@open-northland/data/map-format';
-import { type MapContent, scopeOf } from '@open-northland/editor/model';
-import {
-  type ConvertedPage,
-  laidLike,
-  type MapTexts,
-  type MoveTarget,
-  soleView,
-} from '@open-northland/editor/texts';
-import { viewSize } from '../../../../../../hud/dom/mission-book/markup.js';
-import { VIEW_BITMAPS } from '../../../../../../hud/dom/mission-book/user-icons.js';
+import type { MapContent } from '@open-northland/editor/model';
+import type { MapTexts } from '@open-northland/editor/texts';
 import type { EditorMessages } from '../../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../../i18n/index.js';
 import type { PageFiles } from '../../files/panel.js';
 import type { PageFileUse, PageSlotPlace } from '../../files/session.js';
 import type { FileSlotView } from '../../files/slot.js';
-import { placeKey } from '../../rows.js';
 import type { StaleMarks } from '../../stale.js';
 import type { AbsentLanguage } from '../absent-lines.js';
-import { type ConvertedMark, convertedView, type ParagraphCell } from '../converted.js';
+import type { ConvertedMark } from '../converted.js';
 import type { PageRow } from '../rows.js';
 import type { CellMode } from './cell.js';
+import {
+  type MapNode,
+  type MoveGroup,
+  type MoveGroupChoice,
+  type MoveShows,
+  moveObject,
+  type ViewGroupChoice,
+  type ViewShows,
+  viewObject,
+} from './map-rows.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -110,42 +98,6 @@ export interface SheetVoiceSlot {
   readonly name: string | null;
 }
 
-/** What a view of the sheet shows: the map round a node, or round a person of a people group or that
- *  person alone on a portrait, with the number the game knows the group by, null for a group the scope
- *  lacks. */
-export type ViewShows =
-  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
-  | { readonly kind: 'person' | 'portrait'; readonly group: GroupId; readonly number: number | null };
-
-/** A people group a view may show, as the sheet names it. */
-export interface ViewGroupChoice {
-  readonly id: GroupId;
-  readonly name: string;
-}
-
-/** The things of a scope a move of the game's view may go to, by the groups that hold them. */
-export type MoveGroup = 'human' | 'vehicle' | 'house';
-const MOVE_GROUP_KINDS: Readonly<Record<MoveGroup, Group['kind']>> = {
-  human: 'people',
-  vehicle: 'vehicles',
-  house: 'buildings',
-};
-const MOVE_GROUPS = Object.keys(MOVE_GROUP_KINDS) as MoveGroup[];
-
-/** Where a move of the sheet takes the game's view: a node, or the things of a group of the scope,
- *  `group` null for one the scope lacks. */
-export type MoveShows =
-  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
-  | { readonly kind: MoveGroup; readonly group: GroupId | null };
-
-/** A group a move may go to, as the sheet names it, with the number the game knows it by. */
-export interface MoveGroupChoice extends ViewGroupChoice {
-  readonly number: number;
-}
-
-/** A node of the page's map. */
-type MapNode = { readonly hx: number; readonly hy: number };
-
 /** What an author cannot type and the sheet sets as a thing on a line of its own. */
 export type SheetObject =
   | {
@@ -209,7 +161,7 @@ interface RowHead {
 
 export type SheetRow = RowHead & (SheetText | SheetObject);
 /** A row before the empty lines read above it are counted. */
-type Ungapped = Omit<RowHead, 'gap'> & (SheetText | SheetObject);
+export type Ungapped = Omit<RowHead, 'gap'> & (SheetText | SheetObject);
 
 export interface SheetView {
   readonly rows: readonly SheetRow[];
@@ -260,15 +212,8 @@ export function slotPlace(
   return { kind: 'page', subMap: row.subMap, page: row.id, at, lead, adds, language };
 }
 
-/** The rows of `row`'s page as the sheet shows them in the required language and the second one,
- *  with the object `pending` waits before. */
-export function pageSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject | null): PageSheet {
-  const waits = pending !== null && pending.page === row.key ? pending : null;
-  return 'layout' in row.page ? layoutSheet(row, deps, waits) : convertedSheet(row, row.page, deps, waits);
-}
-
 /** Collects rows top down, each taking the empty lines read since the last. */
-function rowList() {
+export function rowList() {
   const rows: SheetRow[] = [];
   let gap = 0;
   return {
@@ -283,7 +228,12 @@ function rowList() {
   };
 }
 
-function voiceSlot(deps: SheetRowsDeps, language: Language, asset: AssetId | null, place: PageSlotPlace) {
+export function voiceSlot(
+  deps: SheetRowsDeps,
+  language: Language,
+  asset: AssetId | null,
+  place: PageSlotPlace,
+) {
   return {
     language,
     slot: deps.files.view(asset, place),
@@ -292,7 +242,7 @@ function voiceSlot(deps: SheetRowsDeps, language: Language, asset: AssetId | nul
 }
 
 /** The pending object's row, its slots uploading into its place. */
-function pendingRow(
+export function pendingRow(
   row: PageRow,
   deps: SheetRowsDeps,
   lead: Language,
@@ -313,7 +263,7 @@ function pendingRow(
 }
 
 /** A picture's row: the picture the map lists under `asset`, drawn by the size the map holds. */
-function pictureRow(
+export function pictureRow(
   deps: SheetRowsDeps,
   key: string,
   at: number,
@@ -333,426 +283,6 @@ function pictureRow(
       picture === null
         ? null
         : { kind: 'picture', file: bookPictureFile(picture), width: picture.width, height: picture.height },
-  };
-}
-
-/** The people groups of scope `subMap`, which a view of a person picks from. */
-function peopleGroups(deps: SheetRowsDeps, subMap: SubMapId | null): readonly Group[] {
-  return scopeOf(deps.model, subMap).script.groups.filter((group) => group.kind === 'people');
-}
-
-/** A page's view as the sheet shows it, a person's group with the number the game knows it by. */
-function viewShows(deps: SheetRowsDeps, subMap: SubMapId | null, view: PageView): ViewShows {
-  if (view.kind === 'node') return view;
-  const group = peopleGroups(deps, subMap).find((each) => each.id === view.group);
-  return { kind: view.kind, group: view.group, number: group?.number ?? null };
-}
-
-/** The map view of the sheet that shows `shows` in scope `subMap`, or waits for it for null. */
-function viewObject(
-  deps: SheetRowsDeps,
-  subMap: SubMapId | null,
-  shows: ViewShows | null,
-): Extract<SheetObject, { kind: 'view' }> {
-  const { marks, sheet } = deps.words.pages;
-  const groups = peopleGroups(deps, subMap);
-  const card = shows?.kind === 'portrait';
-  const box = { ...viewSize(card ? VIEW_BITMAPS.card : VIEW_BITMAPS.map, card, 1), card };
-  const named = (each: Extract<ViewShows, { kind: 'person' | 'portrait' }>): string => {
-    const group = groups.find((one) => one.id === each.group);
-    return group === undefined
-      ? formatMessage(sheet.view.missing, { number: each.number ?? '?' })
-      : deps.groupName(group);
-  };
-  const person = (group: GroupId): readonly MapNode[] => {
-    const first = scopeOf(deps.model, subMap).script.units.find(
-      (unit) => unit.kind === 'person' && unit.group === group,
-    );
-    return first === undefined ? [] : [{ hx: first.hx, hy: first.hy }];
-  };
-  return {
-    kind: 'view',
-    shows,
-    label:
-      shows === null
-        ? sheet.kinds.view
-        : shows.kind === 'node'
-          ? formatMessage(marks.viewNode, { x: shows.hx, y: shows.hy })
-          : formatMessage(shows.kind === 'person' ? marks.viewPerson : marks.viewPortrait, {
-              id: named(shows),
-            }),
-    box,
-    nodes:
-      shows === null ? [] : shows.kind === 'node' ? [{ hx: shows.hx, hy: shows.hy }] : person(shows.group),
-    groups: groups.map((group) => ({ id: group.id, name: deps.groupName(group) })),
-  };
-}
-
-/** The move of the sheet to `target` in scope `subMap`, or one waiting for where it goes for null. */
-function moveObject(
-  deps: SheetRowsDeps,
-  subMap: SubMapId | null,
-  target: MoveTarget | null,
-): Extract<SheetObject, { kind: 'move' }> {
-  const { marks, sheet } = deps.words.pages;
-  const { script } = scopeOf(deps.model, subMap);
-  const groupsOf = (kind: MoveGroup): readonly Group[] =>
-    script.groups.filter((group) => group.kind === MOVE_GROUP_KINDS[kind]);
-  const choices = (kind: MoveGroup): readonly MoveGroupChoice[] =>
-    groupsOf(kind).map((group) => ({ id: group.id, name: deps.groupName(group), number: group.number }));
-  const groups = { human: choices('human'), vehicle: choices('vehicle'), house: choices('house') };
-  const moving = (shows: MoveShows | null, label: string, nodes: readonly MapNode[]) =>
-    ({
-      kind: 'move',
-      shows,
-      label,
-      explain: shows === null ? '' : sheet.move.explain[shows.kind],
-      nodes,
-      groups,
-    }) as const;
-  if (target === null) return moving(null, sheet.kinds.move, []);
-  if (target.kind === 'node')
-    return moving(target, formatMessage(marks.moveNode, { x: target.hx, y: target.hy }), [
-      { hx: target.hx, hy: target.hy },
-    ]);
-  const group = script.groups.find((each) => each.id === target.group);
-  const kind = MOVE_GROUPS.find((each) => MOVE_GROUP_KINDS[each] === group?.kind) ?? 'human';
-  const things =
-    group === undefined ? [] : script.units.filter((unit) => 'group' in unit && unit.group === group.id);
-  const name =
-    group === undefined ? formatMessage(sheet.view.missing, { number: '?' }) : deps.groupName(group);
-  return moving(
-    { kind, group: group?.id ?? null },
-    formatMessage(marks.moveGroup[kind], { id: name }),
-    things.map((unit) => ({ hx: unit.hx, hy: unit.hy })),
-  );
-}
-
-/** The block the book reads an editor page's view as: a row of its one user icon; null for one it
- *  draws nothing for. */
-function viewBlock(view: PageView, groups: readonly Group[]): BookBlock | null {
-  const icon = viewIcon(view, groups);
-  return icon === null ? null : { kind: 'icons', icons: [icon], align: 'center' };
-}
-
-function layoutSheet(row: PageRow, deps: SheetRowsDeps, pending: PendingObject | null): PageSheet {
-  const { required, beside, words, names } = deps;
-  const layout = 'layout' in row.page ? row.page.layout : [];
-  const shown = [required, ...(beside === null ? [] : [beside])];
-  const list = rowList();
-  const targets = new Map<string, RowTarget>();
-  const seen = { picture: 0, voice: 0, view: 0 };
-  const texts = new Map<TextId, number>();
-  const table = words.table;
-  for (const [at, block] of layout.entries()) {
-    if (pending?.at === at) list.push(pendingRow(row, deps, required, pending, shown));
-    const place = (language: Language | null) => slotPlace(row, required, at, false, language);
-    switch (block.kind) {
-      case 'title':
-      case 'body':
-      case 'signature':
-      case 'speech': {
-        // A hand-made page may name one text twice: each block keeps its own row.
-        const repeat = (texts.get(block.text) ?? 0) + 1;
-        texts.set(block.text, repeat);
-        const key = `text/${block.text}/${repeat}`;
-        const wordsOf = (text: TextId) =>
-          deps.texts.entryOf({ kind: 'record', subMap: row.subMap, text })?.words ?? {};
-        const held = wordsOf(block.text);
-        const named = block.kind === 'speech' ? wordsOf(block.speaker) : null;
-        const stale =
-          beside !== null &&
-          held[beside] !== undefined &&
-          deps.stale.isStale(
-            placeKey({ kind: 'record', subMap: row.subMap, text: block.text }),
-            beside,
-            held[required],
-          )
-            ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
-            : null;
-        const text = held[required] ?? '';
-        const style = block.kind === 'title' ? 'title' : 'body';
-        const { align, color } = block.kind === 'title' || block.kind === 'body' ? block : {};
-        const who = named?.[required] ?? '';
-        // The book reads a title by its style, and anything else by the role the page states.
-        const role: ParagraphRole | null =
-          block.kind === 'title'
-            ? null
-            : block.kind === 'speech'
-              ? { role: 'speech', speaker: who }
-              : { role: block.kind === 'signature' ? 'signature' : 'prose' };
-        list.push({
-          key,
-          at,
-          pending: false,
-          kind: 'text',
-          style,
-          stated: block.kind === 'signature' || block.kind === 'speech' ? block.kind : 'plain',
-          align: align ?? null,
-          color: color ?? null,
-          base: { language: required, text, stale: null },
-          beside: beside === null ? null : { language: beside, text: held[beside] ?? '', stale },
-          speaker:
-            named === null ? null : { base: who, beside: beside === null ? null : (named[beside] ?? '') },
-          block: {
-            kind: 'text',
-            style,
-            text,
-            ...(align === undefined ? {} : { align }),
-            ...(color === undefined ? {} : { color }),
-            ...role,
-          },
-        });
-        targets.set(key, {
-          kind: 'record',
-          at,
-          text: block.text,
-          speaker: block.kind === 'speech' ? block.speaker : null,
-        });
-        break;
-      }
-      case 'picture': {
-        const key = `picture/${++seen.picture}`;
-        list.push(pictureRow(deps, key, at, block.asset, place(null)));
-        targets.set(key, { kind: 'file', at, adds: false });
-        break;
-      }
-      case 'voice': {
-        const key = `voice/${++seen.voice}`;
-        list.push({
-          key,
-          at,
-          pending: false,
-          kind: 'voice',
-          slots: shown.map((language) =>
-            voiceSlot(deps, language, block.assets[language] ?? null, place(language)),
-          ),
-          block: null,
-        });
-        targets.set(key, { kind: 'file', at, adds: false });
-        break;
-      }
-      case 'view': {
-        const key = `view/${++seen.view}`;
-        const shows = viewShows(deps, row.subMap, block.shows);
-        list.push({
-          key,
-          at,
-          pending: false,
-          ...viewObject(deps, row.subMap, shows),
-          block: viewBlock(block.shows, scopeOf(deps.model, row.subMap).script.groups),
-        });
-        targets.set(key, { kind: 'view', at, adds: false });
-        break;
-      }
-      case 'blank':
-        list.blank(block.lines);
-        break;
-    }
-  }
-  if (pending !== null && pending.at >= layout.length)
-    list.push(pendingRow(row, deps, required, { ...pending, at: layout.length }, shown));
-  if (pending !== null)
-    targets.set(PENDING_KEY, {
-      kind: pending.kind === 'view' ? 'view' : 'file',
-      at: Math.min(pending.at, layout.length),
-      adds: true,
-    });
-  return {
-    view: {
-      rows: list.rows,
-      length: layout.length,
-      editable: true,
-      made: true,
-      languages: { base: required, beside },
-      note: null,
-      absent: [],
-    },
-    targets,
-    lead: required,
-  };
-}
-
-/** What a block of a converted page the editor does not change says: what it is, what it does for the
- *  player, and how an author's own page does the same. */
-function chipOf(
-  deps: SheetRowsDeps,
-  subMap: SubMapId | null,
-  mark: Exclude<ConvertedMark, { kind: 'move' }>,
-): Extract<SheetObject, { kind: 'chip' }> {
-  const { marks } = deps.words.pages;
-  const chip = (
-    label: string,
-    file: AssetId | null = null,
-    nodes: readonly { readonly hx: number; readonly hy: number }[] = [],
-  ) => ({
-    kind: 'chip' as const,
-    mark: mark.kind,
-    label,
-    explain: marks.explain[mark.kind],
-    file,
-    nodes,
-  });
-  switch (mark.kind) {
-    case 'view': {
-      // Each view by what it shows; one the book draws nothing for reads plainly.
-      const views = mark.views.map((view) =>
-        view.kind === 'empty' ? null : viewObject(deps, subMap, viewShows(deps, subMap, view)),
-      );
-      return chip(
-        views.map((view) => view?.label ?? marks.view).join(marks.viewsJoiner),
-        null,
-        views.flatMap((view) => view?.nodes ?? []),
-      );
-    }
-    case 'voice': {
-      const name = mark.asset === null ? null : deps.files.name(mark.asset);
-      return name === null || mark.asset === null
-        ? chip(marks.voiceNone)
-        : chip(formatMessage(marks.voice, { name }), mark.asset);
-    }
-  }
-}
-
-function convertedSheet(
-  row: PageRow,
-  page: ConvertedPage,
-  deps: SheetRowsDeps,
-  pending: PendingObject | null,
-): PageSheet {
-  const { words, names } = deps;
-  const own = words.pages;
-  const view = convertedView(page, deps.required, deps.beside);
-  const [lead, other] = view.languages;
-  const absent = view.absent.map((language) => ({
-    language,
-    from: textReadingOrder(language).find((each) => (page.converted[each]?.length ?? 0) > 0) ?? null,
-  }));
-  const languages = { base: lead ?? null, beside: other ?? null };
-  if (lead === undefined) {
-    return {
-      view: { rows: [], length: 0, editable: false, made: false, languages, note: null, absent },
-      targets: new Map(),
-      lead: null,
-    };
-  }
-  const blocks = page.converted[lead] ?? [];
-  const list = rowList();
-  const targets = new Map<string, RowTarget>();
-  const cell = (held: ParagraphCell | undefined) =>
-    held === undefined ? null : { language: held.language, text: held.text, stale: null };
-  const sources = { assets: deps.model.meta.assets, groups: scopeOf(deps.model, row.subMap).script.groups };
-  for (const each of view.rows) {
-    if (each.kind !== 'alone' && pending?.at === each.at) list.push(pendingRow(row, deps, lead, pending, []));
-    const held = each.kind === 'alone' ? undefined : blocks[each.at];
-    // The sheet reads where a voice plays, not which clip, so a voice stands as no block.
-    const block = held === undefined ? null : lowerConvertedBlock(held, sources, undefined);
-    switch (each.kind) {
-      case 'paragraph': {
-        const [held, beside] = each.cells;
-        const key = `paragraph/${each.at}`;
-        list.push({
-          key,
-          at: each.at,
-          pending: false,
-          kind: 'text',
-          style: held.style,
-          stated: null,
-          align: held.align,
-          color: held.color,
-          base: cell(held),
-          beside: cell(beside),
-          speaker: null,
-          block,
-        });
-        const cells: Partial<Record<Language, number>> = { [lead]: each.at };
-        if (beside !== undefined) cells[beside.language] = beside.block;
-        targets.set(key, { kind: 'converted', at: each.at, cells });
-        break;
-      }
-      case 'alone': {
-        const held = each.cell;
-        const key = `alone/${held.language}/${held.block}`;
-        list.push({
-          key,
-          at: null,
-          pending: false,
-          kind: 'text',
-          style: held.style,
-          stated: null,
-          align: held.align,
-          color: held.color,
-          base: null,
-          beside: cell(held),
-          speaker: null,
-          block: null,
-        });
-        targets.set(key, { kind: 'converted', at: null, cells: { [held.language]: held.block } });
-        break;
-      }
-      case 'blank':
-        list.blank(each.lines);
-        break;
-      case 'picture': {
-        const key = `picture/${each.at}`;
-        list.push(pictureRow(deps, key, each.at, each.asset, slotPlace(row, lead, each.at, false, null)));
-        targets.set(key, { kind: 'file', at: each.at, adds: false });
-        break;
-      }
-      case 'mark': {
-        // A row of one view is a view of the sheet, as an editor page's is; a row of several stays a chip.
-        const sole = soleView(held);
-        if (sole !== null && sole.kind !== 'empty') {
-          const key = `view/${each.at}`;
-          const shown = viewObject(deps, row.subMap, viewShows(deps, row.subMap, sole));
-          list.push({ key, at: each.at, pending: false, ...shown, block });
-          targets.set(key, { kind: 'view', at: each.at, adds: false });
-          break;
-        }
-        if (each.mark.kind === 'move') {
-          const key = `move/${each.at}`;
-          list.push({
-            key,
-            at: each.at,
-            pending: false,
-            ...moveObject(deps, row.subMap, each.mark.target),
-            block,
-          });
-          targets.set(key, { kind: 'move', at: each.at, adds: false });
-          break;
-        }
-        const key = `chip/${each.at}`;
-        list.push({ key, at: each.at, pending: false, ...chipOf(deps, row.subMap, each.mark), block });
-        targets.set(key, { kind: 'block', at: each.at });
-        break;
-      }
-    }
-  }
-  if (pending !== null && pending.at >= blocks.length)
-    list.push(pendingRow(row, deps, lead, { ...pending, at: blocks.length }, []));
-  if (pending !== null)
-    targets.set(PENDING_KEY, {
-      kind: pending.kind === 'view' || pending.kind === 'move' ? pending.kind : 'file',
-      at: Math.min(pending.at, blocks.length),
-      adds: true,
-    });
-  // A language laid out otherwise keeps its blocks as they are when the author adds, moves or removes one.
-  const laid = new Set(laidLike(page, lead));
-  const otherwise = LANGUAGES.filter(
-    (language) => page.converted[language] !== undefined && !laid.has(language),
-  );
-  const note =
-    otherwise.length === 0
-      ? null
-      : formatMessage(own.sheet.laidOtherwise, {
-          languages: new Intl.ListFormat(deps.localeTag, { type: 'conjunction' }).format(
-            otherwise.map((language) => names[language]),
-          ),
-        });
-  return {
-    view: { rows: list.rows, length: blocks.length, editable: true, made: false, languages, note, absent },
-    targets,
-    lead,
   };
 }
 
