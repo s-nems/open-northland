@@ -140,6 +140,16 @@ async function pan(page, ms) {
   }
 }
 
+/** Opens the editor at `?search` and waits until it shows the map. */
+async function openEditor(page, search) {
+  await page.goto(new URL(`/?${search}`, url).href);
+  await page.waitForFunction(
+    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
+    null,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
+}
+
 /** Open the map as window `name` shows it, settle, and measure its frame intervals and page-thread time. */
 async function measureWindow(page, cdp, name, spec, zooms) {
   const zoom = typeof spec.zoom === 'number' ? spec.zoom : zooms[spec.zoom];
@@ -151,12 +161,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   });
   progress(`opening ${name}: ?${search}`);
   const openedAt = Date.now();
-  await page.goto(new URL(`/?${search}`, url).href);
-  await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
-    null,
-    { timeout: OPEN_TIMEOUT_MS },
-  );
+  await openEditor(page, search);
   const openMs = Date.now() - openedAt;
   for (const layer of spec.layers) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
   // A toggle the mouse pressed keeps the focus; the arrows then pan the map.
@@ -218,12 +223,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
 async function measureUnitEdit(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
   progress(`opening the unit edit row: ?${search}`);
-  await page.goto(new URL(`/?${search}`, url).href);
-  await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
-    null,
-    { timeout: OPEN_TIMEOUT_MS },
-  );
+  await openEditor(page, search);
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
   const times = await page.evaluate(async ({ moves, byNodes }) => {
@@ -299,12 +299,7 @@ async function measureStrokes(page) {
     fullscreen: 'off',
   });
   progress(`opening the stroke rows: ?${search}`);
-  await page.goto(new URL(`/?${search}`, url).href);
-  await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
-    null,
-    { timeout: OPEN_TIMEOUT_MS },
-  );
+  await openEditor(page, search);
   await page.waitForTimeout(WARM_MS);
   const { view, corners } = await page.evaluate((margin) => {
     const box = document.querySelector('.editor-view').getBoundingClientRect();
@@ -469,12 +464,7 @@ async function measureStrokes(page) {
 async function measurePlacing(page) {
   const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
   progress(`opening the placing row: ?${search}`);
-  await page.goto(new URL(`/?${search}`, url).href);
-  await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
-    null,
-    { timeout: OPEN_TIMEOUT_MS },
-  );
+  await openEditor(page, search);
   await page.click('.editor-stages .on-tab:nth-child(2)');
   await page.waitForTimeout(WARM_MS);
   const loadAtStart = machineLoad();
