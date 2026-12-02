@@ -47,6 +47,16 @@ export const HELP_KEY = 'F1';
 export const PLAY_KEY = 'F5';
 export const PROBLEM_KEY = 'F4';
 export const ESCAPE_KEY = 'Escape';
+/** The letters of a selection's keys with Ctrl or Cmd, in each stage that selects: the clipboard's, the
+ *  duplicate's and the whole map's. */
+export const CLIPBOARD_LETTERS = { copy: 'c', cut: 'x', paste: 'v', duplicate: 'd', all: 'a' } as const;
+/** Keys as the keyboard prints them. */
+export const ESC_NAME = 'Esc';
+export const DELETE_NAME = 'Delete';
+/** A letter key as the keyboard prints it: „D”. */
+export const letterName = (letter: string): string => letter.toUpperCase();
+/** A letter key with Ctrl as the keyboard prints it: „Ctrl + C”. */
+export const ctrlName = (letter: string): string => `Ctrl + ${letterName(letter)}`;
 /** The clean view takes the key that hides the game's interface: this one unless the player bound another. */
 export const CLEAN_VIEW_BINDING: string = HUD_TOGGLE_KEY;
 /** The see-through view takes the game's key for it: this one unless the player bound another. */

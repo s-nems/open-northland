@@ -25,6 +25,7 @@ import type { Tile } from '../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
+import { ESC_NAME } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { FISH_TINT, PLAIN_TINT } from '../amounts.js';
 import { textureOf } from '../ghost.js';
@@ -72,7 +73,6 @@ export interface ScatterTool {
 
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
-const ESC_KEY = 'Esc';
 /** What a stroke left out, named in this order. */
 const SKIPPED_ORDER: readonly SkippedBy[] = ['building', 'unit', 'road'];
 
@@ -140,7 +140,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     does: words.mouse.brushSize,
   };
   const cancelKeys: ToolHint = {
-    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
+    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }],
     does: words.mouse.cancelsStroke,
   };
   // Esc and the right button cancel a stroke while one lasts; Esc else puts the tool down, which the

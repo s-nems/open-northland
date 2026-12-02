@@ -1,6 +1,6 @@
 import { NO_TINT, type RoadMode } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
+import { ESC_NAME, LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/status/mouse-line.js';
 import { liftOf, roadModeOf, type TerrainOptions } from './options.js';
 import type { RegionTool } from './region/region-tool.js';
@@ -8,7 +8,6 @@ import { TOOL_PICKS } from './tools.js';
 
 /** The keys the mouse line names, as the keyboard prints them. */
 const ALT_KEY = 'Alt';
-const ESC_KEY = 'Esc';
 
 /** What the tool `options` hold does with the mouse, as the status bar says it; `region` is „Zaznacz”, and
  *  `tintHere` the tint of the vertex under the pointer, null off the map. */
@@ -36,7 +35,7 @@ export function toolMouse(
   if (tool === 'weather') {
     const onArea: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.onArea };
     const cancel: ToolHint = {
-      inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }],
+      inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_NAME }],
       does: words.mouse.cancels,
     };
     return { left: words.tools.weather.mouse, keys: [onArea, cancel] };
@@ -56,12 +55,12 @@ export function toolMouse(
     const keys: ToolHint[] =
       back === null
         ? []
-        : [{ inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }], does: back }];
+        : [{ inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_NAME }], does: back }];
     return { left, keys };
   }
   if (tool === 'fix') {
     const drop: ToolHint = {
-      inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }],
+      inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_NAME }],
       does: words.mouse.dropCell,
     };
     return { left: words.tools.fix.mouse, keys: [drop] };

@@ -2,14 +2,13 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { type CopiedObjects, seatedOn } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
+import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../../shell/status/mouse-line.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
-const ESC_KEY = 'Esc';
-const DELETE_KEY = 'Delete';
 const SHIFT_KEY = 'Shift';
-const COPY_KEYS = 'Ctrl + C';
-const PASTE_KEYS = 'Ctrl + V';
+const COPY_KEYS = ctrlName(CLIPBOARD_LETTERS.copy);
+const PASTE_KEYS = ctrlName(CLIPBOARD_LETTERS.paste);
 
 /** Where „Zaznacz” stands, as its mouse line reads it. */
 export interface SelectState {
@@ -27,7 +26,7 @@ export interface SelectState {
 }
 
 const hint = (inputs: ToolHint['inputs'], does: string): ToolHint => ({ inputs, does });
-const back = [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }] as const;
+const back = [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }] as const;
 
 /** What the mouse and the keys of „Zaznacz” do where it stands. */
 export function selectMouse(words: EditorMessages['objects'], at: SelectState): ToolMouse {
@@ -52,7 +51,7 @@ export function selectMouse(words: EditorMessages['objects'], at: SelectState): 
             ...(at.selected
               ? [
                   hint(back, words.mouse.deselects),
-                  hint([{ key: DELETE_KEY }], words.mouse.removes),
+                  hint([{ key: DELETE_NAME }], words.mouse.removes),
                   hint([{ key: COPY_KEYS }], words.mouse.copies),
                 ]
               : []),

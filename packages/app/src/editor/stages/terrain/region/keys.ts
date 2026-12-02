@@ -1,29 +1,29 @@
 import { isFieldKey } from '../../../../hud/hotkeys.js';
-import { letterOf } from '../../../shell/keys.js';
+import { CLIPBOARD_LETTERS, ctrlName, ESC_NAME, letterName, letterOf } from '../../../shell/keys.js';
 import type { RegionTurn } from './clipboard.js';
 
 /** The letters of the tool's actions, with Ctrl or Cmd for the clipboard's. */
 const LETTERS = {
-  all: 'a',
-  copy: 'c',
-  cut: 'x',
-  paste: 'v',
+  all: CLIPBOARD_LETTERS.all,
+  copy: CLIPBOARD_LETTERS.copy,
+  cut: CLIPBOARD_LETTERS.cut,
+  paste: CLIPBOARD_LETTERS.paste,
   move: 'd',
   mirrorX: 'x',
   mirrorY: 'y',
   halfTurn: 'o',
 } as const;
 export const KEY_NAMES = {
-  all: 'Ctrl + A',
-  copy: 'Ctrl + C',
-  cut: 'Ctrl + X',
-  paste: 'Ctrl + V',
-  move: 'D',
-  deselect: 'Esc',
-  mirrorX: 'X',
-  mirrorY: 'Y',
-  halfTurn: 'O',
-  quarterTurn: 'Shift + O',
+  all: ctrlName(LETTERS.all),
+  copy: ctrlName(LETTERS.copy),
+  cut: ctrlName(LETTERS.cut),
+  paste: ctrlName(LETTERS.paste),
+  move: letterName(LETTERS.move),
+  deselect: ESC_NAME,
+  mirrorX: letterName(LETTERS.mirrorX),
+  mirrorY: letterName(LETTERS.mirrorY),
+  halfTurn: letterName(LETTERS.halfTurn),
+  quarterTurn: `Shift + ${letterName(LETTERS.halfTurn)}`,
 } as const;
 
 /** The actions of „Zaznacz” its keys run. */

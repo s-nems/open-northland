@@ -1,6 +1,6 @@
 import { setSize } from '@open-northland/editor/objects';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
-import { brushStepOf, letterOf } from '../../../shell/keys.js';
+import { brushStepOf, CLIPBOARD_LETTERS, letterOf } from '../../../shell/keys.js';
 import type { SelectTool } from '../select/select-tool.js';
 
 /** The stage's tools, in their order, with their letters: the pointer first, which
@@ -20,10 +20,8 @@ export const SINGLE_LETTER = 'p';
 export const BRUSH_LETTER = 'b';
 const VARIANT_LETTER = 'r';
 export const VARIANT_KEY = 'R';
-/** The keys that take the selection off the map, and the letters of the pointer's keys with Ctrl or
- *  Cmd: the clipboard's, the duplicate's and the whole map's. */
+/** The keys that take the selection off the map. */
 export const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
-export const SELECTION_LETTERS = { copy: 'c', cut: 'x', paste: 'v', duplicate: 'd', all: 'a' } as const;
 
 export interface StageKeysDeps {
   /** Whether the stage is open and no popover or dialog holds the keys. */
@@ -54,7 +52,7 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
       const tool = deps.tool();
       if (event.ctrlKey || event.metaKey) {
         const letter = letterOf(event);
-        const command = Object.entries(SELECTION_LETTERS).find(([, key]) => key === letter)?.[0];
+        const command = Object.entries(CLIPBOARD_LETTERS).find(([, key]) => key === letter)?.[0];
         if (event.shiftKey || event.repeat || event.defaultPrevented || command === undefined) return;
         // The browser's own Ctrl + D would bookmark the page.
         event.preventDefault();

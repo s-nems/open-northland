@@ -12,10 +12,16 @@ import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
+import { CLIPBOARD_LETTERS, ctrlName, DELETE_NAME, ESC_NAME } from '../../../shell/keys.js';
 import { noteLine } from '../../../shell/note.js';
 
 /** The keys of the actions, as the keyboard prints them. */
-const KEY_NAMES = { copy: 'Ctrl + C', paste: 'Ctrl + V', remove: 'Delete', deselect: 'Esc' } as const;
+const KEY_NAMES = {
+  copy: ctrlName(CLIPBOARD_LETTERS.copy),
+  paste: ctrlName(CLIPBOARD_LETTERS.paste),
+  remove: DELETE_NAME,
+  deselect: ESC_NAME,
+} as const;
 type Action = keyof typeof KEY_NAMES;
 const ACTIONS: readonly Action[] = ['copy', 'paste', 'remove', 'deselect'];
 /** The part of a view that scrolls under its header. */

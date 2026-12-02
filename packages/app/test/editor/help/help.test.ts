@@ -4,6 +4,7 @@ import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fillHelp } from '../../../src/editor/help/help.js';
 import {
+  CLIPBOARD_LETTERS,
   FIRST_STAGE_DIGIT,
   FLAT_VIEW_LETTER,
   FRAME_LETTER,
@@ -15,7 +16,7 @@ import {
   SMALLER_BARE_KEY,
   SMALLER_KEY,
 } from '../../../src/editor/shell/keys.js';
-import { REMOVE_KEYS, SELECTION_LETTERS } from '../../../src/editor/stages/objects/tools/keys.js';
+import { REMOVE_KEYS } from '../../../src/editor/stages/objects/tools/keys.js';
 import { ALL_LETTER, DELETE_KEY, RENAME_KEY } from '../../../src/editor/stages/rules/list/keys.js';
 import { KEY_NAMES as REGION_KEYS } from '../../../src/editor/stages/terrain/region/keys.js';
 import { TOOL_IDS, TOOL_LETTERS } from '../../../src/editor/stages/terrain/tools.js';
@@ -88,13 +89,13 @@ describe('the help popover', () => {
     const { groups } = help();
     const { does } = words.help;
     const selection = groups.get(words.help.groups.selection);
-    expect(selection?.get(ctrl(SELECTION_LETTERS.duplicate))).toBe(scoped(does.duplicate, 'objects'));
+    expect(selection?.get(ctrl(CLIPBOARD_LETTERS.duplicate))).toBe(scoped(does.duplicate, 'objects'));
     expect(selection?.get([...REMOVE_KEYS].join(', '))).toBe(scoped(does.remove, 'objects'));
-    expect(selection?.get(ctrl(SELECTION_LETTERS.all))).toBe(scoped(does.all, 'terrain', 'objects'));
+    expect(selection?.get(ctrl(CLIPBOARD_LETTERS.all))).toBe(scoped(does.all, 'terrain', 'objects'));
     expect(selection?.get(REGION_KEYS.move)).toBe(scoped(does.move, 'terrain'));
     // Both stages bind the clipboard and the whole map to the same letters.
     expect([REGION_KEYS.copy, REGION_KEYS.cut, REGION_KEYS.paste, REGION_KEYS.all]).toEqual(
-      [SELECTION_LETTERS.copy, SELECTION_LETTERS.cut, SELECTION_LETTERS.paste, SELECTION_LETTERS.all].map(
+      [CLIPBOARD_LETTERS.copy, CLIPBOARD_LETTERS.cut, CLIPBOARD_LETTERS.paste, CLIPBOARD_LETTERS.all].map(
         ctrl,
       ),
     );

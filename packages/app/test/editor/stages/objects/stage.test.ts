@@ -1,3 +1,4 @@
+import { CLIPBOARD_LETTERS } from '../../../../src/editor/shell/keys.js';
 // @vitest-environment jsdom
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
@@ -25,7 +26,6 @@ import {
   type ObjectClipboard,
 } from '../../../../src/editor/stages/objects/select/clipboard.js';
 import { createObjectsStage } from '../../../../src/editor/stages/objects/stage.js';
-import { SELECTION_LETTERS } from '../../../../src/editor/stages/objects/tools/keys.js';
 import type { PlayerChoices } from '../../../../src/editor/stages/players/choices.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { stubClothing } from '../../../support/clothing.js';
@@ -1991,7 +1991,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     const { stage, model, history, canvas, seen } = await selectingStage(undefined, undefined, clipboard);
     const { lanes, names } = model.main.terrain;
     click(canvas, TREE_AT.col, TREE_AT.row);
-    key(SELECTION_LETTERS.cut, { ctrlKey: true });
+    key(CLIPBOARD_LETTERS.cut, { ctrlKey: true });
     expect(lanes.objectType[nodeOf(TREE_AT)]).toBe(NO_OBJECT);
     expect(clipboard.held).not.toBeNull();
     history.undo();
@@ -2004,7 +2004,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     });
     // The browser's own Ctrl + D would bookmark the page.
     const duplicate = new KeyboardEvent('keydown', {
-      key: SELECTION_LETTERS.duplicate,
+      key: CLIPBOARD_LETTERS.duplicate,
       ctrlKey: true,
       cancelable: true,
     });
@@ -2014,7 +2014,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     expect(names.objects[lanes.objectType[nodeOf(EMPTY_AT)] ?? NO_OBJECT]).toBe('stone 01');
     pressEscape();
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
-    key(SELECTION_LETTERS.all, { ctrlKey: true });
+    key(CLIPBOARD_LETTERS.all, { ctrlKey: true });
     expect(seen.tools.at(-1)).toBeNull();
     expect(seen.selected.at(-1)).toEqual(
       expect.arrayContaining([nodeOf(TREE_AT), nodeOf(STONE_AT), nodeOf(EMPTY_AT)]),

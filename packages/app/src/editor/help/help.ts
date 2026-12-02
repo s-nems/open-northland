@@ -6,6 +6,9 @@ import { formatMessage } from '../../i18n/index.js';
 import { MOVE_ARROWS } from '../shell/glyphs.js';
 import {
   CLEAN_VIEW_BINDING,
+  CLIPBOARD_LETTERS,
+  ctrlName,
+  ESC_NAME,
   FIRST_STAGE_DIGIT,
   FLAT_VIEW_LETTER,
   FRAME_LETTER,
@@ -14,6 +17,7 @@ import {
   LARGER_BARE_KEY,
   LARGER_KEY,
   LAST_STAGE_DIGIT,
+  letterName,
   PLAY_KEY,
   PROBLEM_KEY,
   REDO_LETTER,
@@ -28,7 +32,6 @@ import {
   BRUSH_LETTER,
   TOOLS as OBJECT_TOOLS,
   REMOVE_KEYS,
-  SELECTION_LETTERS,
   SINGLE_LETTER,
   VARIANT_KEY,
 } from '../stages/objects/tools/keys.js';
@@ -53,7 +56,6 @@ const ALT = 'Alt';
 const TAB = 'Tab';
 const ENTER = 'Enter';
 /** The keys that move between the list of players and what it selects, as the keyboard prints them. */
-const ESC = 'Esc';
 const INTO_ARROW = '→';
 const OUT_ARROW = '←';
 /** The points of „Jak to działa”, in their order. */
@@ -89,8 +91,6 @@ const plus = (...keys: readonly string[]): string => keys.join(' + ');
 /** Keys that do the same, each a pair: `[ ] / , .`. */
 const either = (...pairs: readonly (readonly [string, string])[]): string =>
   pairs.map((pair) => pair.join(' ')).join(' / ');
-const letter = (key: string): string => key.toUpperCase();
-const ctrl = (key: string): string => plus(CTRL, letter(key));
 
 function objectKey(id: (typeof OBJECT_TOOLS)[number]['id']): string {
   return OBJECT_TOOLS.find((tool) => tool.id === id)?.key ?? '';
@@ -125,11 +125,11 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
           does: does.zoomKeys,
         },
         { keys: plus(CTRL, ACTUAL_SIZE_KEY), does: does.actualSize },
-        { keys: letter(FRAME_LETTER), does: does.fit },
+        { keys: letterName(FRAME_LETTER), does: does.fit },
         { keys: inputs.minimap, does: does.minimap },
         { keys: inputs.showIcon, does: does.showPlace },
-        { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
-        { keys: ctrl(GRID_LETTER), does: does.grid },
+        { keys: letterName(FLAT_VIEW_LETTER), does: does.flat },
+        { keys: ctrlName(GRID_LETTER), does: does.grid },
         { keys: seeThrough, does: does.seeThrough },
         { keys: inputs.openTab, does: does.foldPanel },
         { keys: clean, does: formatMessage(does.cleanView, { key: clean }) },
@@ -147,13 +147,13 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
           does: does.brush,
         },
         { keys: plus(ALT, mouse.wheel), does: does.wheelBrush },
-        { keys: letter(TOOL_LETTERS.pointer), does: words.terrain.tools.pointer.name },
+        { keys: letterName(TOOL_LETTERS.pointer), does: words.terrain.tools.pointer.name },
       ],
     },
     {
       title: groups.terrain,
       rows: TOOL_IDS.filter((id) => id !== 'pointer').map((id) => ({
-        keys: letter(TOOL_LETTERS[id]),
+        keys: letterName(TOOL_LETTERS[id]),
         does: words.terrain.tools[id].name,
       })),
     },
@@ -161,7 +161,7 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
       title: groups.objects,
       rows: [
         { keys: inputs.catalogue, does: does.catalogue },
-        { keys: both(letter(SINGLE_LETTER), letter(BRUSH_LETTER)), does: does.place },
+        { keys: both(letterName(SINGLE_LETTER), letterName(BRUSH_LETTER)), does: does.place },
         { keys: inputs.drag, does: does.squad },
         { keys: inputs.drag, does: does.run },
         { keys: objectKey('erase'), does: words.objects.tools.erase },
@@ -174,14 +174,18 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
         scoped(inputs.drag, does.frame, 'terrain', 'objects'),
         scoped(plus(SHIFT, inputs.click), does.addRemove, 'objects'),
         scoped(inputs.doubleClick, does.selectRun, 'objects'),
-        scoped(ctrl(SELECTION_LETTERS.all), does.all, 'terrain', 'objects'),
+        scoped(ctrlName(CLIPBOARD_LETTERS.all), does.all, 'terrain', 'objects'),
         scoped(
-          both(ctrl(SELECTION_LETTERS.copy), ctrl(SELECTION_LETTERS.cut), ctrl(SELECTION_LETTERS.paste)),
+          both(
+            ctrlName(CLIPBOARD_LETTERS.copy),
+            ctrlName(CLIPBOARD_LETTERS.cut),
+            ctrlName(CLIPBOARD_LETTERS.paste),
+          ),
           does.clipboard,
           'terrain',
           'objects',
         ),
-        scoped(ctrl(SELECTION_LETTERS.duplicate), does.duplicate, 'objects'),
+        scoped(ctrlName(CLIPBOARD_LETTERS.duplicate), does.duplicate, 'objects'),
         scoped(both(...REMOVE_KEYS), does.remove, 'objects'),
         scoped(REGION_KEYS.move, does.move, 'terrain'),
         scoped(both(REGION_KEYS.mirrorX, REGION_KEYS.mirrorY), does.mirror, 'terrain'),
@@ -191,19 +195,19 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
     {
       title: groups.lists,
       rows: [
-        scoped(ctrl(ALL_RULES_LETTER), does.allRules, 'rules'),
+        scoped(ctrlName(ALL_RULES_LETTER), does.allRules, 'rules'),
         scoped(both(plus(CTRL, inputs.click), plus(SHIFT, inputs.click)), does.pickRules, 'rules'),
         scoped(plus(SHIFT, inputs.arrows), does.stepRules, 'rules'),
         scoped(inputs.drag, does.dragRules, 'rules'),
         scoped(plus(ALT, inputs.arrows), does.shiftRules, 'rules'),
         scoped(plus(ALT, inputs.arrows), does.shiftRuleLine, 'rules'),
         scoped(inputs.drag, does.dragRuleLine, 'rules'),
-        scoped(ctrl(DUPLICATE_RULES_LETTER), does.duplicateRules, 'rules'),
+        scoped(ctrlName(DUPLICATE_RULES_LETTER), does.duplicateRules, 'rules'),
         scoped(RULE_DELETE_KEY, does.removeRule, 'rules'),
         scoped(RENAME_KEY, does.renameFolder, 'rules'),
         scoped(both(MOVE_ARROWS.up, MOVE_ARROWS.down), does.walkPlayers, 'players'),
         scoped(both(ENTER, INTO_ARROW), does.intoPlayer, 'players'),
-        scoped(both(ESC, OUT_ARROW), does.backToPlayers, 'players'),
+        scoped(both(ESC_NAME, OUT_ARROW), does.backToPlayers, 'players'),
         scoped(plus(ALT, inputs.arrows), does.shiftPlanLine, 'players'),
         scoped(both(TAB, plus(SHIFT, TAB)), does.nextCell, 'texts'),
         scoped(both(ENTER, plus(SHIFT, ENTER)), does.enterCell, 'texts'),
@@ -213,16 +217,16 @@ function shortcutGroups(words: EditorMessages, clean: string, seeThrough: string
     {
       title: groups.editing,
       rows: [
-        { keys: ctrl(UNDO_LETTER), does: does.undo },
-        { keys: both(plus(CTRL, SHIFT, letter(UNDO_LETTER)), ctrl(REDO_LETTER)), does: does.redo },
+        { keys: ctrlName(UNDO_LETTER), does: does.undo },
+        { keys: both(plus(CTRL, SHIFT, letterName(UNDO_LETTER)), ctrlName(REDO_LETTER)), does: does.redo },
         { keys: `${FIRST_STAGE_DIGIT}-${LAST_STAGE_DIGIT}`, does: formatMessage(does.stage, stages) },
-        { keys: ctrl(SEARCH_LETTER), does: does.search },
+        { keys: ctrlName(SEARCH_LETTER), does: does.search },
       ],
     },
     {
       title: groups.saving,
       rows: [
-        { keys: ctrl(SAVE_LETTER), does: does.save },
+        { keys: ctrlName(SAVE_LETTER), does: does.save },
         { keys: PLAY_KEY, does: does.play },
         { keys: both(PROBLEM_KEY, plus(SHIFT, PROBLEM_KEY)), does: does.problems },
         { keys: HELP_KEY, does: does.help },
@@ -271,7 +275,7 @@ export function fillHelp(
   shortcuts.append(...shortcutGroups(words, clean, seeThrough).map(groupTable));
   const notes = element('ul', 'editor-help__notes');
   const tokens = {
-    save: ctrl(SAVE_LETTER),
+    save: ctrlName(SAVE_LETTER),
     seconds: CHECK_SECONDS,
     lobby: lobbySeatNumber(0),
     library: words.shell.library,
@@ -282,7 +286,7 @@ export function fillHelp(
     objects: words.objects.name,
     terrain: words.terrain.name,
     pointer: words.terrain.tools.pointer.name,
-    paste: ctrl(SELECTION_LETTERS.paste),
+    paste: ctrlName(CLIPBOARD_LETTERS.paste),
   };
   for (const note of NOTES) {
     const point = element('li', '');

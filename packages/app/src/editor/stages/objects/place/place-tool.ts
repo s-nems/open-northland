@@ -9,7 +9,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
-import { ESCAPE_KEY } from '../../../shell/keys.js';
+import { ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
@@ -101,7 +101,6 @@ const isSignpost = (entry: CatalogueEntry): boolean => entry.thing === 'owned' &
  *  keyboard prints them. */
 const ALT_KEY = 'Alt';
 const SHIFT_KEY = 'Shift';
-const ESC_KEY = 'Esc';
 
 /** How far apart the game keeps a player's signposts, in hexes. */
 const SIGNPOST_SPACING_NODES = components.SIGNPOST_SPACING_NODES;
@@ -171,7 +170,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const runKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.run };
   const runKeys: readonly ToolHint[] = [
     { inputs: [{ key: SHIFT_KEY }], does: words.mouse.straight },
-    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.cancelsStroke },
+    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }], does: words.mouse.cancelsStroke },
   ];
   // While Alt is held the left button's hint says what Alt + click does already; a person's kind says
   // that a drag lays a squad and a palisade's that it lays a run, whose drag says how to keep it straight

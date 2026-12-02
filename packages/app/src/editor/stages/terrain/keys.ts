@@ -1,9 +1,7 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
-import { brushStepOf, letterOf } from '../../shell/keys.js';
+import { brushStepOf, CLIPBOARD_LETTERS, letterOf } from '../../shell/keys.js';
 import type { MapFree } from './stage.js';
 import { TOOL_IDS, TOOL_LETTERS, type ToolId } from './tools.js';
-
-const PASTE_LETTER = 'v';
 
 export interface StageKeysDeps {
   readonly free: MapFree;
@@ -25,7 +23,7 @@ export function listenStageKeys(deps: StageKeysDeps, signal: AbortSignal): void 
       // A dialog of the stage keeps its keys: a letter on its controls chooses no tool.
       if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
       if (event.ctrlKey || event.metaKey) {
-        if (letterOf(event) !== PASTE_LETTER || event.shiftKey || deps.tool() === 'select') return;
+        if (letterOf(event) !== CLIPBOARD_LETTERS.paste || event.shiftKey || deps.tool() === 'select') return;
         event.preventDefault();
         deps.choose('select');
         deps.paste();
