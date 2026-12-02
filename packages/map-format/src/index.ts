@@ -11,7 +11,6 @@ export {
   MAX_PICTURE_SIDE,
   MAX_RECORDING_SECONDS,
   MapAssets,
-  PICTURE_TYPES,
   type PictureAsset,
   type PictureType,
   RECORDING_BITRATE,
@@ -19,45 +18,96 @@ export {
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export { writeMapDocument } from './canonical.js';
-export * from './content/aliases.js';
-export * from './content/conversion-view.js';
-export * from './content/names.js';
-export * from './defaults.js';
-export * from './derive/index.js';
-export * from './files.js';
-export { mapRulesFingerprint, roomRulesFingerprint, type SubMapRules } from './fingerprint.js';
+export { CONTENT_NAME_ALIASES, currentScript, mayHoldRenamedName } from './content/aliases.js';
 export {
-  type DocumentPlace,
-  Header,
-  headerMismatch,
-  MAP_DOCUMENTS,
-  type MapDocumentKind,
-  type PlacedDocument,
-  placedDocument,
-} from './header.js';
-export * from './ids.js';
+  type ConversionJoinRows,
+  type GroundView,
+  groundView,
+  MapConversionView,
+  mapConversionView,
+  mapConversionViewPath,
+} from './content/conversion-view.js';
+export { type MapContentNames, type MapEquipmentNames, mapContentNames } from './content/names.js';
+export { FORMAT_AI_UNIT_LIMIT } from './defaults.js';
+export {
+  continentLabels,
+  derivedLanes,
+  type GroundTable,
+  groundLatticeOf,
+  groundTable,
+  type LaneExceptions,
+  laneExceptions,
+  MIN_CONTINENT_NODES,
+  NO_CONTINENT,
+  nodeKindsInBox,
+  roughnessInBox,
+  shadeRule,
+} from './derive/index.js';
+export {
+  assetOfSuffix,
+  assetSuffix,
+  type DocumentTexts,
+  documentOfSuffix,
+  EDITOR_DOCUMENT_SUFFIX,
+  editorDocumentSuffix,
+  isMapFileSuffix,
+  keptCopyFormat,
+  keptCopySuffix,
+  MAP_DOCUMENT_SUFFIXES,
+  MAX_EDITOR_DOCUMENT_BYTES,
+  MAX_MAP_DOCUMENT_BYTES,
+  MAX_MAP_FILES,
+  MAX_STORED_MAP_FILES,
+  type MapAssetFile,
+  type MapDocumentSuffix,
+  type MapDocuments,
+  type MapFileSuffix,
+  type MapFiles,
+  type MapScope,
+  mapIdOfStem,
+  SUB_MAP_DOCUMENTS,
+  type SubMapDocumentKind,
+  subMapDocumentOfSuffix,
+  subMapDocumentSuffix,
+  subMapStem,
+} from './files.js';
+export { mapRulesFingerprint, roomRulesFingerprint, type SubMapRules } from './fingerprint.js';
+export { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind, placedDocument } from './header.js';
+export {
+  AreaId,
+  CampaignPair,
+  FolderId,
+  GroupId,
+  idNumber,
+  Label,
+  MAP_ID_LENGTH,
+  MAX_LABEL_CHARS,
+  MapId,
+  PageId,
+  PointId,
+  RuleId,
+  SignalId,
+  SquareId,
+  SUB_MAP_CAMPAIGN_ID,
+  TextId,
+  TributeId,
+  UnitId,
+} from './ids.js';
 export type { LoweringRows } from './lower/names.js';
 export {
   type BookBlock,
   type BookParagraph,
-  type BriefingVoices,
   briefingVoices,
   type ConvertedPage,
   type LayoutPage,
   lowerBriefingPage,
   lowerConvertedBlock,
-  lowerPage,
   type PageSources,
   type PageText,
   type ParagraphRole,
 } from './lower/page.js';
-export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
-export {
-  type LoweredScript,
-  lowerScript,
-  type ScriptSurroundings,
-  tradeAgreementCount,
-} from './lower/script.js';
+export { ScriptNotLowered } from './lower/refusal.js';
+export { type LoweredScript, lowerScript, tradeAgreementCount } from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
 export { NO_PEOPLE_NAME, ofNoPeople } from './lower/units.js';
 export {
@@ -70,29 +120,12 @@ export {
   MAX_SOURCE_FOLDER_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,
-  MetaShape,
   Release,
 } from './meta.js';
-export {
-  FORMAT_STEPS,
-  type FormatStep,
-  type LiftedMap,
-  liftedMap,
-  readsMapFormat,
-  type StepMap,
-  type StepScope,
-} from './migrate/steps.js';
-export { type LiftedTexts, liftedStoredMap } from './migrate/stored.js';
-export { Modules } from './modules/schema.js';
-export { type ModuleText, moduleTexts } from './modules/texts.js';
-export {
-  type PictureSides,
-  PNG_SIGNATURE,
-  pictureSides,
-  type WebpPicture,
-  webpLargestSides,
-  webpPicture,
-} from './picture.js';
+export { type FormatStep, readsMapFormat } from './migrate/steps.js';
+export { liftedStoredMap } from './migrate/stored.js';
+export { moduleTexts } from './modules/texts.js';
+export { PNG_SIGNATURE, pictureSides, webpLargestSides, webpPicture } from './picture.js';
 export {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE,
@@ -112,11 +145,9 @@ export {
 } from './script/computer.js';
 export {
   BAN_KINDS,
-  BAN_ROW_KINDS,
   type Ban,
   type BanKind,
   CATAPULT_TRACK,
-  ENGINE_TRACKS,
   type Family,
   FIGHT_TRACK,
   FIRST_SEEN_KEY,
@@ -127,7 +158,6 @@ export {
   PAPER_KIND_CODES,
   Paper,
   type PaperKind,
-  PERSON_BODY_FIELDS,
   type Person,
   type PersonBodyField,
   type Place,
@@ -135,7 +165,6 @@ export {
   RULE_REQUIREMENTS,
   type Rule,
   ScriptDocument,
-  ScriptShape,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
   Unit,
@@ -163,11 +192,46 @@ export {
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from './script/lines.js';
-export * from './script/masks.js';
-export * from './terrain/decoded.js';
+export {
+  ANIMAL_TRAITS,
+  type AnimalTrait,
+  BUILDING_TRAITS,
+  type BuildingTrait,
+  bitOfName,
+  CHEST_CONTENTS,
+  MASK_BITS,
+  type MaskName,
+  type MaskTable,
+  maskNames,
+  nameOfBit,
+  namesMask,
+  PERSON_TRAITS,
+  type PersonTrait,
+  withMaskName,
+} from './script/masks.js';
+export {
+  type DecodedTerrain,
+  decodeTerrain,
+  documentTransition,
+  encodeTerrain,
+  MAX_DICTIONARY_NAMES,
+  MAX_TRANSITION_RECORDS,
+  NO_OVERLAY,
+  overlayValue,
+  TRANSITION_VARIANTS,
+  transitionRef,
+} from './terrain/decoded.js';
 export { MAX_FISH_PER_SWARM, MAX_FISH_SWARMS, TerrainDocument } from './terrain/document.js';
-export * from './terrain/lanes.js';
-export * from './terrain/materials.js';
+export { encodeIndexSet, encodeLane, LaneError } from './terrain/lanes.js';
+export {
+  GROUND_KINDS,
+  type GroundPatterns,
+  groundKindNamed,
+  inferMaterials,
+  type MaterialTable,
+  materialTable,
+  nodeMaterial,
+} from './terrain/materials.js';
 export {
   type BlockText,
   BriefingDocument,
@@ -196,28 +260,23 @@ export { assetRefusals } from './validate/assets.js';
 export {
   CONTENT_NAME_KINDS,
   type ContentNameKind,
-  type FindingPath,
   type FindingPlace,
   isRefusalReason,
   type MapRefusal,
   type MapWarning,
-  type RefusalParams,
   type RefusalReason,
   VALIDATION_STAGES,
   type ValidationStage,
   type WarningId,
-  type WarningParams,
 } from './validate/findings.js';
-export { sizeRefusals } from './validate/read.js';
 export { assetReferences, slotTakesGroup } from './validate/references.js';
 export { subMapReach } from './validate/sub-map-loops.js';
 export {
   type MapValidation,
-  type MapWarnings,
   mapDocumentWarnings,
   mapStageRefusals,
   outsideCopyRefusal,
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export * from './version.js';
+export { MAP_FORMAT_VERSION, versionEnvelope } from './version.js';
