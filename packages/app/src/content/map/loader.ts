@@ -118,6 +118,18 @@ export async function servedContentNames(): Promise<MapContentNames | null> {
   return ir === null ? null : mapContentNamesOf(ir);
 }
 
+/** The served content and its names, which a map is checked and lowered against; throws the player's
+ *  missing-content message without them. */
+export async function requireServedContent(): Promise<{
+  readonly ir: ContentIr;
+  readonly names: MapContentNames;
+}> {
+  const ir = await loadIr();
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
+  return { ir, names };
+}
+
 /** The game's terrain of a decoded map: its computed lanes over the content's ground rows. */
 export function lowerMapTerrain(terrain: DecodedTerrain, ir: ContentIr): TerrainMapFile {
   return lowerTerrain(terrain, mapGroundTable(ir));

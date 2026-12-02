@@ -6,6 +6,7 @@ import {
 } from '@open-northland/data/map-format';
 import { localizedMapText } from '../../game/map/strings.js';
 import { bcp47Tag, currentLocale, formatMessage, type Messages, messages } from '../../i18n/index.js';
+import type { MapSource } from '../map-source/sources.js';
 
 /** A refusal as the game tells it: its reason and parameters, from a validation or read back from
  *  where a list keeps it, so a parameter is checked before it is read. */
@@ -75,6 +76,10 @@ export function refusalNaming(players: readonly MapsIndexPlayerSlot[], editor: b
     editor,
   };
 }
+
+/** The naming of a refusal of the map `source` lists, by the lobby's numbers where nothing lists it. */
+export const refusalNamingOf = (source: MapSource | null): SeatNaming =>
+  refusalNaming(source?.entry.players ?? [], source?.editor === true);
 
 /**
  * Why the game does not play a map, in one plain sentence of the reader's language: the first reason

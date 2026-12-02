@@ -1,15 +1,13 @@
 import { mapLobbySlots } from '@open-northland/data';
 import { validateMap } from '@open-northland/data/map-format';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
-import { loadIr } from '../../content/ir/load.js';
 import { readMapFiles } from '../../content/map/documents.js';
-import { lowerMapScript, mapContentNamesOf } from '../../content/map/loader.js';
-import { MapRefusedError, refusalNaming } from '../../content/map/refusal-text.js';
+import { lowerMapScript, requireServedContent } from '../../content/map/loader.js';
+import { MapRefusedError, refusalNamingOf } from '../../content/map/refusal-text.js';
 import { findMapSource, servedMap } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';
-import { messages } from '../../i18n/index.js';
 import { floatParam } from '../../view/params.js';
 import {
   authoredVacantMode,
@@ -28,16 +26,13 @@ interface RoomCreation {
  *  richness defaulting to the map's own. A map the game's loader refuses is refused with the reason. */
 export async function roomCreation(params: URLSearchParams, mapId: string): Promise<RoomCreation> {
   const served = await servedMap(mapId);
-  const [{ files }, ir] = await Promise.all([
+  const [{ files }, { ir, names }] = await Promise.all([
     readMapFiles(mapId, served.fetch, served.editorDocument),
-    loadIr(),
+    requireServedContent(),
   ]);
-  const names = ir === null ? null : mapContentNamesOf(ir);
-  if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
   const checked = validateMap(files, names);
   if (!checked.ok) {
-    const source = await findMapSource(mapId);
-    throw new MapRefusedError(checked, refusalNaming(source?.entry.players ?? [], source?.editor === true));
+    throw new MapRefusedError(checked, refusalNamingOf(await findMapSource(mapId)));
   }
   const { meta, main } = checked.map;
   const script = lowerMapScript(main.script, ir, { texts: main.texts, meta }).script;

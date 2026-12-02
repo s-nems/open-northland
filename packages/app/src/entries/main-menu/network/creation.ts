@@ -2,9 +2,8 @@ import { mapLobbySlots } from '@open-northland/data';
 import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
-import { loadIr } from '../../../content/ir/load.js';
-import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { MapRefusedError, refusalNaming } from '../../../content/map/refusal-text.js';
+import { requireServedContent } from '../../../content/map/loader.js';
+import { MapRefusedError, refusalNamingOf } from '../../../content/map/refusal-text.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import {
   loadPersistedMap,
@@ -15,7 +14,6 @@ import {
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { withMapOreYield } from '../../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, mapSession } from '../../../game/match/session-url.js';
-import { messages } from '../../../i18n/index.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import {
   authoredVacantMode,
@@ -43,13 +41,10 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   const handle = local ?? cached?.handle ?? null;
   if (handle === null) throw new Error('Missing map');
   const world = save === null ? ({ kind: 'map', mapId } as const) : savedMapWorld(save, mapId);
-  const ir = await loadIr();
-  const names = ir === null ? null : mapContentNamesOf(ir);
-  if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
+  const { ir, names } = await requireServedContent();
   // Every member checks the room's copy the same way and would refuse it.
   const refused = roomCopyRefusal(handle, names);
-  if (refused !== null)
-    throw new MapRefusedError(refused, refusalNaming(source?.entry.players ?? [], source?.editor === true));
+  if (refused !== null) throw new MapRefusedError(refused, refusalNamingOf(source));
   const script = lowerVerifiedMapScript(handle, ir)?.script ?? null;
   assertMultiplayerMap(script);
   const metadata = playable?.entry;
