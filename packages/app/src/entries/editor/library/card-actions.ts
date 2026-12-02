@@ -40,11 +40,9 @@ export interface CardActionsDeps
   readonly language: MapTextLanguage;
   /** A passing note in the library's window. */
   readonly toast: (text: string, action?: ToastAction) => void;
-  /** Reads the store again and draws what it holds. */
   readonly refresh: () => Promise<void>;
   /** Draws the cards again, as a copy or a file begins or ends. */
   readonly render: () => void;
-  /** The keyboard on card `mapId`'s first button, else back in the library. */
   readonly focusCard: (mapId: string) => void;
   /** The maps in the bin, as the library last read them. */
   readonly binned: () => readonly BinCard[];
@@ -112,8 +110,8 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     else told(ended);
     await refresh();
   }
-  /** A question before a step that cannot be undone, which opens on its cancel button. */
-  /** Asks before a step that removes for good; `choices` stand between „Anuluj” and the step. */
+  /** Asks before a step that removes for good, opening on „Anuluj”; `choices` stand between „Anuluj”
+   *  and the step. */
   function ask(
     title: string,
     body: string,

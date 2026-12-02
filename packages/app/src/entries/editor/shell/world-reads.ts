@@ -1,49 +1,26 @@
-import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { entityById } from '@open-northland/sim';
 import { isBuilding } from '../../../game/snapshot/index.js';
-import type { Tile } from '../../../view/picking.js';
 import { hexAt } from '../layers/hexes.js';
+import type { ObjectsMap } from '../stages/objects/map.js';
 import type { Thing } from '../stages/objects/select/hit.js';
-import type { RoadBlocker } from '../stages/terrain/road-blockers.js';
 import { laysRoad } from '../stages/terrain/road-marks.js';
+import type { TerrainMap } from '../stages/terrain/stage.js';
 import { createWorldUnits } from '../view/world-units.js';
-import type { ShellWorld } from './index.js';
+import type { EditorShellDeps } from './index.js';
+import type { MapJumpDeps } from './map-jump.js';
 
-export interface WorldReadsDeps {
-  /** The editor world as the view now shows it. */
-  readonly world: () => ShellWorld;
+export interface WorldReadsDeps extends Pick<EditorShellDeps, 'world' | 'unitEntityAt' | 'objectAt'> {
   /** The documents' units of the scope shown, which the world's entities stand as. */
   readonly units: () => ScriptDocument['units'];
-  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point,
-   *  `leastPx` px or more on the screen; null for none. */
-  readonly unitEntityAt: (clientX: number, clientY: number, leastPx?: number) => number | null;
-  /** The node of the landscape object drawn front-most under a client point, of a picture `leastPx` px or
-   *  more on the screen; null for none. */
-  readonly objectAt: (clientX: number, clientY: number, leastPx?: number) => Tile | null;
   /** How many nodes a row of the map's half-cell lattice holds. */
   readonly nodeWidth: () => number;
 }
 
 /** What the world the view shows holds on a node or under a client point, as the stages' tools ask. */
-export interface WorldReads {
-  /** What keeps the game from laying a road on a node; null where a walker may stand, so the road lies. */
-  roadBlocker(node: Tile): RoadBlocker | null;
-  /** The material the hex line names at a node, or null on a map it names no ground of. */
-  materialAt(node: Tile): string | null;
-  /** The name of the building whose walls stand on node `(hx, hy)`, null for none. */
-  buildingAt(hx: number, hy: number): string | null;
-  /** The building whose walls stand on a node, by an index into the node lanes; null for none. */
-  buildingOn(node: number): UnitId | null;
-  /** The unit of the documents drawn front-most under a client point; null for none. */
-  unitAt(clientX: number, clientY: number): UnitId | null;
-  /** The unit of the documents entity `id` stands as; null for an entity no unit places. */
-  unitOfEntity(id: number): UnitId | null;
-  /** Whether a settler can walk node `(hx, hy)`. */
-  walkable(hx: number, hy: number): boolean;
-  /** The unit, else the landscape object, drawn front-most under a client point, of a picture `leastPx`
-   *  px or more on the screen; null for none. */
-  thingAt(clientX: number, clientY: number, leastPx: number): Thing | null;
-}
+export type WorldReads = Pick<TerrainMap, 'roadBlocker' | 'materialAt'> &
+  Pick<ObjectsMap, 'buildingAt' | 'buildingOn' | 'unitAt' | 'unitOfEntity' | 'walkable'> &
+  Pick<MapJumpDeps<Thing>, 'thingAt'>;
 
 export function createWorldReads(deps: WorldReadsDeps): WorldReads {
   const worldUnits = createWorldUnits(deps.units);

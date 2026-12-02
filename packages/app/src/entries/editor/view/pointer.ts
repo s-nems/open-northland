@@ -11,7 +11,8 @@ import {
   topTargetAt,
   worldToTile,
 } from '../../../view/picking.js';
-import { type CellGrid, cellUnder, type GridCell } from '../layers/cells.js';
+import { type CellGrid, cellUnder } from '../layers/cells.js';
+import type { EditorShellDeps } from '../shell/index.js';
 import type { CursorPosition } from '../shell/position.js';
 import type { DrawnLandscape } from './landscape.js';
 
@@ -36,19 +37,8 @@ export interface MapPointerDeps {
 
 /** The pointer over the map: what lies under a client point, and the cursor's position as the pointer and
  *  the camera move. */
-export interface MapPointer {
-  /** The node under a client point of the map, or null off the map or over the interface. */
-  nodeAt(clientX: number, clientY: number): Tile | null;
-  /** The world point under a client point, past the map's edge and over the interface too. */
-  worldAt(clientX: number, clientY: number): { readonly x: number; readonly y: number };
-  /** The cell whose ground is drawn under a client point, or null off the map or over the interface. */
-  cellAt(clientX: number, clientY: number): GridCell | null;
-  /** The node of the landscape object drawn front-most under a client point, of a picture `leastPx` px or
-   *  more on the screen; null for none. */
-  objectAt(clientX: number, clientY: number, leastPx?: number): Tile | null;
-  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point,
-   *  `leastPx` px or more on the screen; null for none. */
-  unitEntityAt(clientX: number, clientY: number, leastPx?: number): number | null;
+export interface MapPointer
+  extends Pick<EditorShellDeps, 'nodeAt' | 'worldAt' | 'cellAt' | 'objectAt' | 'unitEntityAt'> {
   /** The cursor's position, and past the map's edge the node it would be on, once the pointer or the
    *  camera moved since the last read; undefined while neither did. */
   moved(): { readonly position: CursorPosition; readonly beyond: Tile | null } | undefined;

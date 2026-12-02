@@ -1,20 +1,20 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
+import { headquartersOf } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ShellWorld } from '../shell/index.js';
+import type { ObjectsContent } from '../stages/objects/stage.js';
+import type { PlayerChoices } from '../stages/players/choices.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import type { MapScene } from './scene.js';
 
-export interface ShellWorldDeps {
+export interface ShellWorldDeps
+  extends Pick<MapScene, 'hexNaming' | 'ownerColour'>,
+    Pick<ObjectsContent, 'graphicLabel'>,
+    Pick<PlayerChoices, 'isHeadquarters'> {
   /** The main map or the sub-map the view shows. */
   readonly scope: MapScopeModel;
   readonly words: EditorMessages;
-  readonly hexNaming: MapScene['hexNaming'];
-  /** The label of the landscape graphic of content index `index`, null for one the catalogue lacks. */
-  readonly graphicLabel: (index: number) => string | null;
-  readonly isHeadquarters: HeadquartersTest;
-  readonly ownerColour: (player: number) => number;
 }
 
 /** The world the view shows as the shell reads it: its facts of every node, their names, and the starts

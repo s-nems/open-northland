@@ -2,11 +2,9 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ModelChange, NodeBox } from '@open-northland/editor/model';
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { NO_TINT } from '@open-northland/editor/terrain';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { patchStoredSettings, readStoredSettings } from '../../../view/settings/store.js';
 import { vertexOfNode } from '../brush/path.js';
-import type { AmountSource } from '../layers/amounts.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
@@ -17,14 +15,14 @@ import {
   type ViewLayerId,
 } from '../layers/catalogue.js';
 import type { FlatColours } from '../layers/flat.js';
-import { createViewLayers, flatColoursOf, type ViewLayers } from '../layers/index.js';
+import { createViewLayers, flatColoursOf, type ViewLayers, type ViewLayersDeps } from '../layers/index.js';
 import { countFixedByHand } from '../layers/picks.js';
 import type { NodeRange } from '../layers/range.js';
 import { countRingedHexes } from '../layers/walk.js';
 import type { HeldSignpost, SignpostSpot } from '../view/signposts.js';
 import type { CellTint } from './hex-line.js';
 import type { EditorShellDeps } from './index.js';
-import { createViewBar, type ViewBar } from './view-bar/bar.js';
+import { createViewBar, type ViewBar, type ViewBarDeps } from './view-bar/bar.js';
 
 /** The rings the Gracze stage draws round its starts, which the legend explains while it is open. */
 const START_RINGS: readonly LegendSign[] = ['startRing'];
@@ -39,27 +37,19 @@ const SIGNPOSTS_LAYER: ViewLayerId = 'signposts';
 
 export interface MapLayersDeps
   extends Pick<
-    EditorShellDeps,
-    | 'renderer'
-    | 'terrain'
-    | 'elevation'
-    | 'patternColours'
-    | 'world'
-    | 'ownerColour'
-    | 'scope'
-    | 'tintTable'
-    | 'signposts'
-  > {
-  readonly words: EditorMessages['shell'];
-  /** The deposits' and shoals' amounts, which „Zasoby złóż” writes beside them. */
-  readonly amounts: AmountSource;
-  /** The status bar's place for the layers' toggles. */
-  readonly bar: HTMLElement;
-  readonly frame: HTMLElement;
-  /** The map view, whose width folds the legend. */
-  readonly view: HTMLElement;
-  /** The see-through view's key as the player bound it in the game, as the keyboard prints it. */
-  readonly seeThroughKey: string;
+      EditorShellDeps,
+      | 'renderer'
+      | 'terrain'
+      | 'elevation'
+      | 'patternColours'
+      | 'world'
+      | 'ownerColour'
+      | 'scope'
+      | 'tintTable'
+      | 'signposts'
+    >,
+    Pick<ViewBarDeps, 'words' | 'bar' | 'frame' | 'view' | 'seeThroughKey'>,
+    Pick<ViewLayersDeps, 'amounts'> {
   /** The view bar's wheel toggle switched. */
   readonly onWheel: () => void;
   /** „Skrzynie” switched on or off. */
