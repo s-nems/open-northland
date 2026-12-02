@@ -9,14 +9,14 @@ import { commitResize, losesAnything, planResize } from '../../../src/terrain/in
 import { CONTENT_NAMES } from '../../fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
 import { RULED_ROAD, RULED_TREE, ruledMap, RULED_SIZE as SIZE } from '../../support/ruled-map.js';
+import { STORED_STAMP } from '../../support/save-stamps.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
-const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 
 /** Every document of the map in canonical form. */
 const textsOf = (model: MapModel): string[] =>
-  newMapDocuments(model, STAMP).writes.map((write) => write.text);
+  newMapDocuments(model, STORED_STAMP).writes.map((write) => write.text);
 
 function resize(model: MapModel, history: History, request: ResizeRequest) {
   const plan = planResize(model, null, request);
@@ -116,7 +116,7 @@ describe('commit resize', () => {
     resize(model, history, { width: 90, height: 60, anchor: 'ne' });
     const documents: Record<string, string> = {};
     const subMaps = new Map<string, Record<string, string>>();
-    for (const { subMap, document, text } of newMapDocuments(model, STAMP).writes) {
+    for (const { subMap, document, text } of newMapDocuments(model, STORED_STAMP).writes) {
       if (subMap === null) documents[document] = text;
       else subMaps.set(subMap, { ...subMaps.get(subMap), [document]: text });
     }

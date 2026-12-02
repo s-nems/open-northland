@@ -2,8 +2,8 @@ import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { freePosts, type LinkRules, linkIndex, linkTo, unlink } from '../../src/objects/links.js';
 import { withoutUnits } from '../../src/players/unit-removal.js';
-import { findingsOf, mapOf } from '../check/catalogue/support.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
+import { findingsOf, mapOf } from '../support/check-findings.js';
 
 type Unit = ScriptDocument['units'][number];
 

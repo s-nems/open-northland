@@ -26,8 +26,7 @@ import {
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { revalidated, textsFixture } from '../fixtures/texts.js';
-
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
+import { SAVE_STAMP } from '../support/save-stamps.js';
 
 function opened() {
   const { map, stored } = textsFixture();
@@ -337,6 +336,6 @@ describe('a seeded walk of text edits', () => {
     }
     expect(revalidated(model, stored).ok).toBe(true);
     while (history.undo() !== null);
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 });

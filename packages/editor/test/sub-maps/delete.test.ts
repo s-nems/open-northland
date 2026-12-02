@@ -10,7 +10,7 @@ import { createHistory } from '../../src/history/index.js';
 import { decodedTerrainOf, type EditorDocument, openMapModel, scopeOf } from '../../src/model/index.js';
 import { addSubMap, deleteSubMap, subMapRemoval } from '../../src/sub-maps/index.js';
 import { CONTENT_NAMES, SUB_MAP, storedFiles } from '../fixtures/map.js';
-import { GROUND, mapWithRules, RULES, startRule } from './support.js';
+import { GROUND, mapWithRules, RULES, startRule } from '../support/sub-map-rules.js';
 
 const ADDED = 's2';
 

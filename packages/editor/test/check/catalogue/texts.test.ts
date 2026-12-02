@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapTexts } from '../../../src/texts/map-texts.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { checked, mapOf } from './support.js';
+import { checked, mapOf } from '../../support/check-findings.js';
 
 const script = playersScript({
   seats: [seatRow(0, 'blue', { control: 'human' })],

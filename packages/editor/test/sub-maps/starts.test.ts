@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addSubMap, startLoops } from '../../src/sub-maps/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
-import { GROUND, mapWithRules, RULES, startRule } from './support.js';
+import { GROUND, mapWithRules, RULES, startRule } from '../support/sub-map-rules.js';
 
 describe('a start of a sub-map', () => {
   it('refuses a sub-map starting itself or one whose starts lead back to it, and lets the main map start any', () => {

@@ -44,15 +44,15 @@ import { canonicalScript } from '../../support/canonical-script.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
 import { HEADQUARTERS, isHeadquarters, REGION_BOX, regionMap } from '../../support/region-map.js';
 import { misbaked, misruled } from '../../support/ruled-checks.js';
+import { STORED_STAMP } from '../../support/save-stamps.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
-const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 const HERE = placeOfCells(REGION_BOX);
 /** A place on the meadow south-east of the region, clear of it. */
 const ELSEWHERE = { hx: 80, hy: 90 } as const;
 
 const textsOf = (model: MapModel): string[] =>
-  newMapDocuments(model, STAMP).writes.map((write) => write.text);
+  newMapDocuments(model, STORED_STAMP).writes.map((write) => write.text);
 const terrainText = (model: MapModel): string =>
   writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(model.main.terrain)));
 

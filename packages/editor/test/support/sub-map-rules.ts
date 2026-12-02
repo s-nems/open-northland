@@ -3,7 +3,7 @@ import { createHistory, type History } from '../../src/history/index.js';
 import { type MapModel, openMapModel, scopeOf } from '../../src/model/index.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { openedFixture } from '../fixtures/map.js';
-import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
+import { GROUND_TRANSITIONS, GROUND_VIEW } from './ground.js';
 
 export const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 /** A ground of the fixture's rules that a tool paints. */

@@ -5,7 +5,7 @@ import { createProblemChecker } from '../../../src/check/checker.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { rulesScript } from '../../fixtures/rules.js';
-import { checked, mapOf, UNKNOWN_LINKS } from './support.js';
+import { checked, mapOf, UNKNOWN_LINKS } from '../../support/check-findings.js';
 
 /** A rule on at the start, or off there with `active: false`, which the format leaves out. */
 const rule = (id: string, { active = true, ...fields }: Record<string, unknown>) => ({

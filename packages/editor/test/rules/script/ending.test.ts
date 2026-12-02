@@ -11,8 +11,8 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { editorDocument } from '../../fixtures/map.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const LABEL = 'Koniec gry';
 const scenario = (): EditorDocument => editorDocument();
 const skirmish = (): EditorDocument => ({ ...scenario(), kind: 'skirmish', ending: { choice: 'eliminate' } });
@@ -359,7 +359,7 @@ describe('how the match ends', () => {
     history.undo();
     // The store holds the editor's document the map opened with.
     const held = { ...stored, editor: writeEditorDocument(editorDocument()) };
-    expect(saveDocuments(model, model.edited(0), held, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), held, SAVE_STAMP).writes).toEqual([]);
     history.redo();
     expect(model.editor).toBe(edit.editor);
     expect(() => commitEndingEdit(model, history, edit)).toThrow('another script');

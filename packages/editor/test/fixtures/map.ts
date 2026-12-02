@@ -22,6 +22,7 @@ import {
   type EditorDocument,
   editableMeta,
 } from '../../src/model/index.js';
+import { STORED_STAMP } from '../support/save-stamps.js';
 
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
@@ -32,7 +33,6 @@ export const OBJECT_TYPES = ['tree 01', 'stone 01', 'wall 01'];
 const PATTERNS = ['meadow 01', 'water 01'];
 const TRANSITIONS = ['meadow 1'];
 const MATERIALS = ['meadow green', 'water shallow'];
-const SAVED = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 
 const header = (document: string, subMap?: string) => ({
   document,
@@ -140,7 +140,7 @@ function briefingDocument(subMap?: string) {
 function metaDocument() {
   return MetaDocument.parse({
     header: header('meta'),
-    identity: { revision: 4, created: SAVED, saved: SAVED },
+    identity: { revision: 4, created: STORED_STAMP, saved: STORED_STAMP },
     title: { pol: 'Dolina' },
     language: 'pol',
     checkedAgainst: { pack: 'c0ffee'.padEnd(64, '0') },

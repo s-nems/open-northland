@@ -4,9 +4,9 @@ import { blankMap, plannedMap } from '../../src/terrain/blank-map.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { transitionBake } from '../../src/terrain/transition-bake.js';
 import { bakedGround, GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
+import { STORED_STAMP } from '../support/save-stamps.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
-const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 /** The ranks of the fixture's `mud 2x2` and `meadow green`. */
 const MUD = 4;
 const MEADOW = 0;
@@ -15,7 +15,7 @@ describe('blank map', () => {
   const maker = {
     stamp: {
       id: '0b5b1c84-2d3e-4f5a-8b9c-0d1e2f3a4b5c',
-      made: STAMP,
+      made: STORED_STAMP,
       pack: 'c0ffee'.padEnd(64, '0'),
       title: { pol: 'Nowa' },
     },

@@ -18,8 +18,8 @@ import { commitScriptAndTextsEdit } from '../../../src/rules/script/edit.js';
 import { modulesScript } from '../../fixtures/modules.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const gearOf = (edit: { readonly script: ReturnType<typeof modulesScript> }): GearSchedule => {
   const gear = edit.script.modules.gearSchedule;
   if (gear === undefined) throw new Error('no gear schedule');
@@ -119,7 +119,7 @@ describe('gear schedule', () => {
     commitScriptAndTextsEdit(model, history, edit);
     expect(model.main.texts.texts.t2).toEqual({ pol: 'Zbroje!' });
     history.undo();
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 
   it('brings back an emptied notice with its second line when its title is written again', () => {

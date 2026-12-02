@@ -10,10 +10,10 @@ import { saveMap } from '../../src/io/index.js';
 import { addSubMap, nextSubMap } from '../../src/sub-maps/index.js';
 import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
 import { filesOf, LOWERING } from '../io/support.js';
-import { GROUND, mapWithRules, RULES } from './support.js';
+import { SAVE_STAMP } from '../support/save-stamps.js';
+import { GROUND, mapWithRules, RULES } from '../support/sub-map-rules.js';
 
 const SIZE = { width: 60, height: 62 };
-const STAMP = { release: '0.9.1', at: '2026-11-27T10:00:00Z' };
 
 describe('adding a sub-map', () => {
   it('adds a blank sub-map after the others under the next id, titled in the map language, as one step', () => {
@@ -34,7 +34,11 @@ describe('adding a sub-map', () => {
     expect([scope?.script.seats, scope?.script.units, scope?.briefing.pages]).toEqual([[], [], []]);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.addSubMap', params: { title: 'Wieża' } });
     // The map with it reads as the game reads a map, the sub-map under its own header.
-    const save = saveMap(model, [], null, { stamp: STAMP, assetFile: () => undefined, content: LOWERING });
+    const save = saveMap(model, [], null, {
+      stamp: SAVE_STAMP,
+      assetFile: () => undefined,
+      content: LOWERING,
+    });
     const names = {
       ...CONTENT_NAMES,
       materials: [...CONTENT_NAMES.materials, GROUND],

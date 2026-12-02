@@ -32,6 +32,18 @@ export const seatRow = (seat: number, color: string, fields: Readonly<Record<str
   ...fields,
 });
 
+type Unit = ScriptDocument['units'][number];
+
+/** The empty script holding `units`. */
+export const scriptWithUnits = (units: readonly Unit[]): ScriptDocument => ({
+  ...playersScript(),
+  units: [...units],
+});
+
+/** A script of one seat, blue, holding `units` and `fields`. */
+export const oneSeatScript = (units: readonly Unit[], fields: Readonly<Record<string, unknown>> = {}) =>
+  playersScript({ seats: [seatRow(0, 'blue')], units, ...fields });
+
 /** A plan of `seat` holding one condition, so it is not blank. */
 export const heldPlan = (seat: number) => ({
   seat,

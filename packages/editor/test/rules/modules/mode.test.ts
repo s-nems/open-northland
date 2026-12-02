@@ -5,8 +5,8 @@ import { blankMode, setModeOf, setModeText, switchMode } from '../../../src/rule
 import { commitMetaScriptEdit } from '../../../src/rules/script/edit.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const meta = () => openedFixture().map.meta;
 
 describe('mode of this map', () => {
@@ -29,7 +29,7 @@ describe('mode of this map', () => {
     commitMetaScriptEdit(model, history, on);
     expect(model.meta.listing.mode?.of).toBe('fjord');
     history.undo();
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 
   it('keeps the last language of the title, and drops an emptied description with its last language', () => {

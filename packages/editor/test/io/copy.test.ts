@@ -4,11 +4,11 @@ import { copyAsEditorMap, copyLeavesOutSiege } from '../../src/io/copy.js';
 import { saveMap } from '../../src/io/save.js';
 import { type EditorDocument, openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, editorDocument, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { SAVE_STAMP } from '../support/save-stamps.js';
 import { filesOf, LOWERING } from './support.js';
 
 const COPY_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
-const MADE = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
-const STAMP = { id: COPY_ID, made: MADE, pack: 'ab'.repeat(32) };
+const STAMP = { id: COPY_ID, made: SAVE_STAMP, pack: 'ab'.repeat(32) };
 
 /** The fixture as a converter wrote it, a campaign mission without the fields only a made map has,
  *  with the editor's document of a map of `kind`. */
@@ -32,7 +32,7 @@ describe('a copy as an editor map', () => {
     const original = convertedOriginal('scenario');
     const copy = copyAsEditorMap(original, STAMP);
 
-    expect(copy.meta.identity).toEqual({ revision: 1, created: MADE, saved: MADE });
+    expect(copy.meta.identity).toEqual({ revision: 1, created: SAVE_STAMP, saved: SAVE_STAMP });
     expect(copy.meta.origin).toEqual({ kind: 'editor', copyOf: { map: MAP_ID, revision: 1 } });
     expect(copy.editor).toEqual({ ...original.editor, map: COPY_ID });
     expect(copy.meta.checkedAgainst).toEqual({ pack: STAMP.pack });
@@ -97,7 +97,11 @@ describe('a copy as an editor map', () => {
 
   it('saves as a map the format reads under the new id', () => {
     const model = openMapModel(copyAsEditorMap(convertedOriginal('scenario'), STAMP));
-    const save = saveMap(model, [], null, { stamp: MADE, assetFile: () => undefined, content: LOWERING });
+    const save = saveMap(model, [], null, {
+      stamp: SAVE_STAMP,
+      assetFile: () => undefined,
+      content: LOWERING,
+    });
     const read = validateMap(filesOf(save?.documents ?? new Map()), CONTENT_NAMES);
     expect(read.ok).toBe(true);
     expect(read.map?.meta.header.map).toBe(COPY_ID);

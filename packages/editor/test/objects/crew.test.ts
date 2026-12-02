@@ -1,7 +1,7 @@
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { type CrewRules, crewOf, leaveCrew, seatInCrew, setCrewInside } from '../../src/objects/crew.js';
-import { playersScript } from '../fixtures/players.js';
+import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
@@ -43,13 +43,12 @@ const RULES: CrewRules = {
         ? { seats: 1, admits: (job) => job === 'carrier', boarded: false }
         : undefined,
 };
-const scriptOf = (units: readonly Unit[]): ScriptDocument => ({ ...playersScript(), units: [...units] });
 const crews = (script: ScriptDocument, unit: string) =>
   script.units.find((each): each is Person => each.id === unit && each.kind === 'person')?.crews;
 
 describe('a vehicle’s crew', () => {
   it('seats a person aboard a ship and beside a cart, moves him between crews, and lets him go', () => {
-    const script = scriptOf([SHIP, CART, person('u3', 'carrier')]);
+    const script = scriptWithUnits([SHIP, CART, person('u3', 'carrier')]);
     const aboard = seatInCrew(script, id('u3'), id('u1'), RULES);
     if ('refused' in aboard) throw new Error(aboard.refused);
     expect(crews(aboard.script, 'u3')).toEqual({ vehicle: 'u1', inside: true });
@@ -66,7 +65,7 @@ describe('a vehicle’s crew', () => {
   });
 
   it('refuses whom the game would not seat, and names the crewmen of a map it leaves off', () => {
-    const script = scriptOf([
+    const script = scriptWithUnits([
       SHIP,
       CART,
       person('u3', 'soldier'),

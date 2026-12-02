@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildProblemReport } from '../../../src/check/report.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { checked, findingsOf, MONSTER, mapOf } from './support.js';
+import { checked, findingsOf, MONSTER, mapOf } from '../../support/check-findings.js';
 
 const person = (id: string, seat: number) =>
   ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addSubMap, renameSubMap, subMapTitleRefusal } from '../../src/sub-maps/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
-import { GROUND, mapWithRules, RULES } from './support.js';
+import { GROUND, mapWithRules, RULES } from '../support/sub-map-rules.js';
 
 describe("a sub-map's title", () => {
   it('refuses an empty title and one another sub-map carries, and lets a sub-map keep its own', () => {

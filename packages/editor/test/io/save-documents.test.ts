@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { saveDocuments } from '../../src/io/save-documents.js';
 import { type DocumentRef, type MapModel, openMapModel } from '../../src/model/index.js';
 import { openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { SAVE_STAMP } from '../support/save-stamps.js';
 
-const STAMP = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
 const EVERY_DOCUMENT: readonly DocumentRef[] = [
   { subMap: null, document: 'meta' },
@@ -23,7 +23,7 @@ describe('saving documents', () => {
   it('writes nothing and keeps the revision when every document equals the stored one', () => {
     const { map, stored } = openedFixture();
     const model = openMapModel(map);
-    const save = saveDocuments(model, EVERY_DOCUMENT, stored, STAMP);
+    const save = saveDocuments(model, EVERY_DOCUMENT, stored, SAVE_STAMP);
     expect(save).toEqual({ writes: [], stored });
   });
 
@@ -31,7 +31,7 @@ describe('saving documents', () => {
     const { map, stored } = openedFixture();
     const model = openMapModel(map);
     raise(model, 4, 30);
-    const first = saveDocuments(model, model.edited(0), stored, STAMP);
+    const first = saveDocuments(model, model.edited(0), stored, SAVE_STAMP);
     const savedAt = model.generation;
 
     expect(first.writes.map(({ subMap, document }) => `${subMap ?? ''}/${document}`)).toEqual([
@@ -43,10 +43,10 @@ describe('saving documents', () => {
     expect(identity(first.stored.documents.meta)).toEqual({
       ...before,
       revision: before.revision + 1,
-      saved: STAMP,
+      saved: SAVE_STAMP,
     });
     expect(first.stored.subMaps.get(SUB_MAP)?.terrain).toBe(first.writes[0]?.text);
-    expect(saveDocuments(model, model.edited(savedAt), first.stored, STAMP).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(savedAt), first.stored, SAVE_STAMP).writes).toEqual([]);
   });
 
   it('writes nothing for an edit undone before the save', () => {
@@ -55,6 +55,6 @@ describe('saving documents', () => {
     raise(model, 4, 30)?.revert();
     model.setMeta({ ...model.meta }, ['texts']);
     expect(model.edited(0).length).toBe(2);
-    expect(saveDocuments(model, model.edited(0), stored, STAMP).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 });

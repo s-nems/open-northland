@@ -7,8 +7,8 @@ import { commitScriptAndTextsEdit } from '../../../src/rules/script/edit.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { openWithScript } from '../../fixtures/rules.js';
 import { siegeScript } from '../../fixtures/siege.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const strings = () => openedFixture().map.main.texts;
 
 describe('siege notices', () => {
@@ -27,7 +27,7 @@ describe('siege notices', () => {
     commitScriptAndTextsEdit(model, history, edit);
     expect(model.main.texts.texts.t2).toEqual({ pol: 'Statki!' });
     history.undo();
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 
   it('writes a changed line into the text the notice names, the script as it was', () => {

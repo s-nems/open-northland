@@ -16,8 +16,7 @@ import { addPage } from '../../../src/texts/pages.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { siegeScript } from '../../fixtures/siege.js';
-
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
 describe('committing a script edit', () => {
   it('undoes an edit as one named step of the rules stage, leaving the documents as they were loaded', () => {
@@ -32,7 +31,7 @@ describe('committing a script edit', () => {
     expect(history.nextUndo).toEqual({ name: edit.step, stage: 'rules', subMap: null });
     expect(heard).toEqual([{ kind: 'document', subMap: null, document: 'script', parts: ['rules'] }]);
     history.undo();
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
     history.redo();
     expect(model.main.script).toBe(edit.script);
   });

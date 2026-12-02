@@ -12,13 +12,13 @@ import {
 } from '@open-northland/data/map-format';
 import type { StoredMap } from '../../src/io/index.js';
 import type { MapModel } from '../../src/model/index.js';
+import { STORED_STAMP } from '../support/save-stamps.js';
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from './map.js';
 
 const header = (document: string) => ({ document, format: MAP_FORMAT_VERSION, map: MAP_ID });
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
 const VOICE_EN = '2222222222222222';
-const SAVED = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 
 /** The content names the texts fixture's modules need beside the map fixture's. */
 export const TEXTS_CONTENT: MapContentNames = { ...CONTENT_NAMES, goods: ['wood'] };
@@ -147,7 +147,7 @@ function briefingDocument(): BriefingDocument {
 function metaDocument(): MetaDocument {
   return MetaDocument.parse({
     header: header('meta'),
-    identity: { revision: 4, created: SAVED, saved: SAVED },
+    identity: { revision: 4, created: STORED_STAMP, saved: STORED_STAMP },
     title: { pol: 'Fiord', eng: 'Fjord' },
     description: { pol: 'Osada nad fiordem.' },
     language: 'pol',

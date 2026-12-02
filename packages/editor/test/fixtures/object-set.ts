@@ -12,6 +12,7 @@ import {
   unitsNear,
 } from '../../src/objects/index.js';
 import { openGround } from '../support/ground.js';
+import { STORED_STAMP } from '../support/save-stamps.js';
 import { testGround } from './start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -20,7 +21,6 @@ export const WIDTH = 16;
 export const HEIGHT = 16;
 export const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 const NODE_HEIGHT = HEIGHT * HALF_CELLS_PER_CELL;
-const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 export const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 /** `meadow 01` is land, `water 01` water. */
 export const GROUNDS = groundTable({
@@ -130,7 +130,7 @@ export const checksOf = (model: MapModel): SetChecks => ({
   }),
 });
 export const textsOf = (model: MapModel): string[] =>
-  newMapDocuments(model, STAMP).writes.map((write) => write.text);
+  newMapDocuments(model, STORED_STAMP).writes.map((write) => write.text);
 export const everything = (): ObjectSet => ({
   nodes: new Set([node(TREE.hx, TREE.hy), node(WALL.hx, WALL.hy)]),
   shoals: new Set([node(WATER.hx, WATER.hy)]),

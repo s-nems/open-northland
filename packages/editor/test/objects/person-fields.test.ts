@@ -15,7 +15,7 @@ import {
   sharedBody,
   sharedTrait,
 } from '../../src/objects/person-fields.js';
-import { playersScript } from '../fixtures/players.js';
+import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
@@ -34,14 +34,13 @@ const POOL = 9999;
 const SCALE_PCT = 150;
 const IGNORES_ORDERS: PersonTrait = 'uncontrollable';
 const grown = (job: string) => !job.startsWith('child');
-const scriptOf = (units: readonly Unit[]): ScriptDocument => ({ ...playersScript(), units: [...units] });
 const people = (script: ScriptDocument) =>
   script.units.filter((unit): unit is Person => unit.kind === 'person');
 
 describe('person fields', () => {
   it('gives every selected grown person his own hit points in one script, and his people’s back', () => {
     const second: Person = { ...SOLDIER, id: 'u2', hitpoints: 300 };
-    const script = scriptOf([SOLDIER, second, CHILD]);
+    const script = scriptWithUnits([SOLDIER, second, CHILD]);
     const all: ReadonlySet<UnitId> = new Set(['u1', 'u2', 'u3']);
     expect(sharedBody(people(script), 'hitpoints')).toEqual({ kind: 'mixed' });
     const bosses = setBody(script, all, 'hitpoints', POOL, grown);
@@ -58,14 +57,14 @@ describe('person fields', () => {
 
   it('leaves full size out, as the format keeps it', () => {
     const one: ReadonlySet<UnitId> = new Set(['u1']);
-    const tall = setBody(scriptOf([SOLDIER]), one, 'scalePct', SCALE_PCT, grown);
+    const tall = setBody(scriptWithUnits([SOLDIER]), one, 'scalePct', SCALE_PCT, grown);
     expect(people(tall)[0]?.scalePct).toBe(SCALE_PCT);
     expect(people(setBody(tall, one, 'scalePct', PLACED_SCALE_FULL_PCT, grown))).toEqual([SOLDIER]);
   });
 
   it('gives and takes one trait, keeping the others in bit order, the behavior left out once empty', () => {
     const guarded: Person = { ...SOLDIER, behavior: ['passive', 'bit10'] };
-    const script = scriptOf([guarded, CHILD]);
+    const script = scriptWithUnits([guarded, CHILD]);
     const both: ReadonlySet<UnitId> = new Set(['u1', 'u3']);
     const on = setTrait(script, both, IGNORES_ORDERS, true);
     expect(people(on).map((person) => person.behavior)).toEqual([
@@ -80,15 +79,17 @@ describe('person fields', () => {
   it('takes off with a change of trade the body the new trade may not take', () => {
     const boss: Person = { ...SOLDIER, hitpoints: POOL, scalePct: SCALE_PCT };
     const rules = { holds: () => true, takesBody: grown };
-    expect(people(setJob(scriptOf([boss]), 'u1', 'child_male', rules))).toEqual([
+    expect(people(setJob(scriptWithUnits([boss]), 'u1', 'child_male', rules))).toEqual([
       { ...SOLDIER, job: 'child_male' },
     ]);
-    expect(people(setJob(scriptOf([boss]), 'u1', 'carrier', rules))).toEqual([{ ...boss, job: 'carrier' }]);
+    expect(people(setJob(scriptWithUnits([boss]), 'u1', 'carrier', rules))).toEqual([
+      { ...boss, job: 'carrier' },
+    ]);
   });
 
   it('holds a gatherer to one good and frees him again, leaving his other fields', () => {
     const collector: Person = { ...SOLDIER, job: 'collector', behavior: [IGNORES_ORDERS] };
-    const script = scriptOf([collector]);
+    const script = scriptWithUnits([collector]);
     const held = setGathers(script, 'u1' as UnitId, 'wood');
     expect(people(held)).toEqual([{ ...collector, gathers: 'wood' }]);
     expect(setGathers(held, 'u1' as UnitId, 'wood')).toBe(held);
@@ -105,7 +106,7 @@ describe('person fields', () => {
         { track: FIGHT, amount: 4 },
       ],
     };
-    const script = scriptOf([veteran]);
+    const script = scriptWithUnits([veteran]);
     const id = 'u1' as UnitId;
     const trained = setExperience(script, id, FIGHT, 50);
     expect(people(trained)[0]?.experience).toEqual([

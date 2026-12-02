@@ -71,6 +71,7 @@ import { modulesScript } from '../../fixtures/modules.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
 import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
 /** A scope whose script a test replaces, as the map model's scopes do. */
 function scope(script: ScriptDocument): { script: ScriptDocument } {
@@ -117,7 +118,6 @@ function draws(seed: number): (bound: number) => number {
   };
 }
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 /** The endings the walk sets, each a choice with numbers a scenario's rule holds. */
 const ENDINGS: readonly EndingSetting[] = [
   { choice: 'eliminate' },
@@ -472,7 +472,7 @@ function walk(
   while (history.undo() !== null);
   // The store holds the editor's document the map opened with.
   const held = { ...stored, editor: writeEditorDocument(model.editor) };
-  expect(saveDocuments(model, model.edited(0), held, SAVED).writes).toEqual([]);
+  expect(saveDocuments(model, model.edited(0), held, SAVE_STAMP).writes).toEqual([]);
 }
 
 describe('script index', () => {

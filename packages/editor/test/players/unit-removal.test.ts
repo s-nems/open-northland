@@ -1,12 +1,9 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { removalEffects, startsLost, withoutUnits } from '../../src/players/unit-removal.js';
-import { playersScript, seatRow } from '../fixtures/players.js';
+import { oneSeatScript, playersScript, seatRow } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
-
-const scriptOf = (units: readonly Unit[], fields: Readonly<Record<string, unknown>> = {}) =>
-  playersScript({ seats: [seatRow(0, 'blue')], units, ...fields });
 
 describe('units taken off the map', () => {
   it('a unit leaves with the family links, homes, workplaces and crews that name it', () => {
@@ -25,7 +22,7 @@ describe('units taken off the map', () => {
         crews: { vehicle: 'u2', inside: true },
       },
     ];
-    const script = scriptOf(units, { families: [{ kind: 'couple', woman: 'u3', man: 'u4' }] });
+    const script = oneSeatScript(units, { families: [{ kind: 'couple', woman: 'u3', man: 'u4' }] });
     const left = withoutUnits(script, new Set(['u1', 'u2', 'u3']));
     expect(left.units).toEqual([
       { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilian' },
@@ -54,7 +51,7 @@ describe('units taken off the map', () => {
       { id: 'g1', kind: 'buildings', number: 1 },
       { id: 'g2', kind: 'buildings', number: 2 },
     ];
-    const script = scriptOf(units, { groups });
+    const script = oneSeatScript(units, { groups });
     expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });
   });
 

@@ -1,10 +1,10 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import { mapChecks } from '../../../src/check/catalogue/index.js';
-import { createProblemChecker } from '../../../src/check/checker.js';
-import { subjectKey } from '../../../src/check/subject.js';
-import type { MapModel } from '../../../src/model/index.js';
-import type { LinkRules } from '../../../src/objects/links.js';
-import { openWithScript } from '../../fixtures/rules.js';
+import { mapChecks } from '../../src/check/catalogue/index.js';
+import { createProblemChecker } from '../../src/check/checker.js';
+import { subjectKey } from '../../src/check/subject.js';
+import type { MapModel } from '../../src/model/index.js';
+import type { LinkRules } from '../../src/objects/links.js';
+import { openWithScript } from '../fixtures/rules.js';
 
 /** A building of `house` at level 0 is a headquarters. */
 const HQ = 'viking hq';

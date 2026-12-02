@@ -3,7 +3,7 @@ import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { setEquipment, sharedAt } from '../../src/objects/equipment.js';
 import { setJob } from '../../src/objects/owned.js';
-import { playersScript } from '../fixtures/players.js';
+import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -18,7 +18,6 @@ const SOLDIER: Unit = {
 };
 const ONE: ReadonlySet<UnitId> = new Set(['u1']);
 const BOTH: ReadonlySet<UnitId> = new Set(['u1', 'u2']);
-const scriptOf = (units: readonly Unit[]): ScriptDocument => ({ ...playersScript(), units: [...units] });
 const personOf = (script: ScriptDocument) => {
   const [unit] = script.units;
   if (unit?.kind !== 'person') throw new Error('no person');
@@ -27,7 +26,7 @@ const personOf = (script: ScriptDocument) => {
 
 describe('setEquipment', () => {
   it('fills and empties a slot, and leaves the field out once it holds nothing', () => {
-    const script = scriptOf([SOLDIER]);
+    const script = scriptWithUnits([SOLDIER]);
     const armed = setEquipment(script, ONE, 'armor', 'armor_chain');
     expect(personOf(armed).equipment).toEqual({ armor: 'armor_chain' });
     expect(setEquipment(armed, ONE, 'armor', 'armor_chain')).toBe(armed);
@@ -35,7 +34,7 @@ describe('setEquipment', () => {
   });
 
   it('closes up the carried places, fills the first free one, and takes no more than a person carries', () => {
-    let script = scriptOf([SOLDIER]);
+    let script = scriptWithUnits([SOLDIER]);
     script = setEquipment(script, ONE, 2, 'mead');
     script = setEquipment(script, ONE, 1, 'amulet_strength');
     expect(personOf(script).equipment?.misc).toEqual(['mead', 'amulet_strength']);
@@ -47,7 +46,7 @@ describe('setEquipment', () => {
   it('gives every selected person the good in one script and leaves the others as they were', () => {
     const second: Unit = { ...SOLDIER, id: 'u2', equipment: { armor: 'armor_leather', misc: ['mead'] } };
     const woman: Unit = { ...SOLDIER, id: 'u3', job: 'woman' };
-    const script = scriptOf([SOLDIER, second, woman]);
+    const script = scriptWithUnits([SOLDIER, second, woman]);
     const armed = setEquipment(script, BOTH, 'armor', 'armor_chain');
     expect(armed.units.map((unit) => (unit.kind === 'person' ? unit.equipment : null))).toEqual([
       { armor: 'armor_chain' },
@@ -74,7 +73,7 @@ describe('setEquipment', () => {
   });
 
   it('takes off with a change of trade the goods the new trade may not hold', () => {
-    const geared = scriptOf([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
+    const geared = scriptWithUnits([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
     const civilian = (_job: string, good: string) => good !== 'armor_chain';
     const rules = (holds: (job: string, good: string) => boolean) => ({ holds, takesBody: () => true });
     expect(personOf(setJob(geared, 'u1', 'carrier', rules(civilian))).equipment).toEqual({ misc: ['mead'] });

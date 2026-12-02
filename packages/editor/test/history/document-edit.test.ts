@@ -4,8 +4,8 @@ import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/
 import { saveDocuments } from '../../src/io/index.js';
 import { type MapModel, type ModelChange, openMapModel } from '../../src/model/index.js';
 import { openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { SAVE_STAMP } from '../support/save-stamps.js';
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const STEP = { key: 'texts.steps.translation', params: {} };
 const PARTS = ['texts'] as const;
 
@@ -66,7 +66,7 @@ describe('committing a document edit', () => {
     expect(history.nextUndo).toEqual({ name: STEP, stage: 'texts', subMap: null });
     history.undo();
     expect(history.nextUndo).toBeNull();
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
     history.redo();
     expect(model.subMaps.get(SUB_MAP)?.texts.texts.t1).toEqual({ pol: 'Witaj', eng: 'Welcome' });
   });

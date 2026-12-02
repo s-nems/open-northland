@@ -2,7 +2,7 @@ import { MAX_DESCRIPTION_CHARS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { describeSubMap } from '../../src/sub-maps/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
-import { mapWithRules } from './support.js';
+import { mapWithRules } from '../support/sub-map-rules.js';
 
 describe("a sub-map's description", () => {
   it('is written in the map language as one step, cut to the format, and an empty one leaves', () => {

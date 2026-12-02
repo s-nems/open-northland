@@ -1,13 +1,10 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { replaceUnits, untaggedCounters } from '../../src/players/units.js';
-import { playersScript, seatRow } from '../fixtures/players.js';
+import { oneSeatScript, playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
-
-const scriptOf = (units: readonly Unit[], fields: Readonly<Record<string, unknown>> = {}) =>
-  playersScript({ seats: [seatRow(0, 'blue')], units, ...fields });
 
 describe('units of a seat', () => {
   it('a unit that finds no node refuses the whole edit', () => {
@@ -16,7 +13,7 @@ describe('units of a seat', () => {
       unit: { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' },
       at: { hx: 0, hy: 0 },
     }));
-    expect(replaceUnits(scriptOf([]), new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
+    expect(replaceUnits(oneSeatScript([]), new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
   });
 
   it("every unit of the map that stays takes its ground, another seat's too, which the drawn world may not show", () => {
@@ -45,7 +42,7 @@ describe('units of a seat', () => {
     const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
     const mine: Unit = { id: 'u2', kind: 'person', hx: 11, hy: 10, seat: 0, tribe: 'viking', job: 'woman' };
     const wanted = [{ unit: hq, at: { hx: 10, hy: 10 } }];
-    const change = replaceUnits(scriptOf([mine]), new Set(), wanted, ground, {
+    const change = replaceUnits(oneSeatScript([mine]), new Set(), wanted, ground, {
       exactFirst: true,
       start: new Set(['u2']),
     });
@@ -54,7 +51,7 @@ describe('units of a seat', () => {
     expect(moved === undefined ? null : [moved.hx, moved.hy]).not.toEqual([11, 10]);
     expect(change.placed.map((unit) => unit.id)).toContain('u2');
     // The seat's own unit outside the start stays, and so does another seat's.
-    expect(replaceUnits(scriptOf([mine]), new Set(), wanted, ground, { exactFirst: true })).toEqual({
+    expect(replaceUnits(oneSeatScript([mine]), new Set(), wanted, ground, { exactFirst: true })).toEqual({
       refused: 'taken',
       by: mine,
     });
@@ -81,7 +78,7 @@ describe('units of a seat', () => {
       count: 3,
       buildings,
     });
-    const script = scriptOf([], {
+    const script = oneSeatScript([], {
       folders: [
         {
           id: 'f1',

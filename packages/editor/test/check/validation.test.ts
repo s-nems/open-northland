@@ -10,7 +10,7 @@ import { addSubMap, deleteSubMap, startLoops } from '../../src/sub-maps/index.js
 import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { openWithScript, rulesScript } from '../fixtures/rules.js';
-import { GROUND, mapWithRules, RULES, startRule } from '../sub-maps/support.js';
+import { GROUND, mapWithRules, RULES, startRule } from '../support/sub-map-rules.js';
 
 const findingsOf = (model: MapModel): readonly Finding[] =>
   gameStageFindings(model, CONTENT_NAMES, (scope) => decodedTerrainOf(scope.terrain)).findings;

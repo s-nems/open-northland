@@ -18,6 +18,7 @@ import {
 } from '../../../src/rules/script/moves.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { SAVE_STAMP } from '../../support/save-stamps.js';
 
 const died: ConditionLine = { kind: 'seatDefeated', seat: 2 };
 const always: ConditionLine = { kind: 'always' };
@@ -111,8 +112,6 @@ describe('moving an action row within its rule', () => {
   });
 });
 
-const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
-
 describe('moving a line to another rule', () => {
   it('moves an action row whole to the end of the other rule, as one step an undo takes back exactly', () => {
     const script = withActions([people, mead, won]);
@@ -133,7 +132,7 @@ describe('moving a line to another rule', () => {
     expect(model.main.script).toBe(edit.script);
     history.undo();
     expect(model.main.script).toBe(script);
-    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, SAVE_STAMP).writes).toEqual([]);
   });
 
   it('puts a condition before the pause the other rule keeps last', () => {

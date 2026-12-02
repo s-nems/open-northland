@@ -9,13 +9,13 @@ import { describe, expect, it } from 'vitest';
 import { type MapSave, type SavedMap, saveMap, storedMapOf, storedTexts } from '../../src/io/save.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { SAVE_STAMP } from '../support/save-stamps.js';
 import { filesOf, LOWERING } from './support.js';
 
-const STAMP = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
 const REMOVE = { name: { key: 'rules.steps.deleteSubMap', params: {} }, stage: 'rules' } as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-const DEPS = { stamp: STAMP, assetFile: () => undefined, content: LOWERING };
+const DEPS = { stamp: SAVE_STAMP, assetFile: () => undefined, content: LOWERING };
 const MAIN = ['.terrain.json', '.script.json', '.meta.json', '.texts.json', '.briefing.json', '.editor.json'];
 const SUB = ['.terrain.json', '.script.json', '.texts.json', '.briefing.json'].map(
   (suffix) => `.sub-${SUB_MAP}${suffix}`,
@@ -56,7 +56,7 @@ describe('saving a map', () => {
     // The store now holds what the model holds: saving again writes nothing.
     expect(saveMap(model, model.edited(0), first.saved, DEPS)).toBeNull();
     const identity = MetaDocument.parse(JSON.parse(first.documents.get('.meta.json') ?? '')).identity;
-    expect(identity).toEqual({ ...model.meta.identity, saved: STAMP });
+    expect(identity).toEqual({ ...model.meta.identity, saved: SAVE_STAMP });
     expect(first.index).toMatchObject({ id: MAP_ID, name: { pol: 'Dolina' }, minimap: false });
     expect(first.index.players?.map((seat) => seat.player)).toEqual([0, 1]);
     expect(first.languages).toEqual(['pol']);
