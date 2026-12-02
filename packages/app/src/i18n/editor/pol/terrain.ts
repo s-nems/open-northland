@@ -513,7 +513,6 @@ export const terrain = {
       north: '{amount} u góry',
       south: '{amount} u dołu',
     },
-    joiner: ', ',
     newCells: 'Nowe pola dostają podłoże, wysokość i barwę najbliższego pola na brzegu mapy.',
     rowPairs:
       'U góry wiersze dochodzą i ubywają parami, bo co drugi wiersz leży o pół pola dalej: jeden wiersz przechodzi na dół.',

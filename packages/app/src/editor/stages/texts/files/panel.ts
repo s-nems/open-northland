@@ -117,6 +117,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   const own = words.files;
   const context = (): FileWordsContext => ({
     words: own,
+    listJoiner: deps.shell.listJoiner,
     names: deps.names,
     localeTag: deps.localeTag,
     pageName: deps.pageName,
@@ -351,7 +352,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     dialog = openFileDialog({
       words: own.removeDialog,
       name: row.name,
-      uses: row.uses.map((use) => useText(use, context())).join(own.usesJoiner),
+      uses: row.uses.map((use) => useText(use, context())).join(deps.shell.listJoiner),
       scale: deps.scale(),
       confirm: run,
       closed,

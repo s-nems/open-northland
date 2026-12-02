@@ -249,7 +249,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
       return;
     }
     const { frame } = shown;
-    for (const line of sideLines(own, current, frame)) paragraph(line);
+    for (const line of sideLines(words, current, frame)) paragraph(line);
     if (frame.width > current.width || frame.height > current.height) paragraph(own.newCells, 'editor-note');
     if (rowsMovedOver(current, frame, anchor)) paragraph(own.rowPairs, 'editor-note');
     const cutsSomewhere =

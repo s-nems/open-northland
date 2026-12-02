@@ -29,6 +29,7 @@ const PICTURE_FORMAT_NAMES: Readonly<Record<PictureType, string>> = {
 /** The words a file's sizes, names and messages read in. */
 export interface FileWordsContext {
   readonly words: FilesWords;
+  readonly listJoiner: string;
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
   /** How a page of scope `subMap` is named where the author reads it, a sub-map's after its title. */

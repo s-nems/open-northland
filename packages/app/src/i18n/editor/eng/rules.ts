@@ -277,7 +277,6 @@ export const rules = {
         'Rule {rules} repeats on this interval, so how often it fires changes too.',
         'Rules {rules} repeat on this interval, so how often they fire changes too.',
       ),
-      shiftJoiner: ', ',
       shiftPause: plural(
         'The repeat pause of rule {rules} stays as it was.',
         'The repeat pause of rules {rules} stays as it was.',

@@ -279,7 +279,6 @@ export const rules = {
         'La regola {rules} si ripete a questo intervallo, quindi cambia anche quanto spesso scatta.',
         'Le regole {rules} si ripetono a questo intervallo, quindi cambia anche quanto spesso scattano.',
       ),
-      shiftJoiner: ', ',
       shiftPause: plural(
         "L'intervallo di ripetizione della regola {rules} resta com'era.",
         "L'intervallo di ripetizione delle regole {rules} resta com'era.",

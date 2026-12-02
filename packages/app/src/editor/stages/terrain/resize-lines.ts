@@ -20,7 +20,8 @@ const counted = (forms: PluralForms, count: number, values: Readonly<Record<stri
   countText(forms, count, bcp47Tag(), { count: formatNumber(count), ...values });
 
 /** What each side of a map of `current` cells gains and loses in `frame`: „Dochodzi: …”, „Ubywa: …”. */
-export function sideLines(words: ResizeWords, current: CellSize, frame: ResizeFrame): string[] {
+export function sideLines(all: EditorMessages, current: CellSize, frame: ResizeFrame): string[] {
+  const words = all.terrain.resize;
   const sides = [
     ['west', frame.west, words.columns],
     ['east', frame.width - current.width - frame.west, words.columns],
@@ -33,7 +34,7 @@ export function sideLines(words: ResizeWords, current: CellSize, frame: ResizeFr
       .map(([side, amount, forms]) =>
         formatMessage(words.sides[side], { amount: counted(forms, Math.abs(amount)) }),
       )
-      .join(words.joiner);
+      .join(all.shell.listJoiner);
   const gains = listed(true);
   const loses = listed(false);
   return [

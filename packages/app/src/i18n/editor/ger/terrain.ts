@@ -520,7 +520,6 @@ export const terrain = {
       north: '{amount} oben',
       south: '{amount} unten',
     },
-    joiner: ', ',
     newCells: 'Neue Felder erhalten Boden, Höhe und Tönung des nächsten Feldes am Kartenrand.',
     rowPairs:
       'Oben kommen und gehen Zeilen paarweise, weil jede zweite Zeile um ein halbes Feld versetzt liegt: Eine Zeile wandert nach unten.',

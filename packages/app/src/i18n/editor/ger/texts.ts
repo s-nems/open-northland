@@ -423,7 +423,6 @@ export const texts = {
       page: 'Einleitung „{label}“',
       pageVoice: 'Einleitung „{label}“ ({language})',
     },
-    usesJoiner: ', ',
     removeDialog: {
       title: 'Datei „{name}“ entfernen?',
       body: 'Verwendet in: {uses}. Diese Stellen bleiben leer.',

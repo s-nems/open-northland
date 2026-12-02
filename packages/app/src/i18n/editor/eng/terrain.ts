@@ -511,7 +511,6 @@ export const terrain = {
       north: '{amount} at the top',
       south: '{amount} at the bottom',
     },
-    joiner: ', ',
     newCells: "New cells take the ground, height and tint of the nearest cell on the map's edge.",
     rowPairs:
       'At the top rows come and go in pairs, since every other row lies half a cell further over: one row moves to the bottom.',

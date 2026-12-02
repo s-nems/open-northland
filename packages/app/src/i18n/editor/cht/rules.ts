@@ -245,7 +245,6 @@ export const rules = {
       shiftTooEarly: '{rule} 等待 {time}：最多只能提前 {most}。',
       shiftTooLate: '{rule} 等待 {time}：最多只能推後 {most}。',
       shiftPace: plural('規則 {rules} 按這個時間重複，因此觸發的頻率也會改變。'),
-      shiftJoiner: '、',
       shiftPause: plural('規則 {rules} 的重複間隔保持不變。'),
       shiftBy: '平移',
       shiftWay: '方向',

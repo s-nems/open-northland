@@ -427,7 +427,6 @@ export const texts = {
       page: 'odprawa „{label}”',
       pageVoice: 'odprawa „{label}” ({language})',
     },
-    usesJoiner: ', ',
     removeDialog: {
       title: 'Usunąć plik „{name}”?',
       body: 'Używa go: {uses}. Te miejsca zostaną puste.',

@@ -308,7 +308,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       uses.append(tag, note);
     } else {
       for (const [at, use] of row.uses.entries()) {
-        if (at > 0) uses.append(words.usesJoiner);
+        if (at > 0) uses.append(context().listJoiner);
         uses.append(action(useText(use, context()), () => events.open(row, use), 'editor-texts__link'));
       }
     }

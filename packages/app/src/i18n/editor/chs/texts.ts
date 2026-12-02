@@ -382,7 +382,6 @@ export const texts = {
     replaceTip: '选择一个文件，在所有使用此文件的地方替换它',
     remove: '删除',
     uses: { mapPicture: '地图图片', page: '简报“{label}”', pageVoice: '简报“{label}”（{language}）' },
-    usesJoiner: '、',
     removeDialog: {
       title: '删除文件“{name}”？',
       body: '用于：{uses}。这些位置将留空。',

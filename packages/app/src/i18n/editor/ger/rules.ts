@@ -276,7 +276,6 @@ export const rules = {
         'Regel {rules} wiederholt sich in diesem Abstand, also ändert sich auch, wie oft sie greift.',
         'Die Regeln {rules} wiederholen sich in diesem Abstand, also ändert sich auch, wie oft sie greifen.',
       ),
-      shiftJoiner: ', ',
       shiftPause: plural(
         'Der Wiederholungsabstand von Regel {rules} bleibt, wie er war.',
         'Der Wiederholungsabstand der Regeln {rules} bleibt, wie er war.',

@@ -433,7 +433,6 @@ export const texts = {
       page: 'брифинг «{label}»',
       pageVoice: 'брифинг «{label}» ({language})',
     },
-    usesJoiner: ', ',
     removeDialog: {
       title: 'Удалить файл «{name}»?',
       body: 'Где используется: {uses}. Эти места останутся пустыми.',

@@ -518,7 +518,6 @@ export const terrain = {
       north: '{amount} in alto',
       south: '{amount} in basso',
     },
-    joiner: ', ',
     newCells:
       'Le nuove caselle prendono suolo, altezza e tinta della casella più vicina sul bordo della mappa.',
     rowPairs:

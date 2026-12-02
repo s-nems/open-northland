@@ -383,7 +383,6 @@ export const texts = {
     replaceTip: '選擇一個檔案，在所有使用此檔案的地方替換它',
     remove: '刪除',
     uses: { mapPicture: '地圖圖片', page: '簡報「{label}」', pageVoice: '簡報「{label}」（{language}）' },
-    usesJoiner: '、',
     removeDialog: {
       title: '刪除檔案「{name}」？',
       body: '用於：{uses}。這些位置將留空。',

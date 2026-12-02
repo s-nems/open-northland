@@ -437,7 +437,6 @@ export const texts = {
       page: 'briefing «{label}»',
       pageVoice: 'briefing «{label}» ({language})',
     },
-    usesJoiner: ', ',
     removeDialog: {
       title: 'Rimuovere il file «{name}»?',
       body: 'Usato in: {uses}. Questi punti resteranno vuoti.',

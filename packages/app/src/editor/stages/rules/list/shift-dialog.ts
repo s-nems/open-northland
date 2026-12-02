@@ -59,7 +59,7 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
   const tag = bcp47Tag();
   const { plan } = deps;
   const clock = (seconds: number): string => shownValue(AMOUNT, seconds);
-  const ruleNames = (ids: readonly RuleId[]): string => ids.map(deps.title).join(bulk.shiftJoiner);
+  const ruleNames = (ids: readonly RuleId[]): string => ids.map(deps.title).join(deps.shell.listJoiner);
   let way: Way = 'later';
   let edit: ShiftedTimes | null = null;
   let seconds = PROPOSED_SECONDS;

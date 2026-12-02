@@ -299,7 +299,6 @@ export const rules = {
         'Reguły {rules} powtarzają się co ten czas, więc zmieni się, jak często działają.',
         'Reguły {rules} powtarzają się co ten czas, więc zmieni się, jak często działają.',
       ),
-      shiftJoiner: ', ',
       shiftPause: plural(
         'Odstęp powtarzania reguły {rules} zostaje, jaki był.',
         'Odstęp powtarzania reguł {rules} zostaje, jaki był.',

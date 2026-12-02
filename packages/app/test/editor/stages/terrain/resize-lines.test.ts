@@ -30,7 +30,7 @@ const NOTHING: ResizeLosses = {
 
 describe('the lines of a resize', () => {
   it('says what each side gains and loses, and when the top gives its odd row to the bottom', async () => {
-    const words = (await loadEditorMessages('pol')).terrain.resize;
+    const words = await loadEditorMessages('pol');
     const current = { width: 100, height: 80 };
     const frame = { width: 90, height: 85, west: -5, north: 4 };
     expect(sideLines(words, current, frame)).toEqual([

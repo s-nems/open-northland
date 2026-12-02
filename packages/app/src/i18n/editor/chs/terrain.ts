@@ -500,7 +500,6 @@ export const terrain = {
       north: '上边 {amount}',
       south: '下边 {amount}',
     },
-    joiner: '、',
     newCells: '新地块取用地图边缘最近地块的地面、高度和色调。',
     rowPairs: '上边的行成对增减，因为每隔一行错开半个地块：有一行会移到下边。',
     lost: '裁剪后将消失：',
