@@ -22,7 +22,7 @@ import {
 } from '../../../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
 import type { NamingLine } from './deletion.js';
-import type { RuleHit, RuleRowView } from './list.js';
+import type { RuleHit, RuleRowView } from './list/rows.js';
 import { type MapNames, mapNames } from './names.js';
 import { shortForm } from './short.js';
 import { type RuleFields, ruleTexts } from './texts.js';

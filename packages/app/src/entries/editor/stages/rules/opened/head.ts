@@ -8,7 +8,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { MOVE_ARROWS } from '../../../shell/glyphs.js';
 import { showStored, writeStored } from '../../../shell/stored-text.js';
-import { DUPLICATE_KEYS } from '../list.js';
+import { DUPLICATE_KEYS } from '../list/keys.js';
 
 /** The focus key of the name field. */
 export const NAME_KEY = 'name';

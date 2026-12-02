@@ -1,5 +1,5 @@
 /* The Reguły stage: the list column on the left, what is opened on the right. Sizes are design px of
-   the HUD plane and editor design values; a line's height comes from list.ts, the columns' least widths
+   the HUD plane and editor design values; a line's height comes from list/list.ts, the columns' least widths
    from shell/layout.ts, which keeps the panel wide enough for both. */
 .on-hud .editor-rules {
   display: grid;
@@ -289,7 +289,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* The copy of the heading the top line belongs to, over the lines; list.ts keeps it beside the scroll
+/* The copy of the heading the top line belongs to, over the lines; list/list.ts keeps it beside the scroll
    bar. */
 .on-hud .editor-rules__stuck {
   position: absolute;
