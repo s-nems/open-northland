@@ -2,11 +2,12 @@ import {
   type GameStageFindings,
   gameStageFindings,
   groundFindings,
+  HEADQUARTERS_KEY_JOIN,
   type HouseWaterOf,
   type MapGround,
   mapGround,
 } from '@open-northland/editor/check';
-import { decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
+import { changed, decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   type DecodedTerrain,
@@ -15,8 +16,6 @@ import {
   groundTable,
   type MapContentNames,
 } from '@open-northland/map-format';
-import { changed } from '../../save/changes.js';
-import { HEADQUARTERS_KEY_JOIN } from './headquarters.js';
 import type { CheckRequest, CheckResponse } from './protocol.js';
 
 /** What the worker's global scope and a test's stand-in share. */

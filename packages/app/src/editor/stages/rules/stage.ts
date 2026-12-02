@@ -1,5 +1,6 @@
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
+import { createStepWatch } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
 import {
   commitEndingEdit,
@@ -29,7 +30,6 @@ import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/frame/layout
 import { noteCard } from '../../shell/frame/panels.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { nodePlace } from '../../shell/map/show-on-map.js';
-import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
 import type { Clothing } from '../../units/clothing.js';

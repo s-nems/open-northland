@@ -7,7 +7,7 @@ import {
   openMapModel,
   type ResizeRequest,
 } from '@open-northland/editor/model';
-import { deleteRules, hasEmptyField } from '@open-northland/editor/rules';
+import { deleteRules, drawnScript, hasEmptyField } from '@open-northland/editor/rules';
 import { commitResize, losesAnything, planResize, previewResize } from '@open-northland/editor/terrain';
 import {
   BriefingDocument,
@@ -32,7 +32,6 @@ import {
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { groundRulesOf } from '../../../src/editor/view/scene.js';
-import { drawnScript } from '../../../src/editor/view/world/drawn-script.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {

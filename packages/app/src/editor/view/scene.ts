@@ -1,5 +1,6 @@
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
+import { drawnScript } from '@open-northland/editor/rules';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import { groundView, type LoweredScript, type ScriptDocument } from '@open-northland/map-format';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
@@ -46,7 +47,6 @@ import { createTribeArt, createWorldGate, type WorldGate } from './tribe-art.js'
 import { withWallLooks } from './wall-looks.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
-import { drawnScript } from './world/drawn-script.js';
 import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { createTerrainOutbox } from './world/terrain-post.js';

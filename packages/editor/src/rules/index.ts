@@ -130,6 +130,7 @@ export {
 } from './script/bulk.js';
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
 export { type DeletedLines, deleteFromScript, deleteRules, type ScriptThing } from './script/delete.js';
+export { drawnScript, drawsSameWorld } from './script/drawn-script.js';
 export { type CopyName, duplicateLine, duplicateRules, lineCopyRefused } from './script/duplicate.js';
 export {
   commitEndingEdit,

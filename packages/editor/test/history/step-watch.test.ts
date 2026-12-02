@@ -1,9 +1,9 @@
-import { createHistory } from '@open-northland/editor/history';
-import { commitScriptEdit, setRule } from '@open-northland/editor/rules';
-import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
-import { createStepWatch } from '../../../src/editor/shell/step-watch.js';
+import { createHistory } from '../../src/history/index.js';
+import { createStepWatch } from '../../src/history/step-watch.js';
+import { commitScriptEdit, setRule } from '../../src/rules/index.js';
+import { commitTextEdit, mapTexts, setText } from '../../src/texts/index.js';
+import { openWithScript, rulesScript } from '../fixtures/rules.js';
 
 /** The fixture's map with a watch over its main script and texts, heard on every change. */
 function watched() {

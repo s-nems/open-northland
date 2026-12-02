@@ -2,14 +2,12 @@ import {
   buildProblemReport,
   type Check,
   createProblemChecker,
-  intendedMark,
-  intendedMarksToSave,
-  markKey,
+  keptIntendedMarks,
   type ProblemRow,
+  setIntendedMarks,
 } from '@open-northland/editor/check';
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
+import type { History } from '@open-northland/editor/history';
 import type { IntendedMark, MapModel } from '@open-northland/editor/model';
-import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import type { GameStageCheck } from './worker/link.js';
 
 /** How long the map rests after an edit before the game's stages read it again: an editor design
@@ -110,31 +108,16 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     rows,
     settled,
     blocking: async () => (await settled()).filter((row) => row.blocksPlay),
-    setIntended(row, intended) {
-      const { editor } = model;
-      const marks = row.findings.map((finding) => intendedMark(finding.check, finding.subject));
-      const own = new Set(marks.map(markKey));
-      const held = new Set(editor.intended.map(markKey));
-      const next = intended
-        ? [...editor.intended, ...marks.filter((mark) => !held.has(markKey(mark)))]
-        : editor.intended.filter((mark) => !own.has(markKey(mark)));
-      if (next.length > MAX_LIST_ENTRIES) return false;
-      commitDocumentEdit(model, deps.history, {
-        stage: 'check',
-        subMap: null,
-        step: { key: intended ? 'check.steps.intended' : 'check.steps.unmarked', params: {} },
-        swaps: [{ document: 'editor', base: editor, next: { ...editor, intended: next }, parts: [] }],
-      });
-      return true;
-    },
-    keptMarks(intended) {
-      const page = checker.refresh(model);
-      if (game.checkedAt === model.generation && !game.failed && game.omitted === 0)
-        return intendedMarksToSave([...game.findings, ...page], intended);
-      const kept = new Set(intendedMarksToSave(page, intended).map(markKey));
-      const unique = new Map(intended.map((mark) => [markKey(mark), mark]));
-      return [...unique.values()].filter((mark) => !pageIds.has(mark.check) || kept.has(markKey(mark)));
-    },
+    setIntended: (row, intended) => setIntendedMarks(model, deps.history, row, intended),
+    keptMarks: (intended) =>
+      keptIntendedMarks(
+        intended,
+        { ids: pageIds, findings: checker.refresh(model) },
+        {
+          findings: game.findings,
+          current: game.checkedAt === model.generation && !game.failed && game.omitted === 0,
+        },
+      ),
     health: () => ({ omitted: game.omitted, failed: game.failed }),
     listen(changed) {
       listeners.add(changed);

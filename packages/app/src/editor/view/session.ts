@@ -3,6 +3,8 @@ import {
   type ConversionNotes,
   conversionCheck,
   type GroundContent,
+  headquartersKeys,
+  housesInWater,
   mapChecks,
 } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -13,7 +15,6 @@ import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
-import { headquartersKeys, housesInWater } from '../check/worker/headquarters.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';

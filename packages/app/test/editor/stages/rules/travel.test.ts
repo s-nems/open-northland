@@ -1,4 +1,4 @@
-import { createHistory } from '@open-northland/editor/history';
+import { createHistory, createStepWatch } from '@open-northland/editor/history';
 import {
   addLine,
   commitScriptAndTextsEdit,
@@ -12,7 +12,6 @@ import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts'
 import type { RuleId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../editor/test/fixtures/rules.js';
-import { createStepWatch } from '../../../../src/editor/shell/step-watch.js';
 import { changedByStep } from '../../../../src/editor/stages/rules/travel.js';
 
 /** The fixture's rules with a watch on every change of the main map's documents, and what the last

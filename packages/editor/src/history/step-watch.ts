@@ -1,4 +1,4 @@
-import type { History, StepInfo } from '@open-northland/editor/history';
+import type { History, StepInfo } from './history.js';
 
 /** The documents a stage reads as they stood before the last step, which tell what an undo or redo of
  *  it changed. */

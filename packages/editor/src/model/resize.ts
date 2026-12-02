@@ -58,6 +58,18 @@ export function sideRefusal(side: number): SideRefusal | null {
   return null;
 }
 
+const WHOLE = /^\s*-?\d+\s*$/;
+
+/** A side as typed: its number in cells, or why a map cannot have it. */
+export type ReadSide = { readonly side: number } | { readonly refused: SideRefusal };
+
+/** The side `typed` names: a whole number the editor takes as a map's side, or why not. */
+export function readSide(typed: string): ReadSide {
+  const side = WHOLE.test(typed) ? Number(typed) : Number.NaN;
+  const refused = sideRefusal(side);
+  return refused === null ? { side } : { refused };
+}
+
 /** `value` toward zero to a whole number of row pairs, never -0. */
 const inRowPairs = (value: number): number => ROW_PAIR * Math.trunc(value / ROW_PAIR) + 0;
 

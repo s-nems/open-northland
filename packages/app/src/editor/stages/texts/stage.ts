@@ -1,7 +1,7 @@
 import type { AssetId, SubMapId } from '@open-northland/data';
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { AssetStep } from '@open-northland/editor/assets';
-import { type History, swapChanges } from '@open-northland/editor/history';
+import { createStepWatch, type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
@@ -23,7 +23,6 @@ import type { MapPick } from '../../shell/armed.js';
 import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { typedMapName } from '../../shell/map-text.js';
-import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { UploadConverter } from '../../uploads/convert.js';

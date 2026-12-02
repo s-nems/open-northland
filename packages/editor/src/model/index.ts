@@ -30,6 +30,7 @@ export {
 } from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
+export { changed, changesOf, editedRefs, type PostedChange, postedMap } from './posted.js';
 export {
   COLUMN_STEP,
   cellsBetween,
@@ -70,9 +71,11 @@ export {
   nodeShift,
   overlapOf,
   RESIZE_ANCHORS,
+  type ReadSide,
   type ResizeAnchor,
   type ResizeFrame,
   type ResizeRequest,
+  readSide,
   resizeFrame,
   type SideRefusal,
   sideRefusal,

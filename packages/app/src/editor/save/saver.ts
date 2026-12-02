@@ -3,11 +3,11 @@ import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { CatalogueText, EditedDocument, EditorDocument, MapModel } from '@open-northland/editor/model';
+import { changesOf, type PostedChange, postedMap } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { LoweringRows, MapAssetFile, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { diag } from '../../diag/index.js';
 import type { ZipExport } from '../map-file/refusal.js';
-import { changesOf, type PostedChange, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 
 /** The step a copy's name is in the history: the map's name changed, as the texts stage names it. */

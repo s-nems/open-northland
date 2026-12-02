@@ -5,8 +5,10 @@ import {
   type MapModel,
   type MapScopeModel,
   RESIZE_ANCHORS,
+  type ReadSide,
   type ResizeAnchor,
   type ResizeFrame,
+  readSide,
 } from '@open-northland/editor/model';
 import type { ObjectCategory } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
@@ -22,7 +24,7 @@ import { button, element, setAttribute, setDisabled, setTip, write } from '../..
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { type ReadSide, readSide, sideRefusalText } from '../../controls/side.js';
+import { sideRefusalText } from '../../controls/side.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote } from '../../shell/note.js';
 import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';

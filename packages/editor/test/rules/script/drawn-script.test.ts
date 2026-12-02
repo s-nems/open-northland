@@ -1,7 +1,7 @@
 import { type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
-import { drawnScript, drawsSameWorld } from '../../../../src/editor/view/world/drawn-script.js';
+import { drawnScript, drawsSameWorld } from '../../../src/rules/script/drawn-script.js';
+import { rulesScript } from '../../fixtures/rules.js';
 
 describe('the script the editor’s world draws', () => {
   it('skips each rule with an empty field and leaves out what names an emptied place in a computer plan', () => {

@@ -1,4 +1,4 @@
-import { type CellSize, MAP_SIDE } from '@open-northland/editor/model';
+import { type CellSize, MAP_SIDE, readSide } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import { groundPlanOf, type PictureColour } from '@open-northland/editor/terrain';
 import {
@@ -14,7 +14,7 @@ import {
 import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
-import { readSide, sideRefusalText } from '../controls/side.js';
+import { sideRefusalText } from '../controls/side.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { createNote } from '../shell/note.js';
 import { groundName } from '../stages/terrain/options.js';

@@ -1,18 +1,16 @@
 import type { SubMapId } from '@open-northland/data';
+import { type MetaDocument, SUB_MAP_DOCUMENTS } from '@open-northland/map-format';
+import type { EditorDocument } from './editor-document.js';
 import type {
   DocumentRef,
   EditableMeta,
   EditedDocument,
-  EditorDocument,
-  EditorTerrain,
   MapContent,
   MapModel,
   MapScopeModel,
   ScopeDocuments,
-  TerrainLanes,
-  TerrainNames,
-} from '@open-northland/editor/model';
-import { type MetaDocument, SUB_MAP_DOCUMENTS } from '@open-northland/map-format';
+} from './map-model.js';
+import type { EditorTerrain, TerrainLanes, TerrainNames } from './terrain.js';
 
 /** One document as it changed since a worker's copy last took one: a value document whole, a terrain
  *  as the lanes and dictionaries that changed, each whole, with its size, which a resize changes, and

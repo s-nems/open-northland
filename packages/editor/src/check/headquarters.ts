@@ -1,6 +1,6 @@
-import type { HouseWater, HouseWaterOf } from '@open-northland/editor/check';
-import type { HeadquartersTest } from '@open-northland/editor/players';
 import type { MapContentNames } from '@open-northland/map-format';
+import type { HeadquartersTest } from '../players/index.js';
+import type { HouseWater, HouseWaterOf } from './catalogue/ground.js';
 
 /** What joins a house record's name and level in a key of {@link headquartersKeys}: no name holds it. */
 export const HEADQUARTERS_KEY_JOIN = '\u0000';

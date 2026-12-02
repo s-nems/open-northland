@@ -1,7 +1,7 @@
 import type { Finding } from '@open-northland/editor/check';
 import type { MapModel } from '@open-northland/editor/model';
+import { changesOf, postedMap } from '@open-northland/editor/model';
 import { diag } from '../../../diag/index.js';
-import { changesOf, postedMap } from '../../save/changes.js';
 import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 
 /** The page's end of the check worker. */

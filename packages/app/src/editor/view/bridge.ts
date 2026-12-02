@@ -1,6 +1,7 @@
 import type { NodeBox, SubMapId } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import { type CellShift, type MapModel, type ModelChange, scopeOf } from '@open-northland/editor/model';
+import { drawsSameWorld } from '@open-northland/editor/rules';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
 import { diag } from '../../diag/index.js';
 import type { DrawnWorld } from './drawn-world.js';
@@ -8,7 +9,6 @@ import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { DrawnWaves } from './waves.js';
-import { drawsSameWorld } from './world/drawn-script.js';
 import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
