@@ -1,6 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type OwnedUnit, setGathers, setJob, setOwner, setUnitLabel } from '@open-northland/editor/objects';
+import { GAP } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
@@ -33,8 +34,6 @@ const KEYS = {
   x: 'unit.x',
   y: 'unit.y',
 } as const;
-/** What a rule sentence quoted in a tip shows in place of its blanks. */
-const RULE_GAP = '…';
 /** The dropdown entry that frees a gatherer to take whatever his trade gathers; no good's slug is empty. */
 const ANY_GOOD = '';
 
@@ -166,8 +165,8 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     // The rule that raises or lowers a wonder in the game, as „Skrypty” offers it.
     if (wonder) {
       const rule = formatMessage(deps.words.rules.vocabulary.results.setBuildingLevel, {
-        buildings: RULE_GAP,
-        level: RULE_GAP,
+        buildings: GAP,
+        level: GAP,
       });
       setTip(pick.button, formatMessage(own.wonderStages.tip, { rule }));
     }
