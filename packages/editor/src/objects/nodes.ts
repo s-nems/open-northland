@@ -1,6 +1,10 @@
 import { GROUND_VOID, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type GroundTable, nodeKindsInBox } from '@open-northland/data/map-format';
+import { halfCellToScreenX } from '@open-northland/render/data';
 import type { EditorTerrain } from '../model/index.js';
+
+/** A cell's width on the screen, in px, which the spacing of herds and shoals counts in. */
+export const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
 
 /** A node of the half-cell lattice. */
 export interface LatticeNode {

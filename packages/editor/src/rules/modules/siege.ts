@@ -9,6 +9,7 @@ import {
   moduleOf,
   moduleStep,
   refusedModuleEdit,
+  SECONDS_PER_MINUTE,
   switchModule,
 } from './module.js';
 
@@ -128,8 +129,6 @@ export function switchSiege(script: ScriptDocument, siege: Siege | null): SiegeE
   return switchModule(script, 'siege', siege);
 }
 
-const MINUTE = 60;
-
 /** The seats a siege takes at least: its stronghold, a targeted seat and that seat's raider, three
  *  seats apart as the module's seat rules ask. */
 const SIEGE_SEATS = 3;
@@ -147,19 +146,25 @@ const NEW_JOB_MIX = [
 /** A new siege's schedule: a first attack of 10 men at 30:00, then one of 20 every 20:00, each ended
  *  once 80 % of its men fell or 10:00 after it set out, as the content's siege map opens. Editor
  *  design values. */
-const NEW_LAUNCH = { landPeople: 10, ships: 0, atSeconds: 30 * MINUTE } as const;
-const NEW_REPEAT = { everySeconds: 20 * MINUTE, waves: [{ landPeople: 20, ships: 0 }] } as const;
+const NEW_LAUNCH = { landPeople: 10, ships: 0, atSeconds: 30 * SECONDS_PER_MINUTE } as const;
+const NEW_REPEAT = { everySeconds: 20 * SECONDS_PER_MINUTE, waves: [{ landPeople: 20, ships: 0 }] } as const;
 const NEW_END_DEAD_PCT = 80;
-const NEW_END_AFTER_SECONDS = 10 * MINUTE;
+const NEW_END_AFTER_SECONDS = 10 * SECONDS_PER_MINUTE;
 /** A new siege's guard: 20 soldiers, 5 more per targeted seat every 30:00 up to 30, refilled every
  *  40 s with 2 men and one more for every 15:00 up to 16, the content's siege map's beat for a smaller
  *  stronghold. Editor design values. */
 const NEW_GUARD = {
   base: 20,
   perSeatStep: 5,
-  stepSeconds: 30 * MINUTE,
+  stepSeconds: 30 * SECONDS_PER_MINUTE,
   perSeatMax: 30,
-  refill: { everySeconds: 40, basePeople: 2, stepPeople: 1, stepSeconds: 15 * MINUTE, maxPeople: 16 },
+  refill: {
+    everySeconds: 40,
+    basePeople: 2,
+    stepPeople: 1,
+    stepSeconds: 15 * SECONDS_PER_MINUTE,
+    maxPeople: 16,
+  },
 } as const;
 
 /**

@@ -9,6 +9,7 @@ import {
 } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
 import { relinked, storedLinks } from '../objects/links.js';
+import { SEAT_FIELD } from '../rules/catalogue.js';
 import {
   type PlacedShape,
   placeShapes,
@@ -132,8 +133,6 @@ export function namedUnits(script: ScriptDocument): Set<string> {
 /** The values a group field holds in place of a group: a line with one counts whatever group a unit
  *  is in. */
 const NO_GROUP_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'none']);
-/** A condition's seat field. */
-const SEAT_FIELD = 'seat';
 
 /**
  * The rules with a condition that counts or finds the units of `seat` no group holds: a group field set

@@ -13,6 +13,7 @@ import {
   planValue,
   SIGNAL_FIELD,
 } from '../../players/plan/fields.js';
+import { TRIBE_FIELD } from '../catalogue.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
 import { duration, groupText, type Numbered, placeText, type SentenceContext, seatText } from './values.js';
@@ -42,8 +43,6 @@ interface PlanRendering {
   readonly words: PlanVocabulary;
 }
 
-/** The tribe a seat plays, which a created person's tribe is left out at. */
-const TRIBE_FIELD = 'tribe';
 const GROUP_FIELD = 'group';
 const ORDERS_FIELD = 'orders';
 /** The field a combined condition's `{conditions}` stands for. */

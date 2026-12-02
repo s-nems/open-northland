@@ -15,7 +15,7 @@ import {
   WEATHER_DENSITY_STEP,
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../terrain/tint-stroke.js';
-import { SEAT_TRIBE } from './catalogue.js';
+import { SEAT_FIELD, SEAT_TRIBE, TRIBE_FIELD } from './catalogue.js';
 import type { Bounds } from './modules/module.js';
 import { COUNT_FIELD, countedPeople, isPeopleLine, PEOPLE_COUNT, peopleCount } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
@@ -238,12 +238,6 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
 
 /** The names a slot edit reads: the tribe a seat plays. */
 type SeatTribes = Pick<SentenceNames, 'seatTribe'>;
-
-/** The field the seat stands in whose own tribe a tribe field beside it takes. */
-const SEAT_FIELD = 'seat';
-
-/** The field of a tribe that stands beside the seat. */
-const TRIBE_FIELD = 'tribe';
 
 /** Whether the tribe beside the seat of `slot` is left out: unfilled while the seat is, or the seat's
  *  own. */

@@ -9,6 +9,7 @@ import type {
   SubMapId,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
+import { NO_GROUP } from '../catalogue.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import type { Troop } from './waves.js';
 import {
@@ -19,8 +20,6 @@ import {
   type RecipeWriter,
   writeRecipe,
 } from './writer.js';
-
-const NO_GROUP = 'none';
 
 /** How reinforcements come by ship: the ship's type and its seats beside the commander's, where it lies
  *  moored at the start, and where its men appear to walk aboard. */

@@ -17,6 +17,7 @@ import {
   moduleOf,
   moduleStep,
   refusedModuleEdit,
+  SECONDS_PER_MINUTE,
   switchModule,
 } from './module.js';
 import { type ModuleNotice, noticed, writtenNotice } from './notice.js';
@@ -108,14 +109,13 @@ const {
   slug,
 } = GEAR_SCHEDULE_BOUNDS;
 
-const MINUTE = 60;
 /** A new schedule: one step at 1:00:00 that hands out leather armour to every soldier, the content's
  *  siege map's first step in short. Editor design values. */
-const NEW_STEP_SECONDS = 60 * MINUTE;
+const NEW_STEP_SECONDS = 60 * SECONDS_PER_MINUTE;
 const NEW_GRANT: GearGrant = { goods: ['armor_leather'], chancePct: percent, extraChancePct: 0 };
 /** The time a new step takes after the last one: 15:00, the content's siege map's steps' beat. Editor
  *  design value. */
-const NEW_STEP_GAP_SECONDS = 15 * MINUTE;
+const NEW_STEP_GAP_SECONDS = 15 * SECONDS_PER_MINUTE;
 
 function gearStep(step: GearStepName, params: CatalogueText['params'] = {}): CatalogueText {
   return moduleStep('gearSchedule', step, params);

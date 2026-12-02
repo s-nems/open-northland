@@ -18,6 +18,7 @@ import {
 } from '@open-northland/data/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { TRAIT_PRESETS } from '../catalogue.js';
+import { SECONDS_PER_MINUTE } from '../modules/module.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
@@ -89,7 +90,6 @@ interface SlotStyle {
   readonly fromOne: boolean;
 }
 
-const SECONDS_PER_MINUTE = 60;
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
 

@@ -12,6 +12,8 @@ type Modules = ScriptDocument['modules'];
 export type ModuleName = Extract<keyof Modules, string>;
 export type ModuleOf<Name extends ModuleName> = NonNullable<Modules[Name]>;
 
+export const SECONDS_PER_MINUTE = 60;
+
 /** An edit of a module, or why the script stayed as it was. */
 export type ModuleEdit<Refusal extends string> = ScriptEdit & { readonly refused: Refusal | null };
 

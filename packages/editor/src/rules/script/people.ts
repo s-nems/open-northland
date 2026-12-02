@@ -13,7 +13,7 @@ import {
   storedIn,
 } from '@open-northland/data/map-format';
 import type { EquipmentPlace } from '../../objects/equipment.js';
-import { ONE_PERSON } from '../catalogue.js';
+import { NO_GROUP, ONE_PERSON } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { ruleEdit, ruleOf, withRule } from './rules.js';
 import { addGroup, type ThingRefusal } from './things.js';
@@ -34,7 +34,6 @@ export const COUNT_FIELD = 'count';
 export const EQUIPMENT_FIELD = 'equipment';
 /** The fewest and the most people one line gives: the game places no more than its cap. */
 export const PEOPLE_COUNT = { min: ONE_PERSON, max: MISSION_SPAWN_HUMANS } as const;
-const NO_GROUP = 'none';
 const EQUIP = 'equipPeople';
 const GROUP_FIELD = 'people';
 const STEP: RuleStep = 'equipment';

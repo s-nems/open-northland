@@ -1,4 +1,4 @@
-import { GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { GROUND_WATER } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_LONG_LIST_ENTRIES,
@@ -9,7 +9,7 @@ import {
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, freeId, type MapModel, scopeOf } from '../model/index.js';
-import { groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { CELL_PX, groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
 type AnimalUnit = Extract<Unit, { readonly kind: 'animal' }>;
@@ -17,9 +17,6 @@ type AnimalUnit = Extract<Unit, { readonly kind: 'animal' }>;
 /** „Ile zwierząt w stadzie”: 1 to 20 animals, 4 unless the author picks another.
  *  Editor design values. */
 export const HERD_SIZE = { least: 1, most: 20, initial: 4 } as const;
-
-/** A cell's width on the screen, in px. */
-const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
 /** A herd's animals stand at least a cell's width apart, so each one shows, and no farther than six
  *  cells' width from the node clicked. Editor design values. */
 const HERD_GAP_PX = CELL_PX;

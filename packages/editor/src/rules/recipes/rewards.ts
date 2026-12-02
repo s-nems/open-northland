@@ -1,11 +1,11 @@
 import type { ActionLine, AreaId, Seat } from '@open-northland/data/map-format';
 import type { Stance } from '../../players/relations.js';
+import { NO_GROUP } from '../catalogue.js';
 import { shortcutLines } from '../script/shortcuts.js';
 import type { PlaceChoice, RecipeWriter } from './writer.js';
 
 /** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
  *  commander as 143 of the corpus's 216 vehicles do. */
-const NO_GROUP = 'none';
 const WITH_CAPTAIN = true;
 
 /** What an unlock opens to a seat: a building, a profession or a product. */

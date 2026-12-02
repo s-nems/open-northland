@@ -14,6 +14,7 @@ import {
   GOAL_ROWS,
   type Neutral,
   RESULT_ROWS,
+  SEAT_FIELD,
   SEAT_TRIBE,
   SHORTCUT_ROWS,
   type Shortcut,
@@ -26,8 +27,7 @@ import { duration, type SentenceContext, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
 type TypedLine = ConditionLine | ActionLine;
-/** The field of the seat a tribe beside it belongs to, and of the level beside a building. */
-const SEAT_FIELD = 'seat';
+/** The field of the level beside a building. */
 const HOUSE_LEVEL_FIELD = 'level';
 
 /** A catalogue row as the renderer reads it; a row is only ever read with a line of its own opcode. */

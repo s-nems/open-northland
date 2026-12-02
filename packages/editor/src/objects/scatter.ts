@@ -28,7 +28,7 @@ import { SHOAL_FISH } from './fish.js';
 import type { FreeNodes, NodeTaker } from './free.js';
 import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
 import type { LandscapeKind } from './landscape.js';
-import { brushNodes, brushReach, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { brushNodes, brushReach, CELL_PX, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 import {
   DENSITY_FACTORS,
   GROUND_NAMES,
@@ -138,8 +138,6 @@ const CLUMP_NODES = 8;
  *  clearings rather than a gentle haze. An editor design value. */
 const CLUMP_CONTRAST = 1.6;
 const HALF = 0.5;
-/** A cell's width on the screen, in px, which the spacing of herds and shoals counts in. */
-const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
 /** The 32-bit range a hash maps to 0 up to 1 over. */
 const UINT32_RANGE = 2 ** 32;
 

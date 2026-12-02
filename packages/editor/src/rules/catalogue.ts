@@ -104,9 +104,14 @@ const count = (value: number): Figure => ({ kind: 'count', count: value });
 /** `spawnPerson` gives one person; its count reads as `spawnPeople`'s. */
 export const ONE_PERSON = 1;
 
+/** The group form of a line that puts what it makes or counts in no group. */
+export const NO_GROUP = 'none';
+/** A line's seat field. */
+export const SEAT_FIELD = 'seat';
+/** A line's tribe field, which beside a seat may take the seat's own tribe. */
+export const TRIBE_FIELD = 'tribe';
 /** The tribe beside a seat, a group a line gives what it makes or counts, and a behavior of no trait
  *  hide at rest. */
-const NO_GROUP = 'none';
 const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL = 'adult_animal';
