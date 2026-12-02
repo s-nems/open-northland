@@ -25,10 +25,12 @@ export interface PlanFocus {
   /** Open the tab of the control of `key`, bring the control into view and give it the keyboard;
    *  whether the plan shows one. */
   control(key: string): boolean;
+  /** Put the keyboard on line `at` of `list`, with `unfilledFirst` on the first slot it has yet to fill;
+   *  the line, null while the plan lacks it. */
   line(list: LineList, at: number, unfilledFirst?: boolean): HTMLElement | null;
-  /** Open the tab of the line of `key` and put the keyboard on its first control, or with
-   *  `unfilledFirst` on the first slot it has yet to fill; the line, null while the plan lacks it. */
-  lineKey(key: string, unfilledFirst?: boolean): HTMLElement | null;
+  /** Open the tab of the line of `key` and put the keyboard on its first control; the line, null while
+   *  the plan lacks it. */
+  lineKey(key: string): HTMLElement | null;
   /** Land on the field `path` names, coming from afar, and outline its line, or the control outside a
    *  line, for a moment. */
   path(path: readonly (string | number)[]): void;
@@ -76,7 +78,7 @@ export function createPlanFocus(deps: PlanFocusDeps): PlanFocus {
   return {
     control: focusControl,
     line: focusLine,
-    lineKey: focusLineKey,
+    lineKey: (key) => focusLineKey(key),
     path: focusPath,
     jump(list, at) {
       lit.show(focusLine(list, at));

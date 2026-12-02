@@ -10,7 +10,7 @@ import { createTeamPick } from './team-pick.js';
 import { type PlayersView, seatName } from './view.js';
 
 /** The key of a player's team select in the list of teams. */
-export const teamKey = (seat: Seat): string => `teams.${seat}`;
+const teamKey = (seat: Seat): string => `teams.${seat}`;
 
 /** „Drużyny” and „Stosunki” of the whole map. */
 export interface Teams {
