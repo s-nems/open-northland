@@ -4,7 +4,8 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../shell/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { groupTitle, type PlayersContext, ruleName } from './context.js';
+import { groupTitle } from '../../units/names.js';
+import { type PlayersContext, ruleName } from './context.js';
 import { askFirst } from './start-asks.js';
 
 /** How many rules the question names before it counts the rest. An editor design

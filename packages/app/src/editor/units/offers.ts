@@ -22,8 +22,8 @@ import { countText, formatMessage } from '../../i18n/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { createNote, noteLine } from '../shell/note.js';
-import { countedLabel, groupTitle } from '../stages/players/context.js';
-import { listHead } from './list.js';
+import { countedLabel, listHead } from './list.js';
+import { groupTitle } from './names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;

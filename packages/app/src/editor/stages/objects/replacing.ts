@@ -17,8 +17,8 @@ import { positionOf } from '../../../game/snapshot/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText } from '../../../i18n/index.js';
 import { hexAt } from '../../layers/hexes.js';
+import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';
-import type { StartWorld } from '../players/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 

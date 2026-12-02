@@ -3,7 +3,8 @@ import { element, setHidden, setStyleVar, write } from '../../../hud/dom/parts/d
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
 import { seatChipOf } from '../../shell/seat-ink.js';
-import { countedLabel, noticeLine, type PlayersContext } from './context.js';
+import { countedLabel } from '../../units/list.js';
+import { noticeLine, type PlayersContext } from './context.js';
 import { createRelationsGrid } from './grid.js';
 import { createTeamPick } from './team-pick.js';
 import { type PlayersView, seatName } from './view.js';

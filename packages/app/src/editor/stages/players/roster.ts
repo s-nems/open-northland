@@ -5,7 +5,8 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import { countText, formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
-import { countedLabel, type PlayersContext } from './context.js';
+import { countedLabel } from '../../units/list.js';
+import type { PlayersContext } from './context.js';
 import { createSeatRow, rowKey, type SeatRow } from './seat-row.js';
 import type { PlayersView } from './view.js';
 

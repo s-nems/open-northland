@@ -18,16 +18,17 @@ import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
-import type { PlayersContext } from './context.js';
+import { contentName, personName } from '../../units/names.js';
 import {
   type OtherStart,
   type StartRefusal,
   startGround,
   startRefusal,
   type WorldGround,
-} from './start-ground.js';
-import { contentName, type PlayersView, personName, seatName } from './view.js';
+} from '../../units/start-ground.js';
+import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
+import type { PlayersContext } from './context.js';
+import { type PlayersView, seatName } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
 

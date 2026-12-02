@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
-import type { Group, RuleId, UnitId } from '@open-northland/map-format';
+import type { RuleId, UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../hud/dom/parts/dropdown.js';
@@ -14,10 +14,10 @@ import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import { shownMapText } from '../../shell/map-text.js';
 import type { ToastActions } from '../../shell/toast.js';
+import type { PlayerChoices } from '../../units/choices.js';
+import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
-import type { PlayerChoices } from './choices.js';
-import type { StartWorld } from './start-ground.js';
 import type { PlayersView } from './view.js';
 
 /** What the stage does on the map: its armed pick, the starts' marks and the ghost of the one being
@@ -75,17 +75,6 @@ export interface PlayersContext {
   readonly goodIcons: GoodIconPainter;
 }
 
-/** A part's title, with how many it holds after it where `count` is given. */
-export function countedLabel(text: string, count?: number): HTMLElement {
-  const title = element('h4', 'editor-players__label');
-  write(title, text);
-  if (count === undefined) return title;
-  const counted = element('span', 'editor-players__count');
-  write(counted, String(count));
-  title.append(' ', counted);
-  return title;
-}
-
 /** Rule `rule` by its number and label: „#12 „Atak””. */
 export function ruleName(ctx: PlayersContext, rule: RuleId): string {
   const own = ctx.words.players.bans;
@@ -95,13 +84,6 @@ export function ruleName(ctx: PlayersContext, rule: RuleId): string {
   return label === undefined
     ? formatMessage(own.ruleNumber, { number })
     : formatMessage(own.rule, { number, label: shownMapText(label) });
-}
-
-/** Group `group` as a sentence names it: its name in quotes, or „nr 12” when it has none. */
-export function groupTitle(words: EditorMessages, group: Pick<Group, 'label' | 'number'>): string {
-  return group.label === undefined
-    ? formatMessage(words.players.start.groupNumber, { number: group.number })
-    : formatMessage(words.rules.vocabulary.values.quoted, { text: shownMapText(group.label) });
 }
 
 /** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */

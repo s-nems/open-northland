@@ -6,8 +6,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createStepper } from '../../../controls/stepper.js';
 import { noteLine } from '../../../shell/note.js';
+import type { ExperienceTrackChoice, PlayerChoices } from '../../../units/choices.js';
 import { listAdder, listRow } from '../../../units/list.js';
-import type { ExperienceTrackChoice, PlayerChoices } from '../../players/choices.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 
 /** The key of the section's controls, which the keyboard finds again once they are drawn anew. */

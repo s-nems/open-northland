@@ -24,11 +24,13 @@ import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/
 import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';
 import { createNote, noteLine } from '../../shell/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { countedLabel, groupTitle, type PlayersContext } from './context.js';
+import { countedLabel } from '../../units/list.js';
+import { buildingName, contentName, groupTitle } from '../../units/names.js';
+import type { PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
 import { OBJECTS_KEY, STOCK_ADD_KEY, startHolds } from './start-holds.js';
-import { buildingName, contentName, type PlayersView } from './view.js';
+import type { PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Start['headquarters'];

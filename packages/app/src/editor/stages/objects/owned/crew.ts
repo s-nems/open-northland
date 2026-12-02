@@ -17,7 +17,7 @@ import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
-import type { PlayerChoices } from '../../players/choices.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 import { type InspectorNotes, inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';
 import { ownedOn } from './hit.js';

@@ -18,7 +18,7 @@ import { loadOriginal } from '../../../src/editor/map-file/original.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
-import { playerChoices } from '../../../src/editor/stages/players/choices.js';
+import { playerChoices } from '../../../src/editor/units/choices.js';
 import { libraryClientOver } from '../../editor/library/support.js';
 import { directLink, storeRevision, watchedStorage } from '../../editor/save/support.js';
 import {

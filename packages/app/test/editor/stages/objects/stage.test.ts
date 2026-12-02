@@ -26,7 +26,7 @@ import {
   type ObjectClipboard,
 } from '../../../../src/editor/stages/objects/select/clipboard.js';
 import { createObjectsStage } from '../../../../src/editor/stages/objects/stage.js';
-import type { PlayerChoices } from '../../../../src/editor/stages/players/choices.js';
+import type { PlayerChoices } from '../../../../src/editor/units/choices.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { stubClothing } from '../../support/clothing.js';
 import { CHOICES, HQ, WORLD } from '../../support/players-stage.js';

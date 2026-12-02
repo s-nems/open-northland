@@ -31,11 +31,12 @@ import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote, noteLine } from '../../shell/note.js';
 import { type SeatColor, seatChipOf, seatColourName, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { showStored, writeStored } from '../../shell/stored-text.js';
+import { contentName, controlName } from '../../units/names.js';
 import { lifts, liftsOf } from './bans.js';
 import { noticeLine, type PlayersContext, switchRow, withHeld } from './context.js';
-import { controlName, rowKey } from './seat-row.js';
+import { rowKey } from './seat-row.js';
 import { createTeamPick } from './team-pick.js';
-import { contentName, type PlayersView, typedName } from './view.js';
+import { type PlayersView, typedName } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 

@@ -8,7 +8,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
-import type { PlayerChoices } from '../../players/choices.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 import { inspectorRow } from '../inspector/parts.js';
 
 export type Building = Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>;

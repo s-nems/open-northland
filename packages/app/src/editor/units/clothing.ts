@@ -9,7 +9,7 @@ import { KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../shell/grid.js';
 import { createPopover, type Popover } from '../shell/popover.js';
 import { seatChipOf } from '../shell/seat-ink.js';
-import type { PlayerChoices } from '../stages/players/choices.js';
+import type { PlayerChoices } from './choices.js';
 import './clothing.css';
 
 type ColourName = (typeof PLAYER_COLOR_NAMES)[number];

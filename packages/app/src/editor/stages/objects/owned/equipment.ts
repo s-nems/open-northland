@@ -19,8 +19,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../../../shell/note.js';
-import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
-import { countedLabel } from '../../players/context.js';
+import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
+import { countedLabel } from '../../../units/list.js';
 import { inspectorRow } from '../inspector/parts.js';
 
 export type Person = Extract<OwnedUnit, { kind: 'person' }>;

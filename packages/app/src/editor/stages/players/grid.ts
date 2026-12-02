@@ -19,7 +19,8 @@ import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js'
 import { rovingGrid } from '../../shell/grid.js';
 import { noteLine } from '../../shell/note.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { countedLabel, noticeLine, type PlayersContext, switchRow } from './context.js';
+import { countedLabel } from '../../units/list.js';
+import { noticeLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
 import { type PlayersView, seatName } from './view.js';
 

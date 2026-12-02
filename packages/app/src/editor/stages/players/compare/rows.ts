@@ -9,7 +9,7 @@ import {
   withRadius,
 } from '@open-northland/editor/players';
 import { NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
-import type { PlayerChoices } from '../choices.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 
 /** The editor world as the comparison reads it: what every node allows, and the edges walks step along. */
 export interface ComparedWorld {

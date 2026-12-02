@@ -10,9 +10,9 @@ import type { StartGhost } from '../../../src/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../../src/editor/shell/armed.js';
 import type { MapPlace } from '../../../src/editor/shell/map/show-on-map.js';
 import type { ToastAction } from '../../../src/editor/shell/toast.js';
-import type { PlayerChoices } from '../../../src/editor/stages/players/choices.js';
 import type { PlayersMap } from '../../../src/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../../src/editor/stages/players/stage.js';
+import type { PlayerChoices } from '../../../src/editor/units/choices.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { type FakeMap, fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
 

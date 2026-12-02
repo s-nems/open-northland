@@ -28,7 +28,7 @@ import { mapFilePath } from '../../../src/content/map-source/files.js';
 import { savedCheck } from '../../../src/content/map-source/installed.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { loweringRowsOf } from '../../../src/editor/save/lowering-rows.js';
-import { playerChoices } from '../../../src/editor/stages/players/choices.js';
+import { playerChoices } from '../../../src/editor/units/choices.js';
 import {
   conversionViewUnderTest,
   hasRealIr,

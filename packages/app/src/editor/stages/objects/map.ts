@@ -7,10 +7,10 @@ import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToolMouse } from '../../shell/status/mouse-line.js';
+import type { StartWorld } from '../../units/start-ground.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { SignpostAids } from '../../view/signposts.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
-import type { StartWorld } from '../players/start-ground.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectMarks } from './marks.js';
 

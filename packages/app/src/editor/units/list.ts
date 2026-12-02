@@ -1,5 +1,5 @@
 import { type GoodIconPainter, goodIconMarkup } from '../../hud/dom/good-art.js';
-import { element } from '../../hud/dom/parts/dom.js';
+import { element, write } from '../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../hud/dom/parts/dropdown.js';
 import { KEY_ATTRIBUTE } from '../shell/control-key.js';
 import { createNote } from '../shell/note.js';
@@ -81,4 +81,15 @@ export function listAdder(
   holder.append(field, note.element);
   note.clearsOnLeaving(holder);
   return holder;
+}
+
+/** A part's title, with how many it holds after it where `count` is given. */
+export function countedLabel(text: string, count?: number): HTMLElement {
+  const title = element('h4', 'editor-players__label');
+  write(title, text);
+  if (count === undefined) return title;
+  const counted = element('span', 'editor-players__count');
+  write(counted, String(count));
+  title.append(' ', counted);
+  return title;
 }

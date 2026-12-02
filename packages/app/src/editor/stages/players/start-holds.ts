@@ -5,10 +5,11 @@ import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
-import { listHead } from '../../units/list.js';
+import { countedLabel, listHead } from '../../units/list.js';
+import { buildingName, contentName } from '../../units/names.js';
 import { stockList } from '../../units/stock.js';
-import { countedLabel, type PlayersContext } from './context.js';
-import { buildingName, contentName, type PlayersView } from './view.js';
+import type { PlayersContext } from './context.js';
+import type { PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Unit = ScriptDocument['units'][number];

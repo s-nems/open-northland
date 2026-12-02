@@ -7,7 +7,7 @@ import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, compareLabels, formatMessage } from '../../../../i18n/index.js';
-import type { NamedSlug, PlayerChoices } from '../../players/choices.js';
+import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
 import { type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue/catalogue.js';
 import type { OwnedEntry } from '../catalogue/entries.js';
 import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';

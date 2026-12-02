@@ -6,11 +6,10 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../shell/note.js';
+import type { PlayerChoices } from '../../../units/choices.js';
+import { buildingName, contentName, controlName } from '../../../units/names.js';
 import { createOffersBlock } from '../../../units/offers.js';
 import { stockList } from '../../../units/stock.js';
-import type { PlayerChoices } from '../../players/choices.js';
-import { controlName } from '../../players/seat-row.js';
-import { buildingName, contentName } from '../../players/view.js';
 import type { InspectorNotes, Section } from '../inspector/parts.js';
 
 /** The key of the stock's controls, which the keyboard finds again once they are drawn anew. */

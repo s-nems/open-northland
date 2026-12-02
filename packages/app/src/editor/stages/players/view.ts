@@ -8,12 +8,10 @@ import {
   teamsOf,
 } from '@open-northland/editor/players';
 import { hasEmptyField } from '@open-northland/editor/rules';
-import type { MetaDocument, Person, ScriptDocument, TextsDocument } from '@open-northland/map-format';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
+import type { MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';
-import type { NamedKind, PlayerChoices } from './choices.js';
+import type { PlayerChoices } from '../../units/choices.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -100,33 +98,4 @@ export function typedName(view: Pick<PlayersView, 'texts' | 'language'>, entry: 
 export function seatName(view: Pick<PlayersView, 'texts' | 'language'>, entry: SeatEntry): string {
   const typed = typedName(view, entry);
   return typed === '' ? seatColourName(entry.color) : shownMapText(typed);
-}
-
-/** A content name as the game names it, or one the content lacks as „<slug> (nie ma w grze)”. */
-export function contentName(
-  words: EditorMessages,
-  choices: PlayerChoices,
-  kind: NamedKind,
-  slug: string,
-): string {
-  return choices.name(kind, slug) ?? formatMessage(words.rules.addons.form.missingName, { name: slug });
-}
-
-/** A person by trade as the game names it, a monster by the monster's name; a man of no people by that
- *  name. */
-export function personName(words: EditorMessages, choices: PlayerChoices, person: Person): string {
-  if (person.noPeople === true) return words.objects.properties.noPeople;
-  const monster = choices.monsters.find(({ tribe, job }) => tribe === person.tribe && job === person.job);
-  return monster?.name ?? contentName(words, choices, 'job', person.job);
-}
-
-/** A placed building as the game names its type, or by its house record where the content lacks it. */
-export function buildingName(
-  ctx: { readonly words: EditorMessages; readonly choices: PlayerChoices },
-  building: { readonly house: string; readonly level: number },
-): string {
-  const type = ctx.choices.houseType(building.house, building.level);
-  return type === undefined
-    ? building.house
-    : contentName(ctx.words, ctx.choices, 'houseType', type.building);
 }

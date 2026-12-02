@@ -5,8 +5,7 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { countedLabel } from '../stages/players/context.js';
-import { type ListChoice, listAdder, listHead, listRow } from './list.js';
+import { countedLabel, type ListChoice, listAdder, listHead, listRow } from './list.js';
 
 /** The goods a stock holds of one kind where the content names no slots for its building, and the step
  *  of every stock's stepper. Editor design values. */

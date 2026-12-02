@@ -9,8 +9,8 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import { createNote, noteLine } from '../../../shell/note.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 import type { Clothing } from '../../../units/clothing.js';
-import type { PlayerChoices } from '../../players/choices.js';
 import {
   behaviourView,
   createInspectorFrame,

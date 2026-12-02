@@ -27,7 +27,7 @@ import {
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { stockSlotsForType, systems } from '@open-northland/sim';
-import { MONSTER_TRIBES } from '../../../catalog/creatures.js';
+import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import {
   JOB_BABY_FEMALE,
   JOB_BABY_MALE,
@@ -36,13 +36,13 @@ import {
   JOB_CIVILIST,
   JOB_SOLDIER_UNARMED,
   JOB_WOMAN,
-} from '../../../catalog/jobs.js';
-import { PROFESSIONS } from '../../../catalog/professions.js';
-import { heroFigures } from '../../../content/settler-gfx/hero-figures.js';
-import { WEAPON_GOOD_SLUG_BY_JOB } from '../../../game/sandbox/ids/weapons.js';
-import { compareLabels, tribeName } from '../../../i18n/index.js';
+} from '../../catalog/jobs.js';
+import { PROFESSIONS } from '../../catalog/professions.js';
+import { heroFigures } from '../../content/settler-gfx/hero-figures.js';
+import { WEAPON_GOOD_SLUG_BY_JOB } from '../../game/sandbox/ids/weapons.js';
+import { compareLabels, tribeName } from '../../i18n/index.js';
 
-/** A content name the stage offers: its slug and its name in the shown language, with the slug as a
+/** A content name the editor offers: its slug and its name in the shown language, with the slug as a
  *  detail where another record of the list has the same name. */
 export interface NamedSlug {
   readonly slug: string;
@@ -50,7 +50,7 @@ export interface NamedSlug {
   readonly detail?: string;
 }
 
-/** What the Players stage offers and names from the content, the same on every map. */
+/** What the editor offers and names for units and players from the content, the same on every map. */
 export interface PlayerChoices {
   /** The civilizations a player may be, by name. */
   readonly tribes: readonly NamedSlug[];

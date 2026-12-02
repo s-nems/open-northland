@@ -9,11 +9,7 @@ import {
   positionOfNode,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  type StartWorld,
-  startGround,
-  startRefusal,
-} from '../../../../src/editor/stages/players/start-ground.js';
+import { type StartWorld, startGround, startRefusal } from '../../../src/editor/units/start-ground.js';
 
 const SIZE = 40;
 const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;

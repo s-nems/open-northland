@@ -1,8 +1,8 @@
 import type { OwnedKindOf, OwnedUnit } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { PlayerChoices } from '../../players/choices.js';
-import { buildingName, personName } from '../../players/view.js';
+import type { PlayerChoices } from '../../../units/choices.js';
+import { buildingName, personName } from '../../../units/names.js';
 
 /** How the Objects stage names the buildings, people, vehicles and signposts of the map. */
 export interface OwnedNames {

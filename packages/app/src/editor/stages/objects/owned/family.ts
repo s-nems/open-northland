@@ -19,7 +19,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../../../shell/note.js';
-import type { PlayerChoices } from '../../players/choices.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 import { type InspectorNotes, inspectorLine, inspectorRow, type Section } from '../inspector/parts.js';
 import { unitCalled } from './identity.js';
 import type { OwnedNames } from './names.js';

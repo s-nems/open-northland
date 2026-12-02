@@ -7,7 +7,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapGroundTable } from '../../../src/content/map/ground.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
-import { playerChoices } from '../../../src/editor/stages/players/choices.js';
+import { playerChoices } from '../../../src/editor/units/choices.js';
 import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest, servedContentFile } from '../helpers.js';
 
 /** The shipped maps with a house the game leaves out at load for standing in water. */

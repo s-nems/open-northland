@@ -3,7 +3,7 @@ import { headquartersOf } from '@open-northland/editor/players';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import type { ShellWorld } from '../shell/index.js';
 import type { ObjectsContent } from '../stages/objects/stage.js';
-import type { PlayerChoices } from '../stages/players/choices.js';
+import type { PlayerChoices } from '../units/choices.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import type { MapScene } from './scene.js';

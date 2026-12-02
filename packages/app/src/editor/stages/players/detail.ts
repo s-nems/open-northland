@@ -20,16 +20,18 @@ import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine } from '../../shell/note.js';
 import { seatChipOf, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { createTabRow } from '../../shell/tab-row.js';
+import { countedLabel } from '../../units/list.js';
+import { buildingName, controlName } from '../../units/names.js';
 import { createOffersBlock } from '../../units/offers.js';
 import { createBansBlock } from './bans.js';
-import { countedLabel, type PlayersContext, switchRow } from './context.js';
+import { type PlayersContext, switchRow } from './context.js';
 import { createIdentity } from './identity.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
 import { PLAN_TABS, type PlanTab } from './plan/view.js';
-import { controlName, rowKey } from './seat-row.js';
+import { rowKey } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
-import { buildingName, type PlayersView } from './view.js';
+import type { PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 

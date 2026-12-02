@@ -1,19 +1,14 @@
 import type { Seat } from '@open-northland/data';
-import {
-  roomOffers,
-  type SeatControl,
-  seatEligibility,
-  shownControl,
-  teamOf,
-} from '@open-northland/editor/players';
+import { roomOffers, seatEligibility, shownControl, teamOf } from '@open-northland/editor/players';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { contentName, controlName } from '../../units/names.js';
 import type { PlayersContext } from './context.js';
-import { contentName, type PlayersView, seatName } from './view.js';
+import { type PlayersView, seatName } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -40,26 +35,6 @@ export interface SeatRow {
   /** Draw the row; `selected` while the detail shows the player, `armed` while the map waits for its
    *  start. */
   show(view: PlayersView, entry: SeatEntry, selected: boolean, armed: boolean): void;
-}
-
-/** The words of each control, the lobby's for those the lobby shows. */
-export function controlName(ctx: Pick<PlayersContext, 'words'>, control: SeatControl): string {
-  const lobby = messages().mainMenu.lobby;
-  const own = ctx.words.players.controls;
-  switch (control) {
-    case 'human':
-      return lobby.human;
-    case 'computer':
-      return lobby.vacantComputer;
-    case 'mapAi':
-      return lobby.vacantMapAi;
-    case 'room':
-      return own.room;
-    case 'closed':
-      return own.closed;
-    case 'idle':
-      return lobby.vacantIdle;
-  }
 }
 
 /** Who may take a seat that the room decides: a person, and the computer or nobody where the map lets

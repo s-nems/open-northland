@@ -1,7 +1,7 @@
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
-import type { NamedSlug } from '../../players/choices.js';
+import type { NamedSlug } from '../../../units/choices.js';
 
 /** The words of the nation switch: its caption and a button's tooltip naming the people. */
 export interface NationWords {

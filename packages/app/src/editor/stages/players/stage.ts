@@ -22,12 +22,12 @@ import { PLAYERS_DETAIL_MIN_PX, PLAYERS_LIST_MIN_PX } from '../../shell/frame/la
 import { keyboardFocusWithin } from '../../shell/keys.js';
 import type { ShowPlace } from '../../shell/map/show-on-map.js';
 import type { ToastActions } from '../../shell/toast.js';
+import type { PlayerChoices } from '../../units/choices.js';
 import type { ContentChoices } from '../rules/addons/choices.js';
 import type { ContentNames } from '../rules/content-names.js';
 import { createRuleMarks, guardPicks, type RulesMap } from '../rules/map-marks.js';
 import { ruleReading } from '../rules/reading.js';
 import { placeWhere } from '../rules/slots/entries.js';
-import type { PlayerChoices } from './choices.js';
 import { createStartComparison } from './compare/rows.js';
 import { createCompareView } from './compare/view.js';
 import type { PlayersContext, PlayersMap } from './context.js';

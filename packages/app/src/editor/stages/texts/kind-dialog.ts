@@ -9,7 +9,7 @@ import { bcp47Tag, countText, formatMessage, messages } from '../../../i18n/inde
 import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { controlName } from '../players/seat-row.js';
+import { controlName } from '../../units/names.js';
 import { endingName } from '../rules/ending/choices.js';
 
 /** Design px, an editor design value. */
