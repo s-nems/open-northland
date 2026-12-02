@@ -8,7 +8,7 @@ import {
   sentenceText,
 } from '@open-northland/editor/rules';
 import type { ActionLine, ConditionLine, MetaDocument, Rule, RuleId } from '@open-northland/map-format';
-import { foldPhrase } from '../../../hud/dom/parts/name-search.js';
+import { foldPhrase } from '../../shell/search-words.js';
 
 /** The texts of a rule the search reads, each as the author sees it. */
 export interface RuleFields {

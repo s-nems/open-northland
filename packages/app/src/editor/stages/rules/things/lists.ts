@@ -6,13 +6,13 @@ import {
   setStyleVar,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { foldPhrase, phraseAt } from '../../../../hud/dom/parts/name-search.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { createNote, type Note, noteLine } from '../../../shell/note.js';
 import type { Popover } from '../../../shell/popover.js';
 import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
+import { foldPhrase, phraseAt } from '../../../shell/search-words.js';
 import { itemsInView, type ListLayout, layOut } from '../layout.js';
 import { type AddMenuKind, type AddMenuWords, createAddMenu } from './add-menu.js';
 

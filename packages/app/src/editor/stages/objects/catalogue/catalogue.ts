@@ -24,7 +24,6 @@ import {
   groundGoodByObjectName,
   harvestGoodByObjectName,
 } from '../../../../content/map/resources.js';
-import { textWords } from '../../../../hud/dom/parts/name-search.js';
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
 import {
@@ -32,6 +31,7 @@ import {
   creatureName,
   resourceName,
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
+import { textWords } from '../../../shell/search-words.js';
 import {
   type CategoryWords,
   CHEST_TYPES,

@@ -4,7 +4,8 @@ import { type InstalledMapRecord, inBin } from '../../content/map-source/install
 import { listedRefusal, type RunningContent } from '../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../content/map-source/store.js';
 import { localizedMapText } from '../../game/map/strings.js';
-import { findsWords, searchWords } from '../../hud/dom/parts/name-search.js';
+import { searchWords } from '../../hud/dom/parts/name-search.js';
+import { findsWords } from '../shell/search-words.js';
 
 /** How long the bin keeps a map before it leaves for good, an editor design value. */
 export const BIN_KEEPS_DAYS = 30;

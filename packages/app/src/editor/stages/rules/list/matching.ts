@@ -1,8 +1,8 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { hasEmptyField, outOfPlay, type Referent, type ScriptIndex } from '@open-northland/editor/rules';
 import type { Rule, RuleId } from '@open-northland/map-format';
-import { foldPhrase } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { foldPhrase } from '../../../shell/search-words.js';
 import {
   type ListQuery,
   matchesQuery,

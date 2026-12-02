@@ -17,7 +17,6 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { findsWords } from '../../../../hud/dom/parts/name-search.js';
 import { createSwitch, type Switch } from '../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -26,6 +25,7 @@ import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { noteLine } from '../../../shell/note.js';
 import { createSearchField } from '../../../shell/search-field.js';
+import { findsWords } from '../../../shell/search-words.js';
 import { seatInk } from '../../../shell/seat-ink.js';
 import { depositUnits } from '../amounts.js';
 import {
