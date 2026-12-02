@@ -1,6 +1,6 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
-import { fillHelp } from '../../help/help.js';
+import { fillHelp } from '../../menu/help.js';
 import { createEditorMenu, type EditorMenuDeps } from '../../menu/menu.js';
 import type { EditorSettings } from '../../menu/settings.js';
 import type { ShellLanding } from '../navigation/landing.js';

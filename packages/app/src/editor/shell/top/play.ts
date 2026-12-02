@@ -2,22 +2,22 @@ import type { SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { seatControl } from '@open-northland/editor/players';
-import { lobbySeatNumber } from '../../content/map/refusal-text.js';
-import { GLYPH } from '../../hud/dom/icons.js';
-import { button, element, write } from '../../hud/dom/parts/dom.js';
-import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
-import { countText, formatMessage, messages } from '../../i18n/index.js';
-import type { EditorReturn } from '../../view/editor-address.js';
-import { editorSeats } from '../check/sentence.js';
+import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
+import { countText, formatMessage, messages } from '../../../i18n/index.js';
+import type { EditorReturn } from '../../../view/editor-address.js';
+import { editorSeats } from '../../check/sentence.js';
 import {
   type AskingDialog,
   type DialogActions,
   type EditorDialogSpec,
   openEditorDialog,
-} from '../controls/dialog.js';
-import { noteLine } from '../controls/note.js';
-import type { SaveFailure } from '../save/protocol.js';
-import type { SaveState } from '../shell/top/save-state.js';
+} from '../../controls/dialog.js';
+import { noteLine } from '../../controls/note.js';
+import type { SaveFailure } from '../../save/protocol.js';
+import type { SaveState } from './save-state.js';
 import './play.css';
 
 /** Design px. */

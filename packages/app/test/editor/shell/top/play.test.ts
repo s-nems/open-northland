@@ -2,13 +2,13 @@
 import type { ProblemRow } from '@open-northland/editor/check';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAP_ID, openedFixture } from '../../../../editor/test/fixtures/map.js';
-import { editorSeats, rowSentence } from '../../../src/editor/check/sentence.js';
-import { createPlay, playStep } from '../../../src/editor/play/flow.js';
-import type { SaveFailure } from '../../../src/editor/save/protocol.js';
-import { editorMessages } from '../../../src/i18n/editor/pol/index.js';
-import { setActiveLocale } from '../../../src/i18n/index.js';
-import { fixtureProblems } from '../support/map-check.js';
+import { MAP_ID, openedFixture } from '../../../../../editor/test/fixtures/map.js';
+import { editorSeats, rowSentence } from '../../../../src/editor/check/sentence.js';
+import type { SaveFailure } from '../../../../src/editor/save/protocol.js';
+import { createPlay, playStep } from '../../../../src/editor/shell/top/play.js';
+import { editorMessages } from '../../../../src/i18n/editor/pol/index.js';
+import { setActiveLocale } from '../../../../src/i18n/index.js';
+import { fixtureProblems } from '../../support/map-check.js';
 
 const FULL: SaveFailure = { kind: 'full', where: 'browser', needs: 1 };
 

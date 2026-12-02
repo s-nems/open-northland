@@ -2,7 +2,7 @@
 import { STAGES } from '@open-northland/editor/model';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { fillHelp } from '../../../src/editor/help/help.js';
+import { fillHelp } from '../../../src/editor/menu/help.js';
 import {
   CLIPBOARD_LETTERS,
   FIRST_STAGE_DIGIT,

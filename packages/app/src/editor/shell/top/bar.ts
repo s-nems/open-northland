@@ -21,7 +21,7 @@ export interface TopBar {
   readonly scope: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
-  /** „Zagraj”, which `play/flow.ts` answers. */
+  /** „Zagraj”, which `play.ts` answers. */
   readonly play: HTMLButtonElement;
   readonly help: HTMLButtonElement;
   /** The editor's menu: settings, help and the way out. */
