@@ -1,6 +1,6 @@
+import type { RegionTurn } from '@open-northland/editor/terrain';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { CLIPBOARD_LETTERS, ctrlName, ESC_NAME, letterName, letterOf } from '../../../shell/keys.js';
-import type { RegionTurn } from './clipboard.js';
 
 /** The letters of the tool's actions, with Ctrl or Cmd for the clipboard's. */
 const LETTERS = {

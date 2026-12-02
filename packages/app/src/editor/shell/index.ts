@@ -4,7 +4,7 @@ import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type MapScopeModel, STAGES, type StageId } from '@open-northland/editor/model';
 import { hasEmptyField } from '@open-northland/editor/rules';
-import { type GroundRules, roughnessExceptionAt } from '@open-northland/editor/terrain';
+import { type GroundRules, type RegionClipboard, roughnessExceptionAt } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { MetaDocument } from '@open-northland/map-format';
 import type {
@@ -62,7 +62,6 @@ import type { ContentChoices, MapChoice } from '../stages/rules/reading/choices.
 import type { ContentNames } from '../stages/rules/reading/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import type { GroundPlay } from '../stages/terrain/ground-play.js';
-import type { RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createSubMapActions } from '../sub-maps/actions.js';

@@ -12,17 +12,24 @@ import {
 } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
+  type ClipboardEntry,
   commitRegionEdit,
+  copiedEntry,
   copyRegion,
   type GroundRules,
   planRegionEdit,
+  type RegionClipboard,
   type RegionEdit,
   type RegionRefusal,
   type RegionRequest,
+  type RegionSource,
+  type RegionTurn,
   regionLoses,
   type SeatsLacking,
   seatsLacking,
   TRIANGLES,
+  turnedEntry,
+  withoutKeptTurn,
 } from '@open-northland/editor/terrain';
 import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import type { CellBox } from '@open-northland/render/data';
@@ -33,15 +40,6 @@ import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { createSelectInput } from '../../../shell/select-input.js';
 import { leftOutText } from '../../../units/left-out.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
-import {
-  type ClipboardEntry,
-  copiedEntry,
-  type RegionClipboard,
-  type RegionSource,
-  type RegionTurn,
-  turnedEntry,
-  withoutKeptTurn,
-} from './clipboard.js';
 import type { FillChoices } from './fill-forms.js';
 import { listenRegionKeys } from './keys.js';
 import { createRegionFills } from './region-fills.js';

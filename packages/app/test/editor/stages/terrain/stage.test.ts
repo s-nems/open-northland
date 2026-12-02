@@ -14,7 +14,7 @@ import {
   regionNode,
   regionVertex,
 } from '@open-northland/editor/model';
-import { copyRegion, groundRules } from '@open-northland/editor/terrain';
+import { copiedEntry, copyRegion, createRegionClipboard, groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -32,10 +32,6 @@ import type { MapPlace } from '../../../../src/editor/shell/map/show-on-map.js';
 import type { ToolMouse } from '../../../../src/editor/shell/status/mouse-line.js';
 import type { CellOutlineView } from '../../../../src/editor/stages/terrain/cell-outline.js';
 import { groundPlays } from '../../../../src/editor/stages/terrain/ground-play.js';
-import {
-  copiedEntry,
-  createRegionClipboard,
-} from '../../../../src/editor/stages/terrain/region/clipboard.js';
 import type { RegionOverlayView } from '../../../../src/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../src/editor/stages/terrain/stage.js';
 import { TOOL_LETTERS, type ToolId } from '../../../../src/editor/stages/terrain/tools.js';

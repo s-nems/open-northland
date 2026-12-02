@@ -1,10 +1,10 @@
+import { type ClipboardEntry, isResampled, type RegionTurn } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../shell/note.js';
-import { type ClipboardEntry, isResampled, type RegionTurn } from './clipboard.js';
 import { KEY_NAMES } from './keys.js';
 import type { RegionMode } from './region-tool.js';
 

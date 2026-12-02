@@ -5,7 +5,7 @@ import {
   mirroredRegion,
   quarterTurnedRegion,
   type Region,
-} from '@open-northland/editor/model';
+} from '../../model/index.js';
 
 /** How the clipboard's region lies against the way it was copied: mirrored or turned by half, or
  *  turned a quarter clockwise, which resamples it, and mirrored or turned by half after that turn. */

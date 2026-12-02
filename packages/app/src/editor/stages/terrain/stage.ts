@@ -2,7 +2,13 @@ import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
-import { type Cell, type GroundRules, NO_TINT, roadFootprint } from '@open-northland/editor/terrain';
+import {
+  type Cell,
+  type GroundRules,
+  NO_TINT,
+  type RegionClipboard,
+  roadFootprint,
+} from '@open-northland/editor/terrain';
 import { type CellBox, cellNode } from '@open-northland/render/data';
 import { element, setHidden, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
@@ -35,7 +41,6 @@ import {
   type TerrainOptions,
 } from './options.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
-import type { RegionClipboard } from './region/clipboard.js';
 import type { RegionOverlayView } from './region/region-overlay.js';
 import { createRegionTool } from './region/region-tool.js';
 import type { RoadBlocker } from './road-blockers.js';

@@ -45,6 +45,19 @@ export {
   planPicture,
   UNRECOGNISED,
 } from './picture-plan.js';
+export {
+  type ClipboardEntry,
+  copiedEntry,
+  createRegionClipboard,
+  isResampled,
+  type QuarterTurn,
+  type RegionClipboard,
+  type RegionLayout,
+  type RegionSource,
+  type RegionTurn,
+  turnedEntry,
+  withoutKeptTurn,
+} from './region/clipboard.js';
 export { copyRegion } from './region/copy.js';
 export {
   commitRegionEdit,

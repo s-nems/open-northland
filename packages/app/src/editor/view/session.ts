@@ -8,6 +8,7 @@ import {
   mapChecks,
 } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
+import { createRegionClipboard, type RegionClipboard } from '@open-northland/editor/terrain';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { groundTable, LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import { holdEditorPlace } from '../../update/watcher.js';
@@ -22,7 +23,6 @@ import { type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
 import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
-import { createRegionClipboard, type RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
 

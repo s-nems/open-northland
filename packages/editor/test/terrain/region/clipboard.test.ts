@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import {
   emptyRegionLanes,
   forEachRegionNode,
@@ -7,15 +8,14 @@ import {
   type Region,
   type RegionShape,
   regionNode,
-} from '@open-northland/editor/model';
-import { describe, expect, it } from 'vitest';
+} from '../../../src/model/index.js';
 import {
   type ClipboardEntry,
   copiedEntry,
   type RegionTurn,
   turnedEntry,
   withoutKeptTurn,
-} from '../../../../../src/editor/stages/terrain/region/clipboard.js';
+} from '../../../src/terrain/region/clipboard.js';
 
 /** The most vertices or nodes whose index a height or a level can tag. */
 const TAGS = 256;
