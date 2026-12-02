@@ -144,6 +144,12 @@ function nodeBox(hx: number, hy: number, nodes: NodeGrid): NodeRange {
   return { x0: x, x1: x, y0: y, y1: y };
 }
 
+/** Bring node `(hx, hy)` into view, or the nearest node of the map for one off it. */
+export function revealNode(map: Pick<RulesMap, 'reveal'>, nodes: NodeGrid, hx: number, hy: number): void {
+  const { x0, y0 } = nodeBox(hx, hy, nodes);
+  map.reveal(x0, y0);
+}
+
 /** A place's size and spot, as a mark draws it. */
 type Spot = Pick<PlaceMark, 'kind' | 'hx' | 'hy' | 'size'>;
 
@@ -232,7 +238,7 @@ export interface RuleMarks {
 }
 
 /** The placed units of each group, read again only when the units change. */
-function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<string, readonly Unit[]> {
+export function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<string, readonly Unit[]> {
   let held: ScriptDocument['units'] | undefined;
   let byGroup: ReadonlyMap<string, readonly Unit[]> = new Map();
   return (units) => {
@@ -255,10 +261,6 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let lit: string | null = null;
   /** The group the author rests on in a list, lit over `lit`. */
   let peeked: string | null = null;
-  const reveal = (hx: number, hy: number): void => {
-    const { x0, y0 } = nodeBox(hx, hy, deps.nodes);
-    deps.map.reveal(x0, y0);
-  };
   let tab: TabMarks | null = null;
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
@@ -391,7 +393,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       const group = deps.names.group(id);
       const first = group === undefined ? undefined : membersOf(deps.script().units).get(group.id)?.[0];
       const at = deps.names.place(id) ?? first;
-      if (at !== undefined) reveal(at.hx, at.hy);
+      if (at !== undefined) revealNode(deps.map, deps.nodes, at.hx, at.hy);
     },
     showTab(marks) {
       tab = marks;

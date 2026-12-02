@@ -13,7 +13,7 @@ import { nodeBounds } from '../../../view/picking.js';
 import type { Clothing } from '../../units/clothing.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { UseCandidate } from './list/use-candidates.js';
-import { type GuardedMap, placeBox, type RuleMarks, type TabMarks } from './map-marks.js';
+import { type GuardedMap, placeBox, type RuleMarks, revealNode, type TabMarks } from './map-marks.js';
 import { createPlacesTab } from './places/tab.js';
 import type { TributeGoodChoice } from './reading/choices.js';
 import type { RuleReading } from './reading/reading.js';
@@ -86,10 +86,6 @@ export interface ThingTabs {
 export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const { map, marks } = deps;
   const nodes = nodeBounds(deps.scope.terrain);
-  const clampX = (hx: number): number => Math.min(nodes.width - 1, Math.max(0, hx));
-  const clampY = (hy: number): number => Math.min(nodes.height - 1, Math.max(0, hy));
-  /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
-  const revealNode = (hx: number, hy: number): void => map.reveal(clampX(hx), clampY(hy));
   /** What place `place` covers of the map wholly in view, or the nearest node of the map for one off it. */
   const fitPlace = (place: Place): void => map.fit(placeBox(place, nodes));
   /** The tab `own` shows a thing: the map draws it, an armed pick for another one ends, and one chosen
@@ -141,7 +137,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     shown: (_group, members, anew) =>
       shown('groups', anew, () => {
         const first = members[0];
-        if (first !== undefined) revealNode(first.hx, first.hy);
+        if (first !== undefined) revealNode(map, nodes, first.hx, first.hy);
       }),
   });
   const tabs: ThingTabs = {

@@ -2,7 +2,6 @@ import { freeLabel, type MapContent, type MapScopeModel } from '@open-northland/
 import {
   addGroup,
   type GroupKind,
-  groupMembers,
   groupRefusal,
   memberChange,
   type PlanUse,
@@ -12,7 +11,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
-import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/map-format';
+import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
@@ -21,7 +20,7 @@ import { shownMapText } from '../../../shell/map-text.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { UseCandidate } from '../list/use-candidates.js';
-import type { GuardedMap, RuleMarks } from '../map-marks.js';
+import { type GuardedMap, membersByGroup, type RuleMarks } from '../map-marks.js';
 import { shownLabel } from '../reading/names.js';
 import type { RuleReading } from '../reading/reading.js';
 import { byNumber } from '../slots/entries.js';
@@ -87,17 +86,8 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     group.label === undefined
       ? formatMessage(values.numbered, { number: group.number })
       : formatMessage(values.quoted, { text: shownMapText(group.label) });
-  /** The placed members of each group, read again only when the units are new. */
-  let heldUnits: ScriptDocument['units'] | null = null;
-  let members: ReadonlyMap<GroupId, readonly Unit[]> = new Map();
-  const membersOf = (group: Group): readonly Unit[] => {
-    const { units } = script();
-    if (units !== heldUnits) {
-      heldUnits = units;
-      members = groupMembers(units);
-    }
-    return members.get(group.id) ?? NO_MEMBERS;
-  };
+  const members = membersByGroup();
+  const membersOf = (group: Group): readonly Unit[] => members(script().units).get(group.id) ?? NO_MEMBERS;
   /** Why „Dodaj” makes nothing now, in words, or null. */
   const refusalOf = (of: ScriptDocument): string | null => {
     const refused = groupRefusal(of);
