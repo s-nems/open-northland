@@ -1,6 +1,6 @@
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
+import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { setSpecies } from '@open-northland/editor/objects';
+import { commitUnitsEdit, setSpecies } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { setTip } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -41,20 +41,13 @@ export function animalIdentitySection(deps: AnimalIdentityDeps): (animal: Animal
       entries,
       active: animal.species,
       onPick(species) {
-        commitDocumentEdit(deps.model, deps.history, {
-          stage: 'objects',
-          subMap: scope.subMap,
-          step: { key: 'objects.steps.species', params: { kind: deps.speciesLabel(species) } },
-          swaps: [
-            {
-              document: 'script',
-              subMap: scope.subMap,
-              base: scope.script,
-              next: setSpecies(scope.script, animal.id, species),
-              parts: ['units'],
-            },
-          ],
-        });
+        commitUnitsEdit(
+          deps.model,
+          deps.history,
+          scope,
+          { key: 'objects.steps.species', params: { kind: deps.speciesLabel(species) } },
+          setSpecies(scope.script, animal.id, species),
+        );
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEY);

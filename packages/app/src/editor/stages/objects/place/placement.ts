@@ -1,5 +1,9 @@
-import { commitDocumentEdit } from '@open-northland/editor/history';
-import { placeAnimals, placeLandscapeObject, placeShoal } from '@open-northland/editor/objects';
+import {
+  commitUnitsEdit,
+  placeAnimals,
+  placeLandscapeObject,
+  placeShoal,
+} from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { ObjectsMap } from '../map.js';
@@ -29,20 +33,13 @@ export function createPlacement(deps: PlacementDeps): PlaceAt {
       const trial = unit === null ? null : deps.owned.place(unit, node, found.cleared);
       if (trial === null) return words.refusals.taken;
       if ('refusal' in trial) return trial.refusal;
-      commitDocumentEdit(model, deps.history, {
-        stage: 'objects',
-        subMap: scope.subMap,
-        step: { key: 'objects.steps.place', params: { kind: entry.label } },
-        swaps: [
-          {
-            document: 'script',
-            subMap: scope.subMap,
-            base: scope.script,
-            next: trial.script,
-            parts: ['units'],
-          },
-        ],
-      });
+      commitUnitsEdit(
+        model,
+        deps.history,
+        scope,
+        { key: 'objects.steps.place', params: { kind: entry.label } },
+        trial.script,
+      );
       map.units.hold(trial.placed);
       return null;
     }

@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
+import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { setAnimalOwner, sharedAnimalOwner } from '@open-northland/editor/objects';
+import { commitUnitsEdit, setAnimalOwner, sharedAnimalOwner } from '@open-northland/editor/objects';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { noteLine } from '../../../shell/note.js';
@@ -45,20 +45,13 @@ export function animalOwnerRow(
     const ids = new Set(animals.map((animal) => animal.id));
     const held = sharedAnimalOwner(animals);
     const give = (seat: Seat | 'wild') => () =>
-      commitDocumentEdit(deps.model, deps.history, {
-        stage: 'objects',
-        subMap: scope.subMap,
-        step: { key: 'objects.steps.animalOwner', params: { count: animals.length } },
-        swaps: [
-          {
-            document: 'script',
-            subMap: scope.subMap,
-            base: scope.script,
-            next: setAnimalOwner(scope.script, ids, seat),
-            parts: ['units'],
-          },
-        ],
-      });
+      commitUnitsEdit(
+        deps.model,
+        deps.history,
+        scope,
+        { key: 'objects.steps.animalOwner', params: { count: animals.length } },
+        setAnimalOwner(scope.script, ids, seat),
+      );
     const pressed = (seat: Seat | 'wild'): boolean => held.kind === 'same' && held.value === seat;
     // A closed player is not in the match; an animal the map gave one still shows whose it is.
     const players = deps.owners().filter((owner) => !owner.closed || pressed(owner.seat));

@@ -1,6 +1,6 @@
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
+import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { setAnimalTrait, sharedAnimalTrait } from '@open-northland/editor/objects';
+import { commitUnitsEdit, setAnimalTrait, sharedAnimalTrait } from '@open-northland/editor/objects';
 import type { AnimalTrait, ScriptDocument } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { behaviourView, type SectionView, switchGroups } from '../inspector/parts.js';
@@ -44,20 +44,13 @@ export function animalBehaviourSection(
     if (animals.length === 0) return null;
     const ids = new Set(animals.map((animal) => animal.id));
     const set = (trait: AnimalTrait, on: boolean): void =>
-      commitDocumentEdit(deps.model, deps.history, {
-        stage: 'objects',
-        subMap: scope.subMap,
-        step: { key: 'objects.steps.animalBehaviour', params: { count: animals.length } },
-        swaps: [
-          {
-            document: 'script',
-            subMap: scope.subMap,
-            base: scope.script,
-            next: setAnimalTrait(scope.script, ids, trait, on),
-            parts: ['units'],
-          },
-        ],
-      });
+      commitUnitsEdit(
+        deps.model,
+        deps.history,
+        scope,
+        { key: 'objects.steps.animalBehaviour', params: { count: animals.length } },
+        setAnimalTrait(scope.script, ids, trait, on),
+      );
     const traits = ANIMAL_TRAIT_GROUPS.flatMap((group) => group.items);
     const on = traits.filter((trait) => {
       const held = sharedAnimalTrait(animals, trait);

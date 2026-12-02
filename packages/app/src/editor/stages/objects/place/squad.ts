@@ -1,6 +1,5 @@
 import type { MapNode } from '@open-northland/data';
-import { commitDocumentEdit } from '@open-northland/editor/history';
-import { placePeople } from '@open-northland/editor/objects';
+import { commitUnitsEdit, placePeople } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
@@ -82,20 +81,13 @@ export function createSquads(deps: SquadsDeps): Squads {
         return false;
       }
       deps.ownEdit(() =>
-        commitDocumentEdit(deps.model, deps.history, {
-          stage: 'objects',
-          subMap: scope.subMap,
-          step: { key: 'objects.steps.squad', params: { kind: entry.label, count: cells.length } },
-          swaps: [
-            {
-              document: 'script',
-              subMap: scope.subMap,
-              base: scope.script,
-              next: laidDown.script,
-              parts: ['units'],
-            },
-          ],
-        }),
+        commitUnitsEdit(
+          deps.model,
+          deps.history,
+          scope,
+          { key: 'objects.steps.squad', params: { kind: entry.label, count: cells.length } },
+          laidDown.script,
+        ),
       );
       map.units.hold(laidDown.placed);
       return true;

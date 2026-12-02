@@ -1,6 +1,6 @@
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { OwnedUnit } from '@open-northland/editor/objects';
+import { commitUnitsEdit, type OwnedUnit } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
 import type { ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
@@ -167,12 +167,13 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     thingOn: deps.thingOn,
   });
   const commit: OwnedPropertiesDeps['commit'] = (next, step, unit, placed = []) => {
-    commitDocumentEdit(model, deps.history, {
-      stage: 'objects',
-      subMap: scope.subMap,
-      step: { key: `objects.properties.steps.${step}`, params: { kind: names.unitName(unit) } },
-      swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
-    });
+    commitUnitsEdit(
+      model,
+      deps.history,
+      scope,
+      { key: `objects.properties.steps.${step}`, params: { kind: names.unitName(unit) } },
+      next,
+    );
     if (placed.length > 0) map.units.hold(placed);
   };
   const commitSwaps: OwnedPropertiesDeps['commitSwaps'] = (swaps, step, unit) =>
@@ -266,12 +267,13 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
       if (people.length === 0) return [];
       const own = deps.words.objects.properties;
       const commitPeople = (next: ScriptDocument, step: 'equipment' | 'hitpoints' | 'scale' | 'behaviour') =>
-        commitDocumentEdit(model, deps.history, {
-          stage: 'objects',
-          subMap: scope.subMap,
-          step: { key: `objects.steps.${step}`, params: { count: people.length } },
-          swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
-        });
+        commitUnitsEdit(
+          model,
+          deps.history,
+          scope,
+          { key: `objects.steps.${step}`, params: { count: people.length } },
+          next,
+        );
       const behaviours = peopleBehaviour(
         people,
         () => scope.script,
@@ -314,12 +316,13 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         caption,
         () => scope.script,
         (next) =>
-          commitDocumentEdit(model, deps.history, {
-            stage: 'objects',
-            subMap: scope.subMap,
-            step: { key: 'objects.steps.buildingCondition', params: { count: buildings.length } },
-            swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
-          }),
+          commitUnitsEdit(
+            model,
+            deps.history,
+            scope,
+            { key: 'objects.steps.buildingCondition', params: { count: buildings.length } },
+            next,
+          ),
       ),
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);

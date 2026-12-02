@@ -1,8 +1,9 @@
 import type { Seat, SubMapId } from '@open-northland/data';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroundTable } from '@open-northland/map-format';
+import type { GroundTable, ScriptDocument } from '@open-northland/map-format';
 import { type Change, commitDocumentEdit, type History } from '../history/index.js';
 import {
+  type CatalogueText,
   type EditStep,
   type MapModel,
   type MapScopeModel,
@@ -22,6 +23,23 @@ import {
 import { isOwnedUnit, setOwner } from './owned.js';
 import type { SharedField } from './person-fields.js';
 import type { CopiedLandscape, ObjectSet } from './selection.js';
+
+/** Puts `next`, an edit of the units of `scope`'s script, in place as one step of the Objects stage. */
+export function commitUnitsEdit(
+  model: MapModel,
+  history: History,
+  scope: Pick<MapScopeModel, 'subMap' | 'script'>,
+  step: CatalogueText,
+  next: ScriptDocument,
+): void {
+  const { subMap, script } = scope;
+  commitDocumentEdit(model, history, {
+    stage: 'objects',
+    subMap,
+    step,
+    swaps: [{ document: 'script', subMap, base: script, next, parts: ['units'] }],
+  });
+}
 
 /** One terrain edit of the scope `subMap` by `write`, recorded in `history` as the step `step` names. */
 function editScopeTerrain(

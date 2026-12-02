@@ -78,6 +78,7 @@ export {
 } from './links.js';
 export { brushNodes, groundKindAt } from './nodes.js';
 export {
+  commitUnitsEdit,
   editLandscapeObject,
   ownable,
   setConditions,
