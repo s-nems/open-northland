@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import { MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/map-format';
+import { clipText, MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/map-format';
 import { inBin, installedMapStore, loadMapSources } from '../../content/map-source/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 
@@ -22,23 +22,13 @@ function baseName(language: Language, name: string): string {
   return name;
 }
 
-/** `text` cut to at most `room` UTF-16 units, the length the format counts, never inside a pair. */
-function cut(text: string, room: number): string {
-  let kept = '';
-  for (const char of text) {
-    if (kept.length + char.length > room) break;
-    kept += char;
-  }
-  return kept;
-}
-
 /** The copy name `language` gives `name` as copy `number`, its end cut where the format's title
  *  would not hold it. */
 function copyName(language: Language, name: string, number: number): string {
   const { first, numbered } = messages(language).mapCatalogue.copyName;
   const pattern = number === FIRST_COPY ? first : numbered;
   const room = MAX_TITLE_CHARS - formatMessage(pattern, { name: '', number }).length;
-  return formatMessage(pattern, { name: cut(name, room), number });
+  return formatMessage(pattern, { name: clipText(name, room), number });
 }
 
 /**
