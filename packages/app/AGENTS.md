@@ -48,95 +48,6 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   for it. A hidden tab draws nothing: once its runtime has taken in nothing for a few frames, the
   network worker steps and acknowledges on, holding the ticks for the runtime's return, so the room is
   paced for the tab only while the browser's throttled timers fall behind the clock.
-- `entries/editor/view/world/worker.ts` builds the `?editor` world through the `?map=` world builder,
-  as an observer's match starts, each time the view posts the map's documents: it lowers a posted
-  terrain as a match does and keeps the collision terrain and the terrain graph for the builds that
-  post none. It posts each world's snapshot without the resource nodes the static layer draws, with the
-  simulation's facts of every node (`Simulation.nodeFacts`) and the ground lattice's edges its walks
-  step along; the editor's view draws it and nothing steps it.
-- `entries/editor/view/bridge.ts` is the one way from the editor's map model to the view. It writes a
-  changed box into the scene lanes the renderer reads in place (`ground.ts`), places the landscape
-  objects of a changed box again (`landscape.ts`), and at an edit's end gives the shore waves on
-  moved ground their lift (`waves.ts`) and asks the worker for the world of the documents as they
-  stand, which `drawn-world.ts` shows in place of the one before. No stage draws the map itself: a
-  tool writes the model and ends its history step, as the Terrain stage's brush does through
-  `beginBrushStroke` (`entries/editor/stages/terrain/`), and draws over the map only what is not the
-  map, as the brush's outline (`entries/editor/brush/`, shared by every stage's brush). A terrain put
-  in place whole, as a resize does, holds nothing the view drew of the map's size: at that edit's end
-  the view is built anew over the same model, history and saves (`view/session.ts`), its camera over
-  the cells it showed; a build that fails takes the step back (`view/reopen.ts`). The editor's world
-  never plays: it lowers the script with each rule that holds an empty field skipped and a computer
-  plan's emptied fields left out (`view/world/drawn-script.ts`), so a map the game would refuse still
-  shows its units.
-- `entries/editor/save/` is the one way from the editor's map model into the map library. A map the
-  editor did not save opens as a copy under a new id (`open.ts`) and is never written; the library
-  first hears of the copy at its first save. `saver.ts` counts the model's changes since the last
-  save the store took and posts what changed to `worker.ts`, which keeps its own copy of the lanes
-  and the store's texts, encodes the documents that differ and writes them through the store's
-  `install` and `update`, never around them: on the web through IndexedDB, on desktop over the port
-  `desktopMapsPort` hands the shell, since a worker sees no `window.desktop`. A refused write leaves
-  the stored map whole and the map unsaved, with the reason the store gave (`SaveFailure`); a map
-  somebody else saved since is never written over. While the map is unsaved the editor holds the
-  document (`holdDocument`) and the update flow reloads nothing (`holdEditorPlace`). `autosave.ts`
-  saves a map the library holds after a pause in the editing, never during a stroke, a drag, a held
-  editor or typing, and never beside a running save; a copy the author has not saved yet is never
-  saved on its own.
-- `entries/editor/check/` is Sprawdzenie. The session's problems (`problems.ts`) run the editor's
-  checks of the parts a change touched on the page and, once the map rests, the game's stages and the
-  checks of the ground in `worker/`, which keeps its own copy of the map as the save worker does and
-  turns a terrain into the format's form and its ground lattice once per terrain; it ends once the map
-  rests and the next check starts it with the map as it stands. The list, the stage
-  tabs, the status bar, „Zagraj”, the foot's draft and the file's draft mark read the same rows; „Tak ma być”
-  is an edit of the intended marks of the editor's document.
-- `entries/editor/library/` is „Moje mapy”. It reads the store's records alone (`inventory`), never a
-  map's files, so a list of hundreds of maps opens at once; a map moved into the bin stays stored with
-  its record's `binnedAt` and is none the game lists. Every write it makes is against the record it
-  showed (`update` or `remove` at a revision), so two windows never undo each other's step. A copy
-  („Powiel”) is made in its worker through the save's own reading and writing, and so is a map's
-  file: „Zapisz do pliku” writes the stored files as one zip (`library/map-file.ts`), and „Wczytaj z
-  pliku” reads a zip in under a new id through `installNew`, which stores only while no record holds
-  the id, with the record `editorRecord` builds, checked as the game reads it. A save's first write of
-  a map goes through `installNew` too, so neither ever replaces a map. The open map's file comes from the save
-  worker, as a save of it would store it now (`entries/editor/map-file/`). A file or folder in the
-  original game's format converts in the game's local import worker, and each map the author keeps
-  goes in the same way under a new id (`map-file/original.ts`); what its conversion lost waits in
-  the page for the editor's first opening of the map (`map-file/converted-note.ts`).
-- `entries/editor/play/` is „Zagraj”. Only the game's refusals stop it; it saves through the saver's
-  queue and hands the page to the menu with the way back (`editorReturn`, `view/editor-address.ts`),
-  whose lobby start, sub-map hand-overs and restart carry it and whose pause menu leads back to the
-  editor's map and stage. Only the live session carries the way back: a save's entry, the menu and
-  any other match drop it, and the menu and the match build the editor's address from
-  `view/editor-address.ts` alone, never from a module of the editor.
-- `entries/editor/sub-maps/` adds, renames, deletes and switches the open map's sub-maps. A view
-  shows one scope, the main map or a sub-map, which every stage edits (`scope`), and the address names
-  it (`?submap=`, `view/editor-address.ts`), as the way back from a match does; another scope's view is
-  built anew over the same session (`view/index.ts`), after the task that asked, and an undo of
-  another scope's step shows that scope. A check row's fix, a rule's text or a page's rule of another
-  scope leads there (`ShellLanding`).
-- `entries/editor/first-screen/` is the editor without a map: „Nowa mapa”, a game map opened as a
-  copy, and „Moje mapy” over it once the author has maps. A new map opens at
-  `?editor&new=<kind>&width=&height=&ground=&name=` (named in `view/editor-address.ts`, read in
-  `entries/editor/address.ts`), each part read as a forged link
-  may carry it, as a map no store holds until its first save, which takes `?editor=<id>`; its pictures
-  are drawn at run time from the content's own ground texture and a shipped map's minimap. A map from
-  the author's own picture (`first-screen/picture/`) takes `&picture=<token>` in place of the sides:
-  the page holds the picture's ground, which a reload loses, and the address then refuses the map.
-- The editor's interface keeps these rules in every stage:
-  - Esc undoes the innermost thing only (`shell/keys.ts`): a control that answers it itself keeps
-    it, as a search field emptying, a stroke taken back, a text field or a dialog; else the open
-    popover or armed pick closes; else the stage's tool goes down for the pointer; last the editor's
-    menu opens.
-  - A refused action makes nothing and says why beside its control, or at the cursor in place of the
-    left button's hint on the map, never only later in Sprawdzenie.
-  - A step that takes away what something else uses asks first in a dialog that names with counts
-    what goes, opens on „Anuluj” (`startOn: 'cancel'`) and wears the danger red; one that takes
-    nothing used goes at once with „Cofnij” in its toast.
-  - Whatever a stage draws over the map draws only round the part the view shows, as the layers
-    do (`layers/index.ts`); a pass over the whole map per frame is a scale violation.
-  - A control that closes or leaves hands the keyboard on, to its opener or the stage's panel, so
-    the focus never falls to the page body; a press on the map leaves the focus where it was.
-  - Undoing or redoing a step of another stage opens that stage with the way back in the trail; a
-    step of another scope shows that scope and says so.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
@@ -172,6 +83,46 @@ The supported development entries and debug flags are documented in
 [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md). Add a new entry only when it is a distinct mode,
 not as a shortcut around normal UI.
 
+## Map editor
+
+`entries/editor/` is the interface over `packages/editor`, which owns model, steps and save rules.
+Paths below are under `entries/editor/`.
+
+- `view/bridge.ts` is the one way from the map model to the view. No stage draws the map: a tool
+  writes the model and draws only what is not the map (`brush/`).
+- A resize rebuilds the view over the same model, history and saves; a failed build takes the step
+  back (`view/reopen.ts`).
+- The drawn world (`view/world/`) never plays and nothing steps it; its script skips rules with empty
+  fields, so a map the game refuses still shows its units.
+- `save/` is the one way into the map library, only through the store's `install` and `update` (on
+  desktop over `desktopMapsPort`: a worker sees no `window.desktop`).
+- A refused save leaves the stored map whole and the map unsaved (`SaveFailure`); a map someone else
+  saved since is never written over.
+- A first save and „Wczytaj z pliku” go through `installNew`, so neither replaces a map.
+- Autosave never runs during a stroke, a drag, a held editor, typing or another save, nor for an
+  unsaved copy.
+- Every surface that shows a problem reads the same `check/` rows.
+- „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
+  showed, so two windows never undo each other.
+- Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
+  build the editor address from `view/editor-address.ts` alone, never an editor module.
+- Every stage edits the view's scope (main map or sub-map, `?submap=`); a link or undo into another
+  scope opens it (`ShellLanding`).
+- A new map's address (`?editor&new=…`) is read as a forged link may carry it; the map is stored only
+  at its first save. A picture map's address does not survive a reload.
+- First-screen pictures are drawn at run time from content, never shipped.
+
+Interface rules for every stage:
+
+- Esc undoes the innermost thing only (`shell/keys.ts`): the focused control, then a popover or
+  armed pick, then the tool, last the menu.
+- A refused action makes nothing and says why at its control or the cursor, not only in Sprawdzenie.
+- A step that removes what something else uses asks first, in danger red, opening on „Anuluj”
+  (`startOn: 'cancel'`); otherwise it goes at once with „Cofnij” in its toast.
+- What a stage draws over the map covers only the visible part (`layers/index.ts`).
+- Closing or leaving a control hands focus to its opener or the stage's panel, never the page body.
+- Undo of another stage's or scope's step opens it and says so.
+
 ## Content and scenes
 
 `src/content/` adapts decoded files to sim, render, and audio. Keep network loading separate from pure
@@ -179,30 +130,19 @@ joins so the join can be tested headlessly.
 
 A map is resolved through `src/content/map-source/`, which joins the shipped `maps-index.json` with
 the installed catalogue maps and gives each map the `fetch` its files load through. Never assume
-`/maps/<id>` is served by the page: an installed web map lives in IndexedDB. An installed record
-names what its documents were made from (`source`): a converted map is rebuilt from its archive or
-downloaded again for another content version, an editor map is kept without one and plays in every
-build of its map format (`convertedFor`), and counts against no budget of the web build's own. An
-editor record's facts (`editor`) also keep what its last save found its documents to be (`check`), so
-the map lists tell a draft and its reason from the records alone; a map start reads the documents
-whole and checks them again (`content/map/documents.ts`). The store is where a stored map is read:
-`servedFiles` and `fetchFor` serve the documents of a map stored in an older map format lifted
-(`served-files.ts`), so no loader reads stored bytes by itself or meets an older format, and
-`update` keeps the older documents once when a save takes the map into a newer one
-(`kept-copy.ts`). An editor record's fingerprint, row, languages and check are a cache of its
-documents, which the page's store makes again for another build, content version or map format
-(`listingDue`, `relist.ts`): behind `list`, which answers at once with the cache a record holds,
-since a rebuild reads the map's documents (about 0.1 s a map), and `fresh` waits for one map's, as
-a map start does for its fingerprint. A row that does not read never hides the map. The stores take
-any file name of the syntax every map format keeps (`isMapFileSuffix`), so a later format's map
-keeps all its files.
-`test/content/map-source/format-rehearsal.test.ts` runs these paths over a stand-in older format;
-a new reader of stored maps joins it. An editor record of an older layout is
-lifted through `RECORD_STEPS` (`installed.ts`): a bump of `INSTALLED_MAP_RECORD_VERSION` adds the step
-from the layout before, with a test that lifts a record of that layout. Any other record a build
-does not read stays with its files and is never written over, „Moje mapy” saving its files to a file
-or removing it for good after a question (`removeKept`), unless its map comes back without it
-(`reproducibleRecord`: a download, or a conversion of a kept original), which the next write drops.
+`/maps/<id>` is served by the page: an installed web map lives in IndexedDB.
+
+- An editor record (`source: 'editor'`) has no archive, plays in every build of its map format and
+  counts against no web budget.
+- Only the store reads stored maps: older formats are served lifted (`served-files.ts`). A new reader
+  joins `test/content/map-source/format-rehearsal.test.ts`. Stores keep every file `isMapFileSuffix`
+  accepts, so a later format's map stays whole.
+- An editor record's fingerprint, row, languages and `editor.check` are a cache, rebuilt per build,
+  content version and format (`relist.ts`); a row that does not read never hides the map.
+- A record layout bump (`INSTALLED_MAP_RECORD_VERSION`) adds a `RECORD_STEPS` step with a test.
+- A record a build cannot read stays with its files, never written over, unless `reproducibleRecord`
+  says its map comes back without it.
+
 The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both dev and production.
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.
@@ -277,13 +217,8 @@ world, then apply the recorded command log to the stored tick.
 Group code by user-facing concern, one feature folder each:
 
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
-- `entries/editor/`: the map editor over `packages/editor`: `shell/` (frame, bars, popovers, keys; its
-  `view-bar/` the view layers' toggles, their list and the legend),
-  `stages/<stage>/` (each stage's panels and tools), `view/` (the drawn map and the world it builds),
-  `layers/`, `marks/` and `brush/` (what a stage draws over the map), `controls/` and `units/`
-  (form parts the stages share), `check/`, `save/`, `library/`, `first-screen/`, `map-file/`,
-  `uploads/`, `sub-maps/`, `play/`, `help/` and `menu/` (the editor's menu with the game's own settings
-  page); its words are `i18n/editor/<lang>/`;
+- `entries/editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
+  `view/`, `save/`, `library/`, `check/`, ...); its words are in `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers; `view/<feature>/`: platform,

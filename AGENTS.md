@@ -100,20 +100,18 @@ player's own maps:
 
 - A layout change bumps the format's version and regenerates its committed fixture in the same
   commit. A reader accepts exactly its own version and rejects every other one. Do not write
-  version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
-  omitted. A save of another release is refused with a message that says so.
-- Map documents (`packages/data/src/map-format/`) change freely until release 0.9.0, which ships the
-  editor. From then on, a released format (`RELEASED_MAP_FORMATS`) keeps its committed corpus frozen,
-  and a release that changes the documents adds one migration step from the version before, written
-  before it ships ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)). Converted
-  original maps are converted again.
+  version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or omitted.
+  A save of another release is refused with a message that says so.
+- Map documents (`packages/data/src/map-format/`) change freely until release 0.9.0. From then on a
+  released format (`RELEASED_MAP_FORMATS`) keeps its corpus frozen, and a release that changes the
+  documents adds one migration step ([Changing the format](docs/formats/MAP-FORMAT.md#changing-the-format)).
+  Converted original maps are converted again.
 - A player's own files are never deleted or dropped silently. A store record of an author's map is
-  lifted across record versions, one step per version (`packages/app/AGENTS.md`); one a build cannot
-  read stays stored, counted and exportable. Only a download or a conversion whose original is kept
-  is dropped and rebuilt.
+  lifted one step per record version (`packages/app/AGENTS.md`); one a build cannot read stays
+  stored, counted and exportable. Only a download or a conversion whose original is kept is dropped
+  and rebuilt.
 - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test
-  fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior
-  change.
+  fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior change.
 - Generated content is gated, not migrated; `packages/data/AGENTS.md` owns that gate.
 
 ## Working with content
