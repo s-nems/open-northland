@@ -16,7 +16,7 @@ import {
   type EditorDialogSpec,
   openEditorDialog,
 } from '../shell/dialog.js';
-import type { SaveState } from '../shell/save-state.js';
+import type { SaveState } from '../shell/top/save-state.js';
 import './play.css';
 
 /** Design px. */

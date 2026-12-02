@@ -1,7 +1,7 @@
 import { NO_TINT, type RoadMode } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { LARGER_KEY, SMALLER_KEY } from '../../shell/keys.js';
-import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
+import type { ToolHint, ToolMouse } from '../../shell/status/mouse-line.js';
 import { liftOf, roadModeOf, type TerrainOptions } from './options.js';
 import type { RegionTool } from './region/region-tool.js';
 import { TOOL_PICKS } from './tools.js';

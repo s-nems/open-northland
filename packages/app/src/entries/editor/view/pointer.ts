@@ -13,7 +13,7 @@ import {
 } from '../../../view/picking.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import type { EditorShellDeps } from '../shell/index.js';
-import type { CursorPosition } from '../shell/position.js';
+import type { CursorPosition } from '../shell/status/position.js';
 import type { DrawnLandscape } from './landscape.js';
 
 interface ClientPoint {

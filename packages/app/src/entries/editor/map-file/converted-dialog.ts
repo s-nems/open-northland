@@ -7,7 +7,7 @@ import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
-import { mibText } from '../shell/save-view.js';
+import { mibText } from '../shell/top/save-view.js';
 import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
 import type { ConvertedNote } from './converted-note.js';
 

@@ -13,7 +13,7 @@ import type { WeatherKind } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { joinedRange, NODE_STEP_X, type NodeRange } from '../../../layers/range.js';
-import type { ShowPlace } from '../../../shell/show-on-map.js';
+import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { NodeRect, WeatherOutlineView } from '../weather-outline.js';
 import { createWeatherInput } from './weather-input.js';
 import { createWeatherPanel, weatherAreaLabel } from './weather-panel.js';

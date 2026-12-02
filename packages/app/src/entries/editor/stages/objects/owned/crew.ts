@@ -15,7 +15,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { nodePlace, showOnMapButton } from '../../../shell/show-on-map.js';
+import { nodePlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { type InspectorNotes, inspectorNote, inspectorRow, type SectionView } from '../inspector/parts.js';
 import type { ObjectsMap } from '../map.js';

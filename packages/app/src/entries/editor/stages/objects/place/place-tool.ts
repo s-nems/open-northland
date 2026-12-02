@@ -10,7 +10,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { MapPress } from '../../../shell/armed.js';
 import { ESCAPE_KEY } from '../../../shell/keys.js';
-import type { ToolHint } from '../../../shell/mouse-line.js';
+import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
 import type { CatalogueEntry, OwnedEntry } from '../catalogue/entries.js';
 import type { GhostView } from '../ghost.js';

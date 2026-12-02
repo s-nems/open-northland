@@ -6,7 +6,7 @@ import { refusalText } from '../../../content/map/refusal-text.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { ImportFailure } from '../library/protocol.js';
-import { mibText } from '../shell/save-view.js';
+import { mibText } from '../shell/top/save-view.js';
 
 /** A picture or recording the map lists whose file is missing, and the first place that uses it;
  *  null for a file nothing uses. A file this build writes always passes its own import, which

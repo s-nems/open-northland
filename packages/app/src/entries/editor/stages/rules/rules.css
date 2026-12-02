@@ -1,6 +1,6 @@
 /* The Reguły stage: the list column on the left, what is opened on the right. Sizes are design px of
    the HUD plane and editor design values; a line's height comes from list/list.ts, the columns' least widths
-   from shell/layout.ts, which keeps the panel wide enough for both. */
+   from shell/frame/layout.ts, which keeps the panel wide enough for both. */
 .on-hud .editor-rules {
   display: grid;
   grid-template-columns: minmax(var(--editor-rules-list-min), 40%) minmax(var(--editor-rules-opened-min), 1fr);

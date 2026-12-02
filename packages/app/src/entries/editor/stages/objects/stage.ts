@@ -19,7 +19,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
-import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
+import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import type { Clothing } from '../../units/clothing.js';
 import type { PlayerChoices } from '../players/choices.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';

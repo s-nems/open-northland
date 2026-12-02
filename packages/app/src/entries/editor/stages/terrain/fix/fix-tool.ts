@@ -15,7 +15,7 @@ import {
 } from '@open-northland/editor/terrain';
 import { isFieldKey } from '../../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { nodePlace, type ShowPlace } from '../../../shell/show-on-map.js';
+import { nodePlace, type ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { CellOutlineView } from '../cell-outline.js';
 import type { CellPictures } from './cell-picture.js';
 import { createFixPanel, sameVariant } from './fix-panel.js';

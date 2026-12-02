@@ -1,7 +1,7 @@
 /* The editor's frame: the game's HUD parts (foundation.css) laid out in the editor's two layouts.
    Sizes are design px of the HUD plane; widths and heights here are editor design values. */
 
-/* The stage's panel beside the map; its inner edge (frame.ts) sets one width for every stage. */
+/* The stage's panel beside the map; its inner edge (frame/frame.ts) sets one width for every stage. */
 .on-hud .editor-frame {
   container: editor-frame / inline-size;
   --editor-top-height: 52px;
@@ -254,7 +254,7 @@
 .on-hud .editor-mapname__refusal[hidden] {
   display: none;
 }
-/* The save state (shell/save-state.ts). Shape tells the states apart, not only colour: a dot for a
+/* The save state (shell/top/save-state.ts). Shape tells the states apart, not only colour: a dot for a
    map with changes, a tick once saved, a round red seal when a save was refused. */
 .on-hud .editor-save {
   display: flex;
@@ -453,7 +453,7 @@
 .on-hud .editor-stage__foot .editor-note {
   margin: 0;
 }
-/* A titled note on parchment (panels.ts noteCard): a tab's introduction, or what an empty list waits for. */
+/* A titled note on parchment (frame/panels.ts noteCard): a tab's introduction, or what an empty list waits for. */
 .on-hud .editor-stage__note {
   max-width: 560px;
   padding: 10px 14px;
@@ -1274,7 +1274,7 @@
 }
 
 /* The ring at a place the view moved to: over the map and its objects, under the view's own controls.
-   It pulses twice and fades; place-marker.ts sets how long. 56 px across, an editor design value. The layer
+   It pulses twice and fades; map/place-marker.ts sets how long. 56 px across, an editor design value. The layer
    covers the view, so it outranks the view's rule that its children take the pointer. */
 .on-hud .editor-view > .editor-place-marks {
   position: absolute;

@@ -14,8 +14,8 @@ import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { compareLabels, formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import { createNote } from '../../../shell/note.js';
-import type { ShowPlace } from '../../../shell/show-on-map.js';
 import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue/entries.js';
 import { familyOf } from '../catalogue/names.js';
 import {

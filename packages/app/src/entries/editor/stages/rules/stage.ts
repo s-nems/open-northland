@@ -25,10 +25,10 @@ import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/part
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
+import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/frame/layout.js';
+import { noteCard } from '../../shell/frame/panels.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
-import { RULES_LIST_MIN_PX, RULES_OPENED_MIN_PX } from '../../shell/layout.js';
-import { noteCard } from '../../shell/panels.js';
-import { nodePlace } from '../../shell/show-on-map.js';
+import { nodePlace } from '../../shell/map/show-on-map.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';

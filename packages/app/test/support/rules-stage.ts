@@ -7,7 +7,7 @@ import type { NodeRange } from '../../src/entries/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
 import type { BannerPick } from '../../src/entries/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
-import type { MapPlace } from '../../src/entries/editor/shell/show-on-map.js';
+import type { MapPlace } from '../../src/entries/editor/shell/map/show-on-map.js';
 import type { EquipmentContent } from '../../src/entries/editor/stages/objects/owned/equipment.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';

@@ -24,7 +24,7 @@ import type { Tile } from '../../../../../view/picking.js';
 import { createBrushInput } from '../../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../../brush/outline.js';
 import { stampSpacing, stampsAlong } from '../../../brush/path.js';
-import type { ToolHint } from '../../../shell/mouse-line.js';
+import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { FISH_TINT, PLAIN_TINT } from '../amounts.js';
 import { textureOf } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';

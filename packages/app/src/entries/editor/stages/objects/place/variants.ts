@@ -10,7 +10,7 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
-import type { ToolHint } from '../../../shell/mouse-line.js';
+import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import type { CatalogueEntry, HerdEntry, LandscapeEntry, ShoalEntry } from '../catalogue/entries.js';
 import { familyOf } from '../catalogue/names.js';
 import type { PresetEntry } from '../catalogue/presets.js';

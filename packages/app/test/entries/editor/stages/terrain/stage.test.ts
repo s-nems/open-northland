@@ -28,8 +28,8 @@ import type { OutlineCentre, OutlineShape } from '../../../../../src/entries/edi
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { LARGER_BARE_KEY, SMALLER_BARE_KEY } from '../../../../../src/entries/editor/shell/keys.js';
-import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
-import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
+import type { MapPlace } from '../../../../../src/entries/editor/shell/map/show-on-map.js';
+import type { ToolMouse } from '../../../../../src/entries/editor/shell/status/mouse-line.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
 import { groundPlays } from '../../../../../src/entries/editor/stages/terrain/ground-play.js';
 import {

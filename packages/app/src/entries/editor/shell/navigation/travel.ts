@@ -3,7 +3,7 @@ import type { History, StepInfo } from '@open-northland/editor/history';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { type EditorMessages, editorText } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { TrailEntry } from '../trail.js';
+import type { TrailEntry } from '../status/trail.js';
 import type { ShellNotice } from './landing.js';
 import { keyboardBackTo, type StageLinks } from './links.js';
 

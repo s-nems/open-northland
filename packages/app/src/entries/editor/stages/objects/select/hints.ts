@@ -2,7 +2,7 @@ import type { MapScopeModel } from '@open-northland/editor/model';
 import { type CopiedObjects, seatedOn } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
-import type { ToolHint, ToolMouse } from '../../../shell/mouse-line.js';
+import type { ToolHint, ToolMouse } from '../../../shell/status/mouse-line.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
 const ESC_KEY = 'Esc';

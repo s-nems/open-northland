@@ -14,7 +14,7 @@ import type { NodeGrid, NodeRange } from '../../layers/range.js';
 import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { BannerPick, MapPick } from '../../shell/armed.js';
-import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/show-on-map.js';
+import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/map/show-on-map.js';
 import type { FormPoint } from './addons/form.js';
 import type { MapNames } from './names.js';
 import { usedThings } from './opened/links.js';

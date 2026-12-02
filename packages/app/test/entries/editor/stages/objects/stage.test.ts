@@ -18,7 +18,7 @@ import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/t
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
-import type { MapPlace } from '../../../../../src/entries/editor/shell/show-on-map.js';
+import type { MapPlace } from '../../../../../src/entries/editor/shell/map/show-on-map.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue/entries.js';
 import {
   createObjectClipboard,

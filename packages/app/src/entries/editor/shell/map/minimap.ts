@@ -1,0 +1,444 @@
+import type { RgbaImage } from '@open-northland/formats/image';
+import {
+  type CellBox,
+  cellColourResolver,
+  flatTileColour,
+  type SceneTerrain,
+  terrainWorldBounds,
+  type Viewport,
+  type WorldBounds,
+} from '@open-northland/render';
+import type { WorldSnapshot } from '@open-northland/sim';
+import { diag } from '../../../../diag/index.js';
+import { GLYPH } from '../../../../hud/dom/icons.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setHidden,
+  setStyleVar,
+  setTip,
+} from '../../../../hud/dom/parts/dom.js';
+import {
+  createInlineMinimapBaker,
+  createWorkerMinimapBaker,
+  type MinimapGroundPicture,
+  type MinimapPatchBaker,
+  minimapBakeScene,
+  pictureBands,
+  RGBA,
+} from '../../../../hud/minimap/bake.js';
+import { MinimapDotPlot } from '../../../../hud/minimap/dots.js';
+import {
+  DEFAULT_MINIMAP_FILTERS,
+  type MinimapFilters,
+  withAllMinimapLayers,
+} from '../../../../hud/minimap/filters.js';
+import {
+  type MinimapLayout,
+  minimapToWorld,
+  plainMinimapLayout,
+  viewportRectOnMinimap,
+  worldToMinimap,
+} from '../../../../hud/minimap/model.js';
+import { type DotRaster, MARKER_SIZE_SCALES, stampMark } from '../../../../hud/minimap/stamps.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage, messages } from '../../../../i18n/index.js';
+import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../../view/settings/store.js';
+import { minimapSizeGlyph } from '../glyphs.js';
+import { createPreviewBake } from '../preview-bake.js';
+
+/** The minimap's longer side at each size, design px, each at most this share of the view's width and
+ *  of its height, so the map keeps its room in a 1366 x 768 window. Editor design values. */
+const SIZE_PX: Readonly<Record<EditorMinimapSize, number>> = { s: 240, m: 380, l: 560 };
+const MAX_VIEW_SHARE = 0.6;
+/** The panel hugs the map, at most this many times as long as it is wide, so a long thin map keeps a
+ *  picture to click; past it the map centres in the panel. An editor design value. */
+const MAX_PANEL_ASPECT = 3;
+const LEFT_BUTTON = 0;
+/** The view rectangle on the map. */
+const VIEW_RECT_COLOUR = '#fff5d6';
+const VIEW_RECT_PX = 1.25;
+/** A start's disc on the minimap in frame px, with its player's number from this radius. Editor design
+ *  values after the map's start marks. */
+const START_RADIUS_PX = 4;
+const START_NUMBERED_RADIUS_PX = 6;
+const START_INK = '#14110c';
+const START_NUMBER_PX = 9;
+const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
+/** The large minimap's starts carry their numbers. */
+const NUMBERED_SIDE_PX = 300;
+/** The game minimap's chest layer alone, at the game's default marker size. */
+const CHESTS_ONLY: MinimapFilters = (() => {
+  const none = withAllMinimapLayers(DEFAULT_MINIMAP_FILTERS, false);
+  return { ...none, layers: { ...none.layers, chests: true } };
+})();
+const NO_JOB_ROLE = (): boolean => false;
+
+/**
+ * Stamp every chest of `snapshot` into `raster` through the game minimap's plot, as a game without fog
+ * marks them: the editor shows the whole map, so every chest the map places is one still to open.
+ * `scale` is raster px per projected world px, `pxPerMinimapPx` raster px per design px.
+ */
+function stampChests(
+  snapshot: WorldSnapshot,
+  raster: DotRaster,
+  bounds: WorldBounds,
+  scale: number,
+  pxPerMinimapPx: number,
+): void {
+  const plot = new MinimapDotPlot();
+  plot.start({
+    fog: null,
+    bounds,
+    scale,
+    filters: CHESTS_ONLY,
+    isFighterJob: NO_JOB_ROLE,
+    isHeroJob: NO_JOB_ROLE,
+    viewer: null,
+    stanceToward: () => 'neutral',
+  });
+  plot.step(snapshot, (x, y, mark, colour, part) =>
+    stampMark(raster, x, y, mark, colour, pxPerMinimapPx, MARKER_SIZE_SCALES[CHESTS_ONLY.markerSize], part),
+  );
+}
+
+/** The map cell of cell `cell` of `box`, row-major over the box. */
+function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
+  const columns = box.maxCol - box.minCol + 1;
+  return (box.minRow + Math.floor(cell / columns)) * terrain.width + box.minCol + (cell % columns);
+}
+
+/** The cells of `box` as a terrain of their own, the lanes a minimap scene reads. */
+function terrainOfBox(terrain: SceneTerrain, box: CellBox): SceneTerrain {
+  const columns = box.maxCol - box.minCol + 1;
+  const rows = box.maxRow - box.minRow + 1;
+  const cut = (lane: readonly number[]): number[] =>
+    Array.from({ length: columns * rows }, (_, cell) => lane[cellOfBox(terrain, box, cell)] ?? 0);
+  const { typeIds, ground, elevation, brightness } = terrain;
+  return {
+    width: columns,
+    height: rows,
+    ...(typeIds === undefined ? {} : { typeIds: cut(typeIds) }),
+    ...(ground === undefined
+      ? {}
+      : { ground: { patterns: ground.patterns, a: cut(ground.a), b: cut(ground.b) } }),
+    ...(elevation === undefined ? {} : { elevation: cut(elevation) }),
+    ...(brightness === undefined ? {} : { brightness: cut(brightness) }),
+  };
+}
+
+/** The panel of a minimap `side` design px along the map's longer side: the map's own shape, its short
+ *  side held to `MAX_PANEL_ASPECT`. */
+function panelSize(bounds: WorldBounds, side: number): { readonly w: number; readonly h: number } {
+  const fit = side / Math.max(bounds.width, bounds.height);
+  const least = side / MAX_PANEL_ASPECT;
+  return { w: Math.max(least, bounds.width * fit), h: Math.max(least, bounds.height * fit) };
+}
+
+/** A start as the minimap marks it: where it stands in world px, its player's number and colour. */
+export interface MinimapStart {
+  readonly x: number;
+  readonly y: number;
+  readonly seat: number;
+  readonly colour: number;
+}
+
+export interface EditorMinimap {
+  readonly element: HTMLElement;
+  /** The world box the view shows; draws its rectangle over the map. */
+  showView(view: Viewport): void;
+  /** The players' starts, each a disc in its colour. */
+  showStarts(starts: readonly MinimapStart[]): void;
+  /** The chests of `snapshot`, marked as the game's minimap marks them; null marks none. */
+  showChests(snapshot: WorldSnapshot | null): void;
+  /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
+  redraw(box: CellBox): void;
+  /** The terrain as the game's lists show a map without a picture of its own, as it stands; null
+   *  once disposed. */
+  preview(): Promise<RgbaImage | null>;
+  dispose(): void;
+}
+
+export interface EditorMinimapDeps {
+  readonly words: EditorMessages['shell'];
+  readonly terrain: SceneTerrain;
+  /** `0xRRGGBB` per cell from the map's ground pages, or null for the typeId palette. */
+  readonly cellColours: Uint32Array | null;
+  /** The view the minimap stands in, of whose width and height it takes at most a share. */
+  readonly view: HTMLElement;
+  /** The size the author last picked, and where a new pick is kept. */
+  readonly size: EditorMinimapSize;
+  readonly keepSize: (size: EditorMinimapSize) => void;
+  /** Where its size and show buttons stand: the status bar under it. */
+  readonly controls: HTMLElement;
+  readonly onJump: (worldX: number, worldY: number) => void;
+}
+
+/**
+ * The map's picture flush in the bottom right corner of the view, a hairline round
+ * it and no frame, projected as the game's minimap is, from its ground bake; in three sizes, shown or
+ * hidden by its buttons on the status bar. A left click or drag on it moves the view there.
+ */
+export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
+  const { words, terrain } = deps;
+  const hud = messages().hud.minimap;
+  const bounds = terrainWorldBounds(terrain.width, terrain.height);
+
+  const root = element('div', 'editor-minimap');
+  const canvas = element('canvas', 'editor-minimap__map');
+  canvas.setAttribute('aria-label', hud.label);
+  // The view's rectangle on a canvas of its own over the map's, so a camera move redraws only it.
+  const viewCanvas = element('canvas', 'editor-minimap__view');
+  viewCanvas.setAttribute('aria-hidden', 'true');
+  // The chests between them, stamped only when the world or the size changes.
+  const marksCanvas = element('canvas', 'editor-minimap__marks');
+  marksCanvas.setAttribute('aria-hidden', 'true');
+  root.append(canvas, marksCanvas, viewCanvas);
+  const sizeButton = button('on-button editor-minimap__size');
+  const shownButton = button('on-button editor-minimap__shown', GLYPH.map);
+  shownButton.setAttribute('aria-label', hud.label);
+  deps.controls.append(sizeButton, shownButton);
+
+  const context = canvas.getContext('2d');
+  const viewContext = viewCanvas.getContext('2d');
+  const marksContext = marksCanvas.getContext('2d');
+  const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
+  let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+  const previewBake = createPreviewBake(terrain.width, terrain.height, () =>
+    minimapBakeScene(terrain, colourOfCell),
+  );
+  /** Whether the bakes run on this thread, after the worker failed. */
+  let inline = false;
+  let size: EditorMinimapSize = deps.size;
+  let layout: MinimapLayout | null = null;
+  let ground: ImageData | null = null;
+  let view: Viewport | null = null;
+  /** Whether the author shows the minimap. */
+  let shown = true;
+  let disposed = false;
+  const nextSize = (): EditorMinimapSize =>
+    EDITOR_MINIMAP_SIZES[(EDITOR_MINIMAP_SIZES.indexOf(size) + 1) % EDITOR_MINIMAP_SIZES.length] ?? size;
+
+  const drawGround = (): void => {
+    if (context === null || ground === null) return;
+    if (ground.width === canvas.width && ground.height === canvas.height) context.putImageData(ground, 0, 0);
+  };
+  let starts: readonly MinimapStart[] = [];
+  const drawView = (): void => {
+    if (viewContext === null) return;
+    viewContext.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
+    const rect = layout === null || view === null ? null : viewportRectOnMinimap(layout, bounds, view);
+    if (layout === null || rect === null) return;
+    // From the panel's px to the canvas's, which covers the map's picture.
+    const sx = viewCanvas.width / layout.map.w;
+    const sy = viewCanvas.height / layout.map.h;
+    viewContext.strokeStyle = VIEW_RECT_COLOUR;
+    viewContext.lineWidth = VIEW_RECT_PX * window.devicePixelRatio;
+    viewContext.strokeRect(
+      (rect.x - layout.map.x) * sx,
+      (rect.y - layout.map.y) * sy,
+      rect.w * sx,
+      rect.h * sy,
+    );
+    // The starts over the view's rectangle, numbered where the minimap is large enough to read them.
+    const numbered = layout.map.w >= NUMBERED_SIDE_PX;
+    const radius = (numbered ? START_NUMBERED_RADIUS_PX : START_RADIUS_PX) * window.devicePixelRatio;
+    for (const start of starts) {
+      const at = worldToMinimap(layout, bounds, start.x, start.y);
+      const x = (at.x - layout.map.x) * sx;
+      const y = (at.y - layout.map.y) * sy;
+      viewContext.beginPath();
+      viewContext.arc(x, y, radius, 0, Math.PI * 2);
+      viewContext.fillStyle = `#${start.colour.toString(16).padStart(6, '0')}`;
+      viewContext.fill();
+      viewContext.lineWidth = window.devicePixelRatio;
+      viewContext.strokeStyle = START_INK;
+      viewContext.stroke();
+      if (!numbered) continue;
+      viewContext.font = `700 ${START_NUMBER_PX * window.devicePixelRatio}px ${START_NUMBER_FAMILY}`;
+      viewContext.textAlign = 'center';
+      viewContext.textBaseline = 'middle';
+      viewContext.fillStyle = START_INK;
+      viewContext.fillText(String(start.seat), x, y);
+    }
+  };
+
+  /** The world whose chests the map marks, null while they are not marked. */
+  let chests: WorldSnapshot | null = null;
+  const drawChests = (): void => {
+    if (marksContext === null) return;
+    const { width, height } = marksCanvas;
+    marksContext.clearRect(0, 0, width, height);
+    if (chests === null || layout === null) return;
+    const marks = marksContext.createImageData(width, height);
+    const raster = { rgba: new Uint8Array(marks.data.buffer), width, height };
+    stampChests(chests, raster, bounds, width / bounds.width, width / layout.map.w);
+    marksContext.putImageData(marks, 0, 0);
+  };
+
+  /** The size button's picture of the size, and its name with the next size. */
+  const showSize = (): void => {
+    const { tip, sizes } = words.minimapSize;
+    const label = formatMessage(tip, { size: sizes[size], next: sizes[nextSize()] });
+    if (sizeButton.dataset.size !== size) {
+      sizeButton.dataset.size = size;
+      sizeButton.innerHTML = minimapSizeGlyph(size);
+    }
+    sizeButton.setAttribute('aria-label', label);
+    setTip(sizeButton, label);
+  };
+  /** Lay the panel out for the size and bake the ground at the map's size in device px. */
+  const lay = (): void => {
+    // A hidden minimap is laid out as it shows again.
+    if (!shown) return;
+    const full = panelSize(bounds, SIZE_PX[size]);
+    const fit = Math.min(
+      1,
+      (deps.view.offsetWidth * MAX_VIEW_SHARE) / full.w,
+      (deps.view.offsetHeight * MAX_VIEW_SHARE) / full.h,
+    );
+    const w = full.w * fit;
+    const h = full.h * fit;
+    const next = plainMinimapLayout({ x: 0, y: 0, w, h }, bounds);
+    layout = next;
+    setStyleVar(root, '--minimap-w', `${w}px`);
+    setStyleVar(root, '--minimap-h', `${h}px`);
+    setStyleVar(root, '--map-x', `${next.map.x}px`);
+    setStyleVar(root, '--map-y', `${next.map.y}px`);
+    setStyleVar(root, '--map-w', `${next.map.w}px`);
+    setStyleVar(root, '--map-h', `${next.map.h}px`);
+    showSize();
+    const drawn = canvas.getBoundingClientRect();
+    const pxW = Math.max(1, Math.round(drawn.width * window.devicePixelRatio));
+    const pxH = Math.max(1, Math.round(drawn.height * window.devicePixelRatio));
+    if (canvas.width === pxW && canvas.height === pxH) {
+      drawView();
+      return;
+    }
+    canvas.width = viewCanvas.width = marksCanvas.width = pxW;
+    canvas.height = viewCanvas.height = marksCanvas.height = pxH;
+    drawView();
+    drawChests();
+    bake();
+  };
+  /** A whole picture in place of the ground, or the rows of one over it. */
+  const paint = (picture: MinimapGroundPicture, pxW: number, pxH: number): void => {
+    const { rows } = picture;
+    if (rows === undefined) {
+      ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
+      // The map's preview is warmed once the minimap shows, off the thread, ahead of the first save.
+      previewBake.warm();
+    } else if (ground !== null) {
+      for (const band of pictureBands({ rgba: picture.rgba, rows }, pxW)) {
+        ground.data.set(band.rgba, band.start * pxW * RGBA);
+      }
+    }
+    drawGround();
+  };
+  /** Bake the ground at the canvas's size; a picture of another size than the canvas now has is
+   *  dropped, and the bake of the new size draws the whole picture. A failed worker fails every bake
+   *  after, so the terrain as it stands is baked on this thread from then on. */
+  const bake = (): void => {
+    const from = baker;
+    const pxW = canvas.width;
+    const pxH = canvas.height;
+    void from.bake(pxW, pxH, 'natural').then(
+      (picture) => {
+        if (!disposed && from === baker && canvas.width === pxW && canvas.height === pxH)
+          paint(picture, pxW, pxH);
+      },
+      (error: unknown) => {
+        // A disposed baker ends the bakes it holds; a bake on this thread that fails keeps the picture.
+        if (disposed || from !== baker) return;
+        diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
+        if (inline) return;
+        from.dispose();
+        baker = createInlineMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+        inline = true;
+        bake();
+      },
+    );
+  };
+
+  const jumpTo = (event: PointerEvent): void => {
+    if (layout === null) return;
+    const box = canvas.getBoundingClientRect();
+    // Client px over the picture's own px.
+    const scale = box.width / canvas.offsetWidth;
+    const world = minimapToWorld(
+      layout,
+      bounds,
+      layout.map.x + (event.clientX - box.left) / scale,
+      layout.map.y + (event.clientY - box.top) / scale,
+    );
+    deps.onJump(world.x, world.y);
+  };
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== LEFT_BUTTON) return;
+    canvas.setPointerCapture(event.pointerId);
+    jumpTo(event);
+  });
+  // The map takes no focus, so a press on it would drop the keyboard to the page: it stays where it was.
+  canvas.addEventListener('mousedown', (event) => event.preventDefault());
+  canvas.addEventListener('pointermove', (event) => {
+    if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
+  });
+  sizeButton.addEventListener('click', () => {
+    size = nextSize();
+    deps.keepSize(size);
+    lay();
+  });
+  const showShown = (): void => {
+    setHidden(root, !shown);
+    // The size waits for the minimap it sizes.
+    setHidden(sizeButton, !shown);
+    setAttribute(shownButton, 'aria-pressed', String(shown));
+    setTip(shownButton, shown ? words.minimapHide : words.minimapShow);
+  };
+  shownButton.addEventListener('click', () => {
+    shown = !shown;
+    showShown();
+    if (shown) lay();
+  });
+  showShown();
+  showSize();
+  // The view's design px change with the window and with the interface scale alike.
+  const observer = new ResizeObserver(lay);
+  observer.observe(deps.view);
+
+  return {
+    element: root,
+    showView(next) {
+      view = next;
+      drawView();
+    },
+    showStarts(next) {
+      starts = next;
+      drawView();
+    },
+    showChests(next) {
+      chests = next;
+      drawChests();
+    },
+    redraw(box) {
+      if (disposed) return;
+      const part = minimapBakeScene(terrainOfBox(terrain, box), (cell, typeId) =>
+        colourOfCell(cellOfBox(terrain, box, cell), typeId),
+      );
+      baker.patch(box, part);
+      previewBake.patch(box, part);
+      if (layout !== null) bake();
+    },
+    preview: async () => (disposed ? null : previewBake.picture()),
+    dispose() {
+      disposed = true;
+      observer.disconnect();
+      baker.dispose();
+      previewBake.dispose();
+      root.remove();
+      sizeButton.remove();
+      shownButton.remove();
+    },
+  };
+}

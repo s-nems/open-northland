@@ -25,8 +25,8 @@ import {
 import { element, setAttribute, setHidden, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../../hud/hotkeys.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { noteCard } from '../../../shell/frame/panels.js';
 import { letterOf } from '../../../shell/keys.js';
-import { noteCard } from '../../../shell/panels.js';
 import { createBulkBar } from '../bulk.js';
 import { copyName } from '../copy-name.js';
 import { createFilterPopover } from '../filters.js';

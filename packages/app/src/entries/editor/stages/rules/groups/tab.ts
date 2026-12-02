@@ -12,7 +12,7 @@ import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
-import { noteCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/frame/panels.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';

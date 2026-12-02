@@ -10,7 +10,7 @@ import type { ObjectsStage } from '../../stages/objects/stage.js';
 import type { PlayersStage } from '../../stages/players/stage.js';
 import type { RulesStage } from '../../stages/rules/stage.js';
 import type { TextsStage } from '../../stages/texts/stage.js';
-import type { MapPlace, ShowPlace } from '../show-on-map.js';
+import type { MapPlace, ShowPlace } from '../map/show-on-map.js';
 
 /** What a view built anew says as its shell opens, and whether „Cofnij” beside it takes back the step
  *  that built it. */

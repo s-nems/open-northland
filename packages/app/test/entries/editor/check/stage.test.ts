@@ -12,7 +12,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { MapProblems } from '../../../../src/entries/editor/check/problems.js';
 import { rowSentence } from '../../../../src/entries/editor/check/sentence.js';
 import { createCheckStage } from '../../../../src/entries/editor/check/stage.js';
-import { createTrail } from '../../../../src/entries/editor/shell/trail.js';
+import { createTrail } from '../../../../src/entries/editor/shell/status/trail.js';
 import { editorWordsWithFold } from '../../../support/editor-words.js';
 
 const MAP_WIDTH = 10;

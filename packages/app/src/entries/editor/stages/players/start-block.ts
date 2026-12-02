@@ -20,8 +20,8 @@ import { createSegmented, type SegmentedOption } from '../../../../hud/dom/parts
 import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { nodePlace, showOnMapButton } from '../../shell/map/show-on-map.js';
 import { createNote } from '../../shell/note.js';
-import { nodePlace, showOnMapButton } from '../../shell/show-on-map.js';
 import { countedLabel, groupTitle, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';

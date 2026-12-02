@@ -3,7 +3,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../i18n/index.js';
 import { SHELL_GLYPH } from '../shell/glyphs.js';
 import { shownMapText } from '../shell/map-text.js';
-import { mibText } from '../shell/save-view.js';
+import { mibText } from '../shell/top/save-view.js';
 import type { BinCard, MapCard, UnreadableCard } from './cards.js';
 
 type LibraryWords = EditorMessages['library'];

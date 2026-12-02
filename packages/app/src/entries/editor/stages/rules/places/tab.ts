@@ -13,7 +13,7 @@ import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
-import { noteCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/frame/panels.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';

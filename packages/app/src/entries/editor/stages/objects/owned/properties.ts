@@ -6,8 +6,8 @@ import { element, setHidden, setTip } from '../../../../../hud/dom/parts/dom.js'
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { focusedKey, focusFirstKey } from '../../../shell/control-key.js';
+import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import { createNote } from '../../../shell/note.js';
-import type { ShowPlace } from '../../../shell/show-on-map.js';
 import type { Clothing } from '../../../units/clothing.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import {

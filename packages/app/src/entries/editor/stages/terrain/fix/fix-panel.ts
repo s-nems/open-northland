@@ -13,7 +13,7 @@ import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/i
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import { createSlider } from '../../../controls/slider.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../../shell/keys.js';
-import { createShowOnMap } from '../../../shell/show-on-map.js';
+import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import { coveredCorners } from './cell-corners.js';
 import { type CellPictures, PICTURE_PX } from './cell-picture.js';
 

@@ -11,7 +11,7 @@ import {
 import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
-import { createShowOnMap, placeAround } from '../../../shell/show-on-map.js';
+import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';

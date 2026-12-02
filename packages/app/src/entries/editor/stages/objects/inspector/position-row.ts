@@ -4,7 +4,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/show-on-map.js';
+import { nodePlace, type ShowPlace, showOnMapButton } from '../../../shell/map/show-on-map.js';
 import { inspectorLine, inspectorRow } from './parts.js';
 
 export interface PositionRowSpec {

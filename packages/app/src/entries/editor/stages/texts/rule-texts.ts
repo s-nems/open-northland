@@ -14,7 +14,7 @@ import {
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { noteCard } from '../../shell/panels.js';
+import { noteCard } from '../../shell/frame/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import type { Languages, LanguagesDeps } from './languages/languages.js';
 import type { MapTabText } from './map-tab.js';

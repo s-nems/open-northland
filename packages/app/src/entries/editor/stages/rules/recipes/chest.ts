@@ -10,7 +10,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createShowOnMap } from '../../../shell/show-on-map.js';
+import { createShowOnMap } from '../../../shell/map/show-on-map.js';
 import { noteLine } from '../listing.js';
 import { markPlace } from '../map-marks.js';
 import type { RecipeContext } from './fields/form.js';

@@ -7,7 +7,7 @@ import type { ObjectsStage, ObjectsStageDeps } from '../../stages/objects/stage.
 import type { PlayersStage, PlayersStageDeps } from '../../stages/players/stage.js';
 import type { RulesStage, RulesStageDeps } from '../../stages/rules/stage.js';
 import type { TextsStage, TextsStageDeps } from '../../stages/texts/stage.js';
-import type { Trail, TrailEntry } from '../trail.js';
+import type { Trail, TrailEntry } from '../status/trail.js';
 
 /** The stages the links lead between and back to. */
 export interface LinkedStages {

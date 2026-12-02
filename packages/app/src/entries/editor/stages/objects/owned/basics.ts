@@ -15,7 +15,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import type { ShowPlace } from '../../../shell/show-on-map.js';
+import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import { writeStored } from '../../../shell/stored-text.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { buildingName, contentName } from '../../players/view.js';

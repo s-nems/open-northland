@@ -8,7 +8,7 @@ import { editorDocument, openedFixture } from '../../../editor/test/fixtures/map
 import { playersScript } from '../../../editor/test/fixtures/players.js';
 import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
-import type { MapPlace } from '../../src/entries/editor/shell/show-on-map.js';
+import type { MapPlace } from '../../src/entries/editor/shell/map/show-on-map.js';
 import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
 import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
 import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';

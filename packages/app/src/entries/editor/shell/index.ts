@@ -76,13 +76,12 @@ import type { HexNames } from '../view/hex-names.js';
 import type { SignpostAids } from '../view/signposts.js';
 import type { UnitPreview } from '../view/unit-preview.js';
 import { createArmedMap } from './armed.js';
-import { watchBrushWheel } from './brush-wheel.js';
-import { createCleanView } from './clean-view.js';
 import { followFieldEdit } from './field-edit.js';
-import { createShellFrame } from './frame.js';
+import { createShellFrame } from './frame/frame.js';
+import { watchFoldedClick } from './frame/panel-fold.js';
+import { readPanelWidth, storePanelWidth } from './frame/panel-width.js';
+import { createStagePanels } from './frame/panels.js';
 import { createGameSoundPlayer } from './game-sound.js';
-import { watchHeldPointer } from './held-pointer.js';
-import { hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import {
   CLEAN_VIEW_BINDING,
@@ -92,34 +91,35 @@ import {
   watchFieldTyping,
   watchMapKeys,
 } from './keys.js';
-import { watchMapJumps } from './map-jump.js';
-import { createMapLayers } from './map-layers.js';
-import { createMapResize } from './map-resize.js';
+import { watchBrushWheel } from './map/brush-wheel.js';
+import { createCleanView } from './map/clean-view.js';
+import { watchHeldPointer } from './map/held-pointer.js';
+import { watchMapJumps } from './map/jump.js';
+import { createMapLayers } from './map/layers.js';
+import { createEditorMinimap } from './map/minimap.js';
+import { createMapOverlays } from './map/overlays.js';
+import { createMapResize } from './map/resize.js';
+import { createPlaceShower, placeAround } from './map/show-on-map.js';
+import { createViewFit } from './map/view-fit.js';
+import { createWorldReads } from './map/world-reads.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
-import { createEditorMinimap } from './minimap.js';
-import { watchMouseHint } from './mouse-hint.js';
 import { createLanding, type ShellLanding, type ShellNotice } from './navigation/landing.js';
 import { createStageLinks } from './navigation/links.js';
 import { createUndoTravel } from './navigation/travel.js';
-import { createMapOverlays } from './overlays.js';
-import { watchFoldedClick } from './panel-fold.js';
-import { readPanelWidth, storePanelWidth } from './panel-width.js';
-import { createStagePanels } from './panels.js';
-import type { CursorPosition } from './position.js';
-import { createSaveState } from './save-state.js';
-import { createPlaceShower, placeAround } from './show-on-map.js';
-import { createStageTabs } from './stage-tabs.js';
-import { createStatusBar } from './status-bar.js';
+import { createStatusBar } from './status/bar.js';
+import { hexLineText } from './status/hex-line.js';
+import { watchMouseHint } from './status/mouse-hint.js';
+import type { CursorPosition } from './status/position.js';
+import { createTrail } from './status/trail.js';
 import { createToasts } from './toast.js';
-import { createTopBar } from './top-bar.js';
-import { createTopMenus } from './top-menus.js';
-import { createTrail } from './trail.js';
-import { createViewFit } from './view-fit.js';
-import { createWorldReads } from './world-reads.js';
+import { createTopBar } from './top/bar.js';
+import { createTopMenus } from './top/menus.js';
+import { createSaveState } from './top/save-state.js';
+import { createStageTabs } from './top/stage-tabs.js';
 import './shell.css';
 
-export type { CursorPosition } from './position.js';
+export type { CursorPosition } from './status/position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);

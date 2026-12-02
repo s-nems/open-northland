@@ -11,9 +11,9 @@ import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../
 import { type Vertex, vertexOfNode } from '../../brush/path.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
-import type { ToolMouse } from '../../shell/mouse-line.js';
-import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
-import type { ShowPlace } from '../../shell/show-on-map.js';
+import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
+import type { ShowPlace } from '../../shell/map/show-on-map.js';
+import type { ToolMouse } from '../../shell/status/mouse-line.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import type { CellOutlineView } from './cell-outline.js';
