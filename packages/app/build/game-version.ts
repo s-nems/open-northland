@@ -26,6 +26,7 @@ export function restoreIdentity(clientBuild: string, contentRoot: string): strin
   return createHash('sha256').update(clientBuild).update('\n').update(readFileSync(ir)).digest('hex');
 }
 
+/** The stamp `scripts/content/build-content.mjs` writes beside the content tree it builds. */
 const BUILD_STAMP = 'build-stamp.json';
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
