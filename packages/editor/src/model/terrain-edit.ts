@@ -6,9 +6,10 @@ import {
   MAX_TRANSITION_RECORDS,
   type SubMapId,
 } from '@open-northland/data/map-format';
-import { type Change, recordLanes } from '../history/index.js';
+import type { Change } from '../history/index.js';
 import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 import type { TerrainChange } from './changes.js';
+import { recordLanes } from './lane-diff.js';
 import type { CatalogueText } from './message.js';
 import type { StageId } from './stages.js';
 import {

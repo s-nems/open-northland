@@ -12,4 +12,3 @@ export {
   type HistoryLimits,
   type StepInfo,
 } from './history.js';
-export { type LaneArray, type LaneDiff, type LaneRecorder, recordLanes } from './lane-diff.js';

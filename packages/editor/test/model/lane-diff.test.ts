@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordLanes } from '../../src/history/lane-diff.js';
+import { recordLanes } from '../../src/model/lane-diff.js';
 
 describe('lane diff', () => {
   it('reverts and reapplies every lane an edit wrote, overlapping writes included', () => {

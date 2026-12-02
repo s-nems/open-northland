@@ -94,7 +94,8 @@ copy here.
 One export per folder (`@open-northland/editor/<folder>`) from its `index.ts`, no root barrel. Tests
 mirror `src/` under `test/`.
 
-- `model/`: documents, lanes, change notices, ids, stages, the editor's document, regions.
+- `model/`: documents, lanes and their undo diffs, change notices, ids, stages, the editor's document,
+  regions.
 - `history/`: undo history and document commits.
 - `terrain/`: strokes, fills, cell fixes, weather areas, `region/`, `resize/`, blank maps.
 - `objects/`: landscape, herds, shoals, a seat's units, selections, eraser, census.
