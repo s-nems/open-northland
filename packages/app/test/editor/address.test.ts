@@ -18,10 +18,8 @@ import { DEFAULT_GROUND, DEFAULT_SIDE, NEW_MAP_GROUNDS } from '../../src/editor/
 import {
   editorEntry,
   editorReturnEntry,
-  editorReturnOf,
   NEW_MAP_PARAMS,
   REFUSALS_STAGE,
-  withEditorReturn,
 } from '../../src/view/editor-address.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
@@ -57,26 +55,11 @@ describe('the question about the match start', () => {
 });
 
 describe('the way back to a stage', () => {
-  it("carries every stage of the editor and the sub-map shown through a match's address", () => {
-    for (const stage of STAGES) {
-      for (const subMap of [null, 's3']) {
-        const back = { mapId: 'walhalla', stage, subMap };
-        expect(editorReturnOf(withEditorReturn(new URLSearchParams('map=walhalla'), back))).toEqual(back);
-      }
-    }
-  });
-
-  it('opens the sub-map the way back names, and passes over a forged one', () => {
+  it('opens the sub-map the way back names', () => {
     const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules', subMap: 's2' });
     expect(addressedSubMap(paramsOf(entry), ['s1', 's2'])).toEqual({ subMap: 's2', missing: false });
     // A sub-map deleted since the match started opens the main map, which says so.
     expect(addressedSubMap(paramsOf(entry), ['s1'])).toEqual({ subMap: null, missing: true });
-    const forged = (raw: string) => editorReturnOf(new URLSearchParams({ editorReturn: raw }));
-    for (const raw of ['dolina:rules:s01', 'dolina:rules:x1', 'dolina:rules:s1:s2', 'dolina:rules:'])
-      expect(forged(raw)).toBeNull();
-    expect(forged('dolina:rules')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: null });
-    // The format numbers sub-maps from 0 as it does every id.
-    expect(forged('dolina:rules:s0')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: 's0' });
   });
 });
 

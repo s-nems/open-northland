@@ -1,3 +1,4 @@
+import { STAGES } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import {
   asksToFix,
@@ -44,8 +45,15 @@ describe('the way back to the editor', () => {
       'walhalla:Rules',
       'walhalla:rules/../x',
       `${'a'.repeat(129)}:rules`,
+      'dolina:rules:s01',
+      'dolina:rules:x1',
+      'dolina:rules:s1:s2',
+      'dolina:rules:',
     ])
       expect(returnOf(forged), forged).toBeNull();
+    expect(returnOf('dolina:rules')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: null });
+    // The format numbers sub-maps from 0 as it does every id.
+    expect(returnOf('dolina:rules:s0')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: 's0' });
   });
 
   it('opens nothing but the editor on this page, whatever the value', () => {
@@ -64,6 +72,13 @@ describe('the way back to the editor', () => {
     expect(editorReturnOf(carried)).toEqual(back);
     expect(withoutEditorReturn(carried).toString()).toBe('map=walhalla&seed=7');
     expect(search.toString()).toBe('map=walhalla&seed=7');
+    // Every stage of the editor and the sub-map shown come back through a match's address.
+    for (const stage of STAGES) {
+      for (const subMap of [null, 's3']) {
+        const each = { mapId: 'walhalla', stage, subMap };
+        expect(editorReturnOf(withEditorReturn(new URLSearchParams('map=walhalla'), each))).toEqual(each);
+      }
+    }
   });
 });
 
