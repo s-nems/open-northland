@@ -77,7 +77,7 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   maps: {
     drop: (file: File) => ipcRenderer.invoke(DROP_LOCAL_MAP_CHANNEL, webUtils.getPathForFile(file)),
-    pick: (kind: unknown, limit?: unknown) => ipcRenderer.invoke(PICK_LOCAL_MAP_CHANNEL, kind, limit),
+    pick: (kind: unknown) => ipcRenderer.invoke(PICK_LOCAL_MAP_CHANNEL, kind),
     cancelPick: () => ipcRenderer.invoke(CANCEL_LOCAL_MAP_PICK_CHANNEL),
     saveFile: (name: unknown, bytes: unknown) => ipcRenderer.invoke(SAVE_MAP_FILE_CHANNEL, name, bytes),
     readSource: (entryId: unknown) => ipcRenderer.invoke(READ_MAP_SOURCE_CHANNEL, entryId),

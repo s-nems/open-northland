@@ -398,7 +398,7 @@ describe('loading a map from disk', () => {
     });
     const { load, said } = mounted();
     load.folderButton.click();
-    await vi.waitFor(() => expect(asked).toEqual([['folder', undefined]]));
+    await vi.waitFor(() => expect(asked).toEqual([['folder']]));
     await vi.waitFor(() => expect(said()).toBe(game().hint));
   });
 });

@@ -207,9 +207,9 @@ export function createWindow({
     if (!fromGame(event)) throw new Error('Refused');
     return localPicker.drop(path);
   });
-  ipcMain.handle(PICK_LOCAL_MAP_CHANNEL, (event, kind: unknown, limit: unknown) => {
+  ipcMain.handle(PICK_LOCAL_MAP_CHANNEL, (event, kind: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');
-    return localPicker.pick(kind, limit);
+    return localPicker.pick(kind);
   });
   const saveMapFile = createMapFileSaver(async (name) => {
     const chosen = await dialog.showSaveDialog(win, {

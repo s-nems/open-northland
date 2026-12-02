@@ -93,18 +93,17 @@ export async function readBoundedFile(
   }
 }
 
-/** The only filesystem paths accepted here come from the native dialog, never renderer arguments. An
- *  archive larger than `archiveBytes` is refused before it is read. */
+/** The only filesystem paths accepted here come from the native dialog, never renderer arguments. */
 export async function readPickedMap(
   path: string,
   kind: 'archive' | 'folder',
   signal: AbortSignal,
-  archiveBytes: number = DEFAULT_IMPORT_LIMITS.archiveBytes,
 ): Promise<LocalMapBytes> {
   const stat = await lstat(path);
   if (stat.isSymbolicLink()) throw new Error('Symbolic links are not supported');
   const name = basename(path);
-  if (kind === 'archive') return { kind, name, bytes: await readBoundedFile(path, archiveBytes, signal) };
+  if (kind === 'archive')
+    return { kind, name, bytes: await readBoundedFile(path, DEFAULT_IMPORT_LIMITS.archiveBytes, signal) };
   if (!stat.isDirectory()) throw new Error('Expected a folder');
   const root = await realpath(path);
   const candidates: { path: string; size: number }[] = [];
@@ -143,25 +142,10 @@ export async function readPickedMap(
   return { kind, name, files };
 }
 
-/** The most bytes a page asks a picked archive to hold: a whole number within the import's own cap,
- *  or the cap itself when the page names none. */
-export function archiveLimit(value: unknown): number {
-  if (value === undefined) return DEFAULT_IMPORT_LIMITS.archiveBytes;
-  if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > DEFAULT_IMPORT_LIMITS.archiveBytes
-  )
-    throw new Error('Invalid archive limit');
-  return value;
-}
-
 export function createLocalMapPicker(show: (kind: 'archive' | 'folder') => Promise<string | undefined>) {
   let active: AbortController | null = null;
-  async function run(rawKind: unknown, droppedPath?: string, rawLimit?: unknown): Promise<LocalMapPick> {
+  async function run(rawKind: unknown, droppedPath?: string): Promise<LocalMapPick> {
     if (rawKind !== 'archive' && rawKind !== 'folder') throw new Error('Invalid picker kind');
-    const limit = archiveLimit(rawLimit);
     if (active !== null) throw new Error('Picker already active');
     const controller = new AbortController();
     active = controller;
@@ -172,7 +156,7 @@ export function createLocalMapPicker(show: (kind: 'archive' | 'folder') => Promi
         droppedPath === undefined ? rawKind : (await lstat(path)).isDirectory() ? 'folder' : 'archive';
       return {
         kind: 'picked',
-        input: parseLocalMapBytes(await readPickedMap(path, kind, controller.signal, limit)),
+        input: parseLocalMapBytes(await readPickedMap(path, kind, controller.signal)),
       };
     } catch (error) {
       if (controller.signal.aborted) return { kind: 'cancelled' };
@@ -192,7 +176,7 @@ export function createLocalMapPicker(show: (kind: 'archive' | 'folder') => Promi
   }
   return {
     cancel: () => active?.abort(),
-    pick: (kind: unknown, limit?: unknown) => run(kind, undefined, limit),
+    pick: (kind: unknown) => run(kind),
     drop: (path: unknown) => {
       if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0'))
         throw new Error('Invalid dropped file');

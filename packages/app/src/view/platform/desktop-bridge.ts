@@ -57,9 +57,7 @@ export type DesktopFileSave =
 /** The shell's map store, its native pickers of a local map, and its dialog that saves a map's file. */
 export interface DesktopMaps extends DesktopMapStore {
   drop(file: File): Promise<DesktopMapPick>;
-  /** Opens the shell's dialog for one archive or folder; an archive larger than `limit` bytes, the
-   *  import's cap by default, is refused before it is read. */
-  pick(kind: 'archive' | 'folder', limit?: number): Promise<DesktopMapPick>;
+  pick(kind: 'archive' | 'folder'): Promise<DesktopMapPick>;
   cancelPick(): Promise<void>;
   /** Asks where to save a map's file, offering `name`, and writes `bytes` there. */
   saveFile(name: string, bytes: Uint8Array): Promise<DesktopFileSave>;
