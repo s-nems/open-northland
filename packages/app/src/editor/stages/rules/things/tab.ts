@@ -1,3 +1,4 @@
+import type { NamingLine } from '@open-northland/editor/rules';
 import {
   deleteFromScript,
   type LabelRefusal,
@@ -18,7 +19,6 @@ import { element } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import type { Note } from '../../../shell/note.js';
-import type { NamingLine } from '../deletion.js';
 import type { RuleReading } from '../reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
 import { computerSeats, computerUsers, rulesNaming } from './lines.js';

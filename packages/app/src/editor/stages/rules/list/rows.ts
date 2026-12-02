@@ -1,4 +1,4 @@
-import type { RuleCategory, RuleKinds } from '@open-northland/editor/rules';
+import type { RuleCategory, RuleKinds, ShortForm, ShortPiece } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
@@ -16,7 +16,6 @@ import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { paintMark } from '../../../shell/marks.js';
 import { KIND_GLYPH } from '../kind-glyphs.js';
 import type { ListItem } from '../layout.js';
-import type { ShortForm, ShortPiece } from '../short.js';
 import { DUPLICATE_KEYS } from './keys.js';
 import type { RuleListEvents, RuleListSource } from './list.js';
 

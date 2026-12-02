@@ -1,13 +1,17 @@
 import type { Language } from '@open-northland/data';
 import {
   groupText,
+  LINK_KINDS,
   ownText,
   placeText,
+  ruleLinks,
   type ScriptEdit,
   type ScriptIndex,
   setObjective,
   setRule,
+  shownBy,
   type TextScriptEdit,
+  usedThings,
 } from '@open-northland/editor/rules';
 import type { Rule, RuleId, ScriptDocument, TextId, TextsDocument } from '@open-northland/map-format';
 import { GOAL_EMPHASIS_MARK } from '../../../../game/map/mission-brief.js';
@@ -20,7 +24,6 @@ import { createNote } from '../../../shell/note.js';
 import { field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
 import { createSharedTextLine } from '../shared-text.js';
-import { LINK_KINDS, ruleLinks, shownBy, usedThings } from './links.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
  *  Teksty i pliki. */

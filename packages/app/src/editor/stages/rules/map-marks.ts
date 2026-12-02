@@ -1,5 +1,5 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
-import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
+import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
 import type { Group, Place, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
@@ -11,7 +11,6 @@ import type { BannerPick, MapPick } from '../../shell/armed.js';
 import { type MapPlace, nodePlace, placeAround, type ShowPlace } from '../../shell/map/show-on-map.js';
 import type { FormPoint } from './addons/form.js';
 import type { MapNames } from './names.js';
-import { usedThings } from './opened/links.js';
 
 /** The map the Reguły stage draws its marks on and picks places and members from. */
 export interface RulesMap {

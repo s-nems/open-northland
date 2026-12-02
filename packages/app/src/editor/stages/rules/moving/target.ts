@@ -1,3 +1,4 @@
+import type { DropPlace } from '@open-northland/editor/rules';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { type ListLayout, lineAt } from '../layout.js';
 
@@ -11,6 +12,12 @@ export type DropTarget =
       readonly before: RuleId | null;
       readonly y: number;
     };
+
+/** Where rules dropped on `target` go. */
+export const placeOf = (target: DropTarget): DropPlace =>
+  target.kind === 'folder'
+    ? { folder: target.folder, before: null }
+    : { folder: target.folder, before: target.before };
 
 /**
  * The target under height `y` of the list: a heading takes the rules into its folder, the upper half

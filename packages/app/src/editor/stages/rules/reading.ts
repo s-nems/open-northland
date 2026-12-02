@@ -1,4 +1,5 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { NamingLine } from '@open-northland/editor/rules';
 import {
   goalSentence,
   resultSentence,
@@ -7,6 +8,7 @@ import {
   type ScriptIndex,
   type SentenceContext,
   sentenceText,
+  shortForm,
 } from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
 import type { Rule, RuleId, TextId } from '@open-northland/map-format';
@@ -15,10 +17,8 @@ import { phraseIn } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, pluralForm } from '../../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
-import type { NamingLine } from './deletion.js';
 import type { RuleHit, RuleRowView } from './list/rows.js';
 import { type MapNames, mapNames } from './names.js';
-import { shortForm } from './short.js';
 import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */

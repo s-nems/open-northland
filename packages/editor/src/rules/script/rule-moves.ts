@@ -1,17 +1,13 @@
-import { moveRule, moveRules, type ScriptEdit } from '@open-northland/editor/rules';
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
-import type { DropTarget } from './target.js';
+import { moveRules } from './bulk.js';
+import type { ScriptEdit } from './edit.js';
+import { moveRule } from './rules.js';
 
 /** Where moved rules go: into `folder` before rule `before`, or at its end for null. */
 export interface DropPlace {
   readonly folder: FolderId;
   readonly before: RuleId | null;
 }
-
-export const placeOf = (target: DropTarget): DropPlace =>
-  target.kind === 'folder'
-    ? { folder: target.folder, before: null }
-    : { folder: target.folder, before: target.before };
 
 /**
  * The move of rules `ids`, in run order, to `place`, as one undo step: one rule moves by `moveRule`, more

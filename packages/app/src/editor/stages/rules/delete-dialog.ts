@@ -1,10 +1,9 @@
-import type { DeletedLines } from '@open-northland/editor/rules';
+import type { DeletedLines, Deletion, NamingLine } from '@open-northland/editor/rules';
 import type { RuleId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import type { Deletion, NamingLine } from './deletion.js';
 import { cappedList, noteLine } from './listing.js';
 
 /** Design px of a deletion dialog's width, an editor design value. */

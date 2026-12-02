@@ -1,5 +1,6 @@
-import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import type { Group, Place, RuleId } from '@open-northland/map-format';
+import type { SentenceNames } from '../sentences/values.js';
+import type { ScriptIndex } from './used-by.js';
 
 /** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
  *  objectives or hides it, or waits for it. */
@@ -46,7 +47,7 @@ export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
   return rules;
 }
 
-/** A place or a group the opened rule names. */
+/** A place or a group a rule names. */
 export type UsedThing =
   | { readonly kind: 'place'; readonly place: Place }
   | { readonly kind: 'group'; readonly group: Group };

@@ -1,8 +1,8 @@
-import { scriptIndex } from '@open-northland/editor/rules';
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
-import { deletionOf } from '../../../../src/editor/stages/rules/deletion.js';
+import { scriptIndex } from '../../../src/rules/index.js';
+import { deletionOf } from '../../../src/rules/script/deletion.js';
+import { rulesScript } from '../../fixtures/rules.js';
 
 const deletion = (script: ScriptDocument, rules: Parameters<typeof deletionOf>[2]) =>
   deletionOf(script, scriptIndex({ script }), rules);

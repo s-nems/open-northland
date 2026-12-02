@@ -1,4 +1,4 @@
-import type { RuleCategory } from '@open-northland/editor/rules';
+import type { DropPlace, RuleCategory } from '@open-northland/editor/rules';
 import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/map-format';
 import { element, setChildren, setStyleVar } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -14,7 +14,6 @@ import {
 } from '../layout.js';
 import { createRowDrag } from '../moving/drag.js';
 import { followLineDrops, type LineAim, type LineDropView } from '../moving/line-drops.js';
-import type { DropPlace } from '../moving/place.js';
 import { listKeys } from './keys.js';
 import { createRowParts, type FolderHeadingView, type FolderItem, type RuleRowView } from './rows.js';
 

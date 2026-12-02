@@ -1,7 +1,7 @@
 import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { moveEdit, stepPlace } from '../../../../../src/editor/stages/rules/moving/place.js';
+import { moveEdit, stepPlace } from '../../../src/rules/script/rule-moves.js';
+import { rulesScript } from '../../fixtures/rules.js';
 
 /** The fixture's folders: „Start” f1 with r1 to r3, „Koniec” f2 with r4, r5. */
 const order = (script: ScriptDocument) => script.folders.map((folder) => folder.rules.map((rule) => rule.id));

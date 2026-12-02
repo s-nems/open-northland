@@ -17,6 +17,7 @@ import {
   type SentenceContext,
   type SentencePart,
   type Shortcut,
+  seatIn,
   sentenceText,
   timeReadings,
 } from '@open-northland/editor/rules';
@@ -31,7 +32,6 @@ import {
 } from '@open-northland/map-format';
 import { GAP } from '../reading.js';
 import type { OptionalPart } from '../sentence-view.js';
-import { seatIn } from '../short.js';
 
 export type LineList = 'conditions' | 'actions';
 

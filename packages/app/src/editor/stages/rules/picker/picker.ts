@@ -4,9 +4,12 @@ import {
   entryExample,
   entryFacts,
   entrySentence,
+  type PickerTable,
   type SentenceContext,
+  type Shelf,
   searchCatalogue,
   sentenceText,
+  shelvesOf,
 } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
@@ -17,7 +20,6 @@ import { openEditorDialog } from '../../../shell/dialog.js';
 import { lineWalk } from '../../../shell/keys.js';
 import { GAP } from '../reading.js';
 import { optionalLabel, sentenceNodes } from '../sentence-view.js';
-import { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
 import './picker.css';
 
 /** Design px of the picker's width, an editor design value (a wide dialog). */

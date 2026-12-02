@@ -3,8 +3,10 @@ import type { ProblemRow } from '@open-northland/editor/check';
 import {
   addFolder,
   addRule,
+  type DropPlace,
   duplicateRules,
   lineTransferRefused,
+  moveEdit,
   moveLineToRule,
   moveRules,
   outOfPlay,
@@ -14,6 +16,7 @@ import {
   setFolderLabel,
   setRules,
   shiftPlan,
+  stepPlace,
 } from '@open-northland/editor/rules';
 import type { Folder, FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { element, setAttribute, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
@@ -28,7 +31,6 @@ import { createFolderActions, type FolderActionsDeps } from '../folders.js';
 import { type ListItem, listItems } from '../layout.js';
 import { countText, noteLine } from '../listing.js';
 import type { LineDropView } from '../moving/line-drops.js';
-import { type DropPlace, moveEdit, stepPlace } from '../moving/place.js';
 import type { CarriedLine } from '../opened/editor.js';
 import { isFiltering, type ListQuery, parseSearch, type RuleFilter } from '../query.js';
 import type { RuleReading } from '../reading.js';

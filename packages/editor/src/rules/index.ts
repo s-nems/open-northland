@@ -130,6 +130,7 @@ export {
 } from './script/bulk.js';
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
 export { type DeletedLines, deleteFromScript, deleteRules, type ScriptThing } from './script/delete.js';
+export { type Deletion, deletionOf, type NamingLine } from './script/deletion.js';
 export { drawnScript, drawsSameWorld } from './script/drawn-script.js';
 export { type CopyName, duplicateLine, duplicateRules, lineCopyRefused } from './script/duplicate.js';
 export {
@@ -209,6 +210,16 @@ export {
   setRequire,
   takesNoSecondTime,
 } from './script/repeat.js';
+export {
+  LINK_KINDS,
+  type LinkKind,
+  type RuleLink,
+  ruleLinks,
+  shownBy,
+  type UsedThing,
+  usedThings,
+} from './script/rule-links.js';
+export { type DropPlace, moveEdit, stepPlace } from './script/rule-moves.js';
 export { ownText, setObjective } from './script/rule-texts.js';
 export {
   addFolder,
@@ -254,6 +265,7 @@ export {
   timeReadings,
 } from './sentences/rule.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
+export { type ShortForm, type ShortPiece, seatIn, shortForm } from './sentences/short.js';
 export {
   duration,
   groupText,
@@ -263,6 +275,7 @@ export {
   type SlotName,
 } from './sentences/values.js';
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
+export { type PickerTable, type Shelf, type ShelfView, shelvesOf } from './shelves.js';
 export {
   filledSlot,
   flippedSlot,

@@ -1,9 +1,9 @@
-import { scriptIndex } from '@open-northland/editor/rules';
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { testNames } from '../../../../../../editor/test/support/rule-vocabulary.js';
-import { ruleLinks, usedThings } from '../../../../../src/editor/stages/rules/opened/links.js';
+import { scriptIndex } from '../../../src/rules/index.js';
+import { ruleLinks, usedThings } from '../../../src/rules/script/rule-links.js';
+import { rulesScript } from '../../fixtures/rules.js';
+import { testNames } from '../../support/rule-vocabulary.js';
 
 /** The fixture with r4 switching r2 on and off, showing it and waiting for it, and r3 left out of the
  *  game. */

@@ -1,6 +1,7 @@
 import {
   type DeletedLines,
   deleteRules,
+  deletionOf,
   replaceInRules,
   type ScriptEdit,
   type ScriptIndex,
@@ -9,7 +10,6 @@ import {
 import type { RuleId } from '@open-northland/map-format';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { openDeleteDialog } from '../delete-dialog.js';
-import { deletionOf } from '../deletion.js';
 import type { FolderActionsDeps } from '../folders.js';
 import { countText } from '../listing.js';
 import type { RuleReading } from '../reading.js';

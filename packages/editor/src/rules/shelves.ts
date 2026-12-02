@@ -6,7 +6,7 @@ import {
   entryFacts,
   RULE_CATEGORIES,
   type RuleCategory,
-} from '@open-northland/editor/rules';
+} from './catalogue.js';
 
 /** A table of the picker: conditions or actions. */
 export type PickerTable = 'goals' | 'results';

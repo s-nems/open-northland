@@ -1,6 +1,6 @@
-import { COMMON_RESULTS, catalogueEntries } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
-import { shelvesOf } from '../../../../../src/editor/stages/rules/picker/shelves.js';
+import { COMMON_RESULTS, catalogueEntries } from '../../src/rules/index.js';
+import { shelvesOf } from '../../src/rules/shelves.js';
 
 describe("the picker's shelves", () => {
   it('opens on the most used, lists each category that holds an entry in order, and ends on all', () => {
