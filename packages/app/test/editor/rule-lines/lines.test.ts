@@ -75,6 +75,25 @@ describe('the lines of the opened rule', () => {
     expect(sentenceText(lines[1]?.sentence ?? [])).toBe('nie częściej niż co 1 min');
   });
 
+  it('hangs the prices of a tribute under its opening, and no price of another tribute', () => {
+    const price = (tribute: 'tr1' | 'tr2') =>
+      ({ kind: 'addTributeGoods', tribute, good: 'wood', amount: 5 }) as const;
+    const lines = actionLines(
+      rule({
+        actions: [
+          { kind: 'openTribute', tribute: 'tr1', from: 2, to: 3, text: null },
+          price('tr1'),
+          price('tr1'),
+          price('tr2'),
+        ],
+      }),
+      ONCE,
+      context,
+      UNEQUIPPED,
+    );
+    expect(lines.map((line) => line.follows)).toEqual([false, true, true, false]);
+  });
+
   it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
     const empty = emptySlots(
       actionLines(

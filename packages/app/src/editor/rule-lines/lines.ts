@@ -47,6 +47,8 @@ export interface LineView {
   readonly names: readonly string[];
   /** The pause the editor writes as the last condition of a repeating rule. */
   readonly pause: boolean;
+  /** A price of the tribute the action before it opens or prices, drawn as part of the opening. */
+  readonly follows?: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
   readonly shortcut: { readonly shortcut: Shortcut; readonly on: boolean } | null;
   /** Each flag of the line, which its words read rather than a slot, with the sentence the line reads
@@ -170,6 +172,11 @@ export function actionLines(
     const lines = rule.actions.slice(index, index + count);
     // The shortcut's switch stands beside the row, so its words are not read twice.
     const read = actionRowSentence(rule.actions, row, context, true);
+    const before = rule.actions[index - 1];
+    const follows =
+      line.kind === 'addTributeGoods' &&
+      (before?.kind === 'openTribute' || before?.kind === 'addTributeGoods') &&
+      before.tribute === line.tribute;
     const offer = isPeopleLine(line) ? equipment.offer(line) : 'none';
     const sentence = offer === 'offered' ? read : withoutHidden(read, EQUIPMENT_FIELD);
     const marks: LineMark[] =
@@ -180,6 +187,7 @@ export function actionLines(
       sentence,
       names: lines.map(resultName),
       pause: false,
+      follows,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
       flips: lineFlips(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
       unshown: unshownFields(RESULT_FIELDS[line.kind], sentence),

@@ -140,6 +140,19 @@ describe('rule lines', () => {
     expect(unlock.step.key).toBe('rules.steps.newAction');
   });
 
+  it('opens a tribute with its first price in one step, and the prices follow the tribute picked', () => {
+    const opened = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'openTribute' });
+    const [, opening, price] = ruleOf(opened.script, 'r4').actions;
+    expect([opening?.kind, price?.kind]).toEqual(['openTribute', 'addTributeGoods']);
+    expect(opened.step.key).toBe('rules.steps.newAction');
+    if (opening?.kind !== 'openTribute') throw new Error('the entry writes an opening');
+    const picked = setLine(opened.script, 'r4', 1, {
+      list: 'actions',
+      line: { ...opening, tribute: 'tr1' },
+    });
+    expect(ruleOf(picked.script, 'r4').actions[2]).toMatchObject({ kind: 'addTributeGoods', tribute: 'tr1' });
+  });
+
   it('starts a new line on the one seat a person plays, counting one, but leaves the seat while several do', () => {
     const counted = addEntry(rulesScript(), 'r4', { table: 'goals', kind: 'inhabitantCount' });
     expect(ruleOf(counted.script, 'r4').conditions.at(-1)).toEqual({

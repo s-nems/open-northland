@@ -6,6 +6,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
+  type TributeId,
 } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { type CatalogueEntry, familyOf, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
@@ -45,6 +46,10 @@ const ADDED = { conditions: 'newCondition', actions: 'newAction' } as const;
 const CHANGED = { conditions: 'changeCondition', actions: 'changeAction' } as const;
 const DELETED = { conditions: 'deleteCondition', actions: 'deleteAction' } as const;
 const LIST_TABLES = { conditions: 'goals', actions: 'results' } as const;
+/** The line that opens a tribute, and the line that sets one of its prices: the game counts a tribute
+ *  opened without a price as paid at once. */
+const OPENS_TRIBUTE = 'openTribute';
+const PRICES_TRIBUTE = 'addTributeGoods';
 
 /** Refuses a line the format refuses, such as a value outside its field's range. */
 function checked({ list, line }: ListedLine): void {
@@ -143,12 +148,33 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
         ? [replaced.line]
         : shortcutLines(row.shortcut, replaced.line);
     const taken = switched ? row.count : written.length;
+    const actions = [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + taken)];
     return {
       ...rule,
-      actions: [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + taken)],
+      actions:
+        current.kind === OPENS_TRIBUTE && replaced.line.kind === OPENS_TRIBUTE
+          ? withPricesOf(actions, index, current.tribute, replaced.line.tribute)
+          : actions,
     };
   });
   return ruleEdit(script, next, ruleStep(CHANGED[replaced.list]));
+}
+
+/** `actions` with the prices right after the opening at `index` that were of tribute `from` now of
+ *  `to`: an opening's prices follow it to the tribute the author picks. */
+function withPricesOf(
+  actions: readonly ActionLine[],
+  index: number,
+  from: TributeId | null,
+  to: TributeId | null,
+): ActionLine[] {
+  const next = [...actions];
+  for (let at = index + 1; from !== to && at < next.length; at++) {
+    const line = next[at];
+    if (line?.kind !== PRICES_TRIBUTE || line.tribute !== from) break;
+    next[at] = { ...line, tribute: to };
+  }
+  return next;
 }
 
 /**
@@ -254,8 +280,14 @@ export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEnt
   switch (writes.writes) {
     case 'condition':
       return addLine(script, id, startedSlot({ list: 'conditions', line: blankGoal(writes.kind) }, script));
-    case 'action':
-      return addLine(script, id, startedSlot({ list: 'actions', line: blankResult(writes.kind) }, script));
+    case 'action': {
+      const added = addLine(
+        script,
+        id,
+        startedSlot({ list: 'actions', line: blankResult(writes.kind) }, script),
+      );
+      return writes.kind === OPENS_TRIBUTE ? withFirstPrice(id, added) : added;
+    }
     case 'shortcut': {
       const { line: first } = startedSlot(
         { list: 'actions', line: blankResult(SHORTCUT_ROWS[writes.shortcut].first) },
@@ -265,6 +297,15 @@ export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEnt
       return { ...addShortcut(script, id, writes.shortcut, first), pause: null, refused: null };
     }
   }
+}
+
+/** `added`, a new opening of a tribute as the last action of rule `id`, with the tribute's first price
+ *  after it, unfilled, in the same step. A rule with room for the opening alone keeps it alone. */
+function withFirstPrice(id: RuleId, added: AddedLine): AddedLine {
+  if (ruleOf(added.script, id).actions.length >= MAX_LIST_ENTRIES) return added;
+  const price = startedSlot({ list: 'actions', line: blankResult(PRICES_TRIBUTE) }, added.script);
+  const priced = addLine(added.script, id, price);
+  return { ...added, script: priced.script };
 }
 
 /** The steps of turning a shortcut on and off, by the shortcut. */

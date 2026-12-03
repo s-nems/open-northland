@@ -158,6 +158,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     item.dataset.pause = '';
     setTip(item, words.pauseTip);
   }
+  if (view.follows === true) item.dataset.follows = '';
   const count = element('span', 'editor-rule__count');
   write(count, `${place.number}.`);
   const text = element('span', 'editor-rule__text');
@@ -346,7 +347,8 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, pause, shortcut, flips, unshown, family, leads, toggles } = view;
+  const { list, index, sentence, names, pause, follows, shortcut, flips, unshown, family, leads, toggles } =
+    view;
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
@@ -359,6 +361,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     sentence,
     names,
     pause,
+    follows,
     shortcut,
     flips,
     unshown,
