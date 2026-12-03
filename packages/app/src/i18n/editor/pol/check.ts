@@ -183,9 +183,9 @@ export const check = {
         many: '{count} warunków czeka, aż znikną grupy, do których nic nie trafia: są spełnione od początku gry.',
       },
       tributeWithoutGoods: {
-        one: '{count} trybut otwiera się bez towarów: jego reguła nie żąda żadnych po otwarciu, więc od razu liczy się jako zapłacony.',
-        few: '{count} trybuty otwierają się bez towarów: ich reguły nie żądają żadnych po otwarciu, więc od razu liczą się jako zapłacone.',
-        many: '{count} trybutów otwiera się bez towarów: ich reguły nie żądają żadnych po otwarciu, więc od razu liczą się jako zapłacone.',
+        one: '{count} trybut otwiera się bez towarów: żadna reguła nie żąda za niego towarów po otwarciu, więc od razu liczy się jako zapłacony.',
+        few: '{count} trybuty otwierają się bez towarów: żadna reguła nie żąda za nie towarów po otwarciu, więc od razu liczą się jako zapłacone.',
+        many: '{count} trybutów otwiera się bez towarów: żadna reguła nie żąda za nie towarów po otwarciu, więc od razu liczą się jako zapłacone.',
       },
       signalUnheard: {
         one: '{count} sygnał trafia do gracza, którego plan komputera na niego nie czeka: gra go pomija.',

@@ -168,7 +168,7 @@ describe('the rule traps', () => {
     ]);
   });
 
-  it('names a tribute opened without a price after it, which counts as paid at once', () => {
+  it('names a tribute opened without a price after it, in its rule or another, which counts as paid at once', () => {
     const open = (tribute: string) => ({ kind: 'openTribute', tribute, from: 0, to: 0, text: null });
     const price = (tribute: string) => ({ kind: 'addTributeGoods', tribute, good: 'wood', amount: 5 });
     const rows = trapRows(
@@ -176,8 +176,12 @@ describe('the rule traps', () => {
         rule('r1', { actions: [open('tr1'), price('tr1')] }),
         rule('r2', { actions: [price('tr2'), open('tr2')] }),
         rule('r3', { actions: [open('tr3')] }),
+        // A converted map often prices a tribute in the rule its opening switches on.
+        rule('r4', { actions: [open('tr4'), { kind: 'switchOnRule', rule: 'r5' }] }),
+        rule('r5', { active: false, actions: [price('tr4')] }),
+        rule('r6', { active: false, skip: true, actions: [price('tr3')] }),
       ],
-      { tributes: [{ id: 'tr1' }, { id: 'tr2' }, { id: 'tr3' }] },
+      { tributes: [{ id: 'tr1' }, { id: 'tr2' }, { id: 'tr3' }, { id: 'tr4' }] },
     ).filter((row) => row.check === 'rules.tributeWithoutGoods');
     expect(rows.map((row) => row.to)).toEqual([
       { kind: 'rule', rule: 'r2', line: { list: 'actions', index: 1 } },

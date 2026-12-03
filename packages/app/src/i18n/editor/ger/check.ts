@@ -194,9 +194,9 @@ export const check = {
         many: '{count} Bedingungen warten darauf, dass Gruppen verschwinden, in die nie etwas kommt: Sie gelten vom Spielbeginn an.',
       },
       tributeWithoutGoods: {
-        one: '{count} Tribut wird ohne Waren eröffnet: Seine Regel verlangt danach keine, also gilt er sofort als bezahlt.',
-        few: '{count} Tribute werden ohne Waren eröffnet: Ihre Regeln verlangen danach keine, also gelten sie sofort als bezahlt.',
-        many: '{count} Tribute werden ohne Waren eröffnet: Ihre Regeln verlangen danach keine, also gelten sie sofort als bezahlt.',
+        one: '{count} Tribut wird ohne Waren eröffnet: Keine Regel verlangt danach Waren dafür, also gilt er sofort als bezahlt.',
+        few: '{count} Tribute werden ohne Waren eröffnet: Keine Regel verlangt danach Waren dafür, also gelten sie sofort als bezahlt.',
+        many: '{count} Tribute werden ohne Waren eröffnet: Keine Regel verlangt danach Waren dafür, also gelten sie sofort als bezahlt.',
       },
       signalUnheard: {
         one: '{count} Signal geht an einen Spieler, dessen Computerplan nicht darauf wartet: Das Spiel verwirft es.',

@@ -184,9 +184,9 @@ export const check = {
         many: '{count} conditions wait for groups to be gone that nothing ever gets into: they hold from the start of the match.',
       },
       tributeWithoutGoods: {
-        one: '{count} tribute opens without goods: its rule asks for none after opening it, so it counts as paid at once.',
-        few: '{count} tributes open without goods: their rules ask for none after opening them, so they count as paid at once.',
-        many: '{count} tributes open without goods: their rules ask for none after opening them, so they count as paid at once.',
+        one: '{count} tribute opens without goods: no rule asks for goods of it after it opens, so it counts as paid at once.',
+        few: '{count} tributes open without goods: no rule asks for goods of them after they open, so they count as paid at once.',
+        many: '{count} tributes open without goods: no rule asks for goods of them after they open, so they count as paid at once.',
       },
       signalUnheard: {
         one: '{count} signal goes to a player whose computer plan does not wait for it: the game drops it.',

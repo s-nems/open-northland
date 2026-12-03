@@ -4,6 +4,7 @@ import {
   type ConditionLine,
   type LineValue,
   type Rule,
+  type RuleId,
   type ScriptDocument,
   storedIn,
   type Unit,
@@ -32,6 +33,8 @@ const GROUP_GIVEN: ReadonlySet<LineValue> = new Set([
   'newAnimals',
 ]);
 const WINS = 'winMatch';
+/** The action that adds a price to a tribute. */
+const PRICES = 'addTributeGoods';
 
 /** The building slug a count of buildings names house record `house` at `level` by; undefined for a
  *  record the content lacks. */
@@ -45,10 +48,10 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * The traps in the rules the game plays, of the main map and of each sub-map: a
  * rule off at the start that nothing brings into play, one waiting for any of no conditions, a
  * repeating rule whose last time paces nothing, a line acting on everyone without a group, a wait
- * for a group to be gone that nothing fills, a tribute opened without a price after it, which counts
- * as paid at once, a signal for a seat whose computer plan does not wait for it, which the game drops,
- * and a count that takes what it counts out of the groups the seat's placed units of that kind are in.
- * A rule „Pomiń w grze” plays as nothing and is no trap.
+ * for a group to be gone that nothing fills, a tribute opened without a price after it, in its rule or
+ * another, which counts as paid at once, a signal for a seat whose computer plan does not wait for it,
+ * which the game drops, and a count that takes what it counts out of the groups the seat's placed
+ * units of that kind are in. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
 export function ruleTraps(
   indexOf: (scope: MapScopeModel) => ScriptIndex,
@@ -87,6 +90,7 @@ function trapsIn(
 ): Finding[] {
   const filled = filledGroups(script);
   const grouped = groupedUnitKeys(script.units, houseType);
+  const pricing = pricingRules(script);
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
@@ -112,7 +116,7 @@ function trapsIn(
       if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
       const gone = line.kind === NOTHING_LEFT ? line.group : null;
       if (gone !== null && !filled.has(gone)) atLine('rules.emptyGroupDied');
-      if (line.kind === 'openTribute' && line.tribute !== null && !pricedAfter(rule, at, line.tribute))
+      if (line.kind === 'openTribute' && line.tribute !== null && !priced(rule, at, line.tribute, pricing))
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
       if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
@@ -137,12 +141,35 @@ function filledGroups(script: ScriptDocument): ReadonlySet<string> {
   return filled;
 }
 
-/** Whether an action of `rule` after action `at` sets a price of `tribute`: the game opens a tribute
- *  paid, and only a price makes it owed. */
-function pricedAfter(rule: Rule, at: number, tribute: string): boolean {
-  return rule.actions
-    .slice(at + 1)
-    .some((line) => line.kind === 'addTributeGoods' && line.tribute === tribute);
+/** The rules the game plays that set a price of each tribute. */
+function pricingRules(script: ScriptDocument): ReadonlyMap<string, ReadonlySet<RuleId>> {
+  const pricing = new Map<string, Set<RuleId>>();
+  for (const rule of rulesOf(script)) {
+    if (rule.skip === true) continue;
+    for (const line of rule.actions) {
+      if (line.kind !== PRICES || line.tribute === null) continue;
+      const rules = pricing.get(line.tribute) ?? new Set<RuleId>();
+      pricing.set(line.tribute, rules.add(rule.id));
+    }
+  }
+  return pricing;
+}
+
+/**
+ * Whether `tribute`, which action `at` of `rule` opens, gets a price: from a later action of `rule`, or
+ * from another rule the game plays, which may run later. The game opens a tribute paid and clears its
+ * prices; only a price added after makes it owed.
+ */
+function priced(
+  rule: Rule,
+  at: number,
+  tribute: string,
+  pricing: ReadonlyMap<string, ReadonlySet<RuleId>>,
+): boolean {
+  const others = [...(pricing.get(tribute) ?? [])].some((id) => id !== rule.id);
+  return (
+    others || rule.actions.slice(at + 1).some((line) => line.kind === PRICES && line.tribute === tribute)
+  );
 }
 
 /** Whether the computer plan of `seat` waits for `signal`, which the game requires before it takes the

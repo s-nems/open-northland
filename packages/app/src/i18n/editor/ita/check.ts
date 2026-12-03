@@ -187,9 +187,9 @@ export const check = {
         many: "{count} condizioni aspettano che spariscano gruppi in cui non entra mai nulla: valgono dall'inizio della partita.",
       },
       tributeWithoutGoods: {
-        one: '{count} tributo si apre senza merci: la sua regola non ne chiede dopo averlo aperto, quindi conta subito come pagato.',
-        few: '{count} tributi si aprono senza merci: le loro regole non ne chiedono dopo averli aperti, quindi contano subito come pagati.',
-        many: '{count} tributi si aprono senza merci: le loro regole non ne chiedono dopo averli aperti, quindi contano subito come pagati.',
+        one: '{count} tributo si apre senza merci: nessuna regola chiede merci per esso dopo che si apre, quindi conta subito come pagato.',
+        few: '{count} tributi si aprono senza merci: nessuna regola chiede merci per essi dopo che si aprono, quindi contano subito come pagati.',
+        many: '{count} tributi si aprono senza merci: nessuna regola chiede merci per essi dopo che si aprono, quindi contano subito come pagati.',
       },
       signalUnheard: {
         one: '{count} segnale va a un giocatore il cui piano del computer non lo aspetta: il gioco lo scarta.',
