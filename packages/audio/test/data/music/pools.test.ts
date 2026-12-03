@@ -15,9 +15,6 @@ import { manifestDocument, musicTrack } from '../../support/music-manifest.js';
  * twelve add-on stems that ship the same segment bytes as a base mission.
  */
 
-const MISSION_MIDGARD1 = 20;
-const JINGLE_BIRTH = 23;
-
 /** Add-on stem to the base stem whose segment bytes it repeats. */
 const SAME_AUDIO: Readonly<Record<string, string>> = Object.fromEntries(
   [
@@ -92,11 +89,9 @@ describe('nation and map lookups', () => {
     expect(cultureOfTribe('wolves')).toBeNull();
   });
 
-  it('gives a map code its own stems, and none for a jingle, an unknown or a missing code', () => {
-    expect(mapVariantsFor(MISSION_MIDGARD1, MANIFEST)).toEqual(MUSIC_VARIANTS[MISSION_MIDGARD1]);
-    expect(mapVariantsFor(JINGLE_BIRTH, MANIFEST)).toBeNull();
-    expect(mapVariantsFor(999, MANIFEST)).toBeNull();
+  it('gives a map music its own stems, and none for no music or a piece without rendered stems', () => {
+    expect(mapVariantsFor('missionMidgard1', MANIFEST)).toEqual(MUSIC_VARIANTS.missionMidgard1);
     expect(mapVariantsFor(null, MANIFEST)).toBeNull();
-    expect(mapVariantsFor(MISSION_MIDGARD1, { tracks: {} })).toBeNull();
+    expect(mapVariantsFor('missionMidgard1', { tracks: {} })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import type { SoundDriver } from '@open-northland/audio';
-import type { JobType } from '@open-northland/data';
+import type { JobType, MapMusic } from '@open-northland/data';
 import type { WorldRenderer } from '@open-northland/render';
 import { loadMusicManifest } from '../../content/audio/music.js';
 import { createSoundDriver } from '../../content/audio/sound-driver.js';
@@ -18,12 +18,12 @@ import { followPageFocus } from '../sound-background.js';
 import { startSound } from '../sound-start.js';
 import { gameSoundEnabled } from './game-settings.js';
 
-/** Hand the driver the map's `musictype` and the rendered-music manifest, after which each frame picks
+/** Hand the driver the map's music and the rendered-music manifest, after which each frame picks
  *  the mood variant; playback starts once audio is unlocked. A missing manifest degrades to "no music". */
-async function startMapMusic(sound: SoundDriver, musicType: number | null): Promise<void> {
+async function startMapMusic(sound: SoundDriver, music: MapMusic | null): Promise<void> {
   const manifest = await loadMusicManifest();
   if (manifest === null) return;
-  sound.setMusicMap({ musicType, manifest });
+  sound.setMusicMap({ music, manifest });
 }
 
 /** Bytes in the megabyte the preload log reports in. */
@@ -49,9 +49,9 @@ export async function mountGamePresentation(
   renderer: WorldRenderer,
   /** The running content's job rows, which decide who never wears the import marker. */
   jobs: readonly JobType[],
-  /** The map's `[misc_music]` code, null for a map that names none (it plays the nation's music);
-   *  undefined for a world without music, such as a scene. */
-  musicType: number | null | undefined,
+  /** The map's music, null for a map that names none (it plays the nation's music); undefined for a
+   *  world without music, such as a scene. */
+  music: MapMusic | null | undefined,
   /** The view's lifetime; it ends the gesture listeners that start and restore audio. */
   signal: AbortSignal,
   /** False when the match's rule draws no weather, whatever the player's setting. */
@@ -77,7 +77,7 @@ export async function mountGamePresentation(
       followPageFocus(sound, { signal });
       // A game started muted decodes on demand if it is unmuted later.
       if (enabled) void preloadSounds(sound);
-      if (musicType !== undefined) void startMapMusic(sound, musicType);
+      if (music !== undefined) void startMapMusic(sound, music);
     }
     if (presentationPack(params) !== null) return sound;
     renderer.setCombatBonesGfx(ir !== null ? await loadCombatBones(ir) : null);

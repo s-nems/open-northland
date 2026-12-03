@@ -1,3 +1,4 @@
+import { MAP_MUSIC_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MetaShape } from '../src/meta.js';
 import { ScriptShape } from '../src/script/document.js';
@@ -27,6 +28,12 @@ const ALLOWED = {
     'script.folders.rules.actions.map.mission mission',
     // The flags of a pair of seats: locked, hidden, without details, met without a word.
     'script.relationFlags relationFlags',
+    // Map music is named by the original's pieces, its `Mission_*` ones among them.
+    ...['meta.listing.music', 'meta.subMaps.music'].flatMap((path) =>
+      MAP_MUSIC_NAMES.filter((name) => name.includes('Mission') || name.startsWith('mission')).map(
+        (name) => `${path} ${name}`,
+      ),
+    ),
   ]),
   discriminators: new Set([
     // An asset is told apart by its media type.

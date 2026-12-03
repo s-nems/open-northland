@@ -1,3 +1,4 @@
+import { MAP_MUSIC_CODES, MAP_MUSIC_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { extractMusicType, parseIniSections } from '../../src/ini.js';
 
@@ -20,5 +21,13 @@ describe('extractMusicType', () => {
     ).toBeUndefined();
     expect(extractMusicType(parseIniSections('[misc_music]\nmusictype 39\n'))).toBeUndefined();
     expect(extractMusicType(parseIniSections('[misc_mapname]\nmapnamestringid 0\n'))).toBeUndefined();
+  });
+
+  it("reads each map music's define as the code the format's table gives it", () => {
+    for (const name of MAP_MUSIC_NAMES) {
+      const define = `DM_MUSIC_TYPE_${name.replace(/(?=[A-Z])/g, '_').toUpperCase()}`;
+      const sections = parseIniSections(`[misc_music]\nmusictype #${define}\n`);
+      expect(extractMusicType(sections), define).toBe(MAP_MUSIC_CODES[name]);
+    }
   });
 });

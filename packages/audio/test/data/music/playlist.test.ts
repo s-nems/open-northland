@@ -1,3 +1,4 @@
+import type { MapMusic } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   CALM_FADE_IN_S,
@@ -26,10 +27,6 @@ import { manifestDocument, musicTrack } from '../../support/music-manifest.js';
  * so a seed pins it.
  */
 
-const THEME_VIKING = 2;
-const ATTACK_VIKING = 6;
-const MISSION_FRANKEN1 = 11;
-const MISSION_MIDGARD1 = 20;
 const SEED = 7;
 const LONG_RUN = 200;
 
@@ -91,9 +88,9 @@ const TENSE: PlaylistMood = { ...CALM, intensity: 'tense' };
 const FRANK = culturePools(MANIFEST).get('frank') as MusicPools;
 const NORSE = culturePools(MANIFEST).get('norse') as MusicPools;
 
-function mapPlaylist(musicType: number): MusicPlaylist {
-  const variants = mapVariantsFor(musicType, MANIFEST);
-  if (variants === null) throw new Error(`no music for ${musicType}`);
+function mapPlaylist(music: MapMusic): MusicPlaylist {
+  const variants = mapVariantsFor(music, MANIFEST);
+  if (variants === null) throw new Error(`no music for ${music}`);
   return new MusicPlaylist({ source: 'map', variants }, MANIFEST, seeded(SEED));
 }
 
@@ -114,7 +111,7 @@ function take(playlist: MusicPlaylist, count: number): MusicCue[] {
 const stemOf = (cue: MusicCue): string => cue.track.file.replace(/\.ogg$/, '');
 
 describe('choosing the music', () => {
-  const variants = mapVariantsFor(MISSION_FRANKEN1, MANIFEST);
+  const variants = mapVariantsFor('missionFranken1', MANIFEST);
 
   it('plays the source asked for when it has music', () => {
     expect(choosePlaylistMusic('map', variants, FRANK)?.source).toBe('map');
@@ -131,13 +128,13 @@ describe('choosing the music', () => {
 
 describe('map music', () => {
   it('loops the map’s own stem unbroken, cue after cue', () => {
-    const cues = take(mapPlaylist(MISSION_FRANKEN1), 3);
+    const cues = take(mapPlaylist('missionFranken1'), 3);
     expect(cues.map(stemOf)).toEqual(Array(3).fill('mission_franken1_standard'));
     expect(cues[0]).toMatchObject({ passes: MAP_PASSES, gapBeforeS: CUE_GAP_S, fadeInS: CALM_FADE_IN_S });
   });
 
   it('cuts to the Danger stem at once and returns to Standard at a pass end', () => {
-    const playlist = mapPlaylist(MISSION_FRANKEN1);
+    const playlist = mapPlaylist('missionFranken1');
     take(playlist, 1);
     expect(playlist.update(CALM)).toBe('none');
     expect(playlist.update(TENSE)).toBe('now');
@@ -150,7 +147,7 @@ describe('map music', () => {
   });
 
   it('follows the standing into the Wealthy stem at a pass end', () => {
-    const playlist = mapPlaylist(MISSION_FRANKEN1);
+    const playlist = mapPlaylist('missionFranken1');
     take(playlist, 1);
     expect(playlist.update({ ...CALM, wealthy: true })).toBe('atPassEnd');
     expect(playlist.update({ ...CALM, wealthy: true })).toBe('none');
@@ -159,14 +156,14 @@ describe('map music', () => {
   });
 
   it('follows a theme’s stance and stays on the hostile stem when a fight starts against an enemy', () => {
-    const playlist = mapPlaylist(THEME_VIKING);
+    const playlist = mapPlaylist('cultureViking');
     playlist.update({ ...CALM, stance: 'enemy' });
     expect(take(playlist, 1).map(stemOf)).toEqual(['theme_viking_hostile']);
     expect(playlist.update({ ...TENSE, stance: 'enemy' })).toBe('none');
   });
 
   it('keeps a map with no Danger segment on its own stem through a fight', () => {
-    const playlist = mapPlaylist(MISSION_MIDGARD1);
+    const playlist = mapPlaylist('missionMidgard1');
     take(playlist, 1);
     expect(playlist.update(TENSE)).toBe('none');
     expect(take(playlist, 1).map(stemOf)).toEqual(['mission_midgard1_standard']);
@@ -174,17 +171,17 @@ describe('map music', () => {
   });
 
   it('plays an attack code’s one stem whatever the mood', () => {
-    const playlist = mapPlaylist(ATTACK_VIKING);
+    const playlist = mapPlaylist('attackViking');
     expect(take(playlist, 1).map(stemOf)).toEqual(['attack_viking']);
     expect(playlist.update(TENSE)).toBe('none');
   });
 
   it('stands by with the Danger stem', () => {
-    expect(mapPlaylist(MISSION_FRANKEN1).standby()?.file).toBe('mission_franken1_danger.ogg');
+    expect(mapPlaylist('missionFranken1').standby()?.file).toBe('mission_franken1_danger.ogg');
   });
 
   it('ends once its only stem is dropped', () => {
-    const playlist = mapPlaylist(MISSION_MIDGARD1);
+    const playlist = mapPlaylist('missionMidgard1');
     playlist.drop('mission_midgard1_standard.ogg');
     expect(playlist.next()).toBeNull();
   });
@@ -234,7 +231,7 @@ describe('nation music', () => {
       const upcoming = playlist.upcoming();
       expect(take(playlist, 1)[0]?.track).toEqual(upcoming);
     }
-    const looping = mapPlaylist(MISSION_FRANKEN1);
+    const looping = mapPlaylist('missionFranken1');
     take(looping, 1);
     expect(looping.upcoming()).toBeNull();
   });

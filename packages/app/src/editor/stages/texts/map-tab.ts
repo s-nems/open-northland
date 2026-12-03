@@ -1,4 +1,10 @@
-import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
+import {
+  type Language,
+  MAP_MUSIC_NAMES,
+  MAX_AUTHOR_CHARS,
+  type MapMusic,
+  type SubMapId,
+} from '@open-northland/data';
 import { type EditorDocument, MAP_KINDS, type MapModel } from '@open-northland/editor/model';
 import {
   metaWords,
@@ -17,12 +23,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
 import { noteLine } from '../../controls/note.js';
 import { showStored } from '../../controls/stored-text.js';
-import {
-  createPreviewButtons,
-  type GameSoundPlayer,
-  musicStem,
-  type PreviewButton,
-} from '../../shell/game-sound.js';
+import { createPreviewButtons, type GameSoundPlayer, type PreviewButton } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { createFieldPair, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
@@ -35,10 +36,10 @@ const NO_MUSIC = 'none';
 export type MapTabText = 'title' | 'description';
 
 /** The music piece of the main map (null) or of sub-map `subMap`, named by its title. */
-export interface MapMusic {
+export interface MusicLineView {
   readonly subMap: SubMapId | null;
   readonly name: string;
-  readonly piece: number | null;
+  readonly piece: MapMusic | null;
 }
 
 export interface MapTabView {
@@ -53,7 +54,7 @@ export interface MapTabView {
   readonly hidden: Readonly<Record<MapTabText, boolean>>;
   readonly author: string;
   /** The main map's music first, then each sub-map's. */
-  readonly music: readonly MapMusic[];
+  readonly music: readonly MusicLineView[];
   /** „Tak zobaczy ją gracz”: the map's picture, the name, the line under it, and the description or
    *  null; the picture is the URL of the menu picture, null without one. */
   readonly card: {
@@ -69,7 +70,7 @@ export interface MapTabEvents {
   kind(kind: EditorDocument['kind']): void;
   text(field: MapTabText, language: Language, value: string): void;
   author(value: string): void;
-  music(subMap: SubMapId | null, piece: number | null): void;
+  music(subMap: SubMapId | null, piece: MapMusic | null): void;
 }
 
 export interface MapTab {
@@ -166,26 +167,10 @@ export function createMapTab(
   write(authorCaption, map.author);
   authorField.append(authorCaption, author, authorCounter);
 
-  type MusicChoice = typeof NO_MUSIC | `${number}`;
-  const pieceName = (piece: number): string => {
-    const stem = musicStem(piece);
-    return stem === null
-      ? formatMessage(map.musicPiece, { number: piece })
-      : formatMessage(map.musicNamed, { number: piece, name: stem });
-  };
-  const pieceEntry = (piece: number): DropdownChoice<MusicChoice> => ({
-    id: `${piece}`,
-    label: pieceName(piece),
-  });
-  /** The pieces the game has something to play for; a number without a segment is not offered. */
-  const playable = Array.from({ length: MUSIC_TYPE_LIMIT }, (_, piece) => piece).filter(
-    (piece) => musicStem(piece) !== null,
-  );
-  /** The choices, with the map's own piece among them when the game plays nothing for its number. */
-  const musicEntriesFor = (chosen: number | null): DropdownChoice<MusicChoice>[] => [
+  type MusicChoice = typeof NO_MUSIC | MapMusic;
+  const musicEntries: DropdownChoice<MusicChoice>[] = [
     { id: NO_MUSIC, label: map.musicNone },
-    ...(chosen === null || playable.includes(chosen) ? [] : [pieceEntry(chosen)]),
-    ...playable.map(pieceEntry),
+    ...MAP_MUSIC_NAMES.map((piece) => ({ id: piece, label: piece })),
   ];
   const musicFailed = element('p', 'editor-note');
   const previews = createPreviewButtons(sounds.player, sounds.words, musicFailed);
@@ -195,26 +180,23 @@ export function createMapTab(
     readonly name: HTMLElement;
     readonly select: DropdownHandle<MusicChoice>;
     readonly listen: PreviewButton;
-    readonly silent: HTMLElement;
   }
   const musicLineOf = (subMap: SubMapId | null): MusicLine => {
     const select = dropdownControl<MusicChoice>({
       label: map.music,
       className: 'on-res-select',
-      entries: musicEntriesFor(null),
+      entries: musicEntries,
       active: NO_MUSIC,
-      onPick: (id) => events.music(subMap, id === NO_MUSIC ? null : Number(id)),
+      onPick: (id) => events.music(subMap, id === NO_MUSIC ? null : id),
     });
     select.root.classList.add('on-res-field');
     const listen = previews.button();
     const name = element('span', 'editor-texts__musicname editor-maptext');
     const line = element('span', 'editor-texts__musicline');
     line.append(select.root, listen.element);
-    // A number the game gives no piece says so where the author looks, beside its button's reason.
-    const silent = note(map.musicNoSegment);
     const row = element('div', 'editor-texts__musicrow');
-    row.append(name, line, silent);
-    return { row, name, select, listen, silent };
+    row.append(name, line);
+    return { row, name, select, listen };
   };
   /** Kept per map while the tab lives, so a sub-map an undo brings back gets its line again. */
   const musicLines = new Map<SubMapId | null, MusicLine>();
@@ -272,7 +254,7 @@ export function createMapTab(
   name.fields[0].addEventListener('input', followTyping);
   description.fields[0].addEventListener('input', followTyping);
 
-  const showMusic = (music: readonly MapMusic[]): void => {
+  const showMusic = (music: readonly MusicLineView[]): void => {
     const several = music.length > 1;
     const rows = music.map(({ subMap, name: mapName, piece }) => {
       const line = musicLines.get(subMap) ?? musicLineOf(subMap);
@@ -285,13 +267,12 @@ export function createMapTab(
         'aria-label',
         several ? formatMessage(map.musicOf, { map: mapName }) : map.music,
       );
-      line.select.setEntries(musicEntriesFor(piece));
-      line.select.setActive(piece === null ? NO_MUSIC : `${piece}`);
-      setHidden(line.silent, piece === null || musicStem(piece) !== null);
+      line.select.setActive(piece ?? NO_MUSIC);
+      // Every piece has segments, so a chosen piece's button never waits silent.
       line.listen.show(
         piece === null
           ? { sound: null, name: map.musicNone, silent: map.musicNoPiece }
-          : { sound: { kind: 'music', piece }, name: pieceName(piece), silent: map.musicNoSegment },
+          : { sound: { kind: 'music', piece }, name: piece, silent: '' },
       );
       return line.row;
     });

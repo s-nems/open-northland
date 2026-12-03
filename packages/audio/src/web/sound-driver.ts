@@ -1,3 +1,4 @@
+import type { MapMusic } from '@open-northland/data';
 import type { Camera } from '@open-northland/render/data';
 import type { SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { OneShotArbiter } from '../data/arbitration/arbiter.js';
@@ -90,9 +91,9 @@ export interface SoundFrameInput {
   readonly drawnCreatures?: () => Iterable<number>;
 }
 
-/** The music a map authored: its `musictype` (null when it names none) and what the pipeline rendered. */
+/** The music a map authored (null when it names none) and what the pipeline rendered. */
 export interface MusicMap {
-  readonly musicType: number | null;
+  readonly music: MapMusic | null;
   readonly manifest: MusicManifest;
 }
 
@@ -267,7 +268,7 @@ export class SoundDriver {
     const music =
       map === null
         ? null
-        : choosePlaylistMusic(this.musicSource, mapVariantsFor(map.musicType, map.manifest), pools);
+        : choosePlaylistMusic(this.musicSource, mapVariantsFor(map.music, map.manifest), pools);
     const key = music === null ? null : music.source === 'map' ? 'map' : `nation:${culture}`;
     if (key === this.playlistKey && this.playlist !== null) return;
     this.playlistKey = key;

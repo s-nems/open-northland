@@ -539,23 +539,26 @@ describe('the „Mapa” tab', () => {
     ]);
     click(document.querySelector('.editor-texts__music button') as Element);
     click(
-      [...document.querySelectorAll('[role="option"]')].find((option) =>
-        option.textContent?.startsWith('10:'),
+      [...document.querySelectorAll('[role="option"]')].find(
+        (option) => option.textContent === 'missionViking1',
       ) as Element,
     );
-    expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([10, 'texts.steps.music']);
+    expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
+      'missionViking1',
+      'texts.steps.music',
+    ]);
     // The sub-map's own line writes only its piece.
     const lines = document.querySelectorAll('.editor-texts__musicrow');
     expect(lines[1]?.querySelector('.editor-texts__musicname')?.textContent).toBe('Jaskinia');
     click(lines[1]?.querySelector('button') as Element);
     click(
-      [...(lines[1]?.querySelectorAll('[role="option"]') ?? [])].find((option) =>
-        option.textContent?.startsWith('11:'),
+      [...(lines[1]?.querySelectorAll('[role="option"]') ?? [])].find(
+        (option) => option.textContent === 'missionFranken1',
       ) as Element,
     );
     expect([model.meta.subMaps[0]?.music, model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
-      11,
-      10,
+      'missionFranken1',
+      'missionViking1',
       'texts.steps.subMapMusic',
     ]);
   });
@@ -581,8 +584,8 @@ describe('the „Mapa” tab', () => {
     const choose = (piece: string) => {
       click(document.querySelector('.editor-texts__music button') as Element);
       click(
-        [...document.querySelectorAll('[role="option"]')].find((option) =>
-          option.textContent?.startsWith(piece),
+        [...document.querySelectorAll('[role="option"]')].find(
+          (option) => option.textContent === piece,
         ) as Element,
       );
     };
@@ -591,21 +594,11 @@ describe('the „Mapa” tab', () => {
       'true',
       words.texts.map.musicNoPiece,
     ]);
-    const silent = () =>
-      [...document.querySelectorAll<HTMLElement>('.editor-texts__music .editor-note')].find(
-        (line) => line.textContent === words.texts.map.musicNoSegment,
-      );
-    expect(silent()?.hidden).toBe(true);
-    // A number the game plays nothing for is not offered.
-    click(document.querySelector('.editor-texts__music button') as Element);
-    const offered = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent);
-    expect(offered.filter((text) => text?.startsWith('utwór'))).toEqual([]);
-    choose('10:');
-    expect(silent()?.hidden).toBe(true);
+    choose('missionViking1');
     click(listen() as HTMLButtonElement);
     await played();
     expect(media.playing()?.getAttribute('src')).toMatch(/mission_viking1_standard\.ogg$/);
-    choose('2:');
+    choose('cultureViking');
     expect(media.playing()).toBeNull();
     click(listen() as HTMLButtonElement);
     await played();

@@ -23,11 +23,11 @@ import {
  * cannot flip the music.
  */
 
-const THEME_VIKING = 2;
-const ATTACK_BYZANZ = 8;
-const MISSION_ARABS1 = 17;
+const THEME_VIKING = MUSIC_VARIANTS.cultureViking;
+const ATTACK_BYZANZ = MUSIC_VARIANTS.attackByzanz;
+const MISSION_ARABS1 = MUSIC_VARIANTS.missionArabs1;
 /** Authors only a Standard segment, so all three of its mood slots name it. */
-const MISSION_MIDGARD1 = 20;
+const MISSION_MIDGARD1 = MUSIC_VARIANTS.missionMidgard1;
 
 const US = 1;
 const THEM = 2;
@@ -86,12 +86,6 @@ const moodAfter = (
     standing: { population, stance: 'neutral' },
     localPlayer: US,
   });
-
-const variants = (code: number) => {
-  const found = MUSIC_VARIANTS[code];
-  if (found === undefined) throw new Error(`no variants for ${code}`);
-  return found;
-};
 
 describe('music intensity', () => {
   it('stays calm on a wolf’s bites, however many', () => {
@@ -220,25 +214,25 @@ describe('wealth', () => {
 
 describe('own stems', () => {
   it('picks a theme’s calm stem by the standing', () => {
-    expect(ownCalmStem(variants(THEME_VIKING), 'friend', false)).toBe('theme_viking_friendly');
-    expect(ownCalmStem(variants(THEME_VIKING), 'neutral', false)).toBe('theme_viking_neutral');
-    expect(ownCalmStem(variants(THEME_VIKING), 'enemy', false)).toBe('theme_viking_hostile');
-    expect(ownTenseStem(variants(THEME_VIKING))).toBe('theme_viking_hostile');
+    expect(ownCalmStem(THEME_VIKING, 'friend', false)).toBe('theme_viking_friendly');
+    expect(ownCalmStem(THEME_VIKING, 'neutral', false)).toBe('theme_viking_neutral');
+    expect(ownCalmStem(THEME_VIKING, 'enemy', false)).toBe('theme_viking_hostile');
+    expect(ownTenseStem(THEME_VIKING)).toBe('theme_viking_hostile');
   });
 
   it('picks a mission’s calm stem by its wealth and fights to its Danger stem', () => {
-    expect(ownCalmStem(variants(MISSION_ARABS1), 'neutral', false)).toBe('mission_arabs1_standard');
-    expect(ownCalmStem(variants(MISSION_ARABS1), 'neutral', true)).toBe('mission_arabs1_wealthy');
-    expect(ownTenseStem(variants(MISSION_ARABS1))).toBe('mission_arabs1_danger');
+    expect(ownCalmStem(MISSION_ARABS1, 'neutral', false)).toBe('mission_arabs1_standard');
+    expect(ownCalmStem(MISSION_ARABS1, 'neutral', true)).toBe('mission_arabs1_wealthy');
+    expect(ownTenseStem(MISSION_ARABS1)).toBe('mission_arabs1_danger');
   });
 
   it('gives a mission with no Danger segment no tense stem of its own', () => {
-    expect(ownCalmStem(variants(MISSION_MIDGARD1), 'neutral', true)).toBe('mission_midgard1_standard');
-    expect(ownTenseStem(variants(MISSION_MIDGARD1))).toBeNull();
+    expect(ownCalmStem(MISSION_MIDGARD1, 'neutral', true)).toBe('mission_midgard1_standard');
+    expect(ownTenseStem(MISSION_MIDGARD1)).toBeNull();
   });
 
   it('plays an Attack map’s one segment in either mood', () => {
-    expect(ownCalmStem(variants(ATTACK_BYZANZ), 'enemy', true)).toBe('attack_byzanz');
-    expect(ownTenseStem(variants(ATTACK_BYZANZ))).toBe('attack_byzanz');
+    expect(ownCalmStem(ATTACK_BYZANZ, 'enemy', true)).toBe('attack_byzanz');
+    expect(ownTenseStem(ATTACK_BYZANZ)).toBe('attack_byzanz');
   });
 });

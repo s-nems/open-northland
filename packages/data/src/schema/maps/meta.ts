@@ -24,6 +24,75 @@ export const MAP_TYPE_LIMIT = 7;
 /** `DM_MUSIC_TYPE_MAXIMUM`: the first music code a map may not carry. */
 export const MUSIC_TYPE_LIMIT = 39;
 
+/** The music a map may name: each `DM_MUSIC_TYPE_*` piece with segments of its own, by its define's tail
+ *  in camelCase. The other codes (no music, the culture mission, the jingles) play what a map naming
+ *  none plays, its player's nation's music. Part of the map format. */
+export const MAP_MUSIC_NAMES = [
+  'cultureViking',
+  'cultureFranken',
+  'cultureByzanz',
+  'cultureArabs',
+  'attackViking',
+  'attackFranken',
+  'attackByzanz',
+  'attackArabs',
+  'missionViking1',
+  'missionFranken1',
+  'missionFranken2',
+  'missionByzanz1',
+  'missionByzanz2',
+  'missionByzanz3',
+  'missionByzanz4',
+  'missionArabs1',
+  'missionArabs2',
+  'missionArabs3',
+  'missionMidgard1',
+  'missionMidgard2',
+  'addonMissionArabs1',
+  'addonMissionArabs2',
+  'addonMissionFranken1',
+  'addonMissionFranken2',
+  'addonMissionFranken3',
+  'addonMissionNordland',
+  'addonMissionUnderworld',
+  'addonMissionAsgard',
+] as const;
+export const MapMusic = z.enum(MAP_MUSIC_NAMES);
+export type MapMusic = z.infer<typeof MapMusic>;
+
+/** Each map music's `DM_MUSIC_TYPE_*` code (`logicdefines.inc`), which an original map's `[misc_music]`
+ *  names it by. */
+export const MAP_MUSIC_CODES: Readonly<Record<MapMusic, number>> = {
+  cultureViking: 2,
+  cultureFranken: 3,
+  cultureByzanz: 4,
+  cultureArabs: 5,
+  attackViking: 6,
+  attackFranken: 7,
+  attackByzanz: 8,
+  attackArabs: 9,
+  missionViking1: 10,
+  missionFranken1: 11,
+  missionFranken2: 12,
+  missionByzanz1: 13,
+  missionByzanz2: 14,
+  missionByzanz3: 15,
+  missionByzanz4: 16,
+  missionArabs1: 17,
+  missionArabs2: 18,
+  missionArabs3: 19,
+  missionMidgard1: 20,
+  missionMidgard2: 21,
+  addonMissionArabs1: 31,
+  addonMissionArabs2: 32,
+  addonMissionFranken1: 33,
+  addonMissionFranken2: 34,
+  addonMissionFranken3: 35,
+  addonMissionNordland: 36,
+  addonMissionUnderworld: 37,
+  addonMissionAsgard: 38,
+};
+
 /** A map that is another map played by other rules (`opennorthland.json`): the id that map's folder
  *  converts to, and this mode's name and one-line description. Without `of`, the base map's own rules
  *  named among its modes. */

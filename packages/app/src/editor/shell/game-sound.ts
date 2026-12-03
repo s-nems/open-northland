@@ -4,7 +4,7 @@ import {
   MUSIC_VARIANTS,
   type MusicManifest,
 } from '@open-northland/audio';
-import { SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
+import { type MapMusic, SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
 import { loadMusicManifest } from '../../content/audio/music.js';
 import { contentUrl } from '../../content/url.js';
 import { GLYPH } from '../../hud/dom/icons.js';
@@ -25,7 +25,7 @@ import { SHELL_GLYPH } from './glyphs.js';
  *  map's music piece. */
 export type GameSound =
   | { readonly kind: 'sound'; readonly id: number }
-  | { readonly kind: 'music'; readonly piece: number };
+  | { readonly kind: 'music'; readonly piece: MapMusic };
 
 /** What the player does with a sound: nothing, plays it (its file still loading included), or could
  *  not play it the last time it was asked to. */
@@ -33,8 +33,8 @@ export type PreviewState = 'idle' | 'playing' | 'failed';
 
 /** The one player of the game's sounds in the editor: one sound at a time, each from its start. */
 export interface GameSoundPlayer {
-  /** Whether the content names something to play for `sound`: a clip of its group, or a segment of
-   *  its piece. */
+  /** Whether the content names something to play for `sound`: a clip of its group; every music piece
+   *  has segments. */
   has(sound: GameSound): boolean;
   /** Plays `sound` from its start, stopping what plays, or stops `sound` when it plays. */
   toggle(sound: GameSound): void;
@@ -45,11 +45,9 @@ export interface GameSoundPlayer {
   dispose(): void;
 }
 
-/** The name the content gives a music piece, the stem of its first segment; null for a piece with no
- *  segment: no music, the culture mission and the jingles. */
-export function musicStem(piece: number): string | null {
+/** The stem of a music piece's first segment, which the editor plays it by. */
+function musicStem(piece: MapMusic): string {
   const variants = MUSIC_VARIANTS[piece];
-  if (variants === undefined) return null;
   switch (variants.family) {
     case 'theme':
       return variants.stems.neutral;
@@ -123,9 +121,8 @@ export function createGameSoundPlayer(
       if (audio === player) fail(key);
     });
   };
-  const musicUrl = async (piece: number): Promise<string | null> => {
+  const musicUrl = async (piece: MapMusic): Promise<string | null> => {
     const stem = musicStem(piece);
-    if (stem === null) return null;
     tracks ??= manifest().catch(() => null);
     const read = await tracks;
     if (read === null) tracks = null;
@@ -157,7 +154,7 @@ export function createGameSoundPlayer(
   };
 
   return {
-    has: (sound) => (sound.kind === 'sound' ? clips(sound.id).length > 0 : musicStem(sound.piece) !== null),
+    has: (sound) => sound.kind === 'music' || clips(sound.id).length > 0,
     toggle(sound) {
       if (current === keyOf(sound)) stop();
       else play(sound);

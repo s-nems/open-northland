@@ -1,4 +1,4 @@
-import type { AssetId } from '@open-northland/data';
+import { type AssetId, MAP_MUSIC_CODES } from '@open-northland/data';
 import {
   assetOfSuffix,
   type DocumentTexts,
@@ -23,7 +23,7 @@ import { testOpus } from './support/opus.js';
 
 /** The campaign pair the cave's listing carries and the valley starts it by. */
 const CAVE_PAIR = '0 91';
-const CAVE_MUSIC = 10;
+const CAVE_MUSIC = MAP_MUSIC_CODES.missionViking1;
 /** The names a converted original is never checked against. */
 const NO_NAMES: MapContentNames = {
   tribes: [],
@@ -127,7 +127,7 @@ describe('joinSubMaps', () => {
     const [valley] = maps;
     if (valley === undefined) throw new Error('no joined map');
     expect(valley.documents.meta.subMaps).toEqual([
-      { id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Opis' }, music: CAVE_MUSIC },
+      { id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Opis' }, music: 'missionViking1' },
     ]);
     const cave = valley.subMaps.get('s1');
     expect(cave?.scriptDocument.header).toEqual({

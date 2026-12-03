@@ -350,7 +350,6 @@ export const texts = {
     authorPlaceholder: 'per esempio il tuo pseudonimo',
     music: 'Musica',
     musicNone: 'non impostata',
-    musicPiece: 'brano {number}',
     enough: 'A una schermaglia non serve altro.',
     card: 'Così la vedrà il giocatore',
     size: '{width} x {height} caselle',
@@ -360,9 +359,7 @@ export const texts = {
     cardNote: 'Il numero di giocatori, la dimensione e le lingue il gioco li legge dalla mappa da solo.',
     metaJoiner: ' · ',
     counter: '{count} / {max}',
-    musicNamed: '{number}: {name}',
     musicNoPiece: 'Scegli prima un brano.',
-    musicNoSegment: 'Il gioco non ha un brano da ascoltare con questo numero.',
     musicMain: 'Mappa principale',
     musicOf: '{map}: musica',
     subMapMusicNote:

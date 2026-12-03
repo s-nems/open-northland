@@ -192,9 +192,16 @@
           "const": true
         },
         "music": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 38
+          "type": "string",
+          "enum": [
+            "cultureViking", "cultureFranken", "cultureByzanz", "cultureArabs", "attackViking",
+            "attackFranken", "attackByzanz", "attackArabs", "missionViking1", "missionFranken1",
+            "missionFranken2", "missionByzanz1", "missionByzanz2", "missionByzanz3", "missionByzanz4",
+            "missionArabs1", "missionArabs2", "missionArabs3", "missionMidgard1", "missionMidgard2",
+            "addonMissionArabs1", "addonMissionArabs2", "addonMissionFranken1",
+            "addonMissionFranken2", "addonMissionFranken3", "addonMissionNordland",
+            "addonMissionUnderworld", "addonMissionAsgard"
+          ]
         },
         "campaignMission": {
           "$ref": "#/$defs/CampaignPair"
@@ -285,9 +292,16 @@
             "x-checks": ["holds no language"]
           },
           "music": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 38
+            "type": "string",
+            "enum": [
+              "cultureViking", "cultureFranken", "cultureByzanz", "cultureArabs", "attackViking",
+              "attackFranken", "attackByzanz", "attackArabs", "missionViking1", "missionFranken1",
+              "missionFranken2", "missionByzanz1", "missionByzanz2", "missionByzanz3",
+              "missionByzanz4", "missionArabs1", "missionArabs2", "missionArabs3", "missionMidgard1",
+              "missionMidgard2", "addonMissionArabs1", "addonMissionArabs2", "addonMissionFranken1",
+              "addonMissionFranken2", "addonMissionFranken3", "addonMissionNordland",
+              "addonMissionUnderworld", "addonMissionAsgard"
+            ]
           }
         },
         "required": ["id", "title"],

@@ -71,7 +71,7 @@ describe('loadMapMeta', () => {
   it('reads the meta document, and nothing from a 404, an unsafe id or another map`s document', async () => {
     const meta = metaDocument('wody_nilu', {
       title: { pol: 'Wody Nilu' },
-      listing: { types: [], music: 18 },
+      listing: { types: [], music: 'missionArabs2' },
     });
     const fetchImpl = vi.fn(async () => jsonResponse(meta));
     expect(await loadMapMeta('wody_nilu', fetchImpl as unknown as typeof fetch)).toEqual(meta);

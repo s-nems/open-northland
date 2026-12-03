@@ -1,5 +1,5 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
-import type { Campaign, MapText } from '@open-northland/data';
+import type { Campaign, MapMusic, MapText } from '@open-northland/data';
 import { BUILDING_KIND, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import {
   type DayNightMode,
@@ -371,9 +371,9 @@ export interface GameViewDeps {
   /** Open the mission book as the session starts, the original's mission briefing; the entry decides
    *  (a fresh world, and no `?intro=off`). */
   readonly introAtStart?: boolean;
-  /** The map's `[misc_music]` code, null for a map that names none (it plays the nation's music);
-   *  omitted, the world plays no music. */
-  readonly musicType?: number | null;
+  /** The map's music, null for a map that names none (it plays the nation's music); omitted, the world
+   *  plays no music. */
+  readonly music?: MapMusic | null;
   /** The localized name of the mode the played map is; omitted or null for a map that is no mode. */
   readonly modeTitle?: string | null;
 }
@@ -591,7 +591,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       params,
       renderer,
       host.content.jobs,
-      deps.musicType,
+      deps.music,
       lifetime.signal,
       weatherAllowed,
     );

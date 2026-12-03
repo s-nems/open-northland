@@ -544,12 +544,14 @@ const meta = {
   listing: {
     types: ['userMultiplayer', 'userSinglePlayer'],
     multiplayerOnly: true,
-    music: 5,
+    music: 'cultureArabs',
     mode: { of: MODE_OF, title: { pol: 'Szybka gra' }, description: { pol: 'Krótsze czasy ataków.' } },
     roomDefaults: { oreYield: 3 },
   },
   picture: PNG,
-  subMaps: [{ id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Pod lodem.' }, music: 7 }],
+  subMaps: [
+    { id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Pod lodem.' }, music: 'attackFranken' },
+  ],
   assets: [
     { id: PNG, type: 'image/png', bytes: picture.bytes.length, width: PICTURE_SIDE, height: PICTURE_SIDE },
     { id: OGG, type: 'audio/ogg', bytes: recording.bytes.length },

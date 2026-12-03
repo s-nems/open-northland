@@ -338,7 +338,6 @@ export const texts = {
     authorPlaceholder: 'na przykład twój pseudonim',
     music: 'Muzyka',
     musicNone: 'nie ustawiono',
-    musicPiece: 'utwór {number}',
     enough: 'Potyczka nie potrzebuje więcej.',
     card: 'Tak zobaczy ją gracz',
     size: '{width} x {height} pól',
@@ -348,9 +347,7 @@ export const texts = {
     cardNote: 'Liczbę graczy, rozmiar i języki gra odczytuje z mapy sama.',
     metaJoiner: ' · ',
     counter: '{count} / {max}',
-    musicNamed: '{number}: {name}',
     musicNoPiece: 'Najpierw wybierz utwór.',
-    musicNoSegment: 'Pod tym numerem gra nie ma utworu do odsłuchania.',
     musicMain: 'Mapa główna',
     musicOf: '{map}: muzyka',
     subMapMusicNote:

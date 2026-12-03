@@ -1,4 +1,4 @@
-import { MAP_TYPE } from '@open-northland/data';
+import { MAP_MUSIC_CODES, MAP_TYPE } from '@open-northland/data';
 import { parseIniSections } from '@open-northland/formats/ini';
 import {
   MAP_FORMAT_VERSION,
@@ -22,6 +22,9 @@ import { type TestFolder, testFolder } from './support/folder.js';
  * degrade. Fixtures are plain ASCII `.ini` (windows-1250 decodes ASCII 1:1). Only `resolveMapMeta` is
  * public; the private id/table resolvers are exercised through it.
  */
+
+/** `DM_MUSIC_TYPE_JINGLE_BIRTH`: a code the format names no map music by. */
+const JINGLE_BIRTH = 23;
 
 /** Writes `text/<lang>/strings.ini` with the given `[text]` body. */
 function writeStrings(dir: TestFolder, lang: string, body: string): void {
@@ -213,7 +216,7 @@ describe('liftMeta', () => {
         name: { pol: 'Wyspa' },
         mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE, MAP_TYPE.USER_SINGLE_PLAYER_FREE],
         multiplayerOnly: true,
-        musicType: 18,
+        musicType: MAP_MUSIC_CODES.missionArabs2,
         campaign: { campaignId: 3, missionId: 7 },
         mode: { of: 'forteca', name: { pol: 'Ragnarok' }, detail: { pol: 'Do konca' } },
         roomDefaults: { oreYield: 2 },
@@ -222,7 +225,7 @@ describe('liftMeta', () => {
     expect(meta.listing).toEqual({
       types: ['multiplayer', 'userSinglePlayer'],
       multiplayerOnly: true,
-      music: 18,
+      music: 'missionArabs2',
       campaignMission: { campaign: 3, mission: 7 },
       mode: { of: 'forteca', title: { pol: 'Ragnarok' }, description: { pol: 'Do konca' } },
       roomDefaults: { oreYield: 2 },
@@ -234,7 +237,7 @@ describe('liftMeta', () => {
       meta: {
         name: { pol: '', eng: 'x'.repeat(257) },
         description: { pol: 'Opis' },
-        musicType: 39,
+        musicType: JINGLE_BIRTH,
         campaign: { campaignId: 2 ** 31, missionId: 1 },
         mode: { of: 'Not An Id', name: { pol: 'Tryb' } },
       },
@@ -246,7 +249,7 @@ describe('liftMeta', () => {
     expect(meta.listing).toEqual({ types: [] });
     expect(warnings).toEqual([
       expect.stringContaining('eng name is longer than 256 characters'),
-      expect.stringContaining('music 39'),
+      expect.stringContaining(`music ${JINGLE_BIRTH} is no piece of map music`),
       expect.stringContaining('mode of Not An Id'),
       expect.stringContaining('campaign 2147483648 mission 1'),
     ]);

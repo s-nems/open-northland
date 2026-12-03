@@ -13,11 +13,9 @@ const HORN: GameSound = { kind: 'sound', id: 56 };
 const BELL: GameSound = { kind: 'sound', id: 57 };
 /** A sound id whose group the data leaves silent. */
 const QUIET: GameSound = { kind: 'sound', id: 58 };
-/** The viking theme, a piece the music table names, and the culture mission, which it names none for. */
-const THEME: GameSound = { kind: 'music', piece: 2 };
-const NO_SEGMENT: GameSound = { kind: 'music', piece: 1 };
+const THEME: GameSound = { kind: 'music', piece: 'cultureViking' };
 /** An attack piece the test's manifest did not render. */
-const UNRENDERED: GameSound = { kind: 'music', piece: 6 };
+const UNRENDERED: GameSound = { kind: 'music', piece: 'attackViking' };
 
 const player = () =>
   testSoundPlayer(
@@ -117,12 +115,7 @@ describe("the editor's player of the game's sounds", () => {
 
   it('knows what the content holds nothing to play for, and fails what it cannot play', async () => {
     const sounds = player();
-    expect([sounds.has(HORN), sounds.has(QUIET), sounds.has(THEME), sounds.has(NO_SEGMENT)]).toEqual([
-      true,
-      false,
-      true,
-      false,
-    ]);
+    expect([sounds.has(HORN), sounds.has(QUIET), sounds.has(THEME)]).toEqual([true, false, true]);
     sounds.toggle(UNRENDERED);
     await settled();
     expect(sounds.state(UNRENDERED)).toBe('failed');

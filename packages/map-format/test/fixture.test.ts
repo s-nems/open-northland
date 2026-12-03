@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { MAP_MUSIC_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { writeMapDocument } from '../src/canonical.js';
@@ -80,6 +81,11 @@ const DOCUMENT_SCHEMAS: Readonly<Record<MapDocumentKind, z.ZodType>> = {
   texts: TextsDocument,
   briefing: BriefingDocument,
 };
+/** The values of a name table the format imports, by the part path its enum is first met at: one music
+ *  to a map or sub-map, more names than the corpus has maps. A step lifts each name by the same table,
+ *  so a corpus map holding one of them stands for all. */
+const NAME_TABLES: Readonly<Record<string, readonly string[]>> = { 'meta.listing.music': MAP_MUSIC_NAMES };
+
 /** Parts of the schemas no small canonical map can hold, each with the reason. */
 const OUT_OF_REACH: Readonly<Record<string, string>> = {
   'terrain.materials.cells.encoding = u16': 'a lane of values past 255 needs a dictionary of 256 names',
@@ -264,8 +270,15 @@ describe('the map format freeze', () => {
       }
       return coverage.unused();
     });
+    const tableParts = (path: string, names: readonly string[]) => names.map((name) => `${path} = ${name}`);
+    const reachedByTable = new Set(
+      Object.entries(NAME_TABLES).flatMap(([path, names]) => {
+        const parts = tableParts(path, names);
+        return parts.every((part) => unused.includes(part)) ? [] : parts;
+      }),
+    );
     expect(
-      unused.filter((part) => !(part in OUT_OF_REACH)),
+      unused.filter((part) => !(part in OUT_OF_REACH) && !reachedByTable.has(part)),
       `no map of the current corpus holds these parts, which every future migration step must lift: write them into a corpus map of test/support/ or corpus-lines.json. ${CHANGED}`,
     ).toEqual([]);
     expect(

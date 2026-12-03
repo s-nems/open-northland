@@ -343,7 +343,6 @@ export const texts = {
     authorPlaceholder: 'например, ваш ник',
     music: 'Музыка',
     musicNone: 'не задана',
-    musicPiece: 'мелодия {number}',
     enough: 'Схватке больше ничего не нужно.',
     card: 'Так её увидит игрок',
     size: '{width} x {height} клеток',
@@ -353,9 +352,7 @@ export const texts = {
     cardNote: 'Число игроков, размер и языки игра читает из карты сама.',
     metaJoiner: ' · ',
     counter: '{count} / {max}',
-    musicNamed: '{number}: {name}',
     musicNoPiece: 'Сначала выберите мелодию.',
-    musicNoSegment: 'Под этим номером в игре нет мелодии для прослушивания.',
     musicMain: 'Главная карта',
     musicOf: '{map}: музыка',
     subMapMusicNote:

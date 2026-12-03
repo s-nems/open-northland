@@ -1,3 +1,4 @@
+import type { MapMusic } from '@open-northland/data';
 import { MUSIC_VARIANTS, type MusicVariants } from './catalog.js';
 import type { MusicManifest } from './manifest.js';
 
@@ -114,11 +115,11 @@ export function culturePools(manifest: MusicManifest): ReadonlyMap<MusicCulture,
   return pools;
 }
 
-/** The stems a map's `musictype` authored, or null when the code names no segment or none was rendered. */
-export function mapVariantsFor(musicType: number | null, manifest: MusicManifest): MusicVariants | null {
-  if (musicType === null) return null;
-  const variants = MUSIC_VARIANTS[musicType];
-  if (variants === undefined) return null;
+/** The stems a map's music authored, or null for a map naming none or a piece none of whose stems was
+ *  rendered. */
+export function mapVariantsFor(music: MapMusic | null, manifest: MusicManifest): MusicVariants | null {
+  if (music === null) return null;
+  const variants = MUSIC_VARIANTS[music];
   const { calm, tense } = stemsByIntensity(variants);
   return [...calm, ...tense].some((stem) => manifest.tracks[stem] !== undefined) ? variants : null;
 }

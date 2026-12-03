@@ -16,7 +16,6 @@ const CATAPULT_RESPAWN_SECONDS = 600;
 const PORTER_RANGE_NODES = 8;
 const CAMPAIGN_PLACE = { campaign: 2, mission: 5 } as const;
 const SOURCE_REVISION = 4;
-const MUSIC = 3;
 
 /** The seats a siege map lists: the player, the stronghold and the raiders that land on him. */
 const siegeSeats = [
@@ -55,7 +54,7 @@ const coldFjord: CorpusMap = {
       game: 'northland',
       copyOf: { map: 'old_fjord', revision: SOURCE_REVISION },
     },
-    listing: { types: ['campaign'], music: MUSIC, campaignMission: CAMPAIGN_PLACE },
+    listing: { types: ['campaign'], music: 'cultureFranken', campaignMission: CAMPAIGN_PLACE },
     subMaps: [],
     assets: [],
   },

@@ -1,12 +1,14 @@
 import {
   type AssetId,
   LANGUAGES,
+  MAP_MUSIC_CODES,
+  MAP_MUSIC_NAMES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
+  type MapMusic,
   type MapProvenance,
   type MapText,
   type MapTextLanguage,
-  MUSIC_TYPE_LIMIT,
 } from '@open-northland/data';
 import type { CifDecodeLimits } from '@open-northland/formats/cif';
 import {
@@ -193,6 +195,11 @@ export function resolveMapMeta(
   };
 }
 
+/** The map music each `[misc_music]` code that has segments of its own names. */
+const MAP_MUSIC_OF_CODE: ReadonlyMap<number, MapMusic> = new Map(
+  MAP_MUSIC_NAMES.map((name) => [MAP_MUSIC_CODES[name], name]),
+);
+
 /** The menu list each `[misc_maptype]` code puts a map in. */
 const LISTING_TYPE_OF_CODE: ReadonlyMap<number, ListingType> = new Map(
   LISTING_TYPES.map((type) => [LISTING_TYPE_CODES[type], type]),
@@ -211,8 +218,8 @@ export interface MetaSource {
 
 /**
  * The meta document of a converted original. A title the folder lacks is the map's id, as the menu
- * lists it. A text over the format's caps, a source folder path past its length, a music code past
- * the game's and a mode naming no map id are left out with a warning.
+ * lists it. A text over the format's caps, a source folder path past its length, a music code with no
+ * piece of map music and a mode naming no map id are left out with a warning.
  */
 export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
   const { mapId, meta, texts } = source;
@@ -246,15 +253,15 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
 
 function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {
   const { campaign, mode } = meta;
-  const music = meta.musicType;
-  const musicFits = music === undefined || (music >= 0 && music < MUSIC_TYPE_LIMIT);
-  if (!musicFits) warn(`music ${music} is not one the game plays; the map plays none`);
+  const music = meta.musicType === undefined ? undefined : MAP_MUSIC_OF_CODE.get(meta.musicType);
+  if (meta.musicType !== undefined && music === undefined)
+    warn(`music ${meta.musicType} is no piece of map music; the map plays its player's nation's music`);
   const lifted = mode === undefined ? undefined : liftMode(mode, warn);
   const place = campaign === undefined ? undefined : campaignPlace(campaign, warn);
   return {
     types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE.get(code) ?? []),
     ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
-    ...(music === undefined || !musicFits ? {} : { music }),
+    ...(music === undefined ? {} : { music }),
     ...(place === undefined ? {} : { campaignMission: place }),
     ...(lifted === undefined ? {} : { mode: lifted }),
     ...(meta.roomDefaults === undefined ? {} : { roomDefaults: meta.roomDefaults }),

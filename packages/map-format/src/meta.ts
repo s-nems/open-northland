@@ -4,7 +4,7 @@ import {
   MAP_TYPE,
   MAX_AUTHOR_CHARS,
   MAX_SUB_MAPS,
-  MUSIC_TYPE_LIMIT,
+  MapMusic,
   OriginalGame,
   RoomDefaults,
   SubMapId,
@@ -35,11 +35,6 @@ export const MAX_REVISION = INT32_MAX;
 const Revision = z.number().int().min(1).max(MAX_REVISION);
 const Title = mapText(MAX_TITLE_CHARS);
 const Description = mapText(MAX_DESCRIPTION_CHARS);
-const MusicType = z
-  .number()
-  .int()
-  .min(0)
-  .max(MUSIC_TYPE_LIMIT - 1);
 /** The meta document is map-wide, so its header names no sub-map. */
 const MetaHeader = documentHeader('meta').omit({ subMap: true });
 
@@ -85,7 +80,7 @@ const Listing = z.strictObject({
   /** The menu lists that show the map. */
   types: z.array(z.enum(LISTING_TYPES)),
   multiplayerOnly: z.literal(true).optional(),
-  music: MusicType.optional(),
+  music: MapMusic.optional(),
   /** A converted campaign map's place in its campaign. */
   campaignMission: CampaignPair.optional(),
   /** This map played by other rules: the map it is a mode of, the mode's title and description.
@@ -131,7 +126,7 @@ export const MetaShape = z
           id: SubMapId,
           title: Title,
           description: Description.optional(),
-          music: MusicType.optional(),
+          music: MapMusic.optional(),
         }),
       )
       .max(MAX_SUB_MAPS),

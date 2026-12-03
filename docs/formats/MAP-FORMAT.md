@@ -829,10 +829,10 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `origin` | required | `{ kind: 'original' \| 'editor' \| 'generator', folder?, game?, copyOf? }`; `folder` (1..1024 characters) and `game` (`'asgard' \| 'northland' \| 'wonder'`) only on `original` |
 | `origin.copyOf` | none | `{ map, revision? }`: lineage only, need not resolve |
 | `listing.types` | required | subset of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'`; empty lists the map in no menu |
-| `listing.music` | standard | 0..38 (`DM_MUSIC_TYPE_*`) |
+| `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase |
 | `listing.mode` | none | `{ of?, title, description? }`: this map as another map under other rules; without `of`, the base of its modes. A dangling `of` only warns |
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
-| `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order |
+| `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
 | `assets` | required | at most 512 ("Assets") |
 
 - Editor and generator maps have `identity.created`, `identity.saved` and `checkedAgainst`; converted
@@ -1092,7 +1092,8 @@ the import makes of each file and line. Format facts:
   empty page line runs held to 32; page views or moves at nodes past 32-bit left out; source folder
   paths past 1,024 characters not named; `map.dat` dictionary entries without a name named `unnamed`;
   fish swarms off the lattice left out, above 30 fish started with 30; a `goalwonwhengoods` row naming
-  no goods lost (`goalOfNoGoods`).
+  no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
+  culture mission, a jingle) left out, so the map plays its player's nation's music as the code did.
 - **Sub-maps**: `StartSubMission` pairs resolve within the map's source (data pack, catalogue archive,
   local folder or archive). A target joins as sub-map `s<k>`, `k` in order of first start
   (`joinSubMaps`, `packages/map-import/src/sub-maps.ts`), when the pair names exactly it, no other

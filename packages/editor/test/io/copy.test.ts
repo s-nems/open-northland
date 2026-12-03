@@ -21,7 +21,7 @@ function convertedOriginal(kind: EditorDocument['kind']): MapDocuments & { reado
       ...meta,
       identity: { revision: 1 },
       origin: { kind: 'original', folder: 'maps/dolina' },
-      listing: { types: ['campaign'], campaignMission: { campaign: 1, mission: 2 }, music: 3 },
+      listing: { types: ['campaign'], campaignMission: { campaign: 1, mission: 2 }, music: 'cultureFranken' },
     }),
     editor: { ...editorDocument(), kind },
   };
@@ -51,7 +51,7 @@ describe('a copy as an editor map', () => {
   it("takes a converted original out of its campaign and into its kind's own lists", () => {
     expect(copyAsEditorMap(convertedOriginal('scenario'), STAMP).meta.listing).toEqual({
       types: ['userSinglePlayer'],
-      music: 3,
+      music: 'cultureFranken',
     });
     expect(copyAsEditorMap(convertedOriginal('skirmish'), STAMP).meta.listing.types).toEqual([
       'userMultiplayer',

@@ -389,7 +389,7 @@ export async function presentMapWorld(
     // A sub-map plays its own music, and names itself by its title and description, not the map's
     // mode. The mode mark names the rules a siege plays by; another mode tells nothing the goal slip
     // does not.
-    musicType: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
+    music: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
     modeTitle:
       subMap !== null || script?.modules?.siege === undefined
         ? null

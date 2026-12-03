@@ -1,4 +1,4 @@
-import { type Language, MAX_AUTHOR_CHARS, MUSIC_TYPE_LIMIT, type SubMapId } from '@open-northland/data';
+import { type Language, MAX_AUTHOR_CHARS, type MapMusic, type SubMapId } from '@open-northland/data';
 import {
   type BriefingDocument,
   clipText,
@@ -339,14 +339,12 @@ export function setAuthor(map: MapContent, name: string): TextEdit {
   };
 }
 
-/** The map with music piece `piece`, or none, on the main map (null) or sub-map `subMap`; a piece the
- *  format does not number throws, as does a sub-map the map does not list. */
-export function setMusic(map: MapContent, subMap: SubMapId | null, piece: number | null): TextEdit {
-  if (piece !== null && !(Number.isInteger(piece) && piece >= 0 && piece < MUSIC_TYPE_LIMIT)) {
-    throw new Error(`texts: no music piece ${piece}`);
-  }
+/** The map with music piece `piece`, or none, on the main map (null) or sub-map `subMap`; a sub-map the
+ *  map does not list throws. */
+export function setMusic(map: MapContent, subMap: SubMapId | null, piece: MapMusic | null): TextEdit {
   const base = map.meta;
-  const held = (holder: { readonly music?: number | undefined }): boolean => (holder.music ?? null) === piece;
+  const held = (holder: { readonly music?: MapMusic | undefined }): boolean =>
+    (holder.music ?? null) === piece;
   let next: EditableMeta = base;
   if (subMap === null) {
     const { music: _, ...listing } = base.listing;

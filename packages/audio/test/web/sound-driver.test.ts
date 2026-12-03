@@ -290,11 +290,10 @@ describe('SoundDriver', () => {
   });
 
   it('loops the map music, then cuts to its Danger variant once another player strikes us', async () => {
-    const MISSION_ARABS1 = 17;
     const { driver, ctx, fetched } = makeDriver();
     await driver.resume();
     driver.setMusicMap({
-      musicType: MISSION_ARABS1,
+      music: 'missionArabs1',
       manifest: {
         tracks: {
           mission_arabs1_standard: musicTrack('mission_arabs1_standard'),
@@ -346,7 +345,6 @@ describe('SoundDriver', () => {
   });
 
   it('plays the nation’s music for the local tribe, falling back to it on a map without music', async () => {
-    const MISSION_ARABS1 = 17;
     const { driver, fetched } = makeDriver();
     await driver.resume();
     const manifest = {
@@ -356,14 +354,14 @@ describe('SoundDriver', () => {
       },
     };
     const viking = { ...baseInput, events: [], localPlayer: 0, localTribe: VIKING_TRIBE } as const;
-    driver.setMusicMap({ musicType: null, manifest });
+    driver.setMusicMap({ music: null, manifest });
     driver.update(viking);
     await flush();
     expect(fetched).toEqual(['/music/mission_midgard1_standard.ogg']);
 
     const switching = makeDriver();
     await switching.driver.resume();
-    switching.driver.setMusicMap({ musicType: MISSION_ARABS1, manifest });
+    switching.driver.setMusicMap({ music: 'missionArabs1', manifest });
     switching.driver.update(viking);
     await flush();
     expect(switching.fetched).toEqual(['/music/mission_arabs1_standard.ogg']);
@@ -374,12 +372,11 @@ describe('SoundDriver', () => {
   });
 
   it('opens a source switched during a fight on its fight music', async () => {
-    const MISSION_ARABS1 = 17;
     const ENEMY = 2;
     const { driver, fetched } = makeDriver();
     await driver.resume();
     driver.setMusicMap({
-      musicType: MISSION_ARABS1,
+      music: 'missionArabs1',
       manifest: {
         tracks: {
           mission_arabs1_standard: musicTrack('mission_arabs1_standard'),
@@ -413,7 +410,6 @@ describe('SoundDriver', () => {
 });
 
 describe('SoundDriver interlude', () => {
-  const MISSION_ARABS1 = 17;
   const STANDARD = '/music/mission_arabs1_standard.ogg';
   const DANGER = '/music/mission_arabs1_danger.ogg';
   /** An app asset: an absolute path, fetched as it stands rather than under the music base. */
@@ -429,7 +425,7 @@ describe('SoundDriver interlude', () => {
     const harness = makeDriver();
     await harness.driver.resume();
     harness.driver.setMusicMap({
-      musicType: MISSION_ARABS1,
+      music: 'missionArabs1',
       manifest: {
         tracks: {
           mission_arabs1_standard: musicTrack('mission_arabs1_standard'),

@@ -1,7 +1,8 @@
+import type { MapMusic } from '@open-northland/data';
+
 /**
- * Which rendered segments each `DM_MUSIC_TYPE_*` map code may play. Codes from the owned copy's
- * `logicdefines.inc`. The variant sets follow the original, which
- * gives every `Theme_*` and `Mission_*` code three mood slots and one `Attack_*` code a single slot,
+ * Which rendered segments each map music may play. The variant sets follow the original, which
+ * gives every `Theme_*` and `Mission_*` piece three mood slots and one `Attack_*` piece a single slot,
  * and repeats the `Standard` name in all three slots of a mission that authored no other segment.
  */
 
@@ -38,37 +39,34 @@ function mission(base: string, variants: 'all' | 'standardOnly'): MusicVariants 
   };
 }
 
-/**
- * Map code to its playable stems. Jingle codes 22-30 are absent: they name wav one-shots, not
- * segments. So are 0 `NOMUSIC` and 1 `CULTURE_MISSION`, which the table gives no segment.
- */
-export const MUSIC_VARIANTS: Readonly<Record<number, MusicVariants>> = {
-  2: theme('viking'),
-  3: theme('franken'),
-  4: theme('byzanz'),
-  5: theme('arabs'),
-  6: { family: 'attack', stem: 'attack_viking' },
-  7: { family: 'attack', stem: 'attack_franken' },
-  8: { family: 'attack', stem: 'attack_byzanz' },
-  9: { family: 'attack', stem: 'attack_arabs' },
-  10: mission('mission_viking1', 'all'),
-  11: mission('mission_franken1', 'all'),
-  12: mission('mission_franken2', 'all'),
-  13: mission('mission_byzanz1', 'all'),
-  14: mission('mission_byzanz2', 'all'),
-  15: mission('mission_byzanz3', 'all'),
-  16: mission('mission_byzanz4', 'all'),
-  17: mission('mission_arabs1', 'all'),
-  18: mission('mission_arabs2', 'all'),
-  19: mission('mission_arabs3', 'all'),
-  20: mission('mission_midgard1', 'standardOnly'),
-  21: mission('mission_midgard2', 'standardOnly'),
-  31: mission('mission_addon_arabs1', 'all'),
-  32: mission('mission_addon_arabs2', 'all'),
-  33: mission('mission_addon_franken1', 'standardOnly'),
-  34: mission('mission_addon_franken2', 'all'),
-  35: mission('mission_addon_franken3', 'all'),
-  36: mission('mission_addon_nordland', 'standardOnly'),
-  37: mission('mission_addon_underworld', 'standardOnly'),
-  38: mission('mission_addon_asgard', 'standardOnly'),
+/** Each map music's playable stems. */
+export const MUSIC_VARIANTS: Readonly<Record<MapMusic, MusicVariants>> = {
+  cultureViking: theme('viking'),
+  cultureFranken: theme('franken'),
+  cultureByzanz: theme('byzanz'),
+  cultureArabs: theme('arabs'),
+  attackViking: { family: 'attack', stem: 'attack_viking' },
+  attackFranken: { family: 'attack', stem: 'attack_franken' },
+  attackByzanz: { family: 'attack', stem: 'attack_byzanz' },
+  attackArabs: { family: 'attack', stem: 'attack_arabs' },
+  missionViking1: mission('mission_viking1', 'all'),
+  missionFranken1: mission('mission_franken1', 'all'),
+  missionFranken2: mission('mission_franken2', 'all'),
+  missionByzanz1: mission('mission_byzanz1', 'all'),
+  missionByzanz2: mission('mission_byzanz2', 'all'),
+  missionByzanz3: mission('mission_byzanz3', 'all'),
+  missionByzanz4: mission('mission_byzanz4', 'all'),
+  missionArabs1: mission('mission_arabs1', 'all'),
+  missionArabs2: mission('mission_arabs2', 'all'),
+  missionArabs3: mission('mission_arabs3', 'all'),
+  missionMidgard1: mission('mission_midgard1', 'standardOnly'),
+  missionMidgard2: mission('mission_midgard2', 'standardOnly'),
+  addonMissionArabs1: mission('mission_addon_arabs1', 'all'),
+  addonMissionArabs2: mission('mission_addon_arabs2', 'all'),
+  addonMissionFranken1: mission('mission_addon_franken1', 'standardOnly'),
+  addonMissionFranken2: mission('mission_addon_franken2', 'all'),
+  addonMissionFranken3: mission('mission_addon_franken3', 'all'),
+  addonMissionNordland: mission('mission_addon_nordland', 'standardOnly'),
+  addonMissionUnderworld: mission('mission_addon_underworld', 'standardOnly'),
+  addonMissionAsgard: mission('mission_addon_asgard', 'standardOnly'),
 };
