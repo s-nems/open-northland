@@ -38,6 +38,17 @@ describe('playerChoices', () => {
     ]);
   });
 
+  it('offers a settler the soldier classes his people binds a weapon to, and a trade it permits; an animal none', () => {
+    // The sandbox binds weapons for the vikings alone and permits every people every job.
+    const choices = playerChoices(sandboxContent(), names);
+    const viking = choices.tradesOf('viking').map((choice) => choice.slug);
+    const frank = choices.tradesOf('frank').map((choice) => choice.slug);
+    expect(viking).toEqual(expect.arrayContaining(['soldier_unarmed', 'soldier_bow', 'collector']));
+    expect(frank).toEqual(expect.arrayContaining(['soldier_unarmed', 'collector']));
+    expect(frank).not.toContain('soldier_bow');
+    expect(choices.tradesOf('wolves')).toEqual([]);
+  });
+
   it("offers a start's people the trades a ban names and the stages a start holds, no baby or hero", () => {
     const people = playerChoices(sandboxContent(), names).people.map((choice) => choice.slug);
     expect(people).toEqual(

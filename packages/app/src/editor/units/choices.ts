@@ -65,8 +65,8 @@ export interface PlayerChoices {
    *  soldier once for every class, each by the slug of the job it is played as; the buildings and the
    *  goods made or gathered, of those the tribe has. A tribe the content lacks has none. */
   bansOf(tribe: string): Readonly<Record<BanKind, readonly NamedSlug[]>>;
-  /** The trades and soldier classes a settler of `tribe` may take up, by name; none for a tribe the
-   *  content lacks. */
+  /** The trades and soldier classes a settler of `tribe` may take up, by name: what the people offers,
+   *  a soldier class only with a weapon it binds to it. None for a tribe that is no people. */
   tradesOf(tribe: string): readonly NamedSlug[];
   /** The content's people: the job each identity is played as, and the identity that names a job. */
   readonly played: PeopleIndex;
@@ -335,13 +335,17 @@ export function playerChoices(
   const has = (allowed: readonly number[] | undefined) => (row: Typed) =>
     allowed?.includes(row.typeId) ?? true;
 
+  const offered = new Map(table.peoples.map((people) => [people.tribe, new Set(people.offers)]));
   const tradesOfTribe = new Map<string, readonly NamedSlug[]>();
   const tradesOf = (slug: string): readonly NamedSlug[] => {
-    const tribe = tribes.get(slug);
-    if (tribe === undefined) return [];
+    const offers = offered.get(slug);
+    if (offers === undefined) return [];
     let held = tradesOfTribe.get(slug);
     if (held === undefined) {
-      held = named('job', jobs.filter(has(tribe.permissions?.job)));
+      held = named(
+        'job',
+        jobs.filter((job) => offers.has(job.id)),
+      );
       tradesOfTribe.set(slug, held);
     }
     return held;
