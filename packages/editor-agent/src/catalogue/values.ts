@@ -7,10 +7,13 @@ import {
 } from '@open-northland/map-format';
 
 const SEATS = `a seat 0..${SEAT_MAX}`;
-const GROUP = (kind: string, one: string) =>
-  `a ${kind} group id "g<n>", or "untagged": every ${one} in no group, of every seat`;
-const NEW_GROUP = (kind: string) =>
-  `a ${kind} group id "g<n>" that receives what the line makes, counts or regroups, or "none": no group, taken out of any`;
+const VOWEL = /^[aeiou]/;
+/** `a people group`, `an animal group`. */
+const groupOf = (kind: string) => `${VOWEL.test(kind) ? 'an' : 'a'} ${kind} group`;
+const GROUP = (one: string, kind = one) =>
+  `${groupOf(kind)} id "g<n>", or "untagged": every ${one} in no group, of every seat`;
+const NEW_GROUP = (one: string, kind = one) =>
+  `${groupOf(kind)} id "g<n>" that receives what the line makes, counts or regroups, or "none": no group, taken out of any`;
 
 /** What a field of each value type takes, as the legend explains it to the agent. */
 export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
@@ -30,16 +33,16 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   areaOrWholeMap: 'an area id "a<n>", or "wholeMap"',
   square: 'a square id "sq<n>"',
   range: 'hexes, 0 or more',
-  seconds: 'seconds of game time, 0 or more',
-  people: GROUP('people', 'person'),
-  vehicles: GROUP('vehicles', 'vehicle'),
-  buildings: GROUP('buildings', 'building'),
-  animals: GROUP('animals', 'animal'),
-  newPeople: NEW_GROUP('people'),
-  newPeopleOrKeep: `${NEW_GROUP('people')}; or "keep": counted without regrouping`,
-  newVehicles: NEW_GROUP('vehicles'),
-  newBuildings: NEW_GROUP('buildings'),
-  newAnimals: NEW_GROUP('animals'),
+  seconds: 'seconds of game time, 0 or more; a sentence shows 90 as "1 min 30 s"',
+  people: GROUP('person', 'people'),
+  vehicles: GROUP('vehicle'),
+  buildings: GROUP('building'),
+  animals: GROUP('animal'),
+  newPeople: NEW_GROUP('person', 'people'),
+  newPeopleOrKeep: `${NEW_GROUP('person', 'people')}; or "keep": counted without regrouping`,
+  newVehicles: NEW_GROUP('vehicle'),
+  newBuildings: NEW_GROUP('building'),
+  newAnimals: NEW_GROUP('animal'),
   rule: 'a rule id "r<n>"',
   text: 'a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages',
   page: 'a briefing page id "pg<n>"',
@@ -58,10 +61,10 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   atLeastOne: 'a whole number, 1 or more',
   limit: 'a whole number 1 or more, or "all"',
   weather: '"rain" or "snow"',
-  density: `0..${WEATHER_DENSITY_MAX} in steps of ${WEATHER_DENSITY_STEP}; 0 clears the weather`,
+  density: `0..${WEATHER_DENSITY_MAX} in steps of ${WEATHER_DENSITY_STEP}; 0 clears the weather; a sentence shows it as a percent, the value / ${WEATHER_DENSITY_STEP}`,
   landscapeSize: `0..${LANDSCAPE_SIZE_MAX}; 0 clears the point`,
   marker: `a screen marker slot 0..${MISSION_GUI_MARKERS - 1}`,
-  infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top`,
+  infoLine: `an info line 0..${MISSION_INFO_LINES - 1}, from the top; a sentence counts it from 1, so 0 reads "info line 1"`,
 };
 
 /** The legend key of a line value type. */

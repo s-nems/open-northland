@@ -26,6 +26,9 @@ const NAME_LISTS: ReadonlySet<CatalogueSection> = new Set([
   'house',
 ]);
 
+/** Sections no tool of this server writes: a seat's plan and the recipes. */
+const REFERENCE_ONLY: ReadonlySet<CatalogueSection> = new Set(['plan', 'recipes']);
+
 const INDENT = '  ';
 
 function hitLines(hit: CatalogueEntry): string[] {
@@ -82,5 +85,14 @@ export function renderCatalogueHits(answer: CatalogueAnswer): string {
       ? listingLines(answer)
       : answer.hits.flatMap(hitLines);
   const legend = answer.legend.length === 0 ? [] : ['Legend:', ...answer.legend];
-  return [header(answer), ...body, ...moreLine(answer), ...legend].join('\n');
+  const reference = [...new Set(answer.hits.map((hit) => hit.section))].filter((section) =>
+    REFERENCE_ONLY.has(section),
+  );
+  const only =
+    answer.match === 'sections' || reference.length === 0
+      ? []
+      : [
+          `The ${reference.join(' and ')} hits are reference only, not writable yet: no tool here writes them.`,
+        ];
+  return [header(answer), ...only, ...body, ...moreLine(answer), ...legend].join('\n');
 }

@@ -99,6 +99,64 @@ function concepts(checkSeconds: number): readonly Concept[] {
       terms: ['seat', 'player', 'wild', 'every', 'any'],
     },
     {
+      name: 'scopes',
+      sentence:
+        'The main map and each sub-map are scopes: each has its own terrain, rules, places, groups, signals, tributes, texts and briefing, and an id names something only within its scope.',
+      facts: [
+        'A sub-map is a single-player mission played inside the map. travelToMap starts it; returnToMainMap in its rules leaves it.',
+        'Both act once the pass of rules is over; a return beats a start in the same pass, and of several starts the last wins.',
+        'The main map waits as it was left and goes on from there on the return.',
+        "A sub-map's rules start when it starts: its active rules are on from then.",
+        "A sub-map's travelToMap may not start itself or a sub-map that leads back to it.",
+        'get_map_overview names the rules entering and leaving each sub-map.',
+      ],
+      terms: [
+        'sub-map',
+        'submap',
+        'mission',
+        'travel',
+        'return',
+        'main',
+        'scope',
+        'travelToMap',
+        'returnToMainMap',
+      ],
+    },
+    {
+      name: 'stock',
+      sentence:
+        "goodsAmount counts the goods a seat's buildings hold as their own: everything in a storage, home or tower, and of a workplace only what it makes, not the inputs delivered to it; built or not.",
+      facts: [
+        'Goods on the ground or carried by people count for none of the building conditions.',
+        "goodsAmountInBuildingGroup counts every slot of the group's buildings.",
+        "goodsAmountInBuildingsInArea counts the own goods of the seat's finished buildings in range; goodsAmountInArea adds the piles on the ground in range, whoever's.",
+        'goodsAmountInVehicleGroup and goodsAmountInVehiclesInArea count the goods aboard the vehicles.',
+      ],
+      terms: ['goods', 'stock', 'storage', 'store', 'warehouse', 'have', 'own', 'count', 'goodsAmount'],
+    },
+    {
+      name: 'objectives',
+      sentence:
+        'A rule with "visible": true and an objective text is listed in the player\'s objectives, in script order: marked open while the rule is on, done from its first firing on, and dimmed without a mark before either.',
+      facts: [
+        "The listed words are the objective text; the rule's conditions decide when it is done.",
+        'setRuleVisible shows or hides a rule there while the map runs.',
+        'A rule that is not visible, or has no objective, is never listed.',
+      ],
+      terms: ['objective', 'quest', 'goal', 'mission', 'book', 'visible', 'task', 'setRuleVisible'],
+    },
+    {
+      name: 'headquarters',
+      sentence:
+        "No line names a seat's building directly: to act at a seat's headquarters, create a point at the seat's start node and name it.",
+      facts: [
+        'get_map_overview prints each seat\'s start node, "(headquarters)" where the seat has one.',
+        'Place fields take only a point, area or square id.',
+        'The server does not yet check that a node is land.',
+      ],
+      terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point'],
+    },
+    {
       name: 'plan',
       sentence:
         "A computer seat's plan runs beside the game's computer player: conditions held by slot, and tasks that wait for one of them.",

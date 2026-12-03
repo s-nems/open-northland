@@ -11,6 +11,8 @@ import {
   resultSentence,
   type SentenceContext,
   type Shortcut,
+  type SlotLine,
+  slotPick,
 } from '@open-northland/editor/rules';
 import {
   type ActionLine,
@@ -32,7 +34,7 @@ type TypedLine = ConditionLine | ActionLine;
 /** The legend key of the signature notation every line kind uses. */
 export const FIELDS_KEY = 'fields';
 export const FIELDS_LEGEND =
-  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. Write every line as {"kind": ..., fields}; null is never a valid value.';
+  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names: write the tribe where that seat is "wild" or one the map does not list. Write every line as {"kind": ..., fields}; null is never a valid value.';
 
 /** What an optional tribe beside a seat holds at rest. */
 const SEAT_TRIBE_TEXT = "the seat's tribe";
@@ -165,8 +167,23 @@ interface KindParts {
   readonly table: Table;
   readonly kind: ConditionKind | ActionKind;
   readonly fields: readonly LineField[];
-  readonly blank: TypedLine;
+  /** The kind's blank line. */
+  readonly slot: SlotLine;
   readonly sentence: ReturnType<typeof goalSentence>;
+}
+
+/** Value types a field counts in, which a sentence may count from one. */
+const COUNTED: ReadonlySet<LineValue> = new Set(['count', 'integer', 'atLeastOne']);
+
+/** A note for each field of `slot`'s line a sentence counts from one while the JSON counts from zero. */
+function fromOneNotes(slot: SlotLine, fields: readonly LineField[]): string[] {
+  return fields.flatMap((field) => {
+    if (!COUNTED.has(field.value)) return [];
+    const pick = slotPick(slot, field.name);
+    return pick.kind === 'number' && pick.fromOne
+      ? [`${field.name} counts from 0 in JSON; a sentence counts it from 1, so 0 reads "1".`]
+      : [];
+  });
 }
 
 /** The shortcut entries of the editor that write `kind`, each named once. */
@@ -181,7 +198,8 @@ function shortcutNotes(kind: string, vocabulary: RuleVocabulary): string[] {
 }
 
 function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapContentNames): CatalogueEntry {
-  const { table, kind, fields, blank, sentence } = parts;
+  const { table, kind, fields, slot, sentence } = parts;
+  const blank = slot.line;
   const optional = optionalFields(sentence);
   const values = exampleValues(names);
   const example: Record<string, unknown> = { kind };
@@ -201,7 +219,11 @@ function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapConte
     signature: `{${fields.map((field) => fieldText(field, blank, optional)).join(', ')}}`,
     sentence: templateText(sentence, new Set(fields.map((field) => field.name))),
     example: JSON.stringify(example),
-    notes: [...(note === undefined ? [] : [note]), ...shortcutNotes(kind, vocabulary)],
+    notes: [
+      ...(note === undefined ? [] : [note]),
+      ...fromOneNotes(slot, fields),
+      ...shortcutNotes(kind, vocabulary),
+    ],
     terms: [
       ...fields.map((field) => field.name),
       ...facts.aliases,
@@ -218,13 +240,15 @@ export function lineEntries(context: SentenceContext, names: MapContentNames): r
   const conditions = (Object.keys(GOAL_FIELDS) as ConditionKind[]).map((kind) => {
     const blank = blankGoal(kind);
     const sentence = goalSentence(blank, context);
-    return kindEntry({ table: 'goals', kind, fields: GOAL_FIELDS[kind], blank, sentence }, vocabulary, names);
+    const slot = { list: 'conditions', line: blank } as const;
+    return kindEntry({ table: 'goals', kind, fields: GOAL_FIELDS[kind], slot, sentence }, vocabulary, names);
   });
   const actions = (Object.keys(RESULT_FIELDS) as ActionKind[]).map((kind) => {
     const blank = blankResult(kind);
     const sentence = resultSentence(blank, context);
+    const slot = { list: 'actions', line: blank } as const;
     return kindEntry(
-      { table: 'results', kind, fields: RESULT_FIELDS[kind], blank, sentence },
+      { table: 'results', kind, fields: RESULT_FIELDS[kind], slot, sentence },
       vocabulary,
       names,
     );

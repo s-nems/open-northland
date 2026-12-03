@@ -12,7 +12,7 @@ export const planVocabulary = {
       activation: '{delaySeconds} have passed since {of} came true',
       deactivation: '{delaySeconds} have passed since {of} stopped being true',
     },
-    stanceIs: 'player {from} has a {stance} attitude toward player {to}',
+    stanceIs: 'the attitude of player {from} toward player {to} is {stance}',
     someoneInArea: {
       seat: 'someone of player {seat} is in area {area}',
       others: '{seat} has someone in area {area}',

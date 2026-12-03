@@ -41,8 +41,8 @@ export interface CatalogueEntry {
 export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   conditions: 'condition kinds of a rule, with fields and an example line',
   actions: 'action kinds of a rule, with fields and an example line',
-  plan: "a computer seat's plan: its seat fields, condition kinds and task kinds",
-  recipes: 'ready-made groups of rules and what each asks',
+  plan: "a computer seat's plan: its seat fields, condition kinds and task kinds; reference only, not writable yet",
+  recipes: 'ready-made groups of rules and what each asks; reference only, not writable yet',
   tribe: 'tribe names: civilizations, monsters and animal species',
   job: 'job names (professions)',
   vehicleType: 'vehicle type names',
@@ -50,5 +50,6 @@ export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   houseType: 'house type names (what a building is)',
   house: 'house names (a building look) with the levels of its chain',
   traits: 'person traits, animal traits, chest contents, building traits and named presets',
-  concepts: 'how rules and plans run: passes, require, repeat, chaining, endings, the plan playbook',
+  concepts:
+    'how rules and plans run: passes, require, repeat, chaining, endings, scopes, stock, objectives, headquarters, the plan playbook',
 };

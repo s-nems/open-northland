@@ -1,4 +1,5 @@
 import type { AgentPorts, ContentPort, WordsPort } from '../ports/index.js';
+import { compactWords, findsWord, isKeyword, similarity, splitWords, wordsOf } from '../words/index.js';
 import { conceptEntries } from './concepts.js';
 import { contentEntries, traitEntries } from './content.js';
 import { CATALOGUE_SECTIONS, type CatalogueEntry, type CatalogueSection, SECTION_TEXTS } from './entry.js';
@@ -14,36 +15,10 @@ export const DEFAULT_CATALOGUE_LIMIT = 5;
  *  kind of either list fits. */
 export const DEFAULT_LISTING_LIMIT = 120;
 
-/** A query word this long or longer also finds the longer words it starts; a term this long or longer
- *  also finds a query word that adds at most a short ending to it (`soldiers`, `spawned`). */
-const PREFIX_LETTERS = 3;
-const STEM_LETTERS = 4;
-const ENDING_LETTERS = 2;
 /** What a query word found weighs: in the name, among the terms, in the sentence. */
 const NAME_WEIGHT = 3;
 const TERM_WEIGHT = 2;
 const SENTENCE_WEIGHT = 1;
-/** Words that find nearly every entry and so are no query. */
-const STOP_WORDS: ReadonlySet<string> = new Set([
-  'a',
-  'an',
-  'and',
-  'at',
-  'by',
-  'for',
-  'how',
-  'in',
-  'is',
-  'it',
-  'of',
-  'on',
-  'or',
-  'the',
-  'to',
-  'when',
-  'with',
-]);
-const TRIGRAM = 3;
 
 export interface CatalogueRequest {
   readonly query: string;
@@ -81,25 +56,14 @@ export interface CatalogueIndex {
   readonly legend: ReadonlyMap<string, string>;
 }
 
-/** Lower case letters and digits, camel case split: `spawnPeople` is `spawn people`. */
-function words(text: string): string[] {
-  return text
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word !== '');
-}
-
-const compact = (text: string): string => words(text).join('');
-
 function indexed(entry: CatalogueEntry, order: number): Indexed {
   return {
     entry,
     order,
-    name: compact(entry.name),
-    names: words(entry.name),
-    terms: [...new Set(entry.terms.flatMap((term) => [compact(term), ...words(term)]))],
-    words: [...new Set(words(entry.sentence))],
+    name: compactWords(entry.name),
+    names: splitWords(entry.name),
+    terms: [...new Set(entry.terms.flatMap((term) => [compactWords(term), ...splitWords(term)]))],
+    words: [...new Set(splitWords(entry.sentence))],
   };
 }
 
@@ -133,36 +97,11 @@ export function catalogueIndex(ports: Pick<AgentPorts, 'words' | 'content'>): Ca
   return built;
 }
 
-/** Whether query word `word` finds `token`: the same word, a word it begins, or one its stem begins. */
-function finds(word: string, token: string): boolean {
-  if (word === token) return true;
-  if (word.length >= PREFIX_LETTERS && token.startsWith(word)) return true;
-  return (
-    token.length >= STEM_LETTERS && word.length - token.length <= ENDING_LETTERS && word.startsWith(token)
-  );
-}
-
 /** What `word` weighs in `item`: by the best place it is found in, 0 where it is not. */
 function weightOf(word: string, item: Indexed): number {
-  if (item.name === word || item.names.some((token) => finds(word, token))) return NAME_WEIGHT;
-  if (item.terms.some((token) => finds(word, token))) return TERM_WEIGHT;
-  return item.words.some((token) => finds(word, token)) ? SENTENCE_WEIGHT : 0;
-}
-
-function trigrams(text: string): Set<string> {
-  const padded = ` ${text} `;
-  const grams = new Set<string>();
-  for (let at = 0; at + TRIGRAM <= padded.length; at++) grams.add(padded.slice(at, at + TRIGRAM));
-  return grams;
-}
-
-/** The Dice similarity of two words by their trigrams, 0 to 1. */
-function similarity(a: string, b: string): number {
-  const left = trigrams(a);
-  const right = trigrams(b);
-  let shared = 0;
-  for (const gram of left) if (right.has(gram)) shared++;
-  return (2 * shared) / (left.size + right.size);
+  if (item.name === word || item.names.some((token) => findsWord(word, token))) return NAME_WEIGHT;
+  if (item.terms.some((token) => findsWord(word, token))) return TERM_WEIGHT;
+  return item.words.some((token) => findsWord(word, token)) ? SENTENCE_WEIGHT : 0;
 }
 
 /** How near `item`'s name and terms come to the query, written whole or word by word. */
@@ -171,8 +110,6 @@ function nearness(query: readonly string[], item: Indexed): number {
   const written = [query.join(''), ...query];
   return Math.max(...written.flatMap((word) => tokens.map((token) => similarity(word, token))));
 }
-
-const keyword = (word: string) => !STOP_WORDS.has(word);
 
 function legendOf(hits: readonly CatalogueEntry[], catalogue: CatalogueIndex): string[] {
   const keys = [...new Set(hits.flatMap((hit) => hit.legend))];
@@ -199,10 +136,19 @@ function sectionsOverview(catalogue: CatalogueIndex): CatalogueEntry[] {
   });
 }
 
+/** Where each name a query spells whole stands in it: the whole query, or one word of it as written
+ *  (`showInfoText timePassed` names both kinds). */
+function spelledNames(query: string): ReadonlyMap<string, number> {
+  const spelled = new Map<string, number>([[compactWords(query), 0]]);
+  for (const [at, word] of wordsOf(query).entries()) if (!spelled.has(word)) spelled.set(word, at + 1);
+  return spelled;
+}
+
 /**
- * The entries `request` asks for: those its words find, the more words found the earlier, a name the
- * query spells whole first; never none: the nearest names by their letters when no word finds one.
- * An empty query lists the section `in` names, or the sections without one.
+ * The entries `request` asks for: every entry whose name the query spells whole first, in the query's
+ * order and past the limit, then those its words find, the more words found the earlier; never none:
+ * the nearest names by their letters when no word finds one. An empty query lists the section `in`
+ * names, or the sections without one.
  */
 export function searchCatalogue(
   ports: Pick<AgentPorts, 'words' | 'content'>,
@@ -211,7 +157,7 @@ export function searchCatalogue(
   const catalogue = catalogueIndex(ports);
   const within = request.in ?? null;
   const pool = catalogue.entries.filter((item) => within === null || item.entry.section === within);
-  const query = words(request.query).filter(keyword);
+  const query = splitWords(request.query).filter(isKeyword);
   const answer = (
     match: CatalogueMatch,
     found: readonly CatalogueEntry[],
@@ -236,25 +182,32 @@ export function searchCatalogue(
       limit,
     );
   }
-  const limit = request.limit ?? DEFAULT_CATALOGUE_LIMIT;
-  const whole = compact(request.query);
+  const spelled = spelledNames(request.query);
   const scored = pool.flatMap((item) => {
     const weights = query.map((word) => weightOf(word, item));
     const found = weights.filter((weight) => weight > 0).length;
-    if (found === 0) return [];
+    const exact = spelled.get(item.name) ?? null;
+    if (found === 0 && exact === null) return [];
     const total = weights.reduce((sum, weight) => sum + weight, 0);
-    return [{ item, exact: item.name === whole ? 1 : 0, found, total }];
+    return [{ item, exact, found, total }];
   });
   if (scored.length > 0) {
+    const place = (exact: number | null) => exact ?? Number.POSITIVE_INFINITY;
     scored.sort(
-      (a, b) => b.exact - a.exact || b.found - a.found || b.total - a.total || a.item.order - b.item.order,
+      (a, b) =>
+        place(a.exact) - place(b.exact) ||
+        b.found - a.found ||
+        b.total - a.total ||
+        a.item.order - b.item.order,
     );
+    const exact = scored.filter((each) => each.exact !== null).length;
     return answer(
       'matched',
       scored.map(({ item }) => item.entry),
-      limit,
+      Math.max(request.limit ?? DEFAULT_CATALOGUE_LIMIT, exact),
     );
   }
+  const limit = request.limit ?? DEFAULT_CATALOGUE_LIMIT;
   const nearest = pool
     .map((item) => ({ item, near: nearness(query, item) }))
     .sort((a, b) => b.near - a.near || a.item.order - b.item.order);

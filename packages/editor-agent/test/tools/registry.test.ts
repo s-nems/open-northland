@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { catalogueIndex } from '../../src/catalogue/index.js';
 import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
 import { createAgentSession } from '../../src/session/index.js';
 import {
@@ -60,6 +61,51 @@ describe('the tool registry', () => {
     expect(SERVER_NAME).toBe('northland-editor');
     expect(SERVER_INSTRUCTIONS.length).toBeLessThan(MAX_INSTRUCTIONS_CHARS);
     expect(SERVER_INSTRUCTIONS).toContain('6. You cannot save');
+  });
+});
+
+/** Every key, enum value and constant of a JSON schema: the argument names and values a call may
+ *  write. */
+function schemaWords(schema: unknown, into = new Set<string>()): Set<string> {
+  if (typeof schema === 'string') into.add(schema);
+  else if (Array.isArray(schema)) for (const each of schema) schemaWords(each, into);
+  else if (typeof schema === 'object' && schema !== null)
+    for (const [key, value] of Object.entries(schema)) {
+      into.add(key);
+      if (key !== 'description') schemaWords(value, into);
+    }
+  return into;
+}
+
+const SNAKE_CASE = /\b[a-z]+(?:_[a-z]+)+\b/g;
+/** A quoted word is a value to write, such as a content name, never a tool. */
+const QUOTED_WORD = /"[a-z_]+"/g;
+/** Words that name no tool and that no schema lists: the header's flag when another map opened, and
+ *  the op names and op fields of apply_edits, whose schema leaves an op open. */
+const OTHER_WORDS: ReadonlySet<string> = new Set([
+  'map_changed',
+  'if_match',
+  'add_lines',
+  'set_fields',
+  'remove_line',
+  'remove_lines',
+]);
+
+describe('the texts an agent reads', () => {
+  it('name only registered tools, besides the arguments and values the schemas take', () => {
+    const tools = new Set(AGENT_TOOLS.map((tool) => tool.name));
+    const catalogue = catalogueIndex(agentPorts());
+    const allowed = new Set([...tools, ...OTHER_WORDS, ...catalogue.entries.map(({ entry }) => entry.name)]);
+    for (const tool of AGENT_TOOLS) schemaWords(tool.inputSchema, allowed);
+    const texts = [
+      SERVER_INSTRUCTIONS,
+      ...AGENT_TOOLS.flatMap((tool) => [tool.description, JSON.stringify(tool.inputSchema)]),
+      ...catalogue.entries.flatMap(({ entry }) => [entry.sentence, entry.signature ?? '', ...entry.notes]),
+      ...catalogue.legend.values(),
+    ];
+    const words = texts.flatMap((text) => text.replace(QUOTED_WORD, '').match(SNAKE_CASE) ?? []);
+    const unknown = new Set(words.filter((word) => !allowed.has(word)));
+    expect([...unknown]).toEqual([]);
   });
 });
 

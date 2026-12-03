@@ -650,7 +650,7 @@ export const rules = {
       seatInArea: 'player {seat} has someone in area {area} (a person or a vehicle)',
       buildingOnLand:
         'player {seat} has a building {houseType} on the same land as point {point} (construction sites not counted)',
-      stanceIs: 'player {from} has a {stance} attitude toward player {to}',
+      stanceIs: 'the attitude of player {from} toward player {to} is {stance}',
       housedCount: plural(
         'player {seat} has at least {count} adult who lives in a home',
         'player {seat} has at least {count} adults who live in a home',
@@ -660,7 +660,7 @@ export const rules = {
         'player {seat} has at least {count} soldiers',
       ),
       signpostInArea: 'player {seat} has a signpost in area {area}',
-      timePassed: '{seconds} has passed since this rule was switched on',
+      timePassed: 'it has been {seconds} since this rule was switched on',
       ruleHolds: 'the conditions of rule {rule} hold right now',
       tributePaid: 'tribute {tribute} is paid',
       inhabitantCount: plural(
@@ -1062,7 +1062,7 @@ export const rules = {
       namedRule: '#{number} {name}',
       numbered: 'no. {number}',
       density: '{percent}%',
-      tint: 'no. {index} of the tint palette',
+      tint: 'tint palette entry {index}',
       noTint: 'none, the ground’s own colour',
       emptyChest: 'nothing (an empty chest)',
       campaignMap: '{mission} of campaign {campaign}',
