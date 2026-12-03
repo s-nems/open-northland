@@ -163,7 +163,7 @@ export interface CategoryWords {
   readonly words: string;
 }
 
-/** The one number of a kind of unit a seat owns: a building's level is its type's. */
+/** The one number of a kind of unit a seat owns: a building's stage is its look's, which „Etap” picks. */
 const NO_LEVEL = { least: 0, most: 0 } as const;
 
 /** The number a placement of `entry` takes unless the author picks another: a landscape kind's

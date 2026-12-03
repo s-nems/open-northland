@@ -72,9 +72,9 @@ export interface BasicsDeps extends LookRowsDeps {
 
 /**
  * „Podstawy” of a building, person, vehicle or signpost: the author's label of it, which the game does
- * not read; „Właściciel”, the players' chips, and what the
- * change does to a crew; a building's set, look, stage and condition; a person's trade and the good a gatherer
- * is held to; and „Pozycja (hexy)”. A refused move or level says why beside its control.
+ * not read; „Właściciel”, the players' chips, and what the change does to a crew; a building's set,
+ * look, stage and condition; a person's trade and the good a gatherer is held to; and „Pozycja
+ * (hexy)”. A refused move, set, look or stage says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
