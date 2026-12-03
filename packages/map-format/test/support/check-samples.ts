@@ -259,6 +259,16 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     `Too big: expected number to be <=${MAX_REVISION}`,
   ),
   ...boundary(
+    { check: 'is past the map revision', map: FROST_BAY, document: 'meta' },
+    (meta, past: number) => {
+      const identity = at(meta, 'identity');
+      at(identity, 'version').revision = Number(identity.revision) + past;
+    },
+    0,
+    1,
+    'is past the map revision',
+  ),
+  ...boundary(
     { check: 'meta.origin.folder', map: COLD_FJORD, document: 'meta' },
     (meta, length: number) => {
       at(meta, 'origin').folder = 'a'.repeat(length);

@@ -57,10 +57,26 @@
           },
           "required": ["release", "at"],
           "additionalProperties": false
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "revision": {
+              "$ref": "#/$defs/Amount"
+            }
+          },
+          "required": ["label", "revision"],
+          "additionalProperties": false
         }
       },
       "required": ["revision"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-checks": ["is past the map revision"]
     },
     "title": {
       "type": "object",

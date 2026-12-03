@@ -886,6 +886,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `header` | required | no `subMap` |
 | `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or import, +1 per save that changes a document, held at the maximum |
 | `identity.created`, `identity.saved` | none: exactly on a converted original | `{ release, at }`: release `[0-9A-Za-z.+-]{1,32}`, UTC instant `YYYY-MM-DDTHH:MM:SSZ` |
+| `identity.version` | none | `{ label, revision }`: the author's name for a version of the map (`"4.0"`), 1..64 characters (`MAX_VERSION_LABEL_CHARS`), and the `identity.revision` it was given at, at most the map's |
 | `title` | required | `MapText`, each 1..256 characters |
 | `description` | none | `MapText`, each 1..4096 characters |
 | `author` | none | `{ name }`, 1..64 characters, never contact data |
@@ -904,7 +905,9 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 
 - Editor and generator maps have `identity.created`, `identity.saved` and `checkedAgainst`; converted
   originals have none. The schema refuses either mix-up.
-- The game shows `created`, `saved` and `origin` and never branches on them.
+- The game shows `created`, `saved`, `origin` and `version` and never branches on them.
+- A map past its version's revision changed since the label was given and shows as "4.0 + changes"
+  (`mapVersion`). A copy under a new id starts without a version; the converters write none.
 - The game plays a map whose `language` it does not know; the editor does not open it. A `title`,
   `description`, sub-map or mode text missing in `language` warns.
 - `header.format` and `identity.saved.release` form the version envelope ("Migration").

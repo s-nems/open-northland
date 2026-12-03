@@ -23,6 +23,8 @@ export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
 /** The longest source folder or archive path a converted original names. */
 export const MAX_SOURCE_FOLDER_CHARS = 1024;
+/** The longest version label an author gives a map. */
+export const MAX_VERSION_LABEL_CHARS = 64;
 
 /** The game's version string. */
 export const Release = z.string().regex(RELEASE_PATTERN);
@@ -102,12 +104,22 @@ const MADE_FIELDS = [['identity', 'created'], ['identity', 'saved'], ['checkedAg
 export const MetaShape = z
   .strictObject({
     header: MetaHeader,
-    identity: z.strictObject({
-      /** 1 on creation or import, one more on every save that changes a document. */
-      revision: Revision,
-      created: Stamp.optional(),
-      saved: Stamp.optional(),
-    }),
+    identity: z
+      .strictObject({
+        /** 1 on creation or import, one more on every save that changes a document. */
+        revision: Revision,
+        created: Stamp.optional(),
+        saved: Stamp.optional(),
+        /** The author's name for a version of the map and the revision it was given at; a later
+         *  revision holds changes made since. Shown, never branched on. */
+        version: z
+          .strictObject({ label: z.string().min(1).max(MAX_VERSION_LABEL_CHARS), revision: Revision })
+          .optional(),
+      })
+      .refine((identity) => (identity.version?.revision ?? identity.revision) <= identity.revision, {
+        message: 'is past the map revision',
+        path: ['version', 'revision'],
+      }),
     title: Title,
     description: Description.optional(),
     /** The author's display name, never contact data. */
@@ -159,4 +171,18 @@ export type MetaDocument = z.infer<typeof MetaDocument>;
 /** Whether a map shows in a list of maps a network plays. */
 export function listedForMultiplayer(types: readonly ListingType[]): boolean {
   return types.some((type) => MULTIPLAYER_LISTINGS.has(type));
+}
+
+/** A map's version as a reader shows it: the author's label, and whether the map changed since it was
+ *  given ("4.0 + changes"). */
+export interface MapVersion {
+  readonly label: string;
+  readonly changed: boolean;
+}
+
+/** The version `meta` names, or undefined for a map its author gave none. */
+export function mapVersion({ identity }: Pick<MetaDocument, 'identity'>): MapVersion | undefined {
+  const { version } = identity;
+  if (version === undefined) return undefined;
+  return { label: version.label, changed: identity.revision > version.revision };
 }

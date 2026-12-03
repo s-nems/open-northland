@@ -125,7 +125,10 @@ export {
   MAX_REVISION,
   MAX_SOURCE_FOLDER_CHARS,
   MAX_TITLE_CHARS,
+  MAX_VERSION_LABEL_CHARS,
+  type MapVersion,
   MetaDocument,
+  mapVersion,
   Release,
 } from './meta.js';
 export { type FormatStep, readsMapFormat } from './migrate/steps.js';

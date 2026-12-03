@@ -1,6 +1,6 @@
 {
 "header":{"document":"meta","format":1,"map":"3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40"},
-"identity":{"revision":3,"created":{"release":"0.8.0","at":"2026-11-01T10:00:00Z"},"saved":{"release":"0.8.1","at":"2026-11-20T18:30:00Z"}},
+"identity":{"revision":3,"created":{"release":"0.8.0","at":"2026-11-01T10:00:00Z"},"saved":{"release":"0.8.1","at":"2026-11-20T18:30:00Z"},"version":{"label":"2.1","revision":2}},
 "title":{"pol":"Zatoka Szronu","eng":"Frost Bay"},
 "description":{"pol":"Dwie osady nad zamarzającą zatoką.","eng":"Two settlements by a freezing bay."},
 "author":{"name":"Ola"},

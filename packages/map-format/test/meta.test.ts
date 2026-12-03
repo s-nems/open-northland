@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MetaDocument } from '../src/meta.js';
+import { MAX_VERSION_LABEL_CHARS, MetaDocument, mapVersion } from '../src/meta.js';
 import { MAP_FORMAT_VERSION, versionEnvelope } from '../src/version.js';
 
 const MAP = 'magiczny_las';
@@ -107,6 +107,27 @@ describe('meta document', () => {
       'identity.saved',
       'checkedAgainst',
     ]);
+  });
+
+  it('holds a version label given at a revision the map has reached', () => {
+    const valid = meta();
+    const withVersion = (label: string, revision: number) =>
+      MetaDocument.safeParse({ ...valid, identity: { ...valid.identity, version: { label, revision } } });
+    expect(withVersion('4.0', valid.identity.revision).success).toBe(true);
+    expect(withVersion('4.0', 1).success).toBe(true);
+    expect(withVersion('a'.repeat(MAX_VERSION_LABEL_CHARS), 1).success).toBe(true);
+    expect(withVersion('a'.repeat(MAX_VERSION_LABEL_CHARS + 1), 1).success).toBe(false);
+    expect(withVersion('', 1).success).toBe(false);
+    expect(withVersion('4.0', valid.identity.revision + 1).success).toBe(false);
+  });
+
+  it('reads a version as changed once the map passed the revision it was given at', () => {
+    const { identity } = meta();
+    expect(mapVersion({ identity })).toBeUndefined();
+    const given = { ...identity, version: { label: '4.0', revision: identity.revision } };
+    expect(mapVersion({ identity: given })).toEqual({ label: '4.0', changed: false });
+    const later = { ...given, revision: identity.revision + 1 };
+    expect(mapVersion({ identity: later })).toEqual({ label: '4.0', changed: true });
   });
 
   it('caps each asset by its type, and the assets by count and by bytes together', () => {

@@ -28,8 +28,10 @@ function convertedOriginal(kind: EditorDocument['kind']): MapDocuments & { reado
 }
 
 describe('a copy as an editor map', () => {
-  it('starts a new identity that names the map it copies, in every document', () => {
-    const original = convertedOriginal('scenario');
+  it('starts a new identity that names the map it copies, in every document, and no version', () => {
+    const converted = convertedOriginal('scenario');
+    const version = { label: '4.0', revision: 1 };
+    const original = { ...converted, meta: { ...converted.meta, identity: { revision: 1, version } } };
     const copy = copyAsEditorMap(original, STAMP);
 
     expect(copy.meta.identity).toEqual({ revision: 1, created: SAVE_STAMP, saved: SAVE_STAMP });

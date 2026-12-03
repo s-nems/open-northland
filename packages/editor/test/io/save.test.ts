@@ -98,8 +98,14 @@ describe('saving a map', () => {
     expect(texts.index.fingerprint).toBe(first.index.fingerprint);
 
     since = model.generation;
+    model.setMeta({ ...model.meta, title: { pol: 'Wąwóz' } }, ['texts']);
+    const meta = saved(saveMap(model, model.edited(since), texts.saved, DEPS));
+    expect([...meta.documents.keys()]).toEqual(['.meta.json']);
+    expect(meta.saved.fingerprint).toBe(first.saved.fingerprint);
+
+    since = model.generation;
     raise(model, null, 30);
-    const terrain = saved(saveMap(model, model.edited(since), texts.saved, DEPS));
+    const terrain = saved(saveMap(model, model.edited(since), meta.saved, DEPS));
     expect(terrain.saved.fingerprint).not.toBe(first.saved.fingerprint);
     expect(terrain.index.fingerprint).toBe(terrain.saved.fingerprint);
 

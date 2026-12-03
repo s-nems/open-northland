@@ -142,6 +142,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
 export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'identity.created': 'none',
   'identity.saved': 'none',
+  'identity.version': 'none',
   description: 'none',
   author: 'none',
   checkedAgainst: 'none',
