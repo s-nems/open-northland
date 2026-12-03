@@ -60,6 +60,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** The stored name a music option shows beside its words. */
+const storedPiece = (option: Element): string | null | undefined =>
+  option.querySelector('[class$="-detail"]')?.textContent;
+
 describe('the Texts stage', () => {
   it('lists the texts of the rules and players, a skipped rule’s marked, and links a player and a rule', async () => {
     const { opened, openedPlayers } = await open();
@@ -540,7 +544,7 @@ describe('the „Mapa” tab', () => {
     click(document.querySelector('.editor-texts__music button') as Element);
     click(
       [...document.querySelectorAll('[role="option"]')].find(
-        (option) => option.textContent === 'missionViking1',
+        (option) => storedPiece(option) === 'missionViking1',
       ) as Element,
     );
     expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
@@ -553,7 +557,7 @@ describe('the „Mapa” tab', () => {
     click(lines[1]?.querySelector('button') as Element);
     click(
       [...(lines[1]?.querySelectorAll('[role="option"]') ?? [])].find(
-        (option) => option.textContent === 'missionFranken1',
+        (option) => storedPiece(option) === 'missionFranken1',
       ) as Element,
     );
     expect([model.meta.subMaps[0]?.music, model.meta.listing.music, history.nextUndo?.name.key]).toEqual([
@@ -585,7 +589,7 @@ describe('the „Mapa” tab', () => {
       click(document.querySelector('.editor-texts__music button') as Element);
       click(
         [...document.querySelectorAll('[role="option"]')].find(
-          (option) => option.textContent === piece,
+          (option) => storedPiece(option) === piece,
         ) as Element,
       );
     };

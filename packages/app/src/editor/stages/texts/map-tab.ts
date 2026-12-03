@@ -26,6 +26,7 @@ import { showStored } from '../../controls/stored-text.js';
 import { createPreviewButtons, type GameSoundPlayer, type PreviewButton } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { createFieldPair, textField } from './field-pair.js';
+import { musicLabel } from './music.js';
 import type { RowContext } from './row-words.js';
 
 const DESCRIPTION_ROWS = 5;
@@ -170,7 +171,12 @@ export function createMapTab(
   type MusicChoice = typeof NO_MUSIC | MapMusic;
   const musicEntries: DropdownChoice<MusicChoice>[] = [
     { id: NO_MUSIC, label: map.musicNone },
-    ...MAP_MUSIC_NAMES.map((piece) => ({ id: piece, label: piece })),
+    // The piece's name in words beside the name the map stores.
+    ...MAP_MUSIC_NAMES.map((piece) => ({
+      id: piece,
+      label: musicLabel(piece, map.musicPieces),
+      detail: piece,
+    })),
   ];
   const musicFailed = element('p', 'editor-note');
   const previews = createPreviewButtons(sounds.player, sounds.words, musicFailed);
