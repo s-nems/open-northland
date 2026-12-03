@@ -33,6 +33,8 @@ export type BuildingLookMiss =
 
 /** One look of a set, with its type's slug. */
 export interface BuildingLookEntry {
+  /** The look's row in `buildingLooks`. */
+  readonly index: number;
   readonly set: string;
   readonly houseType: string;
   readonly typeId: number;
@@ -51,6 +53,8 @@ export interface BuildingSetEntry {
 
 /** What an identity stands as: the house record, the record level of its stage and the decoded bodies. */
 export interface ResolvedBuilding {
+  /** The look's row in `buildingLooks`. */
+  readonly look: number;
   readonly typeId: number;
   readonly tribeId: number;
   readonly editName: string;
@@ -107,12 +111,20 @@ export interface BuildingLookResolver {
   ofRecord(tribeId: number, editName: string, level: number): BuildingIdentity | undefined;
   /** The looks of `set`, in palette order; empty for an unknown set. */
   looksOf(set: string): readonly BuildingLookEntry[];
-  /** The look a nation building with `set` builds as `typeId`: the pair's first look not map-only. */
+  /** The look a nation building with `set` builds as `typeId`: the pair's {@link defaultLook}. */
   buildDefault(set: string, typeId: number): BuildingLookEntry | undefined;
   setOfTribe(tribeId: number): string | undefined;
 }
 
 const FIRST_STAGE = 0;
+
+/** A pair's default look, in pack order: the one a nation builds and a map-only look's hit points come
+ *  from. The pipeline guarantees that a pair's unnamed look is this one. */
+export function defaultLook<L extends { readonly mapOnly?: boolean | undefined }>(
+  pair: readonly L[],
+): L | undefined {
+  return pair.find((look) => look.mapOnly !== true);
+}
 
 function key(...parts: readonly (string | number)[]): string {
   return parts.join('\u0000');
@@ -136,10 +148,11 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
   const looksOfSet = new Map<string, BuildingLookEntry[]>();
   const looksOfPair = new Map<string, BuildingLookEntry[]>();
   const lookOfRecordLevel = new Map<string, { readonly look: BuildingLookEntry; readonly stage: number }>();
-  for (const row of rows.buildingLooks ?? []) {
+  for (const [index, row] of (rows.buildingLooks ?? []).entries()) {
     const houseType = slugOf.get(row.typeId);
     if (houseType === undefined) continue;
     const look: BuildingLookEntry = {
+      index,
       set: row.set,
       houseType,
       typeId: row.typeId,
@@ -202,6 +215,7 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
       const { tribeId, editName } = look.record;
       const graphics = graphicsOf.get(key(tribeId, editName, level, typeId));
       return {
+        look: look.index,
         typeId,
         tribeId,
         editName,
@@ -224,7 +238,7 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
       };
     },
     looksOf: (set) => looksOfSet.get(set) ?? [],
-    buildDefault: (set, typeId) => looksOfPair.get(key(set, typeId))?.find((look) => !look.mapOnly),
+    buildDefault: (set, typeId) => defaultLook(looksOfPair.get(key(set, typeId)) ?? []),
     setOfTribe: (tribeId) => setOfTribe.get(tribeId),
   };
 }

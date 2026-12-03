@@ -4,19 +4,33 @@ import {
   BuildingLookId,
   type BuildingSet,
   type BuildingType,
+  defaultLook,
   type TribeType,
 } from '@open-northland/data';
 import { z } from 'zod';
 import { BUILDING_SETS_FILE } from '../../data-layout.js';
 import { errorMessage } from '../../errors.js';
 import { readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
+import { checkLookValues, type LookValueSources, withLookValues } from './building-look-values.js';
 
 const BUILDING_SETS_VERSION = 1;
 const KEY_SEPARATOR = '\u0000';
 
-/** The rows the file's names resolve against. */
-export interface BuildingSetSources {
-  readonly buildings: readonly Pick<BuildingType, 'typeId' | 'id' | 'upgradeTarget'>[];
+/** The rows the file's names resolve against and its looks take their values from. */
+export interface BuildingSetSources extends LookValueSources {
+  readonly buildings: readonly Pick<
+    BuildingType,
+    | 'typeId'
+    | 'id'
+    | 'upgradeTarget'
+    | 'workers'
+    | 'recipes'
+    | 'stock'
+    | 'shelterCapacity'
+    | 'canEnableDefenceMode'
+    | 'vehicleType'
+    | 'collectAtomic'
+  >[];
   readonly tribes: readonly TribeType[];
   readonly buildingBobs: readonly Pick<BuildingBob, 'tribeId' | 'typeId' | 'level' | 'editName'>[];
 }
@@ -158,11 +172,16 @@ export function parseBuildingSets(json: unknown, sources: BuildingSetSources): B
     }
   }
   checkUpgradesStayInSet(buildingLooks, sources, slugOf, fail);
+  checkUnnamedLooksDefault(buildingLooks, slugOf, fail);
+  checkStagedLooksUnchained(buildingLooks, sources, slugOf, fail);
+  checkSharedTypesNeedNoNation(buildingSets, buildingLooks, sources, slugOf, fail);
   const setOfTribe = assignTribes(doc.tribes, buildingSets, sources, tribeOf, fail);
   checkTribesComplete(setOfTribe, buildingSets, buildingLooks, sources, slugOf, fail);
+  const valuedLooks = withLookValues(buildingLooks, sources);
+  checkLookValues(valuedLooks, slugOf, fail);
   return {
     buildingSets,
-    buildingLooks,
+    buildingLooks: valuedLooks,
     tribes: sources.tribes.map((tribe) => {
       const buildingSet = setOfTribe.get(tribe.typeId);
       return buildingSet === undefined ? tribe : { ...tribe, buildingSet };
@@ -182,6 +201,74 @@ function checkUpgradesStayInSet(
     const next = upgradeOf.get(look.typeId);
     if (next !== undefined && !typesOfSet.has(key(look.set, next))) {
       fail(`set "${look.set}": "${slugOf(look.typeId)}" upgrades to "${slugOf(next)}", which the set lacks`);
+    }
+  }
+}
+
+/** A pair's unnamed look is its default look, so a map that names no variant stands what a nation builds. */
+function checkUnnamedLooksDefault(
+  looks: readonly BuildingLook[],
+  slugOf: (typeId: number) => string,
+  fail: (why: string) => never,
+): void {
+  const pairs = new Map<string, BuildingLook[]>();
+  for (const look of looks) {
+    const pair = key(look.set, look.typeId);
+    pairs.set(pair, [...(pairs.get(pair) ?? []), look]);
+  }
+  for (const pair of pairs.values()) {
+    const unnamed = pair.find((look) => look.variant === undefined);
+    if (unnamed !== undefined && unnamed !== defaultLook(pair)) {
+      fail(
+        `"${unnamed.set}/${slugOf(unnamed.typeId)}": the look without a variant is not the pair's ` +
+          'first look outside maps',
+      );
+    }
+  }
+}
+
+/** A staged look draws one type at several record levels, which a type on an upgrade chain spreads over
+ *  the chain's types instead. */
+function checkStagedLooksUnchained(
+  looks: readonly BuildingLook[],
+  sources: BuildingSetSources,
+  slugOf: (typeId: number) => string,
+  fail: (why: string) => never,
+): void {
+  const chained = new Set(
+    sources.buildings.flatMap((b) => (b.upgradeTarget === undefined ? [] : [b.typeId, b.upgradeTarget])),
+  );
+  for (const look of looks) {
+    if (look.stageLevels.length > 1 && chained.has(look.typeId)) {
+      fail(`"${look.set}/${slugOf(look.typeId)}" has stages, but its type is on an upgrade chain`);
+    }
+  }
+}
+
+/** A type of a set without a nation keeps nobody and nothing, so no rule ever asks such a house for the
+ *  nation its people or goods would follow. */
+function checkSharedTypesNeedNoNation(
+  sets: readonly BuildingSet[],
+  looks: readonly BuildingLook[],
+  sources: BuildingSetSources,
+  slugOf: (typeId: number) => string,
+  fail: (why: string) => never,
+): void {
+  const shared = new Set(sets.filter((set) => set.nation === undefined).map((set) => set.id));
+  const typeOf = new Map(sources.buildings.map((b) => [b.typeId, b]));
+  for (const look of looks) {
+    const type = typeOf.get(look.typeId);
+    if (!shared.has(look.set) || type === undefined) continue;
+    const held = [
+      type.workers.length > 0 ? 'workers' : undefined,
+      type.recipes.length > 0 ? 'recipes' : undefined,
+      type.stock.length > 0 ? 'stock' : undefined,
+      type.shelterCapacity > 0 || type.canEnableDefenceMode ? 'shelter' : undefined,
+      type.vehicleType === undefined ? undefined : 'a vehicle',
+      type.collectAtomic === undefined ? undefined : 'a collect action',
+    ].filter((what) => what !== undefined);
+    if (held.length > 0) {
+      fail(`set "${look.set}" has no nation, but "${slugOf(look.typeId)}" has ${held.join(', ')}`);
     }
   }
 }

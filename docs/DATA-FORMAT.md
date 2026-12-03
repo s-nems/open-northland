@@ -96,7 +96,8 @@ are:
 - economy: goods, jobs, job experience, buildings, weapons, armor, and vehicles;
 - actors: tribes, animals, atomic animations, and body-animation bindings;
 - landscape: logic types, graphics bindings, gathering joins, ground patterns, and transitions;
-- buildings: bobs, construction layers, and animated overlays;
+- buildings: bobs, construction layers, animated overlays, and the building sets with their looks,
+  each look carrying the footprint and hit points its house stands on;
 - maps and sound-bank bindings.
 
 The document also contains a manifest:

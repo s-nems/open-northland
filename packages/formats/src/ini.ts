@@ -43,10 +43,14 @@ export {
   extractConstructionLayers,
   extractHouseDrawnBobs,
   extractHouseHitpoints,
+  extractHouseRecordLevels,
   extractRecordFootprints,
   extractUpgradeTargets,
   gfxHouseRecords,
+  type HouseRecordLevels,
   type RecordFootprint,
+  upgradeChains,
+  widenFootprint,
   widenRecordFootprints,
 } from './ini/buildings-gfx/index.js';
 export type { RuleSection } from './ini/grammar.js';

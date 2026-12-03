@@ -3,6 +3,7 @@ import {
   extractBuildingFootprints,
   extractConstructionCosts,
   extractHouseHitpoints,
+  extractHouseRecordLevels,
   extractRecordFootprints,
   extractUpgradeTargets,
   parseIniSections,
@@ -383,5 +384,51 @@ LogicWalkBlockArea 0 7 7 1
     // Level 1's growth cell, which the hall's type upgrades into, is kept clear.
     expect(widened?.familyBody).toContainEqual({ dx: 0, dy: 1 });
     expect(widened?.familyBody).toContainEqual({ dx: 7, dy: 7 });
+  });
+});
+
+describe('extractHouseRecordLevels', () => {
+  it("keeps each named record's own footprint and hitpoints per type and level, unwidened", () => {
+    const hall = `[GfxHouse]
+EditName "viking hall"
+LogicTribeType 1
+LogicType 0 2
+logichitpoints 0 0
+logichitpoints 0 30000
+logichitpoints 0 40000
+LogicWalkBlockArea 0 7 7 1
+[GfxHouse]
+EditName "viking hall"
+LogicTribeType 1
+LogicType 0 2
+logichitpoints 0 50000
+LogicWalkBlockArea 0 9 9 1
+`;
+    const records = extractHouseRecordLevels(parseIniSections(`${GFXHOUSE_FOOTPRINT_INI}\n${hall}`));
+
+    const hut = records.filter((r) => r.editName === 'viking hut');
+    expect(hut.map((r) => [r.tribe, r.typeId, [...r.footprints.keys()]])).toEqual([
+      [1, 2, [0]],
+      [1, 3, [1]],
+    ]);
+    expect(hut[0]?.footprints.get(0)?.door).toEqual({ dx: -1, dy: 1 });
+    expect(hut[1]?.footprints.get(1)?.door).toEqual({ dx: 0, dy: 1 });
+    // A repeated name keeps its first record, and a level its first valid line.
+    const [ownHall, ...rest] = records.filter((r) => r.editName === 'viking hall');
+    expect(rest).toEqual([]);
+    expect(ownHall?.hitpoints).toEqual(new Map([[0, 30000]]));
+    expect(ownHall?.footprints.get(0)?.familyBody).toEqual([{ dx: 7, dy: 7 }]);
+  });
+
+  it('skips a record without an EditName or a tribe', () => {
+    const anonymous = `[GfxHouse]
+LogicType 0 2
+logichitpoints 0 30000
+[GfxHouse]
+EditName "no tribe"
+LogicType 0 2
+logichitpoints 0 30000
+`;
+    expect(extractHouseRecordLevels(parseIniSections(anonymous))).toEqual([]);
   });
 });

@@ -710,7 +710,15 @@ describe('lowering a typed line', () => {
     signals: new Map([['sg7', { id: 'sg7' }]]),
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
-    building: () => ({ typeId: 7, tribeId: 7, editName: TOKEN, level: 7, stages: 8, mapOnly: false }),
+    building: () => ({
+      look: 7,
+      typeId: 7,
+      tribeId: 7,
+      editName: TOKEN,
+      level: 7,
+      stages: 8,
+      mapOnly: false,
+    }),
     // A pack that plays every person as the tribe and the job his names spell.
     figure: (figure) =>
       'species' in figure

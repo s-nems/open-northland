@@ -1,10 +1,21 @@
-import { type BuildingLook, buildingLooks, contentJoins } from '@open-northland/data';
+import {
+  type BuildingLook,
+  type BuildingType,
+  buildingFootprintFor,
+  buildingHitpointsFor,
+  buildingLooks,
+  contentJoins,
+  sameFootprintCells,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The served lanes these checks read. */
 interface ServedRows {
-  readonly buildings: readonly { readonly typeId: number; readonly id: string }[];
+  readonly buildings: readonly Pick<
+    BuildingType,
+    'typeId' | 'id' | 'footprint' | 'hitpoints' | 'tribeVariants' | 'recordFootprints'
+  >[];
   readonly tribes: readonly { readonly typeId: number; readonly id: string; readonly buildingSet?: string }[];
   readonly buildingSets: readonly { readonly id: string; readonly nation?: number }[];
   readonly buildingLooks: readonly BuildingLook[];
@@ -76,6 +87,21 @@ describe.runIf(hasRealIr())('the building sets over the served house table', () 
           stages: look.stageLevels.length,
         });
       }
+    }
+  });
+
+  it('stands every look on the footprint and hit points the per-tribe lanes give its record', () => {
+    const typeById = new Map(rows.buildings.map((b) => [b.typeId, b]));
+    for (const look of rows.buildingLooks) {
+      const name = `${look.set}/${look.typeId}#${look.variant ?? ''}`;
+      const type = typeById.get(look.typeId);
+      if (type === undefined) throw new Error(`${name} names no building row`);
+      const { tribeId, editName } = look.record;
+      const footprint = buildingFootprintFor(type, tribeId, editName);
+      expect(look.footprint === undefined, `${name} footprint`).toBe(footprint === undefined);
+      if (look.footprint !== undefined && footprint !== undefined)
+        expect(sameFootprintCells(look.footprint, footprint), `${name} footprint`).toBe(true);
+      expect(look.hitpoints, `${name} hitpoints`).toBe(buildingHitpointsFor(type, tribeId));
     }
   });
 

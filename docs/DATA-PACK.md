@@ -237,11 +237,21 @@ removes one. The pipeline stops on a pack without the file or with one that brea
 | record and type | named by at most one look |
 | `mapOnly` | the look is placed by maps and scripts, never offered in a build menu |
 | upgrade | the upgrade target of a type in a set is in the set |
+| unnamed look | a pair's look without `variant` is its first look that is not `mapOnly` |
+| stages | a look with more than one stage draws a type on no upgrade chain |
+| sets without a nation | their types have no workers, recipes, stock, shelter, vehicle or collect action |
+| footprint and hit points | every look of a type has both, or no look of the type has either (see below) |
 | `tribes[]` | every tribe whose `allowhouse` list in `rules/tribes/tribetypes.ini` names a house, once, with the set it builds, whose `nation` is that tribe |
 | complete sets | a tribe builds from its set and from every set without a nation; together they offer a look that is not `mapOnly` for every type the tribe allows and every upgrade target of those, and a look for every type the tribe has a house record for |
 
-Look order is palette order. The first look of a pair that is not `mapOnly` is the one the nation builds.
-A record no look names cannot be placed by a map document.
+Look order is palette order. The first look of a pair that is not `mapOnly` is the pair's default look,
+the one the nation builds. A record no look names cannot be placed by a map document.
+
+Each look stands on its record's own ground and hit points at its first stage, as the pipeline reads the
+house tables. Its family body and reserved zone also cover the default looks of every type of its
+type's upgrade chain in the same set, its own type's included, so a house keeps clear the ground it
+grows into. A `mapOnly` look takes the hit points of its pair's default look: most such records come
+from the base house table alone, whose values are on the original game's lower scale.
 
 ## Publication identity
 

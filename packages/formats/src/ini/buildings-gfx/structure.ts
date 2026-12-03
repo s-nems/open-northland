@@ -129,10 +129,12 @@ export function extractConstructionCosts(
 export function extractHouseHitpoints(sections: readonly RuleSection[]): Map<number, ByTribe<number>> {
   // Reject a non-positive/malformed HP so it never wins a typeId.
   const winners = new TribeGfxHouseWinners<number>();
-  return collectGfxHouseWinner(sections, 'logichitpoints', winners, (values) => {
-    const hitpoints = Number.parseInt(values[1] ?? '', 10);
-    return Number.isNaN(hitpoints) || hitpoints <= 0 ? undefined : hitpoints;
-  });
+  return collectGfxHouseWinner(
+    sections,
+    'logichitpoints',
+    winners,
+    (values) => hitpointsLine(values)?.hitpoints,
+  );
 }
 
 /**
@@ -193,54 +195,67 @@ interface RecordFootprintRow {
 }
 
 /**
- * Reads every house record's ground footprint per size level from four key families joined by the
- * record's `LogicType <sizeIdx> <typeId>` table: `LogicWalkBlockArea <sizeIdx> <x> <y> <run>`,
- * `LogicDoorPoint <sizeIdx> <x> <y>`, `LogicConstructionWorkArea <sizeIdx> <x> <y> <run>`, and
- * `LogicBuildBlockArea <x> <y> <run>`, which is defined once per record with no level index, so every
- * level's typeId gets the same build-exclusion zone.
+ * One house record's ground footprint at each size level of its `LogicType <sizeIdx> <typeId>` table,
+ * from four key families: `LogicWalkBlockArea <sizeIdx> <x> <y> <run>`, `LogicDoorPoint <sizeIdx> <x> <y>`,
+ * `LogicConstructionWorkArea <sizeIdx> <x> <y> <run>`, and `LogicBuildBlockArea <x> <y> <run>`, which is
+ * defined once per record with no level index, so every level gets the same build-exclusion zone.
  */
+function recordLevelFootprints(
+  rec: RuleSection,
+  typeByLevel: ReadonlyMap<number, number>,
+): { readonly sizeIdx: number; readonly typeId: number; readonly footprint: BuildingFootprint }[] {
+  if (typeByLevel.size === 0) return [];
+  const buildZone: FootprintCell[] = [];
+  for (const p of findProps(rec, 'LogicBuildBlockArea')) {
+    const [x, y, run] = p.values.map((v) => Number.parseInt(v, 10));
+    buildZone.push(...expandAreaRun(x ?? Number.NaN, y ?? Number.NaN, run ?? Number.NaN));
+  }
+  const blockedByLevel = levelAreaCells(rec, 'LogicWalkBlockArea');
+  const workByLevel = levelAreaCells(rec, 'LogicConstructionWorkArea');
+  const doorByLevel = new Map<number, FootprintCell>();
+  for (const p of findProps(rec, 'LogicDoorPoint')) {
+    const [sizeIdx, x, y] = p.values.map((v) => Number.parseInt(v, 10));
+    if (sizeIdx === undefined || Number.isNaN(sizeIdx)) continue;
+    if (x === undefined || y === undefined || Number.isNaN(x) || Number.isNaN(y)) continue;
+    if (!doorByLevel.has(sizeIdx)) doorByLevel.set(sizeIdx, { dx: x, dy: y });
+  }
+
+  const familyBody = canonicalCells([...blockedByLevel.values()].flat());
+  const reserved = canonicalCells([...familyBody, ...buildZone]);
+  // An all-empty footprint would look footprinted yet validate every placement, so gate on the
+  // expanded cells rather than on the raw line or level count.
+  if (reserved.length === 0) return [];
+
+  return [...typeByLevel].map(([sizeIdx, typeId]) => ({
+    sizeIdx,
+    typeId,
+    footprint: {
+      blocked: canonicalCells(blockedByLevel.get(sizeIdx) ?? []),
+      familyBody,
+      reserved,
+      door: doorByLevel.get(sizeIdx),
+      workArea: canonicalCells(workByLevel.get(sizeIdx) ?? []),
+    },
+  }));
+}
+
+/** Every house record's {@link recordLevelFootprints}, as the candidates both footprint tables rank. */
 function* recordFootprintRows(sections: readonly RuleSection[]): Generator<RecordFootprintRow> {
   for (const { rec, tribeType, typeByLevel } of gfxHouseLogicRecords(sections)) {
-    if (typeByLevel.size === 0) continue;
-
-    const buildZone: FootprintCell[] = [];
-    for (const p of findProps(rec, 'LogicBuildBlockArea')) {
-      const [x, y, run] = p.values.map((v) => Number.parseInt(v, 10));
-      buildZone.push(...expandAreaRun(x ?? Number.NaN, y ?? Number.NaN, run ?? Number.NaN));
-    }
-    const blockedByLevel = levelAreaCells(rec, 'LogicWalkBlockArea');
-    const workByLevel = levelAreaCells(rec, 'LogicConstructionWorkArea');
-    const doorByLevel = new Map<number, FootprintCell>();
-    for (const p of findProps(rec, 'LogicDoorPoint')) {
-      const [sizeIdx, x, y] = p.values.map((v) => Number.parseInt(v, 10));
-      if (sizeIdx === undefined || Number.isNaN(sizeIdx)) continue;
-      if (x === undefined || y === undefined || Number.isNaN(x) || Number.isNaN(y)) continue;
-      if (!doorByLevel.has(sizeIdx)) doorByLevel.set(sizeIdx, { dx: x, dy: y });
-    }
-
-    const familyBody = canonicalCells([...blockedByLevel.values()].flat());
-    const reserved = canonicalCells([...familyBody, ...buildZone]);
-    // An all-empty footprint would look footprinted yet validate every placement, so gate on the
-    // expanded cells rather than on the raw line or level count.
-    if (reserved.length === 0) continue;
-
     const editName = getStr(rec, 'EditName');
-    for (const [sizeIdx, typeId] of typeByLevel) {
-      yield {
-        typeId,
-        tribeType,
-        sizeIdx,
-        editName,
-        footprint: {
-          blocked: canonicalCells(blockedByLevel.get(sizeIdx) ?? []),
-          familyBody,
-          reserved,
-          door: doorByLevel.get(sizeIdx),
-          workArea: canonicalCells(workByLevel.get(sizeIdx) ?? []),
-        },
-      };
+    for (const { sizeIdx, typeId, footprint } of recordLevelFootprints(rec, typeByLevel)) {
+      yield { typeId, tribeType, sizeIdx, editName, footprint };
     }
   }
+}
+
+/** A `logichitpoints <sizeIdx> <value>` line's level and positive value; undefined for a malformed or
+ *  non-positive line, which never wins a level. */
+function hitpointsLine(values: readonly string[]): { sizeIdx: number; hitpoints: number } | undefined {
+  const sizeIdx = Number.parseInt(values[0] ?? '', 10);
+  const hitpoints = Number.parseInt(values[1] ?? '', 10);
+  if (Number.isNaN(sizeIdx) || Number.isNaN(hitpoints) || hitpoints <= 0) return undefined;
+  return { sizeIdx, hitpoints };
 }
 
 /** Extracts each building type's ground footprint per tribe: the {@link GfxHouseWinners} pick over every
@@ -289,6 +304,73 @@ export function extractRecordFootprints(sections: readonly RuleSection[]): Map<n
   return out;
 }
 
+/** One named house record's own footprint and max hitpoints for one building type, by size level. */
+export interface HouseRecordLevels {
+  readonly tribe: number;
+  readonly editName: string;
+  readonly typeId: number;
+  readonly footprints: ReadonlyMap<number, BuildingFootprint>;
+  readonly hitpoints: ReadonlyMap<number, number>;
+}
+
+/**
+ * Extracts every named house record's own footprint and hitpoints per building type and size level, one
+ * entry per `(tribe, EditName, typeId)`. The first record of a repeated name and the first valid
+ * `logichitpoints` line of a level win, as the per-tribe tables rank them. The family body and reserved
+ * zone are the record's own, not widened over an upgrade chain.
+ */
+export function extractHouseRecordLevels(sections: readonly RuleSection[]): HouseRecordLevels[] {
+  const out = new Map<
+    string,
+    {
+      tribe: number;
+      editName: string;
+      typeId: number;
+      footprints: Map<number, BuildingFootprint>;
+      hitpoints: Map<number, number>;
+    }
+  >();
+  const entry = (tribe: number, editName: string, typeId: number) => {
+    const key = `${tribe}\u0000${editName}\u0000${typeId}`;
+    let found = out.get(key);
+    if (found === undefined) {
+      found = { tribe, editName, typeId, footprints: new Map(), hitpoints: new Map() };
+      out.set(key, found);
+    }
+    return found;
+  };
+  for (const { rec, tribeType, typeByLevel } of gfxHouseLogicRecords(sections)) {
+    const editName = getStr(rec, 'EditName');
+    if (editName === undefined || !Number.isFinite(tribeType)) continue;
+    for (const { sizeIdx, typeId, footprint } of recordLevelFootprints(rec, typeByLevel)) {
+      const { footprints } = entry(tribeType, editName, typeId);
+      if (!footprints.has(sizeIdx)) footprints.set(sizeIdx, footprint);
+    }
+    for (const p of findProps(rec, 'logichitpoints')) {
+      const line = hitpointsLine(p.values);
+      const typeId = line === undefined ? undefined : typeByLevel.get(line.sizeIdx);
+      if (line === undefined || typeId === undefined) continue;
+      const { hitpoints } = entry(tribeType, editName, typeId);
+      if (!hitpoints.has(line.sizeIdx)) hitpoints.set(line.sizeIdx, line.hitpoints);
+    }
+  }
+  return [...out.values()];
+}
+
+/** `footprint` with its family body and reserved zone widened by those of `others`, as an upgrade chain
+ *  reserves the ground every member grows into. */
+export function widenFootprint(
+  footprint: BuildingFootprint,
+  others: readonly BuildingFootprint[],
+): BuildingFootprint {
+  const members = [footprint, ...others];
+  return {
+    ...footprint,
+    familyBody: canonicalCells(members.flatMap((m) => m.familyBody)),
+    reserved: canonicalCells(members.flatMap((m) => m.reserved)),
+  };
+}
+
 /**
  * Widens each record's family body and reserved zone with the tribe's default footprints of the other
  * members of its type's upgrade chain, so a record house keeps the ground its chain grows into. Those
@@ -309,15 +391,7 @@ export function widenRecordFootprints(
         const others = (chainOf.get(typeId) ?? [])
           .filter((member) => member !== typeId)
           .flatMap((member) => defaults.get(member)?.get(tribe) ?? []);
-        const members = [footprint, ...others];
-        return {
-          ...record,
-          footprint: {
-            ...footprint,
-            familyBody: canonicalCells(members.flatMap((m) => m.familyBody)),
-            reserved: canonicalCells(members.flatMap((m) => m.reserved)),
-          },
-        };
+        return { ...record, footprint: widenFootprint(footprint, others) };
       }),
     );
   }
@@ -342,11 +416,7 @@ function widenAcrossUpgradeChains(
     const widened = new Map<number, BuildingFootprint>();
     for (const [tribe, footprint] of byTribe) {
       const members = chain.flatMap((member) => footprints.get(member)?.get(tribe) ?? []);
-      widened.set(tribe, {
-        ...footprint,
-        familyBody: canonicalCells(members.flatMap((m) => m.familyBody)),
-        reserved: canonicalCells(members.flatMap((m) => m.reserved)),
-      });
+      widened.set(tribe, widenFootprint(footprint, members));
     }
     out.set(typeId, widened);
   }
@@ -354,7 +424,7 @@ function widenAcrossUpgradeChains(
 }
 
 /** Each chained typeId → every typeId of its upgrade chain, bottom level first. */
-function upgradeChains(upgradeTargets: ReadonlyMap<number, number>): Map<number, readonly number[]> {
+export function upgradeChains(upgradeTargets: ReadonlyMap<number, number>): Map<number, readonly number[]> {
   const targets = new Set(upgradeTargets.values());
   const chainOf = new Map<number, readonly number[]>();
   for (const bottom of upgradeTargets.keys()) {

@@ -72,6 +72,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingHolyFirePoints,
     buildingChimneyPoints,
     buildingGraphicsOverlays,
+    houseRecords,
   } = await extractIniTables(roots, await resolveIniSources(roots));
   const { jobGraphics, jobChanges } = await loadJobGraphics(roots);
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
@@ -148,7 +149,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingSets,
     buildingLooks,
     tribes: tribesWithSets,
-  } = await loadBuildingSets(roots, { buildings: buildingsWithRecipes, tribes, buildingBobs });
+  } = await loadBuildingSets(roots, { buildings: buildingsWithRecipes, tribes, buildingBobs, houseRecords });
   return parseContentSet({
     manifest: { version: IR_VERSION, generatedFrom: { data: basename(roots.data) } },
     goods: pairedGoods,

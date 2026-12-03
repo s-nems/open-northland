@@ -1,4 +1,5 @@
-import type { TribeType } from '@open-northland/data';
+import type { BuildingFootprint, FootprintCell, TribeType } from '@open-northland/data';
+import type { HouseRecordLevels } from '@open-northland/formats/ini';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BUILDING_SETS_FILE } from '../../../src/data-layout.js';
 import {
@@ -14,6 +15,15 @@ const HOME_0 = 2;
 const HOME_1 = 3;
 const TEMPLE = 30;
 const WALL = 56;
+const HOME_0_HP = 10_000;
+const HOME_1_HP = 20_000;
+const TEMPLE_HP = 30_000;
+const TEMPLE_TOP_HP = 35_000;
+const HALL_HP = 5_000;
+const WALL_HP = 100_000;
+const WORKER_JOB = 7;
+const FIRST_LEVEL = 0;
+const SECOND_LEVEL = 1;
 
 function tribe(typeId: number, id: string, house: number[]): TribeType {
   return {
@@ -26,12 +36,57 @@ function tribe(typeId: number, id: string, house: number[]): TribeType {
   };
 }
 
+function cell(dx: number, dy: number): FootprintCell {
+  return { dx, dy };
+}
+
+/** A footprint whose body, family body and reserved zone are `cells`. */
+function ground(...cells: FootprintCell[]): BuildingFootprint {
+  return { blocked: cells, familyBody: cells, reserved: cells, workArea: [] };
+}
+
+const HOME_0_GROUND = ground(cell(0, 0));
+const HOME_1_GROUND = ground(cell(0, 1));
+const TEMPLE_GROUND = ground(cell(2, 2));
+const TEMPLE_TOP_GROUND = ground(cell(3, 3));
+const HALL_GROUND = ground(cell(4, 4));
+const WALL_GROUND = ground(cell(5, 5));
+const TOWER_GROUND = ground(cell(6, 6));
+
+function record(
+  editName: string,
+  typeId: number,
+  levels: readonly (readonly [level: number, footprint: BuildingFootprint, hitpoints: number])[],
+): HouseRecordLevels {
+  return {
+    tribe: VIKING,
+    editName,
+    typeId,
+    footprints: new Map(levels.map(([level, footprint]) => [level, footprint])),
+    hitpoints: new Map(levels.map(([level, , hitpoints]) => [level, hitpoints])),
+  };
+}
+
+/** A building that keeps nobody and nothing. */
+function house(typeId: number, id: string, upgradeTarget?: number): BuildingSetSources['buildings'][number] {
+  return {
+    typeId,
+    id,
+    workers: [],
+    recipes: [],
+    stock: [],
+    shelterCapacity: 0,
+    canEnableDefenceMode: false,
+    ...(upgradeTarget === undefined ? {} : { upgradeTarget }),
+  };
+}
+
 const SOURCES: BuildingSetSources = {
   buildings: [
-    { typeId: HOME_0, id: 'home_level_00', upgradeTarget: HOME_1 },
-    { typeId: HOME_1, id: 'home_level_01' },
-    { typeId: TEMPLE, id: 'work_temple' },
-    { typeId: WALL, id: 'defence_wall' },
+    house(HOME_0, 'home_level_00', HOME_1),
+    house(HOME_1, 'home_level_01'),
+    house(TEMPLE, 'work_temple'),
+    house(WALL, 'defence_wall'),
   ],
   // The viking may build the first home, the temple and the wall; the second home comes by upgrade.
   tribes: [tribe(VIKING, 'viking', [HOME_0, TEMPLE, WALL]), tribe(WERESNAKE, 'weresnake', [])],
@@ -43,6 +98,16 @@ const SOURCES: BuildingSetSources = {
     { tribeId: VIKING, editName: 'viking temple', level: 0, typeId: TEMPLE },
     { tribeId: VIKING, editName: 'viking hall', level: 0, typeId: TEMPLE },
     { tribeId: VIKING, editName: 'Mur h', level: 0, typeId: WALL },
+  ],
+  houseRecords: [
+    record('viking home', HOME_0, [[FIRST_LEVEL, HOME_0_GROUND, HOME_0_HP]]),
+    record('viking home', HOME_1, [[SECOND_LEVEL, HOME_1_GROUND, HOME_1_HP]]),
+    record('viking temple', TEMPLE, [
+      [FIRST_LEVEL, TEMPLE_GROUND, TEMPLE_HP],
+      [SECOND_LEVEL, TEMPLE_TOP_GROUND, TEMPLE_TOP_HP],
+    ]),
+    record('viking hall', TEMPLE, [[FIRST_LEVEL, HALL_GROUND, HALL_HP]]),
+    record('Mur h', WALL, [[FIRST_LEVEL, WALL_GROUND, WALL_HP]]),
   ],
 };
 
@@ -104,7 +169,7 @@ describe('building sets', () => {
     const lanes = parseBuildingSets(doc(), SOURCES);
 
     expect(lanes.buildingSets).toEqual([{ id: 'viking', nation: VIKING }, { id: 'walls' }]);
-    expect(lanes.buildingLooks).toEqual([
+    expect(lanes.buildingLooks.map(({ footprint, hitpoints, ...look }) => look)).toEqual([
       {
         set: 'viking',
         typeId: HOME_0,
@@ -138,6 +203,93 @@ describe('building sets', () => {
       ['viking', 'viking'],
       ['weresnake', undefined],
     ]);
+  });
+
+  it("stands each look on its record's first stage, widened over its chain's default looks in the set", () => {
+    const [home0, home1, stone, hall, wall] = parseBuildingSets(doc(), SOURCES).buildingLooks;
+
+    const chainBody = [cell(0, 0), cell(0, 1)];
+    expect(home0?.footprint).toEqual({ ...HOME_0_GROUND, familyBody: chainBody, reserved: chainBody });
+    expect(home1?.footprint).toEqual({ ...HOME_1_GROUND, familyBody: chainBody, reserved: chainBody });
+    expect([home0?.hitpoints, home1?.hitpoints]).toEqual([HOME_0_HP, HOME_1_HP]);
+    expect([stone?.footprint, stone?.hitpoints]).toEqual([TEMPLE_GROUND, TEMPLE_HP]);
+    expect([wall?.footprint, wall?.hitpoints]).toEqual([WALL_GROUND, WALL_HP]);
+    // A map-only look keeps its own ground but takes its pair default's hit points.
+    expect([hall?.footprint, hall?.hitpoints]).toEqual([HALL_GROUND, TEMPLE_HP]);
+  });
+
+  it("widens another look of a chained pair over its own pair's default look too", () => {
+    const withTower = doc();
+    vikingLooks(withTower).push(viking('viking tower', 'home_level_00', { variant: 'tower', mapOnly: true }));
+    const sources = {
+      ...SOURCES,
+      buildingBobs: [
+        ...SOURCES.buildingBobs,
+        { tribeId: VIKING, editName: 'viking tower', level: 0, typeId: HOME_0 },
+      ],
+      houseRecords: [
+        ...SOURCES.houseRecords,
+        record('viking tower', HOME_0, [[FIRST_LEVEL, TOWER_GROUND, HALL_HP]]),
+      ],
+    };
+
+    const tower = parseBuildingSets(withTower, sources).buildingLooks.find(
+      (look) => look.variant === 'tower',
+    );
+
+    const towerBody = [cell(0, 0), cell(0, 1), cell(6, 6)];
+    expect(tower?.footprint).toEqual({ ...TOWER_GROUND, familyBody: towerBody, reserved: towerBody });
+    expect(tower?.hitpoints).toBe(HOME_0_HP);
+  });
+
+  it('refuses a look without the footprint or hit points another look of its type has', () => {
+    const withoutHall = {
+      ...SOURCES,
+      houseRecords: SOURCES.houseRecords.filter((r) => r.editName !== 'viking hall'),
+    };
+    expect(() => parseBuildingSets(doc(), withoutHall)).toThrow(
+      /look "viking\/work_temple#hall" lacks the footprint or hit points another look of its type has/,
+    );
+    // A type no record gives values to stands bare everywhere.
+    const bareWall = { ...SOURCES, houseRecords: SOURCES.houseRecords.filter((r) => r.editName !== 'Mur h') };
+    const wall = parseBuildingSets(doc(), bareWall).buildingLooks.at(-1);
+    expect([wall?.footprint, wall?.hitpoints]).toEqual([undefined, undefined]);
+  });
+
+  it("refuses an unnamed look that is not its pair's first look outside maps", () => {
+    expect(
+      refusal((d) => {
+        const hall = vikingLooks(d)[3];
+        if (hall !== undefined) delete hall.variant;
+      }),
+    ).toMatch(/"viking\/work_temple": the look without a variant is not the pair's first look outside maps/);
+  });
+
+  it('refuses a staged look of a type on an upgrade chain', () => {
+    const staged = {
+      ...SOURCES,
+      buildingBobs: [
+        ...SOURCES.buildingBobs,
+        { tribeId: VIKING, editName: 'viking home', level: 2, typeId: HOME_1 },
+      ],
+    };
+    expect(() => parseBuildingSets(doc(), staged)).toThrow(
+      /"viking\/home_level_01" has stages, but its type is on an upgrade chain/,
+    );
+  });
+
+  it('refuses a type of a set without a nation that keeps people or goods', () => {
+    const staffedWall = {
+      ...SOURCES,
+      buildings: SOURCES.buildings.map((b) =>
+        b.typeId === WALL
+          ? { ...b, workers: [{ jobType: WORKER_JOB, count: 1 }], canEnableDefenceMode: true }
+          : b,
+      ),
+    };
+    expect(() => parseBuildingSets(doc(), staffedWall)).toThrow(
+      /set "walls" has no nation, but "defence_wall" has workers, shelter/,
+    );
   });
 
   it('refuses a look whose type, tribe or record is unknown, or whose record does not draw the type', () => {

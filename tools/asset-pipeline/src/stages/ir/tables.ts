@@ -22,6 +22,7 @@ import {
   extractGfxWalkAtomics,
   extractGoods,
   extractHouseHitpoints,
+  extractHouseRecordLevels,
   extractJobExperience,
   extractJobs,
   extractLandscape,
@@ -32,6 +33,7 @@ import {
   extractUpgradeTargets,
   extractVehicles,
   extractWeapons,
+  type HouseRecordLevels,
   iniBytesToSections,
   type RecordFootprint,
   type RuleSection,
@@ -97,6 +99,8 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const buildingSoldierFlagPoints: ReturnType<typeof extractBuildingSoldierFlagPoints> = [];
   const buildingHolyFirePoints: ReturnType<typeof extractBuildingHolyFirePoints> = [];
   const buildingChimneyPoints: ReturnType<typeof extractBuildingChimneyPoints> = [];
+  /** Rule records first, then the base-only ones. */
+  const houseRecords: HouseRecordLevels[] = [];
   const buildingGraphicsOverlays = {
     constructionCosts: new Map<number, GoodQuantity[]>(),
     hitpoints: new Map<number, ByTribe<number>>(),
@@ -144,6 +148,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     foldOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(sections));
     foldOverlay(buildingGraphicsOverlays.footprints, extractBuildingFootprints(sections));
     foldOverlay(buildingGraphicsOverlays.recordFootprints, extractRecordFootprints(sections));
+    houseRecords.push(...extractHouseRecordLevels(sections));
   }
 
   // Houses only the base table defines join after every rule source, stamped `base`. Each keeps the base
@@ -155,6 +160,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   fillOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(baseHouses));
   fillTribeOverlay(buildingGraphicsOverlays.footprints, extractBuildingFootprints(baseHouses));
   fillBaseRecordFootprints(buildingGraphicsOverlays.recordFootprints, extractRecordFootprints(baseHouses));
+  houseRecords.push(...extractHouseRecordLevels(baseHouses));
   const recordFootprints = widenRecordFootprints(
     buildingGraphicsOverlays.recordFootprints,
     buildingGraphicsOverlays.footprints,
@@ -189,5 +195,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     buildingHolyFirePoints,
     buildingChimneyPoints,
     buildingGraphicsOverlays: { ...buildingGraphicsOverlays, recordFootprints },
+    houseRecords,
   };
 }

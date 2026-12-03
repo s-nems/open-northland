@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BuildingLookRows, buildingLooks } from '../src/building-looks.js';
+import { type BuildingLookRows, buildingLooks, defaultLook } from '../src/building-looks.js';
 
 const VIKING = 1;
 const FRANK = 2;
@@ -8,6 +8,8 @@ const HOME_1 = 3;
 const HEADQUARTERS = 16;
 const TEMPLE = 30;
 const WALL = 56;
+/** The frank church's row in {@link ROWS}' `buildingLooks`. */
+const CHURCH_LOOK = 6;
 const CHURCH_FLAG = { x: 4, y: -20 };
 
 function bob(tribeId: number, editName: string, level: number, typeId: number, paletteName = 'house01') {
@@ -89,6 +91,7 @@ describe('building looks', () => {
 
   it("resolves an identity to its record, its stage's record level, the bodies and the set's nation", () => {
     expect(looks.resolve({ houseType: 'work_temple', set: 'frank', stage: 1 })).toEqual({
+      look: CHURCH_LOOK,
       typeId: TEMPLE,
       tribeId: FRANK,
       editName: 'frank church',
@@ -186,6 +189,12 @@ describe('building looks', () => {
       ['headquarters', 'castle', false],
       ['work_temple', undefined, false],
     ]);
+    // Each look knows its row in the lane.
+    expect(looks.looksOf('frank').map((look) => ROWS.buildingLooks?.[look.index]?.record.editName)).toEqual([
+      'frank palace',
+      'frank castle',
+      'frank church',
+    ]);
     expect(looks.looksOf('atlantis')).toEqual([]);
     expect(looks.buildDefault('frank', HEADQUARTERS)?.variant).toBe('castle');
     expect(looks.buildDefault('viking', HEADQUARTERS)?.variant).toBe('ship');
@@ -195,5 +204,10 @@ describe('building looks', () => {
       'frank',
       undefined,
     ]);
+  });
+
+  it("takes a pair's first look that is not map-only as its default", () => {
+    expect(defaultLook([{ mapOnly: true, id: 'a' }, { id: 'b' }, { id: 'c' }])?.id).toBe('b');
+    expect(defaultLook([{ mapOnly: true }])).toBeUndefined();
   });
 });

@@ -5,9 +5,13 @@ export {
   extractBuildingFootprints,
   extractConstructionCosts,
   extractHouseHitpoints,
+  extractHouseRecordLevels,
   extractRecordFootprints,
   extractUpgradeTargets,
+  type HouseRecordLevels,
   type RecordFootprint,
+  upgradeChains,
+  widenFootprint,
   widenRecordFootprints,
 } from './structure.js';
 export {
