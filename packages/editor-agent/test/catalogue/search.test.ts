@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CATALOGUE_SECTIONS,
+  DEFAULT_CATALOGUE_LIMIT,
+  renderCatalogueHits,
+  searchCatalogue,
+} from '../../src/catalogue/index.js';
+import { agentPorts } from '../support/agent-map.js';
+
+const ports = agentPorts();
+const names = (query: Parameters<typeof searchCatalogue>[1]) =>
+  searchCatalogue(ports, query).hits.map((hit) => hit.name);
+
+describe('searchCatalogue', () => {
+  it('puts a kind named whole first, also one with a stop word in its name', () => {
+    expect(names({ query: 'spawnPeople' })[0]).toBe('spawnPeople');
+    expect(names({ query: 'buildingInArea' })[0]).toBe('buildingInArea');
+  });
+
+  it('finds by any word and ranks entries that match more words first', () => {
+    const answer = searchCatalogue(ports, { query: 'switch rule', in: 'actions', limit: 50 });
+    expect(answer.match).toBe('matched');
+    const both = answer.hits.findIndex((hit) => hit.name === 'switchOnRule');
+    const one = answer.hits.findIndex((hit) => hit.name === 'winMatch' || hit.name === 'setRuleVisible');
+    expect(both).toBeGreaterThanOrEqual(0);
+    expect(one < 0 || both < one).toBe(true);
+    expect(names({ query: 'xyzzy army', in: 'actions' })).toContain('spawnPeople');
+  });
+
+  it('finds by aliases and the original names', () => {
+    expect(names({ query: 'SetHumanX', in: 'actions' })).toContain('spawnPeople');
+    expect(names({ query: 'teleport', in: 'actions' })).toContain('teleportPeople');
+  });
+
+  it('answers the nearest entries when no word matches, never nothing', () => {
+    const answer = searchCatalogue(ports, { query: 'spawnpeeple', in: 'actions' });
+    expect(answer.match).toBe('nearest');
+    expect(answer.hits[0]?.name).toBe('spawnPeople');
+    const gibberish = searchCatalogue(ports, { query: 'qqqq', in: 'concepts' });
+    expect(gibberish.hits.length).toBeGreaterThan(0);
+    expect(renderCatalogueHits(gibberish)).toContain('nearest');
+  });
+
+  it('keeps to the section asked for', () => {
+    for (const section of CATALOGUE_SECTIONS) {
+      const answer = searchCatalogue(ports, { query: 'seat', in: section });
+      expect(answer.hits.every((hit) => hit.section === section)).toBe(true);
+    }
+  });
+
+  it('cuts at the limit and says how many more', () => {
+    const answer = searchCatalogue(ports, { query: 'player' });
+    expect(answer.hits).toHaveLength(DEFAULT_CATALOGUE_LIMIT);
+    expect(answer.more).toBeGreaterThan(0);
+    expect(renderCatalogueHits(answer)).toContain(`${answer.more} more not shown`);
+  });
+
+  it('lists a section for an empty query and the sections without one', () => {
+    const listing = searchCatalogue(ports, { query: '', in: 'conditions', limit: 3 });
+    expect(listing.match).toBe('listing');
+    expect(listing.hits).toHaveLength(3);
+    expect(listing.legend).toEqual([]);
+    const jobs = searchCatalogue(ports, { query: '', in: 'job' });
+    expect(renderCatalogueHits(jobs)).toBe('job (1):\ncarrier');
+    const sections = searchCatalogue(ports, { query: ' ' });
+    expect(sections.match).toBe('sections');
+    expect(sections.hits.map((hit) => hit.name)).toEqual([...CATALOGUE_SECTIONS]);
+  });
+
+  it('answers the same twice', () => {
+    const query = { query: 'goods area', limit: 20 };
+    expect(renderCatalogueHits(searchCatalogue(agentPorts(), query))).toBe(
+      renderCatalogueHits(searchCatalogue(agentPorts(), query)),
+    );
+  });
+
+  it('reads the pass time off the content port', () => {
+    const passes = searchCatalogue(ports, { query: 'passes', in: 'concepts' });
+    expect(passes.hits[0]?.sentence).toContain(`every ${ports.content.checkSeconds} seconds`);
+  });
+});
+
+describe('renderCatalogueHits', () => {
+  it('writes each hit as its signature, sentence and example, and the legend once', () => {
+    const text = renderCatalogueHits(searchCatalogue(ports, { query: 'spawn', in: 'actions' }));
+    const lines = text.split('\n');
+    expect(lines).toContain(
+      `action spawnPeople {seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, people?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+    );
+    expect(lines.filter((line) => line.startsWith('  example: {"kind":"spawnPeople"'))).toHaveLength(1);
+    expect(lines.filter((line) => line === 'Legend:')).toHaveLength(1);
+    expect(lines.filter((line) => line.startsWith('seat: '))).toHaveLength(1);
+  });
+
+  it('adds no legend to names alone', () => {
+    const text = renderCatalogueHits(searchCatalogue(ports, { query: 'viking', in: 'tribe' }));
+    expect(text).not.toContain('Legend:');
+    expect(text).toContain('tribe viking: a civilization or monster');
+  });
+});

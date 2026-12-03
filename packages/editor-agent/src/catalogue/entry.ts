@@ -1,0 +1,54 @@
+/** The parts of the catalogue, each named after the field value type that points into it. */
+export const CATALOGUE_SECTIONS = [
+  'conditions',
+  'actions',
+  'plan',
+  'recipes',
+  'tribe',
+  'job',
+  'vehicleType',
+  'good',
+  'houseType',
+  'house',
+  'traits',
+  'concepts',
+] as const;
+export type CatalogueSection = (typeof CATALOGUE_SECTIONS)[number];
+
+const SECTIONS: ReadonlySet<string> = new Set(CATALOGUE_SECTIONS);
+export const isCatalogueSection = (name: string): name is CatalogueSection => SECTIONS.has(name);
+
+/** One thing the agent can look up: a line kind, a plan row, a recipe, a content name, a trait or a
+ *  concept. */
+export interface CatalogueEntry {
+  readonly section: CatalogueSection;
+  readonly name: string;
+  /** Every field with its value type, optional mark and neutral value; null for a bare name. */
+  readonly signature: string | null;
+  /** One English line: the sentence template, the purpose, or what the name is. */
+  readonly sentence: string;
+  /** A value that passes the format's schema, as one line of JSON; null where none applies. */
+  readonly example: string | null;
+  /** Short facts beside the sentence: caps, side effects, shortcuts that write the kind. */
+  readonly notes: readonly string[];
+  /** Words search finds the entry by beyond its name and sentence: fields, aliases, original names. */
+  readonly terms: readonly string[];
+  /** Legend keys its signature uses, explained once per response. */
+  readonly legend: readonly string[];
+}
+
+/** What every section holds, as the sections overview says it. */
+export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
+  conditions: 'condition kinds of a rule, with fields and an example line',
+  actions: 'action kinds of a rule, with fields and an example line',
+  plan: "a computer seat's plan: its seat fields, condition kinds and task kinds",
+  recipes: 'ready-made groups of rules and what each asks',
+  tribe: 'tribe names: civilizations, monsters and animal species',
+  job: 'job names (professions)',
+  vehicleType: 'vehicle type names',
+  good: 'good names',
+  houseType: 'house type names (what a building is)',
+  house: 'house names (a building look) with the levels of its chain',
+  traits: 'person traits, animal traits, chest contents, building traits and named presets',
+  concepts: 'how rules and plans run: passes, require, repeat, chaining, endings, the plan playbook',
+};

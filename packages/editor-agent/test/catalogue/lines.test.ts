@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { ActionLine, ConditionLine, GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
+import { catalogueIndex } from '../../src/catalogue/index.js';
+import { agentPorts } from '../support/agent-map.js';
+
+/** The format's contract: every line kind with its fields, as `field: value`. */
+const CONTRACT = JSON.parse(
+  readFileSync(new URL('../../../map-format/test/fixtures/v1/contract.json', import.meta.url), 'utf8'),
+) as { readonly lines: { readonly conditions: object; readonly actions: object } };
+
+const entries = catalogueIndex(agentPorts()).entries.map((item) => item.entry);
+const section = (name: string) => entries.filter((entry) => entry.section === name);
+
+describe('line kinds', () => {
+  it('has one entry for every condition and action kind of the format and its contract', () => {
+    const conditions = section('conditions').map((entry) => entry.name);
+    const actions = section('actions').map((entry) => entry.name);
+    expect(conditions.toSorted()).toEqual(Object.keys(GOAL_FIELDS).toSorted());
+    expect(actions.toSorted()).toEqual(Object.keys(RESULT_FIELDS).toSorted());
+    expect(conditions.toSorted()).toEqual(Object.keys(CONTRACT.lines.conditions).toSorted());
+    expect(actions.toSorted()).toEqual(Object.keys(CONTRACT.lines.actions).toSorted());
+  });
+
+  it('gives every kind an example the line schema takes as it is written', () => {
+    for (const [name, schema] of [
+      ['conditions', ConditionLine],
+      ['actions', ActionLine],
+    ] as const) {
+      for (const entry of section(name)) {
+        const example: unknown = JSON.parse(entry.example ?? 'null');
+        const parsed = schema.safeParse(example);
+        expect(parsed.success, `${entry.name}: ${entry.example}`).toBe(true);
+        expect(parsed.data).toEqual(example);
+        expect(Object.values(example as object)).not.toContain(null);
+      }
+    }
+  });
+
+  it('names every field with its value type and marks the optional ones with their neutral value', () => {
+    const spawn = entries.find((entry) => entry.name === 'spawnPeople');
+    expect(spawn?.signature).toBe(
+      `{seat: seat, tribe?: tribe = the seat's tribe, job: job, point: point, people?: newPeople = "none", behavior?: personTraits = [], count: count}`,
+    );
+    expect(spawn?.sentence).toContain('{job}');
+    expect(spawn?.legend).toContain('value:newPeople');
+    for (const entry of section('conditions')) {
+      for (const field of GOAL_FIELDS[entry.name as keyof typeof GOAL_FIELDS])
+        expect(entry.signature).toContain(`${field.name}`);
+    }
+  });
+
+  it('says which of the editor shortcuts write a kind', () => {
+    const stance = entries.find((entry) => entry.name === 'setStance');
+    expect(stance?.notes.join(' ')).toContain('"bothWays"');
+    const allow = entries.find((entry) => entry.name === 'allowHouseType');
+    expect(allow?.notes.join(' ')).toContain('allowHouseType and discoverHouseType');
+  });
+});

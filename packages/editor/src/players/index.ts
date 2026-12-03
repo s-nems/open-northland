@@ -88,6 +88,7 @@ export {
   isPlanCondition,
   isPlanFlag,
   judgedSeldom,
+  lastsWhileHeld,
   ON_DEACTIVATION_FIELD,
   PLAN_BOUNDS,
   PLAN_SECONDS,
@@ -101,6 +102,7 @@ export {
   SIGNAL_FIELD,
   TASK_KINDS,
   type TaskKind,
+  weighted,
 } from './plan/fields.js';
 export { emptyPlanFields, refUsers, soldierShares } from './plan/read.js';
 export {

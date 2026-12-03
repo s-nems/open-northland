@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./catalogue": {
+      "source": "./src/catalogue/index.ts",
+      "default": "./dist/catalogue/index.js"
+    },
     "./ports": {
       "source": "./src/ports/index.ts",
       "default": "./dist/ports/index.js"

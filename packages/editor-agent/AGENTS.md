@@ -31,6 +31,9 @@ never the layer's own.
 One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.ts`. Tests mirror
 `src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
 
+- `catalogue/`: what the agent looks up to write a line, a plan row or a recipe: every kind with its
+  signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
+  search over them.
 - `ports/`: what the host gives the layer.
 - `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
   and rule sentences with ids.
