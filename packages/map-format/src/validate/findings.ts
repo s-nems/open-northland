@@ -148,11 +148,12 @@ export interface RefusalParams {
   'contentNames.notAPeople': { readonly tribe: string };
   /** A person that names no people stands on a seat of a monster's or an animal's tribe. */
   'contentNames.noOwnPeople': OfSeat & { readonly tribe: string };
-  /** A placed person holds a good in a slot it does not fill, or one his profession may not hold. */
-  'contentNames.unfitEquipment': OfPerson & { readonly good: string };
-  /** A placed person who keeps his stage's body, a baby's or a child's, has hit points or a size of
-   *  his own. */
-  'contentNames.unfitBody': OfPerson;
+  /** A placed person holds a good in a slot it does not fill, or one the job he is played as may not
+   *  hold; `job` is absent for a man of no people, who holds none. */
+  'contentNames.unfitEquipment': { readonly job?: string; readonly good: string };
+  /** A placed person who keeps his stage's body, a baby's or a child's, by the job he is played as,
+   *  has hit points or a size of his own. */
+  'contentNames.unfitBody': { readonly job: string };
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
   /** The terrain names contents for an object of graphic `name`, which is no chest. */

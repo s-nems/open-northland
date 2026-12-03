@@ -90,7 +90,7 @@ export const itRefusedMap = {
     buildingNotStaged:
       "La mappa usa l'edificio «{houseType}» dell'insieme «{set}» alla fase {stage}, e questa versione del gioco ne ha una sola fase.",
     unfitEquipment:
-      "Una persona («{profession}») ha «{good}», che non può portare in quel posto dell'equipaggiamento.",
+      "Una persona («{job}») ha «{good}», che non può portare in quel posto dell'equipaggiamento.",
     unfitBody:
       'Un bambino ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',

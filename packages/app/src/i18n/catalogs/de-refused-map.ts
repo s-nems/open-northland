@@ -90,8 +90,7 @@ export const deRefusedMap = {
       'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“ in Baustufe {stage}, und diese Spielversion hat davon nur {stages} Baustufen.',
     buildingNotStaged:
       'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“ in Baustufe {stage}, und diese Spielversion hat davon nur eine Baustufe.',
-    unfitEquipment:
-      'Eine Person („{profession}“) trägt „{good}“, das sie an dieser Stelle nicht tragen kann.',
+    unfitEquipment: 'Eine Person („{job}“) trägt „{good}“, das sie an dieser Stelle nicht tragen kann.',
     unfitBody:
       'Ein Kind hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',

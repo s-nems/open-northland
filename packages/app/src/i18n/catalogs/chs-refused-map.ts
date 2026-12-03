@@ -86,7 +86,7 @@ export const chsRefusedMap = {
       '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有 {stages} 个阶段。',
     buildingNotStaged:
       '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有一个阶段。',
-    unfitEquipment: '某个人（“{profession}”）持有“{good}”，但他不能在这个装备栏携带它。',
+    unfitEquipment: '某个人（“{job}”）持有“{good}”，但他不能在这个装备栏携带它。',
     unfitBody: '儿童有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',
     notChest: '地图为“{name}”指定了箱子内容，但它不是箱子。',

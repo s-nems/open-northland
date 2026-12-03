@@ -203,7 +203,7 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
           });
     }
     case 'contentNames.unfitEquipment':
-      return withTexts(reasons.unfitEquipment, params, ['profession', 'good']) ?? reasons.damaged;
+      return withTexts(reasons.unfitEquipment, params, ['job', 'good']) ?? reasons.damaged;
     case 'contentNames.unfitBody':
       return reasons.unfitBody;
     case 'contentNames.notEquipment': {

@@ -88,7 +88,7 @@ export const plRefusedMap = {
       'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry liczba jego etapów to {stages}.',
     buildingNotStaged:
       'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry ma on tylko jeden etap.',
-    unfitEquipment: 'Osoba („{profession}”) ma przedmiot „{good}”, którego nie może nosić w tym miejscu.',
+    unfitEquipment: 'Osoba („{job}”) ma przedmiot „{good}”, którego nie może nosić w tym miejscu.',
     unfitBody: 'Dziecko ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
     notEquipment: 'Reguła daje ludziom „{good}”, czego nie da się nosić w żadnym miejscu ekwipunku.',
     notChest: 'Mapa podaje zawartość skrzyni dla „{name}”, a to nie jest skrzynia.',

@@ -275,6 +275,14 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('names the job an unfit good was checked on, a soldier by his class', () => {
+    const units = [{ ...SWORDSMAN, equipment: { weapon: 'sword_short', boots: 'mead' } }];
+    const result = validateMap(filesOf(draft({ script: script({ units }) })), NAMES);
+    expect(result.ok ? [] : result.refusals).toMatchObject([
+      { reason: 'contentNames.unfitEquipment', params: { job: 'soldier_sword', good: 'mead' } },
+    ]);
+  });
+
   it('refuses hit points or a size of his own on a child, never on a grown person or a man of no people', () => {
     const body = { hitpoints: 9999, scalePct: 150 };
     const units = [

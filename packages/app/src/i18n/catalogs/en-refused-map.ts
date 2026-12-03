@@ -92,8 +92,7 @@ export const enRefusedMap = {
       'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has only {stages} stages of it.',
     buildingNotStaged:
       'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has it at one stage only.',
-    unfitEquipment:
-      'A person (“{profession}”) holds “{good}”, which such a person cannot hold in that place.',
+    unfitEquipment: 'A person (“{job}”) holds “{good}”, which such a person cannot hold in that place.',
     unfitBody: 'A child has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
     notChest: 'The map names chest contents for “{name}”, which is no chest.',

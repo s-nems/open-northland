@@ -192,23 +192,19 @@ function ownFieldRefusals(
   if (played !== undefined && 'miss' in played) return;
   // A man of no people has no trade: he holds nothing a trade may hold, and he is a grown man.
   const job = played?.job;
-  const { stage, sex } = unit;
-  const named = {
-    profession: unit.profession ?? '',
-    ...(stage === undefined ? {} : { stage }),
-    ...(sex === undefined ? {} : { sex }),
-  };
+  // A refusal names the job the rule was checked on, a soldier's class and not his profession.
+  const checked = job === undefined ? {} : { job };
   for (const held of heldGoods(unit.equipment ?? {})) {
     if (!index.goods.has(held.good)) continue;
     const where = [...path, ...held.path];
     const fits = index.equipSlots.get(held.good) === held.slot;
     if (!fits || job === undefined || index.holders.get(job)?.has(held.good) !== true)
-      refusals.push(refusal('contentNames.unfitEquipment', at, where, { ...named, good: held.good }));
+      refusals.push(refusal('contentNames.unfitEquipment', at, where, { ...checked, good: held.good }));
   }
-  const keepsStage = job !== undefined && !index.bodies.has(job);
+  if (job === undefined || index.bodies.has(job)) return;
   for (const field of PERSON_BODY_FIELDS) {
-    if (keepsStage && unit[field] !== undefined)
-      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], named));
+    if (unit[field] !== undefined)
+      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job }));
   }
 }
 
