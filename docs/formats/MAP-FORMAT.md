@@ -596,8 +596,10 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   (`groupPeopleInArea` for two). `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A kind of several goals or results lowers to the first one its line's values pick (`GOAL_PICKS`,
   `RESULT_PICKS`): by a field no goal or result reads, by a named form or value of a field, or by the
-  kind of group a field names. The import stores those values, so a line converts back to the opcode
-  it came from. `groupNear` of a people group near a vehicles group runs `FindHumansByVehicles` with
+  kind of group a field names. A line lowers to the first pick its values match, which may be a twin
+  the game runs alike rather than the opcode its source spelled: `SetHumanX` of one person lowers as
+  `SetHuman`, an imported-only `SetHumanBehaviourFlag` as `SetImportHumanFlag`, `NumberOfAnimals` of
+  player 20 as `CheckNumberOfWildAnimals`. `groupNear` of a people group near a vehicles group runs `FindHumansByVehicles` with
   its two groups the other way round; a group of a kind no goal or result reads is refused at
   "References" (`references.wrongKind`). `removeObjectsInArea` of `objects: 'all'` lowers its `range` plus one, so every removal
   clears the circle its area draws ([MISSIONS.md](MISSIONS.md) result 69). An alias is only imported:
@@ -1167,8 +1169,11 @@ the import makes of each file and line. Format facts:
   is dropped. Otherwise the line keeps `{ campaign, mission }`.
 - **Proof**: on the 179 content maps a converted map lowers to the same world inputs as its original
   decoded directly, with set-stored rows read in format order and a self switch-on the import stores
-  as `repeat` read as the rule's last action. Trades lower group by group, so their order may change;
-  a house reads only its own agreements.
+  as `repeat` read as the rule's last action, except where the import changes a line: a twin opcode
+  lowers as its kind's first pick (above), a `RemoveLandscapesInArea` of range 0 as range 1, a row
+  stored in another form as that form, and a line no typed line holds as left out, `always` or
+  `never` ([MAP-FOLDER.md](MAP-FOLDER.md) "Typed rows" and "Resolved lines"). Trades lower group by group, so their order may change; a house reads only its
+  own agreements.
 
 ## Migration
 
