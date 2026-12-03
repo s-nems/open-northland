@@ -87,14 +87,13 @@ describe('the agent ports in the editor English', () => {
     expect(applied.isError).toBe(false);
     expect(applied.text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 1
-      Applied 2 ops.
+      Applied 2 ops as one undo step: Add the beach reward
       names: $quest=f3
       f3 "Beach quest" | new folder | etag a3b2e61b61a4
       r6 [off] "Reward": When someone in group "Bjarni" (g1) is in area "Wioska" (a1): player 0 wins. Once.
         etag 6d4bb305a95b | new
-      checks on what was written: 1 new, 0 gone
-      + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires.
-      undo step: Add the beach reward"
+      checks after the write: 1 new
+      + rules.neverSwitchedOn r6: 1 rule is off at the start and no other rule switches it on: it never fires."
     `);
     const step = history.nextUndo;
     expect(step === null ? null : ports.words.text(step.name)).toBe('AI agent: Add the beach reward');
@@ -119,9 +118,9 @@ describe('the agent ports in the editor English', () => {
       Nothing was applied. 5 problems in 1 op.
       ops[0].value.conditions[0].people  unknownId  got "g99". Nearest people groups: g1 "Bjarni".
       ops[0].value.actions[0].seat  missingField  spawnPeople needs seat: a seat 0..15, or "wild", which the game reads as no seat. Its fields: seat, tribe?, job, point, people?, behavior?, count.
-      ops[0].value.actions[0].tribe  missingField  spawnPeople needs tribe: a tribe name (search in "tribe"); a field named species takes an animal species. Its fields: seat, tribe?, job, point, people?, behavior?, count.
       ops[0].value.actions[0].point  missingField  spawnPeople needs point: a point id "p<n>". Its fields: seat, tribe?, job, point, people?, behavior?, count.
-      ops[0].value.actions[0].count  missingField  spawnPeople needs count: a whole number, 0 or more. Its fields: seat, tribe?, job, point, people?, behavior?, count."
+      ops[0].value.actions[0].count  missingField  spawnPeople needs count: a whole number, 0 or more. Its fields: seat, tribe?, job, point, people?, behavior?, count.
+      ops[0].value.actions[0].job  contentNames.missing  got "swordsman". Nearest: carrier."
     `);
   });
 });

@@ -1,54 +1,80 @@
 import { jsonFingerprint } from '@open-northland/data';
-import type { MapModel } from '@open-northland/editor/model';
-import type { AgentSession } from '../session/index.js';
+import type { History } from '@open-northland/editor/history';
+import type { AgentSession, MapMemory } from '../session/index.js';
+import { isRecord } from './envelope.js';
 
 /** The most request ids a session remembers; the oldest is forgotten first. An agent design value:
  *  a retry comes within a few calls of the first try. */
 export const MAX_REMEMBERED_REQUESTS = 64;
 
-interface Remembered {
-  readonly payload: string;
-  readonly model: MapModel;
-  readonly body: string;
+/** The history states on either side of the undo step a call recorded. */
+export interface StepStates {
+  readonly before: object;
+  readonly after: object;
 }
 
-/** What a request id says about a call: new, a retry of an applied call, or reused for another one. */
+interface Remembered {
+  readonly payload: string;
+  readonly body: string;
+  /** Null for a call that changed nothing and recorded no step. */
+  readonly step: StepStates | null;
+}
+
+/** What a request id says about a call: new, a retry of a call whose step still stands, of one the
+ *  player undid, of one the history no longer tells about, or reused for another call. */
 export type Recall =
   | { readonly kind: 'new' }
   | { readonly kind: 'replay'; readonly body: string }
+  | { readonly kind: 'undone' }
+  | { readonly kind: 'untold'; readonly body: string }
   | { readonly kind: 'reused' };
 
-const memories = new WeakMap<AgentSession, Map<string, Remembered>>();
+/** The answers of the open map's applied calls by request id. */
+const REQUESTS: MapMemory<Map<string, Remembered>> = { make: () => new Map() };
 
-function memoryOf(session: AgentSession): Map<string, Remembered> {
-  const known = memories.get(session);
-  if (known !== undefined) return known;
-  const memory = new Map<string, Remembered>();
-  memories.set(session, memory);
-  return memory;
+/** The fingerprint of a call's arguments that a retry must repeat; `dry_run` is no part of it. */
+export function payloadOf(args: unknown): string {
+  if (!isRecord(args)) return jsonFingerprint(args);
+  const { dry_run: _, ...rest } = args;
+  return jsonFingerprint(rest);
 }
 
-/** The fingerprint of a call's arguments that a retry must repeat. */
-export const payloadOf = (args: unknown): string => jsonFingerprint(args);
-
-/** What `requestId` with `payload` is on `model`: a request id of another open map is new. */
-export function recall(session: AgentSession, model: MapModel, requestId: string, payload: string): Recall {
-  const held = memoryOf(session).get(requestId);
-  if (held === undefined || held.model !== model) return { kind: 'new' };
-  return held.payload === payload ? { kind: 'replay', body: held.body } : { kind: 'reused' };
+/**
+ * Whether the step on `states` still stands in `history`. Standing, the state before it lies one undo
+ * further than the state after it; undone, one redo nearer. With only the state after it reachable, the
+ * one before fell past the history's limit; with only the one before, a later step dropped its redo.
+ */
+function stepStands(history: History, states: StepStates): boolean | null {
+  const after = history.stepsTo(states.after);
+  const before = history.stepsTo(states.before);
+  if (after !== null && before !== null) return before === after + 1;
+  if (after !== null) return true;
+  if (before !== null) return false;
+  return null;
 }
 
-/** Keeps the answer of an applied call under `requestId`. */
+/** What `requestId` with `payload` is on the open map. */
+export function recall(session: AgentSession, history: History, requestId: string, payload: string): Recall {
+  const held = session.kept(REQUESTS).get(requestId);
+  if (held === undefined) return { kind: 'new' };
+  if (held.payload !== payload) return { kind: 'reused' };
+  if (held.step === null) return { kind: 'replay', body: held.body };
+  const stands = stepStands(history, held.step);
+  if (stands === null) return { kind: 'untold', body: held.body };
+  return stands ? { kind: 'replay', body: held.body } : { kind: 'undone' };
+}
+
+/** Keeps the answer of an applied call under `requestId`, with the step it recorded. */
 export function remember(
   session: AgentSession,
-  model: MapModel,
   requestId: string,
   payload: string,
   body: string,
+  step: StepStates | null,
 ): void {
-  const memory = memoryOf(session);
+  const memory = session.kept(REQUESTS);
   memory.delete(requestId);
-  memory.set(requestId, { payload, model, body });
+  memory.set(requestId, { payload, body, step });
   for (const oldest of memory.keys()) {
     if (memory.size <= MAX_REMEMBERED_REQUESTS) break;
     memory.delete(oldest);

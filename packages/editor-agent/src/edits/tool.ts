@@ -1,5 +1,6 @@
+import type { SubMapId } from '@open-northland/data';
 import { commitDocumentEdit } from '@open-northland/editor/history';
-import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { type MapContent, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { ruleStep } from '@open-northland/editor/rules';
 import { recordsSwap } from '@open-northland/editor/texts';
 import { z } from 'zod';
@@ -11,12 +12,12 @@ import type { AgentSession } from '../session/index.js';
 import type { AgentTool } from '../tools/index.js';
 import type { BatchInput } from './batch.js';
 import { APPLY_EDITS_DESCRIPTION } from './description.js';
-import { planBatch } from './engine.js';
+import { type Plan, planBatch } from './engine.js';
 import { isRecord, parseCall } from './envelope.js';
 import type { Draft } from './handler.js';
 import { type Problem, problem, refusalText } from './problems.js';
 import { payloadOf, recall, remember } from './requests.js';
-import { resultText } from './result.js';
+import { type Outcome, resultText } from './result.js';
 import { recordChanges } from './texts.js';
 
 export const APPLY_EDITS_NAME = 'apply_edits';
@@ -31,7 +32,7 @@ const InputSchema = z.strictObject({
           .string()
           .optional()
           .describe(
-            'rule, folder, point, area, square, group, signal, tribute or text; line ops leave it out',
+            'rule, folder, point, area, square, group, signal, tribute or text; line ops and move leave it out',
           ),
       }),
     )
@@ -39,6 +40,10 @@ const InputSchema = z.strictObject({
   note: z.string().describe('One line naming the change; the undo step takes it.'),
   scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
   request_id: z.string().optional().describe('An id a retry repeats to get the first answer back.'),
+  dry_run: z
+    .boolean()
+    .optional()
+    .describe('true: check the batch and answer what it would write, applying nothing.'),
 });
 
 const answer = (call: Call, body: string, isError = false): ToolReply =>
@@ -73,7 +78,40 @@ const sameInput = (a: BatchInput, b: BatchInput): boolean =>
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** `apply_edits`: validates a batch whole, then applies it as one undo step or refuses every problem. */
+/** The documents `plan` makes of `input`; an editor function that fails throws. */
+function draftOf(plan: Plan, input: BatchInput): Draft {
+  const base = input.documents;
+  const draft: Draft = {
+    script: base.script,
+    texts: base.texts,
+    editor: input.editor,
+    parts: new Set(),
+    touched: [],
+    notes: [],
+  };
+  for (const edit of plan.edits) edit(draft);
+  return draft;
+}
+
+const changes = (input: BatchInput, draft: Draft): boolean =>
+  draft.script !== input.documents.script ||
+  draft.editor !== input.editor ||
+  recordChanges(input.documents.texts, draft.texts).size > 0;
+
+/** `map` with the draft's documents in `scope`, which a dry run's sentences read. */
+function draftMap(map: MapContent, scope: SubMapId | null, draft: Draft): MapContent {
+  const held = scopeOf(map, scope);
+  const next = { ...held, script: draft.script, texts: draft.texts };
+  return {
+    meta: map.meta,
+    editor: draft.editor,
+    main: scope === null ? next : map.main,
+    subMaps: new Map([...map.subMaps].map(([id, each]) => [id, id === scope ? next : each])),
+  };
+}
+
+/** `apply_edits`: validates a batch whole, then applies it as one undo step or refuses every problem;
+ *  a dry run answers what it would write and commits nothing. */
 export async function applyEdits(
   ports: AgentPorts,
   session: AgentSession,
@@ -87,24 +125,64 @@ export async function applyEdits(
   const refuse = (problems: readonly Problem[], ops: number) =>
     answer(call, refusalText(problems, ops), true);
   const opCount = isRecord(args) && Array.isArray(args.ops) ? args.ops.length : 0;
-  const busy = ports.host.busy();
-  if (busy !== null) return refuse([busyProblem(busy)], opCount);
   const parsed = parseCall(args);
   if (!parsed.ok) return refuse(parsed.problems, parsed.ops);
-  const { ops, note, requestId } = parsed.args;
+  const { ops, note, requestId, dryRun } = parsed.args;
+  const busy = dryRun ? null : ports.host.busy();
+  if (busy !== null) return refuse([busyProblem(busy)], opCount);
+
+  const outcome = (input: BatchInput, plan: Plan, draft: Draft, checks: Outcome['checks']): string => {
+    const map = checks === null ? draftMap(model, call.scope, draft) : model;
+    return resultText({
+      ports,
+      reading: ruleReading(ports, map, call.scope),
+      map,
+      scope: call.scope,
+      opCount: ops.length,
+      note,
+      names: plan.names,
+      base: input.documents,
+      draft,
+      changed: changes(input, draft),
+      checks,
+    });
+  };
+
+  if (dryRun) {
+    const input = inputOf(ports, model, call);
+    const planned = planBatch(input, ops);
+    if (!planned.ok) return refuse(planned.problems, ops.length);
+    try {
+      return answer(call, outcome(input, planned.plan, draftOf(planned.plan, input), null));
+    } catch (error) {
+      return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
+    }
+  }
 
   const payload = requestId === undefined ? null : payloadOf(args);
   if (requestId !== undefined && payload !== null) {
-    const recalled = recall(session, model, requestId, payload);
-    if (recalled.kind === 'replay') {
-      return answer(
-        call,
-        `replay: request_id "${requestId}" was applied before; nothing was applied now. Its answer was:\n${recalled.body}`,
-      );
-    }
-    if (recalled.kind === 'reused') {
-      const message = `got "${requestId}", which an applied call with other arguments used. Use a new request_id for a new batch.`;
-      return refuse([problem(['request_id'], 'requestIdReused', message)], ops.length);
+    const recalled = recall(session, history, requestId, payload);
+    switch (recalled.kind) {
+      case 'new':
+        break;
+      case 'replay':
+        return answer(
+          call,
+          `replay: request_id "${requestId}" was applied before; nothing was applied now. Its answer was:\n${recalled.body}`,
+        );
+      case 'untold':
+        return answer(
+          call,
+          `replay: request_id "${requestId}" was applied before; nothing was applied now. The undo history no longer tells whether the player undid it: read what it wrote before sending it again with a new request_id. Its answer was:\n${recalled.body}`,
+        );
+      case 'undone': {
+        const message = `"${requestId}" was applied, then the player undid it; nothing of it is applied now. Ask the player whether it should apply again; to apply it, send the batch with a new request_id.`;
+        return refuse([problem(['request_id'], 'requestUndone', message)], ops.length);
+      }
+      case 'reused': {
+        const message = `got "${requestId}", which an applied call with other arguments used. Use a new request_id for a new batch.`;
+        return refuse([problem(['request_id'], 'requestIdReused', message)], ops.length);
+      }
     }
   }
 
@@ -124,19 +202,11 @@ export async function applyEdits(
 
   const { plan } = planned;
   const base = input.documents;
-  const draft: Draft = {
-    script: base.script,
-    texts: base.texts,
-    editor: input.editor,
-    parts: new Set(),
-    touched: [],
-    notes: [],
-  };
-  let recorded = false;
+  const stateBefore = history.state;
+  let draft: Draft;
   try {
-    for (const edit of plan.edits) edit(draft);
+    draft = draftOf(plan, input);
     const parts = [...draft.parts];
-    const records = recordChanges(base.texts, draft.texts);
     commitDocumentEdit(model, history, {
       stage: 'rules',
       subMap: call.scope,
@@ -144,29 +214,17 @@ export async function applyEdits(
       swaps: [
         { document: 'script', subMap: call.scope, base: base.script, next: draft.script, parts },
         { document: 'editor', base: input.editor, next: draft.editor, parts },
-        recordsSwap(call.scope, base.texts, records),
+        recordsSwap(call.scope, base.texts, recordChanges(base.texts, draft.texts)),
       ],
     });
-    recorded = draft.script !== base.script || draft.editor !== input.editor || records.size > 0;
   } catch (error) {
     return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
   }
+  const step = changes(input, draft) ? { before: stateBefore, after: history.state } : null;
   session.wrote(model, call.scope, base);
   const after = await call.map.problems();
-  const body = resultText({
-    ports,
-    reading: ruleReading(ports, model, call.scope),
-    scope: call.scope,
-    opCount: ops.length,
-    note,
-    names: plan.names,
-    base,
-    draft,
-    recorded,
-    before,
-    after,
-  });
-  if (requestId !== undefined && payload !== null) remember(session, model, requestId, payload, body);
+  const body = outcome(input, plan, draft, { before, after });
+  if (requestId !== undefined && payload !== null) remember(session, requestId, payload, body, step);
   return answer(call, body);
 }
 

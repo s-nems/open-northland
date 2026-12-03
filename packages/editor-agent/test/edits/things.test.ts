@@ -54,18 +54,17 @@ describe('apply_edits on the things rules name', () => {
 
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 3
-      Applied 4 ops.
+      "map "Dolina" | scope main | rev 1
+      Applied 4 ops as one undo step: Guard the camp
       names: $camp=a3, $guard=g3, $goal=t2, $reach=r6
       a3 area "Obóz" at 2,1 range 1 | new | etag 9dabc0ccc47d
       g3 people group no. 1 "Straż" | new | etag c6699b4b4a40
       t2 text pol "Dojdź do obozu", eng "Reach the camp" | new | etag df91ab0fa01f
-      r6 [on, visible, objective t2] "Straż w obozie": When peopleInArea people="Straż" (g3) area="Obóz" (a3): showInfoText seat=0 infoLine=1 text="Jesteś" (t3) (seat). Once.
+      r6 [on, visible, objective t2 "Dojdź do obozu"] "Straż w obozie": When peopleInArea people="Straż" (g3) area="Obóz" (a3): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Jesteś" (t3) (seat). Once.
         etag 769c5f9cfc2f | new
       t3 text pol "Jesteś", eng "You made it" | new | etag 092f2380b3f4
       note: ops[3].value.actions[0].text: new text t3.
-      checks on what was written: no change
-      undo step: Guard the camp"
+      checks after the write: no change"
     `);
     expect(map.model.main.texts.texts).toMatchObject({
       t2: { pol: 'Dojdź do obozu', eng: 'Reach the camp' },
@@ -74,6 +73,51 @@ describe('apply_edits on the things rules name', () => {
     expect(map.history.undo()?.name).toMatchObject({ params: { note: 'Guard the camp' } });
     expect(held(map)).toEqual(before);
     expect(map.history.undo()).toBeNull();
+  });
+
+  it('hands a label over within one batch: from a deleted thing, and between two things', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+    const labels = () => map.model.main.script.places.map((place) => [place.id, place.label]);
+
+    const handed = await apply(ports, {
+      note: 'Rename the village',
+      ops: [
+        { op: 'delete', type: 'area', id: 'a1', uses: 'remove_lines' },
+        { op: 'patch', type: 'area', id: 'a2', value: { label: 'Wioska' } },
+      ],
+    });
+    expect(handed.text).toContain('a2 area "Wioska" at 30,32 range 8 | changed');
+    expect(labels()).toEqual([
+      ['p1', 'Plaża'],
+      ['a2', 'Wioska'],
+      ['sq1', undefined],
+    ]);
+
+    await apply(ports, {
+      note: 'Forest',
+      ops: [{ op: 'create', type: 'point', value: { node: '1,1', label: 'Las' } }],
+    });
+    const swapped = await apply(ports, {
+      note: 'Swap the names',
+      ops: [
+        { op: 'patch', type: 'point', id: 'p1', value: { label: 'Las' } },
+        { op: 'patch', type: 'point', id: 'p2', value: { label: 'Plaża' } },
+      ],
+    });
+    expect(swapped.isError).toBe(false);
+    expect(labels()).toEqual([
+      ['p1', 'Las'],
+      ['a2', 'Wioska'],
+      ['sq1', undefined],
+      ['p2', 'Plaża'],
+    ]);
+
+    const taken = await apply(ports, {
+      note: 'Clash',
+      ops: [{ op: 'create', type: 'point', value: { node: '2,2', label: 'Las' } }],
+    });
+    expect(taken.text).toContain('ops[0].value.label  labelTaken  got "Las", which p1 already has');
   });
 
   it('refuses a label or text past its limit and a value setting what the server assigns', async () => {

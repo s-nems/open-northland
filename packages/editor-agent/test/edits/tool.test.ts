@@ -62,19 +62,19 @@ describe('apply_edits', () => {
 
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b" | scope main | rev 2
-      Applied 3 ops.
+      "map "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b" | scope main | rev 1
+      Applied 3 ops as one undo step: Add the beach quest
       names: $beach=a3, $arrive=r6
       a3 area "Beach" at 4,2 range 2 | new | etag 7cd71a92778f
-      r6 [off] "Bjarni reaches the beach": When peopleInArea people="Bjarni" (g1) area="Beach" (a3): showInfoText seat=0 infoLine=1 text="Bjarni is at the beach" (t2) (seat). Once.
+      r6 [off] "Bjarni reaches the beach": When peopleInArea people="Bjarni" (g1) area="Beach" (a3): showInfoText seat=0 infoLine=1 ("infoLine": 0) text="Bjarni is at the beach" (t2) (seat). Once.
         etag cdce7cf2c3e5 | new
       t2 text eng "Bjarni is at the beach" | new | etag eb4c2212b315
-      r1 [on] "Odprawa": At start: showPage page="Strona 1" (pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=#2 (r2), then switchOnRule rule="Bjarni reaches the beach" (r6). Once.
+      r1 [on] "Odprawa": At start: showPage page="Strona 1" (pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=r2, then switchOnRule rule="Bjarni reaches the beach" (r6). Once.
         etag 05cc5d06e318 | +1 action
       note: ops[1].value.actions[0].text: new text t2.
       note: t2 missing pol.
-      checks on what was written: no change
-      undo step: Add the beach quest"
+      checks after the write: 1 new
+      + texts.missingTranslations: check.problems.texts.missingTranslations {"count":1,"language":"pol","fallback":"eng"}"
     `);
     expect(map.model.main.script.places.at(-1)).toEqual({
       id: 'a3',
@@ -204,7 +204,7 @@ describe('apply_edits', () => {
     const reply = await apply(ports, { note: 'Write every rule back', ops });
 
     expect(reply.isError).toBe(false);
-    expect(reply.text).toContain('Nothing changed, so no undo step was recorded.');
+    expect(reply.text).toContain('nothing changed, so no undo step was recorded.');
     expect(map.model.main.script).toBe(before);
     expect(map.history.undo()).toBeNull();
   });
@@ -267,6 +267,59 @@ describe('apply_edits', () => {
     expect(reused.text).toContain('request_id  requestIdReused  got "q1"');
     expect(map.history.undo()).not.toBeNull();
     expect(map.history.undo()).toBeNull();
+  });
+
+  it('refuses a retried request id once the player undid its step, and replays it after a redo', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const args = {
+      note: 'Name r2',
+      request_id: 'q1',
+      ops: [{ op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } }],
+    };
+
+    await apply(ports, args, session);
+    map.history.undo();
+    const undone = await apply(ports, args, session);
+    map.history.redo();
+    const redone = await apply(ports, args, session);
+
+    expect(undone.isError).toBe(true);
+    expect(undone.text).toContain(
+      'request_id  requestUndone  "q1" was applied, then the player undid it; nothing of it is applied now. Ask the player whether it should apply again; to apply it, send the batch with a new request_id.',
+    );
+    expect(redone.text).toContain('replay: request_id "q1" was applied before');
+    expect(ruleOf(map.model.main.script, 'r2').rule.label).toBe('Go');
+  });
+
+  it('answers a dry run with what the batch would write, committing nothing and keeping no request id', async () => {
+    const ports = englishPorts();
+    const map = mapOf(ports);
+    const before = held(map);
+    const session = createAgentSession();
+    const batch = { ...(EXAMPLE_BATCH as object), request_id: 'q2' };
+
+    const tried = await apply(ports, { ...batch, dry_run: true }, session);
+    const refused = await apply(
+      ports,
+      { note: 'Bad', dry_run: true, ops: [{ op: 'delete', type: 'rule', id: 'r9' }] },
+      session,
+    );
+
+    expect(tried.isError).toBe(false);
+    expect(tried.text.split('\n').slice(1, 3)).toEqual([
+      'Dry run: nothing was applied. The 3 ops would apply as one undo step: Add the beach quest. Ids and etags below are provisional; send the call without dry_run to apply it.',
+      'names (provisional): $beach=a3, $arrive=r6',
+    ]);
+    expect(tried.text).toContain('When peopleInArea people="Bjarni" (g1) area="Beach" (a3)');
+    expect(tried.text).toContain('checks: not run on a dry run; they run on the applied batch');
+    expect(refused.text).toContain('ops[0].id  unknownId  got "r9".');
+    expect(held(map)).toEqual(before);
+    expect(map.history.undo()).toBeNull();
+
+    const applied = await apply(ports, batch, session);
+    expect(applied.text).toContain('Applied 3 ops as one undo step: Add the beach quest');
   });
 
   it('refuses while the player is busy and says not to poll', async () => {
