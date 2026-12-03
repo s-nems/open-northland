@@ -1,11 +1,11 @@
 import { hexDistanceBetween, type Seat } from '@open-northland/data';
-import { type MapScopeModel, scopeOf } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import type { RuleId, Unit } from '@open-northland/map-format';
 import { z } from 'zod';
 import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
-import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
+import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import { ruleReading } from '../script/index.js';
+import { type RuleReading, ruleReading } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
 import { mapLanguages } from '../words/index.js';
 import { NodeArg, nodeOf, parseArgs } from './args.js';
@@ -29,27 +29,44 @@ import {
 export { FOUND_KINDS, type FoundKind, TEXT_ROW_CHARS } from './thing-rows.js';
 
 export const FindThingsArgs = z.strictObject({
-  scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
-  ids: z.array(z.string()).optional().describe('Only these things.'),
-  kinds: z.array(z.enum(FOUND_KINDS)).optional().describe('Only these kinds; all when left out.'),
+  scope: z.string().optional(),
+  ids: z.array(z.string()).optional(),
+  kinds: z.array(z.enum(FOUND_KINDS)).optional(),
   seat: z
     .union([z.number().int().min(0), z.literal('wild')])
     .optional()
-    .describe('Only units of this seat and groups with a member of it.'),
+    .describe('Units of this seat and groups with a member of it.'),
   within: z
     .strictObject({ node: NodeArg, distance: z.number().int().min(0) })
     .optional()
-    .describe('Only places and units at most `distance` hexes from `node`.'),
-  label_like: z.string().optional().describe('Part of a label, name or text, case ignored.'),
-  unused: z.boolean().optional().describe('true: only things nothing names (a group also without members).'),
-  uses_of: z.string().optional().describe('A rule id: only the things that rule names.'),
-  detail: z.enum(['row', 'full']).optional().describe('"full": what a row leaves out. Default "row".'),
-  cursor: z.string().optional().describe('The cursor the end of a cut answer gives.'),
+    .describe('Places and units at most distance hexes from node.'),
+  label_like: z
+    .string()
+    .optional()
+    .describe("Part of a label, name, page title, tribute's text or unit's content name; any language."),
+  text_like: z
+    .string()
+    .optional()
+    .describe('Part of the words of a text or a page body, any language: the texts and pages holding it.'),
+  unused: z.boolean().optional().describe('true: things nothing names; a group also without members.'),
+  uses_of: z.string().optional().describe('A rule id: the things it names.'),
+  detail: z.enum(['row', 'full']).optional().describe('"full": what a row leaves out.'),
+  language: z.string().optional().describe('Texts and pages in this language, default the main one; "all".'),
+  cursor: z.string().optional(),
 });
 
 /** More matching units than this are counted by seat and kind instead of listed. An agent design value. */
 export const MAX_UNIT_ROWS = 50;
-const NARROW = 'narrow with ids, kinds, seat, within, label_like or uses_of';
+const NARROW = 'narrow with ids, kinds, seat, within, label_like, text_like or uses_of';
+/** Every language, as `language` names them. */
+const ALL_LANGUAGES = 'all';
+/** The kinds whose words `text_like` searches. */
+const BODY_KINDS: ReadonlySet<FoundKind> = new Set(['text', 'page']);
+/** The characters an excerpt shows on each side of a match, and the most languages a match row
+ *  quotes. Agent design values. */
+const EXCERPT_SIDE_CHARS = 40;
+const MAX_EXCERPTS = 3;
+const CLIPPED = '…';
 const RULE_KINDS: ReadonlySet<ThingKind> = new Set(['rule']);
 const THING_KINDS: ReadonlySet<ThingKind> = new Set(FOUND_KINDS);
 
@@ -93,6 +110,49 @@ function unitCounts(list: readonly Found[], script: MapScopeModel['script']): re
     }));
 }
 
+/** The map's own texts by what they are, in the main language: what a text record may repeat. */
+function metaTexts(model: MapModel): ReadonlyMap<string, string> {
+  const { meta } = model;
+  const main = meta.language;
+  const fields: [string, Readonly<Record<string, string | undefined>> | undefined][] = [
+    ["the map's title", meta.title],
+    ["the map's description", meta.description],
+    ...meta.subMaps.flatMap((subMap): [string, typeof meta.title | undefined][] => [
+      [`sub-map ${subMap.id}'s title`, subMap.title],
+      [`sub-map ${subMap.id}'s description`, subMap.description],
+    ]),
+  ];
+  return new Map(
+    fields.flatMap(([what, words]) => {
+      const read = words?.[main]?.trim();
+      return read === undefined || read === '' ? [] : [[what, read] as const];
+    }),
+  );
+}
+
+/** `…the gods of Walhalla…`: `words` around the match at `at`, of `length` characters. */
+function excerpt(words: string, at: number, length: number): string {
+  const from = Math.max(0, at - EXCERPT_SIDE_CHARS);
+  const to = Math.min(words.length, at + length + EXCERPT_SIDE_CHARS);
+  const flat = words.slice(from, to).replace(/\s+/g, ' ');
+  return `${from > 0 ? CLIPPED : ''}${flat}${to < words.length ? CLIPPED : ''}`;
+}
+
+/** The row of a thing whose words hold `part` (lower case): each language it is found in with an
+ *  excerpt, and the text holding it where that is not the thing itself; null where none holds it. */
+function matchRow(thing: Found, part: string, reading: RuleReading): string | null {
+  const found = thing.bodies().flatMap((body) => {
+    const at = body.words.toLowerCase().indexOf(part);
+    if (at < 0) return [];
+    const inText = body.text === undefined ? '' : ` in ${reading.qualified(body.text)}`;
+    return [`${body.language}${inText} ${JSON.stringify(excerpt(body.words, at, part.length))}`];
+  });
+  if (found.length === 0) return null;
+  const rest = found.length - MAX_EXCERPTS;
+  const more = rest > 0 ? ` (+${rest} more)` : '';
+  return `${reading.qualified(thing.id)} ${thing.kind}: ${found.slice(0, MAX_EXCERPTS).join('; ')}${more}`;
+}
+
 /** `find_things`: places, groups, units, signals, tributes, texts and pages, filtered and paged. */
 export function findThings(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(FindThingsArgs, args);
@@ -104,8 +164,10 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     seat,
     within,
     label_like: labelLike,
+    text_like: textLike,
     unused,
     uses_of: usesOf,
+    language,
     cursor,
   } = parsed.args;
   const opened = openCall(ports, session, scope);
@@ -114,15 +176,25 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const { model } = call.map;
   const documents = scopeOf(model, call.scope);
   const reading = ruleReading(ports, model, call.scope);
-  const known = scopeIds(documents);
-  const named =
-    usesOf === undefined ? null : knownIds([usesOf], call.scope, known, reading.qualified, RULE_KINDS);
-  const picked = ids === undefined ? null : knownIds(ids, call.scope, known, reading.qualified, THING_KINDS);
+  const idContext = { map: model, scope: call.scope, ids: scopeIds(documents), qualified: reading.qualified };
+  const named = usesOf === undefined ? null : knownIds([usesOf], idContext, RULE_KINDS);
+  const picked = ids === undefined ? null : knownIds(ids, idContext, THING_KINDS);
+  const languages = mapLanguages(model);
+  const asked = language === undefined || language === ALL_LANGUAGES ? null : language;
+  const shown = asked === null ? undefined : languages.find((each) => each === asked);
   const key = cursorKey('find_things', parsed.args);
   const page = readCursor(cursor, call.start.rev, key);
   const refusals = [
     ...(named === null || named.ok ? [] : named.refusals),
     ...(picked === null || picked.ok ? [] : picked.refusals),
+    ...(asked !== null && shown === undefined
+      ? [
+          refusalLine(
+            'unknownLanguage',
+            `language "${asked}" is none of this map's: ${languages.join(', ')}, or "${ALL_LANGUAGES}".`,
+          ),
+        ]
+      : []),
     ...(page.ok ? [] : [page.refusal]),
   ];
   if (refusals.length > 0 || !page.ok)
@@ -132,9 +204,12 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
     reading,
     scope: documents,
     main: model.meta.language,
-    languages: mapLanguages(model),
+    languages,
+    language: language === ALL_LANGUAGES ? ALL_LANGUAGES : (shown ?? model.meta.language),
+    metaTexts: metaTexts(model),
   };
-  let found = allThings(context, new Set(kinds ?? FOUND_KINDS));
+  const wantedKinds = (kinds ?? FOUND_KINDS).filter((kind) => textLike === undefined || BODY_KINDS.has(kind));
+  let found = allThings(context, new Set(wantedKinds));
   if (picked?.ok) {
     const wanted = new Set(picked.ids);
     found = found.filter((thing) => wanted.has(thing.id));
@@ -159,6 +234,25 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   }
   if (unused === true)
     found = found.filter((thing) => thing.users !== null && thing.users.length === 0 && thing.members === 0);
+  if (textLike !== undefined) {
+    const part = textLike.toLowerCase();
+    const matched = found.flatMap((thing) => {
+      const row = matchRow(thing, part, reading);
+      return row === null ? [] : [{ thing, row }];
+    });
+    const count = matched.length === 1 ? '1 text or page holds' : `${matched.length} texts and pages hold`;
+    const before = [`${count} ${JSON.stringify(textLike)}. Read one whole with ids and detail "full".`];
+    if (matched.length === 0) return answered(call, before.join('\n'));
+    const list = listPage(rowsOf(matched.map(({ row }) => ({ text: row }))), {
+      offset: page.offset,
+      rev: call.start.rev,
+      key,
+      changedSince: page.changedSince,
+      room: listRoom(call, before),
+      narrow: NARROW,
+    });
+    return answered(call, [...before, list.text].join('\n'));
+  }
 
   const full = parsed.args.detail === 'full';
   const unitCount = found.filter((thing) => thing.kind === 'unit').length;

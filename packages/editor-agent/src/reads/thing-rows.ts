@@ -1,6 +1,6 @@
-import type { Language, Seat } from '@open-northland/data';
+import { isLanguage, type Language, type Seat, textReadingOrder } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { groupMembers, type ScriptIndex, signalLines, tributeLines } from '@open-northland/editor/rules';
+import { groupMembers, signalLines } from '@open-northland/editor/rules';
 import { textUses } from '@open-northland/editor/texts';
 import type {
   ConvertedBlock,
@@ -9,15 +9,14 @@ import type {
   PageBlock,
   PageView,
   Place,
-  RuleId,
   TextId,
-  TributeId,
   Unit,
 } from '@open-northland/map-format';
 import type { RuleReading } from '../script/index.js';
 import { oneLine, readText, writtenIn } from '../words/index.js';
 import type { Node } from './args.js';
-import { MAX_NAMED_USERS, scriptUsers, textUsers, type User, usedByText } from './uses.js';
+import { tributeRules, tributeText, tributeWords } from './tributes.js';
+import { scriptUsers, textUsers, type User, usedByText } from './uses.js';
 
 /** The kinds `find_things` lists, in its order, after the document shapes. */
 export const FOUND_KINDS = [
@@ -50,10 +49,21 @@ export interface Found {
   readonly users: readonly User[] | null;
   readonly members: number;
   row(): string;
-  /** The row and what it leaves out, as rows a page may part between: a text in every language, a
-   *  page's content, every rule of a tribute, a group's members. */
+  /** The row and what it leaves out, as rows a page may part between: a text, a page's content, every
+   *  rule of a tribute, a group's members. */
   full(): FullThing;
+  /** The words `text_like` searches, per language: a text's, a page's body; none for other kinds. */
+  bodies(): readonly Body[];
 }
+
+/** Words of a thing in one language, and the text holding them where that is not the thing itself. */
+export interface Body {
+  readonly language: Language;
+  readonly words: string;
+  readonly text?: TextId;
+}
+
+const NO_BODIES = (): readonly Body[] => [];
 
 /** A thing in full: its heading, and the rows under it, none where the heading says all. */
 export interface FullThing {
@@ -68,6 +78,20 @@ export interface ThingContext {
   readonly scope: MapScopeModel;
   readonly main: Language;
   readonly languages: readonly Language[];
+  /** The language a text or a page prints in, or every language. */
+  readonly language: Language | 'all';
+  /** The map's own texts by what they are (`title`), main language, which a text record may repeat. */
+  readonly metaTexts: ReadonlyMap<string, string>;
+}
+
+/** The language a row reads texts in: the one asked, the main one for every language. */
+const rowLanguage = (context: ThingContext): Language =>
+  context.language === 'all' ? context.main : context.language;
+
+/** `; also in eng, ger`: the languages `all` holds besides those printed, and how to read them. */
+function alsoIn(printed: readonly Language[], all: readonly Language[]): string {
+  const others = all.filter((language) => !printed.includes(language));
+  return others.length === 0 ? '' : `; also in ${others.join(', ')} (pass language)`;
 }
 
 const nodeText = ({ hx, hy }: Node): string => `${hx},${hy}`;
@@ -80,16 +104,9 @@ const textWords = (scope: MapScopeModel, id: TextId | null | undefined): string 
 
 /** `named "Saladyn" (t104)`: a text in the main language, clipped, with its id. */
 function namedText(context: ThingContext, id: TextId): string {
-  const read = readText(context.scope.texts.texts[id], context.main);
+  const read = readText(context.scope.texts.texts[id], rowLanguage(context));
   const words = read === undefined ? '(no text)' : JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS));
   return `named ${words} (${context.reading.qualified(id)})`;
-}
-
-/** `r3, r4 and 2 more`, or every id where `full`. */
-function idsText(ids: readonly string[], reading: RuleReading, full: boolean): string {
-  const named = full ? ids : ids.slice(0, MAX_NAMED_USERS);
-  const rest = ids.length - named.length;
-  return `${named.map(reading.qualified).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
 }
 
 export function unitWhat(unit: Unit): string {
@@ -123,6 +140,7 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
       users,
       members: 0,
       row,
+      bodies: NO_BODIES,
       full: () => alone(row()),
     };
   });
@@ -150,6 +168,7 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
       users,
       members: held.length,
       row,
+      bodies: NO_BODIES,
       full: () => ({
         head: row(),
         rows:
@@ -178,6 +197,7 @@ export function units({ reading }: ThingContext, list: readonly Unit[]): Found[]
       users: null,
       members: 0,
       row,
+      bodies: NO_BODIES,
       full: () => alone(row()),
     };
   });
@@ -199,93 +219,61 @@ export function signals({ reading, scope }: ThingContext): Found[] {
       users,
       members: 0,
       row,
+      bodies: NO_BODIES,
       full: () => alone(row()),
     };
   });
 }
 
-type TributeRole = 'opens' | 'goods' | 'paid' | 'withdraws';
-const TRIBUTE_ROLES: readonly TributeRole[] = ['opens', 'goods', 'paid', 'withdraws'];
-
-/** The rules of the lines of `role`, each once, in run order. */
-function rulesOf(lines: ReturnType<typeof tributeLines>, role: TributeRole): RuleId[] {
-  return [...new Set((lines.get(role) ?? []).map((line) => line.rule))];
-}
-
-/**
- * What tribute `id` asks and who handles it: per rule that adds goods to it, the goods that rule's
- * lines add, as rules open it again at other prices; the rules waiting for its payment; the rules
- * opening and withdrawing it. Every rule where `full`, else the first few of each.
- */
-function tributeText(index: ScriptIndex, id: TributeId, reading: RuleReading, full: boolean): string {
-  const lines = tributeLines(index, id);
-  const goods = new Map<RuleId, string[]>();
-  for (const line of lines.get('goods') ?? []) {
-    const action = index.rule(line.rule)?.rule.actions[line.index];
-    if (action?.kind !== 'addTributeGoods') continue;
-    const asked = action.good === null || action.amount === null ? '…' : `${action.amount} ${action.good}`;
-    goods.set(line.rule, [...(goods.get(line.rule) ?? []), asked]);
-  }
-  const askers = [...goods];
-  const shown = full ? askers : askers.slice(0, MAX_NAMED_USERS);
-  const rest = askers.length - shown.length;
-  const asks =
-    askers.length === 0
-      ? 'Asks no goods yet.'
-      : `Goods by rule: ${shown.map(([rule, asked]) => `${reading.qualified(rule)} ${asked.join(', ')}`).join('; ')}${rest > 0 ? ` and ${rest} more rules` : ''}.`;
-  const parts = [asks];
-  const paid = rulesOf(lines, 'paid');
-  if (paid.length > 0) parts.push(`Waiting for its payment: ${idsText(paid, reading, full)}.`);
-  const opens = rulesOf(lines, 'opens');
-  if (opens.length > 0) parts.push(`Opened by ${idsText(opens, reading, full)}.`);
-  const withdraws = rulesOf(lines, 'withdraws');
-  if (withdraws.length > 0) parts.push(`Withdrawn by ${idsText(withdraws, reading, full)}.`);
-  return parts.join(' ');
-}
-
-/** The texts of the lines that open tribute `id`: what the diplomacy window shows it as. */
-function tributeTexts(index: ScriptIndex, id: TributeId): (TextId | null)[] {
-  return (tributeLines(index, id).get('opens') ?? []).map((line) => {
-    const action = index.rule(line.rule)?.rule.actions[line.index];
-    return action?.kind === 'openTribute' ? action.text : null;
-  });
-}
-
-export function tributes({ reading, scope }: ThingContext): Found[] {
+export function tributes(context: ThingContext): Found[] {
+  const { reading, scope } = context;
   return scope.script.tributes.map((tribute) => {
     const users = scriptUsers(reading.index, tribute.id);
     const head = `${reading.qualified(tribute.id)} tribute slot ${tribute.slot}${labelText(tribute.label)}.`;
-    const lines = tributeLines(reading.index, tribute.id);
-    const handled = new Set<string>(TRIBUTE_ROLES.flatMap((role) => rulesOf(lines, role)));
+    const handled = tributeRules(reading.index, tribute.id);
     const others = users.filter((user) => user.kind !== 'rule' || !handled.has(user.id));
     const also = handled.size === 0 ? ' ' : ' Also ';
     const named =
       users.length === 0 || others.length > 0 ? `${also}${usedByText(others, reading.qualified)}` : '';
-    const texts = tributeTexts(reading.index, tribute.id).map((text) => textWords(scope, text));
     return {
       id: tribute.id,
       kind: 'tribute',
       seats: null,
       node: null,
-      words: [tribute.label ?? '', ...texts].join(' ').toLowerCase(),
+      words: `${tribute.label ?? ''} ${tributeWords(context, tribute.id)}`.toLowerCase(),
       users,
       members: 0,
-      row: () => `${head} ${tributeText(reading.index, tribute.id, reading, false)}${named}`,
-      full: () => alone(`${head} ${tributeText(reading.index, tribute.id, reading, true)}${named}`),
+      row: () => `${head} ${tributeText(context, tribute.id, false)}${named}`,
+      full: () => alone(`${head} ${tributeText(context, tribute.id, true)}${named}`),
+      bodies: NO_BODIES,
     };
   });
 }
 
+/** What the map's own field `text` repeats the words of in the main language, such as `the map's
+ *  title`: a converted map keeps its title and description as text records beside its own fields. */
+function repeatedField(context: ThingContext, text: Readonly<Record<string, string | undefined>>) {
+  const words = text[context.main]?.trim();
+  if (words === undefined || words === '') return undefined;
+  return [...context.metaTexts].find(([, field]) => field === words)?.[0];
+}
+
 export function texts(context: ThingContext): Found[] {
-  const { reading, scope, main, languages } = context;
+  const { reading, scope, languages } = context;
   const uses = textUses(scope);
+  const language = rowLanguage(context);
   return Object.entries(scope.texts.texts).map(([id, text]) => {
     const users = textUsers(uses.get(id as TextId) ?? []);
     const written = writtenIn(text);
-    const missing = languages.filter((language) => !written.includes(language));
-    const read = readText(text, main);
-    const lacks = missing.length === 0 ? '' : `; missing ${missing.join(', ')}`;
-    const used = usedByText(users, reading.qualified);
+    const missing = languages.filter((each) => !written.includes(each));
+    const read = readText(text, language);
+    const lacks = missing.length === 0 ? '' : `, missing ${missing.join(', ')}`;
+    const field = users.length === 0 ? repeatedField(context, text) : undefined;
+    const repeats =
+      field === undefined
+        ? ''
+        : ` (its words repeat ${field}, which the map holds in its own field and never reads from here)`;
+    const used = `${usedByText(users, reading.qualified)}${repeats}`;
     return {
       id,
       kind: 'text',
@@ -301,10 +289,14 @@ export function texts(context: ThingContext): Found[] {
             : `${read.language} ${JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS))}`;
         return `${reading.qualified(id)} text ${quoted}${lacks}. ${used}`;
       },
-      full: () => ({
-        head: `${reading.qualified(id)} text${lacks === '' ? '' : ` ${lacks.slice(2)}`}. ${used}`,
-        rows: written.map((language) => `${INDENT}${language}: ${JSON.stringify(text[language])}`),
-      }),
+      full: () => {
+        const printed = context.language === 'all' || read === undefined ? written : [read.language];
+        return {
+          head: `${reading.qualified(id)} text${lacks}${alsoIn(printed, written)}. ${used}`,
+          rows: printed.map((each) => `${INDENT}${each}: ${JSON.stringify(text[each])}`),
+        };
+      },
+      bodies: () => written.map((each) => ({ language: each, words: text[each] ?? '' })),
     };
   });
 }
@@ -322,11 +314,33 @@ function viewText(view: PageView | { readonly kind: 'empty' }, reading: RuleRead
   }
 }
 
-/** A block of an editor page, its texts in the main language. */
+/** The text ids an editor page block shows. */
+function blockTexts(block: PageBlock): readonly TextId[] {
+  switch (block.kind) {
+    case 'title':
+    case 'body':
+    case 'signature':
+      return [block.text];
+    case 'speech':
+      return [block.speaker, block.text];
+    case 'picture':
+    case 'voice':
+    case 'blank':
+    case 'view':
+      return [];
+  }
+}
+
+/** A block of an editor page, its texts in the language asked, or in every language. */
 function blockText(block: PageBlock, context: ThingContext): string {
   const { reading } = context;
   const words = (id: TextId): string => {
-    const read = readText(context.scope.texts.texts[id], context.main);
+    const text = context.scope.texts.texts[id];
+    if (context.language === 'all' && text !== undefined) {
+      const each = writtenIn(text).map((language) => `${language} ${JSON.stringify(text[language])}`);
+      return `${reading.qualified(id)} ${each.length === 0 ? '(no text)' : each.join(' | ')}`;
+    }
+    const read = readText(text, rowLanguage(context));
     return `${reading.qualified(id)} ${read === undefined ? '(no text)' : JSON.stringify(read.words)}`;
   };
   switch (block.kind) {
@@ -341,7 +355,7 @@ function blockText(block: PageBlock, context: ThingContext): string {
     case 'voice':
       return `voice in ${Object.keys(block.assets).join(', ')}`;
     case 'blank':
-      return `${block.lines} blank lines`;
+      return `${block.lines} blank line${block.lines === 1 ? '' : 's'}`;
     case 'view':
       return `view of ${viewText(block.shows, reading)}`;
   }
@@ -352,7 +366,7 @@ function convertedText(block: ConvertedBlock, reading: RuleReading): string {
     case 'paragraph':
       return `${block.style} ${JSON.stringify(block.words)}`;
     case 'blank':
-      return `${block.lines} blank lines`;
+      return `${block.lines} blank line${block.lines === 1 ? '' : 's'}`;
     case 'picture':
       return `picture ${block.asset}`;
     case 'voice':
@@ -366,17 +380,53 @@ function convertedText(block: ConvertedBlock, reading: RuleReading): string {
   }
 }
 
-/** The whole content of `page`, top down: an editor page's blocks, one row each, with their texts in
- *  the main language; a converted page's blocks in each language it is written in, a row per
- *  language. */
+/** The languages `page` is written in: a converted page's own, an editor page's texts'. */
+function pageLanguages(page: Page, scope: MapScopeModel): readonly Language[] {
+  if (!('layout' in page)) return Object.keys(page.converted).filter(isLanguage);
+  const texts = page.layout.flatMap(blockTexts).map((id) => scope.texts.texts[id] ?? {});
+  return [...new Set(texts.flatMap(writtenIn))];
+}
+
+/** The languages of `page` a full read prints: every one, or the one asked as a reader of it finds. */
+function printedLanguages(page: Page, context: ThingContext): readonly Language[] {
+  const written = pageLanguages(page, context.scope);
+  if (context.language === 'all' || 'layout' in page) return written;
+  const found = textReadingOrder(context.language).find((language) => written.includes(language));
+  return found === undefined ? [] : [found];
+}
+
+/** The content of `page`, top down: an editor page's blocks, a row each, with their texts in the
+ *  language asked; a converted page's blocks in the one language printed, a row each, which the head
+ *  names, or with every language a row per language. */
 function pageContent(page: Page, context: ThingContext): readonly string[] {
   if ('layout' in page) return page.layout.map((block) => `${INDENT}${blockText(block, context)}`);
-  return Object.entries(page.converted).map(([language, blocks]) =>
-    [
-      `${INDENT}${language}:`,
-      ...(blocks ?? []).map((block) => `${INDENT}${INDENT}${convertedText(block, context.reading)}`),
-    ].join('\n'),
+  const printed = printedLanguages(page, context);
+  const blocksOf = (language: Language) =>
+    (page.converted[language] ?? []).map((block) => convertedText(block, context.reading));
+  const [only] = printed;
+  if (printed.length === 1 && only !== undefined) return blocksOf(only).map((block) => `${INDENT}${block}`);
+  return printed.map((language) =>
+    [`${INDENT}${language}:`, ...blocksOf(language).map((block) => `${INDENT}${INDENT}${block}`)].join('\n'),
   );
+}
+
+/** What `text_like` searches in `page`: a converted page's paragraphs per language, an editor page's
+ *  texts per language with their ids. */
+function pageBodies(page: Page, scope: MapScopeModel): readonly Body[] {
+  if ('layout' in page)
+    return page.layout.flatMap(blockTexts).flatMap((id) => {
+      const text = scope.texts.texts[id] ?? {};
+      return writtenIn(text).map((language) => ({ language, words: text[language] ?? '', text: id }));
+    });
+  return Object.keys(page.converted)
+    .filter(isLanguage)
+    .map((language) => ({
+      language,
+      words: (page.converted[language] ?? [])
+        .map((block) => (block.kind === 'paragraph' ? block.words : ''))
+        .filter((words) => words !== '')
+        .join(' '),
+    }));
 }
 
 /** The words of a page's titles in every language, for `label_like`. */
@@ -394,8 +444,9 @@ export function pages(context: ThingContext): Found[] {
   return scope.briefing.pages.map((page) => {
     const users = scriptUsers(reading.index, page.id);
     const form = 'layout' in page ? 'editor page' : 'converted page';
-    const row = () =>
-      `${reading.qualified(page.id)} page ${JSON.stringify(page.label)} (${form}). ${usedByText(users, reading.qualified)}`;
+    const headed = (also: string) =>
+      `${reading.qualified(page.id)} page ${JSON.stringify(page.label)} (${form})${also}. ${usedByText(users, reading.qualified)}`;
+    const row = () => headed('');
     return {
       id: page.id,
       kind: 'page',
@@ -405,7 +456,18 @@ export function pages(context: ThingContext): Found[] {
       users,
       members: 0,
       row,
-      full: () => ({ head: row(), rows: pageContent(page, context) }),
+      full: () => {
+        const printed = printedLanguages(page, context);
+        const languages = 'layout' in page && context.language !== 'all' ? [rowLanguage(context)] : printed;
+        const [only] = printed;
+        const shownIn =
+          !('layout' in page) && printed.length === 1 && only !== undefined ? ` in ${only}` : '';
+        return {
+          head: headed(`${shownIn}${alsoIn(languages, pageLanguages(page, scope))}`),
+          rows: pageContent(page, context),
+        };
+      },
+      bodies: () => pageBodies(page, scope),
     };
   });
 }

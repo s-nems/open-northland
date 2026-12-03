@@ -24,11 +24,14 @@ describe('find_things', () => {
     ]);
   });
 
-  it('shows the goods each rule adds to a tribute, and the rules opening it and waiting for its payment', () => {
+  it('shows what a tribute is: the text it opens with, its prices by rule and the rules reading its payment', () => {
     const ports = agentPorts(agentMapPort(agentModel(thingsScript())));
     expect(rowsOf({ scope: 'main', kinds: ['tribute'] }, ports)).toEqual([
-      'main:tr1 tribute slot 0. Goods by rule: main:r4 20 wood. Waiting for its payment: main:r5. Opened by main:r2. Withdrawn by main:r4.',
+      'main:tr1 tribute slot 0. Shown as "Witaj" (main:t1). Prices: 20 wood: main:r4. Payment read by main:r5. Opened by 1 rule, withdrawn by 1 rule.',
     ]);
+    expect(rowsOf({ scope: 'main', kinds: ['tribute'], detail: 'full' }, ports)[0]).toContain(
+      'Opened by main:r2. Withdrawn by main:r4.',
+    );
   });
 
   it('reads chosen things in full: a text in every language, a page top down, a group with its name', () => {
@@ -38,17 +41,58 @@ describe('find_things', () => {
     model.setDocument(null, 'texts', written, ['texts']);
     const ports = agentPorts(agentMapPort(model));
     expect(rowsOf({ scope: 'main', ids: ['t1', 'pg1'], detail: 'full' }, ports)).toEqual([
+      'main:t1 text; also in eng (pass language). used by main:r2, main:r4, page main:pg1',
+      '  pol: "Witaj"',
+      ...rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports),
+    ]);
+    expect(rowsOf({ scope: 'main', ids: ['t1'], detail: 'full', language: 'all' }, ports)).toEqual([
       'main:t1 text. used by main:r2, main:r4, page main:pg1',
       '  pol: "Witaj"',
       '  eng: "Welcome"',
-      ...rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports),
+    ]);
+    expect(rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full', language: 'eng' }, ports)).toEqual([
+      'main:pg1 page "Strona 1" (editor page); also in pol (pass language). used by main:r1',
+      '  title main:t1 "Welcome"',
     ]);
     const page = rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports);
-    expect(page[0]).toBe('main:pg1 page "Strona 1" (editor page). used by main:r1');
+    expect(page[0]).toBe(
+      'main:pg1 page "Strona 1" (editor page); also in eng (pass language). used by main:r1',
+    );
     expect(page.slice(1).every((line) => line.startsWith('  '))).toBe(true);
     expect(page.join('\n')).toContain('main:t1 "Witaj"');
-    const refused = find({ scope: 'main', ids: ['t9'] });
+    const refused = find({ scope: 'main', ids: ['t9'], language: 'ger' });
     expect(refused.text).toContain('unknownId  "t9" is no ');
+    expect(refused.text).toContain('unknownLanguage  language "ger" is none of this map\'s: pol, or "all".');
+  });
+
+  it('finds a phrase in texts and page bodies in any language, with an excerpt around it', () => {
+    const model = agentModel();
+    const { texts } = model.main;
+    const written = TextsDocument.parse({
+      ...texts,
+      texts: { t1: { pol: 'Witaj w dolinie', eng: 'Welcome to the valley' }, t2: { pol: 'Bywaj' } },
+    });
+    model.setDocument(null, 'texts', written, ['texts']);
+    const ports = agentPorts(agentMapPort(model));
+    expect(find({ scope: 'main', text_like: 'VALLEY' }, ports).text.split('\n').slice(1)).toEqual([
+      '2 texts and pages hold "VALLEY". Read one whole with ids and detail "full".',
+      'main:t1 text: eng "Welcome to the valley"',
+      'main:pg1 page: eng in main:t1 "Welcome to the valley"',
+    ]);
+  });
+
+  it("says a text nothing names repeats the map's own title, which the map never reads from it", () => {
+    const model = agentModel();
+    const { texts } = model.main;
+    model.setDocument(
+      null,
+      'texts',
+      TextsDocument.parse({ ...texts, texts: { ...texts.texts, t9: { pol: 'Dolina' } } }),
+      ['texts'],
+    );
+    expect(rowsOf({ scope: 'main', ids: ['t9'] }, agentPorts(agentMapPort(model)))).toEqual([
+      'main:t9 text pol "Dolina". used by nothing (its words repeat the map\'s title, which the map holds in its own field and never reads from here)',
+    ]);
   });
 
   it("finds a group by its name's text and prints that name", () => {
@@ -77,7 +121,7 @@ describe('find_things', () => {
     });
     model.setDocument(null, 'texts', written, ['texts']);
     expect(rowsOf({ scope: 'main', kinds: ['text'] }, agentPorts(agentMapPort(model)))).toEqual([
-      'main:t1 text pol "Witaj"; missing eng. used by main:r2, main:r4, page main:pg1',
+      'main:t1 text pol "Witaj", missing eng. used by main:r2, main:r4, page main:pg1',
       'main:t2 text pol "Bywaj". used by nothing',
     ]);
   });
@@ -120,9 +164,15 @@ describe('find_things', () => {
     expect(few[2]).toMatch(/^u\d+ person seat \d viking carrier at \d+,\d+, group g\d+$/);
   });
 
-  it('refuses a uses_of that is no rule, with the nearest rules', () => {
-    const reply = find({ scope: 'main', uses_of: 'g1' });
+  it('refuses a uses_of that is no rule, and an id of a kind it does not list with the tool that reads it', () => {
+    const reply = find({ scope: 'main', uses_of: 'g9' });
     expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('unknownId  "g1" is no rule id of this scope. Nearest: main:');
+    expect(reply.text).toContain('unknownId  "g9" is no rule id of this scope. Nearest: main:');
+    expect(find({ scope: 'main', uses_of: 'g1' }).text).toContain(
+      'otherKind  "g1" is a group, not a rule; find_things ids reads it.',
+    );
+    expect(find({ scope: 'main', ids: ['r1'] }).text).toContain(
+      'otherKind  "r1" is a rule, which this does not take; read_script ids reads it.',
+    );
   });
 });
