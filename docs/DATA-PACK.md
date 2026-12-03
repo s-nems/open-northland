@@ -31,6 +31,8 @@ The base tree has these source namespaces:
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
 - `attack-alerts/`: optional; the shouted attack alert takes, an addition the original does not
   have. See [Attack alerts](#attack-alerts).
+- `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
+  See [Building sets](#building-sets).
 
 Text languages are `pol`, `eng`, `ger`, `rus` and `ita`, in `text/<language>/` and
 `Data/text/<language>/` folders and campaign `locales/<language>/`. Italian text is CP1252. Italian is
@@ -78,7 +80,7 @@ public API from release 0.9.0, so a pack release keeps them:
   name disappears without an alias or an unpinned one appears; `UPDATE_NAME_PIN=1` re-pins an
   intended change in the same commit.
 
-The corrections rename these records. The importer converts an original map's spelling
+The pack or the corrections rename these records. The importer converts an original map's spelling
 (`LEGACY_SPELLINGS`, `packages/map-import/src/legacy-spellings.ts`); a map of the format holds the
 pack's spelling only.
 
@@ -101,7 +103,7 @@ publication; the engine reads only the pack layout.
 
 The root manifest has exactly these fields:
 
-- `format`: `open-northland-data`; `version`: `5`; `base`: `base`.
+- `format`: `open-northland-data`; `version`: `6`; `base`: `base`.
 - `components`: records with a stable `id`, `kind` (`base` or `animation`) and source `sha256`.
   Exactly one component is the base. An animation is included only by an explicit release selection.
 - `campaigns`: unique campaign ids; empty until campaign sources are prepared.
@@ -194,6 +196,51 @@ stays silent.
 - `tribes`: a settler tribe as `rules/tribes/tribetypes.ini` names it (the IR `tribes[].id`), at most
   once, with the group for an attack on its settlement (`base`) and on its people in the field
   (`units`). A tribe without a row has no alert.
+
+## Building sets
+
+`base/rules/buildings/building-sets.json` groups the house records into building sets, the families a
+map picks a building from. A look is one `(set, houseType, variant)` row naming one house record; the
+record's ascending levels that draw the type are the look's stages. Set ids, variant ids and stages are
+public API like the [map-facing names](#map-facing-names): a pack release adds them and never renames or
+removes one. The pipeline stops on a pack without the file or with one that breaks a rule below.
+
+```json
+{
+  "version": 1,
+  "sets": [
+    { "id": "viking", "nation": "viking", "looks": [
+      { "houseType": "work_well_00", "record": { "tribe": "viking", "house": "viking well" } },
+      { "houseType": "headquarters", "variant": "ship", "record": { "tribe": "viking", "house": "viking headquarters" } },
+      { "houseType": "headquarters", "variant": "hall", "record": { "tribe": "viking", "house": "viking headquarters house" } }
+    ] },
+    { "id": "frank", "nation": "frank", "looks": [
+      { "houseType": "home_level_00", "variant": "timber", "record": { "tribe": "frank", "house": "frank home" } },
+      { "houseType": "home_level_00", "variant": "patrician", "record": { "tribe": "frank", "house": "frank patricianhouse 01" }, "mapOnly": true }
+    ] },
+    { "id": "walls", "looks": [
+      { "houseType": "defence_wall", "variant": "horizontal", "record": { "tribe": "viking", "house": "Mur h" } }
+    ] }
+  ],
+  "tribes": [{ "tribe": "viking", "set": "viking" }, { "tribe": "frank", "set": "frank" }]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `version` | exactly 1; unknown fields are errors |
+| `sets[].id`, `variant` | `^[a-z][a-z0-9_]*$`; set ids unique |
+| `sets[].nation` | a tribe as `rules/tribes/tribetypes.ini` names it (the IR `tribes[].id`); absent for a set every nation shares |
+| `looks[].houseType` | an IR building id |
+| `looks[].record` | a house record of that tribe, as the pipeline reads the house tables, that draws the type at one level or more |
+| `(set, houseType, variant)` | unique; at most one look of a pair without `variant` |
+| record and type | named by at most one look |
+| `mapOnly` | the look is placed by maps and scripts, never offered in a build menu |
+| upgrade | the upgrade target of a type in a set is in the set |
+| `tribes[]` | each building nation once, with the set it builds, whose `nation` is that tribe; every type the tribe has a house record for has a look in its set or in a set without a nation |
+
+Look order is palette order. The first look of a pair that is not `mapOnly` is the one the nation builds.
+A record no look names cannot be placed by a map document.
 
 ## Publication identity
 
