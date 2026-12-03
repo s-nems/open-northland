@@ -84,8 +84,9 @@ describe('typed lines', () => {
         limit: 'all',
         to: 1,
       },
-      // No group is `none` where a line gives one and `untagged` where it reads people of no group.
-      { kind: 'removeGroup', group: 'untagged' },
+      // No group is `none` where a line gives one; where it reads one, the units of its kind never given
+      // a group.
+      { kind: 'removeGroup', group: 'untaggedPeople' },
       { kind: 'regroupVehicles', vehicles: 'gv40', into: 'none' },
     ]);
   });
@@ -185,7 +186,7 @@ describe('typed lines', () => {
         'goal "NumberOfHumansKilled" 0 3',
         'result "SetImportHumanFlag" 5 1',
         'result "RemoveHPsOfHousesInArea" 0 4 4 3 50',
-        // Group 0 is none, which the line spares no building of.
+        // Original behavior: group 0 spares every building never given a group.
         'result "RemoveHPsOfHousesInAreaX" 0 4 4 3 50 0',
         'result "SetVertexColorOnLand" 4 4 3 2',
         'result "SetMapAreaMarkerMagic" 4 4 3 1 2',
@@ -204,14 +205,14 @@ describe('typed lines', () => {
     expect(rule?.actions).toEqual([
       { kind: 'setPeopleBehavior', people: 'gp5', behavior: ['imported'], active: true },
       damage,
-      damage,
+      { ...damage, except: 'untaggedBuildings' },
       { kind: 'tintArea', area: 'a1', tint: 2, landOnly: true },
       { kind: 'setAreaMarkers', area: 'a1', placed: true, step: 2, style: 'magicCircle' },
       { kind: 'removeObjectsInArea', area: 'a1', objects: 'fogAndWaterfalls' },
       { kind: 'removeObjectsInArea', area: 'a2', objects: 'all' },
     ]);
     expect(lifted.document.places).toContainEqual({ id: 'a2', kind: 'area', hx: 4, hy: 4, range: 2 });
-    expect(lifted.report.changed).toEqual({ namedForm: 1 });
+    expect(lifted.report.changed).toEqual({});
   });
 
   it('types a name only as a slug that leads back to the record it names', () => {
@@ -304,16 +305,6 @@ describe('a line no typed line holds', () => {
     ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
     // Script player 20 is no seat where the field has no named form for it.
     ['playerNotASeat', 'result "ExploreArea" 20 4 4 2', ['ExploreArea', '20', '4', '4', '2'], 'dropped'],
-    // Group 0 names no one where a line reads a group: nothing of it is left, and no one of it sits.
-    ['untaggedNotRead', 'goal "VehiclesDied" 0', ['VehiclesDied', '0'], 'always'],
-    ['untaggedNotRead', 'goal "IsHumanInVehicle" 0 40', ['IsHumanInVehicle', '0', '40'], 'always'],
-    ['untaggedNotRead', 'goal "IsHumanInVehicle" 7 0', ['IsHumanInVehicle', '7', '0'], 'never'],
-    [
-      'untaggedNotRead',
-      'result "ChangeMissionIdOfVehicles" 0 3',
-      ['ChangeMissionIdOfVehicles', '0', '3'],
-      'dropped',
-    ],
     ['ruleOutOfScript', 'goal "CheckMission" 1', ['CheckMission', '1'], 'never'],
     ['ruleOutOfScript', 'result "ActivateMission" 14', ['ActivateMission', '14'], 'dropped'],
     [
@@ -433,6 +424,50 @@ describe('a line no typed line holds', () => {
       'HousesDied',
       'AnimalsDied',
       'FindHumansByVehicles',
+    ]);
+  });
+
+  it('reads group 0 where a line reads a group as the units of its kind never given one', () => {
+    const lifted = liftIni(
+      ruleOf(
+        'goal "VehiclesDied" 0',
+        'goal "IsHumanInVehicle" 0 40',
+        'goal "IsHumanInVehicle" 7 0',
+        'goal "CheckHumanJob" 0 "collector"',
+        'result "ChangeMissionIdOfVehicles" 0 3',
+        'result "SetHouseBehaviourFlag" 0 1 1',
+        'result "RemoveHPsOfHousesInAreaX" 0 4 4 2 5 0',
+        'result "RemoveHPsOfHousesInArea" 0 4 4 2 5',
+      ),
+    );
+    const [rule] = lifted.document.folders[0]?.rules ?? [];
+    expect(rule?.conditions).toEqual([
+      { kind: 'groupGone', group: 'untaggedVehicles' },
+      { kind: 'peopleAboard', people: 'untaggedPeople', vehicles: 'gv40' },
+      { kind: 'peopleAboard', people: 'gp7', vehicles: 'untaggedVehicles' },
+      { kind: 'peopleHaveJob', people: 'untaggedPeople', job: 'collector' },
+    ]);
+    expect(rule?.actions).toMatchObject([
+      { kind: 'regroupVehicles', vehicles: 'untaggedVehicles', into: 'gv3' },
+      { kind: 'setBuildingBehavior', buildings: 'untaggedBuildings' },
+      { kind: 'damageBuildingsInArea', except: 'untaggedBuildings' },
+      { kind: 'damageBuildingsInArea', except: 'none' },
+    ]);
+    expect(lifted.report.untypedLines).toEqual({});
+    const [lowered] = lowerScript(lifted.document, CONVERSION_VIEW.joins).script.missions;
+    expect(lowered?.goals.map((goal) => goal.opcode)).toEqual([
+      'VehiclesDied',
+      'IsHumanInVehicle',
+      'IsHumanInVehicle',
+      'CheckHumanJob',
+    ]);
+    expect(
+      lowered?.results.map((result) => [result.opcode, 'objectId' in result ? result.objectId : undefined]),
+    ).toEqual([
+      ['ChangeMissionIdOfVehicles', undefined],
+      ['SetHouseBehaviourFlag', 0],
+      ['RemoveHPsOfHousesInAreaX', 0],
+      ['RemoveHPsOfHousesInArea', undefined],
     ]);
   });
 

@@ -68,7 +68,7 @@ change form as the game reads them; only `roundedTime` changes play:
 | `SetGuiMarker` to (0, 0) | `'clear'` |
 | `ChangeAnimalPlayerIdInArea` amount below 1 | `'all'` |
 | `SetAnimal` of a job neither `adult_animal` nor `baby_animal` | `'adult'` (`grownAnimal`): the game spawns it grown |
-| group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; `'untagged'` in a `peopleOrUntagged` field, where the game reads every person in no group; elsewhere the line is resolved (`untaggedNotRead`) |
+| group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; where it reads a group, the untagged group of the field's kind (`'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'`), every unit of that kind never given a group |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
 | `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
@@ -98,11 +98,10 @@ signal or tribute.
   handling of the other reasons is unconfirmed. `CloseMap` is not run: this game keeps no locked maps.
 - A condition stays, because `any`, `half` and `none` rules count conditions. It becomes `always` for
   an unknown name, `HumansDied`, `VehiclesDied`, `HousesDied` or `AnimalsDied` on a group no line
-  can name, `IsHumanInVehicle` of people group 0, or a once-compared count asked for none or fewer
+  can name, or a once-compared count asked for none or fewer
   ([MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other becomes
-  `never`. Approximations, none in shipped maps: `GoodsInHouses` and `GoodsInVehicles` asking
-  for none of a recordless good hold once their group has a member; `IsHumanInVehicle` of vehicle
-  group 0 holds while its people group is empty.
+  `never`. Approximation, none in shipped maps: `GoodsInHouses` and `GoodsInVehicles` asking for
+  none of a recordless good hold once their group has a member.
 
 | `UntypedReason` | The line has |
 | --- | --- |
@@ -113,7 +112,6 @@ signal or tribute.
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
-| `untaggedNotRead` | group number 0 in a group field the game reads no one in |
 
 **Lost.** A row the game reads that no typed field holds is left out and counted as lost: it may
 change play. No shipped map has one.

@@ -113,9 +113,10 @@ export type SlotPick =
       /** The kinds of group the slot takes: its one, or each of a field of several. */
       readonly groups: readonly GroupKind[];
       readonly keep: boolean;
-      /** The form for no group: `none` where the line gives a group, `untagged` where it picks by one,
-       *  none where it names a group always. */
-      readonly noGroup: 'none' | 'untagged' | null;
+      /** `none` where the line gives a group or spares one, which then gives or spares none. */
+      readonly noGroup: 'none' | null;
+      /** Whether the slot takes the untagged group of each of its kinds: a line that reads a group. */
+      readonly untagged: boolean;
     }
   | { readonly kind: 'rule' | 'text' | 'page' | 'tribute' | 'signal' }
   | { readonly kind: 'stance'; readonly stances: readonly Attitude[] }
@@ -149,19 +150,18 @@ function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
 }
 
 const GROUP_PICKS = {
-  people: { groups: ['people'], keep: false, noGroup: null },
-  peopleOrUntagged: { groups: ['people'], keep: false, noGroup: 'untagged' },
-  vehicles: { groups: ['vehicles'], keep: false, noGroup: null },
-  buildings: { groups: ['buildings'], keep: false, noGroup: null },
-  animals: { groups: ['animals'], keep: false, noGroup: null },
-  newPeople: { groups: ['people'], keep: false, noGroup: 'none' },
-  newPeopleOrKeep: { groups: ['people'], keep: true, noGroup: 'none' },
-  newVehicles: { groups: ['vehicles'], keep: false, noGroup: 'none' },
-  newVehiclesOrKeep: { groups: ['vehicles'], keep: true, noGroup: 'none' },
-  newBuildings: { groups: ['buildings'], keep: false, noGroup: 'none' },
-  newBuildingsOrKeep: { groups: ['buildings'], keep: true, noGroup: 'none' },
-  newAnimals: { groups: ['animals'], keep: false, noGroup: 'none' },
-  buildingsOrNone: { groups: ['buildings'], keep: false, noGroup: 'none' },
+  people: { groups: ['people'], keep: false, noGroup: null, untagged: true },
+  vehicles: { groups: ['vehicles'], keep: false, noGroup: null, untagged: true },
+  buildings: { groups: ['buildings'], keep: false, noGroup: null, untagged: true },
+  animals: { groups: ['animals'], keep: false, noGroup: null, untagged: true },
+  newPeople: { groups: ['people'], keep: false, noGroup: 'none', untagged: false },
+  newPeopleOrKeep: { groups: ['people'], keep: true, noGroup: 'none', untagged: false },
+  newVehicles: { groups: ['vehicles'], keep: false, noGroup: 'none', untagged: false },
+  newVehiclesOrKeep: { groups: ['vehicles'], keep: true, noGroup: 'none', untagged: false },
+  newBuildings: { groups: ['buildings'], keep: false, noGroup: 'none', untagged: false },
+  newBuildingsOrKeep: { groups: ['buildings'], keep: true, noGroup: 'none', untagged: false },
+  newAnimals: { groups: ['animals'], keep: false, noGroup: 'none', untagged: false },
+  buildingsOrNone: { groups: ['buildings'], keep: false, noGroup: 'none', untagged: true },
 } as const;
 
 /** What field `name` of `slot` holds. */
@@ -222,7 +222,6 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'seconds':
       return { kind: 'time', min: 0, max: INT32_MAX };
     case 'people':
-    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':
@@ -236,13 +235,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'buildingsOrNone':
       return { kind: 'group', ...GROUP_PICKS[field.value] };
     case 'group':
-    case 'groupOrUntagged':
-      return {
-        kind: 'group',
-        groups: field.groups ?? [],
-        keep: false,
-        noGroup: field.value === 'group' ? null : 'untagged',
-      };
+      return { kind: 'group', groups: field.groups ?? [], keep: false, noGroup: null, untagged: true };
     case 'rule':
     case 'text':
     case 'page':

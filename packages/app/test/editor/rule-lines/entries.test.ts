@@ -156,15 +156,18 @@ describe('the entries of a slot list', () => {
     const from = await source();
     const groups = [90, 6, 200].map((number) => ({ id: `gp${number}`, kind: 'people' }) as const);
     const listed = slotChoices(
-      { kind: 'group', groups: ['people'], keep: false, noGroup: 'untagged' },
+      { kind: 'group', groups: ['people'], keep: false, noGroup: null, untagged: true },
       { ...from, script: { ...from.script, groups } },
     );
-    expect(listed?.map((entry) => entry.value)).toEqual(['gp6', 'gp90', 'gp200', 'untagged']);
+    expect(listed?.map((entry) => entry.value)).toEqual(['gp6', 'gp90', 'gp200', 'untaggedPeople']);
   });
 
   it('offers a count to take what it counts out of its groups or to leave them as they are', async () => {
     const from = await source();
-    const listed = slotChoices({ kind: 'group', groups: ['buildings'], keep: true, noGroup: 'none' }, from);
+    const listed = slotChoices(
+      { kind: 'group', groups: ['buildings'], keep: true, noGroup: 'none', untagged: false },
+      from,
+    );
     expect(listed?.slice(-2)).toEqual([
       { label: 'usuń z ich grup', value: 'none' },
       { label: 'tylko policz, grupy bez zmian', value: 'keep' },

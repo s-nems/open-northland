@@ -524,7 +524,7 @@ describe('script index', () => {
 
   it('counts no named form or unfilled field as a use', () => {
     const index = scriptIndex(scope(rulesScript()));
-    expect(index.usesOf('untagged')).toEqual([]);
+    expect(index.usesOf('untaggedPeople')).toEqual([]);
     expect(index.usesOf('wholeMap')).toEqual([]);
     expect(index.usesOf('none')).toEqual([]);
     expect(index.usesOf('sq1')).toEqual([

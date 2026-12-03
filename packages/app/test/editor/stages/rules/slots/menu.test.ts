@@ -90,7 +90,11 @@ describe('a slot of the opened rule', () => {
     expect(entries()).toEqual(['Plaża10, 12']);
     click(entry('Plaża'));
     expect(menu()).toBeNull();
-    expect(rulesOf(model)[4]?.actions[2]).toEqual({ kind: 'sendGroup', group: 'untagged', point: 'p1' });
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({
+      kind: 'sendGroup',
+      group: 'untaggedPeople',
+      point: 'p1',
+    });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
     // A filled slot is named by what it is, not only by what it holds.

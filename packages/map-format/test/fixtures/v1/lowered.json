@@ -2256,6 +2256,15 @@
                     "hy": 8
                   },
                   "range": 3,
+                  "vehicleId": 0
+                },
+                {
+                  "opcode": "FindPosByVehicles",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3,
                   "vehicleId": 3
                 }
               ],
@@ -2563,6 +2572,11 @@
                   "humanId": 1,
                   "opcode": "IsHumanInVehicle",
                   "vehicleId": 3
+                },
+                {
+                  "humanId": 0,
+                  "opcode": "IsHumanInVehicle",
+                  "vehicleId": 0
                 }
               ],
               "other": [],
@@ -3227,6 +3241,18 @@
                 {
                   "humanId": 0,
                   "opcode": "RemoveHumans"
+                },
+                {
+                  "opcode": "RemoveVehicles",
+                  "vehicleId": 0
+                },
+                {
+                  "objectId": 0,
+                  "opcode": "RemoveHouses"
+                },
+                {
+                  "objectId": 0,
+                  "opcode": "RemoveAnimals"
                 },
                 {
                   "opcode": "RemoveVehicles",
@@ -4585,6 +4611,11 @@
                   "amount": 1,
                   "objectId": 2,
                   "opcode": "SetHouseExtensionLevel"
+                },
+                {
+                  "amount": 1,
+                  "objectId": 0,
+                  "opcode": "SetHouseExtensionLevel"
                 }
               ],
               "successfullIf": 0,
@@ -4852,6 +4883,17 @@
                 {
                   "amount": 1,
                   "objectId": 2,
+                  "opcode": "RemoveHPsOfHousesInAreaX",
+                  "player": 0,
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "amount": 1,
+                  "objectId": 0,
                   "opcode": "RemoveHPsOfHousesInAreaX",
                   "player": 0,
                   "point": {

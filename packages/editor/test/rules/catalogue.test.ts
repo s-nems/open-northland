@@ -87,7 +87,7 @@ describe('rule catalogue', () => {
       'vehiclesNearBuildings',
       'peopleNearPeople',
     ]);
-    const send = RESULT_ROWS.sendGroup.readings.pick({ group: 'untagged' }, names);
+    const send = RESULT_ROWS.sendGroup.readings.pick({ group: 'untaggedPeople' }, names);
     expect(send).toBe('people');
   });
 

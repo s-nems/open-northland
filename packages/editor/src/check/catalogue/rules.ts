@@ -8,6 +8,7 @@ import {
   type ScriptDocument,
   storedIn,
   type Unit,
+  untaggedKind,
 } from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
@@ -18,8 +19,6 @@ import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
 import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
-/** The value a group field holds for everyone never given a group, of every player. */
-const UNTAGGED = 'untagged';
 /** The condition that holds while nothing of a group is left, a group nothing filled included. */
 const NOTHING_LEFT = 'groupGone';
 /** The fields through which a line puts what it makes, counts or renumbers into a group. */
@@ -113,9 +112,12 @@ function trapsIn(
           ),
         );
       // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
-      if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
+      if (fields.some((field) => untaggedKind(storedIn(line, field)) !== undefined))
+        atLine('rules.untaggedGroup');
+      // The untagged of a kind holds every unit never given a group, which no line has to fill.
       const gone = line.kind === NOTHING_LEFT ? line.group : null;
-      if (gone !== null && !filled.has(gone)) atLine('rules.emptyGroupDied');
+      if (gone !== null && untaggedKind(gone) === undefined && !filled.has(gone))
+        atLine('rules.emptyGroupDied');
       if (line.kind === 'openTribute' && line.tribute !== null && !priced(rule, at, line.tribute, pricing))
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');

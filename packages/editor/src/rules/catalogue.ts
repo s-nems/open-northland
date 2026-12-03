@@ -15,6 +15,7 @@ import {
   type PERSON_TRAITS,
   RESULT_KINDS,
   storedIn,
+  untaggedKind,
 } from '@open-northland/map-format';
 import type { SentenceNames } from './sentences/values.js';
 
@@ -109,17 +110,15 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
 }
 
 type GroupKind = Group['kind'];
-/** The named group of every person never given a group, which reads as a people group. */
-const UNTAGGED = 'untagged';
 
-/** The kind of the group `value` names among `kinds`: `untagged` is people, and a group unfilled, gone
- *  or of a kind the line does not take reads as the first kind. */
+/** The kind of the group `value` names among `kinds`: an untagged group is of its kind, and a group
+ *  unfilled, gone or of a kind the line does not take reads as the first kind. */
 function groupKindIn<const Kinds extends readonly [GroupKind, ...GroupKind[]]>(
   kinds: Kinds,
   value: string | null,
   names: SentenceNames,
 ): Kinds[number] {
-  const kind = value === UNTAGGED ? 'people' : value === null ? undefined : names.group(value)?.kind;
+  const kind = untaggedKind(value) ?? (value === null ? undefined : names.group(value)?.kind);
   return kinds.find((each) => each === kind) ?? kinds[0];
 }
 

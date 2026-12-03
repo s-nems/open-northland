@@ -4,6 +4,7 @@ import {
   type RuleId,
   type ScriptDocument,
   storedIn,
+  UNTAGGED_GROUPS,
   type UnitId,
 } from '@open-northland/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
@@ -119,11 +120,11 @@ export function namedUnits(script: ScriptDocument): Set<string> {
 
 /** The values a group field holds in place of a group: a line with one counts whatever group a unit
  *  is in. */
-const NO_GROUP_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'none']);
+const NO_GROUP_FORMS: ReadonlySet<unknown> = new Set(['none', ...Object.values(UNTAGGED_GROUPS)]);
 
 /**
  * The rules with a condition that counts or finds the units of `seat` no group holds: a group field set
- * to `untagged` or `none` on a line for that seat or for no player at all. A start's units are such
+ * to an untagged group or `none` on a line for that seat or for no player at all. A start's units are such
  * units, so a start's edit changes what those rules count.
  */
 export function untaggedCounters(script: ScriptDocument, seat: Unit['seat']): RuleId[] {

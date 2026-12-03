@@ -190,8 +190,8 @@ describe('content name stage', () => {
 
   it('refuses a line that gives people a good no slot takes', () => {
     const actions = [
-      { kind: 'equipPeople', people: 'untagged', good: 'wood' },
-      { kind: 'equipPeople', people: 'untagged', good: 'mead' },
+      { kind: 'equipPeople', people: 'untaggedPeople', good: 'wood' },
+      { kind: 'equipPeople', people: 'untaggedPeople', good: 'mead' },
     ];
     expect(refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)]) }))).toEqual([
       'contentNames.notEquipment @ script folders.0.rules.0.actions.0.good',

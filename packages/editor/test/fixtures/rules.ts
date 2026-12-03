@@ -111,7 +111,7 @@ export function rulesScript(): ScriptDocument {
             actions: [
               { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 },
               { kind: 'switchOnRule', rule: 'r5' },
-              { kind: 'sendGroup', group: 'untagged', point: null },
+              { kind: 'sendGroup', group: 'untaggedPeople', point: null },
             ],
           },
         ],

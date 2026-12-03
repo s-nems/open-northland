@@ -204,6 +204,9 @@ export {
   RESULT_PICKS,
   SEAT_VALUES,
   storedIn,
+  UNTAGGED_GROUPS,
+  type UntaggedGroup,
+  untaggedKind,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from './script/lines.js';

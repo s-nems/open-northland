@@ -160,7 +160,16 @@ describe('typed-line table', () => {
     }>();
     expectTypeOf<Line<'equipPeople'>>().toEqualTypeOf<{
       readonly kind: 'equipPeople';
-      readonly people: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'untagged' | null;
+      readonly people:
+        | `gp${number}`
+        | `gv${number}`
+        | `go${number}`
+        | `ga${number}`
+        | 'untaggedPeople'
+        | 'untaggedVehicles'
+        | 'untaggedBuildings'
+        | 'untaggedAnimals'
+        | null;
       readonly good: string | null;
     }>();
     expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never' }>();
@@ -221,7 +230,7 @@ describe('typed-line table', () => {
     ).toBe(false);
   });
 
-  it('names no group by `none` where a line gives one, and by `untagged` only where the game reads people of no group', () => {
+  it('names no group by `none` where a line gives one, and the units never given one where it reads a group', () => {
     const spawn = {
       kind: 'spawnPeople',
       seat: 0,
@@ -232,14 +241,17 @@ describe('typed-line table', () => {
       count: 1,
     };
     expect(ActionLine.safeParse({ ...spawn, into: 'none' }).success).toBe(true);
-    expect(ActionLine.safeParse({ ...spawn, into: 'untagged' }).success).toBe(false);
-    expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'untagged' }).success).toBe(true);
+    expect(ActionLine.safeParse({ ...spawn, into: 'untaggedPeople' }).success).toBe(false);
+    expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'untaggedAnimals' }).success).toBe(true);
     expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'none' }).success).toBe(false);
-    expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'untagged' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'untaggedBuildings' }).success).toBe(true);
     const renumber = { kind: 'regroupVehicles', vehicles: 'gv2', into: 'none' };
     expect(ActionLine.safeParse(renumber).success).toBe(true);
-    expect(ActionLine.safeParse({ ...renumber, vehicles: 'untagged' }).success).toBe(false);
-    expect(ActionLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
+    expect(ActionLine.safeParse({ ...renumber, vehicles: 'untaggedVehicles' }).success).toBe(true);
+    expect(ActionLine.safeParse({ ...renumber, into: 'untaggedVehicles' }).success).toBe(false);
+    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5 };
+    for (const except of ['go3', 'untaggedBuildings', 'none'])
+      expect(ActionLine.safeParse({ ...damage, except }).success).toBe(true);
   });
 
   it('bounds each number as tightly as the game reads it', () => {
@@ -407,7 +419,7 @@ describe('a kind that picks the opcode a line runs as', () => {
     ...NO_PARTS,
     overrides: {
       NearPeople: {
-        humanId: { field: 'a', value: 'peopleOrUntagged' },
+        humanId: { field: 'a', value: 'people' },
         otherHumanId: { field: 'b', value: 'people' },
       },
       NearVehicle: { humanId: { field: 'a', value: 'people' }, vehicleId: { field: 'b', value: 'vehicles' } },
@@ -459,13 +471,24 @@ describe('a kind that picks the opcode a line runs as', () => {
     const table = lineTable(NEAR_ROWS, NEAR);
     const groups = ['people', 'vehicles'];
     expect(table.fields.near).toEqual([
-      { name: 'a', value: 'groupOrUntagged', into: ['humanId'], groups },
+      { name: 'a', value: 'group', into: ['humanId'], groups },
       { name: 'b', value: 'group', into: ['otherHumanId'], groups },
       { name: 'range', value: 'range', into: ['range'] },
     ]);
     const lower = (a: string, b: string) =>
       lowerLine(SCOPE, table.fields, table.picks, { kind: 'near', a, b, range: 3 }, 'line');
-    expect(lower('untagged', 'gp5')).toEqual({ opcode: 'NearPeople', humanId: 0, otherHumanId: 5, range: 3 });
+    expect(lower('untaggedPeople', 'gp5')).toEqual({
+      opcode: 'NearPeople',
+      humanId: 0,
+      otherHumanId: 5,
+      range: 3,
+    });
+    expect(lower('gp5', 'untaggedVehicles')).toEqual({
+      opcode: 'NearVehicle',
+      humanId: 5,
+      vehicleId: 0,
+      range: 3,
+    });
     expect(lower('gp5', 'gv6')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
     expect(lower('gv6', 'gp5')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
     expect(lower('gv6', 'gv6')).toEqual({
@@ -552,8 +575,26 @@ describe('a kind that picks the opcode a line runs as', () => {
     }>();
     expectTypeOf<TypedLines<typeof NEAR_ROWS, typeof NEAR>>().toEqualTypeOf<{
       readonly kind: 'near';
-      readonly a: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'untagged' | null;
-      readonly b: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | null;
+      readonly a:
+        | `gp${number}`
+        | `gv${number}`
+        | `go${number}`
+        | `ga${number}`
+        | 'untaggedPeople'
+        | 'untaggedVehicles'
+        | 'untaggedBuildings'
+        | 'untaggedAnimals'
+        | null;
+      readonly b:
+        | `gp${number}`
+        | `gv${number}`
+        | `go${number}`
+        | `ga${number}`
+        | 'untaggedPeople'
+        | 'untaggedVehicles'
+        | 'untaggedBuildings'
+        | 'untaggedAnimals'
+        | null;
       readonly range: number | null;
     }>();
   });
@@ -598,7 +639,6 @@ describe('lowering a typed line', () => {
     areaOrWholeMap: 'a1',
     square: 'sq1',
     people: 'g-people',
-    peopleOrUntagged: 'g-people',
     vehicles: 'g-vehicles',
     buildings: 'g-buildings',
     animals: 'g-animals',

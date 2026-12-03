@@ -251,7 +251,13 @@ export function slotListing(
     case 'tribe':
       return listing(slotChoices({ kind: 'tribe' }, source()) ?? [], held);
     case 'group': {
-      const people = { kind: 'group', groups: ['people'], keep: false, noGroup: null } as const;
+      const people = {
+        kind: 'group',
+        groups: ['people'],
+        keep: false,
+        noGroup: null,
+        untagged: false,
+      } as const;
       return listing(slotChoices(people, source()) ?? [], held);
     }
     case 'signal': {

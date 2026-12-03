@@ -30,6 +30,7 @@ import {
   RESULT_FIELDS,
   RESULT_PICKS,
   storedIn,
+  untaggedKind,
   WEATHER_DENSITY_STEP,
 } from '../script/lines.js';
 import {
@@ -79,9 +80,10 @@ export function placeOf<Kind extends PlaceKind>(
   return place as Extract<Place, { kind: Kind }>;
 }
 
-/** The mission object id a group field holds: no group is the number the game keeps for none. */
+/** The mission object id a group field holds: no group, and the untagged of a kind, are the number the
+ *  game keeps for none. */
 function groupNumber(scope: LineScope, value: string, where: string): number {
-  if (value === 'untagged' || value === 'none') return UNTAGGED_GROUP_NUMBER;
+  if (value === 'none' || untaggedKind(value) !== undefined) return UNTAGGED_GROUP_NUMBER;
   if (value === 'keep') return KEEP_GROUP_NUMBER;
   return idNumber(named(scope.groups, value, where).id);
 }
@@ -141,7 +143,6 @@ function lowerField(
       return;
     }
     case 'people':
-    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':
@@ -154,7 +155,6 @@ function lowerField(
     case 'newAnimals':
     case 'buildingsOrNone':
     case 'group':
-    case 'groupOrUntagged':
       params[first] = groupNumber(scope, String(value), where);
       return;
     case 'rule':

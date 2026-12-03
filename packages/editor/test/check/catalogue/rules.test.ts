@@ -123,7 +123,7 @@ describe('the rule traps', () => {
             { kind: 'groupGone', group: 'gp201' },
             { kind: 'groupGone', group: 'gp202' },
           ],
-          actions: [{ kind: 'removeGroup', group: 'untagged' }],
+          actions: [{ kind: 'removeGroup', group: 'untaggedPeople' }],
         }),
         rule('r2', {
           actions: [

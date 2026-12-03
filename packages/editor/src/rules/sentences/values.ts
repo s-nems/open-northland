@@ -22,6 +22,7 @@ import {
   namesMask,
   PERSON_TRAITS,
   type Place,
+  untaggedKind,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
@@ -165,7 +166,7 @@ export function placeText(id: string, context: SentenceContext): string {
  *  keeps for none. */
 export function groupText(id: string, context: SentenceContext): string {
   const { values } = context.vocabulary;
-  if (id === 'untagged') return fill(values.untagged, { number: UNTAGGED_GROUP_NUMBER });
+  if (untaggedKind(id) !== undefined) return fill(values.untagged, { number: UNTAGGED_GROUP_NUMBER });
   if (id === 'none') return fill(values.noGroup, { number: UNTAGGED_GROUP_NUMBER });
   const group = context.names.group(id);
   return numberedText(group && { label: group.label, number: idNumber(group.id) }, id, context);
@@ -308,7 +309,6 @@ export function slotText(
     case 'square':
       return placeText(value, context);
     case 'people':
-    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':
@@ -323,7 +323,6 @@ export function slotText(
     case 'newAnimals':
     case 'buildingsOrNone':
     case 'group':
-    case 'groupOrUntagged':
       return groupText(value, context);
     case 'limit':
       return context.vocabulary.values.all;

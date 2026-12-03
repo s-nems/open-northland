@@ -66,10 +66,8 @@ const EXAMPLE_VALUES = {
   newBuildingsOrKeep: GROUPS.buildings,
   newAnimals: GROUPS.animals,
   buildingsOrNone: GROUPS.buildings,
-  peopleOrUntagged: GROUPS.people,
   // A field of several kinds of group holds one of its first kind (`exampleValue`).
   group: GROUPS.people,
-  groupOrUntagged: GROUPS.people,
   rule: 'r1',
   text: 't1',
   page: 'pg1',

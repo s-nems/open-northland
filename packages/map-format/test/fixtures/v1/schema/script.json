@@ -924,7 +924,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1047,7 +1047,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1068,7 +1068,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1099,7 +1099,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1109,7 +1109,7 @@
                           "otherGroup": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1140,7 +1140,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1513,7 +1513,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1523,7 +1523,7 @@
                           "vehicles": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1544,7 +1544,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -1904,7 +1904,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -2314,7 +2314,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -2731,7 +2731,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -3043,7 +3043,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -3105,7 +3105,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -3136,7 +3136,7 @@
                           "vehicles": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -3372,7 +3372,7 @@
                           "group": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -3445,7 +3445,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -4148,7 +4148,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -4241,7 +4241,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -4479,7 +4479,7 @@
                           "buildings": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5008,7 +5008,7 @@
                           "except": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.newPeople"
+                                "$ref": "#/$defs/line.buildingsOrNone"
                               },
                               {
                                 "type": "null"
@@ -5050,7 +5050,7 @@
                           "buildings": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5084,7 +5084,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5094,7 +5094,7 @@
                           "vehicles": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5115,7 +5115,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5160,7 +5160,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5191,7 +5191,7 @@
                           "buildings": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5266,7 +5266,7 @@
                           "vehicles": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5355,7 +5355,7 @@
                           "vehicles": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/GroupId"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -5430,7 +5430,7 @@
                           "people": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
+                                "$ref": "#/$defs/line.people"
                               },
                               {
                                 "type": "null"
@@ -7545,6 +7545,17 @@
         }
       ]
     },
+    "line.buildingsOrNone": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/line.people"
+        },
+        {
+          "type": "string",
+          "const": "none"
+        }
+      ]
+    },
     "line.casualtyTally": {
       "type": "string",
       "enum": ["peopleLost", "soldiersLost", "peopleKilled"]
@@ -7653,14 +7664,14 @@
         }
       ]
     },
-    "line.peopleOrUntagged": {
+    "line.people": {
       "anyOf": [
         {
           "$ref": "#/$defs/GroupId"
         },
         {
           "type": "string",
-          "const": "untagged"
+          "enum": ["untaggedPeople", "untaggedVehicles", "untaggedBuildings", "untaggedAnimals"]
         }
       ]
     },

@@ -70,7 +70,7 @@ describe('shape stage', () => {
 
   it('refuses on a converted original a result of ours, which only the editor writes', () => {
     const original = originalMeta('maps/dolina');
-    const actions = [{ kind: 'equipPeople', people: 'untagged', good: 'mead' }, { kind: 'nothing' }];
+    const actions = [{ kind: 'equipPeople', people: 'untaggedPeople', good: 'mead' }, { kind: 'nothing' }];
     const equipping = scriptWithRules([rule('r1', [], actions)]);
     expect(refusalsOf(draft({ meta: original, script: equipping }))).toEqual([
       'shape.editorOnly @ script folders.0.rules.0.actions.0',

@@ -2,7 +2,7 @@ import type { MapDiplomacy } from '../schema/maps/script.js';
 
 /** The script player every named seat form stands for. */
 export const NAMED_SEAT_PLAYER = 20;
-/** The mission object id `'untagged'` stands for in a group field. */
+/** The mission object id of every unit never given one, which an untagged group stands for. */
 export const UNTAGGED_GROUP_NUMBER = 0;
 /** The mission object id `'keep'` stands for in a count goal: the one id `BuildHumans` leaves its
  *  matches' ids alone for (reading), which `BuildHouses` and `BuildVehicles` follow here. */

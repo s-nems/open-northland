@@ -17,6 +17,7 @@ import {
   type Place,
   type ScriptDocument,
   storedIn,
+  UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
@@ -163,7 +164,7 @@ function readings(
 export const byNumber = (a: { readonly id: string }, b: { readonly id: string }): number =>
   idNumber(a.id) - idNumber(b.id);
 
-function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPick): SlotChoice[] {
+function groups(source: ChoiceSource, { groups: kinds, keep, noGroup, untagged }: GroupPick): SlotChoice[] {
   const { slots } = source.words;
   const members = new Map<string, number>();
   for (const unit of source.script.units) {
@@ -181,14 +182,16 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPic
         value: group.id,
       };
     });
+  const unnumbered = untagged
+    ? kinds.map((kind) => ({
+        label: slots.untagged,
+        detail: slots.untaggedNote,
+        value: UNTAGGED_GROUPS[kind],
+      }))
+    : [];
   // A count that may keep its matches' groups takes them out of their groups at none.
-  const none =
-    noGroup === null
-      ? []
-      : noGroup === 'none'
-        ? [{ label: keep ? slots.leaveGroups : slots.noGroup, value: noGroup }]
-        : [{ label: slots.untagged, detail: slots.untaggedNote, value: noGroup }];
-  return [...listed, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
+  const none = noGroup === null ? [] : [{ label: keep ? slots.leaveGroups : slots.noGroup, value: noGroup }];
+  return [...listed, ...unnumbered, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }
 
 /** The `[GfxHouse]` records of the tribe `seat` plays, every record without one. */

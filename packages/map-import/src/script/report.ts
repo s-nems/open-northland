@@ -13,10 +13,7 @@ export type UntypedReason =
   /** Its stance is neither a state name nor a code 1..3. */
   | 'stanceUnreadable'
   /** A value lies outside its stored field's range. */
-  | 'valueOutOfRange'
-  /** A group field holds number 0 where the game reads it as no one: only the people fields that
-   *  store `untagged` read it as every person never given a group. */
-  | 'untaggedNotRead';
+  | 'valueOutOfRange';
 
 /** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.
  *  No shipped map has one; each is counted and warned of. */

@@ -33,6 +33,7 @@ import {
   RESULT_KINDS,
   type RuleId,
   TextId,
+  UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
@@ -105,26 +106,19 @@ const HOLD_FOR_NO_AMOUNT: ReadonlySet<string> = new Set([
   'NumberOfGoodsTraded',
 ]);
 const AMOUNT_PARAM = 'amount';
-/** The conditions that hold while every person of their group sits in a vehicle, so at once for people
- *  group 0, which names no one there. */
-const HOLD_FOR_NO_PEOPLE: ReadonlySet<string> = new Set(['IsHumanInVehicle']);
-const PEOPLE_PARAM = 'humanId';
 
 /**
  * Whether the game always meets a condition no typed line holds: one whose name it does not know
- * (`decoded` null), one that waits for nothing of an unnameable group to be left, one that asks people
- * group 0 to sit in a vehicle, and a count that holds for no amount. Any other known condition counts or
- * finds something and, with a player that is no seat, a name of no record, a rule past the script or a
- * group no unit carries, finds nothing. Approximation, none in the shipped maps: `GoodsInHouses` and
- * `GoodsInVehicles` asked for none of a good without a record hold once their group has a member, and
- * `IsHumanInVehicle` of vehicle group 0 holds while its people group is empty; all are stored as never
- * met.
+ * (`decoded` null), one that waits for nothing of an unnameable group to be left, and a count that
+ * holds for no amount. Any other known condition counts or finds something and, with a player that is
+ * no seat, a name of no record, a rule past the script or a group no unit carries, finds nothing. Approximation, none in the shipped maps: `GoodsInHouses` and
+ * `GoodsInVehicles` asked for none of a good without a record hold once their group has a member; both
+ * are stored as never met.
  */
 function alwaysMet(decoded: Decoded | null): boolean {
   if (decoded === null) return true;
   const opcode = String(decoded.opcode);
   if (HOLD_FOR_NOTHING.has(opcode)) return true;
-  if (HOLD_FOR_NO_PEOPLE.has(opcode) && decoded[PEOPLE_PARAM] === UNTAGGED_GROUP_NUMBER) return true;
   const amount = decoded[AMOUNT_PARAM];
   return HOLD_FOR_NO_AMOUNT.has(opcode) && typeof amount === 'number' && amount <= 0;
 }
@@ -183,7 +177,6 @@ type GroupKind = 'people' | 'vehicles' | 'buildings' | 'animals';
 /** The kind of group each group field of one kind holds. */
 const GROUP_KINDS = {
   people: 'people',
-  peopleOrUntagged: 'people',
   vehicles: 'vehicles',
   buildings: 'buildings',
   animals: 'animals',
@@ -196,6 +189,14 @@ const GROUP_KINDS = {
   newAnimals: 'animals',
   buildingsOrNone: 'buildings',
 } as const satisfies Partial<Record<LineValue, GroupKind>>;
+/** The group fields of a line that reads a group, rather than one that gives what it makes a group. */
+const READS_GROUP: ReadonlySet<LineValue> = new Set([
+  'people',
+  'vehicles',
+  'buildings',
+  'animals',
+  'buildingsOrNone',
+]);
 
 /** What `field` stores for a line's decoded parameters. Throws {@link Unstorable} for a value the field
  *  cannot hold. */
@@ -252,7 +253,6 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return registry.area(hx, hy, range);
     }
     case 'people':
-    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':
@@ -266,11 +266,10 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'buildingsOrNone': {
       const number = numberOf(value);
       const kind = GROUP_KINDS[field.value];
+      // A line that reads a group reads number 0 as every unit of its kind never given one; a line that
+      // makes, counts or renumbers gives none.
       if (number === UNTAGGED_GROUP_NUMBER) {
-        if (field.value === 'peopleOrUntagged') return 'untagged';
-        // A field that names a group to read finds none of number 0, which only these people read; a
-        // line that makes, marks or spares a group gives or spares none.
-        if (kind === field.value) throw new Unstorable('untaggedNotRead');
+        if (READS_GROUP.has(field.value)) return UNTAGGED_GROUPS[kind];
         draft.changes.push('namedForm');
         return 'none';
       }
@@ -280,7 +279,6 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return registry.group(kind, number);
     }
     case 'group':
-    case 'groupOrUntagged':
       // A pick reads one kind of group (`lineTable`).
       throw new Error(`script lift: a pick reads ${field.name} as several kinds of group`);
     case 'casualtyTally':

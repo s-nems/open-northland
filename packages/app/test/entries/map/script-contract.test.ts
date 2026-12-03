@@ -251,7 +251,7 @@ describe('the rule semantics a map document relies on', () => {
               // The people of both seats without a group go; a wave for the closed seat places nobody.
               rule('r3', {
                 actions: [
-                  { kind: 'removeGroup', group: 'untagged' },
+                  { kind: 'removeGroup', group: 'untaggedPeople' },
                   wave(CLOSED_SEAT, CLOSED_SEAT_GROUP),
                   wave(OPEN_SEAT, OPEN_SEAT_GROUP),
                 ],

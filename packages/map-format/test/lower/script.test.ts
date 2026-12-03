@@ -677,7 +677,7 @@ describe('lowerScript, refusals', () => {
     scriptWithRules([rule('r0', [], [action])], fields);
 
   it('refuses a document it cannot lower with a reason and the path of the value', () => {
-    expect(refusal(withAction({ kind: 'namePerson', people: 'untagged', text: null }))).toBe(
+    expect(refusal(withAction({ kind: 'namePerson', people: 'untaggedPeople', text: null }))).toBe(
       'emptyField rules.r0.actions.0.text',
     );
     expect(refusal(withAction({ kind: 'switchOnRule', rule: 'r9' }))).toBe(

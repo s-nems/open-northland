@@ -98,7 +98,7 @@ describe('references stage', () => {
       { kind: 'travelToMap', map: 's9' },
       { kind: 'travelToMap', map: { campaign: 2, mission: 3 } },
       { kind: 'revealArea', seat: 0, area: 'wholeMap' },
-      { kind: 'removeGroup', group: 'untagged' },
+      { kind: 'removeGroup', group: 'untaggedPeople' },
     ];
     const path = (list: string, at: number, field: string) =>
       `script folders.0.rules.0.${list}.${at}.${field}`;
@@ -116,25 +116,33 @@ describe('references stage', () => {
     ]);
   });
 
-  it('takes in a field of several kinds of group only a group of one of them', () => {
+  it('takes in a field of several kinds of group only a group of one of them, or its untagged', () => {
     const groups = [group('gp1', 'people'), group('go2', 'buildings'), group('ga3', 'animals')];
     const conditions = [
       { kind: 'groupInArea', group: 'gp1', area: 'a2' },
       { kind: 'groupInArea', group: 'go2', area: 'a2' },
       { kind: 'groupNear', group: 'gp1', otherGroup: 'ga3', range: 2 },
+      { kind: 'groupInArea', group: 'untaggedVehicles', area: 'a2' },
+      { kind: 'groupInArea', group: 'untaggedAnimals', area: 'a2' },
     ];
     const actions = [
       { kind: 'addGoodsToGroup', group: 'go2', good: 'axe', amount: 1 },
       { kind: 'addGoodsToGroup', group: 'gp1', good: 'axe', amount: 1 },
       { kind: 'transferGroup', group: 'ga3', to: 0 },
+      { kind: 'regroupVehicles', vehicles: 'untaggedPeople', into: 'none' },
+      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', hitpoints: 1, except: 'untaggedBuildings' },
+      { kind: 'damageBuildingsInArea', seat: 0, area: 'a2', hitpoints: 1, except: 'untaggedAnimals' },
     ];
     const at = (list: string, index: number, field: string) =>
       `script folders.0.rules.0.${list}.${index}.${field}`;
     expect(refusedRule(conditions, actions, { groups, places: [AREA] })).toEqual([
       `references.wrongKind @ ${at('conditions', 1, 'group')}`,
       `references.wrongKind @ ${at('conditions', 2, 'otherGroup')}`,
+      `references.wrongKind @ ${at('conditions', 4, 'group')}`,
       `references.wrongKind @ ${at('actions', 1, 'group')}`,
       `references.wrongKind @ ${at('actions', 2, 'group')}`,
+      `references.wrongKind @ ${at('actions', 3, 'vehicles')}`,
+      `references.wrongKind @ ${at('actions', 5, 'except')}`,
     ]);
     const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'ga3' }], [])], { groups });
     expect(refusalsOf(draft({ script: animals }))).toEqual([]);

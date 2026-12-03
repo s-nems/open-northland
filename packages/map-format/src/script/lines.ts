@@ -73,8 +73,44 @@ export type MarkerStyle = (typeof MARKER_STYLES)[number];
 /** The landscape objects a removal in an area takes: every object, or the objects of one kind. */
 const REMOVAL_OBJECTS = ['all', 'blockers', 'waves', 'smoke', 'fogAndWaterfalls', 'fireAndSmoke'] as const;
 
-/** A group, or `untagged`: every person never given a group, of every player. */
-const GroupRef = z.union([GroupId, z.literal('untagged')]);
+/** The kinds of group, in the order a field of several lists them. */
+const GROUP_KINDS = [
+  'people',
+  'vehicles',
+  'buildings',
+  'animals',
+] as const satisfies readonly Group['kind'][];
+/**
+ * The named group of each kind that stands for every unit of that kind never given a group, of every
+ * player: the game's group number 0, which every line that reads a group compares as any other number.
+ */
+export const UNTAGGED_GROUPS = {
+  people: 'untaggedPeople',
+  vehicles: 'untaggedVehicles',
+  buildings: 'untaggedBuildings',
+  animals: 'untaggedAnimals',
+} as const satisfies Readonly<Record<Group['kind'], string>>;
+export type UntaggedGroup = (typeof UNTAGGED_GROUPS)[Group['kind']];
+const UNTAGGED_KINDS: ReadonlyMap<unknown, Group['kind']> = new Map(
+  GROUP_KINDS.map((kind) => [UNTAGGED_GROUPS[kind], kind]),
+);
+
+/** The kind of group `value` names as never given one, or undefined for any other value. */
+export function untaggedKind(value: unknown): Group['kind'] | undefined {
+  return UNTAGGED_KINDS.get(value);
+}
+
+/** A group a line reads, or the untagged of a kind; the references check holds either to the kinds
+ *  its field takes, as for any group id. */
+const ReadGroup = z.union([
+  GroupId,
+  z.enum([
+    UNTAGGED_GROUPS.people,
+    UNTAGGED_GROUPS.vehicles,
+    UNTAGGED_GROUPS.buildings,
+    UNTAGGED_GROUPS.animals,
+  ]),
+]);
 /** The group a line gives what it makes or marks, or `none`: it gives no group and takes any away. */
 const NewGroup = z.union([GroupId, z.literal('none')]);
 /** As `NewGroup`, or `keep`: what a count goal counts keeps the groups it has. */
@@ -110,12 +146,10 @@ export const LINE_VALUES = {
   /** Hexes. */
   range: Count,
   seconds: Count,
-  people: GroupId,
-  /** A people group, or `untagged`, where the game also reads every person never given a group. */
-  peopleOrUntagged: GroupRef,
-  vehicles: GroupId,
-  buildings: GroupId,
-  animals: GroupId,
+  people: ReadGroup,
+  vehicles: ReadGroup,
+  buildings: ReadGroup,
+  animals: ReadGroup,
   newPeople: NewGroup,
   newPeopleOrKeep: NewGroupOrKeep,
   newVehicles: NewGroup,
@@ -123,12 +157,11 @@ export const LINE_VALUES = {
   newBuildings: NewGroup,
   newBuildingsOrKeep: NewGroupOrKeep,
   newAnimals: NewGroup,
-  /** A buildings group a line spares, or `none`: it spares none. */
-  buildingsOrNone: z.union([GroupId, z.literal('none')]),
-  /** A group of any kind its field takes (`LineField.groups`); the group's kind picks the opcode. */
-  group: GroupId,
-  /** As `group`, or `untagged`, which reads as people. */
-  groupOrUntagged: GroupRef,
+  /** The buildings a line spares, or `none`: it spares none. */
+  buildingsOrNone: z.union([ReadGroup, z.literal('none')]),
+  /** A group of a kind its field takes (`LineField.groups`), or the untagged of such a kind; the kind
+   *  picks the opcode. */
+  group: ReadGroup,
   rule: RuleId,
   text: TextId,
   page: PageId,
@@ -232,7 +265,6 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   areaOrWholeMap: 'place',
   square: 'place',
   people: 'people',
-  peopleOrUntagged: 'people',
   vehicles: 'vehicles',
   buildings: 'buildings',
   animals: 'animals',
@@ -245,7 +277,6 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   newAnimals: 'animals',
   buildingsOrNone: 'buildings',
   group: 'group',
-  groupOrUntagged: 'group',
   rule: 'rule',
   text: 'text',
   page: 'page',
@@ -255,7 +286,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
 };
 /** The values a reference field holds in place of an id. */
 export const NAMED_FORMS: ReadonlySet<unknown> = new Set([
-  'untagged',
+  ...GROUP_KINDS.map((kind) => UNTAGGED_GROUPS[kind]),
   'none',
   'keep',
   'wholeMap',
@@ -343,13 +374,10 @@ type Overrides = {
   };
 };
 
-/** The people of a line the game also runs for every person never given a group. */
-const PEOPLE_OR_UNTAGGED = { field: 'people', value: 'peopleOrUntagged' } as const;
 /** The group of a kind of several kinds of group, as each of its opcodes reads it: the group's kind
  *  picks the opcode. */
 const GROUP = {
   people: { field: 'group', value: 'people' },
-  peopleOrUntagged: { field: 'group', value: 'peopleOrUntagged' },
   vehicles: { field: 'group', value: 'vehicles' },
   buildings: { field: 'group', value: 'buildings' },
   animals: { field: 'group', value: 'animals' },
@@ -406,7 +434,7 @@ const LINE_OVERRIDES = {
   FindHumans: { humanId: GROUP.people },
   FindVehicles: { vehicleId: GROUP.vehicles },
   FindHouses: { objectId: GROUP.buildings },
-  FindPosByHumans: { humanId: GROUP.peopleOrUntagged },
+  FindPosByHumans: { humanId: GROUP.people },
   FindPosByVehicles: { vehicleId: GROUP.vehicles },
   FindHumansByHumans: { humanId: GROUP.people },
   FindHumansByVehicles: { vehicleId: GROUP.vehicles, humanId: OTHER_GROUP.people },
@@ -451,16 +479,16 @@ const LINE_OVERRIDES = {
     level: { field: 'size', value: 'landscapeSize' },
     flag: { field: 'force', value: 'flag' },
   },
-  RemoveHumans: { humanId: GROUP.peopleOrUntagged },
+  RemoveHumans: { humanId: GROUP.people },
   RemoveVehicles: { vehicleId: GROUP.vehicles },
   RemoveHouses: { objectId: GROUP.buildings },
   AllowMap: { 'campaignId+mapId': SEPARATE_MAP },
   ExploreArea: { 'point+range': { field: 'area', value: 'areaOrWholeMap' } },
   SetExternalFlag: { flag: { field: 'raised', value: 'flag' } },
   SetDiplomacy: SEAT_PAIR,
-  ChangeHumanPlayerId: { humanId: GROUP.peopleOrUntagged, player: TO },
+  ChangeHumanPlayerId: { humanId: GROUP.people, player: TO },
   ChangePlayerPlayerId: SEAT_PAIR,
-  SendHuman: { humanId: GROUP.peopleOrUntagged },
+  SendHuman: { humanId: GROUP.people },
   SendVehicle: { vehicleId: GROUP.vehicles },
   CreateTribute: SEAT_PAIR,
   AddGoodsToHouses: { objectId: GROUP.buildings },
@@ -469,7 +497,7 @@ const LINE_OVERRIDES = {
   AddGoodsToVehicle: { vehicleId: GROUP.vehicles },
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
-  SetImportHumanFlag: { humanId: PEOPLE_OR_UNTAGGED, flag: ACTIVE },
+  SetImportHumanFlag: { flag: ACTIVE },
   SetDiplomacyNotChangeableFlag: {
     player: { field: 'a', value: 'seat' },
     otherPlayer: { field: 'b', value: 'seat' },
@@ -478,7 +506,7 @@ const LINE_OVERRIDES = {
   '1 Open/0 CloseWallGate': { flag: { field: 'open', value: 'flag' } },
   'Mission quit and play video': { amount: { field: 'film', value: 'film' } },
   SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
-  SetHumanBehaviourFlag: { humanId: PEOPLE_OR_UNTAGGED, amount: BEHAVIOUR, flag: ACTIVE },
+  SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
   SetRandomChestOnRandomPos: { amount: CHEST_FIELD },
   SetAnimal: {
     player: WILD_SEAT,
@@ -494,14 +522,13 @@ const LINE_OVERRIDES = {
     objectId: { field: 'marker', value: 'marker' },
     point: { field: 'point', value: 'pointOrClear' },
   },
-  SetHumanName: { humanId: PEOPLE_OR_UNTAGGED },
   SetWeather: {
     'point+range': { field: 'square', value: 'square' },
     flag: { field: 'weather', value: 'weather' },
     amount: { field: 'density', value: 'density' },
   },
   /** True follows the person with the camera without selecting them. */
-  SelectHuman: { humanId: PEOPLE_OR_UNTAGGED, flag: { field: 'followOnly', value: 'flag' } },
+  SelectHuman: { flag: { field: 'followOnly', value: 'flag' } },
   AddGoodsToMapArea: { flag: HOUSES_FIRST },
   RemoveGoodsFromMapArea: { flag: HOUSES_FIRST },
   ChangeMissionIdOfHumanInRange: { humanId: INTO_PEOPLE },
@@ -529,10 +556,7 @@ const LINE_OVERRIDES = {
     extra: { field: 'overlay', value: 'overlay' },
     flag: { field: 'shown', value: 'flag' },
   },
-  AttachHumanToVehicle: { humanId: PEOPLE_OR_UNTAGGED },
-  DetachHumanFromVehicle: { humanId: PEOPLE_OR_UNTAGGED },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
-  MoveHuman: { humanId: PEOPLE_OR_UNTAGGED },
   SetHouseBehaviourFlag: { index: { field: 'trait', value: 'buildingTrait' }, flag: ACTIVE },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: INTO_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
@@ -567,7 +591,7 @@ const OWN_GOAL_FIELDS = {
 >;
 const OWN_RESULT_FIELDS = {
   EquipHumans: [
-    { field: 'people', value: 'peopleOrUntagged', into: 'humanId' },
+    { field: 'people', value: 'people', into: 'humanId' },
     { field: 'good', value: 'good', into: 'good' },
   ],
 } as const satisfies Readonly<
@@ -675,7 +699,8 @@ const LINE_PICKS = {
       { opcode: 'SetMapAreaMarker', values: { style: 'plain' } },
     ],
   },
-  /** Group 0 is no group, which the result that spares one spares no building of. */
+  /** `none` runs the result that spares no building, a group or `untaggedBuildings` the one that spares
+   *  the buildings it names. */
   damageBuildingsInArea: {
     stores: 'RemoveHPsOfHousesInAreaX',
     picks: [
@@ -808,10 +833,6 @@ function rowFields(
   return list;
 }
 
-const GROUP_KINDS: readonly GroupKind[] = ['people', 'vehicles', 'buildings', 'animals'];
-/** The named group that reads as every person never given a group, and the kind it counts as. */
-const UNTAGGED = 'untagged';
-const UNTAGGED_KIND: GroupKind = 'people';
 /** The named group a line that gives a group writes for none. */
 const NO_GROUP = 'none';
 
@@ -824,8 +845,7 @@ const holds = (value: LineValue, held: unknown): boolean => LINE_VALUES[value].s
 
 /**
  * `field` of the stored opcode as its kind stores it: a field the picks `read` as groups of several
- * kinds becomes a `group` of each, a `groupOrUntagged` where one of them takes `untagged`. Throws for
- * one read as no group, or written as several kinds.
+ * kinds becomes a `group` of each. Throws for one read as no group, or written as several kinds.
  */
 function storedField(kind: string, field: LineField, read: readonly (readonly LineField[])[]): LineField {
   const values = read.flatMap((list) =>
@@ -836,13 +856,7 @@ function storedField(kind: string, field: LineField, read: readonly (readonly Li
   const groups = kinds.filter((each) => each !== undefined);
   if (groups.length < kinds.length || values.some((value) => holds(value, NO_GROUP)))
     throw new Error(`${kind}: ${field.name} is read as no one kind of group`);
-  const untagged = values.some((value) => holds(value, UNTAGGED));
-  // A line's type is read off the stored opcode, and `untagged` picks the opcode that reads people.
-  if (untagged && (!holds(field.value, UNTAGGED) || !groups.includes(UNTAGGED_KIND)))
-    throw new Error(
-      `${kind}: ${field.name} takes untagged, which neither its stored opcode nor a people pick does`,
-    );
-  return { ...field, value: untagged ? 'groupOrUntagged' : 'group', groups };
+  return { ...field, value: 'group', groups };
 }
 
 /** One pick of a kind before it is checked against what the kind stores. */
@@ -1073,7 +1087,7 @@ export function lineTable<Name extends string, Opcode extends string>(
 
 /**
  * The pick a line runs as: the first of `picks` whose values it holds and whose groups `kindOf` finds
- * of the kinds it reads, `untagged` reading as people. Undefined for a line none runs: an unfilled field
+ * of the kinds it reads, an untagged form reading as its kind. Undefined for a line none runs: an unfilled field
  * that picks, or a group of a kind no pick reads or that names nothing.
  */
 export function linePick<Pick extends LinePick>(
@@ -1083,7 +1097,8 @@ export function linePick<Pick extends LinePick>(
 ): Pick | undefined {
   const kinds = (name: string): GroupKind | undefined => {
     const value = line[name];
-    if (value === UNTAGGED) return UNTAGGED_KIND;
+    const untagged = untaggedKind(value);
+    if (untagged !== undefined) return untagged;
     return typeof value === 'string' ? kindOf(value) : undefined;
   };
   return picks.find(

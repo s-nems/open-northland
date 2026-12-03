@@ -47,7 +47,7 @@ export function hasEmptyField(rule: Rule): boolean {
 }
 
 /** What `value` names in `field`; undefined for a field that names nothing, a named form such as
- *  `'untagged'`, a separate map's numbers or an unfilled field. */
+ *  `'none'`, a separate map's numbers or an unfilled field. */
 export function referentIn(field: LineField, value: unknown): Referent | undefined {
   if (SEAT_VALUES.has(field.value)) return typeof value === 'number' ? value : undefined;
   if (LINE_TARGETS[field.value] === undefined || typeof value !== 'string' || NAMED_FORMS.has(value)) {

@@ -3,7 +3,7 @@ import type { MapDocuments } from '../files.js';
 import { moduleTexts } from '../modules/texts.js';
 import { computerReferences, conditionRef } from '../script/computer.js';
 import type { Group, ScriptDocument, Unit } from '../script/document.js';
-import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../script/lines.js';
+import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn, untaggedKind } from '../script/lines.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
@@ -106,8 +106,23 @@ export function referenceRefusals(
       for (const field of fields) {
         const target = LINE_TARGETS[field.value];
         filled([...path, field.name], storedIn(line, field), (value) => {
-          if (target !== undefined && typeof value === 'string' && !NAMED_FORMS.has(value)) {
-            named([...path, field.name], target, value, field.groups);
+          if (target === undefined || typeof value !== 'string') return;
+          const untagged = untaggedKind(value);
+          if (untagged === undefined) {
+            if (!NAMED_FORMS.has(value)) named([...path, field.name], target, value, field.groups);
+            return;
+          }
+          // The untagged of a kind stands where a group of that kind may.
+          const kinds = target === 'group' ? (field.groups ?? []) : [target];
+          if (!kinds.some((kind) => kind === untagged)) {
+            const expected = kinds.join('|');
+            refusals.push(
+              refusal('references.wrongKind', at, [...path, field.name], {
+                id: value,
+                expected,
+                found: untagged,
+              }),
+            );
           }
         });
       }

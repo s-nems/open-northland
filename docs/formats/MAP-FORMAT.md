@@ -493,7 +493,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 
 | Group field | Rule |
 | --- | --- |
-| `id` | `gp<n>`, `gv<n>`, `go<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`, nor 12345, which a count's `'keep'` lowers to |
+| `id` | `gp<n>`, `gv<n>`, `go<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as an untagged group or `'none'`, nor 12345, which a count's `'keep'` lowers to |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
@@ -621,12 +621,11 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
-| `people`, `vehicles`, `buildings`, `animals` | group id | group number |
-| `peopleOrUntagged` | people group id, or `'untagged'`: every person in no group, where the game reads that | group number; 0 |
-| `group`; `groupOrUntagged` | group id of a kind the field takes (`LineField.groups`); or also `'untagged'`, a people group | group number; its kind picks the goal or result |
+| `people`, `vehicles`, `buildings`, `animals` | group id, or the untagged group of the kind: `'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'` ("Rule semantics" 12) | group number; 0 |
+| `group` | group id, or untagged group, of a kind the field takes (`LineField.groups`) | group number; its kind picks the goal or result |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep`, `newVehiclesOrKeep`, `newBuildingsOrKeep` | as `newPeople`, `newVehicles`, `newBuildings`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
-| `buildingsOrNone` | buildings group id, or `'none'`: no group spared | group number; `'none'` picks the result that spares none |
+| `buildingsOrNone` | buildings group id, `'untaggedBuildings'`, or `'none'`: no building spared | group number; 0; `'none'` picks the result that spares none |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
@@ -651,7 +650,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 | `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
 
-Named forms (`'untagged'`, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
+Named forms (the untagged groups, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
 sent to node (0, 0) stands there. Original behavior: the original says both with zeros.
 
@@ -725,8 +724,10 @@ MISSIONS.md's goal and result tables give.
     `switchOffAllRules` switches every rule off, its own included; its remaining actions still run.
     `travelToMap` and `returnToMainMap` act after the pass: an end beats any start; the last start wins.
 12. **Groups and seats.** An action on a group without living members does nothing. `groupGone`
-    holds while its group has no living member, even if never filled. `'untagged'` is every person in no group, of every seat, whatever seat the line
-    names. Placing for, or handing to, an unplayed seat does nothing.
+    holds while its group has no living member, even if never filled. An untagged group is every unit of
+    its kind never given a group, of every seat, whatever seat the line names (Original behavior: a line
+    compares the unit's group number with its own, 0 for a unit never given one). Placing for, or
+    handing to, an unplayed seat does nothing.
 13. **The first of a group.** One member (`namePerson`, `selectPerson`, the vehicle `embarkPeople`
     fills, a group's `name`, a briefing person view) or a capped number (clause 14) is taken in arrival
     order: placed units in `units` order, then rule placements in placing order.
