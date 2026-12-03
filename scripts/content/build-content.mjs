@@ -34,12 +34,13 @@ const CONTENT_STAGING_PREFIX = 'content-';
 /** A staging tree untouched this long was left by an interrupted build: a copy or an extraction ends
  *  within minutes, and a build that stops between steps never runs its cleanup. */
 const STALE_STAGING_MS = 60 * 60 * 1000;
-/** Records which archive, IR version and map format a content tree was converted from; `--if-stale`
- *  compares it. */
+/** Records which archive, IR version, map format and map document indent a content tree was converted
+ *  from; `--if-stale` compares it. */
 const BUILD_STAMP_NAME = 'build-stamp.json';
 // Read from source: the pipeline compiles packages/data itself, so dist/ may not exist yet.
 const IR_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/schema/content/ir-version.ts');
 const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/map-format/src/version.ts');
+const MAP_DOCUMENT_WRITER_SOURCE = resolve(repoRoot, 'packages/map-format/src/canonical.ts');
 const IF_STALE_FLAG = '--if-stale';
 /** Grants the download consent where no terminal can answer the prompt. */
 const ACCEPT_ENV = 'ON_DATA_ACCEPT';
@@ -229,6 +230,14 @@ export async function currentMapFormatVersion(source = MAP_FORMAT_VERSION_SOURCE
   return Number(match[1]);
 }
 
+/** The indent `writeMapDocument` writes with. The text form of the converted maps can change without
+ *  a map format bump, so the stamp names it on its own. */
+export async function currentMapDocumentIndent(source = MAP_DOCUMENT_WRITER_SOURCE) {
+  const match = /const INDENT = (\d+);/.exec(await readFile(source, 'utf8'));
+  if (match === null) throw new Error(`cannot read the map document INDENT from ${source}`);
+  return Number(match[1]);
+}
+
 const TRANSLATIONS_DIR = resolve(repoRoot, 'translations');
 
 /** One digest over every overlay file's path and bytes, so an edited or added overlay makes the tree stale. */
@@ -253,8 +262,8 @@ export async function translationsDigest(dir = TRANSLATIONS_DIR) {
   return hash.digest('hex');
 }
 
-/** True when the tree carries a stamp naming the pinned archive, the current IR version and map
- *  format, and the translation overlays it was built with. */
+/** True when the tree carries a stamp naming the pinned archive, the current IR version, map format
+ *  and map document indent, and the translation overlays it was built with. */
 export async function contentIsCurrent(outDir, stamp) {
   if (!existsSync(join(outDir, 'ir.json'))) return false;
   try {
@@ -263,6 +272,7 @@ export async function contentIsCurrent(outDir, stamp) {
       found.archiveSha256 === stamp.archiveSha256 &&
       found.irVersion === stamp.irVersion &&
       found.mapFormat === stamp.mapFormat &&
+      found.mapDocumentIndent === stamp.mapDocumentIndent &&
       found.translations === stamp.translations
     );
   } catch {
@@ -570,6 +580,7 @@ export async function main({
     archiveSha256: ARCHIVE_SHA256,
     irVersion: await currentIrVersion(),
     mapFormat: await currentMapFormatVersion(),
+    mapDocumentIndent: await currentMapDocumentIndent(),
     translations: await translationsDigest(),
   };
   if (ifStale && (await contentIsCurrent(outDir, stamp))) {

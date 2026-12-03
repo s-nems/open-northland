@@ -28,6 +28,7 @@ import {
   cloneTree,
   contentIsCurrent,
   currentIrVersion,
+  currentMapDocumentIndent,
   currentMapFormatVersion,
   main,
   obtainPinnedArchive,
@@ -262,7 +263,7 @@ test('skips the prompt with ON_DATA_ACCEPT and reports an unattended run', async
   assert.equal(output.text(), '');
 });
 
-test('--if-stale keeps a tree stamped with the pinned archive, current IR version and map format', async (t) => {
+test('--if-stale keeps a tree stamped with the pinned archive, current IR version, map format and indent', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'content-stamp-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const outDir = join(dir, 'content');
@@ -270,6 +271,7 @@ test('--if-stale keeps a tree stamped with the pinned archive, current IR versio
     archiveSha256: pinnedSha256,
     irVersion: await currentIrVersion(),
     mapFormat: await currentMapFormatVersion(),
+    mapDocumentIndent: await currentMapDocumentIndent(),
     translations: await translationsDigest(),
   };
   assert.equal(await contentIsCurrent(outDir, stamp), false);
@@ -279,6 +281,10 @@ test('--if-stale keeps a tree stamped with the pinned archive, current IR versio
   assert.equal(await contentIsCurrent(outDir, stamp), true);
   assert.equal(await contentIsCurrent(outDir, { ...stamp, irVersion: stamp.irVersion + 1 }), false);
   assert.equal(await contentIsCurrent(outDir, { ...stamp, mapFormat: stamp.mapFormat + 1 }), false);
+  assert.equal(
+    await contentIsCurrent(outDir, { ...stamp, mapDocumentIndent: stamp.mapDocumentIndent + 1 }),
+    false,
+  );
   assert.equal(await contentIsCurrent(outDir, { ...stamp, translations: 'b'.repeat(64) }), false);
 
   const logs = [];
@@ -409,6 +415,7 @@ test('--if-stale in a worktree clones the primary tree built from the same input
     archiveSha256: pinnedSha256,
     irVersion: await currentIrVersion(),
     mapFormat: await currentMapFormatVersion(),
+    mapDocumentIndent: await currentMapDocumentIndent(),
     translations: await translationsDigest(),
   };
   const primaryOutDir = join(dir, 'primary', 'content');

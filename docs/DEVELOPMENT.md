@@ -115,7 +115,7 @@ installers and the web image. Player-selected local maps are converted separatel
 
 `npm run dev` and `npm run build` start with `node scripts/content/build-content.mjs --if-stale`, which
 builds `content/` when the tree is missing or its `build-stamp.json` names another archive hash, IR
-version, map format version or translation set, and otherwise returns at once. In a Git worktree it
+version, map format version, map document indent or translation set, and otherwise returns at once. In a Git worktree it
 first clones the primary checkout's `content/` when that tree's stamp matches, and a worktree that must convert clones
 the primary checkout's unpacked pack instead of extracting the archive again. A clone (APFS, or a
 reflink on Btrfs or XFS) shares the bytes until either tree changes them; where the two checkouts sit

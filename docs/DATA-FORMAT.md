@@ -195,7 +195,8 @@ A map is a persisted format of its own beside the IR, specified in
 validator (`validateMap`) and lowering are `@open-northland/map-format` (`packages/map-format/`).
 `MAP_FORMAT_VERSION` is separate from `IR_VERSION`; the content build stamp (`build-stamp.json`
 `mapFormat`) and the catalogue API's conversion store carry both, so a change of either converts the
-maps again.
+maps again. The stamp also names the indent `writeMapDocument` writes with
+(`mapDocumentIndent`), so a change of the text form rebuilds the content tree.
 
 Maps load on demand. `lowerTerrain` lowers a `TerrainDocument` (decoded by `decodeTerrain`) and
 computes continents, shade and roughness over the content's ground rows; `lowerScript` lowers a
