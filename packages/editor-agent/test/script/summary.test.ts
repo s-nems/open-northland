@@ -145,7 +145,7 @@ describe('the rule summary', () => {
       folder.rules.map((rule) => ruleLabels(rule, reading)),
     );
     expect(labels).toEqual([
-      'r1 [on] "Odprawa": when always -> showPage, revealArea, switchOnRule',
+      'r1 [on] "Odprawa": at start -> showPage, revealArea, switchOnRule',
       'r2 [off]: when peopleInArea -> openTribute, setSignal, switchOnRule',
       'r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule',
       'r4 [on, visible, objective t1]: when ruleLastHeld -> winMatch',
@@ -153,5 +153,24 @@ describe('the rule summary', () => {
       'r6 [on, repeat 300s] "Fala": when seatDefeated -> spawnPeople, equipPeople, spawnBuilding, travelToMap',
       'r7 [off, skip]: when peopleInArea -> setStance ×2',
     ]);
+    expect(summaries(false)[0]).toMatch(/^r1 \[on\] "Odprawa": At start: /);
+  });
+
+  it('keeps the conditions of a rule without actions, and marks a hidden objective', () => {
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const reading = ruleReading(agentPorts(), model, null);
+    const waiting: Rule = {
+      id: 'r8',
+      objective: 't1',
+      require: 'all',
+      conditions: [{ kind: 'seatDefeated', seat: 2 }],
+      actions: [],
+    };
+    expect(ruleSummary(waiting, reading)).toBe(
+      'r8 [off, hidden, objective t1 "Witaj"]: When seatDefeated seat=2: nothing (it has no actions yet). Once.',
+    );
+    expect(ruleLabels({ ...waiting, conditions: [] }, reading)).toBe(
+      'r8 [off, hidden, objective t1]: nothing',
+    );
   });
 });

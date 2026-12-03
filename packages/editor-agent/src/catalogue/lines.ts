@@ -52,11 +52,45 @@ const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {
   returnToMainMap: 'Acts once the rule pass is over.',
   winMatch: 'Decides the seat for good. See concepts "ending" for the default ending it turns off.',
   loseMatch: 'Decides the seat for good. See concepts "ending" for the default ending it turns off.',
+  timePassed:
+    'Counts from when its rule was switched on, so it is game time only in a rule active from the start. N seconds after the map starts: a rule with "active": true and timePassed N that nothing switches on again.',
+  sendPeople:
+    'Soldiers march as on an attack order and fight the enemies they meet; see concepts "fighting".',
   peopleGone: 'Holds while the group has no living member, also before anyone joined it.',
   vehiclesGone: 'Holds while the group has no vehicle left, also before any joined it.',
   buildingsGone: 'Holds while the group has no building left, also before any joined it.',
   animalsGone: 'Holds while the group has no living animal, also before any joined it.',
 };
+
+const OWNER = 'the seat that owns what the line places.';
+const RECEIVER = 'the seat that receives them.';
+const SCREEN = 'the seat whose screen shows the line ("every" for all).';
+
+/** What a field means in a kind where its name alone does not say it. */
+const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Record<string, string>> } = {
+  spawnPerson: { seat: OWNER },
+  spawnPeople: { seat: OWNER },
+  spawnVehicle: { seat: OWNER },
+  spawnBuilding: { seat: OWNER },
+  spawnAnimal: { seat: 'the owner of the animal; "wild" for a wild one.' },
+  transferPeople: { seat: RECEIVER },
+  transferVehicles: { seat: RECEIVER },
+  transferBuildings: { seat: RECEIVER },
+  setSignal: { seat: "the seat whose plan's signalRaised conditions read it." },
+  clearInfoLine: { seat: SCREEN },
+  showInfoText: { seat: SCREEN },
+  showInfoGoodsAmountInArea: { seat: SCREEN },
+  showInfoBuildingCountInArea: { seat: SCREEN },
+  showInfoPersonCountInArea: { seat: SCREEN },
+  showInfoSoldierCountInArea: { seat: SCREEN },
+  showInfoAnimalCountInArea: { seat: SCREEN },
+};
+
+/** What field `field` means in line kind `kind`, where the catalogue notes it. */
+export function fieldNote(kind: string, field: string): string | undefined {
+  const notes: Readonly<Record<string, Readonly<Record<string, string>>>> = FIELD_NOTES;
+  return notes[kind]?.[field];
+}
 
 /** The seat an example names first, and the one a second seat field names. */
 export const EXAMPLE_SEAT = 2;
@@ -221,6 +255,7 @@ function kindEntry(parts: KindParts, vocabulary: RuleVocabulary, names: MapConte
     example: JSON.stringify(example),
     notes: [
       ...(note === undefined ? [] : [note]),
+      ...Object.entries(FIELD_NOTES[kind] ?? {}).map(([name, meaning]) => `${name}: ${meaning}`),
       ...fromOneNotes(slot, fields),
       ...shortcutNotes(kind, vocabulary),
     ],

@@ -1,28 +1,27 @@
 import { scopeOf } from '@open-northland/editor/model';
 import { ownGroups } from '@open-northland/editor/rules';
-import {
-  type ActionLine,
-  type ConditionLine,
-  type Folder,
-  GOAL_FIELDS,
-  type LineField,
-  RESULT_FIELDS,
-  type Rule,
-} from '@open-northland/map-format';
+import type { Folder } from '@open-northland/map-format';
 import { z } from 'zod';
 import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
-import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
+import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldRule, type RuleReading, ruleLabels, ruleReading, ruleSummary } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
-import { nearestWords } from '../words/index.js';
 import { parseArgs } from './args.js';
 import { knownIds, scopeIds, type ThingKind } from './ids.js';
-import { type QueryReading, readQuery, selectByQuery } from './query.js';
+import { readQuery } from './query.js';
 import { answered, listRoom } from './reply.js';
-import { scriptUsers } from './uses.js';
-
-const Scalar = z.union([z.string(), z.number(), z.boolean()]);
+import {
+  type Held,
+  lineFilterRefusals,
+  type RuleFilters,
+  StateArg,
+  selectRules,
+  siblingNote,
+  WhereArg,
+  whereNotes,
+} from './rule-filters.js';
+import { differenceText, sameShape } from './similar.js';
 
 export const DETAILS = ['labels', 'summary', 'full'] as const;
 export type Detail = (typeof DETAILS)[number];
@@ -32,26 +31,29 @@ export type Detail = (typeof DETAILS)[number];
 export const LABELS_ABOVE_RULES = 20;
 
 export const ReadScriptArgs = z.strictObject({
-  scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
-  ids: z.array(z.string()).optional().describe('Rule ids to read, such as ["r12", "r13"].'),
-  folder: z.string().optional().describe('A folder id: only its rules.'),
-  kinds: z
-    .array(z.string())
+  scope: z.string().optional(),
+  ids: z.array(z.string()).optional().describe('["r12", "r13"]'),
+  folder: z.string().optional(),
+  kinds: z.array(z.string()).optional().describe('Rules holding a line of any of these.'),
+  where: WhereArg.optional().describe(
+    'Fields one line (of kinds) holds: {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix).',
+  ),
+  state: StateArg.optional().describe(
+    'The rule\'s own fields: {"objective": true, "active": false}; repeat true is any repeat.',
+  ),
+  similar_to: z
+    .string()
     .optional()
-    .describe('Rules holding a line of any of these, such as ["spawnPeople"].'),
-  where: z
-    .record(z.string(), z.union([Scalar, z.strictObject({ not: Scalar })]))
-    .optional()
-    .describe(
-      'Fields one line (of kinds) holds: {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix).',
-    ),
+    .describe('A rule id: rules of the same line kinds in order, each with the values it sets otherwise.'),
   uses_of: z.string().optional().describe('An id: the rules naming it.'),
   query: z.string().optional().describe('Line kinds, ids or words, all required.'),
   detail: z
     .enum(DETAILS)
     .optional()
-    .describe(`Default: labels for uses_of or over ${LABELS_ABOVE_RULES} rules without ids, else summary.`),
-  cursor: z.string().optional().describe('The cursor the end of a cut answer gives.'),
+    .describe(
+      `Default: labels for uses_of, similar_to or over ${LABELS_ABOVE_RULES} rules without ids, else summary.`,
+    ),
+  cursor: z.string().optional(),
 });
 
 /** What `uses_of` may name: what a rule's lines name. */
@@ -68,24 +70,7 @@ const USED_KINDS: ReadonlySet<ThingKind> = new Set([
 ]);
 const RULE_KINDS: ReadonlySet<ThingKind> = new Set(['rule']);
 const FOLDER_KINDS: ReadonlySet<ThingKind> = new Set(['folder']);
-const NARROW = 'narrow with folder, kinds, query, uses_of or ids';
-/** A `where` value ending in this matches every value it starts. */
-const PREFIX_MARK = '*';
-
-type TypedLine = ConditionLine | ActionLine;
-type Where = NonNullable<z.infer<typeof ReadScriptArgs>['where']>;
-
-/** Every line kind of the format, each with its fields. */
-const KIND_FIELDS: ReadonlyMap<string, readonly LineField[]> = new Map([
-  ...Object.entries(GOAL_FIELDS),
-  ...Object.entries(RESULT_FIELDS),
-]);
-
-interface Held {
-  readonly rule: Rule;
-  readonly folder: Folder;
-  readonly run: number;
-}
+const NARROW = 'narrow with folder, kinds, state, query, uses_of or ids';
 
 function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGroups>): string {
   const { rule, rows } = foldRule(held.rule, held.folder.id, own);
@@ -103,93 +88,12 @@ function fullText(held: Held, reading: RuleReading, own: ReturnType<typeof ownGr
   return lines.join('\n');
 }
 
-const linesOf = (rule: Rule): readonly TypedLine[] => [...rule.conditions, ...rule.actions];
-
-/** Whether `stored` is what `wanted` asks: the value, a start ending in `*`, or `{"not": value}`. */
-function fieldHolds(stored: unknown, wanted: Where[string]): boolean {
-  if (typeof wanted === 'object') return stored !== wanted.not;
-  if (typeof wanted === 'string' && wanted.endsWith(PREFIX_MARK))
-    return typeof stored === 'string' && stored.startsWith(wanted.slice(0, -PREFIX_MARK.length));
-  return stored === wanted;
-}
-
-/** Whether `line` is of `kinds` (any kind where null) and holds every field `where` asks. */
-function lineMatches(line: TypedLine, kinds: ReadonlySet<string> | null, where: Where | null): boolean {
-  if (kinds !== null && !kinds.has(line.kind)) return false;
-  if (where === null) return true;
-  const fields: Readonly<Record<string, unknown>> = line;
-  return Object.entries(where).every(
-    ([name, wanted]) => Object.hasOwn(fields, name) && fieldHolds(fields[name], wanted),
-  );
-}
-
-/** Every `kinds` name a line kind and every `where` field one of theirs, else the refusals. */
-function lineFilterRefusals(kinds: readonly string[] | undefined, where: Where | undefined): string[] {
-  const refusals: string[] = [];
-  for (const kind of kinds ?? []) {
-    if (KIND_FIELDS.has(kind)) continue;
-    const near = nearestWords(kind, KIND_FIELDS.keys()).join(', ');
-    refusals.push(refusalLine('unknownKind', `"${kind}" is no line kind. Nearest: ${near}.`));
-  }
-  const listed = (kinds ?? []).filter((kind) => KIND_FIELDS.has(kind));
-  const fieldsOf = listed.length === 0 ? [...KIND_FIELDS.keys()] : listed;
-  const known = new Set(fieldsOf.flatMap((kind) => KIND_FIELDS.get(kind)?.map((field) => field.name) ?? []));
-  for (const name of Object.keys(where ?? {})) {
-    if (known.has(name)) continue;
-    const near = nearestWords(name, known).join(', ');
-    const of = listed.length === 0 ? 'any line kind' : listed.join(' or ');
-    refusals.push(refusalLine('unknownField', `where "${name}" is no field of ${of}. Nearest: ${near}.`));
-  }
-  return refusals;
-}
-
-/** The filters of a call, each id known in the scope; null where the call sets none. */
-interface RuleFilters {
-  readonly ids: readonly string[] | null;
-  readonly folder: string | null;
-  readonly kinds: ReadonlySet<string> | null;
-  readonly where: Where | null;
-  readonly usesOf: string | null;
-  readonly query: QueryReading | null;
-}
-
-/** The rules of `all` every filter keeps, in run order or by query rank, and what the answer notes. */
-function selectRules(
-  all: readonly Held[],
-  reading: RuleReading,
-  filters: RuleFilters,
-): { readonly held: readonly Held[]; readonly notes: readonly string[] } {
-  let held = all;
-  const notes: string[] = [];
-  if (filters.ids !== null) {
-    const wanted = new Set(filters.ids);
-    held = held.filter(({ rule }) => wanted.has(rule.id));
-  }
-  if (filters.folder !== null) held = held.filter((entry) => entry.folder.id === filters.folder);
-  const { kinds, where } = filters;
-  if (kinds !== null || where !== null)
-    held = held.filter(({ rule }) => linesOf(rule).some((line) => lineMatches(line, kinds, where)));
-  if (filters.usesOf !== null) {
-    const users = scriptUsers(reading.index, filters.usesOf);
-    const rules = new Set(users.flatMap((user) => (user.kind === 'rule' ? [user.id] : [])));
-    held = held.filter(({ rule }) => rules.has(rule.id));
-    const plans = users.flatMap((user) => (user.kind === 'plan' ? [`seat ${user.seat}`] : []));
-    if (plans.length > 0)
-      notes.push(`Also named by the plan of ${plans.join(', ')}, which no tool here reads yet.`);
-  }
-  if (filters.query !== null) {
-    const selected = selectByQuery(held, filters.query);
-    held = selected.held;
-    notes.push(...selected.notes);
-  }
-  return { held, notes };
-}
-
 /** `read_script`: rules as labels, sentences, or with their JSON and etag, filtered and paged. */
 export function readScript(ports: AgentPorts, session: AgentSession, args: unknown): ToolReply {
   const parsed = parseArgs(ReadScriptArgs, args);
   if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
-  const { scope, ids, query, uses_of: usesOf, folder, kinds, where, cursor } = parsed.args;
+  const { scope, ids, query, uses_of: usesOf, folder, kinds, where, state, cursor } = parsed.args;
+  const similarTo = parsed.args.similar_to;
   const opened = openCall(ports, session, scope);
   if (!opened.ok) return opened.reply;
   const { call } = opened;
@@ -197,12 +101,14 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const documents = scopeOf(model, call.scope);
   const reading = ruleReading(ports, model, call.scope);
   const known = scopeIds(documents);
+  const context = { map: model, scope: call.scope, ids: known, qualified: reading.qualified };
   const pick = (written: readonly string[], kinds: ReadonlySet<ThingKind>) =>
-    knownIds(written, call.scope, known, reading.qualified, kinds);
+    knownIds(written, context, kinds);
   const picked = {
     ids: ids === undefined ? null : pick(ids, RULE_KINDS),
     folder: folder === undefined ? null : pick([folder], FOLDER_KINDS),
     usesOf: usesOf === undefined ? null : pick([usesOf], USED_KINDS),
+    similarTo: similarTo === undefined ? null : pick([similarTo], RULE_KINDS),
   };
   const key = cursorKey('read_script', parsed.args);
   const page = readCursor(cursor, call.start.rev, key);
@@ -219,19 +125,38 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
   const all = documents.script.folders
     .flatMap((each) => each.rules.map((rule) => ({ rule, folder: each })))
     .map((entry, run) => ({ ...entry, run }));
-  const { held, notes } = selectRules(all, reading, {
+  const filters: RuleFilters = {
     ids: picked.ids?.ok ? picked.ids.ids : null,
     folder: picked.folder?.ok ? (picked.folder.ids[0] ?? null) : null,
     kinds: kinds === undefined ? null : new Set(kinds),
     where: where ?? null,
+    state: state ?? null,
     usesOf: picked.usesOf?.ok ? (picked.usesOf.ids[0] ?? null) : null,
     query: queried?.ok ? queried.reading : null,
-  });
+  };
+  const selected = selectRules(all, reading, filters);
+  const likeId = picked.similarTo?.ok ? picked.similarTo.ids[0] : undefined;
+  const like = likeId === undefined ? undefined : all.find(({ rule }) => rule.id === likeId);
+  const held =
+    like === undefined ? selected.held : selected.held.filter(({ rule }) => sameShape(rule, like.rule));
+  const shaped = like === undefined ? all : all.filter(({ rule }) => sameShape(rule, like.rule));
+  const siblings = siblingNote(shaped, reading, filters, held.length);
+  const notes = [
+    ...selected.notes,
+    ...(siblings === null ? [] : [siblings.text]),
+    ...whereNotes([...(kinds ?? []), ...(siblings?.kinds ?? [])], filters.where),
+  ];
 
   const labelsBy =
-    usesOf !== undefined ? 'uses_of' : ids === undefined && held.length > LABELS_ABOVE_RULES ? 'many' : null;
+    usesOf !== undefined || like !== undefined
+      ? 'a filter'
+      : ids === undefined && held.length > LABELS_ABOVE_RULES
+        ? 'many'
+        : null;
   const detail: Detail = parsed.args.detail ?? (labelsBy === null ? 'summary' : 'labels');
-  const filtered = [ids, folder, kinds, where, usesOf, query].some((filter) => filter !== undefined);
+  const filtered = [ids, folder, kinds, where, state, similarTo, usesOf, query].some(
+    (filter) => filter !== undefined,
+  );
   const matching = new Map<string, number>();
   for (const { folder: each } of held) matching.set(each.id, (matching.get(each.id) ?? 0) + 1);
   const heading = (each: Folder): string => {
@@ -251,19 +176,32 @@ export function readScript(ports: AgentPorts, session: AgentSession, args: unkno
         return fullText(entry, reading, own);
     }
   };
+  /** A rule beside the one similar_to names: its id and label and the values it sets otherwise, or its
+   *  text and those values where the call asks a detail. */
+  const likeText = (entry: Held, base: Held): string => {
+    if (entry.rule.id === base.rule.id) return `${ruleLabels(entry.rule, reading)} (compared)`;
+    const differs = differenceText(base.rule, entry.rule, reading);
+    if (parsed.args.detail !== undefined) return `${textOf(entry)}\n  differs: ${differs}`;
+    const label = entry.rule.label === undefined ? '' : ` ${JSON.stringify(entry.rule.label)}`;
+    return `${reading.qualified(entry.rule.id)}${label}: ${differs}`;
+  };
   const rows = held.map(
     (entry): ListRow => ({
       heading: heading(entry.folder),
       get text() {
-        return textOf(entry);
+        return like === undefined ? textOf(entry) : likeText(entry, like);
       },
     }),
   );
   const count = held.length === 1 ? '1 rule' : `${held.length} rules`;
   const matched = held.length === 1 ? 'matches' : 'match';
   const before = [filtered ? `${count} ${matched}.` : `${count}.`, ...notes];
-  if (parsed.args.detail === undefined && labelsBy !== null) {
-    const why = labelsBy === 'uses_of' ? 'for uses_of' : `for more than ${LABELS_ABOVE_RULES} rules`;
+  if (like !== undefined)
+    before.push(
+      `Rules with the line kinds of ${reading.qualified(like.rule.id)} in order; each row names the values it sets otherwise than ${reading.qualified(like.rule.id)} (ids by their own prefix, other fields by name).`,
+    );
+  else if (parsed.args.detail === undefined && labelsBy !== null) {
+    const why = labelsBy === 'a filter' ? 'for uses_of' : `for more than ${LABELS_ABOVE_RULES} rules`;
     before.push(
       `Labels ${why}: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.`,
     );

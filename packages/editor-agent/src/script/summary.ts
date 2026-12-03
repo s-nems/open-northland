@@ -1,6 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import {
+  firesAtStart,
   GAP,
   referentIn,
   ruleSentence,
@@ -214,12 +215,36 @@ function collapsedRuns(sentence: Sentence, rule: Rule, joiner: string): Sentence
   return out;
 }
 
+/** What a rule with conditions and no actions does, in its sentence's place of the actions. */
+const NO_ACTIONS = 'nothing (it has no actions yet)';
+const NOTHING: ActionLine = { kind: 'nothing' };
+
+/** The editor's sentence of `rule`; one with conditions and no actions keeps its conditions, which
+ *  the editor's own sentence drops. */
+function sentenceOf(rule: Rule, reading: RuleReading): Sentence {
+  const situation = reading.index.situation(rule.id);
+  if (rule.actions.length > 0 || rule.conditions.length === 0)
+    return ruleSentence(rule, situation, reading.context);
+  return ruleSentence({ ...rule, actions: [NOTHING] }, situation, reading.context).map((part) =>
+    part.kind === 'line' && part.list === 'actions' ? { kind: 'text', text: NO_ACTIONS } : part,
+  );
+}
+
 /** The editor's sentence of `rule` with the id of each thing it names after the thing's name, runs of
  *  alike action lines written once. */
 export function ruleSentenceText(rule: Rule, reading: RuleReading): string {
-  const sentence = ruleSentence(rule, reading.index.situation(rule.id), reading.context);
   const joiner = reading.context.vocabulary.joiners.next;
-  return sentenceText(collapsedRuns(withIds(sentence, rule, reading), rule, joiner));
+  return sentenceText(collapsedRuns(withIds(sentenceOf(rule, reading), rule, reading), rule, joiner));
+}
+
+/** The sentence of `held` alone, as its line reads in `rule`, with the ids of the things it names. */
+export function lineSentenceText(rule: Rule, held: SlotLine, reading: RuleReading): string {
+  const lone: Rule =
+    held.list === 'conditions'
+      ? { ...rule, conditions: [held.line], actions: [] }
+      : { ...rule, conditions: [], actions: [held.line] };
+  const part = withIds(sentenceOf(lone, reading), lone, reading).find((each) => each.kind === 'line');
+  return part?.kind === 'line' ? sentenceText(part.parts) : held.line.kind;
 }
 
 function repeatWords(repeat: AgentRepeat): readonly string[] {
@@ -231,7 +256,9 @@ function repeatWords(repeat: AgentRepeat): readonly string[] {
 /** The state of `rule` named as the keys of its JSON; `quoted` adds its objective's words. */
 function stateText(rule: Rule, reading: RuleReading, quoted: boolean): string {
   const state = [rule.active === true ? 'on' : 'off'];
+  // Only a rule with an objective is listed, so only its visibility tells the agent something.
   if (rule.visible === true) state.push('visible');
+  else if (rule.objective !== undefined) state.push('hidden');
   if (rule.objective !== undefined) {
     const words = quoted ? reading.context.names.text(rule.objective) : undefined;
     const text = words === undefined ? '' : ` ${JSON.stringify(words)}`;
@@ -269,11 +296,31 @@ function kindsText(lines: readonly (ConditionLine | ActionLine)[]): string {
   return [...counts].map(([kind, count]) => (count === 1 ? kind : `${kind} ×${count}`)).join(', ');
 }
 
+/** The opening of a rule template, lower case: `At the start of the game: {actions}` reads `at the start
+ *  of the game`. */
+const openingOf = (template: string): string => {
+  const [opening = template] = template.split(':');
+  return `${opening.charAt(0).toLowerCase()}${opening.slice(1)}`;
+};
+
+/** How a rule's conditions open its labels line: the kinds of its conditions, or, where it has only
+ *  conditions that always hold, the words its sentence opens with. */
+function whenText(rule: Rule, reading: RuleReading): string {
+  const { conditions } = foldedRepeat(rule);
+  if (conditions.length === 0) return '';
+  const opensAtOnce = rule.require === 'all' || rule.require === 'any';
+  if (opensAtOnce && rule.conditions.every((line) => line.kind === 'always')) {
+    const { atStart, onSwitch } = reading.context.vocabulary.rule;
+    const atOnce = firesAtStart(rule, reading.index.situation(rule.id)) ? atStart : onSwitch;
+    return `${openingOf(atOnce)} -> `;
+  }
+  return `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
+}
+
 /** `rule` as its labels line: `r3 [off] "label": when tributePaid -> spawnPeople ×16, showInfoText`,
  *  the kinds of its conditions, the pacing folded into its state, and of its actions. */
 export function ruleLabels(rule: Rule, reading: RuleReading): string {
-  const { conditions } = foldedRepeat(rule);
-  const when = conditions.length === 0 ? '' : `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
+  const when = whenText(rule, reading);
   const does = rule.actions.length === 0 ? 'nothing' : kindsText(rule.actions);
   return `${reading.qualified(rule.id)} ${stateText(rule, reading, false)}${labelText(rule)}: ${when}${does}`;
 }

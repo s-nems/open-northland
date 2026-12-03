@@ -88,7 +88,7 @@ describe('read_script', () => {
   it('says how to narrow a cut summary', () => {
     const last = read({}, largePorts()).text.split('\n').at(-1);
     expect(last).toMatch(
-      /^\d+ more\. Call again with cursor "[^"]+", or narrow with folder, kinds, query, uses_of or ids\.$/,
+      /^\d+ more\. Call again with cursor "[^"]+", or narrow with folder, kinds, state, query, uses_of or ids\.$/,
     );
   });
 
@@ -154,6 +154,86 @@ describe('read_script', () => {
     ]);
   });
 
+  it("filters by a rule's own fields", () => {
+    const ids = (state: object) =>
+      read({ scope: 'main', state, detail: 'labels' })
+        .text.split('\n')
+        .flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? []);
+    expect(ids({ objective: true })).toEqual(['main:r4']);
+    expect(ids({ active: false })).toEqual(['main:r2', 'main:r3']);
+    expect(ids({ repeat: true, active: false })).toEqual(['main:r3']);
+  });
+
+  it('names the sibling kinds a kinds filter missed, and what a seat means in them', () => {
+    const script = rulesScript();
+    const hero: Rule = {
+      id: 'r7',
+      require: 'all',
+      conditions: [],
+      actions: [
+        {
+          kind: 'spawnPerson',
+          seat: 1,
+          tribe: 'viking',
+          job: 'carrier',
+          point: 'p1',
+          people: 'g1',
+          behavior: [],
+        },
+      ],
+    };
+    const spawning = ScriptDocument.parse({
+      ...script,
+      folders: script.folders.map((folder) =>
+        folder.id === 'f2' ? { ...folder, rules: [...folder.rules, hero] } : folder,
+      ),
+    });
+    const ports = agentPorts(agentMapPort(agentModel(spawning, { subMaps: false })));
+    expect(
+      read({ kinds: ['spawnPeople'], where: { seat: 1 } }, ports)
+        .text.split('\n')
+        .slice(1),
+    ).toEqual([
+      '0 rules match.',
+      '0 rules of spawnPeople; 1 rule matches with kind spawnPerson.',
+      '"seat" in spawnPeople: the seat that owns what the line places.',
+      '"seat" in spawnPerson: the seat that owns what the line places.',
+    ]);
+  });
+
+  it('lists the rules of the same line kinds as a rule, with the values each sets otherwise', () => {
+    const script = rulesScript();
+    const copy: Rule = {
+      id: 'r7',
+      label: 'Kopia',
+      require: 'all',
+      repeat: true,
+      conditions: [
+        { kind: 'seatDefeated', seat: 1 },
+        { kind: 'timePassed', seconds: 60 },
+      ],
+      actions: [
+        { kind: 'sendPeople', people: 'g1', point: 'p1' },
+        { kind: 'switchOffRule', rule: 'r1' },
+      ],
+    };
+    const copied = ScriptDocument.parse({
+      ...script,
+      folders: script.folders.map((folder) =>
+        folder.id === 'f2' ? { ...folder, rules: [...folder.rules, copy] } : folder,
+      ),
+    });
+    const ports = agentPorts(agentMapPort(agentModel(copied, { subMaps: false })));
+    expect(read({ similar_to: 'r3' }, ports).text.split('\n').slice(1)).toEqual([
+      '2 rules match.',
+      'Rules with the line kinds of r3 in order; each row names the values it sets otherwise than r3 (ids by their own prefix, other fields by name).',
+      'f1 "Start" (1 of 3 rules match)',
+      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule (compared)',
+      'f2 "Koniec" (1 of 3 rules match)',
+      'r7 "Kopia": label none->"Kopia", seat 2->1, r2->r1',
+    ]);
+  });
+
   it('refuses a cursor of another call', () => {
     const ports = largePorts();
     const cursor = CURSOR.exec(read({}, ports).text)?.[1];
@@ -173,11 +253,29 @@ describe('read_script', () => {
     ]);
   });
 
+  it('refuses an id of another kind with the call that reads it, and a scope the map lacks', () => {
+    const reply = read({ scope: 'main', ids: ['p1'] });
+    expect(reply.text.split('\n').at(-1)).toBe(
+      'otherKind  "p1" is a point, not a rule; find_things ids reads it.',
+    );
+    const ports = agentPorts(agentMapPort(agentModel(undefined, { subMaps: false })));
+    expect(
+      read({ ids: ['s3:r1'] }, ports)
+        .text.split('\n')
+        .at(-1),
+    ).toBe('unknownScope  got "s3:r1". This map has no sub-maps: write ids bare, "r1".');
+    expect(
+      read({ scope: 'main', ids: ['s3:r1'] })
+        .text.split('\n')
+        .at(-1),
+    ).toBe('unknownScope  got "s3:r1"; the map has no scope "s3". Scopes: "main", "s1".');
+  });
+
   it('refuses an unknown key, naming the keys it takes', () => {
     const reply = read({ scope: 'main', rules: ['r1'] });
     expect(reply).toEqual({
       isError: true,
-      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, uses_of, query, detail, cursor.',
+      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, state, similar_to, uses_of, query, detail, cursor.',
     });
   });
 
