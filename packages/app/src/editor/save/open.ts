@@ -50,6 +50,9 @@ export interface OpenedMap {
   /** A stored map without a picture of its own whose row names no terrain preview, as a restore leaves
    *  it: the editor stores one once its view shows the map. */
   readonly previewMissing?: true;
+  /** A stored map a restore just wrote: the version it came from and the one kept before it already
+   *  hold it, so its session keeps no version of its own. */
+  readonly restored?: true;
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store

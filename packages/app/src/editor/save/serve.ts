@@ -213,7 +213,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
     ...savedAs(order.id, written !== null, stored),
     ...(order.label === undefined
       ? {}
-      : { named: await keptVersion(session.save, stored.record, NAMED_VERSION, deps.now()) }),
+      : { named: await namedVersion(session.save, stored, order.label, deps.now()) }),
     ...(lost ? { sessionVersionLost: true as const } : {}),
   };
 }
@@ -230,6 +230,27 @@ async function keptVersion(
   } catch (error) {
     return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** Keeps the map `stored` holds as the version named `label`. A named version of that label at the
+ *  stored revision already holds it, as when the same label is named again with no change since: it
+ *  answers, and no second copy is stored. Never rejects. */
+async function namedVersion(
+  save: SaveStore,
+  stored: Stored,
+  label: string,
+  madeAt: number,
+): Promise<VersionPut> {
+  const revision = metaRevision(stored.saved);
+  try {
+    const held = (await save.versions.list(stored.record.mapId)).find(
+      (version) => version.kind === 'manual' && version.label === label && version.revision === revision,
+    );
+    if (held !== undefined) return { kind: 'made', version: held };
+  } catch (error) {
+    return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+  }
+  return keptVersion(save, stored.record, NAMED_VERSION, madeAt);
 }
 
 /** Before the session's first write over the stored map `last`, keeps that map as the session found

@@ -61,7 +61,8 @@ export interface OpenMapVersionsDeps {
 export interface OpenMapVersions {
   /** The newest made first. */
   list(): Promise<readonly MapVersionEntry[]>;
-  /** The label after the newest named version's (`nextVersionLabel`); empty without one to follow. */
+  /** The label after the newest named version's, the first label without one (`nextVersionLabel`);
+   *  empty where that label ends without a number. */
   suggestNextLabel(): Promise<string>;
   /** Saves the map with `label`, trimmed, as its version, and keeps that save as a named version. */
   name(label: string): Promise<NameOutcome>;

@@ -114,8 +114,8 @@ function mapFormatFiles(
   );
 }
 
-/** The zip of map `mapId` holding `files` as its store serves them: the map's file, and the bytes of
- *  each of its versions. */
+/** The zip an export writes of map `mapId` from `files` as its store serves them: every document and
+ *  each asset the meta document lists, so not the editor's terrain preview (`mapFormatFiles`). */
 export function mapFormatZip(
   mapId: string,
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,

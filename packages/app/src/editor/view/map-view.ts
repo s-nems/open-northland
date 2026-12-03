@@ -28,6 +28,7 @@ import {
   cameBack,
   newMapSearch,
   openingSearch,
+  restoredSearch,
   withoutAsking,
   withStage,
 } from '../address.js';
@@ -307,6 +308,7 @@ function mountMapView(
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
+    onRestored: (id) => leave(restoredSearch(id, carriedParams())),
     dialogs: createStartDialogs({ words, ir, scale: () => root.currentScale() }),
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),

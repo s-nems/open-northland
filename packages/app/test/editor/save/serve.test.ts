@@ -69,6 +69,14 @@ describe("the editor's versions of the open map", () => {
     expect(zipped.terrain).toBe(new TextDecoder().decode(before));
   });
 
+  it('keeps no session version of a map a restore just wrote', async () => {
+    const { open, model, kept } = await storedCopy();
+    const saver = saverOf(model, true, () => directLink(open), { restored: true });
+    raise(model, 70);
+    expect(await saver.save()).toMatchObject({ saved: true });
+    expect(await kept.list(COPY_ID)).toEqual([]);
+  });
+
   it('warns of a session version it could not keep and saves all the same', async () => {
     const { open, model, storage } = await storedCopy((kept) => ({
       ...kept,
@@ -103,5 +111,18 @@ describe("the editor's versions of the open map", () => {
     raise(model, 70);
     expect(await saver.save()).toMatchObject({ saved: true });
     expect(mapVersion((await storedMap(storage, COPY_ID)).meta)).toEqual({ label: '4.0', changed: true });
+  });
+
+  it('answers a label named again with no change since with the version it already keeps', async () => {
+    const { open, model, kept } = await storedCopy();
+    const saver = saverOf(model, true, () => directLink(open));
+    const first = await saver.nameVersion('4.0');
+    const again = await saver.nameVersion('4.0');
+    expect(again).toMatchObject({
+      saved: true,
+      named: { kind: 'made', version: { name: 'Dolina 4.0.zip' } },
+    });
+    expect(first.saved && again.saved && again.named).toEqual(first.saved ? first.named : undefined);
+    expect((await kept.list(COPY_ID)).filter((version) => version.kind === 'manual')).toHaveLength(1);
   });
 });

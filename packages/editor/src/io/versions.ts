@@ -6,13 +6,18 @@ type Identity = MetaDocument['identity'];
 /** The number a label ends with, and what comes before it. */
 const TRAILING_NUMBER = /^(.*?)(\d+)$/su;
 
+/** The label the editor suggests for a map never given one. */
+export const FIRST_VERSION_LABEL = '1.0';
+
 /**
  * The label the editor suggests after `last`: its trailing number one higher, its digits kept at least
- * as wide ("4.0" gives "4.1", "4.0.9" gives "4.0.10", "Beta 3" gives "Beta 4"). Empty where `last` ends
- * without a number, or where the next one would not fit a label.
+ * as wide ("4.0" gives "4.1", "4.0.9" gives "4.0.10", "Beta 3" gives "Beta 4"), and
+ * `FIRST_VERSION_LABEL` without a `last`. Empty where `last` ends without a number, or where the next
+ * one would not fit a label.
  */
 export function nextVersionLabel(last: string | null): string {
-  const match = TRAILING_NUMBER.exec(last ?? '');
+  if (last === null) return FIRST_VERSION_LABEL;
+  const match = TRAILING_NUMBER.exec(last);
   if (match === null) return '';
   const [, lead = '', digits = ''] = match;
   const next = `${lead}${(BigInt(digits) + 1n).toString().padStart(digits.length, '0')}`;

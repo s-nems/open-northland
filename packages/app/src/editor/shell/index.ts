@@ -235,6 +235,8 @@ export interface EditorShellDeps {
   /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
    *  start. */
   readonly onOpen: (mapId: string, play?: boolean) => void;
+  /** Opens map `mapId`, which a restore just wrote, in place of this one. */
+  readonly onRestored: (mapId: string) => void;
   /** Opens the new map `request` asks for in place of this one. */
   readonly onNew: (request: NewMapRequest) => void;
   readonly onLeave: () => void;
@@ -808,7 +810,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     trash: desktopMaps() !== null,
     hold: (held) => hold.set(held),
-    reopen: (mapId) => deps.onOpen(mapId),
+    reopen: deps.onRestored,
     openMap: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
     closed: () => top.save.focus({ preventScroll: true }),
   });

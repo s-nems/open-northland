@@ -63,6 +63,11 @@ describe("a version's file name", () => {
     expect(autoReasonOfName('2026-12-03 09-05 before restore (2).zip')).toBe('beforeRestore');
     expect(autoReasonOfName('2026-12-03 09-05 session.zip')).toBe('session');
     expect(autoReasonOfName('my copy.zip')).toBeNull();
+    // A file the editor did not name is no automatic version, even one ending in a reason's words.
+    expect(autoReasonOfName('x session.zip')).toBeNull();
+    expect(autoReasonOfName('2026-12-03 09-05 old session.zip')).toBeNull();
+    expect(autoReasonOfName('2026-12-03 09-05 session (copy).zip')).toBeNull();
+    expect(autoReasonOfName('2026-12-03 09-05 session')).toBeNull();
   });
 
   it('takes the first free number when its name is taken, case folded', () => {

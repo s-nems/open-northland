@@ -58,11 +58,19 @@ export const asksToPlay = (params: URLSearchParams): boolean => params.has(PLAY_
 /** Whether the editor opens by a match's way back, which it says once. */
 export const cameBack = (params: URLSearchParams): boolean => params.has(EDITOR_RETURNED_PARAM);
 
+/** `?restored`: the map opens just after a restore wrote it. */
+const RESTORED_PARAM = 'restored';
+
+/** Whether the address `params` opens a map a restore just wrote. */
+export const opensRestored = (params: URLSearchParams): boolean => params.has(RESTORED_PARAM);
+
 /** `href` without what it asks once the map is open: the question about the match start, the fix to
- *  show and the word that it came back from a match, so a reload opens the map without any of them. */
+ *  show, the word that it came back from a match and the word that a restore wrote it, so a reload
+ *  opens the map without any of them. */
 export function withoutAsking(href: string): URL {
   const url = new URL(href);
-  for (const once of [PLAY_PARAM, EDITOR_FIX_PARAM, EDITOR_RETURNED_PARAM]) url.searchParams.delete(once);
+  for (const once of [PLAY_PARAM, EDITOR_FIX_PARAM, EDITOR_RETURNED_PARAM, RESTORED_PARAM])
+    url.searchParams.delete(once);
   return url;
 }
 
@@ -72,6 +80,14 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
   const search = new URLSearchParams(carried);
   search.set(EDITOR_PARAM, mapId);
   if (play) search.set(PLAY_PARAM, '');
+  return `?${search}`;
+}
+
+/** The editor's address for map `mapId`, which a restore just wrote, with the page's carried settings
+ *  `carried`. */
+export function restoredSearch(mapId: string, carried: URLSearchParams): string {
+  const search = new URLSearchParams(openingSearch(mapId, false, carried));
+  search.set(RESTORED_PARAM, '');
   return `?${search}`;
 }
 

@@ -11,6 +11,7 @@ import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
 import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { STORED_STAMP } from '../../../../editor/test/support/save-stamps.js';
+import { diag } from '../../../src/diag/log.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
 import { makeVersion } from '../../../src/editor/versions/make.js';
@@ -94,6 +95,26 @@ describe('making a version of a map', () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     vi.stubGlobal('IDBKeyRange', IDBKeyRange);
     await roundTrip(browserMapVersionStore());
+  });
+
+  it('warns of an automatic version a prune could not remove', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+    const warn = vi.spyOn(diag, 'warn').mockImplementation(() => undefined);
+    const versions: MapVersionStore = { ...browserMapVersionStore(), remove: async () => 'failed' };
+    for (let at = 0; at <= KEPT_AUTO_VERSIONS; at++)
+      await makeVersion(
+        versions,
+        MAP_ID,
+        servedFiles(),
+        { kind: 'auto', reason: 'session' },
+        MADE_AT + at * MINUTE_MS,
+      );
+    expect(warn).toHaveBeenCalledWith('content', 'an automatic version was not pruned', {
+      mapId: MAP_ID,
+      name: expect.any(String),
+    });
+    warn.mockRestore();
   });
 
   describe('on desktop', () => {

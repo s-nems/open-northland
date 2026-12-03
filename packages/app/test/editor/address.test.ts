@@ -8,7 +8,9 @@ import {
   newMapSearch,
   OPENING_STAGE,
   openingSearch,
+  opensRestored,
   readNewMapRequest,
+  restoredSearch,
   savedAddress,
   withoutAsking,
   withStage,
@@ -51,6 +53,15 @@ describe('the question about the match start', () => {
     expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
     const asked = withoutAsking(`http://127.0.0.1:5194/${search}&fix=seat-0&returned=`);
     expect(asked.search).toBe('?lang=pol&editor=dolina');
+  });
+});
+
+describe('the word that a restore wrote the map', () => {
+  it('opens the restored map and is gone from the address once open', () => {
+    const search = restoredSearch('dolina', new URLSearchParams('lang=pol'));
+    expect(opensRestored(paramsOf(search))).toBe(true);
+    expect(opensRestored(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
+    expect(withoutAsking(`http://127.0.0.1:5194/${search}`).search).toBe('?lang=pol&editor=dolina');
   });
 });
 

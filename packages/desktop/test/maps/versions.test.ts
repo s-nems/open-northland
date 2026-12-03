@@ -59,11 +59,16 @@ describe("the shell's versions of a map", () => {
     const versions = createDesktopVersionStore(root, trash);
     await mkdir(join(root, LAKE, 'Auto'), { recursive: true });
     await writeFile(join(root, LAKE, 'Auto', 'kept by hand.zip'), zipOf(LAKE, 2));
+    await writeFile(join(root, LAKE, 'Auto', 'my session.zip'), zipOf(LAKE, 2));
     await writeFile(join(root, LAKE, 'other map.zip'), zipOf('hill', 2));
     await writeFile(join(root, LAKE, 'notes.txt'), 'x');
     const listed = await versions.listVersions(LAKE);
-    // A file in Auto/ the editor did not name lists as a named version, which no prune removes.
-    expect(listed.map((each) => [each.name, each.kind])).toEqual([['Auto/kept by hand.zip', 'manual']]);
+    // A file in Auto/ the editor did not name lists as a named version, which no prune removes, even
+    // one whose name ends in a reason's words.
+    expect(listed.map((each) => [each.name, each.kind]).sort()).toEqual([
+      ['Auto/kept by hand.zip', 'manual'],
+      ['Auto/my session.zip', 'manual'],
+    ]);
   });
 
   it('refuses a name it never made, a zip of another map and a symbolic folder', async () => {

@@ -12,7 +12,7 @@ import { webglAvailable } from '../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../view/platform/desktop-bridge.js';
 import { replaceEntryUrl } from '../../view/platform/navigation-guard.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../view/runtime/world/bootstrap.js';
-import { addressedSubMap, withSubMap } from '../address.js';
+import { addressedSubMap, opensRestored, withSubMap } from '../address.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -118,7 +118,7 @@ export async function openMapView(
       gameMapName: (id) => gameNames.get(id),
     };
   });
-  const session = openEditorSession(opened, {
+  const session = openEditorSession(opensRestored(params) ? { ...opened, restored: true } : opened, {
     loweringRows,
     names,
     ground: mapGroundRows(ir),

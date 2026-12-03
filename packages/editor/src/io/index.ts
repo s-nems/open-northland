@@ -1,4 +1,4 @@
 export { type CopyStamp, copyAsEditorMap, copyLeavesOutSiege } from './copy.js';
 export { type MapSave, type MapSaveDeps, type SavedMap, saveMap, storedMapOf, storedTexts } from './save.js';
 export { type SaveStamp, type StoredMap, saveDocuments } from './save-documents.js';
-export { nextVersionLabel, restoredIdentity } from './versions.js';
+export { FIRST_VERSION_LABEL, nextVersionLabel, restoredIdentity } from './versions.js';

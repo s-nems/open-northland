@@ -1,6 +1,6 @@
 import { MAX_VERSION_LABEL_CHARS, mapVersion } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { nextVersionLabel, restoredIdentity } from '../../src/io/versions.js';
+import { FIRST_VERSION_LABEL, nextVersionLabel, restoredIdentity } from '../../src/io/versions.js';
 import { SAVE_STAMP, STORED_STAMP } from '../support/save-stamps.js';
 
 describe('the next version label', () => {
@@ -13,10 +13,13 @@ describe('the next version label', () => {
     ['12345678901234567890', '12345678901234567891'],
   ])('follows %s with %s', (last, next) => expect(nextVersionLabel(last)).toBe(next));
 
-  it('suggests nothing after a label without a trailing number, or none', () => {
+  it('suggests nothing after a label without a trailing number', () => {
     expect(nextVersionLabel('Final')).toBe('');
     expect(nextVersionLabel('4.0 beta')).toBe('');
-    expect(nextVersionLabel(null)).toBe('');
+  });
+
+  it('suggests the first label for a map never given one', () => {
+    expect(nextVersionLabel(null)).toBe(FIRST_VERSION_LABEL);
   });
 
   it('suggests nothing a label would not hold', () => {

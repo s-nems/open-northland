@@ -19,8 +19,10 @@ export async function makeVersion(
   const made = await versions.put(mapId, kind, mapFormatZip(mapId, files), madeAt);
   if (made.kind !== 'made' || kind.kind === 'manual') return made;
   try {
-    for (const version of prunedVersions(await versions.list(mapId), MAP_FORMAT_VERSION))
-      await versions.remove(mapId, version.name);
+    for (const version of prunedVersions(await versions.list(mapId), MAP_FORMAT_VERSION)) {
+      if ((await versions.remove(mapId, version.name)) === 'failed')
+        diag.warn('content', 'an automatic version was not pruned', { mapId, name: version.name });
+    }
   } catch (error) {
     diag.warn('content', 'automatic versions were not pruned', { mapId, error: String(error) });
   }

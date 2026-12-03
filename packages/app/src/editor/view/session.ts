@@ -109,6 +109,7 @@ export function openEditorSession(
   const saver = createMapSaver({
     model,
     stored,
+    restored: opened.restored === true,
     content: loweringRows,
     names,
     connect: workerSaveLink,

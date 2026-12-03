@@ -171,11 +171,14 @@ export function freeVersionName(name: string, taken: Iterable<string>): string {
   return free;
 }
 
+/** The file name `autoVersionName` gives without its extension, with the ` (n)` of `freeVersionName`:
+ *  the local time, then the reason's words. */
+const AUTO_VERSION_STEM = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2} (.+?)(?: \(\d+\))?$/u;
+
 /** Why the automatic version in file `file` was made, as its name says; null for a name the editor
  *  did not make. */
 export function autoReasonOfName(file: string): AutoVersionReason | null {
-  const stem = file.endsWith(VERSION_EXTENSION) ? file.slice(0, -VERSION_EXTENSION.length) : null;
-  if (stem === null) return null;
-  const unnumbered = stem.replace(/ \(\d+\)$/, '');
-  return AUTO_VERSION_REASONS.find((reason) => unnumbered.endsWith(` ${AUTO_REASON_WORDS[reason]}`)) ?? null;
+  const stem = file.endsWith(VERSION_EXTENSION) ? file.slice(0, -VERSION_EXTENSION.length) : '';
+  const words = AUTO_VERSION_STEM.exec(stem)?.[1];
+  return AUTO_VERSION_REASONS.find((reason) => AUTO_REASON_WORDS[reason] === words) ?? null;
 }

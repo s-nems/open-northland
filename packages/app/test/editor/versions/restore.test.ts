@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../editor/test/io/support.js';
 import { REHEARSAL_STEP, rehearsalTexts } from '../../../../map-format/test/support/rehearsal-format.js';
+import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { type RestoreOrder, RestoreRefused, restoreVersion } from '../../../src/editor/versions/restore.js';
 import {
@@ -40,7 +41,7 @@ async function namedThenEdited() {
   await saver.nameVersion(LABEL);
   raise(model, 70);
   await saver.save();
-  return watched;
+  return { ...watched, model, saver };
 }
 
 const order = (name: string): RestoreOrder => ({
@@ -110,6 +111,48 @@ describe('restoring a version of a map', () => {
       put: { kind: 'full' },
     });
     expect((await storedMap(storage, COPY_ID)).files).toEqual(files);
+  });
+
+  it('refuses and writes nothing when a save lands while the stored map is kept first', async () => {
+    const { storage, open, model, saver } = await namedThenEdited();
+    const save = open();
+    const racing: SaveStore = {
+      ...save,
+      versions: {
+        ...save.versions,
+        put: async (...args) => {
+          const made = await save.versions.put(...args);
+          raise(model, 90);
+          await saver.save();
+          return made;
+        },
+      },
+    };
+    expect(await refusalOf(restoreVersion(into(racing), order(NAMED), NOW))).toEqual({ kind: 'changed' });
+    const stored = await storedMap(storage, COPY_ID);
+    expect(stored.meta.identity.revision).toBe(4);
+    expect(stored.meta.identity.saved).not.toEqual(RESTORED);
+  });
+
+  const binned = ({ editor, ...record }: InstalledMapRecord): readonly InstalledMapRecord[] =>
+    editor === undefined ? [] : [{ ...record, editor: { ...editor, binnedAt: NOW } }];
+  const gone = (): readonly InstalledMapRecord[] => [];
+  it.each([
+    ['in the bin', binned],
+    ['gone', gone],
+  ] as const)('refuses a map %s as removed and keeps no version', async (_, listed) => {
+    const { open } = await namedThenEdited();
+    const save = open();
+    const held = await save.versions.list(COPY_ID);
+    const elsewhere: SaveStore = {
+      ...save,
+      store: {
+        ...save.store,
+        list: async () => (await save.store.list()).flatMap((record) => listed(record)),
+      },
+    };
+    expect(await refusalOf(restoreVersion(into(elsewhere), order(NAMED), NOW))).toEqual({ kind: 'removed' });
+    expect(await save.versions.list(COPY_ID)).toEqual(held);
   });
 
   it('lifts a version of an older format and refuses one of a newer format', async () => {

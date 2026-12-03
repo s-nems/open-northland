@@ -33,6 +33,9 @@ export interface MapSaverDeps {
   readonly model: MapModel;
   /** Whether the library holds the map: false for a copy the editor made at open and not yet saved. */
   readonly stored: boolean;
+  /** The stored map is one a restore just wrote, which versions already keep: no save keeps the
+   *  session's version of it. */
+  readonly restored?: boolean;
   readonly content: LoweringRows;
   /** The content's names, which each save checks the map against as the game's loader does. */
   readonly names: MapContentNames;
@@ -186,9 +189,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       previewAt === null ||
       model.edited(previewAt).some(({ subMap, document }) => subMap === null && document === 'terrain'));
   let failure: SaveFailure | null = null;
-  /** Whether a save of this session wrote over the stored map, or the store held none of it: the
-   *  session's version of the map as it found it is then no longer due. */
-  let versioned = !deps.stored;
+  /** Whether a save of this session wrote over the stored map, the store held none of it or a restore
+   *  wrote it: the session's version of the map as it found it is then no longer due. */
+  let versioned = !deps.stored || deps.restored === true;
   /** The newest save of each kind not yet ended, which may answer the next one asked for. */
   const newest: Record<SaveKind, AskedSave | null> = { plain: null, restore: null, copy: null, name: null };
   /** Saves asked for and not yet ended; each starts once the one before it ended. */
