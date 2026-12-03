@@ -8,12 +8,10 @@ import { MapsIndexEntry } from '../../data/src/schema/maps/listing.js';
 import { TextsDocument, textLanguages } from '../../map-format/src/texts/document.js';
 import { MAP_FORMAT_VERSION } from '../../map-format/src/version.js';
 
-/** `text`, a document of a shipped map, as the same document of map `mapId`: its header names that map,
- *  and so does a meta document's identity. */
+/** `text`, a document of a shipped map, as the same document of map `mapId`, whose header names it. */
 function documentOf(mapId: string, text: string): string {
-  const document = JSON.parse(text) as { header: { map: string }; identity?: { id: string } };
+  const document = JSON.parse(text) as { header: { map: string } };
   document.header.map = mapId;
-  if (document.identity !== undefined) document.identity.id = mapId;
   return JSON.stringify(document);
 }
 
