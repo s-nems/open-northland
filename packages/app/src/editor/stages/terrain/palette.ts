@@ -23,18 +23,7 @@ type GroupId = keyof EditorMessages['terrain']['palette']['groups'];
 const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readonly string[] }[] = [
   {
     id: 'land',
-    materials: [
-      'meadow green',
-      'meadow dark',
-      'meadow MegaDark',
-      'moss 2x2',
-      'heath 2x2',
-      'tundra 2x2',
-      'redEarth 2x2',
-      'crackedClay 2x2',
-      'pebbles 2x2',
-      'ash 2x2',
-    ],
+    materials: ['meadow green', 'meadow dark', 'meadow MegaDark', 'moss 2x2', 'heath 2x2', 'tundra 2x2'],
   },
   {
     id: 'sand',
@@ -45,8 +34,6 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
       'desertBrown c',
       'desertBrown d',
       'mud 2x2',
-      'ice 2x2',
-      'snow buildable 2x2',
       'sand',
     ],
   },
@@ -55,7 +42,11 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
     id: 'stone',
     materials: ['desertStone 3x3', 'desertStone oracle', 'desertStone underworld', 'plaster 1x1'],
   },
-  { id: 'rock', materials: ['mountain 3x3', 'mountain all', 'snow 2x2', 'dirtySnow 2x2'] },
+  {
+    id: 'rock',
+    materials: ['mountain 3x3', 'mountain all', 'ash 2x2', 'pebbles 2x2', 'crackedClay 2x2', 'redEarth 2x2'],
+  },
+  { id: 'snow', materials: ['ice 2x2', 'snow buildable 2x2', 'snow 2x2', 'dirtySnow 2x2'] },
   { id: 'swamp', materials: ['swamp 1x1', 'lava 1x1'] },
   { id: 'void', materials: ['misc'] },
 ];

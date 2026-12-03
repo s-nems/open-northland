@@ -41,8 +41,8 @@ describe('the ground palette', () => {
   it('groups the grounds as the interface lists them, a ground no group names last', () => {
     expect(groupedGrounds(GROUNDS)).toEqual([
       { id: 'land', materials: ['meadow green', 'meadow dark'] },
-      { id: 'sand', materials: ['ice 2x2'] },
       { id: 'beach', materials: ['sand 2x2'] },
+      { id: 'snow', materials: ['ice 2x2'] },
       { id: 'void', materials: ['misc'] },
       { id: 'other', materials: ['moss'] },
     ]);
@@ -70,7 +70,7 @@ describe('the ground palette', () => {
     type('LAKA ciemna');
     expect(shown()).toEqual(['Ciemna łąka']);
     type('2X2');
-    expect(shown()).toEqual(['Lód', 'Piasek plaży']);
+    expect(shown()).toEqual(['Piasek plaży', 'Lód']);
     type('granit');
     expect(shown()).toEqual([]);
     expect(view.element.textContent).toContain('Żadne podłoże nie pasuje do „granit”.');
