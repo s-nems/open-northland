@@ -6,6 +6,7 @@ import {
   PERSON_STAGES,
   type PersonSex,
   type PersonStage,
+  peopleOnSeat,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
@@ -25,7 +26,7 @@ import {
   setUnitLabel,
   withHouse,
 } from '@open-northland/editor/objects';
-import { MAX_LABEL_CHARS, peopleOnSeat, type ScriptDocument, seatTribes } from '@open-northland/map-format';
+import { MAX_LABEL_CHARS, type ScriptDocument, seatTribes } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';

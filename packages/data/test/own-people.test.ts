@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { Person, Unit } from '../../src/script/document.js';
-import { onSeatPeople, storedTribe, tribeOnSeat } from '../../src/script/own-people.js';
+import { onSeatPeople, storedTribe, tribeOnSeat } from '../src/own-people.js';
 
 const AT = { id: 'u1', hx: 2, hy: 2, seat: 0 } as const;
-const smith: Person = { ...AT, kind: 'person', profession: 'smith' };
-const hero: Person = { ...AT, kind: 'person', tribe: 'viking', profession: 'hero', hero: 'bjarni' };
+const smith: { kind: 'person'; profession: string; tribe?: string } = {
+  ...AT,
+  kind: 'person',
+  profession: 'smith',
+};
+const hero = { ...AT, kind: 'person', tribe: 'viking', profession: 'hero', hero: 'bjarni' } as const;
 
 describe("a seat's own people", () => {
   it('is stored as no tribe, and a hero names his all the same', () => {
@@ -24,14 +27,18 @@ describe("a seat's own people", () => {
     expect(onSeatPeople(smith, 'viking', 'viking')).toBe(smith);
     expect(onSeatPeople({ ...smith, tribe: 'frank' }, 'viking', 'frank')).toEqual(smith);
     expect(onSeatPeople(hero, 'viking', 'viking')).toBe(hero);
-    const cart: Unit = { ...AT, kind: 'vehicle', vehicleType: 'cart' };
+    const cart: { kind: 'vehicle'; vehicleType: string; tribe?: string } = {
+      ...AT,
+      kind: 'vehicle',
+      vehicleType: 'cart',
+    };
     expect(onSeatPeople(cart, 'viking', 'frank')).toEqual({ ...cart, tribe: 'viking' });
   });
 
   it('leaves a monster and a man of no people as they are', () => {
     const monster = { species: 'werewolf' };
     expect(onSeatPeople(monster, 'viking', 'frank')).toBe(monster);
-    const nobody: Person = { ...AT, kind: 'person', noPeople: true };
+    const nobody = { ...AT, kind: 'person', noPeople: true } as const;
     expect(onSeatPeople(nobody, 'viking', 'frank')).toBe(nobody);
   });
 });

@@ -1,4 +1,4 @@
-import { SOLDIER_PROFESSION } from '@open-northland/data';
+import { peopleOnSeat, SOLDIER_PROFESSION } from '@open-northland/data';
 import {
   addBan,
   bannedName,
@@ -54,7 +54,7 @@ export interface Lift {
   readonly rule: RuleId;
   readonly kind: BanKind;
   /** The people the line names; undefined where its figure leaves them to the seat. */
-  readonly tribe: unknown;
+  readonly tribe: string | undefined;
   /** The house type or good, or the figure of a profession. */
   readonly name: unknown;
 }
@@ -68,7 +68,10 @@ export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
     if (lift === undefined || line === undefined) return [];
     const { kind, field } = lift;
     const name = storedIn(line, field);
-    if (kind !== 'profession') return [{ rule: use.rule, kind, tribe: storedIn(line, TRIBE_FIELD), name }];
+    if (kind !== 'profession') {
+      const tribe = storedIn(line, TRIBE_FIELD);
+      return [{ rule: use.rule, kind, tribe: typeof tribe === 'string' ? tribe : undefined, name }];
+    }
     const figure = Figure.safeParse(name);
     if (!figure.success || 'species' in figure.data) return [];
     return [{ rule: use.rule, kind, tribe: figure.data.tribe, name: figure.data }];
@@ -79,7 +82,7 @@ export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
  *  the game matches them. A soldier's lift counts whatever weapon it names, since the ban holds every
  *  class. */
 export function lifts(lift: Lift, ban: Ban, own: string | undefined): boolean {
-  if (lift.kind !== ban.kind || (lift.tribe ?? own) !== (ban.tribe ?? own)) return false;
+  if (lift.kind !== ban.kind || peopleOnSeat(lift.tribe, own) !== peopleOnSeat(ban.tribe, own)) return false;
   switch (ban.kind) {
     case 'houseType':
       return lift.name === ban.houseType;

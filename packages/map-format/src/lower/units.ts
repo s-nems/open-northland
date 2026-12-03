@@ -3,6 +3,7 @@ import {
   CATAPULT_FIGHT_TRACK,
   NAMED_SEAT_PLAYER,
   PERSONAL_FIGHT_TRACK,
+  peopleOnSeat,
   type TerrainEntities,
 } from '@open-northland/data';
 import { FIRST_BUILDING_STAGE } from '../defaults.js';
@@ -95,7 +96,7 @@ export function lowerUnits(
         break;
       }
       case 'vehicle': {
-        const tribe = unit.tribe ?? seatTribe(unit.seat);
+        const tribe = peopleOnSeat(unit.tribe, seatTribe(unit.seat));
         if (tribe === undefined) throw new ScriptNotLowered('danglingReference', `${where}.seat`);
         entities.vehicles.push({
           tribe,

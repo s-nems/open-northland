@@ -1,12 +1,6 @@
 import type { Seat } from '@open-northland/data';
-import {
-  namesOwnAsHero,
-  type ScriptDocument,
-  seatTribes,
-  storedTribe,
-  type UnitId,
-  withStoredTribe,
-} from '@open-northland/map-format';
+import { namesOwnAsHero, storedTribe, withStoredTribe } from '@open-northland/data';
+import { type ScriptDocument, seatTribes, type UnitId } from '@open-northland/map-format';
 import { relinked } from '../objects/links.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import type { StartGround } from './placing.js';

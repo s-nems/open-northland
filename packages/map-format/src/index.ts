@@ -259,15 +259,6 @@ export {
   withMaskName,
 } from './script/masks.js';
 export {
-  namesOwnAsHero,
-  namesOwnPeople,
-  onSeatPeople,
-  peopleOnSeat,
-  storedTribe,
-  tribeOnSeat,
-  withStoredTribe,
-} from './script/own-people.js';
-export {
   type DecodedTerrain,
   decodeTerrain,
   documentTransition,

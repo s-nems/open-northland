@@ -58,7 +58,7 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - A document names a person by his identity and a monster by its species; the content's rules know
   both by tribe and job. `objects/played.ts` is the one seam between them: it reads the job a person
   is played as and writes the figure of a tribe and a job.
-- What a stored tribe means is the format's rule (`script/own-people.ts` in map-format): absent is the
+- What a stored tribe means is the format's rule (`own-people.ts` in data): absent is the
   seat's own people, a seat's own tribe is never written but by a hero, and a change of a seat's tribe
   or a unit's owner renormalizes through it. No edit restates the rule.
 - Who a person may be is what his people offers (`objects/identity-offers.ts`): professions, a

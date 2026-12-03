@@ -1,5 +1,6 @@
 import type { Figure, PeopleIndex } from '@open-northland/data';
-import { type LineField, onSeatPeople, storedTribe } from '@open-northland/map-format';
+import { onSeatPeople, peopleOnSeat, storedTribe } from '@open-northland/data';
+import type { LineField } from '@open-northland/map-format';
 import { SEAT_FIELD } from './catalogue.js';
 
 /** What reads the people a line names: the people each seat plays, and the content's people. */
@@ -38,7 +39,7 @@ export function shownValue(
   names: Pick<LinePeople, 'seatTribe'>,
 ): string | null {
   const tribe = line[shown.field.name];
-  return typeof tribe === 'string' ? tribe : (lineSeatTribe(line, names) ?? null);
+  return peopleOnSeat(typeof tribe === 'string' ? tribe : undefined, lineSeatTribe(line, names)) ?? null;
 }
 
 /**

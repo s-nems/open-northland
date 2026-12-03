@@ -1,4 +1,5 @@
 import type { Language, MapNode, Seat } from '@open-northland/data';
+import { storedTribe } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type BuildingHouse,
@@ -23,12 +24,7 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
-import {
-  MAX_LONG_LIST_ENTRIES,
-  type ScriptDocument,
-  seatTribes,
-  storedTribe,
-} from '@open-northland/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, seatTribes } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';

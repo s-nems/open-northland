@@ -1,3 +1,4 @@
+import { peopleOnSeat } from '@open-northland/data';
 import { houseKey } from '@open-northland/editor/objects';
 import { type ScriptDocument, type SeatTribe, seatTribes, type UnitId } from '@open-northland/map-format';
 import {
@@ -70,7 +71,7 @@ function lookOf(unit: Unit, tribes: SeatTribe): string {
     case 'person':
       return JSON.stringify([
         unit.kind,
-        unit.noPeople === true ? null : (unit.tribe ?? tribes(unit.seat)),
+        unit.noPeople === true ? null : peopleOnSeat(unit.tribe, tribes(unit.seat)),
         unit.profession,
         unit.hero,
         unit.stage,
@@ -87,7 +88,7 @@ function lookOf(unit: Unit, tribes: SeatTribe): string {
     case 'animal':
       return JSON.stringify([unit.kind, wild, unit.species, unit.behavior]);
     case 'vehicle':
-      return JSON.stringify([unit.kind, unit.tribe ?? tribes(unit.seat), unit.vehicleType]);
+      return JSON.stringify([unit.kind, peopleOnSeat(unit.tribe, tribes(unit.seat)), unit.vehicleType]);
     case 'signpost':
       return JSON.stringify([unit.kind, wild]);
   }

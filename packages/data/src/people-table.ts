@@ -10,6 +10,7 @@ import {
   UNARMED_SOLDIER_JOB,
 } from './catalog/person-identities.js';
 import { ANIMAL_AGE_JOBS } from './missions/params.js';
+import { namesOwnAsHero, peopleOnSeat, storedTribe } from './own-people.js';
 
 /** What a map names a person as. Only a civilian has a stage or a sex, only a hero a hero's name and
  *  only a soldier a weapon. */
@@ -312,7 +313,7 @@ export function peopleIndex(table: PeopleTable): PeopleIndex {
           ? { miss: 'unknownSpecies', species: figure.species }
           : { tribe: monster.tribe, job: monster.job };
       }
-      const tribe = figure.tribe ?? seatTribe;
+      const tribe = peopleOnSeat(figure.tribe, seatTribe);
       if (tribe === undefined) return { miss: 'noTribe' };
       const offered = offers.get(tribe);
       if (offered === undefined) {
@@ -340,9 +341,8 @@ export function peopleIndex(table: PeopleTable): PeopleIndex {
       const identity = identityOf(job, tribe);
       if (identity === undefined) return { miss: rowOfJob.has(job) ? 'unoffered' : 'notAPerson' };
       if (!offered.has(job)) return { miss: 'unoffered' };
-      return tribe === seatTribe && identity.profession !== HERO_PROFESSION
-        ? identity
-        : { tribe, ...identity };
+      const stored = storedTribe(tribe, seatTribe, namesOwnAsHero(identity.profession));
+      return stored === undefined ? identity : { tribe: stored, ...identity };
     },
     soldierJobs: (tribe) =>
       table.jobs

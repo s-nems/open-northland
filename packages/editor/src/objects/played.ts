@@ -2,17 +2,14 @@ import {
   CIVILIAN_PROFESSION,
   type Figure,
   HERO_PROFESSION,
+  namesOwnAsHero,
   type PeopleIndex,
   type PersonIdentity,
   type PlayedPair,
-} from '@open-northland/data';
-import {
-  type Monster,
-  namesOwnAsHero,
-  type Person,
-  type ScriptDocument,
+  peopleOnSeat,
   storedTribe,
-} from '@open-northland/map-format';
+} from '@open-northland/data';
+import type { Monster, Person, ScriptDocument } from '@open-northland/map-format';
 
 type Unit = ScriptDocument['units'][number];
 /** A unit as it is placed, its id and node not yet given. */
@@ -66,7 +63,7 @@ export function pairOfFigure(
   const played = people.played(figure, seatTribe);
   if (!('miss' in played)) return played;
   if ('species' in figure) return undefined;
-  const tribe = figure.tribe ?? seatTribe;
+  const tribe = peopleOnSeat(figure.tribe, seatTribe);
   const job = jobOfIdentity(figure, people, tribe);
   return tribe === undefined || job === undefined ? undefined : { tribe, job };
 }

@@ -5,8 +5,10 @@ import {
   type Figure,
   HERO_PROFESSION,
   NAMED_SEAT_PLAYER,
+  namesOwnAsHero,
   type PersonIdentity,
   SOLDIER_PROFESSION,
+  storedTribe,
 } from '@open-northland/data';
 import {
   type BuildingHouse,
@@ -31,11 +33,9 @@ import {
   type ActionLine,
   type ConditionLine,
   idNumber,
-  namesOwnAsHero,
   type Place,
   type ScriptDocument,
   storedIn,
-  storedTribe,
   UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';

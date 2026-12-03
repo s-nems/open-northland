@@ -5,6 +5,7 @@ import {
   type LoweredRule,
   MAP_SPECIAL_ITEM_NO_PARAM,
   PLAYER_COLOR_NAMES,
+  peopleOnSeat,
   type ScriptRows,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
@@ -126,7 +127,7 @@ function lowerRoster(
   }
   for (const [index, ban] of bans.entries()) {
     const where = `start.bans.${index}`;
-    const tribe = ban.tribe ?? seatTribe(ban.seat);
+    const tribe = peopleOnSeat(ban.tribe, seatTribe(ban.seat));
     if (tribe === undefined) throw new ScriptNotLowered('danglingReference', `${where}.seat`);
     for (const typeId of bannedTypes(names, ban, tribe, where)) {
       rows.permissions.push({

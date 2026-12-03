@@ -1,4 +1,4 @@
-import { MAP_AI_COMBINED_CONDITIONS, MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
+import { MAP_AI_COMBINED_CONDITIONS, MAP_AI_CONDITION_SLOTS, onSeatPeople } from '@open-northland/data';
 import {
   AiCondition,
   AiTask,
@@ -10,7 +10,6 @@ import {
   idNumber,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
-  onSeatPeople,
   PATROL_POINTS_MAX,
   PATROL_POINTS_MIN,
   type ScriptDocument,

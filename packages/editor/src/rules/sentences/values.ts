@@ -7,6 +7,7 @@ import {
   NAMED_SEAT_PLAYER,
   type PeopleIndex,
   type PersonIdentity,
+  storedTribe,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
@@ -117,10 +118,11 @@ export function figureText(figure: Figure, own: string | undefined, context: Sen
   const pair = pairOfFigure(figure, own, names.people);
   if ('species' in figure) return monsterText(figure.species, pair, context);
   const named = names.content('job', pair?.job ?? figure.profession);
-  if (figure.tribe === undefined || figure.tribe === own) return named;
+  const people = storedTribe(figure.tribe, own);
+  if (people === undefined) return named;
   return fill(context.vocabulary.values.ofPeople, {
     figure: named,
-    people: names.content('tribe', figure.tribe),
+    people: names.content('tribe', people),
   });
 }
 

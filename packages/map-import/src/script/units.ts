@@ -7,6 +7,7 @@ import {
   type PairMiss,
   PERSONAL_FIGHT_TRACK,
   type PersonIdentity,
+  storedTribe,
 } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
@@ -282,13 +283,13 @@ export function liftUnits(
       const node = placed(v.hx, v.hy);
       const owned = seat(v.player);
       const vehicleType = named(names.vehicleType.named(v.type)).slug;
-      const tribe = named(names.placedTribe.named(v.tribe)).slug;
+      const tribe = storedTribe(named(names.placedTribe.named(v.tribe)).slug, seatTribe(owned));
       return {
         kind: 'vehicle',
         ...node,
         seat: owned,
         vehicleType,
-        ...(tribe === seatTribe(owned) ? {} : { tribe }),
+        ...(tribe === undefined ? {} : { tribe }),
         ...group('vehicles', v.missionId),
         ...stock(v.goods),
       };

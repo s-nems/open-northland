@@ -1,11 +1,11 @@
 import type { PeopleIndex, Seat } from '@open-northland/data';
+import { peopleOnSeat, storedTribe } from '@open-northland/data';
 import {
   type Ban,
   type BanKind,
   type Paper,
   type ScriptDocument,
   seatTribes,
-  storedTribe,
 } from '@open-northland/map-format';
 import { jobOfIdentity } from '../objects/played.js';
 
@@ -109,7 +109,10 @@ function banOf(
 /** What tells two bans of one seat apart: the people, the kind and what is banned. */
 const banKey = (ban: Ban, own: string | undefined): string => {
   const { seat: _seat, tribe, ...named } = ban;
-  return JSON.stringify([tribe ?? own, Object.entries(named).sort(([a], [b]) => a.localeCompare(b))]);
+  return JSON.stringify([
+    peopleOnSeat(tribe, own),
+    Object.entries(named).sort(([a], [b]) => a.localeCompare(b)),
+  ]);
 };
 
 /** `bans` without the rows that repeat an earlier ban of their seat, `ownOf` naming a seat's people. */

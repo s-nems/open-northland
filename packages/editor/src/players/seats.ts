@@ -1,14 +1,19 @@
-import { PLAYER_COLOR_NAMES, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data';
+import {
+  onSeatPeople,
+  PLAYER_COLOR_NAMES,
+  SEAT_MAX,
+  type Seat,
+  type SubMapId,
+  tribeOnSeat,
+  withStoredTribe,
+} from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
   type LineField,
-  onSeatPeople,
   RESULT_FIELDS,
   type ScriptDocument,
-  tribeOnSeat,
-  withStoredTribe,
 } from '@open-northland/map-format';
 import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';

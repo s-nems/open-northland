@@ -1,7 +1,12 @@
-import { type MapNode, MILITARY_ROW_SPACING, type PeopleIndex, type Seat } from '@open-northland/data';
+import {
+  type MapNode,
+  MILITARY_ROW_SPACING,
+  onSeatPeople,
+  type PeopleIndex,
+  type Seat,
+} from '@open-northland/data';
 import {
   MAX_LONG_LIST_ENTRIES,
-  onSeatPeople,
   type ScriptDocument,
   seatTribes,
   type UnitId,

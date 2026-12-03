@@ -1,4 +1,5 @@
 import type { Language } from '@open-northland/data';
+import { peopleOnSeat } from '@open-northland/data';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
@@ -276,7 +277,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     const pair = pairOfUnit(person, seatTribe, choices.played);
     // One the content plays as nobody shows what it names: a monster its species, a person his people
     // and profession.
-    const named = person.kind === 'monster' ? person.species : (person.tribe ?? seatTribe ?? '');
+    const named = person.kind === 'monster' ? person.species : (peopleOnSeat(person.tribe, seatTribe) ?? '');
     const held = pair?.tribe ?? named;
     const job = pair?.job ?? (person.kind === 'monster' ? person.species : person.profession);
     const monsters = choices.monsterPeoples;

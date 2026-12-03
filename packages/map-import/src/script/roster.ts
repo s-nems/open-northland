@@ -7,6 +7,7 @@ import {
   type PersonIdentity,
   PLAYER_COLOR_NAMES,
   SOLDIER_PROFESSION,
+  storedTribe,
 } from '@open-northland/data';
 import {
   type Ban,
@@ -210,7 +211,8 @@ function liftStart(
     else if (allowed) tally.lost('allowRow');
     else if (tribeSlug === undefined) tally.lost('nameWithoutRecord');
     else {
-      const whose = { seat: player, ...(tribeSlug === seatTribe(player) ? {} : { tribe: tribeSlug }) };
+      const named = storedTribe(tribeSlug, seatTribe(player));
+      const whose = { seat: player, ...(named === undefined ? {} : { tribe: named }) };
       const table = { job: names.job, house: names.houseType, good: names.good }[kind];
       const job = kind === 'job' ? subject(names.job) : undefined;
       const houseType = kind === 'house' ? subject(names.houseType) : undefined;

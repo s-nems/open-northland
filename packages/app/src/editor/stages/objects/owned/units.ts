@@ -1,3 +1,4 @@
+import { peopleOnSeat } from '@open-northland/data';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { commitUnitsEdit, houseOf, type OwnedUnit } from '@open-northland/editor/objects';
@@ -244,7 +245,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         );
       }
       case 'vehicle': {
-        const tribe = unit.tribe ?? seatTribe(unit) ?? '';
+        const tribe = peopleOnSeat(unit.tribe, seatTribe(unit)) ?? '';
         return content.ownedPicture(image, unit.kind, unit.vehicleType, tribe, HEADER_ART_PX);
       }
       case 'signpost':
@@ -374,7 +375,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           return {
             kind: unit.kind,
             slug: unit.vehicleType,
-            tribe: unit.tribe ?? seatTribe(unit) ?? '',
+            tribe: peopleOnSeat(unit.tribe, seatTribe(unit)) ?? '',
             owner,
           };
         case 'signpost':

@@ -1,4 +1,4 @@
-import { HERO_PROFESSION } from '@open-northland/data';
+import { HERO_PROFESSION } from './catalog/person-identities.js';
 
 /**
  * The people of a thing a seat owns or names: a person, a figure, a vehicle or a ban. Its `tribe`,

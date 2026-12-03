@@ -1,3 +1,4 @@
+import { namesOwnAsHero, namesOwnPeople } from '@open-northland/data';
 import { type AssetKind, assetKindOf } from '../assets.js';
 import type { MapDocuments } from '../files.js';
 import { moduleTexts } from '../modules/texts.js';
@@ -11,7 +12,6 @@ import {
   storedIn,
   untaggedKind,
 } from '../script/lines.js';
-import { namesOwnAsHero, namesOwnPeople } from '../script/own-people.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import { computerFigures, lineFigures, type ScriptFigure, unitFigure } from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';

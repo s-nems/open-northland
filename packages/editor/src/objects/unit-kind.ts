@@ -1,6 +1,7 @@
 import type { PersonIdentity } from '@open-northland/data';
+import { peopleOnSeat } from '@open-northland/data';
 import type { Monster, Person, ScriptDocument, UnitId } from '@open-northland/map-format';
-import { peopleOnSeat, seatTribes } from '@open-northland/map-format';
+import { seatTribes } from '@open-northland/map-format';
 import { type CrewRules, crewOf, withoutLostCrews } from './crew.js';
 import { type FamilyRules, ignoredLines } from './family.js';
 import { type LinkRole, type LinkRules, linkIndex, relinked } from './links.js';

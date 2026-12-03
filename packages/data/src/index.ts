@@ -28,6 +28,7 @@ export * from './map-lobby.js';
 export * from './map-modules/index.js';
 export * from './missions/index.js';
 export { PERSONAL_NAMES } from './names/index.js';
+export * from './own-people.js';
 export * from './people-table.js';
 export * from './schema/catalog/browse.js';
 export * from './schema/catalog/conversion.js';
