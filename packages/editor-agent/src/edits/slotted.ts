@@ -54,7 +54,9 @@ function patch(type: Slotted): OpHandler<'patch'> {
       const label = labelOf(op.value, path, true);
       if (!label.ok) problems.push(...label.problems);
       else if (!label.write.written)
-        problems.push(problem(path, 'missingField', `A patch of a ${type} writes its label.`));
+        problems.push(
+          problem(path, 'missingField', `A patch of a ${type} writes its label only: {"label": ...}.`),
+        );
       if (problems.length > 0 || !label.ok) return refused(...problems);
       claimLabel(batch, { type, kin: kinOf(type) }, id, label.write, op.index);
       // The label step writes the label and reports it changed.

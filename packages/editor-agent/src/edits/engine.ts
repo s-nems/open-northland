@@ -99,7 +99,11 @@ function typeProblem(op: ParsedOp): Problem | null {
   }
   const takes = Object.keys(HANDLERS[op.type].ops);
   if (takes.includes(op.op)) return null;
-  return problem([...at, 'op'], 'unsupportedOp', `got "${op.op}". A ${op.type} takes ${takes.join(', ')}.`);
+  return problem(
+    [...at, 'op'],
+    'unsupportedOp',
+    `got "${op.op}". A ${op.type} takes the ops ${takes.join(', ')}.`,
+  );
 }
 
 /** Every create's new id, allocated as the editor will give them, and the batch's `$name`s. */

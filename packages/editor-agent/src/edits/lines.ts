@@ -1,3 +1,4 @@
+import { type ContentNameSpace, currentName } from '@open-northland/data';
 import {
   type ActionKind,
   blankGoal,
@@ -26,6 +27,7 @@ import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
 import { nearestWords } from '../words/index.js';
 import { type Batch, isGroupKind } from './batch.js';
+import { nearestContent } from './content-names.js';
 import { isRecord } from './envelope.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { TEXT_SHORTCUT } from './rule-value.js';
@@ -56,15 +58,20 @@ const SPECIES_FIELD = 'species';
 /** The field that picks the building on a `house` field's chain. */
 const LEVEL_FIELD = 'level';
 
-/** The names of the pack each content field takes. */
-const CONTENT: { readonly [V in LineValue]?: (names: MapContentNames) => readonly string[] } = {
-  tribe: (names) => names.tribes,
-  job: (names) => names.jobs,
-  vehicleType: (names) => names.vehicles,
-  good: (names) => names.goods,
-  houseType: (names) => names.buildings,
-  house: (names) => names.houses.map((house) => house.name),
-  landscape: (names) => names.landscape,
+/** The names of the pack each content field takes, and the name space they are renamed in. */
+const CONTENT: {
+  readonly [V in LineValue]?: {
+    readonly names: (names: MapContentNames) => readonly string[];
+    readonly space: ContentNameSpace;
+  };
+} = {
+  tribe: { names: (names) => names.tribes, space: 'tribes' },
+  job: { names: (names) => names.jobs, space: 'jobs' },
+  vehicleType: { names: (names) => names.vehicles, space: 'vehicles' },
+  good: { names: (names) => names.goods, space: 'goods' },
+  houseType: { names: (names) => names.buildings, space: 'buildings' },
+  house: { names: (names) => names.houses.map((house) => house.name), space: 'houses' },
+  landscape: { names: (names) => names.landscape, space: 'landscape' },
 };
 
 /** The place kind each place field takes, and the group kind each group target takes. */
@@ -217,10 +224,13 @@ function contentProblem(
       return problem([...path.slice(0, -1), LEVEL_FIELD], 'contentNames.missingHouseLevel', message);
     }
     if (house !== undefined) return null;
-  } else if (content(names).includes(value)) return null;
-  const pool = field.name === SPECIES_FIELD ? names.species : content(names);
+  } else if (content.names(names).includes(value)) return null;
+  const pool = field.name === SPECIES_FIELD ? names.species : content.names(names);
+  const renamed = currentName(names.aliases, content.space, value);
   const hint =
-    pool.length === 0 ? 'The data pack has none.' : `Nearest: ${nearestWords(value, pool).join(', ')}.`;
+    pool.length === 0
+      ? 'The data pack has none.'
+      : `Nearest: ${nearestContent(value, pool, renamed === value ? undefined : renamed).join(', ')}.`;
   return problem(path, 'contentNames.missing', `got "${value}". ${hint}`);
 }
 
@@ -250,6 +260,22 @@ function heldText(field: LineField, kind: string, { previous, home }: LineWrite)
   return typeof held === 'string' && home !== undefined ? { id: held as TextId, home } : undefined;
 }
 
+/** Each unknown key of `raw` whose nearest field name is a field `raw` leaves out: the field it was
+ *  likely meant for, `secs` for `seconds`. */
+function misnamedFields(
+  raw: Readonly<Record<string, unknown>>,
+  unknown: readonly string[],
+  fields: readonly LineField[],
+): ReadonlyMap<string, string> {
+  const names = fields.map((field) => field.name);
+  const meant = new Map<string, string>();
+  for (const key of unknown) {
+    const [nearest] = nearestWords(key, names, 1);
+    if (nearest !== undefined && raw[nearest] === undefined) meant.set(key, nearest);
+  }
+  return meant;
+}
+
 /**
  * A line as the agent wrote it, checked field by field: its kind one of the list's, every key a field of
  * the kind, an unwritten optional field at its neutral value (a tribe beside a seat at the seat's
@@ -272,20 +298,30 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   }
   const omitted = omittedFields(batch, list, kind, fields);
   const takes = signature(fields, omitted);
-  const problems: Problem[] = Object.keys(raw)
-    .filter((key) => key !== 'kind' && !fields.some((field) => field.name === key))
-    .map((key) => problem([...path, key], 'unknownKey', `got key "${key}". ${kind} takes: ${takes}.`));
+  const unknown = Object.keys(raw).filter(
+    (key) => key !== 'kind' && !fields.some((field) => field.name === key),
+  );
+  const meant = misnamedFields(raw, unknown, fields);
+  const problems: Problem[] = unknown.map((key) => {
+    const guess = meant.get(key);
+    const hint = guess === undefined ? '' : ` Did you mean ${guess}?`;
+    return problem([...path, key], 'unknownKey', `got key "${key}".${hint} ${kind} takes: ${takes}.`);
+  });
+  const guessed = new Set(meant.values());
   const reported = new Set<string>();
-  const refuse = (field: LineField, found: Problem): void => {
+  const refuse = (field: LineField, found: Problem | null): void => {
     reported.add(field.name);
-    problems.push(found);
+    if (found !== null) problems.push(found);
   };
-  const missing = (field: LineField): Problem =>
-    problem(
-      [...path, field.name],
-      'missingField',
-      `${kind} needs ${field.name}: ${VALUE_TEXTS[field.value]}. Its fields: ${takes}.`,
-    );
+  // A field an unknown key was meant for is reported once, by that key's row.
+  const missing = (field: LineField): Problem | null =>
+    guessed.has(field.name)
+      ? null
+      : problem(
+          [...path, field.name],
+          'missingField',
+          `${kind} needs ${field.name}: ${VALUE_TEXTS[field.value]}. Its fields: ${takes}.`,
+        );
   const filled: Record<string, unknown> = { kind };
   const texts: TextWrite[] = [];
   const seatTribes: LineField[] = [];

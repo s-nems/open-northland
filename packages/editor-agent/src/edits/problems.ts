@@ -44,12 +44,89 @@ function row({ path, code, message }: Problem): string {
   return path === null ? line : `${pathText(path)}  ${line}`;
 }
 
-/** The body of a refusal: `Nothing was applied. 2 problems in 4 ops.`, then a row per problem. */
+/** The rows of a group printed in full before the rest is counted. An agent design value. */
+const SHOWN_OF_GROUP = 2;
+/** The fewest problems of one shape folded into a count: below it every row prints. An agent design
+ *  value: a fold must hide at least two rows. */
+const FOLDED_GROUP = SHOWN_OF_GROUP + 2;
+/** The most paths a folded group lists one by one. An agent design value. */
+const MAX_GROUP_PATHS = 20;
+
+const QUOTED = /"(?:[^"\\]|\\.)*"/g;
+const INNERMOST = /\{[^{}]*\}|\[[^[\]]*\]/g;
+const NUMBERED = /\b[a-z]*\d+\b/gi;
+
+/** A message with what varies between alike problems taken out: quoted values, JSON, ids and numbers. */
+function messageShape(message: string): string {
+  let shape = message.replace(QUOTED, '""');
+  for (let last = ''; last !== shape; ) {
+    last = shape;
+    shape = shape.replace(INNERMOST, '{}');
+  }
+  return shape.replace(NUMBERED, '#');
+}
+
+const shapeKey = ({ path, code, message }: Problem): string =>
+  `${code}\n${path === null ? '' : pathText(path).replace(NUMBERED, '#')}\n${messageShape(message)}`;
+
+/** `3..5, 9`: whole numbers in order, runs joined. */
+function rangesText(numbers: readonly number[]): string {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const runs: string[] = [];
+  for (let at = 0; at < sorted.length; ) {
+    let end = at;
+    while (sorted[end + 1] === (sorted[end] ?? 0) + 1) end += 1;
+    runs.push(end === at ? String(sorted[at]) : `${sorted[at]}..${sorted[end]}`);
+    at = end + 1;
+  }
+  return runs.join(', ');
+}
+
+/** `ops[3..97].expect`: the paths of alike problems, as ranges where they differ only in their first
+ *  index, else one by one. */
+function pathsText(paths: readonly (JsonPath | null)[]): string {
+  const given = paths.filter((path): path is JsonPath => path !== null);
+  const [first] = given;
+  const index = first?.findIndex((key) => typeof key === 'number') ?? -1;
+  const rest = (path: JsonPath): string => pathText(path.filter((_, at) => at !== index));
+  const ranged =
+    first !== undefined &&
+    index >= 0 &&
+    given.every((path) => typeof path[index] === 'number' && rest(path) === rest(first));
+  if (ranged) {
+    const numbers = given.map((path) => Number(path[index]));
+    const head = pathText(first.slice(0, index));
+    const tail = pathText(['', ...first.slice(index + 1)]);
+    return `${head}[${rangesText(numbers)}]${tail}`;
+  }
+  const named = given.slice(0, MAX_GROUP_PATHS).map(pathText);
+  const more = given.length - named.length;
+  return more > 0 ? `${named.join(', ')} and ${more} more` : named.join(', ');
+}
+
+/** The rows of `problems`, alike problems (one code, one shape of path and message) folded after the
+ *  first two into a count with their paths. */
+function groupedRows(problems: readonly Problem[]): string[] {
+  const groups = new Map<string, Problem[]>();
+  for (const each of problems) {
+    const key = shapeKey(each);
+    groups.set(key, [...(groups.get(key) ?? []), each]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    if (group.length < FOLDED_GROUP) return group.map(row);
+    const folded = group.slice(SHOWN_OF_GROUP);
+    const more = `... and ${folded.length} more with the same problem at ${pathsText(folded.map((each) => each.path))}`;
+    return [...group.slice(0, SHOWN_OF_GROUP).map(row), more];
+  });
+}
+
+/** The body of a refusal: `Nothing was applied. 2 problems in 4 ops.`, then a row per problem, alike
+ *  ones folded. */
 export function refusalText(problems: readonly Problem[], ops: number): string {
   const head = `Nothing was applied. ${counted(problems.length, 'problem', 'problems')} in ${counted(ops, 'op', 'ops')}.`;
-  const shown = problems.slice(0, MAX_PROBLEM_ROWS).map(row);
-  const rest = problems.length - shown.length;
-  const more =
-    rest > 0 ? [`${counted(rest, 'more problem', 'more problems')} not shown; fix these first.`] : [];
+  const rows = groupedRows(problems);
+  const shown = rows.slice(0, MAX_PROBLEM_ROWS);
+  const rest = rows.length - shown.length;
+  const more = rest > 0 ? [`${counted(rest, 'more row', 'more rows')} not shown; fix these first.`] : [];
   return [head, ...shown, ...more].join('\n');
 }

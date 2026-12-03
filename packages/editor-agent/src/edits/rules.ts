@@ -51,7 +51,11 @@ const create: OpHandler<'create'> = {
     const folder = defaultFolder(batch);
     if (folder === undefined && value.folder === undefined) {
       return refused(
-        problem([...path, 'folder'], 'missingField', 'The scope keeps no folder; name the one to use.'),
+        problem(
+          [...path, 'folder'],
+          'missingField',
+          'The scope has no folder left; name the folder the rule goes into.',
+        ),
       );
     }
     // A rule id carries the rule prefix it was allocated with.
@@ -194,7 +198,7 @@ const move: OpHandler<'move'> = {
       const gone = named.ok ? batch.missing(named.id, 'rule', at) : named.problem;
       if (gone !== null) problems.push(gone);
       else if (named.ok && named.id === ruleId) {
-        problems.push(problem(at, 'invalidValue', `got "${written}", the moved rule itself.`));
+        problems.push(problem(at, 'invalidValue', `got "${written}", which is the moved rule itself.`));
       } else if (named.ok && batch.moved.has(named.id)) {
         const message = `got "${written}", which this batch moves too; place rules relative to rules that stay.`;
         problems.push(problem(at, 'invalidValue', message));

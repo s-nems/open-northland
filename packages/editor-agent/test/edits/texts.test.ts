@@ -162,7 +162,7 @@ describe('apply_edits on texts', () => {
       'ops[0].value.deu  unknownLanguage  got key "deu". The map is written in pol, eng; pol is required.',
     );
     expect(refused.text).toContain(
-      `ops[0].value.pol  missingField  pol is needed: the map's main language. Write "pol", "eng".`,
+      `ops[0].value.pol  missingField  pol is needed: it is the map's main language. The map is written in pol, eng.`,
     );
     expect(applied.isError).toBe(false);
     expect(applied.text).toContain('note: t2 missing eng.');

@@ -169,7 +169,13 @@ function expectShapeProblems(
   }
   const fields = FIELDS[list][kind];
   if (fields === undefined) {
-    return [problem([...path, 'kind'], 'unknownKind', `got "${kind}", no kind of ${list}.`)];
+    return [
+      problem(
+        [...path, 'kind'],
+        'unknownKind',
+        `got "${kind}", which is no kind of ${list}; search_catalogue in "${list}" lists them.`,
+      ),
+    ];
   }
   return unknownKeys(
     expect,

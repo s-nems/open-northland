@@ -92,7 +92,7 @@ const patch: OpHandler<'patch'> = {
 /** Why the batch would leave the scope without a folder. */
 function lastFolderProblem(index: number, id: string, batch: Batch): Problem[] {
   if (batch.things('folder').size > 0) return [];
-  const message = `${id} would leave the scope without a folder; a script keeps at least one. Create one in this batch, or keep one.`;
+  const message = `Deleting ${id} would leave the scope without a folder; a script keeps at least one. Create one in this batch, or keep one.`;
   return [problem(['ops', index, 'id'], 'lastFolder', message)];
 }
 

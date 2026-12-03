@@ -73,7 +73,7 @@ export function checkedWords(
     } else words = withWords(words, key, written);
   }
   if ((words[main] ?? '') === '' && !problems.some((each) => each.path?.at(-1) === main)) {
-    const message = `${main} is needed: the map's main language. Write ${languages.map((each) => `"${each}"`).join(', ')}.`;
+    const message = `${main} is needed: it is the map's main language. The map is written in ${languages.join(', ')}.`;
     problems.push(problem([...path, main], 'missingField', message));
   }
   if (problems.length > 0) return { ok: false, problems };

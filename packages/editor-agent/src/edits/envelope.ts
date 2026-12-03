@@ -60,17 +60,18 @@ const RULE_ONLY_OPS: ReadonlySet<string> = new Set<OpName>([
 const RULE_TYPE = 'rule';
 
 const PATCH_OR_REPLACE =
-  'patch writes the fields given, replace a whole entity with if_match, set_fields fields of one rule line';
-const DELETE_OR_REMOVE_LINE = 'delete takes an entity away, remove_line one line or action row of a rule';
-const CREATE_OR_ADD_LINES = 'create makes a new entity, add_lines adds lines to a stored rule';
-/** The ops an op word other tools use stands for, and how they differ. */
+  'Use patch to write the fields given, replace to write a whole entity with if_match, or set_fields to change fields of one rule line.';
+const DELETE_OR_REMOVE_LINE =
+  'Use delete to take an entity away, or remove_line to take one line or action row out of a rule.';
+const CREATE_OR_ADD_LINES = 'Use create to make a new entity, or add_lines to add lines to a stored rule.';
+/** What an op word other tools use stands for here, and how the ops differ. */
 const OP_SYNONYMS: Readonly<Record<string, string>> = {
   update: PATCH_OR_REPLACE,
   edit: PATCH_OR_REPLACE,
   modify: PATCH_OR_REPLACE,
   set: PATCH_OR_REPLACE,
   change: PATCH_OR_REPLACE,
-  rename: 'patch writes a new label',
+  rename: 'Use patch to write a new label.',
   remove: DELETE_OR_REMOVE_LINE,
   del: DELETE_OR_REMOVE_LINE,
   add: CREATE_OR_ADD_LINES,
@@ -170,7 +171,7 @@ export type CallParse =
 /** The call's arguments, every key checked. */
 export function parseCall(args: unknown): CallParse {
   if (!isRecord(args)) {
-    const message = `got ${sent(args)}. The arguments are an object: {"scope", "ops", "note", "request_id"}.`;
+    const message = `got ${sent(args)}. The arguments are an object: {"scope", "ops", "note", "request_id", "dry_run"}.`;
     return { ok: false, problems: [problem(null, 'invalidValue', message)], ops: 0 };
   }
   const problems = unknownKeys(args, CALL_KEYS, []);
@@ -224,7 +225,7 @@ export function parseOp(raw: unknown, index: number): OpParse {
   if (!isOpName(op)) {
     const synonym = OP_SYNONYMS[op.toLowerCase()];
     const hint =
-      synonym === undefined ? `Did you mean ${nearestWords(op, OP_NAMES, 1).join(', ')}?` : `Use ${synonym}.`;
+      synonym === undefined ? `Did you mean ${nearestWords(op, OP_NAMES, 1).join(', ')}?` : synonym;
     const message = `got ${sent(op)}. ${hint} Ops: ${OP_NAMES.join(', ')}.`;
     return { ok: false, problems: [...problems, problem([...path, 'op'], 'unknownOp', message)] };
   }

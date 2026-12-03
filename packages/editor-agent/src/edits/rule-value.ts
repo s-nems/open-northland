@@ -240,7 +240,11 @@ export function writtenRule(
     if (!named.ok) problems.push(named.problem);
     else if (named.id !== id)
       problems.push(
-        problem([...path, 'id'], 'invalidValue', `got "${written.id}". The value's id is the op's: ${id}.`),
+        problem(
+          [...path, 'id'],
+          'invalidValue',
+          `got "${written.id}". The value's id must be the op's id, ${id}.`,
+        ),
       );
   }
 

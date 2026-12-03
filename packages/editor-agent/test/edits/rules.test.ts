@@ -79,7 +79,7 @@ describe('rule ops', () => {
   it('names the ops an op word of other tools stands for', async () => {
     const reply = await apply(portsOf(), { op: 'update', type: 'rule', id: 'r1', value: {} });
     expect(reply.text).toContain(
-      'ops[0].op  unknownOp  got "update". Use patch writes the fields given, replace a whole entity with if_match, set_fields fields of one rule line.',
+      'ops[0].op  unknownOp  got "update". Use patch to write the fields given, replace to write a whole entity with if_match, or set_fields to change fields of one rule line. Ops: create,',
     );
   });
 

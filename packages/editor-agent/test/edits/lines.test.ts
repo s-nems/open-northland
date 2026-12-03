@@ -107,6 +107,32 @@ describe('a line an agent writes', () => {
     ]);
   });
 
+  it('reports a misnamed field once, at the key that was meant for it', () => {
+    const batch = emptyBatch();
+    const problems = checkLine(
+      { raw: { kind: 'timePassed', secs: 30 }, path: ['conditions', 0], list: 'conditions' },
+      batch,
+    ).problems;
+    expect(problems).toEqual([
+      {
+        path: ['conditions', 0, 'secs'],
+        code: 'unknownKey',
+        message: 'got key "secs". Did you mean seconds? timePassed takes: seconds.',
+      },
+    ]);
+  });
+
+  it('offers the content names sharing a word part with a plain English guess', () => {
+    const batch = emptyBatch();
+    const problems = checkLine(
+      { raw: { ...SPAWN, seat: 2, job: 'swordsman' }, path: ['actions', 0], list: 'actions' },
+      batch,
+    ).problems;
+    expect(problems.map((each) => each.message)).toEqual([
+      'got "swordsman". Nearest: soldier_sword_short, carrier, adult_animal.',
+    ]);
+  });
+
   it('may leave out every optional field of a catalogue example and then holds the documented value', () => {
     const map = agentMapPort(agentModel(script()));
     const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };

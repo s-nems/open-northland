@@ -34,7 +34,7 @@ describe('folder ops', () => {
       { op: 'delete', type: 'folder', id: 'f2' },
     );
 
-    expect(reply.text).toContain('ops[0].id  lastFolder  f1 would leave the scope without a folder');
+    expect(reply.text).toContain('ops[0].id  lastFolder  Deleting f1 would leave the scope without a folder');
   });
 
   it('renames a folder and clears its label with null', async () => {
