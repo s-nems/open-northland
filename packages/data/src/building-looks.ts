@@ -1,0 +1,200 @@
+import type { AuthoredBuildingGraphics, AuthoredJoinRows } from './content-joins.js';
+
+/** A building as a map names it: a type, a set, a variant where the pair has several looks, a stage. */
+export interface BuildingIdentity {
+  readonly houseType: string;
+  readonly set: string;
+  readonly variant?: string;
+  readonly stage?: number;
+}
+
+/** Why an identity names no look. */
+export type BuildingMiss =
+  | 'unknownHouseType'
+  | 'unknownSet'
+  | 'typeNotInSet'
+  | 'variantRequired'
+  | 'unknownVariant'
+  | 'stageOutOfRange'
+  | 'stageOnUnstagedLook';
+
+export interface BuildingLookMiss {
+  readonly miss: BuildingMiss;
+}
+
+/** One look of a set, with its type's slug. */
+export interface BuildingLookEntry {
+  readonly set: string;
+  readonly houseType: string;
+  readonly typeId: number;
+  readonly variant?: string;
+  readonly record: { readonly tribeId: number; readonly editName: string };
+  /** Ascending record levels; stage `n` draws level `stageLevels[n]`. */
+  readonly stageLevels: readonly number[];
+  readonly mapOnly: boolean;
+}
+
+export interface BuildingSetEntry {
+  readonly id: string;
+  /** The tribe type id whose buildings the set holds; absent for a set every nation shares. */
+  readonly nation?: number;
+}
+
+/** What an identity stands as: the house record, the record level of its stage and the decoded bodies. */
+export interface ResolvedBuilding {
+  readonly typeId: number;
+  readonly tribeId: number;
+  readonly editName: string;
+  readonly level: number;
+  readonly stages: number;
+  readonly nation?: number;
+  readonly mapOnly: boolean;
+  readonly graphics?: readonly AuthoredBuildingGraphics[];
+}
+
+/** The IR rows the resolver reads, as structural picks so raw fetched JSON qualifies. */
+export type BuildingLookRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildings'> & {
+  readonly buildingSets?: readonly { readonly id: string; readonly nation?: number | undefined }[];
+  readonly buildingLooks?: readonly {
+    readonly set: string;
+    readonly typeId: number;
+    readonly variant?: string | undefined;
+    readonly record: { readonly tribeId: number; readonly editName: string };
+    readonly stageLevels: readonly number[];
+    readonly mapOnly?: true | undefined;
+  }[];
+  readonly tribes?: readonly {
+    readonly typeId?: number | undefined;
+    readonly buildingSet?: string | undefined;
+  }[];
+};
+
+export interface BuildingLookResolver {
+  /** The sets, in pack order. */
+  readonly sets: readonly BuildingSetEntry[];
+  /** The look `identity` names exactly; nothing defaults but an absent stage, which is the first. */
+  resolve(identity: BuildingIdentity): ResolvedBuilding | BuildingLookMiss;
+  /** The identity of a house record at one level, in canonical form (no `variant` on an unnamed look,
+   *  no `stage` 0); undefined for a record no look names at that level. */
+  ofRecord(tribeId: number, editName: string, level: number): BuildingIdentity | undefined;
+  /** The looks of `set`, in palette order; empty for an unknown set. */
+  looksOf(set: string): readonly BuildingLookEntry[];
+  /** The look a nation building with `set` builds as `typeId`: the pair's first look not map-only. */
+  buildDefault(set: string, typeId: number): BuildingLookEntry | undefined;
+  setOfTribe(tribeId: number): string | undefined;
+}
+
+const FIRST_STAGE = 0;
+
+function key(...parts: readonly (string | number)[]): string {
+  return parts.join('\u0000');
+}
+
+/** The exact resolver over the building set lanes: every lookup matches ids and names as written. */
+export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
+  const typeIdOf = new Map<string, number>();
+  const slugOf = new Map<number, string>();
+  for (const { typeId, id } of rows.buildings ?? []) {
+    if (typeId === undefined || id === undefined) continue;
+    if (!typeIdOf.has(id)) typeIdOf.set(id, typeId);
+    if (!slugOf.has(typeId)) slugOf.set(typeId, id);
+  }
+  const sets: BuildingSetEntry[] = (rows.buildingSets ?? []).map(({ id, nation }) => ({
+    id,
+    ...(nation === undefined ? {} : { nation }),
+  }));
+  const setById = new Map(sets.map((set) => [set.id, set]));
+
+  const looksOfSet = new Map<string, BuildingLookEntry[]>();
+  const looksOfPair = new Map<string, BuildingLookEntry[]>();
+  const lookOfRecordLevel = new Map<string, { readonly look: BuildingLookEntry; readonly stage: number }>();
+  for (const row of rows.buildingLooks ?? []) {
+    const houseType = slugOf.get(row.typeId);
+    if (houseType === undefined) continue;
+    const look: BuildingLookEntry = {
+      set: row.set,
+      houseType,
+      typeId: row.typeId,
+      ...(row.variant === undefined ? {} : { variant: row.variant }),
+      record: { tribeId: row.record.tribeId, editName: row.record.editName },
+      stageLevels: [...row.stageLevels],
+      mapOnly: row.mapOnly === true,
+    };
+    looksOfSet.set(row.set, [...(looksOfSet.get(row.set) ?? []), look]);
+    const pair = key(row.set, row.typeId);
+    looksOfPair.set(pair, [...(looksOfPair.get(pair) ?? []), look]);
+    for (const [stage, level] of look.stageLevels.entries()) {
+      const recordLevel = key(look.record.tribeId, look.record.editName, level);
+      if (!lookOfRecordLevel.has(recordLevel)) lookOfRecordLevel.set(recordLevel, { look, stage });
+    }
+  }
+
+  const flagPoints = new Map(
+    (rows.buildingFlagPoints ?? []).map((p) => [
+      key(p.tribeId, p.editName ?? '', p.level),
+      { x: p.x, y: p.y },
+    ]),
+  );
+  const graphicsOf = new Map<string, AuthoredBuildingGraphics[]>();
+  for (const b of rows.buildingBobs ?? []) {
+    const { editName, typeId, tribeId, level, bmd, paletteName, bobId } = b;
+    if (editName === undefined || typeId === undefined || tribeId === undefined || level === undefined)
+      continue;
+    if (bmd === undefined || paletteName === undefined || bobId === undefined) continue;
+    const flagPoint = flagPoints.get(key(tribeId, editName, level));
+    const bodies = key(tribeId, editName, level, typeId);
+    graphicsOf.set(bodies, [
+      ...(graphicsOf.get(bodies) ?? []),
+      { editName, level, bmd, paletteName, bobId, ...(flagPoint === undefined ? {} : { flagPoint }) },
+    ]);
+  }
+
+  const setOfTribe = new Map<number, string>();
+  for (const { typeId, buildingSet } of rows.tribes ?? []) {
+    if (typeId !== undefined && buildingSet !== undefined) setOfTribe.set(typeId, buildingSet);
+  }
+
+  return {
+    sets,
+    resolve(identity) {
+      const typeId = typeIdOf.get(identity.houseType);
+      if (typeId === undefined) return { miss: 'unknownHouseType' };
+      const set = setById.get(identity.set);
+      if (set === undefined) return { miss: 'unknownSet' };
+      const pair = looksOfPair.get(key(set.id, typeId));
+      if (pair === undefined) return { miss: 'typeNotInSet' };
+      const look = pair.find((candidate) => candidate.variant === identity.variant);
+      if (look === undefined)
+        return { miss: identity.variant === undefined ? 'variantRequired' : 'unknownVariant' };
+      const level = look.stageLevels[identity.stage ?? FIRST_STAGE];
+      if (level === undefined)
+        return { miss: look.stageLevels.length === 1 ? 'stageOnUnstagedLook' : 'stageOutOfRange' };
+      const { tribeId, editName } = look.record;
+      const graphics = graphicsOf.get(key(tribeId, editName, level, typeId));
+      return {
+        typeId,
+        tribeId,
+        editName,
+        level,
+        stages: look.stageLevels.length,
+        ...(set.nation === undefined ? {} : { nation: set.nation }),
+        mapOnly: look.mapOnly,
+        ...(graphics === undefined ? {} : { graphics }),
+      };
+    },
+    ofRecord(tribeId, editName, level) {
+      const hit = lookOfRecordLevel.get(key(tribeId, editName, level));
+      if (hit === undefined) return undefined;
+      const { look, stage } = hit;
+      return {
+        houseType: look.houseType,
+        set: look.set,
+        ...(look.variant === undefined ? {} : { variant: look.variant }),
+        ...(stage === FIRST_STAGE ? {} : { stage }),
+      };
+    },
+    looksOf: (set) => looksOfSet.get(set) ?? [],
+    buildDefault: (set, typeId) => looksOfPair.get(key(set, typeId))?.find((look) => !look.mapOnly),
+    setOfTribe: (tribeId) => setOfTribe.get(tribeId),
+  };
+}

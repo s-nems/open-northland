@@ -1,5 +1,6 @@
 export * from './base64.js';
 export * from './bob-atlases.js';
+export * from './building-looks.js';
 export * from './building-tribe.js';
 export * from './cadaver.js';
 export * from './catalog/animal-locomotion.js';
