@@ -11,6 +11,7 @@ import {
 import { ofNoPeople } from '@open-northland/map-format';
 import { components, type SettlerEquipment, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
+import { authoredHouses } from './authored-houses.js';
 
 function anchorKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
@@ -28,8 +29,10 @@ export type AuthoredPlacement =
   | { kind: 'signpost'; x: number; y: number; owner: number }
   | {
       kind: 'building';
-      /** The decoded body choices; only the record name reaches the sim, for its footprint. */
+      /** The decoded body choices, which the sim never sees. */
       graphics?: readonly AuthoredBuildingGraphics[];
+      /** The house record, the only part of the bodies the sim reads, for its footprint. */
+      record?: string;
       typeId: number;
       tribe: number;
       x: number;
@@ -39,7 +42,7 @@ export type AuthoredPlacement =
       goods?: { good: number; amount: number }[];
       /** The `sethouse` mission object id, the handle the map's script addresses this house by. */
       missionId?: number;
-      /** The `sethouse` level, the record level the house was joined at. */
+      /** The record level the house stands at. */
       level?: number;
       /** The share of its hit points it starts with, in percent; absent for full. */
       conditionPct?: number;
@@ -139,6 +142,7 @@ export function resolveAuthoredPlacements(
   skippedAnimals: number;
 } {
   const joins = contentJoins(rows);
+  const houses = authoredHouses(rows);
   // `map` is the sim's half-cell grid, so authored half-cells bound-check against it directly.
   const inBounds = (hx: number, hy: number): boolean =>
     hx >= 0 && hy >= 0 && hx < map.width && hy < map.height;
@@ -152,9 +156,9 @@ export function resolveAuthoredPlacements(
   // naming a skipped house is dropped with it.
   const buildingAnchors = new Set<string>();
   for (const b of entities.buildings) {
-    const hit = joins.buildingBob(b.name, b.level);
+    const house = houses(b);
     const key = anchorKey(b.hx, b.hy);
-    if (hit === undefined || !inBounds(b.hx, b.hy) || buildingAnchors.has(key)) {
+    if (house === undefined || !inBounds(b.hx, b.hy) || buildingAnchors.has(key)) {
       skipped++;
       continue;
     }
@@ -171,15 +175,16 @@ export function resolveAuthoredPlacements(
     });
     placements.push({
       kind: 'building',
-      ...(hit.graphics !== undefined ? { graphics: hit.graphics } : {}),
-      typeId: hit.typeId,
-      tribe: hit.tribeId,
+      ...(house.graphics !== undefined ? { graphics: house.graphics } : {}),
+      ...(house.record !== undefined ? { record: house.record } : {}),
+      typeId: house.typeId,
+      tribe: house.tribe,
       x: b.hx,
       y: b.hy,
       ...(components.isValidPlayer(b.player) ? { owner: b.player } : {}),
       ...(goods.length > 0 ? { goods } : {}),
       ...(b.missionId !== undefined ? { missionId: b.missionId } : {}),
-      level: b.level,
+      level: house.level,
       ...(b.conditionPct !== undefined ? { conditionPct: b.conditionPct } : {}),
     });
   }

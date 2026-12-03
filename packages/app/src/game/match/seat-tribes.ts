@@ -269,7 +269,7 @@ export function seatedPlacements(
     if (p.kind !== 'building' && p.kind !== 'human' && p.kind !== 'vehicle') return p;
     const thing = { owner: p.owner, missionId: p.missionId, at: { hx: p.x, hy: p.y } };
     if (p.kind === 'building') {
-      return { ...p, tribe: remap.building(thing, p.typeId, p.tribe, p.graphics?.[0]?.editName) };
+      return { ...p, tribe: remap.building(thing, p.typeId, p.tribe, p.record) };
     }
     if (p.kind === 'human') {
       const tribe = remap.human(thing, p.jobType, p.tribe);

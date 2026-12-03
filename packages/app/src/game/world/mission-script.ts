@@ -12,6 +12,7 @@ import type { MissionHouseRef, MissionScript, ResolvedOp } from '@open-northland
 import { MISSION_HOUSE_NAME_FIELD, MISSION_LANDSCAPE_NAME_FIELD } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { multiplayerMatchGoals, neverDiesSeats, scriptMatchParticipants } from '../match/participants.js';
+import { type AuthoredHouses, authoredHouses } from './authored-houses.js';
 import type { MapScriptWorld } from './build.js';
 
 /**
@@ -76,6 +77,7 @@ export function resolveMissionScript(
   counters: readonly number[] = [],
 ): MissionScriptJoin {
   const joins = contentJoins(rows);
+  const houses = authoredHouses(rows);
   const unresolved = new Set<string>();
   const dropped = (name: string): void => {
     unresolved.add(name);
@@ -95,8 +97,8 @@ export function resolveMissionScript(
         ...(mission.descriptionCountdown === undefined
           ? {}
           : { descriptionCountdown: mission.descriptionCountdown }),
-        goals: mission.goals.map((goal) => resolveNames(goal, joins, dropped)),
-        results: mission.results.map((result) => resolveNames(result, joins, dropped)),
+        goals: mission.goals.map((goal) => resolveNames(goal, joins, houses, dropped)),
+        results: mission.results.map((result) => resolveNames(result, joins, houses, dropped)),
       };
     }),
     ...(counters.length === 0 ? {} : { counters }),
@@ -108,12 +110,17 @@ type DropName = (name: string) => void;
 
 /** The walk preserves every value that is not a content name, so the result is the same opcode with
  *  its names replaced by ids - which is what `ResolvedOp` describes. */
-function resolveNames<T extends object>(op: T, joins: ContentJoins, dropped: DropName): ResolvedOp<T> {
+function resolveNames<T extends object>(
+  op: T,
+  joins: ContentJoins,
+  houses: AuthoredHouses,
+  dropped: DropName,
+): ResolvedOp<T> {
   const out: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(op)) {
     if (isNameRef(value)) out[field] = resolveRef(field, value, joins, dropped);
     else if (field === MISSION_HOUSE_NAME_FIELD && typeof value === 'string')
-      out[field] = resolveHouseName(value, op, joins, dropped);
+      out[field] = resolveHouseName(value, op, houses, dropped);
     else if (field === MISSION_LANDSCAPE_NAME_FIELD && typeof value === 'string') {
       const typeId = joins.landscape(value);
       if (typeId === undefined) dropped(value);
@@ -124,16 +131,22 @@ function resolveNames<T extends object>(op: T, joins: ContentJoins, dropped: Dro
 }
 
 /**
- * A house-instance name resolves the way an authored `sethouse` does: by name and the line's level,
- * since one name spans a chain and each level is its own building type. The join's tribe travels with
- * the type, because one typeId belongs to five civilizations at once.
+ * A house-instance name resolves the way an authored `sethouse` does, with the line's level, since one
+ * name spans a chain and each level is its own building type. The house's tribe travels with the type,
+ * because one typeId belongs to five civilizations at once.
  */
-function resolveHouseName(name: string, op: object, joins: ContentJoins, dropped: DropName): MissionHouseRef {
+function resolveHouseName(
+  name: string,
+  op: object,
+  houses: AuthoredHouses,
+  dropped: DropName,
+): MissionHouseRef {
   const level = 'level' in op && typeof op.level === 'number' ? op.level : 0;
-  const hit = joins.buildingBob(name, level);
-  const record = hit?.graphics?.[0]?.editName;
-  if (hit !== undefined)
-    return { typeId: hit.typeId, tribe: hit.tribeId, ...(record !== undefined ? { record } : {}) };
+  const house = houses({ name, level });
+  if (house !== undefined) {
+    const { typeId, tribe, record } = house;
+    return { typeId, tribe, ...(record !== undefined ? { record } : {}) };
+  }
   dropped(name);
   return UNRESOLVED_HOUSE;
 }

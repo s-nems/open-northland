@@ -7,6 +7,7 @@ import {
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatTribeRemap } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
+import { authoredHouses } from './world/authored-houses.js';
 
 /**
  * The civilizations one world draws, the first of which is the base: it backs a building type or a
@@ -41,6 +42,7 @@ export function worldTribes(
   // The same joins the placements themselves resolve through, so the art loaded and the tribe the sim
   // stamps can never disagree.
   const joins = contentJoins(rows);
+  const houses = authoredHouses(rows);
   // A settler's tribe as the sim stamps it: its seat's people choice over the tribe it was made as.
   const settlerTribe = (thing: FlowingThing, tribe: number | undefined, job: number | undefined) =>
     tribe === undefined ? undefined : seatTribes.human(thing, job, tribe);
@@ -71,9 +73,9 @@ export function worldTribes(
     add(settlerTribe(placed, joins.tribe(human.tribe), joins.job(human.role)));
   }
   for (const building of entities?.buildings ?? []) {
-    const hit = joins.buildingBob(building.name, building.level);
+    const house = houses(building);
     const placed = { owner: building.player, missionId: building.missionId, at: building };
-    add(hit === undefined ? undefined : seatTribes.building(placed, hit.typeId, hit.tribeId));
+    add(house === undefined ? undefined : seatTribes.building(placed, house.typeId, house.tribe));
   }
   return [PRIMARY_TRIBE, ...[...tribes].filter((t) => t !== PRIMARY_TRIBE).sort((a, b) => a - b)];
 }

@@ -187,7 +187,7 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
         ...(p.missionId !== undefined ? { missionId: p.missionId } : {}),
         ...(p.level !== undefined ? { level: p.level } : {}),
         ...(p.conditionPct !== undefined ? { conditionPct: p.conditionPct } : {}),
-        ...(p.graphics?.[0] !== undefined ? { record: p.graphics[0].editName } : {}),
+        ...(p.record !== undefined ? { record: p.record } : {}),
       });
     } else {
       // A warrior placement carries its class weapon in the equipment slot, so its drawn weapon and its
