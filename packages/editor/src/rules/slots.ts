@@ -13,6 +13,8 @@ import {
   GOAL_FIELDS,
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
+  LINE_TARGETS,
+  LINE_VALUES,
   type LineField,
   MASK_BITS,
   RESULT_FIELDS,
@@ -368,17 +370,37 @@ function samePick(a: SlotPick, b: SlotPick): boolean {
   return a.kind === b.kind;
 }
 
-/** Whether field `from` of `slot` hands its value to field `to` of `next`: a field of the same name
- *  and value, of the same kinds of group, that offers the same things to pick. */
-function keeps(slot: SlotLine, from: LineField, next: SlotLine, to: LineField): boolean {
-  if (from.value !== to.value || String(from.groups) !== String(to.groups)) return false;
-  return readInWords(from) || samePick(slotPick(slot, from.name), slotPick(next, to.name));
+/** What a field names: the kinds of group it takes, or its one kind of target; none for a field that
+ *  names nothing. */
+function targetsOf(field: LineField): readonly string[] {
+  const target = LINE_TARGETS[field.value];
+  if (target === undefined) return [];
+  return target === 'group' ? (field.groups ?? []) : [target];
+}
+
+/** Whether `value` lies within the bounds a slot offers, for a slot that has bounds. */
+function withinPick(pick: SlotPick, value: unknown): boolean {
+  if (typeof value !== 'number' || !('min' in pick)) return true;
+  return value >= pick.min && value <= pick.max;
+}
+
+/** Whether field `to` of `next` takes `value`, held in field `from` of `slot`: the format stores it
+ *  there, the field names the same kind of thing, and its slot offers it. */
+function keeps(slot: SlotLine, from: LineField, next: SlotLine, to: LineField, value: unknown): boolean {
+  if (!LINE_VALUES[to.value].safeParse(value).success) return false;
+  const named = targetsOf(from);
+  const taken = targetsOf(to);
+  const sameTarget = named.length === 0 ? taken.length === 0 : named.every((each) => taken.includes(each));
+  if (!sameTarget) return false;
+  if (readInWords(from) || readInWords(to)) return readInWords(from) && readInWords(to);
+  const pick = slotPick(next, to.name);
+  return samePick(slotPick(slot, from.name), pick) && withinPick(pick, value);
 }
 
 /**
  * `slot` switched to `kind`, another kind of its family, in `script`: a new line of `kind` that keeps
- * the value of each field of the same name and value, as a seat or a count; the rest start as a new
- * line's do ({@link startedSlot}). Throws for a kind outside the line's family.
+ * the value of each field of the same name the new field takes, as a seat or a count; the rest start
+ * as a new line's do ({@link startedSlot}). Throws for a kind outside the line's family.
  */
 export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, script: ScriptDocument): Slot {
   const table = slot.list === 'conditions' ? 'goals' : 'results';
@@ -395,7 +417,7 @@ export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, sc
   for (const to of fieldsOf(next)) {
     const from = was.find((field) => field.name === to.name);
     const value = storedIn(slot.line, to.name);
-    if (from !== undefined && value !== null && keeps(slot, from, next, to)) kept[to.name] = value;
+    if (from !== undefined && value !== null && keeps(slot, from, next, to, value)) kept[to.name] = value;
   }
   return startedSlot(filledSlot(next, kept, seatTribesOf(script)), script);
 }

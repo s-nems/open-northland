@@ -161,7 +161,7 @@ describe('a slot edit', () => {
 });
 
 describe('a line switched within its family', () => {
-  it('keeps each value of a field of the same name and value, the rest starting as a new line', () => {
+  it('keeps each value the field of the same name takes, the rest starting as a new line', () => {
     const counted = condition({ kind: 'personCount', seat: 1, job: 'carrier', count: 4, into: 'gp2' });
     expect(switchedSlot(counted, 'soldierCount', script).line).toEqual({
       kind: 'soldierCount',
@@ -176,8 +176,14 @@ describe('a line switched within its family', () => {
       count: 4,
       into: 'keep',
     });
-    // An animal's seat may be the wild one, so a player's seat stays behind.
-    expect(switchedSlot(counted, 'animalCount', script).line).toMatchObject({ seat: null, count: 4 });
+    // An animal's seat may also be the wild one, so it takes a player's seat too.
+    expect(switchedSlot(counted, 'animalCount', script).line).toMatchObject({ seat: 1, count: 4 });
+  });
+
+  it('keeps a count the new field takes, though its field counts from one, and starts one it refuses', () => {
+    const near = (count: number) => condition({ kind: 'soldierCountInArea', seat: 1, area: 'a1', count });
+    expect(switchedSlot(near(7), 'animalCountInArea', script).line).toMatchObject({ count: 7 });
+    expect(switchedSlot(near(0), 'animalCountInArea', script).line).toMatchObject({ count: 1 });
   });
 
   it('keeps a point and a seat with its tribe, but not an object a chest cannot show', () => {
