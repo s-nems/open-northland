@@ -1019,6 +1019,36 @@ describe('the open map written to a zip', () => {
     expect(storedDocuments((await storedMap(storage, COPY_ID)).files)).toEqual(zipped.files);
   });
 
+  it('gives a later save of other documents a revision past the one a file carried away', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    raise(model, 77);
+    const first = await unzipped(await saver.exportZip());
+    raise(model, 78);
+    const second = await unzipped(await saver.exportZip());
+    expect([first.map.meta.identity.revision, second.map.meta.identity.revision]).toEqual([2, 3]);
+    raise(model, 79);
+    expect(await saver.save()).toMatchObject({ saved: true });
+    expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(4);
+  });
+
+  it('stores the documents a file carried away at its revision, though the save is stamped later', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const stamps = [SAVED, { release: SAVED.release, at: '2026-11-25T18:00:00Z' }];
+    let next = 0;
+    const saver = saverOf(model, false, () => directLink(open), { stamp: () => stamps[next] ?? SAVED });
+    await saver.save();
+    raise(model, 77);
+    const zipped = await unzipped(await saver.exportZip());
+    next = 1;
+    await saver.save();
+    const stored = await storedMap(storage, COPY_ID);
+    expect(stored.meta.identity).toEqual({ ...zipped.map.meta.identity, saved: stamps[1] });
+  });
+
   it('packs a sub-map added since the save with its four documents, and none of one taken off', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();

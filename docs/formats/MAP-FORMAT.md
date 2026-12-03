@@ -886,7 +886,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | Field | Absent | Rule |
 | --- | --- | --- |
 | `header` | required | no `subMap` |
-| `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or a copy, kept by an import, +1 per save that changes a document, held at the maximum |
+| `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or a copy, kept by an import, +1 per save that changes a document, held at the maximum. A file exported with changes no save stored takes the next revision; a later save of other documents writes past it, so two contents never share a revision |
 | `identity.created`, `identity.saved` | none: exactly on a converted original | `{ release, at }`: release `[0-9A-Za-z.+-]{1,32}`, UTC instant `YYYY-MM-DDTHH:MM:SSZ` |
 | `identity.version` | none | `{ label, revision }`: the author's name for a version of the map (`"4.0"`), 1..64 characters (`MAX_VERSION_LABEL_CHARS`), and the `identity.revision` it was given at, at most the map's |
 | `title` | required | `MapText`, each 1..256 characters |

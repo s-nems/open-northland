@@ -75,6 +75,9 @@ export interface MapSaveDeps {
   readonly preview?: MapAssetFile;
   /** The label of a version this save names (`identity.version`), given at the revision it writes. */
   readonly label?: string;
+  /** A revision other documents of the map already went out at, in a file the store never held: the
+   *  save writes past it, so two contents never share a revision. */
+  readonly taken?: number;
 }
 
 /**
@@ -97,8 +100,8 @@ export function saveMap(
 ): MapSave | null {
   const documents =
     last === null
-      ? newMapDocuments(map, deps.stamp, deps.label)
-      : saveDocuments(map, edited, last.stored, deps.stamp, deps.label);
+      ? newMapDocuments(map, deps.stamp, deps.label, deps.taken)
+      : saveDocuments(map, edited, last.stored, deps.stamp, deps.label, deps.taken);
   const kept = new Set<MapFileSuffix>();
   const assets = new Map<MapFileSuffix, Uint8Array>();
   for (const asset of map.meta.assets) {
@@ -120,7 +123,7 @@ export function saveMap(
   // A save that writes only files still leaves no map in two formats.
   const { writes, stored } =
     documents.writes.length === 0 && last?.stored.lifted === true
-      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.label)
+      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.label, deps.taken)
       : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =

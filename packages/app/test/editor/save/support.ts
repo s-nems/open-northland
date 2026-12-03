@@ -124,7 +124,8 @@ export function directLink(
   };
 }
 
-/** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given and
+/** A saver of `model` over `link`, stamping every save `SAVED` unless `stamp` says otherwise, that
+ *  follows `history` when given and
  *  names a copy as `copyTitle` does, by default keeping the map's own title, against `names`, by
  *  default the fixture's; `restored` for a map a restore just wrote. */
 export function saverOf(
@@ -138,7 +139,8 @@ export function saverOf(
     preview,
     names = CONTENT_NAMES,
     restored,
-  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored'>> & {
+    stamp = () => SAVED,
+  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks' | 'preview' | 'names' | 'restored' | 'stamp'>> & {
     readonly history?: History;
   } = {},
 ): MapSaver {
@@ -149,7 +151,7 @@ export function saverOf(
     names,
     connect,
     desktopPort: () => null,
-    stamp: () => SAVED,
+    stamp,
     revision: storeRevision,
     copyTitle,
     ...(history === undefined ? {} : { history }),

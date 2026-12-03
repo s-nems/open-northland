@@ -104,6 +104,8 @@ Paths below are under `editor/`.
   download or a conversion is never replaced.
 - Autosave never runs during a stroke, a drag, a held editor, typing or another save, nor for an
   unsaved copy.
+- An export of changes no save stored hands out the next revision; the save worker remembers it, and
+  a later save or export of other documents writes past it (`taken`, `pastHandedOut`).
 - Every surface that shows a problem reads the same `check/` rows.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other.

@@ -22,13 +22,20 @@ import {
 
 type Identity = MetaDocument['identity'];
 
-/** The revision a save writes over `identity`: one more, held at the format's highest. */
-const nextRevision = (identity: Identity): number => Math.min(identity.revision + 1, MAX_REVISION);
+/** The revision a save writes over `identity`: one more, or one past `taken` where that is higher,
+ *  held at the format's highest. */
+const nextRevision = (identity: Identity, taken = 0): number =>
+  Math.min(Math.max(identity.revision, taken) + 1, MAX_REVISION);
 
-/** The identity a save writes over `identity`: the next revision, saved at `stamp`, and with `label`
- *  the version named at that revision; without one the version `identity` names stays. */
-function identityAfter(identity: Identity, stamp: SaveStamp, label: string | undefined): Identity {
-  const revision = nextRevision(identity);
+/** The identity a save writes over `identity`: the next revision past `taken`, saved at `stamp`, and
+ *  with `label` the version named at that revision; without one the version `identity` names stays. */
+function identityAfter(
+  identity: Identity,
+  stamp: SaveStamp,
+  label: string | undefined,
+  taken: number | undefined,
+): Identity {
+  const revision = nextRevision(identity, taken);
   return {
     ...identity,
     revision,
@@ -75,7 +82,8 @@ interface DocumentsSave {
  * candidates are written out, a terrain through a pass over its lanes; over a `lifted` map a save
  * that writes anything writes every document. The identity is the stored meta document's: the
  * model's lends every other field. A `label` names a version at the revision the save writes, which
- * writes the meta document unless the stored identity names that label with no change since.
+ * writes the meta document unless the stored identity names that label with no change since. A
+ * `taken` revision is one other documents already went out at: the save writes past it.
  */
 export function saveDocuments(
   map: MapContent,
@@ -83,6 +91,7 @@ export function saveDocuments(
   stored: StoredMap,
   stamp: SaveStamp,
   label?: string,
+  taken?: number,
 ): DocumentsSave {
   const writes: DocumentWrite[] = [];
   let metaEdited = false;
@@ -112,11 +121,11 @@ export function saveDocuments(
       ? { writes: only, stored }
       : { writes: only, stored: storedAfter(stored, only, map) };
   }
-  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, label);
+  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, label, taken);
   writes.push({
     subMap: null,
     document: 'meta',
-    text: metaText(map, identityAfter(storedIdentity(stored), stamp, label)),
+    text: metaText(map, identityAfter(storedIdentity(stored), stamp, label, taken)),
   });
   const all = withEditor(writes);
   return { writes: all, stored: storedAfter(stored, all, map) };
@@ -124,13 +133,20 @@ export function saveDocuments(
 
 /**
  * What the first save of `map` writes, into a store that holds nothing of it: every document, the
- * meta document with the map's own identity, `stamp` as its saved time and `label` as a version
- * named at its revision.
+ * meta document with the map's own identity, past a `taken` revision, `stamp` as its saved time and
+ * `label` as a version named at its revision.
  */
-export function newMapDocuments(map: MapContent, stamp: SaveStamp, label?: string): DocumentsSave {
+export function newMapDocuments(
+  map: MapContent,
+  stamp: SaveStamp,
+  label?: string,
+  taken?: number,
+): DocumentsSave {
   const { identity } = map.meta;
-  const version = label === undefined ? {} : { version: { label, revision: identity.revision } };
-  return everyDocument(map, { ...identity, saved: stamp, ...version });
+  const revision =
+    taken === undefined ? identity.revision : Math.min(Math.max(identity.revision, taken + 1), MAX_REVISION);
+  const version = label === undefined ? {} : { version: { label, revision } };
+  return everyDocument(map, { ...identity, revision, saved: stamp, ...version });
 }
 
 /** What a save writes that writes every document of `map` over `stored`: the meta document with the
@@ -140,8 +156,9 @@ export function rewrittenDocuments(
   stored: StoredMap,
   stamp: SaveStamp,
   label?: string,
+  taken?: number,
 ): DocumentsSave {
-  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, label));
+  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, label, taken));
 }
 
 /** Every document of `map` written out, the meta document under `identity`, and the editor's. */

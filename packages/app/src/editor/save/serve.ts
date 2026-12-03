@@ -1,6 +1,14 @@
 import type { AssetId } from '@open-northland/data';
 import { assetUses } from '@open-northland/editor/assets';
-import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
+import {
+  copyAsEditorMap,
+  type MapSave,
+  type SavedMap,
+  type StoredMap,
+  saveMap,
+  storedMapOf,
+  storedTexts,
+} from '@open-northland/editor/io';
 import { changed, type DocumentRef, editedRefs, type MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import {
@@ -10,6 +18,7 @@ import {
   EDITOR_DOCUMENT_SUFFIX,
   isMapFileSuffix,
   type LoweringRows,
+  MAP_DOCUMENT_SUFFIXES,
   MAP_FORMAT_VERSION,
   type MapAssetFile,
   type MapContentNames,
@@ -86,6 +95,15 @@ interface Session {
   versioned: boolean;
   /** Whether the last try at that version failed, which the next save that writes reports. */
   versionLost: boolean;
+  /** The newest revision an export gave documents the store does not hold; null once the store holds
+   *  that revision or one past it. */
+  handedOut: HandedOut | null;
+}
+
+/** A revision an export wrote into a file, and the key of the documents it held there. */
+interface HandedOut {
+  readonly revision: number;
+  readonly key: string;
 }
 
 /**
@@ -109,6 +127,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         stored: null,
         versioned: data.versioned,
         versionLost: false,
+        handedOut: null,
       };
       return;
     }
@@ -156,13 +175,19 @@ async function exported(
   }
   const last = session.stored;
   const edited = editedRefs(order.changes);
-  const save = saveMap(session.map, edited, last?.saved ?? null, {
-    stamp: order.stamp,
-    assetFile: (id) => order.assets.get(id),
-    content: session.content,
-  });
+  const save = pastHandedOut(session.handedOut, (taken) =>
+    saveMap(session.map, edited, last?.saved ?? null, {
+      stamp: order.stamp,
+      assetFile: (id) => order.assets.get(id),
+      content: session.content,
+      ...(taken === undefined ? {} : { taken }),
+    }),
+  );
   const stored = save?.saved.stored ?? last?.saved.stored;
   if (stored === undefined) throw new Error('a new map wrote no document');
+  const revision = save === null ? null : metaRevision(save.saved);
+  if (save !== null && revision !== null && revision !== (last === null ? null : metaRevision(last.saved)))
+    session.handedOut = { revision, key: contentKey(save.saved.stored) };
   const encoder = new TextEncoder();
   const files = new Map<MapFileSuffix, Uint8Array>(
     [...storedTexts(stored)].map(([suffix, text]) => [suffix, encoder.encode(text)]),
@@ -358,13 +383,18 @@ async function write(
   preview: MapAssetFile | null,
   deps: SaveServerDeps,
 ): Promise<Stored | null> {
-  const save = saveMap(map, edited, last?.saved ?? null, {
-    stamp: order.stamp,
-    assetFile: (id: AssetId) => order.assets.get(id),
-    content: session.content,
-    ...(preview === null ? {} : { preview }),
-    ...(order.label === undefined ? {} : { label: order.label }),
-  });
+  // A copy is another map: no file of the open map's revisions binds it.
+  const handedOut = order.copy === undefined ? session.handedOut : null;
+  const save = pastHandedOut(handedOut, (taken) =>
+    saveMap(map, edited, last?.saved ?? null, {
+      stamp: order.stamp,
+      assetFile: (id: AssetId) => order.assets.get(id),
+      content: session.content,
+      ...(preview === null ? {} : { preview }),
+      ...(order.label === undefined ? {} : { label: order.label }),
+      ...(taken === undefined ? {} : { taken }),
+    }),
+  );
   if (save === null) return null;
   const files = savedFiles(save);
   const sizes = new Map<MapFileSuffix, number>();
@@ -384,7 +414,10 @@ async function write(
     if (last === null) {
       await store.installNew(mapId, [{ record, files }]);
       // A map new to the store had nothing to keep; a copy leaves the open map's session as it was.
-      if (order.copy === undefined) session.versioned = true;
+      if (order.copy === undefined) {
+        session.versioned = true;
+        storedPast(session, save);
+      }
       return { record, saved: save.saved, sizes };
     }
     // A write of the terrain preview alone leaves the map's documents, and so its version, as they are.
@@ -392,12 +425,50 @@ async function write(
     if (documents) await keepSessionStart(session, last, deps.now());
     const updated = await store.update(record, files, last.record.revision);
     if (documents) session.versioned = true;
+    storedPast(session, save);
     return { record: updated, saved: save.saved, sizes };
   } catch (error) {
     // The save reads the store again for a write against a revision the map has left.
     if (error instanceof InstalledMapChangedError) throw error;
     throw new SaveRefused(storeFailure(error, session.save.fullOf, record.size));
   }
+}
+
+/**
+ * The key of the documents `stored` holds as two copies of one revision compare them: every
+ * document's text but the editor's, which changes no revision, the meta document without
+ * `identity.saved`, which an export and the save after it stamp apart.
+ */
+function contentKey(stored: StoredMap): string {
+  const texts = storedTexts(stored);
+  texts.delete(EDITOR_DOCUMENT_SUFFIX);
+  const meta = texts.get(MAP_DOCUMENT_SUFFIXES.meta);
+  if (meta !== undefined) {
+    const { identity, ...rest } = MetaDocument.parse(JSON.parse(meta));
+    const { saved: _saved, ...kept } = identity;
+    texts.set(MAP_DOCUMENT_SUFFIXES.meta, JSON.stringify({ ...rest, identity: kept }));
+  }
+  return JSON.stringify([...texts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+/**
+ * The save `plan` makes, made again past the revision an export handed out when it would give that
+ * revision, or an earlier one, other documents than the file holds; documents equal to the file's
+ * take its revision. So two contents never share a revision, whatever a file carried away.
+ */
+function pastHandedOut(handed: HandedOut | null, plan: (taken?: number) => MapSave | null): MapSave | null {
+  const save = plan();
+  if (save === null || handed === null) return save;
+  const revision = metaRevision(save.saved);
+  const floor = contentKey(save.saved.stored) === handed.key ? handed.revision - 1 : handed.revision;
+  return revision === null || revision > floor ? save : plan(floor);
+}
+
+/** Forgets the revision an export handed out once `save`, written, holds it or one past it. */
+function storedPast(session: Session, save: MapSave): void {
+  const revision = metaRevision(save.saved);
+  if (session.handedOut !== null && revision !== null && revision >= session.handedOut.revision)
+    session.handedOut = null;
 }
 
 /** A write the store refused, with what the author is told. */
