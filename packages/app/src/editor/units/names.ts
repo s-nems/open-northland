@@ -1,3 +1,4 @@
+import { type BuildingHouse, houseText } from '@open-northland/editor/objects';
 import type { SeatControl } from '@open-northland/editor/players';
 import { type Group, idNumber, type Person } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
@@ -23,14 +24,15 @@ export function personName(words: EditorMessages, choices: PlayerChoices, person
   return monster?.name ?? contentName(words, choices, 'job', person.job);
 }
 
-/** A placed building as the game names its type, or by its house record where the content lacks it. */
+/** A placed building as the game names its type, or as the map spells its house where the content
+ *  lacks it. */
 export function buildingName(
   ctx: { readonly words: EditorMessages; readonly choices: PlayerChoices },
-  building: { readonly house: string; readonly level: number },
+  building: BuildingHouse,
 ): string {
-  const type = ctx.choices.houseType(building.house, building.level);
+  const type = ctx.choices.houseType(building);
   return type === undefined
-    ? building.house
+    ? houseText(building)
     : contentName(ctx.words, ctx.choices, 'houseType', type.building);
 }
 

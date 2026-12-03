@@ -126,8 +126,6 @@ export interface ObjectsContent {
   readonly tribeTypes: ReadonlyMap<string, number>;
   /** The emblem of people `tribe`, null for one the content cannot draw. */
   readonly nationEmblem: (tribe: string) => HTMLElement | null;
-  /** The levels the chain of house record `house` has, from the lowest. */
-  readonly houseLevels: (house: string) => readonly number[];
   /** The landscape graphics the game builds as a line, one post a node, which a drag lays as a run. */
   readonly linePosts: ReadonlySet<string>;
   /** The ground cover a post stands over, taking it off its node, as the game clears it under a wall. */

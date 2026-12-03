@@ -1,10 +1,11 @@
 import type { Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
+import type { BuildingHouse } from '../objects/building-house.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** Whether a placed building's `[GfxHouse]` record, `house` at `level`, is a headquarters. */
-export type HeadquartersTest = (house: string, level: number) => boolean;
+/** Whether a placed building of `house` is a headquarters. */
+export type HeadquartersTest = (house: BuildingHouse) => boolean;
 
 /** What a seat owns on the map: how many units. Its start is its headquarters (`startOf`). */
 export interface SeatHoldings {

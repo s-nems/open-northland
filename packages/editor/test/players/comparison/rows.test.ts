@@ -28,7 +28,7 @@ function groundOver(kinds: readonly GroundKind[]): ComparedGround {
     edges: groundLattice(CELLS.width, CELLS.height, kinds, kinds).edges,
     walks: () => true,
     builds: () => true,
-    footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
+    footprint: (_house, at) => ({ kept: [at], walls: [at], grass: [] }),
     // The test's starts stand on one row of the lattice, where a straight line counts the nodes across.
     hexesBetween: (from, to) => Math.abs(to.hx - from.hx),
   };
@@ -91,7 +91,7 @@ function mapOver(
     script,
     terrain,
     ground,
-    isHeadquarters: (house: string) => house === HQ,
+    isHeadquarters: ({ house }: { readonly house: string }) => house === HQ,
     measure: () => undefined,
   };
 }

@@ -1,4 +1,5 @@
 import type { Person, ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { BuildingHouse } from './building-house.js';
 
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;
@@ -37,9 +38,9 @@ type LinkedBuilding =
 
 /** What the links read of the content. */
 export interface LinkRules {
-  /** What a building of house record `house` at `level` is; undefined for a record the content lacks,
-   *  which the game places no building of. */
-  building(house: string, level: number): LinkedBuilding | undefined;
+  /** What a building of `house` is; undefined for a house the content lacks, which the game places no
+   *  building of. */
+  building(house: BuildingHouse): LinkedBuilding | undefined;
   /** What a person of trade slug `job` may be linked to: a home when grown and no hero, a workplace
    *  when a grown man of a trade and no hero. */
   person(job: string): { readonly home: boolean; readonly work: boolean };
@@ -107,7 +108,7 @@ export function linkIndex(script: ScriptDocument, rules: LinkRules): LinkIndex {
     const links = stored.map(({ role, building: id }): PersonLink => {
       const building = buildings.get(id);
       if (building === undefined) return { building: id, role, refused: 'notBuilding' };
-      const kind = rules.building(building.house, building.level);
+      const kind = rules.building(building);
       if (kind === undefined) return { building: id, role, refused: 'unknownHouse' };
       const refused = refusalOf(unit, job, building, role, kind, can, (key) => counts.get(key) ?? 0);
       if (refused !== null) return { building: id, role, refused };
@@ -151,7 +152,7 @@ export function linkIndex(script: ScriptDocument, rules: LinkRules): LinkIndex {
 function linkRoleOf(script: ScriptDocument, id: UnitId, rules: LinkRules): LinkRole | null {
   const unit = script.units.find((each) => each.id === id);
   if (unit?.kind !== 'building') return null;
-  const kind = rules.building(unit.house, unit.level);
+  const kind = rules.building(unit);
   return kind === undefined ? null : kind.kind === 'home' ? 'home' : 'work';
 }
 
@@ -211,7 +212,7 @@ function isFull(
   rules: LinkRules,
 ): boolean {
   const unit = script.units.find((each) => each.id === id);
-  const kind = unit?.kind === 'building' ? rules.building(unit.house, unit.level) : undefined;
+  const kind = unit?.kind === 'building' ? rules.building(unit) : undefined;
   if (kind === undefined) return false;
   const most = kind.kind === 'home' ? kind.families : kind.posts.get(job);
   return most !== undefined && index.held(id, role, role === 'home' ? '' : job) >= most;
@@ -256,7 +257,7 @@ export function freePosts(
 ): readonly { readonly job: string; readonly posts: number }[] {
   const unit = script.units.find((each) => each.id === building);
   if (unit?.kind !== 'building') return [];
-  const kind = rules.building(unit.house, unit.level);
+  const kind = rules.building(unit);
   if (kind?.kind !== 'work') return [];
   const index = linkIndex(script, rules);
   return [...kind.posts]

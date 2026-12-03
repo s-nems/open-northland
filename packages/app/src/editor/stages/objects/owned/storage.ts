@@ -29,7 +29,7 @@ export interface StorageDeps {
 /** Whether `unit` is a building that stores and trades: a wonder is only built, it holds no goods and
  *  makes no offers. */
 function stores(deps: StorageDeps, unit: Extract<OwnedUnit, { kind: 'building' }>): boolean {
-  const type = deps.choices.houseType(unit.house, unit.level)?.building;
+  const type = deps.choices.houseType(unit)?.building;
   return !deps.choices.wonders.some((wonder) => wonder.slug === type);
 }
 
@@ -55,7 +55,7 @@ export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<
         stock,
         enabled: true,
         goods: deps.choices.goods,
-        slots: deps.choices.stockSlots(unit.house, unit.level),
+        slots: deps.choices.stockSlots(unit),
         goodName: (good) => contentName(deps.words, deps.choices, 'good', good),
         goodIcons: deps.goodIcons,
         told: notes.told,
@@ -145,7 +145,7 @@ export function offersSection(deps: StorageDeps, notes: InspectorNotes): Section
     goods: deps.choices.goods,
     goodIcons: deps.goodIcons,
     buildingName: (building) => buildingName(deps, building),
-    trades: (building) => !deps.choices.isVehicleHouse(building.house, building.level),
+    trades: (building) => !deps.choices.isVehicleHouse(building),
     controlName: (control) => controlName(deps, control),
     tell: notes.keep,
     told: notes.told,

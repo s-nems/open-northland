@@ -7,6 +7,7 @@ import {
 } from '@open-northland/data';
 import { continentLabels, NO_CONTINENT } from '@open-northland/map-format';
 import { cellOfNode, type MapContent, standsOnLand } from '../../model/index.js';
+import type { BuildingHouse } from '../../objects/building-house.js';
 import { offsetNode } from '../../players/placing.js';
 import { headquartersOf } from '../../players/start-units.js';
 import type { HeadquartersTest } from '../../players/starts.js';
@@ -26,9 +27,9 @@ export interface HouseWater {
   readonly door: FootprintCell | null;
 }
 
-/** {@link HouseWater} of house record `house` at `level`; null for a ship house, whose site the game
- *  lets stand on water, and for a record the content lacks. */
-export type HouseWaterOf = (house: string, level: number) => HouseWater | null;
+/** {@link HouseWater} of `house`; null for a ship house, whose site the game lets stand on water, and
+ *  for a house the content lacks. */
+export type HouseWaterOf = (house: BuildingHouse) => HouseWater | null;
 
 /** What the checks of the ground read of the content. */
 export interface GroundContent {
@@ -74,7 +75,7 @@ export function groundFindings(map: MapContent, ground: MapGround, content: Grou
     const anchor = kindAt(unit.hx, unit.hy);
     // Original behavior: the game leaves out at load a map's house whose anchor or door lies in water,
     // a ship house excepted.
-    const water = unit.kind === 'building' ? content.houseWater(unit.house, unit.level) : null;
+    const water = unit.kind === 'building' ? content.houseWater(unit) : null;
     const cell = water?.door ?? null;
     const door = cell === null ? null : offsetNode(unit, cell);
     const inWater =

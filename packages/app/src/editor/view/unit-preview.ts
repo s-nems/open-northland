@@ -1,4 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
+import { type BuildingHouse, houseKey, loweredHouse } from '@open-northland/editor/objects';
 import { NO_PEOPLE_NAME, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
 import type { GhostPlotAt } from '../../view/placement/ghost-plot.js';
@@ -43,11 +44,10 @@ export interface UnitPreviewDeps {
   readonly units: () => readonly Unit[];
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
-  /** A house record's building type and the tribe the record is of. */
+  /** A house's building type and the house record it draws as with the record's tribe. */
   readonly houseType: (
-    house: string,
-    level: number,
-  ) => { readonly typeId: number; readonly tribe: number } | undefined;
+    house: BuildingHouse,
+  ) => { readonly typeId: number; readonly tribe: number; readonly record: string } | undefined;
   readonly plotAt: GhostPlotAt;
   readonly ownerColour: (player: number) => number;
 }
@@ -63,7 +63,7 @@ function placedKey(kind: Unit['kind'], hx: number, hy: number, what: string): st
 function unitKey(unit: Unit): string {
   switch (unit.kind) {
     case 'building':
-      return placedKey(unit.kind, unit.hx, unit.hy, unit.house);
+      return placedKey(unit.kind, unit.hx, unit.hy, houseKey(unit));
     case 'person':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.noPeople === true ? NO_PEOPLE_NAME : unit.job);
     case 'vehicle':
@@ -78,7 +78,7 @@ function unitKey(unit: Unit): string {
 /** What the world built from `entities` holds, as {@link unitKey} names it. */
 function worldKeys(entities: TerrainEntities): ReadonlySet<string> {
   return new Set([
-    ...entities.buildings.map((row) => placedKey('building', row.hx, row.hy, row.name)),
+    ...entities.buildings.map((row) => placedKey('building', row.hx, row.hy, houseKey(loweredHouse(row)))),
     ...entities.humans.map((row) => placedKey('person', row.hx, row.hy, row.role)),
     ...entities.vehicles.map((row) => placedKey('vehicle', row.hx, row.hy, row.type)),
     ...entities.animals.map((row) => placedKey('animal', row.hx, row.hy, row.species)),
@@ -95,16 +95,16 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
 
   const ghostOf = (unit: Unit, red: boolean): PlacementGhost | null => {
     if (unit.kind !== 'building') return null;
-    const type = deps.houseType(unit.house, unit.level);
+    const type = deps.houseType(unit);
     if (type === undefined) return null;
-    const plot = deps.plotAt(type.typeId, type.tribe, unit.hx, unit.hy, unit.house);
+    const plot = deps.plotAt(type.typeId, type.tribe, unit.hx, unit.hy, type.record);
     return {
       kind: 'building',
       col: unit.hx,
       row: unit.hy,
       buildingType: type.typeId,
       tribe: type.tribe,
-      record: unit.house,
+      record: type.record,
       ...(plot === undefined ? {} : { plot }),
       ...(red ? { refused: true } : {}),
     };

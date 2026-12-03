@@ -55,6 +55,8 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - An edit replaces only the objects it changes and names the documents it was made from; its commit
   (`commitDocumentEdit` and the `commit*Edit` family) refuses a stale one.
 - A text a rule, slot or form names goes through `writtenText` (`texts/records.ts`).
+- A building unit's house fields are read and written only in `objects/building-house.ts` and the
+  app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
 - Asset bytes stay in `assetFiles` for the session, so undo and redo of a file edit find them.
 - `decodedTerrainOf` shares the model's lanes until the next edit; a worker gets a clone, never a
   transfer.

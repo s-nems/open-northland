@@ -34,7 +34,7 @@ function copiedUnit(
   headquarters: UnitId,
 ): NewUnit | null {
   if (unit.kind === 'building') {
-    const record = houses.forTribe(unit.house, unit.level, tribe);
+    const record = houses.forTribe(unit, tribe);
     if (record === undefined) return null;
     return {
       kind: 'building',

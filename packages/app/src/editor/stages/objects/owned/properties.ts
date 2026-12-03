@@ -82,8 +82,6 @@ export interface OwnedPropertiesDeps
   readonly picture: (image: HTMLImageElement, unit: OwnedUnit) => boolean;
   /** The players a unit may belong to, by script number. */
   readonly owners: () => readonly OwnerChoice[];
-  /** The levels the chain of house record `house` has, from the lowest. */
-  readonly houseLevels: (house: string) => readonly number[];
   /** Put `next` in place as one undo step named `step` of the unit `unit`; `placed`, the units it put on
    *  a node they did not hold, show until the world has them. */
   readonly commit: (next: ScriptDocument, step: UnitStep, unit: OwnedUnit, placed?: readonly Unit[]) => void;

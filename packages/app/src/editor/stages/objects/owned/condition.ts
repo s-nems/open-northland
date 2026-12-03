@@ -58,7 +58,7 @@ export function buildingConditionRow(
   field.input.setAttribute(KEY_ATTRIBUTE, CONDITION_KEY);
   if (held.kind === 'mixed') field.show(null, properties.body.mixed);
   else field.show(held.value, '');
-  const pools = new Set(buildings.map((building) => deps.choices.hitpoints(building.house, building.level)));
+  const pools = new Set(buildings.map((building) => deps.choices.hitpoints(building)));
   const [max] = pools;
   const parts: HTMLElement[] = [field.input, field.note];
   if (held.kind === 'same' && pools.size === 1 && max !== undefined)

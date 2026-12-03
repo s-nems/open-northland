@@ -10,7 +10,7 @@ import {
 } from '@open-northland/editor/check';
 import { copyAsEditorMap, type MapSave, type MapSaveDeps, saveMap } from '@open-northland/editor/io';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
-import { type LinkRules, landscapeKinds } from '@open-northland/editor/objects';
+import { type BuildingHouse, type LinkRules, landscapeKinds } from '@open-northland/editor/objects';
 import type { HeadquartersTest, MonsterTest } from '@open-northland/editor/players';
 import { groundRules } from '@open-northland/editor/terrain';
 import {
@@ -144,7 +144,7 @@ interface Content {
   readonly isHeadquarters: HeadquartersTest;
   readonly houseWater: HouseWaterOf;
   readonly links: LinkRules;
-  readonly houseTribe: (house: string, level: number) => string | undefined;
+  readonly houseTribe: (house: BuildingHouse) => string | undefined;
   readonly houseType: (house: string, level: number) => string | undefined;
   readonly isMonster: MonsterTest;
 }
@@ -181,8 +181,8 @@ async function readEveryMap(): Promise<Corpus> {
     stance: (stance) => stance,
   });
   const tribeSlugs = new Map(real.tribes.map((tribe) => [tribe.typeId, tribe.id]));
-  const houseTribe = (house: string, level: number): string | undefined => {
-    const tribe = houseType(house, level)?.tribe;
+  const houseTribe = (house: BuildingHouse): string | undefined => {
+    const tribe = houseType(house)?.tribe;
     return tribe === undefined ? undefined : tribeSlugs.get(tribe);
   };
   const content: Content = {

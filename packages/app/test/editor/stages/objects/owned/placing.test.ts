@@ -82,7 +82,7 @@ describe('„Zastępuj” for a unit', () => {
       language: () => model.meta.language,
       choices: {
         ...CHOICES,
-        footprint: (_house, _level, at) => ({ kept: square(at, 2), walls: square(at, 1), grass: [] }),
+        footprint: (_house, at) => ({ kept: square(at, 2), walls: square(at, 1), grass: [] }),
       },
       names: ownedNames({ words, choices: CHOICES, vehicleName: () => null, signpost: 'Drogowskaz' }),
       sails: () => false,

@@ -125,9 +125,9 @@ describe('playerChoices', () => {
     const slugOf = new Map(base.goods.map((good) => [good.typeId, good.id]));
     for (const level of [0, 1]) {
       const declared = home(level).stock.map((slot) => [slugOf.get(slot.goodType), slot.capacity]);
-      expect([...(choices.stockSlots('viking house', level) ?? [])]).toEqual(declared);
+      expect([...(choices.stockSlots({ house: 'viking house', level }) ?? [])]).toEqual(declared);
     }
-    expect(choices.stockSlots('martian house', 0)).toBeUndefined();
+    expect(choices.stockSlots({ house: 'martian house', level: 0 })).toBeUndefined();
   });
 
   it('puts a building up at its first level and a wonder finished, at its last', () => {

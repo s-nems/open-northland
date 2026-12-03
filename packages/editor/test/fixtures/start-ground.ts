@@ -22,7 +22,7 @@ export function testGround(
   return {
     width,
     height,
-    footprint: (house, _level, at): BuildingGround | null =>
+    footprint: ({ house }, at): BuildingGround | null =>
       house === 'hq'
         ? {
             kept: KEPT.map((cell) => offsetNode(at, cell)),

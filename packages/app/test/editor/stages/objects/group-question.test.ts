@@ -66,7 +66,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
 
 /** The fixture's headquarters: house `hq` at any level. */
 const HEADQUARTERS_HOUSE = 'hq';
-const isHeadquarters = (house: string) => house === HEADQUARTERS_HOUSE;
+const isHeadquarters = ({ house }: { readonly house: string }) => house === HEADQUARTERS_HOUSE;
 
 const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
 

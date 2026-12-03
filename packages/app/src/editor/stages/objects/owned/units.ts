@@ -59,7 +59,7 @@ export interface OwnedUnitsDeps {
   readonly choices: PlayerChoices;
   readonly content: Pick<
     ObjectsContent,
-    'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels' | 'tribeTypes' | 'ownedPicture'
+    'vehicles' | 'vehicleName' | 'signpost' | 'tribeTypes' | 'ownedPicture'
   >;
   readonly map: ObjectsMap;
   /** What of the documents takes a node in the world the view shows, which „Zastępuj” takes off. */
@@ -209,9 +209,9 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
     switch (unit.kind) {
       case 'building': {
-        const type = choices.houseType(unit.house, unit.level);
+        const type = choices.houseType(unit);
         if (type === undefined) return false;
-        const tribe = choices.houseTribe(unit.house, unit.level) ?? '';
+        const tribe = choices.houseTribe(unit) ?? '';
         return content.ownedPicture(image, unit.kind, type.building, tribe, HEADER_ART_PX);
       }
       case 'person':
@@ -237,7 +237,6 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     crew,
     picture,
     owners: deps.owners,
-    houseLevels: content.houseLevels,
     commit,
     model,
     commitSwaps,
@@ -329,7 +328,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
       const owner = unit.seat;
       switch (unit.kind) {
         case 'building': {
-          const type = choices.houseType(unit.house, unit.level);
+          const type = choices.houseType(unit);
           const tribe = [...content.tribeTypes].find(([, typeId]) => typeId === type?.tribe)?.[0] ?? '';
           return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
         }

@@ -118,12 +118,6 @@ export function objectsContent(
     signpost: messages().hud.signpost,
     linePosts: wallPostNames(ir),
     wallCover: wallCoverNames(ir),
-    houseLevels(house) {
-      const levels = new Set(
-        content.buildingBobs.flatMap((row) => (row.editName === house ? [row.level] : [])),
-      );
-      return [...levels].sort((a, b) => a - b);
-    },
     tribeTypes,
     nationEmblem(tribe) {
       const typeId = tribeTypes.get(tribe);

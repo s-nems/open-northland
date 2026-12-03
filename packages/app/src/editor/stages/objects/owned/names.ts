@@ -1,4 +1,4 @@
-import type { OwnedKindOf, OwnedUnit } from '@open-northland/editor/objects';
+import { houseKey, type OwnedKindOf, type OwnedUnit } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
@@ -57,7 +57,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
       // A building by its type, so the records of one type in every tribe count as one kind.
       const what =
         unit.kind === 'building'
-          ? (choices.houseType(unit.house, unit.level)?.building ?? `${unit.house}@${unit.level}`)
+          ? (choices.houseType(unit)?.building ?? houseKey(unit))
           : unit.kind === 'person'
             ? personKey(unit)
             : unit.kind === 'vehicle'

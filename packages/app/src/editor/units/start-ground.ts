@@ -1,4 +1,5 @@
 import { hexDistanceBetween, type MapNode, type Seat } from '@open-northland/data';
+import type { BuildingHouse } from '@open-northland/editor/objects';
 import {
   type BuildingGround,
   MIN_START_GAP_HEXES,
@@ -22,8 +23,8 @@ export interface StartWorld {
   readonly snapshot: WorldSnapshot;
 }
 
-/** The ground a building of record `house` at `level` takes with its anchor on a node. */
-export type FootprintOf = (house: string, level: number, at: MapNode) => BuildingGround | null;
+/** The ground a building of `house` takes with its anchor on a node. */
+export type FootprintOf = (house: BuildingHouse, at: MapNode) => BuildingGround | null;
 
 /** The node facts that something stands on or keeps clear. */
 const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
@@ -126,7 +127,7 @@ export function startRefusal(
   anchor: MapNode,
   others: readonly OtherStart[],
 ): StartRefusal | null {
-  const shape = start.kind === 'building' ? ground.footprint(start.house, start.level, anchor) : null;
+  const shape = start.kind === 'building' ? ground.footprint(start, anchor) : null;
   const kept = shape?.kept ?? [anchor];
   const inMap = ({ hx, hy }: MapNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
   if (!kept.every(inMap)) return { kind: 'edge' };

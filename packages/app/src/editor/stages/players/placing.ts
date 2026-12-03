@@ -1,4 +1,5 @@
 import type { MapNode, Seat } from '@open-northland/data';
+import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
 import {
   DEFAULT_KIT,
   KITS,
@@ -18,7 +19,7 @@ import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { seatNaming, seatText } from '../../shell/seat-ink.js';
-import { contentName, personName } from '../../units/names.js';
+import { buildingName, personName } from '../../units/names.js';
 import {
   type OtherStart,
   type StartRefusal,
@@ -134,10 +135,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
 
   /** The headquarters the start of `seat` stands as: its own, or the kit's of its tribe. Undefined for a
    *  tribe without one. */
-  const headquartersFor = (
-    view: PlayersView,
-    seat: Seat,
-  ): { readonly house: string; readonly level: number } | undefined => {
+  const headquartersFor = (view: PlayersView, seat: Seat): BuildingHouse | undefined => {
     const start = view.starts.get(seat);
     if (start !== undefined) return start.headquarters;
     const tribe = view.script.seats.find((row) => row.seat === seat)?.tribe;
@@ -154,7 +152,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     const ground = groundOf(view, seat);
     const headquarters = headquartersFor(view, seat);
     if (headquarters === undefined) return { refusal: own.noHeadquarters };
-    const shape = { kind: 'building', house: headquarters.house, level: headquarters.level } as const;
+    const shape = { kind: 'building', ...houseOf(headquarters) } as const;
     const refusal = startRefusal(ground, ctx.map.world(), shape, at, othersOf(view, seat));
     if (refusal !== null) return { refusal };
     const change = moving
@@ -172,8 +170,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     if (unit.kind === 'animal') return hexNames.unitName('animal', unit.species);
     if (unit.kind === 'vehicle') return hexNames.unitName('vehicle', unit.vehicleType);
     if (unit.kind === 'signpost') return hexNames.unitName('signpost', '');
-    const type = ctx.choices.houseType(unit.house, unit.level);
-    return type === undefined ? unit.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);
+    return buildingName(ctx, unit);
   };
   const changeRefusal = (change: StartChange): string | null => {
     if (!('refused' in change)) return null;
@@ -236,7 +233,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     const house = headquartersFor(view, seat);
     return house === undefined
       ? []
-      : [{ id: PREVIEW_UNIT_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
+      : [{ id: PREVIEW_UNIT_ID, kind: 'building', seat, ...houseOf(house), ...at }];
   };
 
   /** The next seat after `seat` in number order that has nothing to start with: an open one that owns no

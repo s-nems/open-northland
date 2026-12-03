@@ -746,7 +746,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const house = choices
         .buildingsOf(tribe)
         .map(({ slug }) => choices.houseOfType(slug, tribe))
-        .find((record) => record !== undefined && !choices.isHeadquarters(record.house, record.level));
+        .find((record) => record !== undefined && !choices.isHeadquarters(record));
       if (house === undefined) throw new Error(`${tribe} raises a building besides its headquarters`);
 
       /** `script` with `unit` on the first node round the player's first unit that Obiekty takes. */

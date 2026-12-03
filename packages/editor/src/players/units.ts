@@ -8,6 +8,7 @@ import {
   type UnitId,
 } from '@open-northland/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
+import { houseOf } from '../objects/building-house.js';
 import { storedLinks } from '../objects/links.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';
 import { type PlacedShape, placeShapes, type StandingUnit, type StartGround } from './placing.js';
@@ -94,7 +95,7 @@ export function placementRefusal(
 export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: MapNode): PlacedShape {
   switch (unit.kind) {
     case 'building':
-      return { kind: 'building', house: unit.house, level: unit.level };
+      return { kind: 'building', ...houseOf(unit) };
     case 'vehicle':
       return { kind: 'vehicle', sails: ground.water(at.hx, at.hy) };
     default:

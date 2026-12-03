@@ -14,7 +14,7 @@ import { type StartWorld, startGround, startRefusal } from '../../../src/editor/
 const SIZE = 40;
 const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
 /** A headquarters of the fixture: walls on its anchor, a margin one node either way along its row. */
-const FOOTPRINT = (_house: string, _level: number, at: MapNode) => ({
+const FOOTPRINT = (_house: unknown, at: MapNode) => ({
   kept: [-1, 0, 1].map((dx) => offsetNode(at, { dx, dy: 0 })),
   walls: [at],
   grass: [],

@@ -58,7 +58,7 @@ export function startsLost(
   const removed = new Map<Seat, number>();
   const kept = new Set<Seat>();
   for (const unit of script.units) {
-    if (unit.kind !== 'building' || !isHeadquarters(unit.house, unit.level)) {
+    if (unit.kind !== 'building' || !isHeadquarters(unit)) {
       continue;
     }
     if (!ids.has(unit.id)) kept.add(unit.seat);

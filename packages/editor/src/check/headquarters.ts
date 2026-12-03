@@ -1,26 +1,18 @@
 import type { MapContentNames } from '@open-northland/map-format';
+import { contentHouses, houseKey } from '../objects/building-house.js';
 import type { HeadquartersTest } from '../players/index.js';
 import type { HouseWater, HouseWaterOf } from './catalogue/ground.js';
 
-/** What joins a house record's name and level in a key of {@link headquartersKeys}: no name holds it. */
-export const HEADQUARTERS_KEY_JOIN = '\u0000';
-
-/** Each house record of the content that is a headquarters, as a key the check worker can hold. */
+/** Each house of the content that is a headquarters, as a key (`houseKey`) the check worker can hold. */
 export function headquartersKeys(names: MapContentNames, isHeadquarters: HeadquartersTest): string[] {
-  return names.houses.flatMap(({ name, levels }) =>
-    levels
-      .filter((level) => isHeadquarters(name, level))
-      .map((level) => `${name}${HEADQUARTERS_KEY_JOIN}${level}`),
-  );
+  return contentHouses(names).filter(isHeadquarters).map(houseKey);
 }
 
-/** What the game's load tests against water of each house record of the content, keyed as
+/** What the game's load tests against water of each house of the content, keyed as
  *  {@link headquartersKeys}; a ship house left out. */
 export function housesInWater(names: MapContentNames, houseWater: HouseWaterOf): [string, HouseWater][] {
-  return names.houses.flatMap(({ name, levels }) =>
-    levels.flatMap((level): [string, HouseWater][] => {
-      const water = houseWater(name, level);
-      return water === null ? [] : [[`${name}${HEADQUARTERS_KEY_JOIN}${level}`, water]];
-    }),
-  );
+  return contentHouses(names).flatMap((house): [string, HouseWater][] => {
+    const water = houseWater(house);
+    return water === null ? [] : [[houseKey(house), water]];
+  });
 }

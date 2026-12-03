@@ -1,4 +1,5 @@
 import type { MapModel } from '../../model/index.js';
+import type { BuildingHouse } from '../../objects/building-house.js';
 import type { LinkRules } from '../../objects/links.js';
 import type { MonsterTest } from '../../players/peoples.js';
 import type { HeadquartersTest } from '../../players/starts.js';
@@ -15,8 +16,8 @@ export interface CheckContent {
   readonly isHeadquarters: HeadquartersTest;
   /** What a building and a person are to a home or workplace link. */
   readonly links: LinkRules;
-  /** The people slug house record `house` at `level` is of; undefined for a record the content lacks. */
-  readonly houseTribe: (house: string, level: number) => string | undefined;
+  /** The people slug `house` is of; undefined for a house the content lacks. */
+  readonly houseTribe: (house: BuildingHouse) => string | undefined;
   readonly houseType: HouseTypeOf;
   readonly isMonster: MonsterTest;
 }

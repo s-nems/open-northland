@@ -70,7 +70,7 @@ describe('units taken off the map', () => {
       seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
       units: [hq('u1', 1, 4), hq('u2', 0, 2), hq('u3', 0, 3)],
     });
-    const isHeadquarters = (house: string) => house === 'hq';
+    const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq';
     // Seat 0 keeps its other headquarters; seat 1 loses its only one.
     expect(startsLost(script, new Set(['u1', 'u2']), isHeadquarters)).toEqual([{ seat: 1, goods: 4 }]);
     expect(startsLost(script, new Set(['u1', 'u2', 'u3']), isHeadquarters)).toEqual([

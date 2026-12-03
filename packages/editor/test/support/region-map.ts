@@ -26,7 +26,8 @@ export const HEADQUARTERS = { hx: 40, hy: 36 } as const;
 
 /** The house record the tests take for a headquarters. */
 export const HEADQUARTERS_HOUSE = 'viking hq';
-export const isHeadquarters = (house: string): boolean => house === HEADQUARTERS_HOUSE;
+export const isHeadquarters = ({ house }: { readonly house: string }): boolean =>
+  house === HEADQUARTERS_HOUSE;
 
 /** The road kind of the road's middle node. */
 export const EARTH_ROAD = 'overlay road earth';

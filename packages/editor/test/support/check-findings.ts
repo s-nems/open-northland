@@ -24,9 +24,9 @@ export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script
 
 /** What the checks read of the fixture's content, its links `links`. */
 export const checkContent = (links: LinkRules = UNKNOWN_LINKS): CheckContent => ({
-  isHeadquarters: (house) => house === HQ,
+  isHeadquarters: ({ house }) => house === HQ,
   links,
-  houseTribe: (house) => HOUSE_TRIBES[house],
+  houseTribe: ({ house }) => HOUSE_TRIBES[house],
   houseType: (house, level) => `${house} ${level}`,
   isMonster: (tribe) => tribe === MONSTER,
 });

@@ -44,7 +44,7 @@ export function askingReplacement(deps: AskingReplacementDeps): (replacement: Re
       return;
     }
     // A headquarters in place of its seat's own keeps that seat's start.
-    const seat = unit?.kind === 'building' && deps.isHeadquarters(unit.house, unit.level) ? unit.seat : null;
+    const seat = unit?.kind === 'building' && deps.isHeadquarters(unit) ? unit.seat : null;
     askAboutGroups({
       words: deps.words,
       scope,

@@ -18,10 +18,10 @@ import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
-const isHeadquarters = (house: string) => house === 'hq' || house === 'frank hq';
+const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq' || house === 'frank hq';
 const houses: HouseOf = {
   headquarters: (tribe) => ({ house: tribe === 'frank' ? 'frank hq' : 'hq', level: 0 }),
-  forTribe: (house, level, tribe) => ({ house: tribe === 'frank' ? `frank ${house}` : house, level }),
+  forTribe: ({ house, level }, tribe) => ({ house: tribe === 'frank' ? `frank ${house}` : house, level }),
 };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);

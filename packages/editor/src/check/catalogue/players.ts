@@ -1,6 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
+import type { BuildingHouse } from '../../objects/building-house.js';
 import { seatControl } from '../../players/control.js';
 import { offersOf } from '../../players/offers.js';
 import type { MonsterTest } from '../../players/peoples.js';
@@ -151,7 +152,7 @@ export const planTraps: Check<MapModel> = {
  * default. A monster people has no buildings of its own and raises none, so its seat is left out.
  */
 export function foreignBuildings(
-  houseTribe: (house: string, level: number) => string | undefined,
+  houseTribe: (house: BuildingHouse) => string | undefined,
   isMonster: MonsterTest,
 ): Check<MapModel> {
   return {
@@ -167,7 +168,7 @@ export function foreignBuildings(
         for (const unit of script.units) {
           if (unit.kind !== 'building') continue;
           const own = tribes.get(unit.seat);
-          const tribe = houseTribe(unit.house, unit.level);
+          const tribe = houseTribe(unit);
           if (own !== undefined && tribe !== undefined && tribe !== own)
             foreign.set(unit.seat, (foreign.get(unit.seat) ?? 0) + 1);
         }

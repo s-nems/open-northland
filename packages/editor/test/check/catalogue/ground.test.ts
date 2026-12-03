@@ -36,12 +36,12 @@ function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number
  *  the other houses have no door. */
 const WELL = 'viking well';
 const SHIPYARD = 'viking shipyard';
-const houseWater = (house: string) =>
+const houseWater = ({ house }: { readonly house: string }) =>
   house === SHIPYARD ? null : { door: house === WELL ? { dx: 1, dy: 0 } : null };
 
 const found = (model: ReturnType<typeof mapWith>) =>
   groundFindings(model, mapGround(lattice(), SIZE.width, SIZE.height), {
-    isHeadquarters: (house) => house === HQ,
+    isHeadquarters: ({ house }) => house === HQ,
     houseWater,
   }).map((finding) => ({
     check: finding.check,

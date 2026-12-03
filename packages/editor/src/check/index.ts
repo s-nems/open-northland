@@ -17,7 +17,7 @@ export {
   conversionText,
 } from './conversion.js';
 export { type FixPlace, scopeToShow, stageOfFix } from './fix.js';
-export { HEADQUARTERS_KEY_JOIN, headquartersKeys, housesInWater } from './headquarters.js';
+export { headquartersKeys, housesInWater } from './headquarters.js';
 export { CHECKS, type CheckId, definitionOf, type EditorCheckId } from './ids.js';
 export { keptIntendedMarks, setIntendedMarks } from './intended.js';
 export {

@@ -6,6 +6,7 @@ import {
   hexEdgeNeighbourY,
   type MapNode,
 } from '@open-northland/data';
+import type { BuildingHouse } from '../objects/building-house.js';
 
 /** The nodes a building takes with its anchor on a node: the ground it keeps clear, its walls included,
  *  and the walls it stands on; its door, which no settler may stand on; the nodes of which one must be
@@ -27,9 +28,9 @@ export interface StartGround {
   /** The nodes across and down. */
   readonly width: number;
   readonly height: number;
-  /** The ground building `house` at `level` takes with its anchor at `at`; null for a building the
-   *  content gives no footprint, which stands anywhere on the map. */
-  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
+  /** The ground a building of `house` takes with its anchor at `at`; null for a building the content
+   *  gives no footprint, which stands anywhere on the map. */
+  footprint(house: BuildingHouse, at: MapNode): BuildingGround | null;
   /** Whether a building may keep node `(hx, hy)` clear: ground that takes one, which nothing else keeps
    *  clear or stands on. */
   keeps(hx: number, hy: number): boolean;
@@ -45,9 +46,9 @@ export interface StartGround {
   plants(hx: number, hy: number): boolean;
 }
 
-/** What placing a unit asks of the ground: a building's house and level, whether a vehicle sails. */
+/** What placing a unit asks of the ground: a building's house, whether a vehicle sails. */
 export type PlacedShape =
-  | { readonly kind: 'building'; readonly house: string; readonly level: number }
+  | ({ readonly kind: 'building' } & BuildingHouse)
   | { readonly kind: 'vehicle'; readonly sails: boolean }
   | { readonly kind: 'person' | 'animal' | 'signpost' };
 
@@ -154,7 +155,7 @@ function fit(
     if (settles && (taken.doors.has(node) || !hasWayOut(ground, hx, hy, taken))) return shut;
     return open ? { held: { kept: [], stood: [node] } } : shut;
   }
-  const footprint = ground.footprint(shape.house, shape.level, { hx, hy });
+  const footprint = ground.footprint(shape, { hx, hy });
   if (footprint === null) return { held: { kept: [], stood: [node] } };
   const kept: number[] = [];
   for (const at of footprint.kept) {
@@ -273,7 +274,7 @@ export function placeShapes(
   for (const [at, unit] of standing.entries()) {
     if (!inMap(ground, unit.at.hx, unit.at.hy)) continue;
     const { shape } = unit;
-    const footprint = shape.kind === 'building' ? ground.footprint(shape.house, shape.level, unit.at) : null;
+    const footprint = shape.kind === 'building' ? ground.footprint(shape, unit.at) : null;
     const onMap = (node: MapNode) => inMap(ground, node.hx, node.hy);
     const door = footprint?.door;
     take(

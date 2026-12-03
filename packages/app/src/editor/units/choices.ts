@@ -9,12 +9,15 @@ import {
   type MapNode,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
-import type {
-  BodyTakes,
-  CrewRules,
-  EquipmentHolds,
-  FamilyRules,
-  LinkRules,
+import {
+  type BodyTakes,
+  type BuildingHouse,
+  type CrewRules,
+  type EquipmentHolds,
+  type FamilyRules,
+  houseKey,
+  houseLevel,
+  type LinkRules,
 } from '@open-northland/editor/objects';
 import {
   type BanKind,
@@ -62,30 +65,30 @@ export interface PlayerChoices {
   /** The buildings a paper of a player of `tribe` may put up, by name. */
   buildingsOf(tribe: string): readonly NamedSlug[];
   readonly isHeadquarters: HeadquartersTest;
-  /** Whether a building of house record `house` at `level` is a vehicle's house, which the game stands
-   *  on the map as its vehicle. */
+  /** Whether a building of `house` is a vehicle's house, which the game stands on the map as its
+   *  vehicle. */
   readonly isVehicleHouse: HeadquartersTest;
-  /** The house records a start's buildings stand as for each tribe. */
+  /** The houses a start's buildings stand as for each tribe. */
   readonly houses: HouseOf;
-  /** The building of house record `house` at `level` and the tribe the record is of; undefined for a
-   *  record the content lacks. */
-  houseType(house: string, level: number): HouseType | undefined;
-  /** The people a building of house record `house` at `level` is of; undefined for a record the content
-   *  lacks. */
-  houseTribe(house: string, level: number): string | undefined;
-  /** The house record `tribe` puts building `slug` up as, at the building's first level; a wonder at its
-   *  last, the finished wonder, whose lower levels are its ruin and building stages. */
-  houseOfType(slug: string, tribe: string): HouseRecord | undefined;
-  /** The goods a building of house record `house` at `level` stores, each with what its slot holds as the
-   *  game reads it before a lobby's storage rule multiplies a store's; undefined for a record the content
-   *  lacks. */
-  stockSlots(house: string, level: number): ReadonlyMap<string, number> | undefined;
-  /** The hit points a building of house record `house` at `level` has in full, as the game gives its
-   *  type for the record's people; undefined for a record the content lacks or a type without any. */
-  hitpoints(house: string, level: number): number | undefined;
-  /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
-   *  placement reads its footprint; null for one without a footprint. */
-  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
+  /** The building `house` is of, its type and the tribe its record is of; undefined for a house the
+   *  content lacks. */
+  houseType(house: BuildingHouse): HouseType | undefined;
+  /** The people a building of `house` is of; undefined for a house the content lacks. */
+  houseTribe(house: BuildingHouse): string | undefined;
+  /** The house `tribe` puts building `slug` up as, at the building's first level; a wonder at its last,
+   *  the finished wonder, whose lower levels are its ruin and building stages. */
+  houseOfType(slug: string, tribe: string): BuildingHouse | undefined;
+  /** The levels of the chain `house` stands in, from the lowest; none for a house the content lacks. */
+  houseLevels(house: BuildingHouse): readonly number[];
+  /** The goods a building of `house` stores, each with what its slot holds as the game reads it before a
+   *  lobby's storage rule multiplies a store's; undefined for a house the content lacks. */
+  stockSlots(house: BuildingHouse): ReadonlyMap<string, number> | undefined;
+  /** The hit points a building of `house` has in full, as the game gives its type for the record's
+   *  people; undefined for a house the content lacks or a type without any. */
+  hitpoints(house: BuildingHouse): number | undefined;
+  /** The ground a building of `house` takes with its anchor at `at`, as the game's placement reads its
+   *  footprint; null for one without a footprint. */
+  footprint(house: BuildingHouse, at: MapNode): BuildingGround | null;
   readonly houseWater: HouseWaterOf;
   /** What a building and a person are to a person's home and workplace link. */
   readonly linkRules: LinkRules;
@@ -163,17 +166,13 @@ export interface BodyChoices {
 /** The kinds of content name the stage shows. */
 export type NamedKind = 'tribe' | 'job' | 'houseType' | 'good';
 
-/** A house record and the level a placed building of it stands at. */
-export interface HouseRecord {
-  readonly house: string;
-  readonly level: number;
-}
-
-/** The building a house record is of: its slug and type, and the record's tribe by type. */
+/** The building a house is of: its slug and type, and the house record it draws as with the record's
+ *  tribe by type. */
 export interface HouseType {
   readonly building: string;
   readonly typeId: number;
   readonly tribe: number;
+  readonly record: string;
 }
 
 /** The life stages a start's people stand in besides their trades: children, women and men without a
@@ -290,23 +289,26 @@ export function playerChoices(
 
   const buildings = new Map(content.buildings.map((row) => [row.typeId, row]));
   const buildingBySlug = new Map(content.buildings.map((row) => [row.id, row]));
-  const recordKey = (house: string, level: number) => `${house}\u0000${level}`;
-  /** Each record's building and tribe, and each tribe's first record of a building at a level. */
+  /** Each house's building and tribe, each tribe's first house of a building at a level, and each house
+   *  record's levels: where a unit's house joins the content. */
   const types = new Map<string, HouseType>();
-  const records = new Map<string, HouseRecord>();
+  const records = new Map<string, BuildingHouse>();
+  const levelsOf = new Map<string, Set<number>>();
   for (const { editName, level, typeId, tribeId } of content.buildingBobs) {
+    if (editName !== undefined) levelsOf.set(editName, (levelsOf.get(editName) ?? new Set()).add(level));
     const building = buildings.get(typeId);
     if (editName === undefined || building === undefined) continue;
-    const key = recordKey(editName, level);
-    if (!types.has(key)) types.set(key, { building: building.id, typeId, tribe: tribeId });
+    const house = { house: editName, level };
+    const key = houseKey(house);
+    if (!types.has(key)) types.set(key, { building: building.id, typeId, tribe: tribeId, record: editName });
     const placed = `${tribeId}\u0000${typeId}\u0000${level}`;
-    if (!records.has(placed)) records.set(placed, { house: editName, level });
+    if (!records.has(placed)) records.set(placed, house);
   }
-  const recordOf = (typeId: number, tribe: string, level: number): HouseRecord | undefined => {
+  const recordOf = (typeId: number, tribe: string, level: number): BuildingHouse | undefined => {
     const tribeId = tribes.get(tribe)?.typeId;
     return tribeId === undefined ? undefined : records.get(`${tribeId}\u0000${typeId}\u0000${level}`);
   };
-  const houseOfType = (slug: string, tribe: string): HouseRecord | undefined => {
+  const houseOfType = (slug: string, tribe: string): BuildingHouse | undefined => {
     const building = buildingBySlug.get(slug);
     if (building === undefined) return undefined;
     const tribeId = tribes.get(tribe)?.typeId;
@@ -317,11 +319,11 @@ export function playerChoices(
     const wonder = building.kind === BUILDING_KIND.wonder;
     return recordOf(building.typeId, tribe, wonder ? Math.max(...levels) : Math.min(...levels));
   };
-  const houseType = (house: string, level: number) => types.get(recordKey(house, level));
+  const houseType = (house: BuildingHouse) => types.get(houseKey(house));
   const goodSlugs = new Map(content.goods.map((good) => [good.typeId, good.id]));
   const slotsByType = new Map<number, ReadonlyMap<string, number>>();
-  const stockSlots = (house: string, level: number): ReadonlyMap<string, number> | undefined => {
-    const type = houseType(house, level);
+  const stockSlots = (house: BuildingHouse): ReadonlyMap<string, number> | undefined => {
+    const type = houseType(house);
     if (type === undefined) return undefined;
     let slots = slotsByType.get(type.typeId);
     if (slots === undefined) {
@@ -335,10 +337,10 @@ export function playerChoices(
     }
     return slots;
   };
-  const isHeadquarters: HeadquartersTest = (house, level) =>
-    houseType(house, level)?.building === systems.HEADQUARTERS_BUILDING_ID;
-  const isVehicleHouse: HeadquartersTest = (house, level) => {
-    const type = houseType(house, level);
+  const isHeadquarters: HeadquartersTest = (house) =>
+    houseType(house)?.building === systems.HEADQUARTERS_BUILDING_ID;
+  const isVehicleHouse: HeadquartersTest = (house) => {
+    const type = houseType(house);
     return type !== undefined && buildings.get(type.typeId)?.kind === BUILDING_KIND.vehicle;
   };
   return {
@@ -350,36 +352,40 @@ export function playerChoices(
     isVehicleHouse,
     houses: {
       headquarters: (tribe) => houseOfType(systems.HEADQUARTERS_BUILDING_ID, tribe),
-      forTribe(house, level, tribe) {
-        const type = houseType(house, level);
-        return type === undefined ? undefined : recordOf(type.typeId, tribe, level);
+      forTribe(house, tribe) {
+        const type = houseType(house);
+        return type === undefined ? undefined : recordOf(type.typeId, tribe, houseLevel(house));
       },
     },
     houseType,
-    houseTribe(house, level) {
-      const tribe = houseType(house, level)?.tribe;
+    houseTribe(house) {
+      const tribe = houseType(house)?.tribe;
       return tribe === undefined ? undefined : tribeSlugs.get(tribe);
     },
     houseOfType,
+    houseLevels(house) {
+      const levels = levelsOf.get(house.house);
+      return levels === undefined ? [] : [...levels].sort((a, b) => a - b);
+    },
     stockSlots,
-    hitpoints(house, level) {
-      const type = houseType(house, level);
+    hitpoints(house) {
+      const type = houseType(house);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
       return building === undefined || type === undefined
         ? undefined
         : buildingHitpointsFor(building, type.tribe);
     },
-    houseWater(house, level) {
-      const type = houseType(house, level);
+    houseWater(house) {
+      const type = houseType(house);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
       if (type === undefined || building === undefined || building.ignoreContinents) return null;
-      return { door: buildingFootprintFor(building, type.tribe, house)?.door ?? null };
+      return { door: buildingFootprintFor(building, type.tribe, type.record)?.door ?? null };
     },
-    footprint(house, level, at) {
-      const type = houseType(house, level);
+    footprint(house, at) {
+      const type = houseType(house);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
       if (building === undefined || type === undefined) return null;
-      const footprint = buildingFootprintFor(building, type.tribe, house);
+      const footprint = buildingFootprintFor(building, type.tribe, type.record);
       const placed = (cells: readonly FootprintCell[]) => cells.map((cell) => offsetNode(at, cell));
       // The game's rule: a well or a hive needs grass under its walls, or under its anchor without them.
       const grass =
@@ -388,8 +394,8 @@ export function playerChoices(
       const door = footprint.door === undefined ? {} : { door: offsetNode(at, footprint.door) };
       return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass, ...door };
     },
-    linkRules: linkRulesOf(content, (house, level) => {
-      const type = houseType(house, level);
+    linkRules: linkRulesOf(content, (house) => {
+      const type = houseType(house);
       return type === undefined ? undefined : buildings.get(type.typeId);
     }),
     familyRules: familyRulesOf(content),
@@ -497,13 +503,13 @@ function wondersOf(
  */
 function linkRulesOf(
   content: ContentSet,
-  buildingOf: (house: string, level: number) => ContentSet['buildings'][number] | undefined,
+  buildingOf: (house: BuildingHouse) => ContentSet['buildings'][number] | undefined,
 ): LinkRules {
   const jobs = new Map(content.jobs.map((job) => [job.id, job]));
   const slugs = new Map(content.jobs.map((job) => [job.typeId, job.id]));
   return {
-    building(house, level) {
-      const building = buildingOf(house, level);
+    building(house) {
+      const building = buildingOf(house);
       if (building === undefined) return undefined;
       if (building.kind === BUILDING_KIND.home) return { kind: 'home', families: building.homeSize };
       const posts = new Map<string, number>();

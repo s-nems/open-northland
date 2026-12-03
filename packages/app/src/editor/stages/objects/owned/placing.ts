@@ -2,6 +2,7 @@ import type { Language, MapNode, Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ErasedObjects,
+  houseOf,
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,
@@ -223,7 +224,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     });
     const shape: PlacedShape =
       unit.kind === 'building'
-        ? { kind: 'building', house: unit.house, level: unit.level }
+        ? { kind: 'building', ...houseOf(unit) }
         : unit.kind === 'vehicle'
           ? { kind: 'vehicle', sails: deps.sails(unit.vehicleType) }
           : { kind: unit.kind };
@@ -269,7 +270,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
             const name = contentName(deps.words, choices, 'tribe', tribe);
             return { refusal: formatMessage(own.noRecord, { tribe: name }) };
           }
-          return { kind: 'building', seat, house: record.house, level: record.level };
+          return { kind: 'building', seat, ...houseOf(record) };
         }
         case 'person':
           return { kind: 'person', seat, tribe, job: entry.slug };
@@ -303,7 +304,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       // A building's footprint at once: what takes a node its walls or its margin need.
       if (unit.kind === 'building') {
         const { hexes } = deps.world();
-        const shape = choices.footprint(unit.house, unit.level, at);
+        const shape = choices.footprint(unit, at);
         const needs = (nodes: readonly MapNode[], fact: number): void => {
           for (const { hx, hy } of nodes) {
             const inside = hx >= 0 && hy >= 0 && hx < hexes.width && hy < hexes.height;

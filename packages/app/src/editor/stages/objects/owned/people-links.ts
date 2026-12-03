@@ -146,7 +146,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
   const jobName = (job: string): string => contentName(deps.words, choices, 'job', job);
 
   function buildingSection(building: Building, notes: LinkNotes): SectionView | null {
-    const kind = rules.building(building.house, building.level);
+    const kind = rules.building(building);
     if (kind === undefined) return null;
     const role: LinkRole = kind.kind === 'home' ? 'home' : 'work';
     const index = linkIndex(scope.script, rules);
@@ -318,7 +318,7 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     const seat = building.seat;
     const tribe = scope.script.seats.find((row) => row.seat === seat)?.tribe;
     if (tribe === undefined) return;
-    const door = choices.footprint(building.house, building.level, building)?.door ?? building;
+    const door = choices.footprint(building, building)?.door ?? building;
     const worker: NewOwnedUnit = { kind: 'person', seat, tribe, job, work: building.id };
     for (let ring = 1; ring <= WORKER_RINGS; ring++)
       for (let dy = -ring; dy <= ring; dy++)

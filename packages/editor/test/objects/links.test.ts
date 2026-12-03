@@ -9,7 +9,7 @@ type Unit = ScriptDocument['units'][number];
 
 /** A hut houses one family; a farm employs two farmers and a carrier. */
 const RULES: LinkRules = {
-  building(house) {
+  building({ house }) {
     if (house === 'hut') return { kind: 'home', families: 1 };
     if (house === 'farm')
       return {

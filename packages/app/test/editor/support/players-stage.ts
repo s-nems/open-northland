@@ -49,22 +49,26 @@ export const CHOICES: PlayerChoices = {
   isMonster: (tribe) => tribe === MONSTER,
   bansOf: () => ({ job: [], houseType: [], good: [] }),
   buildingsOf: () => [],
-  isHeadquarters: (house) => house === HQ || house === FRANK_HQ,
-  isVehicleHouse: (house) => house === CART_HOUSE,
-  houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
-  houseType: (house) =>
+  isHeadquarters: ({ house }) => house === HQ || house === FRANK_HQ,
+  isVehicleHouse: ({ house }) => house === CART_HOUSE,
+  houses: {
+    headquarters: () => ({ house: HQ, level: 0 }),
+    forTribe: ({ house, level }) => ({ house, level }),
+  },
+  houseType: ({ house }) =>
     house === HQ || house === FRANK_HQ
-      ? { building: 'headquarters', typeId: 1, tribe: house === HQ ? 1 : 2 }
+      ? { building: 'headquarters', typeId: 1, tribe: house === HQ ? 1 : 2, record: house }
       : undefined,
-  houseTribe: (house) => (house === HQ ? 'viking' : house === FRANK_HQ ? 'frank' : undefined),
+  houseTribe: ({ house }) => (house === HQ ? 'viking' : house === FRANK_HQ ? 'frank' : undefined),
   houseOfType: () => undefined,
-  stockSlots: (house) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
+  houseLevels: () => [],
+  stockSlots: ({ house }) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   hitpoints: () => undefined,
-  footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
+  footprint: (_house, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
   // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.
   linkRules: {
-    building: (house) => (house === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined),
+    building: ({ house }) => (house === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined),
     person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
   },
   familyRules: {

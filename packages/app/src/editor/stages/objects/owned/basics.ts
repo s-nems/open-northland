@@ -1,6 +1,15 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { type OwnedUnit, setGathers, setJob, setOwner, setUnitLabel } from '@open-northland/editor/objects';
+import {
+  atHouseLevel,
+  houseLevel,
+  type OwnedUnit,
+  setGathers,
+  setJob,
+  setOwner,
+  setUnitLabel,
+  withHouse,
+} from '@open-northland/editor/objects';
 import { GAP } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
@@ -46,8 +55,6 @@ export interface BasicsDeps {
   readonly goodIcons: GoodIconPainter;
   /** The players a unit may belong to, by script number. */
   readonly owners: () => readonly OwnerChoice[];
-  /** The levels the chain of house record `house` has, from the lowest. */
-  readonly houseLevels: (house: string) => readonly number[];
   /** Put `next` in place as one undo step named `step` of `unit`; `placed`, the units it put on a node
    *  they did not hold, show until the world has them. */
   readonly commit: (
@@ -141,9 +148,9 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
   }
 
   function levelRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
-    const levels = deps.houseLevels(unit.house);
+    const levels = deps.choices.houseLevels(unit);
     if (levels.length <= 1) return [];
-    const type = deps.choices.houseType(unit.house, unit.level);
+    const type = deps.choices.houseType(unit);
     // A wonder keeps its name at every level, which shows its ruin, its building stages or the wonder.
     const wonder = type !== undefined && deps.choices.wonders.some(({ slug }) => slug === type.building);
     const pick = dropdownControl<string>({
@@ -151,11 +158,11 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       className: 'on-res-select',
       entries: levels.map((level) => ({
         id: String(level),
-        label: wonder ? wonderStage(levels, level) : buildingName(deps, { house: unit.house, level }),
+        label: wonder ? wonderStage(levels, level) : buildingName(deps, atHouseLevel(unit, level)),
       })),
-      active: String(unit.level),
+      active: String(houseLevel(unit)),
       onPick(id) {
-        const next = { ...unit, level: Number(id) };
+        const next = withHouse(unit, atHouseLevel(unit, Number(id)));
         const trial = deps.placing.restand(next);
         if ('refusal' in trial) notes.tell(KEYS.level, formatMessage(own.refused, { reason: trial.refusal }));
         else deps.commit(trial.script, 'level', next, trial.placed);

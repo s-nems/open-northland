@@ -1,3 +1,4 @@
+import { houseKey } from '@open-northland/editor/objects';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
   type Fixed,
@@ -59,7 +60,7 @@ function lookOf(unit: Unit): string {
   const wild = unit.seat === 'wild';
   switch (unit.kind) {
     case 'building':
-      return JSON.stringify([unit.kind, wild, unit.house, unit.level]);
+      return JSON.stringify([unit.kind, wild, houseKey(unit)]);
     case 'person':
       return JSON.stringify([
         unit.kind,

@@ -277,7 +277,6 @@ async function openedStage(
         ['frank', FRANK_TYPE],
       ]),
       nationEmblem: () => null,
-      houseLevels: () => [0],
       linePosts: new Set(),
       wallCover: new Set(),
     },

@@ -132,7 +132,7 @@ describe('what a start holds', () => {
       { id: 'u5', kind: 'animal', hx: 96, hy: 100, seat: 0, species: 'cow' },
     ] as Unit[];
     const script = playersScript({ seats: [seatRow(0, 'blue')], units });
-    const start = startOf(script, 0, (house) => house === 'hq', 200, 200);
+    const start = startOf(script, 0, ({ house }) => house === 'hq', 200, 200);
     if (start === null) throw new Error('the seat has a headquarters');
     expect(goodsIn(start.units)).toBe(15);
   });

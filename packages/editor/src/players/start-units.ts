@@ -1,5 +1,6 @@
 import type { MapNode, Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
+import type { BuildingHouse } from '../objects/building-house.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
 import { nodesWithin, placeShapes, type StartGround } from './placing.js';
@@ -21,17 +22,12 @@ type Building = Extract<Unit, { kind: 'building' }>;
 type Vehicle = Extract<Unit, { kind: 'vehicle' }>;
 type Stock = NonNullable<Building['stock']>;
 
-/** What a building's house record and level are for a tribe. */
+/** What a building's house is for a tribe. */
 export interface HouseOf {
   /** The headquarters a start of `tribe` stands as; undefined for a tribe with none. */
-  headquarters(tribe: string): { readonly house: string; readonly level: number } | undefined;
-  /** The house record `tribe` raises the building of record `house` at `level` as; undefined for one it
-   *  has not. */
-  forTribe(
-    house: string,
-    level: number,
-    tribe: string,
-  ): { readonly house: string; readonly level: number } | undefined;
+  headquarters(tribe: string): BuildingHouse | undefined;
+  /** The house `tribe` raises the building of `house` as; undefined for one it has not. */
+  forTribe(house: BuildingHouse, tribe: string): BuildingHouse | undefined;
 }
 
 /** A seat's start: its headquarters and the units round it that belong to it. */
@@ -52,8 +48,7 @@ export function headquartersOf(
   isHeadquarters: HeadquartersTest,
 ): Building | undefined {
   return units.find(
-    (unit): unit is Building =>
-      unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit.house, unit.level),
+    (unit): unit is Building => unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit),
   );
 }
 
@@ -225,8 +220,7 @@ export function seatHeadquarters(
   isHeadquarters: HeadquartersTest,
 ): readonly Building[] {
   return units.filter(
-    (unit): unit is Building =>
-      unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit.house, unit.level),
+    (unit): unit is Building => unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit),
   );
 }
 

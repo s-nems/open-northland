@@ -1,6 +1,7 @@
 import { HALF_CELLS_PER_CELL, type MapNode, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { EditorTerrain } from '../../model/index.js';
+import type { BuildingHouse } from '../../objects/building-house.js';
 import type { BuildingGround } from '../placing.js';
 import { stanceOf } from '../relations.js';
 import { startOf } from '../start-units.js';
@@ -29,9 +30,8 @@ export interface ComparedGround {
   walks(node: number): boolean;
   /** Whether a building's walls may stand on the node. */
   builds(node: number): boolean;
-  /** The ground building `house` at `level` takes with its anchor at `at`; null for one without a
-   *  footprint. */
-  footprint(house: string, level: number, at: MapNode): BuildingGround | null;
+  /** The ground a building of `house` takes with its anchor at `at`; null for one without a footprint. */
+  footprint(house: BuildingHouse, at: MapNode): BuildingGround | null;
   /** The hexes from one node to another in a straight line. */
   hexesBetween(from: MapNode, to: MapNode): number;
 }
@@ -121,8 +121,7 @@ function seatStarts(map: ComparedMap): SeatStart[] {
     const building = unit.kind === 'building' ? unit : undefined;
     const reached = own.flatMap((each) => {
       const node = { hx: each.hx, hy: each.hy };
-      const walls =
-        each.kind === 'building' ? (ground.footprint(each.house, each.level, node)?.walls ?? []) : [];
+      const walls = each.kind === 'building' ? (ground.footprint(each, node)?.walls ?? []) : [];
       return [node, ...walls];
     });
     return [{ seat: entry.seat, place, building, goods: goodsIn(own), reached }];
@@ -169,8 +168,8 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood, radius: number
   const through = new Set<number>();
   for (const { building } of starts) {
     if (building === undefined) continue;
-    const { hx, hy, house, level } = building;
-    for (const node of [{ hx, hy }, ...(ground.footprint(house, level, { hx, hy })?.walls ?? [])])
+    const { hx, hy } = building;
+    for (const node of [{ hx, hy }, ...(ground.footprint(building, { hx, hy })?.walls ?? [])])
       if (inside(node)) through.add(node.hy * width + node.hx);
   }
   const walking: WalkingGround = {

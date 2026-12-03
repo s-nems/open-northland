@@ -2,12 +2,12 @@ import {
   type GameStageFindings,
   gameStageFindings,
   groundFindings,
-  HEADQUARTERS_KEY_JOIN,
   type HouseWaterOf,
   type MapGround,
   mapGround,
 } from '@open-northland/editor/check';
 import { changed, decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
+import { houseKey } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   type DecodedTerrain,
@@ -53,8 +53,8 @@ export function serveChecks(port: CheckPort): void {
         map: data.map,
         names,
         ground: groundTable(ground),
-        isHeadquarters: (house, level) => keys.has(`${house}${HEADQUARTERS_KEY_JOIN}${level}`),
-        houseWater: (house, level) => waterOf.get(`${house}${HEADQUARTERS_KEY_JOIN}${level}`) ?? null,
+        isHeadquarters: (house) => keys.has(houseKey(house)),
+        houseWater: (house) => waterOf.get(houseKey(house)) ?? null,
         decoded: new WeakMap(),
         grounds: new WeakMap(),
       };

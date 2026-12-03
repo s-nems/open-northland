@@ -92,7 +92,7 @@ describe('placeShapes', () => {
     }));
     const ground: StartGround = {
       ...open,
-      footprint: (house, _level, at) =>
+      footprint: ({ house }, at) =>
         house === 'hut'
           ? { kept: [at], walls: [at], grass: [], door: offsetNode(at, { dx: 1, dy: 0 }) }
           : { kept: ring, walls: ring, grass: [] },
@@ -119,7 +119,7 @@ describe('placeShapes', () => {
     const anchor = { hx: 5, hy: 6 };
     const ground: StartGround = {
       ...open,
-      footprint: (_house, _level, at) =>
+      footprint: (_house, at) =>
         at.hx === anchor.hx && at.hy === anchor.hy ? { kept: ring, walls: ring, grass: [] } : null,
     };
     const request = [{ shape: { kind: 'building', house: 'ring', level: 0 } as const, at: anchor }];
@@ -166,7 +166,7 @@ describe("the game's placement rule beside the footprint", () => {
   const grassAt = { hx: 10, hy: 10 };
   const ground: StartGround = {
     ...open,
-    footprint: (house, _level, at) =>
+    footprint: ({ house }, at) =>
       house === 'well'
         ? { kept: [at], walls: [at], grass: [at, offsetNode(at, { dx: 1, dy: 0 })] }
         : { kept: [], walls: [], grass: [], anchor: at },
