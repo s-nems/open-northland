@@ -1,0 +1,277 @@
+import { freeId } from '@open-northland/editor/model';
+import { bareId } from '../session/index.js';
+import { type Batch, type BatchInput, type BatchName, createBatch } from './batch.js';
+import type { OpName, ParsedOp } from './envelope.js';
+import { parseOp } from './envelope.js';
+import { FOLDER_HANDLER } from './folders.js';
+import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
+import { nearestThings, nearestWords } from './nearest.js';
+import { type JsonPath, type Problem, problem } from './problems.js';
+import { RULE_HANDLER } from './rules.js';
+
+/** The entity types `apply_edits` writes, in the order their creates apply: a folder is in place
+ *  before a rule goes into it. A new type registers here. */
+export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
+  folder: FOLDER_HANDLER,
+  rule: RULE_HANDLER,
+};
+export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];
+
+const isEntityType = (type: string): type is EntityType => type in HANDLERS;
+
+/** What a batch name is written as: `$` and a letter or `_`, then letters, digits or `_`. */
+const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** When each op applies: creates first, so every id the batch allocates comes out as allocated and a
+ *  new folder is in place for its rules; deletions last, after the rules they clear lines from were
+ *  written. */
+const PHASES: Readonly<Record<OpName, number>> = { create: 0, replace: 1, patch: 1, move: 1, delete: 2 };
+
+/** A batch every op of which validated: its edits in the order they apply, and its names. */
+export interface Plan {
+  readonly edits: readonly ((draft: Draft) => void)[];
+  /** Each `$name` of the batch with its new id. */
+  readonly names: ReadonlyMap<string, string>;
+  /** Each create by op index with its new id, named or not. */
+  readonly created: ReadonlyMap<number, string>;
+}
+
+export type PlanResult =
+  | { readonly ok: true; readonly plan: Plan }
+  | { readonly ok: false; readonly problems: readonly Problem[] };
+
+/** An op whose type and op word are known, with the entity it writes. */
+interface Targeted {
+  readonly op: ParsedOp;
+  readonly type: EntityType;
+  readonly id: string;
+}
+
+function validateOp(handler: EntityHandler, op: ParsedOp, id: string, batch: Batch): Validation | undefined {
+  switch (op.op) {
+    case 'create':
+      return handler.ops.create?.validate(op, id, batch);
+    case 'replace':
+      return handler.ops.replace?.validate(op, id, batch);
+    case 'patch':
+      return handler.ops.patch?.validate(op, id, batch);
+    case 'delete':
+      return handler.ops.delete?.validate(op, id, batch);
+    case 'move':
+      return handler.ops.move?.validate(op, id, batch);
+  }
+}
+
+/** The op's type and op word checked against the registry. */
+function typeProblem(op: ParsedOp): Problem | null {
+  const at: JsonPath = ['ops', op.index];
+  if (!isEntityType(op.type)) {
+    const message = `got "${op.type}". apply_edits writes ${ENTITY_TYPES.join(', ')}.`;
+    return problem([...at, 'type'], 'unknownType', message);
+  }
+  const takes = Object.keys(HANDLERS[op.type].ops);
+  if (takes.includes(op.op)) return null;
+  return problem([...at, 'op'], 'unsupportedOp', `got "${op.op}". A ${op.type} takes ${takes.join(', ')}.`);
+}
+
+/** Every create's new id, allocated as the editor will give them, and the batch's `$name`s. */
+function allocate(
+  input: BatchInput,
+  creates: readonly ParsedOp[],
+): { names: Map<string, BatchName>; created: Map<number, string>; problems: Problem[] } {
+  const names = new Map<string, BatchName>();
+  const created = new Map<number, string>();
+  const problems: Problem[] = [];
+  const taken = new Map<string, string[]>();
+  for (const op of creates) {
+    if (op.op !== 'create' || !isEntityType(op.type)) continue;
+    const handler = HANDLERS[op.type];
+    const at: JsonPath = ['ops', op.index, 'as'];
+    if (op.as !== undefined && !BATCH_NAME.test(op.as)) {
+      const message = `got "${op.as}". A batch name is "$" and a letter, then letters, digits or "_": "$intro".`;
+      problems.push(problem(at, 'badName', message));
+      continue;
+    }
+    const earlier = op.as === undefined ? undefined : names.get(op.as);
+    if (earlier !== undefined) {
+      problems.push(problem(at, 'duplicateName', `got "${op.as}", which ops[${earlier.op}] already gives.`));
+      continue;
+    }
+    const { prefix, taken: stored } = handler.newId(op, input.documents);
+    const own = taken.get(prefix) ?? [...stored];
+    taken.set(prefix, own);
+    const id = freeId(prefix, own);
+    if (id === null) {
+      problems.push(problem(['ops', op.index], 'noFreeId', `The ${op.type} ids of the scope ran out.`));
+      continue;
+    }
+    own.push(id);
+    created.set(op.index, id);
+    if (op.as !== undefined) {
+      names.set(op.as, { name: op.as, type: op.type, target: handler.target, id, op: op.index });
+    }
+  }
+  return { names, created, problems };
+}
+
+/** The stored entity a non-create op writes, or why it names none. */
+function targetOf(
+  op: ParsedOp,
+  type: EntityType,
+  input: BatchInput,
+  names: ReadonlyMap<string, BatchName>,
+  stored: ReadonlyMap<string, ReturnType<EntityHandler['stored']>>,
+): { readonly id: string; readonly fresh: boolean } | Problem {
+  if (op.op === 'create') throw new Error('apply_edits: a create has no target');
+  const at: JsonPath = ['ops', op.index, 'id'];
+  const handler = HANDLERS[type];
+  if (op.id.startsWith('$')) {
+    const entry = names.get(op.id);
+    if (entry === undefined) {
+      const known = [...names.keys()];
+      const hint =
+        known.length === 0 ? 'The batch names nothing.' : `Names: ${nearestWords(op.id, known).join(', ')}.`;
+      return problem(at, 'unknownName', `got "${op.id}". No create of this batch gives it. ${hint}`);
+    }
+    if (entry.type !== type) {
+      return problem(
+        at,
+        'wrongKind',
+        `"${op.id}" names the new ${entry.type} ${entry.id}; this op writes a ${type}.`,
+      );
+    }
+    if (handler.ops[op.op]?.takesNew !== true) {
+      const message = `"${op.id}" is the ${type} ops[${entry.op}] creates; write it whole in that create.`;
+      return problem(at, 'newInBatch', message);
+    }
+    return { id: entry.id, fresh: true };
+  }
+  const bare = bareId(input.scope, op.id);
+  if (!bare.ok) return problem(at, 'otherScope', bare.refusal.message);
+  const things = stored.get(type);
+  if (things?.has(bare.id) === true) return { id: bare.id, fresh: false };
+  const nearest = things === undefined ? [] : nearestThings(bare.id, [...things.values()]);
+  const hint = nearest.length === 0 ? `The scope has no ${type}.` : `Nearest: ${nearest.join(', ')}.`;
+  return problem(at, 'unknownId', `got "${op.id}". ${hint}`);
+}
+
+/** Why `if_match` is not the etag of the stored entity: the entity as it stands now, to retry with. */
+function staleProblem(op: ParsedOp, target: Targeted, input: BatchInput): Problem | null {
+  if (op.op === 'create' || op.if_match === undefined) return null;
+  const handler = HANDLERS[target.type];
+  const etag = handler.etag(input.documents, target.id);
+  if (op.if_match === etag) return null;
+  const current = handler.current(input.documents, target.id);
+  const message = `got "${op.if_match}"; ${target.id} changed since it was read. Now: etag ${etag} json ${current}`;
+  return problem(['ops', op.index, 'if_match'], 'stale', message);
+}
+
+const OP_VERBS: Readonly<Record<OpName, string>> = {
+  create: 'creates',
+  replace: 'replaces',
+  patch: 'patches',
+  delete: 'deletes',
+  move: 'moves',
+};
+
+/** The ops of one entity so far: the one that writes or deletes it, and the one that moves it. */
+interface Held {
+  write?: ParsedOp;
+  move?: ParsedOp;
+}
+
+/** The earlier op `op` clashes with: one intent is one op per entity, a move beside a replace or patch
+ *  allowed. */
+function clashOf(held: Held, op: ParsedOp): ParsedOp | undefined {
+  if (op.op === 'move') return held.move ?? (held.write?.op === 'delete' ? held.write : undefined);
+  return held.write ?? (op.op === 'delete' ? held.move : undefined);
+}
+
+function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
+  const problems: Problem[] = [];
+  const seen = new Map<string, Held>();
+  for (const { op, type, id } of targets) {
+    const key = `${type} ${id}`;
+    const held = seen.get(key) ?? {};
+    seen.set(key, held);
+    const clash = clashOf(held, op);
+    if (clash !== undefined) {
+      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace or patch).`;
+      problems.push(problem(['ops', op.index, 'id'], 'sameTarget', message));
+    } else if (op.op === 'move') held.move = op;
+    else held.write = op;
+  }
+  return problems;
+}
+
+/**
+ * Validates `rawOps` whole against `input`: every op's envelope, type, target, etag and value, then the
+ * checks that read the whole batch. Every problem is collected; a plan only when there is none.
+ */
+export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanResult {
+  const problems: Problem[] = [];
+  const ops: (ParsedOp | null)[] = rawOps.map((raw, index) => {
+    const parsed = parseOp(raw, index);
+    if (!parsed.ok) {
+      problems.push(...parsed.problems);
+      return null;
+    }
+    const wrong = typeProblem(parsed.op);
+    if (wrong === null) return parsed.op;
+    problems.push(wrong);
+    return null;
+  });
+  const valid = ops.filter((op): op is ParsedOp => op !== null);
+  const allocated = allocate(
+    input,
+    valid.filter((op) => op.op === 'create'),
+  );
+  problems.push(...allocated.problems);
+
+  const stored = new Map(ENTITY_TYPES.map((type) => [type, HANDLERS[type].stored(input.documents)] as const));
+  const targets: Targeted[] = [];
+  for (const op of valid) {
+    // `typeProblem` let only registered types through.
+    const type = op.type as EntityType;
+    if (op.op === 'create') {
+      const id = allocated.created.get(op.index);
+      if (id !== undefined) targets.push({ op, type, id });
+      continue;
+    }
+    const target = targetOf(op, type, input, allocated.names, stored);
+    if ('code' in target) {
+      problems.push(target);
+      continue;
+    }
+    const targeted = { op, type, id: target.id };
+    const stale = target.fresh ? null : staleProblem(op, targeted, input);
+    if (stale !== null) problems.push(stale);
+    else targets.push(targeted);
+  }
+  const clashes = sameTargetProblems(targets.filter(({ op }) => op.op !== 'create'));
+  problems.push(...clashes);
+
+  const deleted = new Set(targets.filter(({ op }) => op.op === 'delete').map(({ id }) => id));
+  const moved = new Set(targets.filter(({ op }) => op.op === 'move').map(({ id }) => id));
+  const batch = createBatch(input, ops, allocated.names, deleted, moved);
+  const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =
+    [];
+  for (const { op, type, id } of targets) {
+    const validation = validateOp(HANDLERS[type], op, id, batch);
+    if (validation === undefined) continue;
+    if (validation.ok) edits.push({ op, type, edit: validation.apply });
+    else problems.push(...validation.problems);
+  }
+  for (const check of batch.deferred) problems.push(...check());
+  if (problems.length > 0) return { ok: false, problems };
+
+  const order = (type: EntityType): number => ENTITY_TYPES.indexOf(type);
+  const sorted = [...edits].sort(
+    (a, b) =>
+      PHASES[a.op.op] - PHASES[b.op.op] ||
+      (a.op.op === 'create' ? order(a.type) - order(b.type) : 0) ||
+      a.op.index - b.op.index,
+  );
+  const names = new Map([...allocated.names].map(([name, entry]) => [name, entry.id]));
+  return { ok: true, plan: { edits: sorted.map(({ edit }) => edit), names, created: allocated.created } };
+}

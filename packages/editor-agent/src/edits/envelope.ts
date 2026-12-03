@@ -1,0 +1,177 @@
+import { z } from 'zod';
+import { nearestWords } from './nearest.js';
+import { type JsonPath, type Problem, problem, sent } from './problems.js';
+
+/** The most characters of a note, which names the undo step. An agent design value: a step's name fits
+ *  the editor's tooltip. */
+export const MAX_NOTE_CHARS = 120;
+/** The most characters of a request id. An agent design value. */
+export const MAX_REQUEST_ID_CHARS = 128;
+
+const record = z.record(z.string(), z.unknown());
+
+/** The keys of each op beside `op` and `type`. */
+const OP_SCHEMAS = {
+  create: z.object({ as: z.string().optional(), value: record.optional() }),
+  replace: z.object({ id: z.string(), if_match: z.string(), value: record }),
+  patch: z.object({ id: z.string(), if_match: z.string().optional(), value: record }),
+  delete: z.object({
+    id: z.string(),
+    if_match: z.string().optional(),
+    uses: z.literal('remove_lines').optional(),
+  }),
+  move: z.object({
+    id: z.string(),
+    if_match: z.string().optional(),
+    folder: z.string().optional(),
+    before: z.string().nullable().optional(),
+  }),
+} as const;
+
+export type OpName = keyof typeof OP_SCHEMAS;
+const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
+
+/** What each key of an op takes, for a refusal. */
+const KEY_TEXTS: Readonly<Record<string, string>> = {
+  as: 'a batch name "$name" other ops of the batch use in place of the new id',
+  id: 'the id of the entity, or the $name of one this batch creates where the op allows it',
+  if_match: 'the etag the entity was read with',
+  value: 'an object',
+  uses: '"remove_lines": the lines of other rules that name the rule go with it',
+  folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
+  before: 'a rule id "r<n>", a $name of a rule this batch creates, or null for the end of the folder',
+};
+
+/** One op of a batch, its envelope checked: the op word, the type as written and its keys. */
+export type ParsedOp = {
+  [Op in OpName]: { readonly op: Op; readonly type: string; readonly index: number } & Readonly<
+    z.infer<(typeof OP_SCHEMAS)[Op]>
+  >;
+}[OpName];
+
+/** The arguments of a call. */
+export interface CallArgs {
+  readonly scope?: string;
+  readonly ops: readonly unknown[];
+  readonly note: string;
+  readonly requestId?: string;
+}
+
+export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A key `object` holds that `takes` lacks, each refused with the keys it takes. */
+export function unknownKeys(
+  object: Readonly<Record<string, unknown>>,
+  takes: readonly string[],
+  path: JsonPath,
+  hint: (key: string) => string = () => '',
+): Problem[] {
+  return Object.keys(object)
+    .filter((key) => !takes.includes(key))
+    .map((key) =>
+      problem([...path, key], 'unknownKey', `got key "${key}". ${hint(key)}Keys: ${takes.join(', ')}.`),
+    );
+}
+
+/** A zod issue of `object`'s key at `path` as a refusal: absent, or of the wrong type. */
+function keyProblem(object: Readonly<Record<string, unknown>>, key: string, path: JsonPath, takes: string) {
+  const value = object[key];
+  if (value === undefined) return problem([...path, key], 'missingField', `${key} is needed: ${takes}.`);
+  if (value === null) return problem([...path, key], 'nullValue', `got null. ${key} takes ${takes}.`);
+  return problem([...path, key], 'invalidValue', `got ${sent(value)}. ${key} takes ${takes}.`);
+}
+
+const CALL_KEYS = ['scope', 'ops', 'note', 'request_id'] as const;
+const CALL_TEXTS: Readonly<Record<(typeof CALL_KEYS)[number], string>> = {
+  scope: '"main" or a sub-map id',
+  ops: 'a list of at least one op object',
+  note: `one line of 1..${MAX_NOTE_CHARS} characters naming the edit; the undo step takes it`,
+  request_id: `a string of 1..${MAX_REQUEST_ID_CHARS} characters`,
+};
+
+const CallSchema = z.object({
+  scope: z.string().optional(),
+  ops: z.array(z.unknown()).min(1),
+  note: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/^[^\r\n]*$/),
+  request_id: z.string().min(1).max(MAX_REQUEST_ID_CHARS).optional(),
+});
+
+export type CallParse =
+  | { readonly ok: true; readonly args: CallArgs }
+  | { readonly ok: false; readonly problems: readonly Problem[]; readonly ops: number };
+
+/** The call's arguments, every key checked. */
+export function parseCall(args: unknown): CallParse {
+  if (!isRecord(args)) {
+    const message = `got ${sent(args)}. The arguments are an object: {"scope", "ops", "note", "request_id"}.`;
+    return { ok: false, problems: [problem(null, 'invalidValue', message)], ops: 0 };
+  }
+  const problems = unknownKeys(args, CALL_KEYS, []);
+  const parsed = CallSchema.safeParse(args);
+  const issued = new Set(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0])));
+  for (const key of CALL_KEYS) if (issued.has(key)) problems.push(keyProblem(args, key, [], CALL_TEXTS[key]));
+  const { note } = args;
+  if (typeof note === 'string' && note.length > MAX_NOTE_CHARS && !issued.has('note')) {
+    problems.push(problem(['note'], 'tooLong', `got ${note.length} characters. ${CALL_TEXTS.note}.`));
+  }
+  const ops = Array.isArray(args.ops) ? args.ops.length : 0;
+  if (!parsed.success || problems.length > 0) return { ok: false, problems, ops };
+  const { scope, request_id: requestId } = parsed.data;
+  return {
+    ok: true,
+    args: {
+      ops: parsed.data.ops,
+      note: parsed.data.note,
+      ...(scope === undefined ? {} : { scope }),
+      ...(requestId === undefined ? {} : { requestId }),
+    },
+  };
+}
+
+const isOpName = (word: string): word is OpName => (OP_NAMES as readonly string[]).includes(word);
+
+/** Why `create` refuses an `id`: ids are the server's. */
+const ID_ON_CREATE = 'Ids are assigned by the server; name the new entity with "as": "$name". ';
+
+export type OpParse =
+  | { readonly ok: true; readonly op: ParsedOp }
+  | { readonly ok: false; readonly problems: Problem[] };
+
+/** Op `index` of the batch, its envelope checked: an object of `op`, `type` and the keys its op takes. */
+export function parseOp(raw: unknown, index: number): OpParse {
+  const path: JsonPath = ['ops', index];
+  if (!isRecord(raw)) {
+    const message = `got ${sent(raw)}. An op is an object {"op", "type", "id" | "as", "if_match"?, "value"?}.`;
+    return { ok: false, problems: [problem(path, 'invalidValue', message)] };
+  }
+  const { op, type } = raw;
+  const problems: Problem[] = [];
+  if (typeof type !== 'string') problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
+  if (typeof op !== 'string') {
+    problems.push(keyProblem(raw, 'op', path, OP_NAMES.join(', ')));
+    return { ok: false, problems };
+  }
+  if (!isOpName(op)) {
+    const nearest = nearestWords(op, OP_NAMES, 1);
+    const message = `got ${sent(op)}. Did you mean ${nearest.join(', ')}? Ops: ${OP_NAMES.join(', ')}.`;
+    return { ok: false, problems: [...problems, problem([...path, 'op'], 'unknownOp', message)] };
+  }
+  const schema = OP_SCHEMAS[op];
+  const takes = ['op', 'type', ...Object.keys(schema.shape)];
+  problems.push(
+    ...unknownKeys(raw, takes, path, (key) => (op === 'create' && key === 'id' ? ID_ON_CREATE : '')),
+  );
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const keys = new Set(parsed.error.issues.map((issue) => String(issue.path[0])));
+    for (const key of keys) problems.push(keyProblem(raw, key, path, KEY_TEXTS[key] ?? key));
+  }
+  if (!parsed.success || problems.length > 0 || typeof type !== 'string') return { ok: false, problems };
+  // The schema of `op` parsed the keys of that op.
+  return { ok: true, op: { ...parsed.data, op, type, index } as ParsedOp };
+}

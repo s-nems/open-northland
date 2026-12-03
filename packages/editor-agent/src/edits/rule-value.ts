@@ -1,0 +1,266 @@
+import {
+  type ActionLine,
+  type ConditionLine,
+  type FolderId,
+  MAX_LABEL_CHARS,
+  MAX_LIST_ENTRIES,
+  RULE_REQUIREMENTS,
+  type Rule,
+  type RuleId,
+  type TextId,
+} from '@open-northland/map-format';
+import { z } from 'zod';
+import { type AgentRule, type ReadBack, unfoldRule, type WrittenRule } from '../script/index.js';
+import type { Batch } from './batch.js';
+import { unknownKeys } from './envelope.js';
+import { checkLine, type LineList } from './lines.js';
+import { type JsonPath, type Problem, problem, sent } from './problems.js';
+
+/** How an op writes a rule: whole and new, whole over a stored one, or some header fields of one. */
+export type RuleMode = 'create' | 'replace' | 'patch';
+
+const RuleValue = z.object({
+  id: z.string().optional(),
+  label: z.string().nullable().optional(),
+  folder: z.string().optional(),
+  active: z.boolean().optional(),
+  visible: z.boolean().optional(),
+  objective: z.string().nullable().optional(),
+  skip: z.boolean().optional(),
+  require: z.enum(RULE_REQUIREMENTS).optional(),
+  repeat: z
+    .union([z.boolean(), z.strictObject({ every: z.number() }), z.strictObject({ pause: z.number() })])
+    .optional(),
+  conditions: z.array(z.unknown()).max(MAX_LIST_ENTRIES).optional(),
+  actions: z.array(z.unknown()).max(MAX_LIST_ENTRIES).optional(),
+});
+type RuleKey = keyof typeof RuleValue.shape;
+
+const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
+  id: "the rule's own id",
+  label: `the author's name for the rule, 1..${MAX_LABEL_CHARS} characters; omit it for none`,
+  folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
+  active: 'true or false: on at the start',
+  visible: 'true or false: listed among the mission objectives',
+  objective: 'a text id "t<n>" the objective is listed by',
+  skip: 'true or false: left out of the game',
+  require: `how many conditions must hold: ${RULE_REQUIREMENTS.map((word) => `"${word}"`).join(', ')}`,
+  repeat: 'false, true, {"every": seconds} or {"pause": seconds}',
+  conditions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
+  actions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
+};
+
+const ALL_KEYS = Object.keys(RuleValue.shape) as RuleKey[];
+const HEADER_KEYS: readonly RuleKey[] = [
+  'label',
+  'active',
+  'visible',
+  'objective',
+  'skip',
+  'require',
+  'repeat',
+];
+const TAKES: Readonly<Record<RuleMode, readonly RuleKey[]>> = {
+  create: ALL_KEYS.filter((key) => key !== 'id'),
+  replace: ALL_KEYS,
+  patch: HEADER_KEYS,
+};
+const NEEDS: Readonly<Record<RuleMode, readonly RuleKey[]>> = {
+  create: [],
+  replace: ['active', 'visible', 'skip', 'require', 'repeat', 'conditions', 'actions'],
+  patch: [],
+};
+/** The keys a patch clears with null. */
+const CLEARED: ReadonlySet<string> = new Set<RuleKey>(['label', 'objective']);
+
+const HINTS: Readonly<Record<RuleMode, Readonly<Record<string, string>>>> = {
+  create: { id: 'Ids are assigned by the server; name the new rule with "as": "$name". ' },
+  replace: {},
+  patch: {
+    id: "The op's id names the rule. ",
+    folder: 'A rule changes folder by a move op. ',
+    conditions: 'A patch writes header fields; write the lines with a replace of the whole rule. ',
+    actions: 'A patch writes header fields; write the lines with a replace of the whole rule. ',
+  },
+};
+
+/** What a new rule is unless its create says otherwise: the editor's new rule, on at the start and
+ *  firing once when all of its conditions hold. */
+const NEW_RULE = {
+  active: true,
+  visible: false,
+  skip: false,
+  require: 'all',
+  repeat: false,
+  conditions: [],
+  actions: [],
+} as const satisfies Omit<AgentRule, 'id' | 'folder'>;
+
+/** Why `label` cannot be stored: longer than a label holds. An empty label is no label. */
+export function labelProblem(label: string, path: JsonPath): Problem | null {
+  if (label.length <= MAX_LABEL_CHARS) return null;
+  return problem(
+    path,
+    'tooLong',
+    `got ${label.length} characters. A label holds at most ${MAX_LABEL_CHARS}.`,
+  );
+}
+
+/** A rule as an op writes it: the rule it stores, its folder, and how it reads back where it differs. */
+export interface RuleWrite {
+  readonly rule: Rule;
+  readonly folder: FolderId;
+  readonly readBack: ReadBack | null;
+}
+
+export type RuleWriteCheck =
+  | { readonly ok: true; readonly write: RuleWrite }
+  | { readonly ok: false; readonly problems: readonly Problem[] };
+
+/** What a rule op starts from: the rule as the agent reads it and as stored, or a new one's folder. */
+export type RuleBase =
+  | { readonly mode: 'create'; readonly folder: FolderId }
+  | { readonly mode: 'replace' | 'patch'; readonly agent: AgentRule; readonly stored: Rule };
+
+/** The lines of `list` as written, each checked; the stored ones where the op leaves them. */
+function linesOf(
+  list: LineList,
+  raw: readonly unknown[],
+  previous: readonly (ConditionLine | ActionLine)[],
+  path: JsonPath,
+  batch: Batch,
+): { readonly lines: (ConditionLine | ActionLine)[]; readonly problems: Problem[] } {
+  const lines: (ConditionLine | ActionLine)[] = [];
+  const problems: Problem[] = [];
+  for (const [at, line] of raw.entries()) {
+    const checked = checkLine({ raw: line, path: [...path, at], list, previous: previous[at] }, batch);
+    if (checked.line === null) problems.push(...checked.problems);
+    else lines.push(checked.line);
+  }
+  return { lines, problems };
+}
+
+/**
+ * The rule `value` writes as rule `id` from `base`, every key and line checked: unknown keys, keys the
+ * mode needs, null where a key cannot be cleared, types, the label's length, the folder and objective
+ * named, each line ({@link checkLine}), and the time `repeat` places (`unfoldRule`).
+ */
+export function writtenRule(
+  value: Readonly<Record<string, unknown>>,
+  id: RuleId,
+  base: RuleBase,
+  path: JsonPath,
+  batch: Batch,
+): RuleWriteCheck {
+  const { mode } = base;
+  const problems = unknownKeys(value, TAKES[mode], path, (key) => HINTS[mode][key] ?? '');
+  const refused = new Set<string>();
+  for (const key of TAKES[mode]) {
+    const at = [...path, key];
+    if (value[key] === undefined && NEEDS[mode].includes(key)) {
+      refused.add(key);
+      problems.push(problem(at, 'missingField', `${key} is needed: ${KEY_TEXTS[key]}.`));
+    } else if (value[key] === null && !(mode === 'patch' && CLEARED.has(key))) {
+      refused.add(key);
+      const clear = CLEARED.has(key) ? ' Omit it for none.' : '';
+      problems.push(problem(at, 'nullValue', `got null. ${key} takes ${KEY_TEXTS[key]}.${clear}`));
+    }
+  }
+  const taken = Object.fromEntries(TAKES[mode].map((key) => [key, value[key]]));
+  const parsed = RuleValue.safeParse(taken);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = TAKES[mode].find((each) => each === issue.path[0]);
+      if (key === undefined || refused.has(key)) continue;
+      refused.add(key);
+      problems.push(
+        problem([...path, key], 'invalidValue', `got ${sent(value[key])}. ${key} takes ${KEY_TEXTS[key]}.`),
+      );
+    }
+    return { ok: false, problems };
+  }
+  const written = parsed.data;
+  const start = base.mode === 'create' ? null : base.agent;
+
+  if (written.id !== undefined) {
+    const named = batch.resolve(written.id, 'rule', [...path, 'id']);
+    if (!named.ok) problems.push(named.problem);
+    else if (named.id !== id)
+      problems.push(
+        problem([...path, 'id'], 'invalidValue', `got "${written.id}". The value's id is the op's: ${id}.`),
+      );
+  }
+
+  let folder: FolderId = base.mode === 'create' ? base.folder : base.agent.folder;
+  if (written.folder !== undefined) {
+    const at = [...path, 'folder'];
+    const named = batch.resolve(written.folder, 'folder', at);
+    if (!named.ok) problems.push(named.problem);
+    else if (base.mode !== 'create' && named.id !== base.agent.folder) {
+      const message = `got "${written.folder}"; ${id} stands in ${base.agent.folder}. Move it with a move op.`;
+      problems.push(problem(at, 'useMove', message));
+    } else {
+      const gone = batch.missing(named.id, 'folder', at);
+      if (gone !== null) problems.push(gone);
+      // A folder id has the folder prefix, as the folder's things are listed under it.
+      else folder = named.id as FolderId;
+    }
+  }
+
+  const label = written.label === undefined ? (mode === 'patch' ? start?.label : undefined) : written.label;
+  if (typeof label === 'string') {
+    const long = labelProblem(label, [...path, 'label']);
+    if (long !== null) problems.push(long);
+  }
+
+  let objective =
+    written.objective === undefined ? (mode === 'patch' ? start?.objective : undefined) : written.objective;
+  // An objective the rule already holds stays, as the check list reports a text that is gone.
+  if (typeof objective === 'string' && written.objective !== undefined && objective !== start?.objective) {
+    const at = [...path, 'objective'];
+    const named = batch.resolve(objective, 'text', at);
+    const gone = named.ok ? batch.missing(named.id, 'text', at) : named.problem;
+    if (gone !== null) problems.push(gone);
+    else if (named.ok) objective = named.id;
+  }
+
+  const lists = {
+    conditions: start?.conditions ?? NEW_RULE.conditions,
+    actions: start?.actions ?? NEW_RULE.actions,
+  };
+  const previous = base.mode === 'replace' ? base.agent : { conditions: [], actions: [] };
+  const conditions =
+    written.conditions === undefined
+      ? { lines: [...lists.conditions], problems: [] }
+      : linesOf('conditions', written.conditions, previous.conditions, [...path, 'conditions'], batch);
+  const actions =
+    written.actions === undefined
+      ? { lines: [...lists.actions], problems: [] }
+      : linesOf('actions', written.actions, previous.actions, [...path, 'actions'], batch);
+  problems.push(...conditions.problems, ...actions.problems);
+  if (problems.length > 0) return { ok: false, problems };
+
+  const agent: WrittenRule = {
+    id,
+    ...(typeof label === 'string' && label !== '' ? { label } : {}),
+    active: written.active ?? start?.active ?? NEW_RULE.active,
+    visible: written.visible ?? start?.visible ?? NEW_RULE.visible,
+    // A text id was resolved and found above.
+    ...(typeof objective === 'string' ? { objective: objective as TextId } : {}),
+    skip: written.skip ?? start?.skip ?? NEW_RULE.skip,
+    require: written.require ?? start?.require ?? NEW_RULE.require,
+    repeat: written.repeat ?? start?.repeat ?? NEW_RULE.repeat,
+    // A checked line of each list is a line of that list.
+    conditions: conditions.lines as ConditionLine[],
+    actions: actions.lines as ActionLine[],
+  };
+  const unfolded = unfoldRule(agent, base.mode === 'create' ? null : base.stored);
+  if (!unfolded.ok) {
+    const { code, message } = unfolded.refusal;
+    return {
+      ok: false,
+      problems: [problem([...path, 'repeat'], code, `got ${sent(agent.repeat)}. ${message}`)],
+    };
+  }
+  return { ok: true, write: { rule: unfolded.rule, folder, readBack: unfolded.readBack } };
+}

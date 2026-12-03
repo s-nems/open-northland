@@ -12,6 +12,10 @@
       "source": "./src/catalogue/index.ts",
       "default": "./dist/catalogue/index.js"
     },
+    "./edits": {
+      "source": "./src/edits/index.ts",
+      "default": "./dist/edits/index.js"
+    },
     "./ports": {
       "source": "./src/ports/index.ts",
       "default": "./dist/ports/index.js"

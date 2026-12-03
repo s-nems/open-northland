@@ -1,0 +1,285 @@
+import * as editorRules from '@open-northland/editor/rules';
+import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import type { MapPort } from '../../src/ports/index.js';
+import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
+import { etagOf, foldRule } from '../../src/script/index.js';
+import { type AgentSession, createAgentSession } from '../../src/session/index.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+
+const portsOf = (script: ScriptDocument = rulesScript()) =>
+  agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
+
+function mapOf(ports: TestPorts): MapPort {
+  if (ports.open === null) throw new Error('test: no map is open');
+  return ports.open;
+}
+
+/** The documents an edit replaces, to compare by identity after a refusal or an undo. */
+const held = (map: MapPort) => ({ script: map.model.main.script, editor: map.model.editor });
+
+const apply = (ports: TestPorts, args: unknown, session: AgentSession = createAgentSession()) =>
+  applyEdits(ports, session, args);
+
+/** The rule of `script` with `id`. */
+function ruleOf(script: ScriptDocument, id: string) {
+  for (const folder of script.folders) {
+    const rule = folder.rules.find((each) => each.id === id);
+    if (rule !== undefined) return { rule, folder: folder.id };
+  }
+  throw new Error(`test: no rule ${id}`);
+}
+
+const line = (overrides: object) => ({ op: 'create', type: 'rule', value: overrides });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('apply_edits', () => {
+  it('applies its example, a folder and two rules naming each other, as one step one undo reverts', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const before = held(map);
+
+    const reply = await apply(ports, EXAMPLE_BATCH);
+
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 1
+      Applied 3 ops.
+      names: $quest=f3, $arrive=r6, $reward=r7
+      f3 "Beach quest" | new folder | etag a3b2e61b61a4
+      r6 [on] "Bjarni reaches the village": When peopleInArea people="Bjarni" (g1) area="Wioska" (a1): switchOnRule rule="Reward" (r7). Once.
+        etag fa292a869810 | new
+      r7 [off] "Reward": When ruleLastHeld rule="Bjarni reaches the village" (r6): winMatch seat=0. Once.
+        etag c3aaaf48cf0a | new
+      checks on what was written: no change
+      undo step: Add the beach quest"
+    `);
+    const folder = map.model.main.script.folders.at(-1);
+    expect(folder).toMatchObject({ id: 'f3', label: 'Beach quest' });
+    expect(folder?.rules.map((rule) => [rule.id, rule.actions, rule.conditions])).toEqual([
+      ['r6', [{ kind: 'switchOnRule', rule: 'r7' }], [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }]],
+      ['r7', [{ kind: 'winMatch', seat: 0 }], [{ kind: 'ruleLastHeld', rule: 'r6' }]],
+    ]);
+    expect(map.history.undo()?.name).toEqual({
+      key: 'rules.steps.agent',
+      params: { note: 'Add the beach quest' },
+    });
+    expect(held(map)).toEqual(before);
+    expect(map.model.main.script).toBe(before.script);
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it('refuses every mistake of a batch at its path and applies nothing', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const before = held(map);
+
+    const reply = await apply(ports, {
+      note: 'Send Bjarni on',
+      ops: [
+        line({ conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a9' }] }),
+        { op: 'patch', type: 'rule', id: 'r2', value: { require: 'most' } },
+        line({ actions: [{ kind: 'sendPeople', people: 'g1', point: 'p1', speed: 3 }] }),
+      ],
+    });
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 0
+      Nothing was applied. 3 problems in 3 ops.
+      ops[0].value.conditions[0].area  unknownId  got "a9". Nearest places: a2, a1 "Wioska".
+      ops[1].value.require  invalidValue  got "most". require takes how many conditions must hold: "all", "any", "half", "none", "never".
+      ops[2].value.actions[0].speed  unknownKey  got key "speed". sendPeople takes: people, point."
+    `);
+    expect(map.model.main.script).toBe(before.script);
+    expect(map.model.editor).toBe(before.editor);
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it.each([
+    [
+      'an unknown kind with the nearest kinds',
+      { kind: 'peopleInArae', people: 'g1', area: 'a1' },
+      'ops[0].value.conditions[0].kind  unknownKind  got "peopleInArae". Nearest conditions: peopleInArea',
+    ],
+    [
+      'an unknown key with the fields the kind takes',
+      { kind: 'peopleInArea', people: 'g1', area: 'a1', seat: 1 },
+      'ops[0].value.conditions[0].seat  unknownKey  got key "seat". peopleInArea takes: people, area',
+    ],
+    [
+      'a reference to nothing with the nearest ids',
+      { kind: 'peopleInArea', people: 'g1', area: 'a7' },
+      'ops[0].value.conditions[0].area  unknownId  got "a7". Nearest places: a2, a1 "Wioska".',
+    ],
+    [
+      'a missing field with what it takes',
+      { kind: 'peopleInArea', people: 'g1' },
+      'ops[0].value.conditions[0].area  missingField  peopleInArea needs area: ',
+    ],
+  ])('refuses %s', async (_name, written, row) => {
+    const reply = await apply(portsOf(), { note: 'One line', ops: [line({ conditions: [written] })] });
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain(row);
+  });
+
+  it('refuses a content name the data pack lacks with its nearest names', async () => {
+    const ports = portsOf();
+    const names: MapContentNames = ports.content.names;
+    const job = names.jobs[0] ?? 'carrier';
+    const typo = `${job}x`;
+    const spawn = { kind: 'spawnPeople', seat: 1, tribe: 'viking', job: typo, point: 'p1', count: 2 };
+    const reply = await apply(ports, { note: 'Spawn', ops: [line({ actions: [spawn] })] });
+    expect(reply.text).toMatch(
+      new RegExp(
+        `ops\\[0\\]\\.value\\.actions\\[0\\]\\.job  contentNames\\.missing  got "${typo}"\\. Nearest: [^\\n]*${job}`,
+      ),
+    );
+  });
+
+  it('refuses a stale replace with the rule and etag as they stand now', async () => {
+    const ports = portsOf();
+    const { rule, folder } = ruleOf(mapOf(ports).model.main.script, 'r3');
+    const value = foldRule(rule, folder, new Set()).rule;
+
+    const reply = await apply(ports, {
+      note: 'Pause r3 longer',
+      ops: [{ op: 'replace', type: 'rule', id: 'r3', if_match: '000000000000', value }],
+    });
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain(
+      `ops[0].if_match  stale  got "000000000000"; r3 changed since it was read. Now: etag ${etagOf(rule)} json ${JSON.stringify(value)}`,
+    );
+  });
+
+  it('writes every rule of the largest script back unchanged', async () => {
+    const ports = portsOf(largeScript());
+    const map = mapOf(ports);
+    const before = map.model.main.script;
+    const own = editorRules.ownGroups(before);
+    const ops = before.folders.flatMap((folder) =>
+      folder.rules.map((rule) => ({
+        op: 'replace',
+        type: 'rule',
+        id: rule.id,
+        if_match: etagOf(rule),
+        value: foldRule(rule, folder.id, own).rule,
+      })),
+    );
+
+    const reply = await apply(ports, { note: 'Write every rule back', ops });
+
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toContain('Nothing changed, so no undo step was recorded.');
+    expect(map.model.main.script).toBe(before);
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it("writes beside a player's edit of another rule and reports it in the header", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    session.begin(map.model, null);
+    const { rule, folder } = ruleOf(map.model.main.script, 'r3');
+    const value = foldRule(rule, folder, new Set()).rule;
+    const relabelled = editorRules.withRule(map.model.main.script, 'r1', (each) => ({
+      ...each,
+      label: 'Gracz',
+    }));
+    map.model.setDocument(null, 'script', relabelled, ['rules']);
+
+    const reply = await apply(
+      ports,
+      {
+        note: 'Name r3',
+        ops: [
+          {
+            op: 'replace',
+            type: 'rule',
+            id: 'r3',
+            if_match: etagOf(rule),
+            value: { ...value, label: 'Wait' },
+          },
+        ],
+      },
+      session,
+    );
+
+    expect(reply.isError).toBe(false);
+    expect(reply.text.split('\n')[0]).toContain('| 1 player edit since your last call: r1');
+    expect(ruleOf(map.model.main.script, 'r3').rule.label).toBe('Wait');
+    expect(ruleOf(map.model.main.script, 'r1').rule.label).toBe('Gracz');
+  });
+
+  it('replays a retried request id and refuses one reused for another batch', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const args = {
+      note: 'Name r2',
+      request_id: 'q1',
+      ops: [{ op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } }],
+    };
+
+    const first = await apply(ports, args, session);
+    const retry = await apply(ports, args, session);
+    const reused = await apply(ports, { ...args, note: 'Name r2 again' }, session);
+
+    expect(first.isError).toBe(false);
+    expect(retry.isError).toBe(false);
+    expect(retry.text).toContain(`replay: request_id "q1" was applied before; nothing was applied now.`);
+    expect(retry.text).toContain(first.text.split('\n').slice(1).join('\n'));
+    expect(reused.isError).toBe(true);
+    expect(reused.text).toContain('request_id  requestIdReused  got "q1"');
+    expect(map.history.undo()).not.toBeNull();
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it('refuses while the player is busy and says not to poll', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const before = map.model.main.script;
+    ports.host.busyWith = 'a terrain stroke';
+
+    const reply = await apply(ports, {
+      note: 'Name r2',
+      ops: [{ op: 'patch', type: 'rule', id: 'r2', value: { label: 'Go' } }],
+    });
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain(
+      'busy  The player has a terrain stroke open; an edit now would join it. Do not poll',
+    );
+    expect(map.model.main.script).toBe(before);
+  });
+
+  it('leaves the map untouched when an editor function throws while applying', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const before = held(map);
+    vi.spyOn(editorRules, 'withRule').mockImplementation(() => {
+      throw new Error('rules: broken');
+    });
+
+    const reply = await apply(ports, EXAMPLE_BATCH);
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain('internal  rules: broken. Retrying will not help.');
+    expect(map.model.main.script).toBe(before.script);
+    expect(map.model.editor).toBe(before.editor);
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it('lists itself in a description a client takes, with a loose argument schema', () => {
+    expect(APPLY_EDITS.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    expect(APPLY_EDITS.inputSchema).toMatchObject({ type: 'object', required: ['ops', 'note'] });
+    expect(APPLY_EDITS.inputSchema).not.toHaveProperty('oneOf');
+    expect(APPLY_EDITS.inputSchema).not.toHaveProperty('anyOf');
+  });
+});
