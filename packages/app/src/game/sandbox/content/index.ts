@@ -14,6 +14,7 @@ import {
 } from '../landscape.js';
 import { buildSandboxAnimals } from './catalog/animals.js';
 import { buildSandboxAtomicAnimations } from './catalog/atomic-animations.js';
+import { buildSandboxBuildingLooks } from './catalog/building-looks.js';
 import { buildSandboxGoods } from './catalog/goods.js';
 import { buildSandboxJobs } from './catalog/jobs.js';
 import { buildSandboxTribes } from './catalog/tribes.js';
@@ -59,18 +60,26 @@ export function sandboxContent(map?: TerrainTypeIds, extras: SandboxContentExtra
   const jobs = buildSandboxJobs(extras);
   const tribes = buildSandboxTribes([...jobs.keys()], extras);
   const goods = buildSandboxGoods();
+  const buildingRows = [...buildings.values()].sort((a, b) => a.typeId - b.typeId);
+  const looks = buildSandboxBuildingLooks(buildingRows, [...tribes.values()]);
   return parseContentSet({
     manifest: { version: IR_VERSION, generatedFrom: { data: 'opennorthland-global-sandbox' }, locale: 'eng' },
     goods,
     vehicles: buildSandboxVehicles(goods.filter(hasTypeId), [...jobs.keys()]),
     jobs: [...jobs.values()],
-    buildings: [...buildings.values()].sort((a, b) => a.typeId - b.typeId),
+    buildings: buildingRows,
+    buildingSets: looks.buildingSets,
+    buildingLooks: looks.buildingLooks,
+    buildingBobs: looks.buildingBobs,
     landscape: sandboxLandscape(map),
     landscapeGfx: sandboxLandscapeGfx(),
     gatheringPipeline: sandboxGatheringPipeline(),
     weapons: sandboxWeapons(),
     armor: sandboxArmor(),
-    tribes: [...tribes.values()],
+    tribes: [...tribes.values()].map((tribe) => {
+      const buildingSet = looks.setOfTribe.get(tribe.typeId);
+      return buildingSet === undefined ? tribe : { ...tribe, buildingSet };
+    }),
     personalNames: PERSONAL_NAMES.filter((pool) => tribes.has(pool.tribe)),
     animals: buildSandboxAnimals(),
     jobExperience: [COLLECTOR_GENERAL_XP_TRACK, HUNTER_GENERAL_XP_TRACK, FARMER_WHEAT_XP_TRACK],
