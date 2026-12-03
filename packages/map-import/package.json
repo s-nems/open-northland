@@ -33,6 +33,10 @@
     "./map-versions": {
       "source": "./src/map-versions.ts",
       "default": "./dist/map-versions.js"
+    },
+    "./map-compare": {
+      "source": "./src/map-compare.ts",
+      "default": "./dist/map-compare.js"
     }
   },
   "scripts": {
