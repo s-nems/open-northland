@@ -249,6 +249,59 @@ describe('playerChoices', () => {
     expect(choices.houseNation(tall)).toBe('viking');
   });
 
+  it("raises a nation's house as the new tribe's look of its variant or its default, a shared set's as is", () => {
+    const base = sandboxContent();
+    const home = base.buildings.find((row) => row.id === 'home_level_00');
+    const [viking] = base.tribes;
+    if (home === undefined || viking === undefined) throw new Error('the sandbox lacks a home or a viking');
+    const look = (set: string, variant: string | undefined, stageLevels: number[]) => ({
+      set,
+      typeId: home.typeId,
+      ...(variant === undefined ? {} : { variant }),
+      record: { tribeId: VIKING, editName: `${set} ${variant ?? 'house'}` },
+      stageLevels,
+    });
+    const { houses } = playerChoices(
+      {
+        ...base,
+        tribes: [
+          { ...viking, buildingSet: 'viking' },
+          { ...viking, typeId: FRANK, id: 'frank', buildingSet: 'frank' },
+        ],
+        buildingSets: [{ id: 'viking', nation: VIKING }, { id: 'frank', nation: FRANK }, { id: 'walls' }],
+        buildingLooks: [
+          look('viking', 'stone', [0, 1, 2]),
+          look('viking', 'tall', [0, 1]),
+          // The frank set builds its unnamed look and has no stone one.
+          look('frank', undefined, [0]),
+          look('frank', 'tall', [0, 1]),
+          look('walls', 'wall', [0]),
+        ],
+      },
+      names,
+    );
+    const vikingHouse = (variant: string, stage: number) => ({
+      houseType: home.id,
+      set: 'viking',
+      variant,
+      stage,
+    });
+    expect(houses.forTribe({ houseType: home.id, set: 'walls', variant: 'wall' }, 'frank')).toEqual({
+      houseType: home.id,
+      set: 'walls',
+      variant: 'wall',
+    });
+    expect(houses.forTribe(vikingHouse('tall', 1), 'frank')).toEqual({
+      houseType: home.id,
+      set: 'frank',
+      variant: 'tall',
+      stage: 1,
+    });
+    expect(houses.forTribe(vikingHouse('stone', 0), 'frank')).toEqual({ houseType: home.id, set: 'frank' });
+    // The frank default has one stage, so a stone house past it has no frank look.
+    expect(houses.forTribe(vikingHouse('stone', 2), 'frank')).toBeUndefined();
+  });
+
   it('offers a gatherer the goods his flag takes, a vehicle its hold and its seats, and tells a hero', () => {
     const choices = playerChoices(sandboxContent(), names);
     expect(choices.gatherGoods('collector').map((good) => good.slug)).toEqual(
