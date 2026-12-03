@@ -106,4 +106,18 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
       }
     }
   });
+
+  it('names a species for every job a monster tribe is permitted, so the table drops none', async () => {
+    const { real } = await loadContentUnderTest();
+    const table = peopleTable(real);
+    const named = new Set([...table.peoples.map((row) => row.tribe), ...table.animals]);
+    const slugs = new Map(real.jobs.map((job) => [job.typeId, job.id]));
+    const monsterJobs = real.tribes.flatMap((tribe) =>
+      named.has(tribe.id) || tribe.permissions === undefined
+        ? []
+        : tribe.permissions.job.map((job) => `${tribe.id} ${slugs.get(job) ?? job}`),
+    );
+    expect(monsterJobs.length).toBeGreaterThan(0);
+    expect(monsterJobs.sort()).toEqual(table.monsters.map(({ tribe, job }) => `${tribe} ${job}`).sort());
+  });
 });
