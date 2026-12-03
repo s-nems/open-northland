@@ -253,7 +253,7 @@ function isSoldier(world: World, ctx: SystemContext, e: Entity): boolean {
   return jobType !== null && isFighterJob(ctx.content, jobType);
 }
 
-/** The soldiers a player fields, as its statistics count them. */
+/** The soldiers a player fields, heroes among them, as its statistics count them. */
 function soldierCount(world: World, ctx: SystemContext, player: number): number {
   let count = 0;
   for (const e of ownedSettlers(world, player)) if (isSoldier(world, ctx, e)) count++;

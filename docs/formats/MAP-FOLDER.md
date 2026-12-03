@@ -66,7 +66,8 @@ change form as the game reads them; only `roundedTime` changes play:
 | `successfullif` none of 0..3 | `require: 'never'` |
 | last action switches its own rule on | `repeat` |
 | unit of a player neither a seat nor 20 | `wild` (the game gives it no owner) |
-| computer combinator the game never holds | a `combined` condition `require: 'any'` of `'never'` alone |
+| computer combinator the game never holds, or soldier count of a player that is no seat | a `combined` condition `require: 'any'` of `'never'` alone |
+| computer soldier count below 1 | `always` (`heldAtOnce`): the game holds it at once |
 | computer condition reference the game never holds | `never`; `not` and `either` keep only conditions the game reads |
 | `debuginfo` past 256 characters | cut to 256 (`labelCut`) |
 | computer condition time between whole seconds | the nearer second (`roundedTime`) |

@@ -773,7 +773,10 @@ and has no switch.
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
 - Always sticky: `always`, `timeSinceStart`, `seatDiedOut`. Never: `signalRaised`, `timerCycle`.
-- Kinds shared with rule lines mean the same. `timeSinceStart` counts from map start.
+- A kind named like a rule kind names its fields alike. `always` and `stanceIs` read as the rule
+  kinds do; `seatMet` and `soldierCount` read differently (below); the `spawnPeople` and `setStance`
+  tasks act for the plan's own seat, `spawnPeople` placing people with no `behavior`.
+  `timeSinceStart` counts from map start.
 
 Conditions whose meaning the names do not give:
 

@@ -62,7 +62,8 @@ const PlanSeconds = z.number().int().min(0).max(MAX_SCHEDULE_SECONDS);
 /** A condition of the seat; `sticky` keeps it held once it held. */
 const identified = { id: ConditionId, label };
 
-/** One `AI_SetCondition_*` line. A kind a rule line shares means the same and names its fields alike. */
+/** One `AI_SetCondition_*` line. A kind named like a rule kind names its fields alike; MAP-FORMAT.md
+ *  "Computer seats" says where it reads differently. */
 export const AiCondition = z.discriminatedUnion('kind', [
   z.strictObject({ ...identified, kind: z.literal('always') }),
   z.strictObject({ ...identified, kind: z.literal('timeSinceStart'), seconds: PlanSeconds }),
@@ -146,7 +147,8 @@ const weighted = { label, inactive: flag, weight: Count.min(1), condition: AiRef
 /** The soldiers a task takes: at least `min` or none, at most `max`; absent `max` sets no cap. */
 const soldiers = { area: AiArea, soldiers: z.strictObject({ min: Count, max: Count.min(1).optional() }) };
 
-/** One `AI_MainTask_*` line. A kind a rule line shares means the same and names its fields alike. */
+/** One `AI_MainTask_*` line. A kind named like a rule action names its fields alike and acts for the
+ *  plan's own seat. */
 export const AiTask = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('defend'), ...weighted, ...soldiers }),
   z.strictObject({
