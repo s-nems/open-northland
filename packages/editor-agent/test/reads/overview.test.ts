@@ -67,12 +67,12 @@ describe('get_map_overview', () => {
     const relations = [
       { from: 0, to: 1, stance: 'enemy' },
       { from: 1, to: 0, stance: 'enemy' },
-      { from: 2, to: 0, stance: 'ally' },
+      { from: 2, to: 0, stance: 'friend' },
     ] as const;
     const reply = await overview(
       agentPorts(agentMapPort(agentModel({ ...script, relations: [...relations] }))),
     );
-    expect(reply.text).toContain('Stances: 0<->1 enemy, 2->0 ally.');
+    expect(reply.text).toContain('Stances: 0<->1 enemy, 2->0 friend.');
   });
 
   it('states the six working rules', async () => {
