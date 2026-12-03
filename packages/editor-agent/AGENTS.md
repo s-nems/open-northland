@@ -31,10 +31,13 @@ never the layer's own.
 One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.ts`. Tests mirror
 `src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
 
+- `budget/`: the response budget and hard cap, opaque list cursors, and the paged list renderer.
 - `catalogue/`: what the agent looks up to write a line, a plan row or a recipe: every kind with its
   signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
   search over them.
 - `ports/`: what the host gives the layer.
+- `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `get_problems`) with their
+  argument schemas and descriptions, and the continents the overview derives from the terrain.
 - `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
   and rule sentences with ids.
 - `session/`: the response header, player edit detection, scope parsing and qualified ids.

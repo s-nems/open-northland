@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./budget": {
+      "source": "./src/budget/index.ts",
+      "default": "./dist/budget/index.js"
+    },
     "./catalogue": {
       "source": "./src/catalogue/index.ts",
       "default": "./dist/catalogue/index.js"
@@ -11,6 +15,10 @@
     "./ports": {
       "source": "./src/ports/index.ts",
       "default": "./dist/ports/index.js"
+    },
+    "./reads": {
+      "source": "./src/reads/index.ts",
+      "default": "./dist/reads/index.js"
     },
     "./script": {
       "source": "./src/script/index.ts",

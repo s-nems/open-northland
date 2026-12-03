@@ -1,0 +1,242 @@
+import { HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
+import { buildProblemReport, countProblems } from '@open-northland/editor/check';
+import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
+import { headquartersOf, planOf, shownControl, unitsStart } from '@open-northland/editor/players';
+import {
+  continentLabels,
+  groundLatticeOf,
+  MIN_CONTINENT_NODES,
+  NO_CONTINENT,
+} from '@open-northland/map-format';
+import { z } from 'zod';
+import { type Call, openCall, type ToolReply } from '../call/index.js';
+import type { AgentPorts } from '../ports/index.js';
+import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
+import { parseArgs } from './args.js';
+import { type Continent, continentsOf } from './continents.js';
+import { answered } from './reply.js';
+import { mapLanguages, readText } from './words.js';
+
+export const OverviewArgs = z.strictObject({
+  scope: z.string().optional().describe('"main" or a sub-map id; defaults to "main".'),
+});
+
+/** How many continents of each kind and folders the overview names; the rest are counted. Agent
+ *  design values. */
+export const MAX_LISTED_CONTINENTS = 12;
+export const MAX_LISTED_FOLDERS = 30;
+
+/** The six rules every answer of this layer assumes, as the server's instructions state them. */
+export const WORKING_RULES: readonly string[] = [
+  'Call get_map_overview first, and again after an answer says map_changed.',
+  'Never invent ids or coordinates: take ids from the read tools and coordinates from find_spots.',
+  'One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.',
+  'Read refusals fully: each row names the path, a code, what was sent and what would work.',
+  'Write every language the map has: give each text in all the languages listed above.',
+  'You cannot save: the player saves the map.',
+];
+
+const nodeText = (node: { readonly hx: number; readonly hy: number }): string => `${node.hx},${node.hy}`;
+
+interface Lattice {
+  readonly nodeWidth: number;
+  readonly nodeHeight: number;
+  readonly labels: Uint32Array;
+  readonly continents: readonly Continent[];
+}
+
+/** The continents of `scope`'s terrain, read anew each call: a stroke edits the lanes in place. */
+function latticeOf(ports: AgentPorts, { terrain }: MapScopeModel): Lattice {
+  const { width, height, names, lanes } = terrain;
+  const ground = { names: names.patterns, a: lanes.groundA, b: lanes.groundB };
+  const { kinds } = groundLatticeOf(width, height, ground, ports.content.ground);
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const nodeHeight = height * HALF_CELLS_PER_CELL;
+  const labels = continentLabels(kinds, nodeWidth, nodeHeight);
+  return { nodeWidth, nodeHeight, labels, continents: continentsOf(kinds, labels, nodeWidth, nodeHeight) };
+}
+
+interface SeatStart {
+  readonly node: { readonly hx: number; readonly hy: number };
+  readonly by: 'headquarters' | 'first unit';
+}
+
+function seatLines(
+  call: Call,
+  scope: MapScopeModel,
+  lattice: Lattice,
+): {
+  readonly lines: readonly string[];
+  readonly onContinent: ReadonlyMap<number, readonly number[]>;
+} {
+  const { model } = call.map;
+  const { script } = scope;
+  const onContinent = new Map<number, number[]>();
+  const lines = script.seats.map((entry) => {
+    const own = script.units.filter((unit) => unit.seat === entry.seat);
+    const headquarters = headquartersOf(own, entry.seat, call.ports.content.checks.isHeadquarters);
+    const first = unitsStart(own);
+    const start: SeatStart | null =
+      headquarters !== undefined
+        ? { node: headquarters, by: 'headquarters' }
+        : first !== undefined
+          ? { node: first, by: 'first unit' }
+          : null;
+    let where = 'no start (owns no unit)';
+    if (start !== null) {
+      const { hx, hy } = start.node;
+      const label = lattice.labels[hy * lattice.nodeWidth + hx] ?? NO_CONTINENT;
+      const continent = label === NO_CONTINENT ? '' : ` on ${qualifiedId(model, call.scope, `c${label}`)}`;
+      where = `start ${nodeText(start.node)} (${start.by})${continent}`;
+      if (label !== NO_CONTINENT) onContinent.set(label, [...(onContinent.get(label) ?? []), entry.seat]);
+    }
+    const control = shownControl(script, model.editor.kind, entry);
+    const plan = planOf(script, entry.seat) === undefined ? 'no plan' : 'has plan';
+    return `seat ${entry.seat}: ${control}, ${entry.tribe}, ${entry.color}, ${where}, ${plan}`;
+  });
+  return { lines, onContinent };
+}
+
+function stanceLines({ script }: MapScopeModel): string {
+  const stances = new Map(script.relations.map((row) => [`${row.from}:${row.to}`, row.stance]));
+  const written: string[] = [];
+  for (const row of script.relations) {
+    const back = stances.get(`${row.to}:${row.from}`);
+    if (back === row.stance) {
+      if (row.from < row.to) written.push(`${row.from}<->${row.to} ${row.stance}`);
+    } else written.push(`${row.from}->${row.to} ${row.stance}`);
+  }
+  const listed = written.length === 0 ? 'none written' : written.join(', ');
+  return `Teams: the format has none; each ordered seat pair has a stance, neutral unless written. Stances: ${listed}.`;
+}
+
+function continentLines(call: Call, lattice: Lattice, onContinent: ReadonlyMap<number, readonly number[]>) {
+  const lines: string[] = [];
+  for (const kind of ['land', 'water'] as const) {
+    const all = lattice.continents.filter((continent) => continent.kind === kind);
+    const title = kind === 'land' ? 'Continents' : 'Water bodies';
+    if (all.length === 0) {
+      lines.push(`${title}: none of ${MIN_CONTINENT_NODES} nodes or more.`);
+      continue;
+    }
+    lines.push(`${title} (${all.length}, at least ${MIN_CONTINENT_NODES} nodes each):`);
+    for (const continent of all.slice(0, MAX_LISTED_CONTINENTS)) {
+      const { box } = continent;
+      const seats = onContinent.get(continent.label);
+      const id = qualifiedId(call.map.model, call.scope, `c${continent.label}`);
+      const starting =
+        seats === undefined
+          ? ''
+          : `; ${seats.length === 1 ? 'seat' : 'seats'} ${seats.join(', ')} ${seats.length === 1 ? 'starts' : 'start'} on it`;
+      lines.push(
+        `${id}: ${continent.nodes} nodes, box ${box.minHx},${box.minHy} to ${box.maxHx},${box.maxHy}, centre ${nodeText(continent.centre)}, in the ${continent.compass}${starting}`,
+      );
+    }
+    const rest = all.slice(MAX_LISTED_CONTINENTS);
+    if (rest.length > 0)
+      lines.push(
+        `and ${rest.length} smaller (${rest.reduce((sum, each) => sum + each.nodes, 0)} nodes in all)`,
+      );
+  }
+  return lines;
+}
+
+/** `1 signal`, `2 signals`. */
+const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+/** `(point 249, area 248)`: rows by their kind, in first-seen order. */
+function byKind<Row extends { readonly kind: string }>(rows: readonly Row[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows) counts.set(row.kind, (counts.get(row.kind) ?? 0) + 1);
+  return counts.size === 0 ? '' : ` (${[...counts].map(([kind, count]) => `${kind} ${count}`).join(', ')})`;
+}
+
+function thingsLine({ script, texts, briefing }: MapScopeModel): string {
+  const parts = [
+    `${counted(script.places.length, 'place')}${byKind(script.places)}`,
+    `${counted(script.groups.length, 'group')}${byKind(script.groups)}`,
+    `${counted(script.units.length, 'unit')}${byKind(script.units)}`,
+    counted(script.signals.length, 'signal'),
+    counted(script.tributes.length, 'tribute'),
+    counted(Object.keys(texts.texts).length, 'text'),
+    counted(briefing.pages.length, 'page'),
+  ];
+  return `Things: ${parts.join(', ')}. find_things lists them.`;
+}
+
+function folderLines(call: Call, { script }: MapScopeModel): readonly string[] {
+  const rules = script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
+  const lines = [
+    `Folders (${script.folders.length}, ${counted(rules, 'rule')} in all; read_script reads them):`,
+  ];
+  for (const folder of script.folders.slice(0, MAX_LISTED_FOLDERS)) {
+    const label = folder.label === undefined ? '' : ` ${JSON.stringify(folder.label)}`;
+    lines.push(
+      `${qualifiedId(call.map.model, call.scope, folder.id)}${label}: ${counted(folder.rules.length, 'rule')}`,
+    );
+  }
+  const rest = script.folders.slice(MAX_LISTED_FOLDERS);
+  if (rest.length > 0) lines.push(`and ${rest.length} more folders`);
+  return lines;
+}
+
+function subMapLines(model: MapModel, scope: SubMapId | null): readonly string[] {
+  const { meta } = model;
+  if (meta.subMaps.length === 0) return ['Sub-maps: none. Ids print bare.'];
+  const listed = meta.subMaps
+    .map(({ id, title }) => `${id} ${JSON.stringify(readText(title, meta.language)?.words ?? '')}`)
+    .join(', ');
+  const here = scope ?? MAIN_SCOPE;
+  return [
+    `Sub-maps: ${listed}. This answer is about scope ${here}; pass scope to read another.`,
+    'Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.',
+  ];
+}
+
+function viewLine(call: Call): string {
+  const view = call.ports.host.view();
+  if (view === null) return 'Player: no map view is shown.';
+  const { visible } = view;
+  const selected =
+    view.selected.length === 0
+      ? 'nothing selected'
+      : `selected ${view.selected.map((id) => qualifiedId(call.map.model, view.scope, id)).join(', ')}`;
+  return `Player: looking at scope ${view.scope ?? MAIN_SCOPE}, nodes ${visible.minHx},${visible.minHy} to ${visible.maxHx},${visible.maxHy}; ${selected}.`;
+}
+
+/** `get_map_overview`: what the map is and holds, what the player looks at, and the working rules. */
+export async function getMapOverview(
+  ports: AgentPorts,
+  session: AgentSession,
+  args: unknown,
+): Promise<ToolReply> {
+  const parsed = parseArgs(OverviewArgs, args);
+  if (!parsed.ok) return parsed.reply;
+  const opened = openCall(ports, session, parsed.args.scope ?? MAIN_SCOPE);
+  if (!opened.ok) return opened.reply;
+  const { call } = opened;
+  const { model } = call.map;
+  const scope = scopeOf(model, call.scope);
+  const lattice = latticeOf(ports, scope);
+  const rows = buildProblemReport(await call.map.problems(), model.editor.intended);
+  const problems = countProblems(rows);
+  const seats = seatLines(call, scope, lattice);
+  const { width, height } = scope.terrain;
+  const lines = [
+    `Map kind: ${model.editor.kind}. Main language: ${model.meta.language}. Languages: ${mapLanguages(model).join(', ')}.`,
+    `Size: ${width} x ${height} cells, ${lattice.nodeWidth} x ${lattice.nodeHeight} nodes (hx 0-${lattice.nodeWidth - 1}, hy 0-${lattice.nodeHeight - 1}). Positions are nodes "hx,hy", hy growing southward; distances are hexes.`,
+    ...subMapLines(model, call.scope),
+    '"player N" in sentences and "seat": N in JSON are the same number.',
+    `Seats (${scope.script.seats.length}; control is human, room (the lobby decides), computer (the engine's own player), mapAi (the computer playing this map's plan), closed or idle):`,
+    ...seats.lines,
+    stanceLines(scope),
+    ...continentLines(call, lattice, seats.onContinent),
+    ...folderLines(call, scope),
+    thingsLine(scope),
+    `Problems on the whole map: ${problems.blocks} block play, ${problems.warnings} warnings, ${problems.todo} to do. get_problems lists them.`,
+    viewLine(call),
+    'Working rules:',
+    ...WORKING_RULES.map((rule, at) => `${at + 1}. ${rule}`),
+  ];
+  return answered(call, lines.join('\n'));
+}
