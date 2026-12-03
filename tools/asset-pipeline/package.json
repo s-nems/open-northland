@@ -25,11 +25,11 @@
     "@open-northland/render": "*",
     "@open-northland/translations": "*",
     "sharp": "^0.35.5",
-    "spessasynth_core": "4.4.10",
+    "spessasynth_core": "4.4.12",
     "wasm-media-encoders": "0.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.11"
   }
 }

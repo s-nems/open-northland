@@ -75,12 +75,12 @@
     "test:gate": "npm run test:e2e --workspace @open-northland/app"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
