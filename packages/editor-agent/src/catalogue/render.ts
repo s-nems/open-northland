@@ -57,8 +57,14 @@ const where = (answer: CatalogueAnswer) => (answer.in === null ? '' : ` in ${ans
 function header(answer: CatalogueAnswer): string {
   const total = answer.hits.length + answer.more;
   switch (answer.match) {
-    case 'matched':
-      return `${total} ${total === 1 ? 'entry matches' : 'entries match'} "${answer.query}"${where(answer)}.`;
+    case 'matched': {
+      if (answer.exact === 0)
+        return `${total} ${total === 1 ? 'entry matches' : 'entries match'} "${answer.query}"${where(answer)}.`;
+      const exact = answer.exact === 1 ? 'Exact match' : `${answer.exact} exact matches`;
+      const others = total - answer.exact;
+      const mention = others === 1 ? '1 other entry mentions' : `${others} other entries mention`;
+      return `${exact} for "${answer.query}"${where(answer)}; ${mention} its words.`;
+    }
     case 'nearest':
       return `Nothing matches "${answer.query}"${where(answer)}. The nearest entries by spelling:`;
     case 'listing':

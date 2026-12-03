@@ -37,6 +37,8 @@ export interface CatalogueAnswer {
   readonly hits: readonly CatalogueEntry[];
   /** How many more the limit cut. */
   readonly more: number;
+  /** How many hits are entries the query names whole, which come first. */
+  readonly exact: number;
   /** The legend lines the hits' signatures use, each once. */
   readonly legend: readonly string[];
 }
@@ -162,6 +164,7 @@ export function searchCatalogue(
     match: CatalogueMatch,
     found: readonly CatalogueEntry[],
     limit: number,
+    exact = 0,
   ): CatalogueAnswer => {
     const hits = found.slice(0, Math.max(1, Math.floor(limit)));
     return {
@@ -170,6 +173,7 @@ export function searchCatalogue(
       match,
       hits,
       more: found.length - hits.length,
+      exact,
       legend: match === 'listing' || match === 'sections' ? [] : legendOf(hits, catalogue),
     };
   };
@@ -205,6 +209,7 @@ export function searchCatalogue(
       'matched',
       scored.map(({ item }) => item.entry),
       Math.max(request.limit ?? DEFAULT_CATALOGUE_LIMIT, exact),
+      exact,
     );
   }
   const limit = request.limit ?? DEFAULT_CATALOGUE_LIMIT;
@@ -219,6 +224,7 @@ export function searchCatalogue(
     match: 'nearest',
     hits,
     more: 0,
+    exact: 0,
     legend: legendOf(hits, catalogue),
   };
 }

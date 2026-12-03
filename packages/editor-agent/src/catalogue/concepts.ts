@@ -59,6 +59,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         `The rule fires on the next check after that, up to ${checkSeconds} seconds later.`,
         'Switching on a rule that is already on restarts no time.',
+        'So it is game time only in a rule active from the start. N seconds after the map starts: a rule with "active": true and timePassed N that nothing switches on again.',
       ],
       terms: ['time', 'timer', 'wait', 'delay', 'seconds', 'minutes'],
     },
@@ -108,7 +109,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'The main map waits as it was left and goes on from there on the return.',
         "A sub-map's rules start when it starts: its active rules are on from then.",
         "A sub-map's travelToMap may not start itself or a sub-map that leads back to it.",
-        'get_map_overview names the rules entering and leaving each sub-map.',
+        'A rule names ids of its own scope only: to act inside a sub-map, write in the rules it runs on entry, which get_map_overview names with the rules entering and leaving it.',
       ],
       terms: [
         'sub-map',
@@ -142,6 +143,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         "The listed words are the objective text; the rule's conditions decide when it is done.",
         'setRuleVisible shows or hides a rule there while the map runs.',
         'A rule that is not visible, or has no objective, is never listed.',
+        'A rule has no seat: every human player sees the same objectives with the same marks.',
       ],
       terms: ['objective', 'quest', 'goal', 'mission', 'book', 'visible', 'task', 'setRuleVisible'],
     },
@@ -152,8 +154,19 @@ function concepts(checkSeconds: number): readonly Concept[] {
       facts: [
         'find_spots near {"seat": n} searches from the seat\'s headquarters, else its first unit, and says which; get_map_overview prints each start.',
         'Place fields take only a point, area or square id.',
+        'A seat without a headquarters ("first unit" in get_map_overview) starts at that unit. A place stays on the node it was written at: nothing in the format follows a building, so a point at the start stays there if the player builds elsewhere.',
       ],
       terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point', 'find_spots'],
+    },
+    {
+      name: 'fighting',
+      sentence:
+        'Units attack only units and buildings of a seat their own seat holds "enemy" toward, and not while a lobby peace binds the two.',
+      facts: [
+        "Soldiers sent by sendPeople march as on an attack order, and a plan's attack task marches its soldiers to a node; toward a neutral or friendly seat they fight nobody.",
+        'Write setStance {"from": their seat, "to": the target seat, "stance": "enemy"} first; a plan has a setStance task too. Stances are one way: each seat fights by its own stance.',
+      ],
+      terms: ['fight', 'attack', 'war', 'enemy', 'stance', 'neutral', 'hostile', 'sendPeople', 'setStance'],
     },
     {
       name: 'plan',

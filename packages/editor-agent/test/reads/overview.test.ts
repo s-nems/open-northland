@@ -22,8 +22,8 @@ describe('get_map_overview', () => {
       Map kind: scenario. Main language: pol. Languages: pol.
       Size: 3 x 2 cells, 6 x 4 nodes (hx 0-5, hy 0-3). Positions are nodes "hx,hy", hy growing southward; distances are hexes.
       Sub-maps (1):
-      s1 "Jaskinia": entered by no rule; returns by no rule.
-      This answer is about scope main; pass scope to read another. Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.
+      s1 "Jaskinia": entered by no rule; on entry runs no rule; returns by no rule.
+      This answer is about scope main; pass scope to read another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.
       "player N" in sentences and "seat": N in JSON are the same number.
       Seats (3; control is human, room (the lobby decides), computer (the engine's own player), mapAi (the computer playing this map's plan), closed or idle):
       seat 0: human, viking, blue, start 2,2 (first unit) on main:c1, no plan

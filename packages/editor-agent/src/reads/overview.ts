@@ -19,7 +19,7 @@ import { type Continent, continentsOf } from './continents.js';
 import { answered } from './reply.js';
 
 export const OverviewArgs = z.strictObject({
-  scope: z.string().optional().describe('"main" or a sub-map id; defaults to "main".'),
+  scope: z.string().optional(),
 });
 
 /** How many continents of each kind and folders the overview names; the rest are counted. Agent
@@ -205,7 +205,8 @@ function travelRules(
   return `${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
 }
 
-/** Each sub-map with the rules that travel to it (travelToMap) and its own rules that return
+/** Each sub-map with the rules that travel to it (travelToMap), its own rules on from its start,
+ *  where a rule of the main map that must act inside it hooks, and its rules that return
  *  (returnToMainMap). */
 function subMapLines(model: MapModel, scope: SubMapId | null): readonly string[] {
   const { meta } = model;
@@ -220,14 +221,15 @@ function subMapLines(model: MapModel, scope: SubMapId | null): readonly string[]
       rule.actions.some((line) => line.kind === 'travelToMap' && line.map === id),
     );
     const leaving = returns.filter((entry) => entry.scope === id);
+    const starting = rules.filter((entry) => entry.scope === id && entry.rule.active === true);
     const name = JSON.stringify(readText(title, meta.language)?.words ?? '');
     lines.push(
-      `${id} ${name}: entered by ${travelRules(model, entering)}; returns by ${travelRules(model, leaving)}.`,
+      `${id} ${name}: entered by ${travelRules(model, entering)}; on entry runs ${travelRules(model, starting)}; returns by ${travelRules(model, leaving)}.`,
     );
   }
   const here = scope ?? MAIN_SCOPE;
   lines.push(
-    `This answer is about scope ${here}; pass scope to read another. Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.`,
+    `This answer is about scope ${here}; pass scope to read another. A rule names ids of its own scope only, so it cannot switch on a rule of another: the rules a sub-map runs on entry are where its work starts.`,
   );
   return lines;
 }
