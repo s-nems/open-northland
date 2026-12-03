@@ -216,6 +216,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       clampedValue: 1,
       // Three computer plan times between two whole seconds, on one map.
       roundedTime: 3,
+      // One computer soldier count asking for none, stored as `always`.
+      heldAtOnce: 1,
     });
   });
 
@@ -352,7 +354,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
-const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_673 };
+const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_671 };
 /** How the corpus's 573 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
 const REPEAT_PACES: Tally = { interval: 119, pause: 4, unpaced: 450 };
 /** The corpus's action rows of two lines, by shortcut. */

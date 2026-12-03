@@ -88,7 +88,7 @@ describe('computer seats', () => {
         'AI_SetCondition_OnCreatureInRange 1 0 1 4 4 2 20 0 1',
         'AI_SetCondition_OnPlayerSeen 1 1 0 1 2',
         'AI_SetCondition_OnPlayerDead 1 2 0',
-        'AI_SetCondition_OnNumberOfSoldiers 1 3 0 6 20',
+        'AI_SetCondition_OnNumberOfSoldiers 1 3 0 6 2',
         'AI_SetCondition_OnDiplomacyChange 1 4 0 0 2 3',
         'AI_SetCondition_OnConditionChangeDelayed 1 5 1 0 0 5',
         'AI_SetCondition_OnExternal 1 6 0',
@@ -106,7 +106,7 @@ describe('computer seats', () => {
           { id: 'c0', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', soldiersOnly: true },
           { id: 'c1', kind: 'seatMet', seer: 1, seen: 2 },
           { id: 'c2', kind: 'seatDefeated', seat: 0 },
-          { id: 'c3', kind: 'soldierCount', seat: 'any', count: 6 },
+          { id: 'c3', kind: 'soldierCount', seat: 2, count: 6 },
           { id: 'c4', kind: 'stanceIs', from: 0, to: 2, stance: 'enemy' },
           { id: 'c5', kind: 'delayedChange', sticky: true, of: 'c0', onDeactivation: true, delaySeconds: 5 },
           { kind: 'signalRaised', signal: 'sg6' },
@@ -126,6 +126,22 @@ describe('computer seats', () => {
       },
       { seat: 2, civilians: { cap: 90 }, conditions: [], tasks: [] },
     ]);
+  });
+
+  it('writes a soldier count asking for none as always, and one of no seat as never holding', () => {
+    const lifted = liftIni(
+      ai(
+        'AI_SetCondition_OnNumberOfSoldiers 1 3 1 0 2',
+        'AI_SetCondition_OnNumberOfSoldiers 1 4 0 0 20',
+        'AI_SetCondition_OnNumberOfSoldiers 1 5 1 6 20',
+      ),
+    );
+    expect(lifted.document.computer[0]?.conditions).toEqual([
+      { id: 'c3', kind: 'always' },
+      { id: 'c4', kind: 'always' },
+      { id: 'c5', kind: 'combined', require: 'any', conditions: ['never'] },
+    ]);
+    expect(lifted.report.changed).toEqual({ heldAtOnce: 2, neverHolds: 1 });
   });
 
   it('keeps the first condition of a slot and the conditions a combinator reads', () => {

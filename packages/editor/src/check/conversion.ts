@@ -96,6 +96,7 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   clampedValue: null,
   unsignedMask: null,
   namedForm: null,
+  heldAtOnce: null,
   surplusConditionSlots: null,
   neverHolds: null,
   ownerless: null,

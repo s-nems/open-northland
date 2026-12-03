@@ -46,6 +46,9 @@ const CONDITIONS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], 
   not: 1,
   either: 2,
 };
+/** The fewest soldiers a `soldierCount` asks for; asked for fewer, the game holds the condition at
+ *  once. */
+const MIN_SOLDIERS_COUNTED = 1;
 /** The weight an inactive task is stored with: the least there is, which the game never reads. */
 const INACTIVE_WEIGHT = 1;
 
@@ -57,7 +60,8 @@ const flag = <Name extends string>(name: Name, set: boolean): { readonly [K in N
  * The `[AIData]` program of every seat. Points and ranges become places, codes names, slots the ids
  * of the conditions that hold them, the loader's fixed references `always` and `never`. Of two
  * condition lines for one slot the first counts, as in the game; a combinator, or a reference to a slot
- * no condition holds, is `never`; a `not` keeps the one condition and an `either` the two the game
+ * no condition holds, is `never`; a soldier count asking for none is `always`, and one of no seat a
+ * condition that never holds; a `not` keeps the one condition and an `either` the two the game
  * reads. A condition, task, limit or position the typed form cannot hold, a delay counting from no
  * condition, and the whole program of a seat past 15, is left out and counted as lost.
  */
@@ -207,6 +211,12 @@ function countedSeat(player: number): number | 'any' {
   return player === NAMED_SEAT_PLAYER ? 'any' : player;
 }
 
+/** A condition the game never holds, under `id`, so what names it still does. */
+function neverHolding(note: Note, id: string): AiCondition {
+  note('neverHolds');
+  return checked(AiCondition, { id, kind: 'combined', require: 'any', conditions: ['never'] });
+}
+
 function checked<Row>(
   schema: { safeParse(row: unknown): { success: boolean; data?: Row } },
   row: unknown,
@@ -304,11 +314,17 @@ function liftCondition(
     case 'onPlayerDead':
       return checked(AiCondition, { id, kind: 'seatDefeated', seat: condition.player });
     case 'onNumberOfSoldiers':
+      if (condition.count < MIN_SOLDIERS_COUNTED) {
+        note('heldAtOnce');
+        return checked(AiCondition, { id, kind: 'always' });
+      }
+      // Player 20, or any other that is no seat, fields no one.
+      if (!isSeat(condition.player)) return neverHolding(note, id);
       return checked(AiCondition, {
         id,
         kind: 'soldierCount',
         ...sticky,
-        seat: countedSeat(condition.player),
+        seat: condition.player,
         count: condition.count,
       });
     case 'onExternal':

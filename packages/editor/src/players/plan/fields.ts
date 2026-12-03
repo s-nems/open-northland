@@ -54,6 +54,7 @@ export const PLAN_BOUNDS = {
   people: { min: 0, max: 999 },
   weight: { min: 1, max: 100 },
   soldiers: { min: 0, max: 500 },
+  counted: { min: 1, max: 500 },
   created: { min: 1, max: 100 },
 } as const satisfies Record<string, Bounds>;
 /** What the format stores in a number of the plan. */
@@ -312,7 +313,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'count':
       return row.kind === 'spawnPeople'
         ? number(PLAN_BOUNDS.created, { ...STORED_BOUNDS, min: PLAN_BOUNDS.created.min })
-        : number(PLAN_BOUNDS.soldiers);
+        : number(PLAN_BOUNDS.counted, { ...STORED_BOUNDS, min: PLAN_BOUNDS.counted.min });
     default:
       return combinedIndex(field) === null ? null : { kind: 'condition' };
   }

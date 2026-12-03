@@ -119,12 +119,13 @@ export const AiCondition = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...identified, kind: z.literal('seatMet'), sticky: flag, seer: Seat, seen: Seat }),
   z.strictObject({ ...identified, kind: z.literal('seatDefeated'), seat: Seat }),
+  /** Holds while `seat` fields at least `count` soldiers, heroes among them. */
   z.strictObject({
     ...identified,
     kind: z.literal('soldierCount'),
     sticky: flag,
-    seat: seatOr('any'),
-    count: Count,
+    seat: Seat,
+    count: Count.min(1),
   }),
   /** Holds while `signal` is raised for the seat, which it starts as with `raised`; the signal's id
    *  names it. */

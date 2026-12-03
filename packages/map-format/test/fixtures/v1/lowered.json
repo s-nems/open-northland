@@ -496,7 +496,7 @@
                 {
                   "count": 10,
                   "kind": "onNumberOfSoldiers",
-                  "player": 20,
+                  "player": 0,
                   "slot": 11,
                   "sticky": false
                 },

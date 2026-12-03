@@ -370,7 +370,7 @@ describe('lowerScript, computer seats', () => {
             { id: 'c10', kind: 'someoneInArea', area: 'a1', seat: 2, soldiersOnly: true },
             { id: 'c11', kind: 'seatMet', seer: 1, seen: 0 },
             { id: 'c12', kind: 'seatDefeated', seat: 0 },
-            { id: 'c13', kind: 'soldierCount', seat: 'any', count: 6 },
+            { id: 'c13', kind: 'soldierCount', seat: 2, count: 6 },
           ],
           tasks: [
             {
@@ -459,7 +459,7 @@ describe('lowerScript, computer seats', () => {
           },
           { kind: 'onPlayerSeen', slot: 11, sticky: false, seer: 1, seen: 0 },
           { kind: 'onPlayerDead', slot: 12, player: 0 },
-          { kind: 'onNumberOfSoldiers', slot: 13, sticky: false, count: 6, player: 20 },
+          { kind: 'onNumberOfSoldiers', slot: 13, sticky: false, count: 6, player: 2 },
         ],
         tasks: [
           {

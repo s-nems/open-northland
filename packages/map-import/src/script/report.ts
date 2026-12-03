@@ -135,6 +135,8 @@ export type ChangeKind =
   /** A group number 0 on a line that makes or marks, stored as `none`; a marker sent to the origin,
    *  stored as `clear`; an animal handover of no limit, stored as `all`. */
   | 'namedForm'
+  /** A computer soldier count asking for none, which holds at once: stored as `always`. */
+  | 'heldAtOnce'
   /** A `not` or `either` condition with more slots than the game reads. */
   | 'surplusConditionSlots'
   /** A combinator or a condition reference the game never holds, stored as `never`. */

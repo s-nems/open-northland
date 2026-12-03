@@ -74,6 +74,17 @@ describe('computer seats', () => {
     expect([building({}), building({ houseType: 'farm' })]).toEqual([true, true]);
   });
 
+  it('counts the soldiers of a seat, at least one', () => {
+    const counted = (seat: unknown, count: number) =>
+      accepts({ conditions: [{ id: 'c1', kind: 'soldierCount', seat, count }] });
+    expect([counted(2, 1), counted(2, 0), counted('any', 1), counted('wild', 1)]).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('lists its switched-off parts in their table order and leaves an empty list out', () => {
     expect(ComputerSeat.parse(seat).switchedOff).toEqual(['guideBuild', 'roadBuild']);
     expect(accepts({ switchedOff: ['houseUpgrade'] })).toBe(false);

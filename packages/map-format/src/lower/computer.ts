@@ -122,7 +122,7 @@ function lowerCondition(
         slot,
         sticky,
         count: condition.count,
-        player: countedPlayer(condition.seat),
+        player: condition.seat,
       };
     case 'timerCycle': {
       const { delaySeconds, activeSeconds, inactiveSeconds } = condition;

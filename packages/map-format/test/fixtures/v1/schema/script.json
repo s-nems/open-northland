@@ -5855,18 +5855,10 @@
                       "const": true
                     },
                     "seat": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/$defs/Seat"
-                        },
-                        {
-                          "type": "string",
-                          "const": "any"
-                        }
-                      ]
+                      "$ref": "#/$defs/Seat"
                     },
                     "count": {
-                      "$ref": "#/$defs/Count"
+                      "$ref": "#/$defs/Amount"
                     }
                   },
                   "required": ["id", "kind", "seat", "count"],

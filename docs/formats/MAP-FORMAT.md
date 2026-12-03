@@ -191,7 +191,7 @@ lowers to 20 ([MISSIONS.md](MISSIONS.md)):
 | --- | --- | --- |
 | `'wild'` | owner of wild animals | `seat` of `spawnAnimal`, `animalCount`, `animalCountInArea` and `from` of `transferAnimalsInArea`. The only owner of a wild animal unit |
 | `'every'` | every existing player | `seat` of `clearInfoLine`, `showInfoText` and the five counting `showInfo*` actions |
-| `'any'` | any seat | `seat` of the computer conditions `someoneInArea`, `buildingInArea`, `soldierCount` |
+| `'any'` | any seat but the plan's own | `seat` of the computer conditions `someoneInArea`, `buildingInArea` |
 
 A seat missing from `seats` warns (`script.unlistedSeat`).
 
@@ -783,6 +783,7 @@ Conditions whose meaning the names do not give:
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two, `never` never. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`; `'any'` is any other seat; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
+| `soldierCount` | while `seat` fields at least `count` (≥ 1) soldiers, heroes among them |
 | `seatMet` | once `seer` has met `seen` under fog of war; never for a seat itself or with fog off, where the rule kind holds at once |
 | `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
