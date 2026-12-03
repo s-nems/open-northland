@@ -77,6 +77,7 @@ export const save = {
     savedCopy: 'Map saved in "My maps" as "{name}". From now on it saves itself.',
     savedCopyManual: 'Map saved in "My maps" as "{name}".',
     failed: 'The map could not be saved. The reason is under "Not saved" on the top bar.',
+    sessionVersionLost: 'Map saved, but its version from before this editing session could not be kept.',
   },
   leave: {
     title: 'The map is not saved',

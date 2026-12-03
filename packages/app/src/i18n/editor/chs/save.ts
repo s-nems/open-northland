@@ -76,6 +76,7 @@ export const save = {
     savedCopy: '地图已保存到“我的地图”，名为“{name}”。从现在起它会自动保存。',
     savedCopyManual: '地图已保存到“我的地图”，名为“{name}”。',
     failed: '无法保存地图。原因写在顶栏的“未保存”下方。',
+    sessionVersionLost: '地图已保存，但未能保留本次编辑之前的版本。',
   },
   leave: {
     title: '地图尚未保存',

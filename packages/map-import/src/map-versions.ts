@@ -42,9 +42,12 @@ export type MapVersionEntry = VersionKind &
 export const AUTO_VERSIONS_FOLDER = 'Auto';
 export const VERSION_NAME_SEPARATOR = '/';
 export const VERSION_EXTENSION = '.zip';
-/** The longest label a version's file name keeps, in code points: a design value that keeps a path
- *  under a deep profile and a 128-character map id within Windows' 260 characters. */
+/** The longest title and label a version's file name keeps, each in code points: a design value that
+ *  keeps a path under a deep profile and a 128-character map id within Windows' 260 characters. */
 const MAX_LABEL_NAME_CHARS = 60;
+/** The most UTF-8 bytes a version's file name takes before a copy's ` (n)` and its extension: the
+ *  common file systems' 255 with room for both. */
+const MAX_NAME_STEM_BYTES = 240;
 
 /** How an automatic version's file name says why it was made. */
 const AUTO_REASON_WORDS: Readonly<Record<AutoVersionReason, string>> = {
@@ -80,11 +83,23 @@ function versionFactsOf(meta: unknown): MapVersionFacts | null {
   };
 }
 
+/** The title a meta document as JSON gives in the map's own language; null without one. */
+function ownTitleOf(meta: Readonly<Record<string, unknown>>): string | null {
+  const { title, language } = meta;
+  const own = isRecord(title) && typeof language === 'string' ? title[language] : undefined;
+  return typeof own === 'string' && own.length > 0 ? own : null;
+}
+
+/** What a version's zip says beyond its listed facts: its map, and the title its file name starts with. */
+export type MapZipVersion = MapVersionFacts & {
+  readonly mapId: string;
+  /** The map's title in its own language; null where the meta document gives none. */
+  readonly title: string | null;
+};
+
 /** The map a version's zip holds and what it says of itself, its meta document alone inflated; null
  *  for bytes that are no map's zip or a meta document without a format. */
-export async function mapZipVersion(
-  bytes: Uint8Array,
-): Promise<(MapVersionFacts & { readonly mapId: string }) | null> {
+export async function mapZipVersion(bytes: Uint8Array): Promise<MapZipVersion | null> {
   const meta = await readMapZipMeta(bytes);
   if (meta === null) return null;
   let json: unknown;
@@ -94,14 +109,43 @@ export async function mapZipVersion(
     return null;
   }
   const facts = versionFactsOf(json);
-  return facts === null ? null : { ...facts, mapId: meta.mapId };
+  return facts === null || !isRecord(json) ? null : { ...facts, mapId: meta.mapId, title: ownTitleOf(json) };
 }
 
-/** The file name of a version the author named: its label, or its revision where the label leaves no
- *  file name. */
-export function manualVersionName(label: string | null, revision: number | null): string {
+/** `stem` without its last code points until its UTF-8 takes at most `MAX_NAME_STEM_BYTES`. */
+function withinNameBytes(stem: string): string {
+  const encoder = new TextEncoder();
+  const chars = [...stem];
+  while (encoder.encode(chars.join('')).length > MAX_NAME_STEM_BYTES) chars.pop();
+  return chars.join('').trimEnd();
+}
+
+/** `title` and `part`, each as a file name keeps it, joined by a space into one file name. */
+function titledName(title: string | null, part: string): string {
+  const titled = [safeFileStem(title ?? '', MAX_LABEL_NAME_CHARS), part].filter((each) => each !== '');
+  return `${withinNameBytes(titled.join(' '))}${VERSION_EXTENSION}`;
+}
+
+/** The file name of a version the author named: `<title> <label>.zip`, the title in the map's own
+ *  language, its revision in place of a label that leaves no file name. */
+export function manualVersionName(
+  title: string | null,
+  label: string | null,
+  revision: number | null,
+): string {
   const stem = safeFileStem(label ?? '', MAX_LABEL_NAME_CHARS);
-  return `${stem === '' ? `revision ${revision ?? 0}` : stem}${VERSION_EXTENSION}`;
+  return titledName(title, stem === '' ? `revision ${revision ?? 0}` : stem);
+}
+
+/** The file a version is downloaded as: a named one under its name, an automatic one as
+ *  `<title> <time> <reason>.zip`. */
+export function versionFileName(title: string | null, version: MapVersionEntry): string {
+  if (version.kind === 'manual') return manualVersionName(title, version.label, version.revision);
+  const file = version.name.split(VERSION_NAME_SEPARATOR).at(-1) ?? version.name;
+  return titledName(
+    title,
+    file.endsWith(VERSION_EXTENSION) ? file.slice(0, -VERSION_EXTENSION.length) : file,
+  );
 }
 
 const twoDigits = (value: number): string => String(value).padStart(2, '0');

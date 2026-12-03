@@ -108,6 +108,9 @@ Paths below are under `editor/`.
   browser in the installed maps' database (`versions`, `version-files`), the shell as zip files.
   No serve of the map and no web budget reads it. It follows its map into the bin and leaves only
   when the map leaves the store; a prune removes automatic versions alone (`prunedVersions`).
+- The first save of an editing session that writes over the stored map keeps that map as the
+  session found it as an automatic version first; one it cannot keep is told and the save goes on.
+  Naming a version is a save that writes the label (`nameVersion`), never a step of the history.
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
   build the editor address from the app's `view/address/editor-address.ts` alone, never an editor
   module.

@@ -10,7 +10,7 @@ import {
   autoVersionName,
   freeVersionName,
   type MapVersionEntry,
-  type MapVersionFacts,
+  type MapZipVersion,
   manualVersionName,
   mapZipVersion,
   VERSION_EXTENSION,
@@ -89,13 +89,14 @@ function parseName(value: unknown): { readonly folder: VersionFolder; readonly f
 const mapFolderName = (mapId: string): string =>
   isDeviceName(mapId) ? `${mapId}${DEVICE_FOLDER_MARK}` : mapId;
 
-type ReadFacts = (MapVersionFacts & { readonly mapId: string }) | null;
+type ReadFacts = MapZipVersion | null;
 
 /**
  * The versions of the author's maps as zip files under `root`, one folder per map id: named ones at
- * its root as `<label>.zip`, automatic ones in `Auto/` as `<local time> <reason>.zip`. The disk is
- * the truth: a list reads the folders and each zip's meta document, cached by size and time. A file
- * is written under a hidden name, flushed and renamed, never over another; its time is the version's.
+ * its root as `<title> <label>.zip`, automatic ones in `Auto/` as `<local time> <reason>.zip`. The
+ * disk is the truth: a list reads the folders and each zip's meta document, cached by size and time.
+ * A file is written under a hidden name, flushed and renamed, never over another; its time is the
+ * version's.
  * A removal goes through `trash`, the system's trash; one it refuses stays where it lay. Every call
  * shares one queue, and none follows a symbolic link.
  */
@@ -140,7 +141,7 @@ export function createDesktopVersionStore(
       const facts = await factsOf(join(path, file), entry.size, entry.mtimeMs);
       // A file that is no zip of this map is no version of it; it stays where it lies.
       if (facts === null || facts.mapId !== mapId) continue;
-      const { mapId: _, ...described } = facts;
+      const { mapId: _, title: _title, ...described } = facts;
       const reason = folder === 'auto' ? autoReasonOfName(file) : null;
       // A file in `Auto/` the editor did not name is never pruned: it lists as a named version.
       const kind: VersionKind = reason === null ? { kind: 'manual' } : { kind: 'auto', reason };
@@ -171,10 +172,10 @@ export function createDesktopVersionStore(
       return serial(async () => {
         const read = await mapZipVersion(zip);
         if (read === null || read.mapId !== mapId) throw new Error('Invalid version zip');
-        const { mapId: _, ...described } = read;
+        const { mapId: _, title, ...described } = read;
         const wanted =
           kind.kind === 'manual'
-            ? manualVersionName(described.label, described.revision)
+            ? manualVersionName(title, described.label, described.revision)
             : autoVersionName(new Date(madeAt), kind.reason);
         const path = folderOf(mapId, folder);
         let staged: string | undefined;

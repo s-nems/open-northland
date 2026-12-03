@@ -72,6 +72,8 @@ export interface MapSaveDeps {
   /** A picture of the main map's terrain, which the game's lists show for a map without a picture of
    *  its own; absent to keep the stored one. */
   readonly preview?: MapAssetFile;
+  /** The label of a version this save names (`identity.version`), given at the revision it writes. */
+  readonly label?: string;
 }
 
 /**
@@ -93,7 +95,9 @@ export function saveMap(
   deps: MapSaveDeps,
 ): MapSave | null {
   const documents =
-    last === null ? newMapDocuments(map, deps.stamp) : saveDocuments(map, edited, last.stored, deps.stamp);
+    last === null
+      ? newMapDocuments(map, deps.stamp, deps.label)
+      : saveDocuments(map, edited, last.stored, deps.stamp, deps.label);
   const kept = new Set<MapFileSuffix>();
   const assets = new Map<MapFileSuffix, Uint8Array>();
   for (const asset of map.meta.assets) {
@@ -115,7 +119,7 @@ export function saveMap(
   // A save that writes only files still leaves no map in two formats.
   const { writes, stored } =
     documents.writes.length === 0 && last?.stored.lifted === true
-      ? rewrittenDocuments(map, last.stored, deps.stamp)
+      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.label)
       : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =

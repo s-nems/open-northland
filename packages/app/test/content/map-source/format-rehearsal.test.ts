@@ -46,6 +46,7 @@ import {
 import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
+import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { directLink, SAVED, storeRevision } from '../../editor/save/support.js';
 
 /**
@@ -229,7 +230,7 @@ describe('a map stored in an older format', () => {
       stored: true,
       content: ROWS,
       names: NAMES,
-      connect: () => directLink(() => ({ store, fullOf: 'browser' })),
+      connect: () => directLink(() => ({ store, fullOf: 'browser', versions: browserMapVersionStore() })),
       desktopPort: () => null,
       stamp: () => SAVED,
       revision: storeRevision,

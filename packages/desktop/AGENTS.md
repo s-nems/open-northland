@@ -47,7 +47,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
     generation is kept unread, so a first commit publishes a manifest before it stages anything.
   - Original input paths are metadata; retained bytes use numeric file slots in immutable generations.
 - `src/maps/versions.ts` keeps the versions of the author's maps as zip files in the profile's
-  `map-versions/<mapId>/` (`<label>.zip`, `Auto/<local time> <reason>.zip`), outside the manifest.
+  `map-versions/<mapId>/` (`<title> <label>.zip`, `Auto/<local time> <reason>.zip`), outside the manifest.
   The disk is the truth: a list reads the folders and each zip's meta document. A name is free or
   takes ` (2)`; a write never replaces a file. A removed version, and the versions of a map a commit
   removed, go to the system's trash (`shell.trashItem`); one the trash refuses stays where it lay.

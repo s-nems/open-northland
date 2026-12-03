@@ -76,6 +76,7 @@ export const save = {
     savedCopy: '地圖已儲存到「我的地圖」，名為「{name}」。從現在起它會自動儲存。',
     savedCopyManual: '地圖已儲存到「我的地圖」，名為「{name}」。',
     failed: '無法儲存地圖。原因寫在頂欄的「未儲存」下方。',
+    sessionVersionLost: '地圖已儲存，但未能保留本次編輯之前的版本。',
   },
   leave: {
     title: '地圖尚未儲存',

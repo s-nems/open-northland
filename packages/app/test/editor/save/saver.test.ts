@@ -33,6 +33,8 @@ import { createInstalledMapStore, type InstalledMapStorage } from '../../../src/
 import type { ZipExport } from '../../../src/editor/map-file/refusal.js';
 import { copyTitle } from '../../../src/editor/save/copy-name.js';
 import type { SaveStore } from '../../../src/editor/save/serve.js';
+import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
+import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
 import { desktopMapStoreOver } from '../../../src/view/platform/desktop-bridge.js';
 import {
   COPY_ID,
@@ -393,7 +395,11 @@ describe('saving the open map into the web library', () => {
     const tiny = 100;
     const model = copiedModel();
     const saver = saverOf(model, false, () =>
-      directLink(() => ({ store: createInstalledMapStore(storage, { budget: tiny }), fullOf: 'browser' })),
+      directLink(() => ({
+        store: createInstalledMapStore(storage, { budget: tiny }),
+        fullOf: 'browser',
+        versions: browserMapVersionStore(),
+      })),
     );
     raise(model, 77);
     expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
@@ -865,7 +871,7 @@ describe('saving the open map into the desktop library', () => {
   function shell(disk: MapDisk = nodeMapDisk) {
     const store = createDesktopMapStore(root, disk);
     const ports: MessagePort[] = [];
-    const storage = (): InstalledMapStorage => {
+    const connect = () => {
       const { port1, port2 } = new MessageChannel();
       ports.push(port1, port2);
       serveMapPort(
@@ -882,13 +888,18 @@ describe('saving the open map into the desktop library', () => {
           ),
         },
       );
-      return desktopInstalledMapStorage(desktopMapStoreOver(port1));
+      return desktopMapStoreOver(port1);
     };
+    const storage = (): InstalledMapStorage => desktopInstalledMapStorage(connect());
     return {
-      open: (): SaveStore => ({
-        store: createInstalledMapStore(storage(), { budget: null }),
-        fullOf: 'disk',
-      }),
+      open: (): SaveStore => {
+        const over = connect();
+        return {
+          store: createInstalledMapStore(desktopInstalledMapStorage(over), { budget: null }),
+          fullOf: 'disk',
+          versions: desktopMapVersionStore(over),
+        };
+      },
       storage: storage(),
       close() {
         for (const port of ports) port.close();

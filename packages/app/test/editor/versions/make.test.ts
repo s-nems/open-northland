@@ -23,6 +23,8 @@ const PICTURE = `.asset-${PICTURE_ID}.png` as const;
 const PREVIEW = '.asset-fedcba9876543210.png' as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const LABEL = '4.0';
+/** The fixture map's title in its own language, which a named version's file name starts with. */
+const TITLE = 'Dolina';
 const REVISION = 4;
 const MADE_AT = Date.UTC(2026, 11, 3, 14, 5);
 const MINUTE_MS = 60_000;
@@ -56,7 +58,7 @@ async function roundTrip(versions: MapVersionStore): Promise<void> {
   expect(others).toEqual([]);
   expect(listed).toEqual({
     kind: 'manual',
-    name: `${LABEL}.zip`,
+    name: `${TITLE} ${LABEL}.zip`,
     label: LABEL,
     revision: REVISION,
     savedAt: Date.parse(STORED_STAMP.at),

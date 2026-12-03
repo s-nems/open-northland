@@ -17,6 +17,7 @@ import {
   MetaDocument,
   mayHoldRenamedName,
 } from '@open-northland/map-format';
+import type { VersionKind } from '@open-northland/map-import/map-versions';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import {
   InstalledMapChangedError,
@@ -27,15 +28,22 @@ import {
 import type { InstalledMapStore } from '../../content/map-source/store.js';
 import { diag } from '../../diag/index.js';
 import type { MissingFile } from '../map-file/refusal.js';
+import { makeVersion } from '../versions/make.js';
+import type { MapVersionStore, VersionPut } from '../versions/store.js';
 import { storedPreview } from './preview.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 import { editorRecord, savedFiles } from './record.js';
 
-/** The store a worker saves into, and what a full one without a budget of its own ran out of. */
+/** The store a worker saves into, what a full one without a budget of its own ran out of, and the
+ *  versions of the author's maps kept beside it. */
 export interface SaveStore {
   readonly store: InstalledMapStore;
   readonly fullOf: 'browser' | 'disk';
+  readonly versions: MapVersionStore;
 }
+
+const SESSION_VERSION: VersionKind = { kind: 'auto', reason: 'session' };
+const NAMED_VERSION: VersionKind = { kind: 'manual' };
 
 export interface SaveServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
@@ -72,6 +80,11 @@ interface Session {
   /** The store revisions of the page's own writes it never heard the answer of. */
   readonly own: ReadonlySet<string>;
   stored: Stored | null;
+  /** Whether the stored map as the editing session found it is kept as a version, or no longer due:
+   *  a save of the session wrote over it. */
+  versioned: boolean;
+  /** Whether the last try at that version failed, which the next save that writes reports. */
+  versionLost: boolean;
 }
 
 /**
@@ -93,6 +106,8 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         unread: data.stored,
         own: new Set(data.own),
         stored: null,
+        versioned: data.versioned,
+        versionLost: false,
       };
       return;
     }
@@ -191,7 +206,40 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   if (written !== null) session.stored = written;
   const stored = written ?? session.stored;
   if (stored === null) throw new Error('a new map wrote no document');
-  return savedAs(order.id, written !== null, stored);
+  const lost = written !== null && session.versionLost;
+  if (lost) session.versionLost = false;
+  return {
+    ...savedAs(order.id, written !== null, stored),
+    ...(order.label === undefined
+      ? {}
+      : { named: await keptVersion(session.save, stored.record, NAMED_VERSION, deps.now()) }),
+    ...(lost ? { sessionVersionLost: true as const } : {}),
+  };
+}
+
+/** Keeps `record`'s map as the store serves it as a version of `kind`; never rejects. */
+async function keptVersion(
+  save: SaveStore,
+  record: InstalledMapRecord,
+  kind: VersionKind,
+  madeAt: number,
+): Promise<VersionPut> {
+  try {
+    return await makeVersion(save.versions, record.mapId, await save.store.servedFiles(record), kind, madeAt);
+  } catch (error) {
+    return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Before the session's first write over the stored map `last`, keeps that map as the session found
+ *  it as an automatic version. One that fails is warned of and the save goes on. */
+async function keepSessionStart(session: Session, last: Stored, madeAt: number): Promise<void> {
+  if (session.versioned) return;
+  const made = await keptVersion(session.save, last.record, SESSION_VERSION, madeAt);
+  session.versioned = made.kind === 'made';
+  session.versionLost = made.kind !== 'made';
+  if (made.kind !== 'made')
+    diag.warn('content', 'the session version was not kept', { mapId: last.record.mapId, put: made.kind });
 }
 
 /** The file `image` is stored as, or null when it cannot be written: the save goes on without it. */
@@ -289,6 +337,7 @@ async function write(
     assetFile: (id: AssetId) => order.assets.get(id),
     content: session.content,
     ...(preview === null ? {} : { preview }),
+    ...(order.label === undefined ? {} : { label: order.label }),
   });
   if (save === null) return null;
   const files = savedFiles(save);
@@ -308,9 +357,14 @@ async function write(
     // A map the store holds nothing of yet goes in only while no other write took its id.
     if (last === null) {
       await store.installNew(mapId, [{ record, files }]);
+      // A map new to the store had nothing to keep; a copy leaves the open map's session as it was.
+      if (order.copy === undefined) session.versioned = true;
       return { record, saved: save.saved, sizes };
     }
-    return { record: await store.update(record, files, last.record.revision), saved: save.saved, sizes };
+    await keepSessionStart(session, last, deps.now());
+    const updated = await store.update(record, files, last.record.revision);
+    session.versioned = true;
+    return { record: updated, saved: save.saved, sizes };
   } catch (error) {
     // The save reads the store again for a write against a revision the map has left.
     if (error instanceof InstalledMapChangedError) throw error;

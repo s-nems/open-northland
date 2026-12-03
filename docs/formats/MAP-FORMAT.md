@@ -910,6 +910,12 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 - The game shows `created`, `saved`, `origin` and `version` and never branches on them.
 - A map past its version's revision changed since the label was given and shows as "4.0 + changes"
   (`mapVersion`). A copy under a new id starts without a version; the converters write none.
+- Naming a version is a save: it writes the meta document at the next revision with the label given
+  at that revision, and writes nothing when the map already holds that label unchanged. Later saves
+  keep the version as it is.
+- A restore of a version takes one past the higher of the map's and the version's revision. A label
+  given at the version's own revision is given again at the new one; one given earlier keeps its
+  distance behind the new revision, so the map still shows "label + changes" (`restoredIdentity`).
 - The game plays a map whose `language` it does not know; the editor does not open it. A `title`,
   `description`, sub-map or mode text missing in `language` warns.
 - `header.format` and `identity.saved.release` form the version envelope ("Migration").

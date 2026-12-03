@@ -105,6 +105,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     told.add(outcome);
     refused = !outcome.saved;
     if (!outcome.saved) deps.toast(words.toast.failed);
+    else if (outcome.sessionVersionLost === true) deps.toast(words.toast.sessionVersionLost);
     else if (wasStored) deps.toast(words.toast.saved);
     else {
       // The name the game's lists show the new map under, in the reader's language.
@@ -114,11 +115,13 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     }
     return outcome.saved;
   };
-  /** A save the editor made on its own: a refusal is told once until a save succeeds, which says so. */
+  /** A save the editor made on its own: a refusal is told once until a save succeeds, which says so,
+   *  and a session version it could not keep before writing is told always. */
   const finishQuietly = (outcome: SaveOutcome): void => {
     if (told.has(outcome)) return;
     told.add(outcome);
-    if (outcome.saved === refused) deps.toast(outcome.saved ? words.toast.saved : words.toast.failed);
+    if (outcome.saved && outcome.sessionVersionLost === true) deps.toast(words.toast.sessionVersionLost);
+    else if (outcome.saved === refused) deps.toast(outcome.saved ? words.toast.saved : words.toast.failed);
     refused = !outcome.saved;
   };
   let autosaveOn = deps.autosaveOn;

@@ -4,6 +4,7 @@ import type { MapContent, PostedChange } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/map-format';
 import type { MissingFile } from '../map-file/refusal.js';
+import type { VersionPut } from '../versions/store.js';
 
 /** Why a save wrote nothing: the store has no room, the stored map is no longer the one the editor
  *  opened or is gone, or anything else went wrong. Either way the stored map is as it was. */
@@ -38,6 +39,9 @@ export type SaveRequest =
       /** The store revisions of saves a worker died without answering: a stored copy at one of them
        *  is the page's own write, not somebody else's. */
       readonly own: readonly string[];
+      /** Whether a save of this editing session already wrote over the stored map, so its automatic
+       *  version of the map as the session found it is no longer due. */
+      readonly versioned: boolean;
       /** The content rows the game lowers a script through. */
       readonly content: LoweringRows;
       /** The content's names, which each save checks the stored documents against as the game's
@@ -59,6 +63,9 @@ export type SaveRequest =
       readonly copy?: CopyStamp;
       /** Set to write over the stored map in the bin, which takes it out of the bin. */
       readonly restore?: true;
+      /** Set to name a version: the label is written at the revision of this save, and the stored map
+       *  is then kept as a named version. */
+      readonly label?: string;
       /** The main map's terrain as the game's lists show it, its pixels transferred; absent to keep
        *  the stored one. */
       readonly preview?: RgbaImage;
@@ -87,6 +94,11 @@ export type SaveResponse =
       readonly assets: readonly AssetId[];
       /** Whether the store holds a terrain preview of it. */
       readonly preview: boolean;
+      /** How keeping the named version of a save that names one ended. */
+      readonly named?: VersionPut;
+      /** Set when the session's automatic version of the stored map could not be made before this
+       *  save wrote over it. */
+      readonly sessionVersionLost?: true;
     }
   | { readonly kind: 'refused'; readonly id: number; readonly failure: SaveFailure }
   /** The map as one zip, its buffer transferred. */

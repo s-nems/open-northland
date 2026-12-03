@@ -79,6 +79,8 @@ export const save = {
     savedCopy: "Mappa salvata in «Le mie mappe» come «{name}». D'ora in poi si salva da sola.",
     savedCopyManual: 'Mappa salvata in «Le mie mappe» come «{name}».',
     failed: 'Non è stato possibile salvare la mappa. Il motivo è sotto «Non salvata» nella barra in alto.',
+    sessionVersionLost:
+      'Mappa salvata, ma non è stato possibile conservarne la versione precedente a questa sessione di modifica.',
   },
   leave: {
     title: 'La mappa non è salvata',

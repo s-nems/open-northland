@@ -82,10 +82,10 @@ export function browserMapVersionStore(): MapVersionStore {
       const facts = await mapZipVersion(zip);
       if (facts === null || facts.mapId !== mapId)
         return { kind: 'failed', message: 'A version is the zip of its own map' };
-      const { mapId: _, ...described } = facts;
+      const { mapId: _, title, ...described } = facts;
       const wanted =
         kind.kind === 'manual'
-          ? manualVersionName(described.label, described.revision)
+          ? manualVersionName(title, described.label, described.revision)
           : autoVersionName(new Date(madeAt), kind.reason);
       let made: MapVersionEntry | undefined;
       // A throw in a request's handler aborts the transaction, which then reports only the abort.

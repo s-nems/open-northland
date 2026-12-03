@@ -10,6 +10,7 @@ import { createInstalledMapStore, type InstalledMapStore } from '../../../src/co
 import { BIN_KEEPS_DAYS } from '../../../src/editor/library/cards.js';
 import { createLibraryClient } from '../../../src/editor/library/client.js';
 import { createLibrary, type Library, type LibraryDeps } from '../../../src/editor/library/view.js';
+import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import {
   COPY_ID,
@@ -393,7 +394,7 @@ describe('„Moje mapy”', () => {
 
   it('says a file read in took a copy name, and puts the keyboard on its new card', async () => {
     const { library } = await twoMaps((store) => ({
-      worker: libraryClientOver(() => ({ store, fullOf: 'browser' })),
+      worker: libraryClientOver(() => ({ store, fullOf: 'browser', versions: browserMapVersionStore() })),
       copyStamp: () => ({ id: LOADED_ID, made: SAVED, pack: PACK }),
       takenTitles: async () => [{ pol: 'Dolina' }],
     }));

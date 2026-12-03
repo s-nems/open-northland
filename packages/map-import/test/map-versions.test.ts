@@ -4,8 +4,10 @@ import {
   autoReasonOfName,
   autoVersionName,
   freeVersionName,
+  type MapVersionEntry,
   manualVersionName,
   mapZipVersion,
+  versionFileName,
 } from '../src/map-versions.js';
 import { mapZip } from '../src/map-zip.js';
 
@@ -23,11 +25,36 @@ const zipWithMeta = (meta: unknown): Uint8Array =>
   );
 
 describe("a version's file name", () => {
-  it('is the label of a named version, or its revision where the label leaves no name', () => {
-    expect(manualVersionName('4.0 / beta', 3)).toBe('4.0 beta.zip');
-    expect(manualVersionName('???', 3)).toBe('revision 3.zip');
-    expect(manualVersionName(null, 7)).toBe('revision 7.zip');
-    expect(manualVersionName('x'.repeat(64), 1)).toBe(`${'x'.repeat(60)}.zip`);
+  it('is the title and label of a named version, its revision where the label leaves no name', () => {
+    expect(manualVersionName('Wielka Kolonizacja', '4.0 / beta', 3)).toBe('Wielka Kolonizacja 4.0 beta.zip');
+    expect(manualVersionName('Mapa', '???', 3)).toBe('Mapa revision 3.zip');
+    expect(manualVersionName(null, null, 7)).toBe('revision 7.zip');
+    expect(manualVersionName('t'.repeat(80), 'x'.repeat(64), 1)).toBe(
+      `${'t'.repeat(60)} ${'x'.repeat(60)}.zip`,
+    );
+  });
+
+  it("keeps a long name within a file system's bytes", () => {
+    const name = manualVersionName('地'.repeat(60), '图'.repeat(60), 1);
+    expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
+    expect(name.startsWith('地'.repeat(60))).toBe(true);
+  });
+
+  it('downloads an automatic version under the title, its time and reason', () => {
+    const auto: MapVersionEntry = {
+      kind: 'auto',
+      reason: 'session',
+      name: 'Auto/2026-12-03 14-05 session.zip',
+      label: '4.0',
+      revision: 9,
+      savedAt: null,
+      release: '0.9.0',
+      mapFormat: 1,
+      madeAt: 0,
+      size: 1,
+    };
+    expect(versionFileName('Mapa', auto)).toBe('Mapa 2026-12-03 14-05 session.zip');
+    expect(versionFileName('Mapa', { ...auto, kind: 'manual', name: 'x.zip' })).toBe('Mapa 4.0.zip');
   });
 
   it('is the local minute and the reason of an automatic version, under Auto/, and reads back', () => {
@@ -49,6 +76,8 @@ describe('what a version zip says of itself', () => {
     const facts = await mapZipVersion(
       zipWithMeta({
         header: { document: 'meta', format: 1, map: MAP },
+        title: { pol: 'Wielka Kolonizacja', eng: 'Great Colonisation' },
+        language: 'pol',
         identity: {
           revision: 9,
           saved: { release: '0.9.0', at: '2026-12-03T14:05:00Z' },
@@ -63,6 +92,7 @@ describe('what a version zip says of itself', () => {
       savedAt: Date.UTC(2026, 11, 3, 14, 5),
       release: '0.9.0',
       mapFormat: 1,
+      title: 'Wielka Kolonizacja',
     });
   });
 
@@ -75,6 +105,7 @@ describe('what a version zip says of itself', () => {
       savedAt: null,
       release: '',
       mapFormat: 7,
+      title: null,
     });
     expect(await mapZipVersion(zipWithMeta({ identity: { revision: 2 } }))).toBeNull();
     expect(await mapZipVersion(text('PK not a zip'))).toBeNull();

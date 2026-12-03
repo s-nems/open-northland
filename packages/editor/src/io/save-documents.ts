@@ -25,6 +25,22 @@ type Identity = MetaDocument['identity'];
 /** The revision a save writes over `identity`: one more, held at the format's highest. */
 const nextRevision = (identity: Identity): number => Math.min(identity.revision + 1, MAX_REVISION);
 
+/** The identity a save writes over `identity`: the next revision, saved at `stamp`, and with `label`
+ *  the version named at that revision; without one the version `identity` names stays. */
+function identityAfter(identity: Identity, stamp: SaveStamp, label: string | undefined): Identity {
+  const revision = nextRevision(identity);
+  return {
+    ...identity,
+    revision,
+    saved: stamp,
+    ...(label === undefined ? {} : { version: { label, revision } }),
+  };
+}
+
+/** Whether `identity` already names version `label` and holds no change since it was named. */
+const namesUnchanged = (identity: Identity, label: string): boolean =>
+  identity.version?.label === label && identity.version.revision === identity.revision;
+
 /** A map's documents as its store serves them, in the shapes `MapFiles` carries them; a document the
  *  store lacks is absent. Its meta document holds the map's identity. */
 export interface StoredMap {
@@ -58,13 +74,15 @@ interface DocumentsSave {
  * and keeps the revision, so an edit undone before the save costs no write. Only the
  * candidates are written out, a terrain through a pass over its lanes; over a `lifted` map a save
  * that writes anything writes every document. The identity is the stored meta document's: the
- * model's lends every other field.
+ * model's lends every other field. A `label` names a version at the revision the save writes, which
+ * writes the meta document unless the stored identity names that label with no change since.
  */
 export function saveDocuments(
   map: MapContent,
   edited: Iterable<DocumentRef>,
   stored: StoredMap,
   stamp: SaveStamp,
+  label?: string,
 ): DocumentsSave {
   const writes: DocumentWrite[] = [];
   let metaEdited = false;
@@ -83,35 +101,47 @@ export function saveDocuments(
     if (text !== storedText(stored, ref)) writes.push({ ...ref, text });
   }
   const withEditor = (list: DocumentWrite[]): DocumentWrite[] => (editor === null ? list : [...list, editor]);
+  const named = label !== undefined && !namesUnchanged(storedIdentity(stored), label);
   const unchanged =
-    writes.length === 0 && (!metaEdited || metaText(map, storedIdentity(stored)) === stored.documents.meta);
+    !named &&
+    writes.length === 0 &&
+    (!metaEdited || metaText(map, storedIdentity(stored)) === stored.documents.meta);
   if (unchanged) {
     const only = withEditor([]);
     return only.length === 0
       ? { writes: only, stored }
       : { writes: only, stored: storedAfter(stored, only, map) };
   }
-  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp);
-  const identity = storedIdentity(stored);
-  const next = { ...identity, revision: nextRevision(identity), saved: stamp };
-  writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
+  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, label);
+  writes.push({
+    subMap: null,
+    document: 'meta',
+    text: metaText(map, identityAfter(storedIdentity(stored), stamp, label)),
+  });
   const all = withEditor(writes);
   return { writes: all, stored: storedAfter(stored, all, map) };
 }
 
 /**
  * What the first save of `map` writes, into a store that holds nothing of it: every document, the
- * meta document with the map's own identity and `stamp` as its saved time.
+ * meta document with the map's own identity, `stamp` as its saved time and `label` as a version
+ * named at its revision.
  */
-export function newMapDocuments(map: MapContent, stamp: SaveStamp): DocumentsSave {
-  return everyDocument(map, { ...map.meta.identity, saved: stamp });
+export function newMapDocuments(map: MapContent, stamp: SaveStamp, label?: string): DocumentsSave {
+  const { identity } = map.meta;
+  const version = label === undefined ? {} : { version: { label, revision: identity.revision } };
+  return everyDocument(map, { ...identity, saved: stamp, ...version });
 }
 
 /** What a save writes that writes every document of `map` over `stored`: the meta document with the
- *  stored identity at its next revision and `stamp` as its saved time. */
-export function rewrittenDocuments(map: MapContent, stored: StoredMap, stamp: SaveStamp): DocumentsSave {
-  const identity = storedIdentity(stored);
-  return everyDocument(map, { ...identity, revision: nextRevision(identity), saved: stamp });
+ *  stored identity at its next revision (`identityAfter`). */
+export function rewrittenDocuments(
+  map: MapContent,
+  stored: StoredMap,
+  stamp: SaveStamp,
+  label?: string,
+): DocumentsSave {
+  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, label));
 }
 
 /** Every document of `map` written out, the meta document under `identity`, and the editor's. */

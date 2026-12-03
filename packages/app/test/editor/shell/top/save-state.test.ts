@@ -95,6 +95,7 @@ function saverIn(state: Partial<SaverState>) {
         Object.assign(shown, { unsaved: calls.unsavedAfter, status: 'saved', failure: null });
       return calls.next;
     },
+    nameVersion: async () => calls.next,
     setTyping: () => undefined,
     listen(listener) {
       listeners.add(listener);
@@ -508,6 +509,15 @@ describe('the save state of the top bar', () => {
     editAndRest();
     await settled();
     expect([calls.saves, toasts.length]).toEqual([4, 2]);
+  });
+
+  it('tells an autosave that could not keep the session version first', async () => {
+    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
+    const { toasts, editAndRest } = mounted(saver);
+    calls.next = { saved: true, mapId: MAP_ID, title: { pol: 'Dolina' }, sessionVersionLost: true };
+    editAndRest();
+    await settled();
+    expect(toasts).toEqual(['Mapa zapisana, ale nie udało się zachować jej wersji sprzed tej sesji edycji.']);
   });
 
   it('leaves a removed map only by a save as a new map', async () => {

@@ -77,6 +77,7 @@ export const save = {
     savedCopy: 'Mapa zapisana w „Moich mapach” jako „{name}”. Od teraz zapisuje się sama.',
     savedCopyManual: 'Mapa zapisana w „Moich mapach” jako „{name}”.',
     failed: 'Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.',
+    sessionVersionLost: 'Mapa zapisana, ale nie udało się zachować jej wersji sprzed tej sesji edycji.',
   },
   leave: {
     title: 'Mapa nie jest zapisana',

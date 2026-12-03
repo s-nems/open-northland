@@ -81,6 +81,8 @@ export const save = {
     savedCopyManual: 'Karte in „Meine Karten“ als „{name}“ gespeichert.',
     failed:
       'Die Karte konnte nicht gespeichert werden. Der Grund steht unter „Nicht gespeichert“ in der oberen Leiste.',
+    sessionVersionLost:
+      'Karte gespeichert, aber der Stand vor dieser Bearbeitungssitzung ließ sich nicht als Version aufbewahren.',
   },
   leave: {
     title: 'Die Karte ist nicht gespeichert',
