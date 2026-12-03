@@ -44,6 +44,9 @@ const EDITOR_SOURCE_PREFIXES = [
   'packages/editor/',
 ];
 
+/** The bundler's shared interop helpers, a chunk of no repository module that it emits without a map. */
+const BUNDLER_RUNTIME_CHUNK = 'rolldown-runtime';
+
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 /** Why there is no build to read, or null; the client identity hashes the client packages' sources
@@ -70,9 +73,10 @@ function importChain(importers, key) {
   return chain.join(' > ');
 }
 
-function sourcesOf(file) {
-  const sources = bundledSources(maps, basename(file));
-  assert.ok(sources !== null, `${file} has no source map in ${APP_SOURCE_MAPS}`);
+function sourcesOf(chunk) {
+  if (chunk.name === BUNDLER_RUNTIME_CHUNK) return [];
+  const sources = bundledSources(maps, basename(chunk.file));
+  assert.ok(sources !== null, `${chunk.file} has no source map in ${APP_SOURCE_MAPS}`);
   return sources;
 }
 
@@ -101,7 +105,7 @@ test("the menu's, a relayed game's and a match's first downloads carry no editor
   const editorKeys = staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys();
   const editorSources = [...editorKeys]
     .filter((key) => manifest[key].file.endsWith('.js'))
-    .flatMap((key) => sourcesOf(manifest[key].file));
+    .flatMap((key) => sourcesOf(manifest[key]));
   for (const prefix of EDITOR_SOURCE_PREFIXES) {
     assert.ok(
       editorSources.some((source) => source.startsWith(prefix)),
@@ -116,7 +120,7 @@ test("the menu's, a relayed game's and a match's first downloads carry no editor
     const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
     if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
     if (!chunk.file.endsWith('.js')) continue;
-    const sources = sourcesOf(chunk.file).filter(isEditorSource);
+    const sources = sourcesOf(chunk).filter(isEditorSource);
     if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
   }
   assert.deepEqual(carried, []);
@@ -131,7 +135,7 @@ test("the menu's, a relayed game's and a match's first downloads carry no Ogg Op
   const carried = [];
   for (const { chunk, via } of firstDownloadChunks(manifest, entry)) {
     if (!chunk.file.endsWith('.js')) continue;
-    const sources = sourcesOf(chunk.file).filter((source) => OPUS_DECODER_SOURCES.includes(source));
+    const sources = sourcesOf(chunk).filter((source) => OPUS_DECODER_SOURCES.includes(source));
     if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
   }
   assert.deepEqual(carried, []);
