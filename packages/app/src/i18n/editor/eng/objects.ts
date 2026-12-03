@@ -18,7 +18,7 @@ export const objects = {
   categories: {
     label: 'What you place',
     plants: {
-      label: '%s',
+      label: 'Plants',
       tip: 'Trees, bushes, mushrooms, herbs and grain, and the meadow’s grass, flowers and swamps.',
       words: 'plant tree forest wood bush mushroom herb grass flower',
     },
