@@ -61,6 +61,11 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - What a stored tribe means is the format's rule (`script/own-people.ts` in map-format): absent is the
   seat's own people, a seat's own tribe is never written but by a hero, and a change of a seat's tribe
   or a unit's owner renormalizes through it. No edit restates the rule.
+- Who a person may be is what his people offers (`objects/identity-offers.ts`): professions, a
+  soldier's weapons, heroes and a civilian's age and sex, read from the content, never a fixed list. A
+  pick changes his identity as one step and clears what the new one does not hold.
+- A rule line or a plan task shows its figure or identity as one slot, picked whole: a people, the
+  seat's own first, then a monster species. No slot shows a figure's tribe or job apart.
 - A building unit's house fields are read and written only in `objects/building-house.ts` and the
   app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
 - The editor offers every look of every building set for any seat. Nothing assumes one set per tribe
