@@ -97,6 +97,24 @@ describe('a slot of the opened rule', () => {
     expect(control('actions:2:slot:point').getAttribute('aria-label')).toBe('punkt: „Plaża”');
   });
 
+  it('adds the first player from the seat of a map without players, filling the slot in one step', async () => {
+    const blank = { kind: 'spawnPeople', seat: null, tribe: null, job: null, point: null, into: 'none' };
+    const { model, history } = await openRulesStage({
+      ...withActions({ ...blank, behavior: [], count: 1 }),
+      seats: [],
+    });
+    click(ruleRow(1));
+    click(control('actions:3:slot:seat'));
+    expect(menu()?.textContent).toContain('Mapa nie ma jeszcze graczy.');
+    click(buttonNamed('Dodaj gracza'));
+    expect(model.main.script.seats).toMatchObject([{ seat: 0, control: 'human', tribe: 'viking' }]);
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 0, tribe: 'viking' });
+    expect(history.nextUndo?.name.key).toBe('players.steps.addPlayer');
+    history.undo();
+    expect(model.main.script.seats).toEqual([]);
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: null });
+  });
+
   it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {
     const { map } = await openRulesStage();
     click(ruleRow(5));

@@ -305,7 +305,9 @@ export {
   restingSlot,
   type SlotLine,
   type SlotPick,
+  seatTribesOf,
   slotPick,
   slotValue,
+  startedSlot,
   switchedSlot,
 } from './slots.js';

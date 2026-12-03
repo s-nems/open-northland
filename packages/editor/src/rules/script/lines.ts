@@ -9,6 +9,7 @@ import {
 } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { type CatalogueEntry, familyOf, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
+import { startedSlot } from '../slots.js';
 import { blankGoal, blankResult } from './blank.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { ownGroups } from './people.js';
@@ -244,18 +245,22 @@ export function addRuleWith(
 }
 
 /**
- * What picker entry `entry` writes ({@link entryWrites}) as the last line of rule `id`: a blank
- * condition through {@link addLine}, which minds the pause, a blank action, or a shortcut's two lines.
+ * What picker entry `entry` writes ({@link entryWrites}) as the last line of rule `id`: a new condition
+ * through {@link addLine}, which minds the pause, a new action, or a shortcut's two lines, each as a
+ * new line starts ({@link startedSlot}).
  */
 export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEntry): AddedLine {
   const writes = entryWrites(entry);
   switch (writes.writes) {
     case 'condition':
-      return addLine(script, id, { list: 'conditions', line: blankGoal(writes.kind) });
+      return addLine(script, id, startedSlot({ list: 'conditions', line: blankGoal(writes.kind) }, script));
     case 'action':
-      return addLine(script, id, { list: 'actions', line: blankResult(writes.kind) });
+      return addLine(script, id, startedSlot({ list: 'actions', line: blankResult(writes.kind) }, script));
     case 'shortcut': {
-      const first = blankResult(SHORTCUT_ROWS[writes.shortcut].first);
+      const { line: first } = startedSlot(
+        { list: 'actions', line: blankResult(SHORTCUT_ROWS[writes.shortcut].first) },
+        script,
+      );
       // An action changes no rule's pace and is never refused.
       return { ...addShortcut(script, id, writes.shortcut, first), pause: null, refused: null };
     }

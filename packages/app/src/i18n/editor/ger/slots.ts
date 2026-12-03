@@ -9,6 +9,7 @@ export const slots = {
   leaveOut: 'Diesen Teil aus dem Satz nehmen',
   controls: { human: 'Mensch', computer: 'Computer', none: 'geschlossen' },
   noSeats: 'Die Karte hat noch keine Spieler.',
+  addPlayer: 'Spieler hinzufügen',
   openPlayers: 'Spieler öffnen',
   wholeMap: 'die ganze Karte',
   groupNumber: 'Gruppe Nr. {number}',

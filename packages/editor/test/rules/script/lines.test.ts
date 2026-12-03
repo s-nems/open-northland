@@ -122,7 +122,9 @@ describe('rule lines', () => {
     const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', kind: 'timePassed' });
     expect(condition.refused).toBe('oneInterval');
     const action = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'allowHouseType' });
-    expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([blankResult('allowHouseType')]);
+    expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([
+      { ...blankResult('allowHouseType'), seat: 0, tribe: 'viking' },
+    ]);
     const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'setStance' });
     expect(ruleOf(diplomacy.script, 'r4').actions.slice(1)).toEqual([
       blankResult('setStance'),
@@ -134,7 +136,30 @@ describe('rule lines', () => {
         .actions.slice(1)
         .map((line) => line.kind),
     ).toEqual(['allowHouseType', 'discoverHouseType']);
+    expect(ruleOf(unlock.script, 'r4').actions[2]).toMatchObject({ seat: 0, tribe: 'viking' });
     expect(unlock.step.key).toBe('rules.steps.newAction');
+  });
+
+  it('starts a new line on the one seat a person plays, counting one, but leaves the seat while several do', () => {
+    const counted = addEntry(rulesScript(), 'r4', { table: 'goals', kind: 'inhabitantCount' });
+    expect(ruleOf(counted.script, 'r4').conditions.at(-1)).toEqual({
+      kind: 'inhabitantCount',
+      seat: 0,
+      count: 1,
+    });
+    // Animals keep the wild seat they start on.
+    const animal = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'spawnAnimal' });
+    expect(ruleOf(animal.script, 'r4').actions.at(-1)).toMatchObject({ seat: 'wild' });
+    const two = rulesScript();
+    const seats = two.seats.map((entry) =>
+      entry.seat === 1 ? { ...entry, control: 'human' as const } : entry,
+    );
+    const shared = addEntry({ ...two, seats }, 'r4', { table: 'goals', kind: 'inhabitantCount' });
+    expect(ruleOf(shared.script, 'r4').conditions.at(-1)).toEqual({
+      kind: 'inhabitantCount',
+      seat: null,
+      count: 1,
+    });
   });
 
   it('moves an action to another place in the order', () => {

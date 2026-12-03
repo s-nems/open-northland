@@ -9,6 +9,7 @@ export const slots = {
   leaveOut: 'Убрать эту часть из предложения',
   controls: { human: 'человек', computer: 'компьютер', none: 'закрыт' },
   noSeats: 'На карте пока нет игроков.',
+  addPlayer: 'Добавить игрока',
   openPlayers: 'Открыть этап «Игроки»',
   wholeMap: 'всю карту',
   groupNumber: 'группа № {number}',

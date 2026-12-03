@@ -8,6 +8,7 @@ export const slots = {
   leaveOut: 'Remove this part from the sentence',
   controls: { human: 'human', computer: 'computer', none: 'closed' },
   noSeats: 'The map has no players yet.',
+  addPlayer: 'Add a player',
   openPlayers: 'Open Players',
   wholeMap: 'the whole map',
   groupNumber: 'group no. {number}',

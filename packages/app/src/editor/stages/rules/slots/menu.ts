@@ -14,10 +14,12 @@ import {
   type ScriptIndex,
   type SlotLine,
   type SlotPick,
+  seatTribesOf,
   sentenceText,
   setLine,
   slotPick,
   slotValue,
+  startedSlot,
   switchedSlot,
   type TextScriptEdit,
   TRAIT_PRESETS,
@@ -190,11 +192,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     value: slotValue(slot, target.field),
     put: (values, made) =>
       edit(target, (now) => {
-        const filled = filledSlot(now, values, names);
+        // A seat the made edit adds is read from the script it made.
+        const filled = filledSlot(now, values, made === undefined ? names : seatTribesOf(made.script));
         // A value the line holds already, typed again or chosen again, is no undo step.
         if (made === undefined && JSON.stringify(filled.line) === JSON.stringify(now.line)) return null;
         const line = setLine(made?.script ?? scope.script, target.rule, target.index, filled);
-        return made === undefined ? line : { ...line, base: made.base, step: made.step };
+        if (made === undefined) return line;
+        const parts = [...new Set([...made.parts, ...line.parts])];
+        return { ...line, base: made.base, step: made.step, parts };
       }),
     putPage: (made) => writePage(target, made),
     leaveFor(go) {
@@ -467,7 +472,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const family = familyOf(slot.list === 'conditions' ? 'goals' : 'results', slot.line.kind);
     if (family === null) return [];
     const entries: ChoiceEntry[] = family.kinds.map((kind) => {
-      const switched = switchedSlot(slot, kind, names);
+      const switched = startedSlot(switchedSlot(slot, kind, names), scope.script);
       const sentence =
         switched.list === 'conditions'
           ? goalSentence(switched.line, reading.context)
@@ -479,7 +484,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           edit(target, (now) =>
             kind === now.line.kind
               ? null
-              : setLine(scope.script, target.rule, target.index, switchedSlot(now, kind, names)),
+              : setLine(
+                  scope.script,
+                  target.rule,
+                  target.index,
+                  startedSlot(switchedSlot(now, kind, names), scope.script),
+                ),
           ),
       };
     });

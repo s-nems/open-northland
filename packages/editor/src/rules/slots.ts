@@ -16,6 +16,7 @@ import {
   type LineField,
   MASK_BITS,
   RESULT_FIELDS,
+  type ScriptDocument,
   storedIn,
   WEATHER_DENSITY_MAX,
   WEATHER_DENSITY_STEP,
@@ -321,6 +322,34 @@ export function filledSlot<Slot extends SlotLine>(
   // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
   // over the list's whole table.
   return { ...slot, line } as Slot;
+}
+
+/** The tribe of each seat of `script`, as a slot edit reads it. */
+export function seatTribesOf(script: ScriptDocument): SeatTribes {
+  return { seatTribe: (seat) => script.seats.find((entry) => entry.seat === seat)?.tribe };
+}
+
+/** The seat of `script` a person plays where it is the only one; null where none or several are. */
+function onlyHumanSeat(script: ScriptDocument): number | null {
+  const humans = script.seats.filter((entry) => entry.control === 'human');
+  return humans.length === 1 ? (humans[0]?.seat ?? null) : null;
+}
+
+/**
+ * `slot` as a new line of `script` starts: an unfilled seat a player may hold takes the one seat a
+ * person plays where the map has exactly one, its tribe beside it, and an unfilled count takes one.
+ */
+export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDocument): Slot {
+  const human = onlyHumanSeat(script);
+  const values: Record<string, unknown> = {};
+  for (const field of fieldsOf(slot)) {
+    if (readInWords(field) || storedIn(slot.line, field.name) !== null) continue;
+    const pick = slotPick(slot, field.name);
+    if (field.name === SEAT_FIELD && pick.kind === 'seat' && pick.form !== 'wild' && human !== null)
+      values[field.name] = human;
+    if (field.name === COUNT_FIELD && pick.kind === 'number') values[field.name] = FIRST_COUNT;
+  }
+  return filledSlot(slot, values, seatTribesOf(script));
 }
 
 /** `slot` with field `name`, one a flip switches, flipped. Throws for any other field. */

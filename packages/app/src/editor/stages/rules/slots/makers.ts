@@ -1,4 +1,5 @@
-import { freeLabel } from '@open-northland/editor/model';
+import { freeLabel, type ModelPart } from '@open-northland/editor/model';
+import { addSeats, freeSeats, playerStep } from '@open-northland/editor/players';
 import {
   addGroup,
   addPlace,
@@ -34,6 +35,9 @@ import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import type { SlotMenuDeps } from './menu.js';
 
 /** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
+/** The part of the map model a new player touches. */
+const SEAT_PARTS: readonly ModelPart[] = ['seats'];
+
 interface NameTexts {
   readonly title: string;
   readonly subtitle?: string;
@@ -154,13 +158,22 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   function parts(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
     const { value, target } = editing;
     switch (pick.kind) {
-      case 'seat':
-        return scope.script.seats.length > 0
-          ? []
-          : [
-              noteLine(slots.noSeats),
-              wide(slots.openPlayers, () => editing.leaveFor(() => deps.openStage('players'))),
-            ];
+      case 'seat': {
+        if (scope.script.seats.length > 0) return [];
+        // The first player of a map without players, put in the slot in the same step.
+        const addPlayer = (): void => {
+          const seat = freeSeats(scope.script)[0];
+          if (seat === undefined) return;
+          const script = addSeats(scope.script, deps.model.editor.kind, 1);
+          const step = playerStep('addPlayer', { seat });
+          editing.put({ [target.field]: seat }, { base: scope.script, script, step, parts: SEAT_PARTS });
+        };
+        return [
+          noteLine(slots.noSeats),
+          wide(slots.addPlayer, addPlayer),
+          wide(slots.openPlayers, () => editing.leaveFor(() => deps.openStage('players'))),
+        ];
+      }
       case 'place': {
         const { place } = pick;
         const proposed = freeLabel(

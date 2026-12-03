@@ -9,6 +9,7 @@ export const slots = {
   leaveOut: '從句子中去掉這一部分',
   controls: { human: '真人', computer: '電腦', none: '已關閉' },
   noSeats: '地圖還沒有玩家。',
+  addPlayer: '新增玩家',
   openPlayers: '開啟「玩家」階段',
   wholeMap: '整張地圖',
   groupNumber: '群組 {number} 號',
