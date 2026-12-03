@@ -455,6 +455,15 @@ export class InstalledMapChangedError extends Error {
   }
 }
 
+/** A write that would move a stored map into a newer map format, refused since its stored files in
+ *  the older format could not be kept first: the map stays as it was, readable in that format. */
+export class MigrationNotKeptError extends Error {
+  constructor() {
+    super('The stored map in its older format was not kept');
+    this.name = 'MigrationNotKeptError';
+  }
+}
+
 /** The one error a full store reaches the page as, on every platform: the web budget, the browser's
  *  quota or a full disk under the desktop store. */
 export class MapStorageFullError extends Error {

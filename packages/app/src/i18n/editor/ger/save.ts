@@ -49,6 +49,8 @@ export const save = {
     binned:
       'Diese Karte wurde inzwischen in den Papierkorb gelegt, zum Beispiel in einem anderen Fenster. „Wiederherstellen und speichern“ holt sie mit deinen Änderungen aus dem Papierkorb.',
     failed: 'Die Karte konnte nicht gespeichert werden.',
+    migrationNotKept:
+      'Diese Karte ist in einem älteren Format gespeichert. Vor der Umstellung auf das aktuelle ließ sich keine Kopie im alten Format aufbewahren, daher hat der Editor sie nicht überschrieben.',
   },
   details: 'Einzelheiten',
   storedIntact: 'Der letzte Speicherstand von {time} ist unversehrt.',

@@ -34,6 +34,7 @@ const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[
   changed: ['saveAsNew', 'openStored'],
   removed: ['saveAsNew'],
   binned: ['restoreAndSave', 'saveAsNew'],
+  migrationNotKept: ['retry', 'exportFile', 'openLibrary'],
 };
 
 const BYTES_PER_MIB = 1024 * 1024;
@@ -69,6 +70,8 @@ export function saveCause(failure: SaveFailure, words: SaveWords): string {
       return words.cause.removed;
     case 'binned':
       return words.cause.binned;
+    case 'migrationNotKept':
+      return words.cause.migrationNotKept;
     case 'failed':
       return words.cause.failed;
   }

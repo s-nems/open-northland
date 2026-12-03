@@ -46,6 +46,8 @@ export const save = {
     binned:
       'This map was moved to the bin in the meantime, for example in another window. "Restore and save" takes it out of the bin with your changes.',
     failed: 'The map could not be saved.',
+    migrationNotKept:
+      'This map is stored in an older format. Its copy in that format could not be kept before moving it to the current one, so the editor did not write over it.',
   },
   details: 'Details',
   storedIntact: 'The last save from {time} is intact.',

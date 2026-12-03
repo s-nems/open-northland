@@ -48,6 +48,8 @@ export const save = {
     binned:
       "Nel frattempo questa mappa è stata spostata nel cestino, per esempio in un'altra finestra. «Ripristina e salva» la toglie dal cestino con le tue modifiche.",
     failed: 'Non è stato possibile salvare la mappa.',
+    migrationNotKept:
+      "Questa mappa è salvata in un formato più vecchio. Non è stato possibile conservarne una copia in quel formato prima di passarla a quello attuale, quindi l'editor non l'ha sovrascritta.",
   },
   details: 'Dettagli',
   storedIntact: "L'ultimo salvataggio delle {time} è intatto.",

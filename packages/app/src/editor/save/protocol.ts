@@ -7,7 +7,8 @@ import type { MissingFile } from '../map-file/refusal.js';
 import type { VersionPut } from '../versions/store.js';
 
 /** Why a save wrote nothing: the store has no room, the stored map is no longer the one the editor
- *  opened or is gone, or anything else went wrong. Either way the stored map is as it was. */
+ *  opened or is gone, its older format could not be kept, or anything else went wrong. Either way the
+ *  stored map is as it was. */
 export type SaveFailure =
   | {
       /** The browser's quota or the disk ran out; the editor's maps count against no budget of the
@@ -20,6 +21,9 @@ export type SaveFailure =
   | { readonly kind: 'removed' }
   /** Somebody moved the stored map into the bin; a save that restores it may still write. */
   | { readonly kind: 'binned' }
+  /** The stored map is in an older map format, which could not be kept as a version before the save
+   *  moved it into this one. */
+  | { readonly kind: 'migrationNotKept' }
   | { readonly kind: 'failed'; readonly message: string };
 
 /** Whether the same write may succeed when tried again: nothing was refused, or the store had no room

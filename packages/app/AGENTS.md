@@ -114,6 +114,9 @@ Paths below are under `editor/`.
 - A restore puts a version back as the working copy under the same id (`versions/restore.ts`, in the
   library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
   it. The editor then opens the map again. The versions panel works through `versions/open-map.ts`.
+- A write that moves a stored map into a newer format goes through only after the store kept the
+  stored files, unlifted, as a version (`keepBeforeMigration`); otherwise the save is refused
+  (`migrationNotKept`) and the map stays readable in its older format.
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
   build the editor address from the app's `view/address/editor-address.ts` alone, never an editor
   module.

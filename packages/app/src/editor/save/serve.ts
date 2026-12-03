@@ -24,6 +24,7 @@ import {
   type InstalledMapRecord,
   inBin,
   MapStorageFullError,
+  MigrationNotKeptError,
 } from '../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../content/map-source/store.js';
 import { diag } from '../../diag/index.js';
@@ -387,5 +388,6 @@ function storeFailure(error: unknown, fullOf: SaveStore['fullOf'], needs: number
 function failureOf(error: unknown): SaveFailure {
   if (error instanceof SaveRefused) return error.failure;
   if (error instanceof InstalledMapChangedError) return { kind: 'changed' };
+  if (error instanceof MigrationNotKeptError) return { kind: 'migrationNotKept' };
   return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
 }

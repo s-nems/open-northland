@@ -46,6 +46,8 @@ export const save = {
     binned:
       'Tę mapę przeniesiono w międzyczasie do kosza, na przykład w innym oknie. „Przywróć i zapisz” wyjmie ją z kosza razem z twoimi zmianami.',
     failed: 'Nie udało się zapisać mapy.',
+    migrationNotKept:
+      'Ta mapa jest zapisana w starszym formacie. Przed przeniesieniem jej do obecnego nie udało się zachować jej kopii w starym formacie, więc edytor jej nie nadpisał.',
   },
   details: 'Szczegóły',
   storedIntact: 'Ostatni zapis z {time} jest nienaruszony.',

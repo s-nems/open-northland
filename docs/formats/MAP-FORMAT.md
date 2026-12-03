@@ -1209,6 +1209,9 @@ From release 0.9.0:
   hyphens; a sub-map id up to 32 of those; an extension up to 8 lower-case letters or digits. At most 8,192 files per map (`MAX_STORED_MAP_FILES`).
 - No version change deletes a map. An unreadable map, or one a step fails on (`version.unliftable`),
   stays stored and listed, and its files can be saved.
+- A save that moves a stored editor map into a newer format first keeps the stored files, unlifted,
+  as an automatic version; one that cannot keep them writes nothing, and the map stays stored in its
+  older format.
 - A store's data beside an editor map (rules fingerprint, list row) is a cache, rebuilt from the
   lifted documents by a build with other code, content or format.
 - Steps key on `format`, never the release. Content renames take no step. Converted originals are

@@ -36,7 +36,11 @@ import {
 import { rebuiltListing } from '../../../src/content/map-source/relist.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
 import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
+import {
+  createInstalledMapStore,
+  type InstalledMapStore,
+  type InstalledMapStoreOptions,
+} from '../../../src/content/map-source/store.js';
 import {
   loadVerifiedMapDocuments,
   rawVerifiedMapDocuments,
@@ -47,6 +51,8 @@ import { storedMapZip } from '../../../src/editor/library/zip.js';
 import { loadMapDocuments } from '../../../src/editor/save/documents.js';
 import { createMapSaver } from '../../../src/editor/save/saver.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
+import { makeVersion } from '../../../src/editor/versions/make.js';
+import type { MapVersionStore } from '../../../src/editor/versions/store.js';
 import { directLink, SAVED, storeRevision } from '../../editor/save/support.js';
 
 /**
@@ -118,11 +124,22 @@ function olderRecord(files: ReadonlyMap<MapFileSuffix, Uint8Array>, mapFormat: n
   } as unknown as InstalledMapRecord;
 }
 
-/** A store of this build over the browser's storage, lifting by `steps`. */
-function storeOf(steps: readonly FormatStep[] = STEPS): InstalledMapStore {
+/** Keeps a map as stored before a write migrates it, as the editor's workers do. */
+const keptAsVersion =
+  (versions: MapVersionStore) =>
+  async (id: string, files: ReadonlyMap<MapFileSuffix, Uint8Array>): Promise<boolean> =>
+    (await makeVersion(versions, id, files, { kind: 'auto', reason: 'beforeMigration' }, 1)).kind === 'made';
+
+/** A store of this build over the browser's storage, lifting by `steps`, keeping a map before a
+ *  migration as `keep` does. */
+function storeOf(
+  steps: readonly FormatStep[] = STEPS,
+  keep: InstalledMapStoreOptions['keepBeforeMigration'] = keptAsVersion(browserMapVersionStore()),
+): InstalledMapStore {
   return createInstalledMapStore(browserInstalledMapStorage(), {
     budget: null,
     formatSteps: steps,
+    ...(keep === undefined ? {} : { keepBeforeMigration: keep }),
     relist: {
       running: RUNNING,
       rebuilt: (record, fetchFile) =>
@@ -240,6 +257,14 @@ describe('a map stored in an older format', () => {
     model.setMeta({ ...model.meta, title: { pol: NEW_TITLE } }, ['texts']);
     expect(await saver.save()).toMatchObject({ saved: true, mapId });
     expect(await storedFormats()).toEqual([MAP_FORMAT_VERSION]);
+    // The map as the older release stored it is kept, unlifted, as a version.
+    const versions = browserMapVersionStore();
+    const kept = (await versions.list(mapId)).find(
+      (version) => version.kind === 'auto' && version.reason === 'beforeMigration',
+    );
+    expect(kept?.mapFormat).toBe(REHEARSAL_FORMAT);
+    const keptZip = await readMapZip((await versions.read(mapId, kept?.name ?? '')) ?? new Uint8Array());
+    expect(keptZip.ok && new Map(keptZip.texts)).toEqual(rehearsalTexts(committed.texts));
     const saved = await listed(store);
     expect(saved).toMatchObject({
       mapFormat: MAP_FORMAT_VERSION,
@@ -271,6 +296,33 @@ describe('a map stored in an older format', () => {
     expect(
       validateMap({ copy: 'whole', ...storedMapOf(zip.texts), assets: zip.assets }, NAMES).map?.meta.title,
     ).toEqual({ pol: `${NEW_TITLE} II` });
+  });
+
+  it('stays as it is stored, and readable, when a save cannot keep it before moving it', async () => {
+    await storeOlderMap();
+    const store = storeOf(STEPS, async () => false);
+    const record = await store.fresh(mapId);
+    if (record === null) throw new Error('the store does not list the map');
+    const opened = await loadMapDocuments(mapId, NAMES, store.fetchFor(record), holdsEditorDocument(record));
+    if (opened.map === null) throw new Error('the editor opens no map');
+    const model = openMapModel(opened.map, opened.assets);
+    const saver = createMapSaver({
+      model,
+      stored: true,
+      content: ROWS,
+      names: NAMES,
+      connect: () => directLink(() => ({ store, fullOf: 'browser', versions: browserMapVersionStore() })),
+      desktopPort: () => null,
+      stamp: () => SAVED,
+      revision: storeRevision,
+      copyTitle: async () => null,
+    });
+    model.setMeta({ ...model.meta, title: { pol: NEW_TITLE } }, ['texts']);
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'migrationNotKept' } });
+    expect(await storedFormats()).toEqual([REHEARSAL_FORMAT]);
+    const after = await listed(store);
+    const { files } = await readMapFiles(mapId, store.fetchFor(after), holdsEditorDocument(after));
+    expect(validateMap(files, NAMES, STEPS)).toEqual(current);
   });
 
   it('stays stored, listed and exportable as it is when its step throws', async () => {

@@ -25,6 +25,7 @@ import {
   liftedRecord,
   listingDue,
   MAX_INSTALLED_MAP_BYTES,
+  MigrationNotKeptError,
   newerRecord,
   RECORD_STEPS,
   type RecordStep,
@@ -131,8 +132,9 @@ export interface InstalledMapStore {
   remove(entryId: string, revision?: string): Promise<void>;
   /** Stores `record` over the stored map at revision `base` in one step, writing `files` and keeping
    *  the other files `record` lists, and answers the record as stored. A stored asset is never written
-   *  again. A record of a newer map format must hold every document. The store trusts `record.size`,
-   *  which the web budget counts. */
+   *  again. A record of a newer map format must hold every document, and is written only once the
+   *  stored files are kept (`keepBeforeMigration`), else rejects with `MigrationNotKeptError`. The
+   *  store trusts `record.size`, which the web budget counts. */
   update(
     record: InstalledMapRecord,
     files: ReadonlyMap<MapFileSuffix, Uint8Array>,
@@ -161,6 +163,12 @@ export interface InstalledMapStoreOptions {
   /** Makes again what an editor map's record caches of its documents, when a list finds it due;
    *  without it every record lists as stored. */
   readonly relist?: ListingRefresh;
+  /** Keeps the files of map `mapId` as stored, in an older map format, before a write moves it into a
+   *  newer one, and answers whether it kept them. Without it no such write goes through. */
+  readonly keepBeforeMigration?: (
+    mapId: string,
+    files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+  ) => Promise<boolean>;
 }
 
 function rawMapId(raw: unknown): string | null {
@@ -381,6 +389,17 @@ export function createInstalledMapStore(
       return (await snapshot).get(suffix) ?? null;
     });
   };
+  /** Keeps the files `current` lists as stored, never lifted, before a write moves its map into a newer
+   *  format; throws `MigrationNotKeptError` when they are not kept. */
+  const keepOlderFormat = async (current: InstalledMapRecord): Promise<void> => {
+    const keep = options.keepBeforeMigration;
+    if (keep === undefined) throw new MigrationNotKeptError();
+    const stored = await storage.readMap(current.mapId);
+    if (storedRevision(stored.record) !== current.revision) throw new InstalledMapChangedError();
+    const files = new Map([...stored.files].filter(([suffix]) => current.suffixes.includes(suffix)));
+    const kept = await keep(current.mapId, files).catch(() => false);
+    if (!kept) throw new MigrationNotKeptError();
+  };
   const fetchFor = (record: InstalledMapRecord): ContentFetch => {
     let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
     return storedMapFetch(record.mapId, async (suffix) => {
@@ -551,6 +570,7 @@ export function createInstalledMapStore(
           throw new Error('An update keeps only files of the stored map');
         if (written.some((suffix) => assetOfSuffix(suffix) !== null && current.suffixes.includes(suffix)))
           throw new Error('A stored asset is never written again');
+        if (current.mapFormat < record.mapFormat) await keepOlderFormat(current);
         const entry = stored.valid
           .filter((item) => item.entryId === record.entryId)
           .map((item) => (item.mapId === record.mapId ? record : item));
