@@ -8,6 +8,10 @@
       "source": "./src/ports/index.ts",
       "default": "./dist/ports/index.js"
     },
+    "./script": {
+      "source": "./src/script/index.ts",
+      "default": "./dist/script/index.js"
+    },
     "./session": {
       "source": "./src/session/index.ts",
       "default": "./dist/session/index.js"

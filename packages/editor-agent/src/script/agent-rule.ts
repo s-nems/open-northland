@@ -1,0 +1,87 @@
+import { actionRows, type RuleSituation, timeReadings } from '@open-northland/editor/rules';
+import type {
+  ActionLine,
+  ConditionLine,
+  FolderId,
+  GroupId,
+  Rule,
+  RuleId,
+  TextId,
+} from '@open-northland/map-format';
+
+/** How a rule repeats: not, unpaced or paced by its own conditions, every so many seconds, or at most
+ *  that often after its conditions hold. */
+export type AgentRepeat = boolean | { readonly every: number } | { readonly pause: number };
+
+/** A rule as the agent reads and writes it: the stored rule with its flags explicit and the time
+ *  condition that paces it folded into `repeat`. */
+export interface AgentRule {
+  readonly id: RuleId;
+  readonly label?: string;
+  readonly folder: FolderId;
+  readonly active: boolean;
+  readonly visible: boolean;
+  readonly objective?: TextId;
+  readonly skip: boolean;
+  readonly require: Rule['require'];
+  readonly repeat: AgentRepeat;
+  readonly conditions: readonly ConditionLine[];
+  readonly actions: readonly ActionLine[];
+}
+
+/** An action row of more than one raw line: the lines after `index` continue it, and the editor edits
+ *  the row as one action. */
+export interface ActionRowSpan {
+  readonly index: number;
+  readonly count: number;
+}
+
+export interface RuleView {
+  readonly rule: AgentRule;
+  readonly rows: readonly ActionRowSpan[];
+}
+
+/** A repeating rule's time readings do not depend on what else switches it on. */
+const REPEATING: RuleSituation = { switchedOnAgain: false };
+
+/**
+ * `rule`'s repeat and the conditions left beside it: the interval folds into `every` only as the first
+ * condition, the pause into `pause` only as the last, each as the editor reads it; any other time
+ * condition stays a condition.
+ */
+export function foldedRepeat(rule: Rule): Pick<AgentRule, 'repeat' | 'conditions'> {
+  const { conditions } = rule;
+  if (rule.repeat !== true) return { repeat: false, conditions };
+  const readings = timeReadings(rule, REPEATING);
+  const first = conditions[0];
+  if (readings[0] === 'every' && first?.kind === 'timePassed' && first.seconds !== null)
+    return { repeat: { every: first.seconds }, conditions: conditions.slice(1) };
+  const last = conditions.length - 1;
+  const end = conditions[last];
+  if (readings[last] === 'pause' && end?.kind === 'timePassed' && end.seconds !== null)
+    return { repeat: { pause: end.seconds }, conditions: conditions.slice(0, last) };
+  return { repeat: true, conditions };
+}
+
+/** `rule` of folder `folder` as the agent reads it; `own` is the script's `ownGroups`, which tells
+ *  the equipment lines that continue a row. */
+export function foldRule(rule: Rule, folder: FolderId, own: ReadonlySet<GroupId>): RuleView {
+  const { repeat, conditions } = foldedRepeat(rule);
+  const agent: AgentRule = {
+    id: rule.id,
+    ...(rule.label === undefined ? {} : { label: rule.label }),
+    folder,
+    active: rule.active === true,
+    visible: rule.visible === true,
+    ...(rule.objective === undefined ? {} : { objective: rule.objective }),
+    skip: rule.skip === true,
+    require: rule.require,
+    repeat,
+    conditions,
+    actions: rule.actions,
+  };
+  const rows = actionRows(rule.actions, own)
+    .filter(({ count }) => count > 1)
+    .map(({ index, count }) => ({ index, count }));
+  return { rule: agent, rows };
+}

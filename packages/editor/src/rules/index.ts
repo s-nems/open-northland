@@ -209,15 +209,17 @@ export {
   setPlaceSpot,
   wholeMapSize,
 } from './script/places.js';
-export { hasEmptyField, type Referent } from './script/references.js';
+export { hasEmptyField, type Referent, referentIn } from './script/references.js';
 export {
   addPause,
   type PacedEdit,
+  pausable,
   pausedLast,
   repeatTimes,
   setRepeat,
   setRequire,
   takesNoSecondTime,
+  withPause,
 } from './script/repeat.js';
 export { LINK_KINDS, ruleLinks, shownBy, usedThings } from './script/rule-links.js';
 export { type DropPlace, moveEdit, stepPlace } from './script/rule-moves.js';

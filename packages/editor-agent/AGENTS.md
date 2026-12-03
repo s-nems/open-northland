@@ -32,4 +32,6 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
 `src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
 
 - `ports/`: what the host gives the layer.
+- `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
+  and rule sentences with ids.
 - `session/`: the response header, player edit detection, scope parsing and qualified ids.

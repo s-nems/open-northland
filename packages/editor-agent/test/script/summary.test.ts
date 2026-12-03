@@ -1,0 +1,92 @@
+import { type ActionLine, type Rule, ScriptDocument } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { ruleReading, ruleSummary } from '../../src/script/summary.js';
+import { agentModel, agentPorts } from '../support/agent-map.js';
+
+const stance = (from: number, to: number): ActionLine => ({ kind: 'setStance', from, to, stance: 'enemy' });
+
+/** Rules beside the fixture's: an interval, people with their equipment, a building by its level and a
+ *  trip to the sub-map; a skipped rule naming a place the map lacks, with an attitude both ways. */
+const MORE: readonly Rule[] = [
+  {
+    id: 'r6',
+    label: 'Fala',
+    active: true,
+    require: 'all',
+    conditions: [
+      { kind: 'timePassed', seconds: 300 },
+      { kind: 'seatDefeated', seat: 2 },
+    ],
+    actions: [
+      {
+        kind: 'spawnPeople',
+        seat: 1,
+        tribe: 'viking',
+        job: 'carrier',
+        point: 'p1',
+        people: 'g3',
+        behavior: [],
+        count: 5,
+      },
+      { kind: 'equipPeople', people: 'g3', good: 'mail' },
+      {
+        kind: 'spawnBuilding',
+        seat: 1,
+        house: 'viking hq',
+        level: 2,
+        built: true,
+        point: 'p1',
+        buildings: 'g2',
+      },
+      { kind: 'travelToMap', map: 's1' },
+    ],
+    repeat: true,
+  },
+  {
+    id: 'r7',
+    skip: true,
+    require: 'all',
+    conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a9' }],
+    actions: [stance(0, 2), stance(2, 0)],
+  },
+];
+
+function goldenScript(): ScriptDocument {
+  const script = rulesScript();
+  return ScriptDocument.parse({
+    ...script,
+    groups: [...script.groups, { id: 'g3', kind: 'people', number: 201 }],
+    folders: script.folders.map((folder) =>
+      folder.id === 'f2' ? { ...folder, rules: [...folder.rules, ...MORE] } : folder,
+    ),
+  });
+}
+
+const summaries = (subMaps: boolean): readonly string[] => {
+  const model = agentModel(goldenScript(), { subMaps });
+  const reading = ruleReading(agentPorts(), model, null);
+  return model.main.script.folders.flatMap((folder) =>
+    folder.rules.map((rule) => ruleSummary(rule, reading)),
+  );
+};
+
+describe('the rule summary', () => {
+  it('reads each rule as its state and its sentence, each thing named followed by its id', () => {
+    expect(summaries(true)).toEqual([
+      'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=#2 (main:r2). Once.',
+      'main:r2 [off]: When peopleInArea people="Bjarni" (main:g1) area="Wioska" (main:a1): openTribute tribute=no. 0 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=#3 (main:r3). Once.',
+      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=#2 (main:r2). Repeat.',
+      'main:r4 [on, visible, objective main:t1]: When ruleLastHeld rule=#3 (main:r3): winMatch seat=0. Once.',
+      'main:r5 [on]: On switch: setWeather square=40, 42 (range 6 hexes) (main:sq1) density=50% (snow), then switchOnRule rule=#5 (main:r5), then sendPeople people=0 (untagged) point=…. Once.',
+      'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) people=no. 201 (main:g3) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) buildings=no. 300 (main:g2) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
+      'main:r7 [off, skip]: When peopleInArea people="Bjarni" (main:g1) area=a9: bothWays from=0 to=2 stance=enemy. Once.',
+    ]);
+  });
+
+  it('prints bare ids on a map without sub-maps', () => {
+    expect(summaries(false)[3]).toBe(
+      'r4 [on, visible, objective t1]: When ruleLastHeld rule=#3 (r3): winMatch seat=0. Once.',
+    );
+  });
+});
