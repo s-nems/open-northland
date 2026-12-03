@@ -20,6 +20,9 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
  *  An editor design value. */
 export const REFUSED_TINT = 0xff6a5a;
 
+/** Half the width of the dark line under every area's outline over the map, in screen px. */
+export const AREA_INK_HALF_PX = 2.5;
+
 /** A two-tone line's light colour and the half widths of its two lines, in screen px. */
 export interface TwoToneStyle {
   readonly light: number;

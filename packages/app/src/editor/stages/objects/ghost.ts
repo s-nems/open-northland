@@ -13,10 +13,11 @@ import {
   INK,
   LABEL_BACK,
   LABEL_FONT,
+  LABEL_GAP_PX,
+  LABEL_PAD_X_PX,
   LABEL_PX,
   LIGHT,
   NOTE_EDGE,
-  type PlateStyle,
   REFUSED_EDGE,
   UNTINTED,
 } from '../../layers/map-label.js';
@@ -52,7 +53,6 @@ const CROSS_INK_WIDTH_PX = 5;
 /** A note that warns: amber words on an amber edge. */
 const WARN_EDGE = 0xe8892a;
 const WARN_INK = 0xffc978;
-const PLATE: PlateStyle = { padX: 6, padY: 3, gap: 14, back: LABEL_BACK, backAlpha: 0.9 };
 const HALF = 0.5;
 /** Every ghost stands on its node's diamond, half a cell wide and half a cell tall, so a small or dull
  *  kind shows where it lands. */
@@ -130,8 +130,13 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     if (refused) strokeCross(cross, 0, 0, 1);
     label.text = text;
     label.tint = warns && !refused ? WARN_INK : UNTINTED;
-    label.position.set(0, PLATE.gap);
-    drawLabelPlate(back, label, PLATE, refused ? REFUSED_EDGE : warns ? WARN_EDGE : NOTE_EDGE);
+    label.position.set(0, LABEL_GAP_PX);
+    drawLabelPlate(
+      back,
+      { left: -label.width * HALF, top: LABEL_GAP_PX, width: label.width, height: label.height },
+      LABEL_BACK,
+      refused ? REFUSED_EDGE : warns ? WARN_EDGE : NOTE_EDGE,
+    );
   };
 
   /** The owner's ring, drawn again only when the owner changes, not on every move of the pointer. */
@@ -176,7 +181,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     badge.scale.set(1 / scale);
     digit.scale.set(1 / scale);
     digit.position.set(AMOUNT_BESIDE_X_PX / scale, AMOUNT_BESIDE_Y_PX / scale);
-    const reach = (label.width * HALF + PLATE.padX) / scale;
+    const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
     const x = container.position.x;
     badge.x =
       view === null || !badge.visible

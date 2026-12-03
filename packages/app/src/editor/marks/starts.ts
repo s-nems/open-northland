@@ -1,6 +1,18 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
 import { Container, Graphics, Text } from 'pixi.js';
-import { GOLD, INK, LABEL_BACK, LABEL_FONT, LABEL_PX, LIGHT, PARCHMENT } from '../layers/map-label.js';
+import {
+  drawLabelPlate,
+  GOLD,
+  INK,
+  LABEL_BACK,
+  LABEL_FONT,
+  LABEL_GAP_PX,
+  LABEL_PAD_X_PX,
+  LABEL_PAD_Y_PX,
+  LABEL_PX,
+  LIGHT,
+  PARCHMENT,
+} from '../layers/map-label.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 
@@ -40,7 +52,6 @@ const REFUSED = 0xff8f7a;
 const REFUSED_FILL = 0xb3261e;
 const REFUSED_TEXT = 0xffd2c8;
 const CLOSED_FILL_ALPHA = 0.6;
-const LABEL_BACK_ALPHA = 0.94;
 const START_RADIUS_PX = 11;
 const OUTLINE_PX = 2;
 const SELECTED_RING_PX = 1.5;
@@ -61,9 +72,6 @@ const CROSS_PX = 3;
 const GAP_LINE_PX = 1.5;
 /** The red rings round the node in a refused start's way. */
 const BLOCKER_RADII_PX = [10, 16];
-const LABEL_PAD_X_PX = 6;
-const LABEL_PAD_Y_PX = 3;
-const LABEL_GAP_PX = 22;
 /** The ghost's label stands this far right of and below the pointer, and this far inside the view. */
 const GHOST_LABEL_OFFSET_PX = 18;
 const GHOST_LABEL_MARGIN_PX = 8;
@@ -134,9 +142,13 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
     made.text.tint = fill;
     made.back.clear();
     if (back) {
-      const w = made.text.width + 2 * LABEL_PAD_X_PX;
-      const h = made.text.height + 2 * LABEL_PAD_Y_PX;
-      made.back.rect(-w / 2, -h / 2, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
+      const { width, height } = made.text;
+      drawLabelPlate(
+        made.back,
+        { left: -width * HALF, top: -height * HALF, width, height },
+        LABEL_BACK,
+        null,
+      );
     }
     return { width: made.text.width, height: made.text.height, box: made.box };
   };

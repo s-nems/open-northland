@@ -12,41 +12,38 @@ export const UNTINTED = 0xffffff;
 export const NOTE_EDGE = 0xb58a3f;
 export const REFUSED_EDGE = 0xc4161c;
 
-/** How wide a plate's edge is, in screen px. */
-const PLATE_EDGE_PX = 1;
-
 /** The typeface of a word over the map, and its size in screen px. */
 export const LABEL_FONT = 'Alegreya Sans, sans-serif';
 export const LABEL_PX = 13;
 /** A plate's back: dark, or warm under a lit thing's word and the region tool's. */
 export const LABEL_BACK = 0x0f1512;
 export const WARM_LABEL_BACK = 0x3a2c10;
+/** Every plate over the map, in screen px: its padding round its words, how far from its anchor its words
+ *  stand, how opaque its back is and how wide its edge. */
+export const LABEL_PAD_X_PX = 6;
+export const LABEL_PAD_Y_PX = 3;
+export const LABEL_GAP_PX = 16;
+export const LABEL_BACK_ALPHA = 0.94;
+const PLATE_EDGE_PX = 1;
 
-/** How a plate sits round its words, in screen px: its padding, how far below its anchor it hangs, and its
- *  back. */
-export interface PlateStyle {
-  readonly padX: number;
-  readonly padY: number;
-  readonly gap: number;
-  readonly back: number;
-  readonly backAlpha: number;
+/** Where a plate's words stand in its container, and their size. */
+export interface PlateWords {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
 }
 
-/** The plate behind words of `size`, centred under its anchor `style.gap` px below it, edged in `edge`. */
-export function drawLabelPlate(
-  plate: Graphics,
-  size: { readonly width: number; readonly height: number },
-  style: PlateStyle,
-  edge: number,
-): void {
+/** The plate behind `words` on `back`, edged in `edge` where one is given. */
+export function drawLabelPlate(plate: Graphics, words: PlateWords, back: number, edge: number | null): void {
   plate
     .clear()
     .rect(
-      -size.width / 2 - style.padX,
-      style.gap - style.padY,
-      size.width + 2 * style.padX,
-      size.height + 2 * style.padY,
+      words.left - LABEL_PAD_X_PX,
+      words.top - LABEL_PAD_Y_PX,
+      words.width + 2 * LABEL_PAD_X_PX,
+      words.height + 2 * LABEL_PAD_Y_PX,
     )
-    .fill({ color: style.back, alpha: style.backAlpha })
-    .stroke({ color: edge, width: PLATE_EDGE_PX });
+    .fill({ color: back, alpha: LABEL_BACK_ALPHA });
+  if (edge !== null) plate.stroke({ color: edge, width: PLATE_EDGE_PX });
 }

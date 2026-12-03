@@ -1,8 +1,18 @@
 import type { Viewport } from '@open-northland/render';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
-import { createTwoToneLine } from '../../layers/lines.js';
-import { GOLD, INK, LABEL_FONT, LIGHT, WARM_LABEL_BACK } from '../../layers/map-label.js';
+import { AREA_INK_HALF_PX, createTwoToneLine } from '../../layers/lines.js';
+import {
+  drawLabelPlate,
+  GOLD,
+  INK,
+  LABEL_FONT,
+  LABEL_PAD_X_PX,
+  LABEL_PAD_Y_PX,
+  LABEL_PX,
+  LIGHT,
+  WARM_LABEL_BACK,
+} from '../../layers/map-label.js';
 import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
 
 /** A rectangle of nodes, its corners inclusive. */
@@ -20,12 +30,8 @@ export interface WeatherOutlineView {
 }
 
 /** The look of the outlines, in screen px. Editor design values. */
-const AREA_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: 2.5 };
-const LIT_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: 2.25 };
-const LABEL_PX = 12.5;
-const LABEL_PAD_X_PX = 6;
-const LABEL_PAD_Y_PX = 2;
-const LABEL_BACK_ALPHA = 0.94;
+const AREA_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: AREA_INK_HALF_PX };
+const LIT_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: AREA_INK_HALF_PX };
 const HANDLE_HALF_PX = 4;
 const HANDLE_INK_PX = 1.5;
 /** An outline runs half a node outside the nodes it holds, as their diamonds reach. */
@@ -141,7 +147,13 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     made.box.visible = true;
     made.box.scale.set(1 / scale);
     made.text.text = text;
-    made.text.position.set(LABEL_PAD_X_PX, -made.text.height - LABEL_PAD_Y_PX);
+    const words = {
+      left: LABEL_PAD_X_PX,
+      top: -made.text.height - LABEL_PAD_Y_PX,
+      width: made.text.width,
+      height: made.text.height,
+    };
+    made.text.position.set(words.left, words.top);
     const w = made.text.width + 2 * LABEL_PAD_X_PX;
     const h = made.text.height + 2 * LABEL_PAD_Y_PX;
     // A frame larger than the view keeps its name at the view's edge.
@@ -158,8 +170,7 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     );
     placed.push(box);
     made.box.position.set(box.left, box.bottom);
-    made.back.clear().rect(0, -h, w, h).fill({ color: WARM_LABEL_BACK, alpha: LABEL_BACK_ALPHA });
-    if (gold) made.back.stroke({ color: GOLD, width: 1 });
+    drawLabelPlate(made.back, words, WARM_LABEL_BACK, gold ? GOLD : null);
   };
   const handlesOf = (rect: NodeRect): void => {
     const { left, right, top, bottom } = frameOf(rect);

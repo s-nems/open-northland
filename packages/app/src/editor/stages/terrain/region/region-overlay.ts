@@ -14,16 +14,17 @@ import { type CellBox, cellNode } from '@open-northland/render/data';
 import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } from 'pixi.js';
 import { type CellGrid, groundPoint } from '../../../layers/cells.js';
 import { paletteTexture } from '../../../layers/flat.js';
-import { createTwoToneLine, REFUSED_TINT } from '../../../layers/lines.js';
+import { AREA_INK_HALF_PX, createTwoToneLine, REFUSED_TINT } from '../../../layers/lines.js';
 import {
   drawLabelPlate,
   GOLD,
   INK,
   LABEL_FONT,
+  LABEL_GAP_PX,
+  LABEL_PAD_X_PX,
   LABEL_PX,
   LIGHT,
   NOTE_EDGE,
-  type PlateStyle,
   REFUSED_EDGE,
   UNTINTED,
   WARM_LABEL_BACK,
@@ -56,8 +57,8 @@ export interface RegionOverlay {
 }
 
 /** The look in screen px, after the weather areas' frames and the object ghost. Editor design values. */
-const SELECTION_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: 2.5 };
-const GHOST_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: 2 };
+const SELECTION_LINE = { light: GOLD, lightHalfPx: 1.25, inkHalfPx: AREA_INK_HALF_PX };
+const GHOST_LINE = { light: LIGHT, lightHalfPx: 1, inkHalfPx: AREA_INK_HALF_PX };
 const GHOST_ALPHA = 0.72;
 const REFUSED_ALPHA = 0.4;
 const MARKER_HALF = { x: 6, y: 3.5 } as const;
@@ -65,7 +66,6 @@ const MARKER_HALF = { x: 6, y: 3.5 } as const;
 const OBJECT_MARK = INK;
 const UNIT_MARK = LIGHT;
 const MARK_EDGE_WIDTH = 1;
-const PLATE: PlateStyle = { padX: 7, padY: 3, gap: 18, back: WARM_LABEL_BACK, backAlpha: 0.94 };
 const HALF = 0.5;
 /** A drawn ghost reaches this share of the view past each side, so a move redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
@@ -111,12 +111,17 @@ function createBadge(): Badge {
       container.visible = text !== null && at !== null;
       if (text === null || at === null) return;
       if (label.text !== text) label.text = text;
-      label.position.set(0, PLATE.gap);
-      drawLabelPlate(back, label, PLATE, edge);
+      label.position.set(0, LABEL_GAP_PX);
+      drawLabelPlate(
+        back,
+        { left: -label.width * HALF, top: LABEL_GAP_PX, width: label.width, height: label.height },
+        WARM_LABEL_BACK,
+        edge,
+      );
       container.scale.set(1 / scale);
       const [x, y] = at;
       // The word stays inside the view.
-      const reach = (label.width * HALF + PLATE.padX) / scale;
+      const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
       container.position.set(
         view === null ? x : Math.min(Math.max(x, view.minX + reach), view.maxX - reach),
         y,

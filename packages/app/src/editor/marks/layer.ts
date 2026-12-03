@@ -3,12 +3,14 @@ import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { nodeBounds } from '../../view/picking.js';
 import type { CellGrid } from '../layers/cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeCentre, nodeDiamond } from '../layers/grid.js';
-import { lineQuad } from '../layers/lines.js';
+import { AREA_INK_HALF_PX, lineQuad } from '../layers/lines.js';
 import {
+  drawLabelPlate,
   GOLD,
   INK,
   LABEL_BACK,
   LABEL_FONT,
+  LABEL_GAP_PX,
   LABEL_PX,
   PARCHMENT,
   WARM_LABEL_BACK,
@@ -58,7 +60,6 @@ export const NO_MARKS: MapMarks = { places: [], members: [] };
 /** The look of the marks, in screen px. Editor design values. */
 const LINE_HALF_PX = 1;
 const LIT_LINE_HALF_PX = 1.6;
-const INK_HALF_PX = 2.2;
 const FILL_ALPHA = 0.1;
 const LIT_FILL_ALPHA = 0.22;
 const INK_ALPHA = 0.55;
@@ -67,10 +68,6 @@ const POINT_HALF_H_PX = 7;
 const MEMBER_RADIUS_PX = 6;
 const OUTLINE_PX = 1.5;
 const LIT_OUTLINE_PX = 3;
-const LABEL_PAD_X_PX = 5;
-const LABEL_PAD_Y_PX = 2;
-const LABEL_GAP_PX = 16;
-const LABEL_BACK_ALPHA = 0.85;
 const HALF = 0.5;
 const SHARED_LABEL_GAP = ' · ';
 
@@ -248,12 +245,13 @@ function createDrawing(
     made.text.y = -LABEL_GAP_PX;
     made.back.clear();
     if (label !== null && label !== '') {
-      const w = made.text.width + 2 * LABEL_PAD_X_PX;
-      const h = made.text.height + 2 * LABEL_PAD_Y_PX;
-      made.back
-        .rect(-w / 2, -LABEL_GAP_PX - h / 2, w, h)
-        .fill({ color: lit ? WARM_LABEL_BACK : LABEL_BACK, alpha: LABEL_BACK_ALPHA });
-      if (lit) made.back.stroke({ color: GOLD, width: 1 });
+      const { width, height } = made.text;
+      drawLabelPlate(
+        made.back,
+        { left: -width * HALF, top: -LABEL_GAP_PX - height * HALF, width, height },
+        lit ? WARM_LABEL_BACK : LABEL_BACK,
+        lit ? GOLD : null,
+      );
     }
     made.text.visible = label !== null;
     return made;
@@ -325,7 +323,7 @@ function createDrawing(
     const byRow = new Map(runs.map((run) => [run.hy, run]));
     const edge = lit ? litLines : lines;
     const half = (lit ? LIT_LINE_HALF_PX : LINE_HALF_PX) / scale;
-    const inkHalf = INK_HALF_PX / scale;
+    const inkHalf = AREA_INK_HALF_PX / scale;
     const outline = (hx: number, hy: number): void => {
       nodeDiamond(hx, hy, cells, corners);
       const lattice = 2 * hx + (hy & 1);
