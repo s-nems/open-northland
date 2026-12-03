@@ -54,7 +54,7 @@ export interface LiftedScript {
 
 /**
  * The v1 script document of an original map: its seats, lobby and relations, its units and their
- * groups, its rules as one folder of typed lines, its computer seats and its modules. Names are the
+ * groups, its rules in folders of typed lines, its computer seats and its modules. Names are the
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
  * typed form cannot hold is left out, as lost where the game reads it and as dropped where the game
  * skips it too, or, for a rule's line, is resolved as `ResolvedLine` says, each counted by reason in

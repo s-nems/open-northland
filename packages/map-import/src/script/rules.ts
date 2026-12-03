@@ -1,26 +1,34 @@
 import { decodeOriginalGoal, decodeOriginalResult, type MapMission } from '@open-northland/data';
 import {
+  type ActionLine,
   type ConditionLine,
   type Folder,
+  type FolderId,
+  GOAL_FIELDS,
   GOAL_IMPORTS,
+  LINE_TARGETS,
+  type LineField,
   type LinePick,
   type LineValue,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   NO_OBJECTIVE,
+  RESULT_FIELDS,
   RESULT_IMPORTS,
   RULE_REQUIREMENTS,
   type Rule,
+  type RuleId,
+  storedIn,
 } from '@open-northland/map-format';
 import { type LineContext, liftLine } from './lines.js';
 import { withinCap } from './report.js';
 import { textIdOf } from './values.js';
 
-/** The folder a converted script's rules stand in. */
-const ONLY_FOLDER = 'f1';
 /** The condition that keeps a rule of all its conditions from ever holding. */
 const NEVER_HOLDS: ConditionLine = { kind: 'never' };
+/** A separator's label: a run of at least three hyphens, or such runs around a title. */
+const SEPARATOR_LABEL = /^-{3,}(?:(.*?)-{3,})?$/;
 
 /** The pick each opcode is imported as, by the name a decoded line carries. */
 type Imports = Readonly<Partial<Record<string, LinePick>>>;
@@ -53,17 +61,68 @@ export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number
 }
 
 /**
- * A script's `[MissionData]` sections as the rules of one folder: rule `r<index>` for the section at
+ * A script's `[MissionData]` sections as rules in run order: rule `r<index>` for the section at
  * `index`, so every line that names a rule by index names it by id. A self-activation as the last
  * action becomes `repeat`. A `debuginfo` longer than a label is cut to one, a `description` that is no
  * text id is counted as lost, and the section's lines outside the goal and result grammar, which the
  * game reads nothing of, are left out. A `successfullif` the game holds for nothing makes a rule that
  * requires all of its conditions and a `never` beside them. More rules than a folder holds, or more
- * lines than a rule holds, refuse the map.
+ * lines than a rule holds, refuse the map. Each separator rule starts a folder (`inFolders`).
  */
 export function liftRules(context: LineContext, missions: readonly MapMission[]): Folder[] {
   withinCap(missions.length, MAX_LONG_LIST_ENTRIES, 'the rules');
-  return [{ id: ONLY_FOLDER, rules: missions.map((mission, index) => liftRule(context, mission, index)) }];
+  return inFolders(missions.map((mission, index) => liftRule(context, mission, index)));
+}
+
+/**
+ * `rules` in folders `f1`, `f2`, ...: a separator rule starts the next folder and stays its first rule,
+ * so run order and every rule index are the source's. A separator is a rule an author wrote as a
+ * divider: off, unlisted, without objective, condition or action, named by no line, labelled by
+ * `SEPARATOR_LABEL`. Its title labels the folder; without one the folder has no label. The `never` a
+ * never-holding rule gets on import is no condition its author wrote.
+ */
+function inFolders(rules: readonly Rule[]): Folder[] {
+  const named = namedRules(rules);
+  const folders: { id: FolderId; label?: string; rules: Rule[] }[] = [];
+  for (const rule of rules) {
+    const title = named.has(rule.id) ? undefined : separatorTitle(rule);
+    const current = folders.at(-1);
+    if (current !== undefined && (title === undefined || folders.length === MAX_LIST_ENTRIES)) {
+      current.rules.push(rule);
+    } else {
+      folders.push({ id: `f${folders.length + 1}`, ...(title ? { label: title } : {}), rules: [rule] });
+    }
+  }
+  return folders.length > 0 ? folders : [{ id: 'f1', rules: [] }];
+}
+
+/** The title a separator rule gives its folder, empty for none; undefined for any other rule. */
+function separatorTitle(rule: Rule): string | undefined {
+  const divider =
+    rule.conditions.every((line) => line === NEVER_HOLDS) &&
+    rule.actions.length === 0 &&
+    rule.active !== true &&
+    rule.visible !== true &&
+    rule.objective === undefined &&
+    rule.repeat !== true;
+  const match = divider ? SEPARATOR_LABEL.exec(rule.label?.trim() ?? '') : null;
+  return match === null ? undefined : (match[1]?.trim() ?? '');
+}
+
+/** The rules a line of `rules` names: switched, probed or read. */
+function namedRules(rules: readonly Rule[]): Set<RuleId> {
+  const named = new Set<RuleId>();
+  const read = (line: ConditionLine | ActionLine, fields: readonly LineField[]): void => {
+    for (const field of fields) {
+      const value = LINE_TARGETS[field.value] === 'rule' ? storedIn(line, field) : undefined;
+      if (typeof value === 'string') named.add(value as RuleId);
+    }
+  };
+  for (const rule of rules) {
+    for (const line of rule.conditions) read(line, GOAL_FIELDS[line.kind]);
+    for (const line of rule.actions) read(line, RESULT_FIELDS[line.kind]);
+  }
+  return named;
 }
 
 function liftRule(context: LineContext, mission: MapMission, index: number): Rule {

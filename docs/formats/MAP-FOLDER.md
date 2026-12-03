@@ -49,7 +49,14 @@ The import lifts the script into the script document
 ([MAP-FORMAT.md "Script document"](MAP-FORMAT.md#script-document)). Content names, numeric ones
 included, become slugs. A settler the content plays as another tribe and trade is stored as that one.
 
-**Typed rows.** `[MissionData]` sections become rules `r0`, `r1`, ... of folder `f1`. A `goal` or
+**Folders.** `[MissionData]` sections become rules `r0`, `r1`, ... in folders `f1`, `f2`, .... A
+separator starts the next folder and stays its first rule, so run order and every rule's index are
+the source's. A separator is a rule without lines, off, not visible, of `description -1`, named by
+no line, whose `debuginfo` is a run of three or more hyphens, alone (`-----`) or on both sides of a
+title (`--- Attack ---`). The title becomes the folder's `label`; without one the folder has none and
+the editor numbers it.
+
+**Typed rows.** A `goal` or
 `result` line becomes its opcode's kind ([MISSIONS.md](MISSIONS.md) "Kinds of the map format"). These
 change form as the game reads them; only `roundedTime` changes play:
 

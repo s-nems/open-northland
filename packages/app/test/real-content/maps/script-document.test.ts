@@ -260,6 +260,25 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(moved).toEqual([]);
   });
 
+  it('open a folder at each separator rule the source divides its script with', () => {
+    const opened = maps.flatMap(({ id, script }) =>
+      script.folders.slice(1).map((folder) => ({ id, folder })),
+    );
+    expect(opened).toHaveLength(SEPARATORS);
+    expect(new Set(opened.map(({ id }) => id)).size).toBe(SEPARATED_DOCUMENTS);
+    // Each opens on its separator, an untitled run of hyphens without lines.
+    const opening = ({ folder }: (typeof opened)[number]) => {
+      const [first] = folder.rules;
+      return [
+        folder.label,
+        first?.label?.replaceAll('-', ''),
+        first?.conditions.length,
+        first?.actions.length,
+      ];
+    };
+    expect(opened.map(opening)).toEqual(opened.map(() => [undefined, '', 0, 0]));
+  });
+
   it('pace every repeating rule by a condition its place names, or by none', () => {
     const paces: Tally = {};
     for (const rule of maps.flatMap((map) => rulesOf(map.script))) {
@@ -358,6 +377,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
 const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_671 };
+/** The separator rules of the corpus, each opening a folder, and the documents they stand in: the 8th
+ *  Wonder campaign's maps 3-1, 3-3 with its three sub-maps, and 3-4. */
+const SEPARATORS = 30;
+const SEPARATED_DOCUMENTS = 6;
 /** How the corpus's 573 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
 const REPEAT_PACES: Tally = { interval: 119, pause: 4, unpaced: 450 };
 /** The corpus's action rows of two lines, by shortcut. */
