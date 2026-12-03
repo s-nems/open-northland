@@ -205,7 +205,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(total(scriptLiftReports(), 'changed')).toEqual({
       repeat: 573,
       wholeMap: 402,
-      tokenCount: 308,
+      // The short `PlaySound` line of a sound past the game's last is dropped instead.
+      tokenCount: 307,
       // Spawn lines and placed people the content plays as another tribe and trade: 90 spawn lines
       // and 553 people on the maps before the original games' own, 41 on those.
       legacyUnit: 684,
