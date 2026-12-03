@@ -420,7 +420,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         rules: row.uses.length === 0 ? own.noRules : countText(own.rules, row.uses.length, deps.localeTag),
         heading:
           row.subMap !== null && listed[at - 1]?.subMap !== row.subMap
-            ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
+            ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words)
             : null,
       };
     });

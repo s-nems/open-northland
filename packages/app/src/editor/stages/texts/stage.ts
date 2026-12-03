@@ -337,6 +337,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       map: model,
       shown: scope.subMap,
       words: own,
+      shell: words.shell,
       names,
       required: required(),
       beside: languages.beside(),

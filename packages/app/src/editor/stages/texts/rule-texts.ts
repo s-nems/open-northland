@@ -113,7 +113,7 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     const language = languages.beside();
     let cached = searchCache.get(row);
     if (cached === undefined || cached.words !== entry.words || cached.second !== language) {
-      const text = rowSearchText(row, entry, required(), language, model, own);
+      const text = rowSearchText(row, entry, required(), language, model, words);
       cached = { words: entry.words, second: language, text };
       searchCache.set(row, cached);
     }

@@ -497,7 +497,6 @@ export const texts = {
   where: {
     rule: '#{number}「{label}」',
     ruleNumber: '#{number}',
-    player: '玩家 {seat}',
     group: '群組「{label}」',
     groupNumber: '群組 {number} 號',
     addons: {

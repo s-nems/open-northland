@@ -557,7 +557,6 @@ export const texts = {
   where: {
     rule: '#{number} „{label}“',
     ruleNumber: '#{number}',
-    player: 'Spieler {seat}',
     group: 'Gruppe „{label}“',
     groupNumber: 'Gruppe Nr. {number}',
     addons: {

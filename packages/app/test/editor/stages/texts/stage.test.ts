@@ -64,8 +64,8 @@ describe('the Texts stage', () => {
   it('lists the texts of the rules and players, a skipped rule’s marked, and links a player and a rule', async () => {
     const { opened, openedPlayers } = await open();
     expect(places()).toEqual([
-      'Gracz 0Nazwa gracza',
-      'Gracz 1Nazwa gracza',
+      'Gracz 0 (Eryk)Nazwa gracza',
+      'Gracz 1 (Frankowie)Nazwa gracza',
       '#1 „Powitanie”Wiersz informacji',
       '#1 „Powitanie”Opis trybutu',
       '#1 „Powitanie”Imię postaci · i jeszcze 1 miejsce',
@@ -364,7 +364,7 @@ describe('the Texts stage', () => {
     const { model } = await open();
     click(buttonNamed('Nieużywane'));
     expect(places()).toEqual([
-      'Gracz 0Krótka nazwa gracza',
+      'Gracz 0 (Eryk)Krótka nazwa gracza',
       '#2 „Stary cel”Cel misji · reguła pominięta w grze',
       'nic go nie używaNieużywany tekst',
       'nic go nie używaNieużywany tekst',

@@ -12,11 +12,13 @@ import { foldText } from '../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { filteredRows, holdsLines, type RowWhere, type TableFilter, type TextRow } from './rows.js';
 import type { StaleMarks } from './stale.js';
 import type { CellView, RowView } from './table.js';
 
 type TextsWords = EditorMessages['texts'];
+type PlaceWords = Pick<EditorMessages, 'texts' | 'shell'>;
 
 /** What the words of the table read: the map, the session's choices and the catalogue. */
 export interface RowContext {
@@ -24,6 +26,7 @@ export interface RowContext {
   /** The main map or the sub-map the view shows, whose rules, groups, add-ons and players a row leads to. */
   readonly shown: SubMapId | null;
   readonly words: TextsWords;
+  readonly shell: EditorMessages['shell'];
   readonly names: Readonly<Record<Language, string>>;
   readonly required: Language;
   /** The second column's language. */
@@ -41,7 +44,7 @@ function wordsIn(words: TextWords, language: Language): string {
 
 /** What the „Gdzie” column says of a row: the rule, player, group, add-on, page or part of the map,
  *  after the sub-map's name for a sub-map's text. The map's own names are shown safely. */
-export function whereText(row: TextRow, map: MapContent, words: TextsWords): string {
+export function whereText(row: TextRow, map: MapContent, words: PlaceWords): string {
   return placeText(row.where, row.subMap, map, words);
 }
 
@@ -50,9 +53,9 @@ export function placeText(
   place: RowWhere,
   subMap: SubMapId | null,
   map: MapContent,
-  words: TextsWords,
+  words: PlaceWords,
 ): string {
-  const where = words.where;
+  const where = words.texts.where;
   const subMapTitle = (id: string): string => {
     const found = map.meta.subMaps.find((each) => each.id === id);
     return shownMapText(found === undefined ? id : wordsIn(found.title, map.meta.language));
@@ -63,8 +66,17 @@ export function placeText(
         return place.label === undefined
           ? formatMessage(where.ruleNumber, { number: place.number })
           : formatMessage(where.rule, { number: place.number, label: shownMapText(place.label) });
-      case 'player':
-        return formatMessage(where.player, { seat: place.seat });
+      case 'player': {
+        const scope = subMap === null ? map.main : map.subMaps.get(subMap);
+        const naming =
+          scope === undefined
+            ? undefined
+            : seatNaming(
+                { script: scope.script, texts: scope.texts, language: map.meta.language },
+                place.seat,
+              );
+        return seatText(words.shell, place.seat, naming, 'start');
+      }
       case 'group':
         return place.label === undefined
           ? formatMessage(where.groupNumber, { number: place.number })
@@ -94,12 +106,12 @@ export function rowSearchText(
   required: Language,
   second: Language | null,
   map: MapContent,
-  words: TextsWords,
+  words: PlaceWords,
 ): string {
   const parts = [
     whereText(row, map, words),
-    words.kinds[row.kind],
-    row.kind === 'infoLine' ? words.infoLineAlias : '',
+    words.texts.kinds[row.kind],
+    row.kind === 'infoLine' ? words.texts.infoLineAlias : '',
     entry.words[required] ?? '',
     second === null ? '' : (entry.words[second] ?? ''),
   ];
@@ -140,7 +152,8 @@ export function rowLeads(row: TextRow, shown: SubMapId | null): boolean {
 export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext): RowView {
   const { words, names, required, beside, stale } = context;
   const table = words.table;
-  const where = whereText(row, context.map, words);
+  const placeWords = { texts: words, shell: context.shell };
+  const where = whereText(row, context.map, placeWords);
   const kindParts = [words.kinds[row.kind]];
   if (row.skipped) kindParts.push(table.skipped);
   if (row.others > 0) kindParts.push(countText(table.others, row.others, context.localeTag));
@@ -166,7 +179,7 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
     maxLength,
     lineBreaks,
   });
-  const others = row.places.slice(1).map((place) => placeText(place, row.subMap, context.map, words));
+  const others = row.places.slice(1).map((place) => placeText(place, row.subMap, context.map, placeWords));
   return {
     where,
     places:

@@ -36,7 +36,7 @@ export function pageNames(deps: PageNamesDeps): PageNames {
 
   function ruleText(use: PageUse): string {
     const where = { kind: 'rule', rule: use.rule, number: use.number, label: use.label } as const;
-    return placeText(where, null, model, words.texts);
+    return placeText(where, null, model, words);
   }
 
   function shownWhere(briefing: BriefingDocument, page: Page, uses: readonly PageUse[]): string | null {
@@ -59,7 +59,7 @@ export function pageNames(deps: PageNamesDeps): PageNames {
       const name = where === null ? held.label : formatMessage(own.named, { label: held.label, where });
       // A sub-map's page may bear the label of a page of the main map.
       if (subMap === null) return name;
-      const title = placeText({ kind: 'subMap', subMap }, null, model, words.texts);
+      const title = placeText({ kind: 'subMap', subMap }, null, model, words);
       return formatMessage(words.texts.where.scoped, { subMap: title, where: name });
     },
     searchText(row) {
