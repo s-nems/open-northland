@@ -184,9 +184,9 @@ export const check = {
         many: '{count} Regeln wiederholen sich, und ihre letzte Zeitbedingung bremst die Wiederholungen nur, wenn alle Bedingungen gelten müssen: hier nicht.',
       },
       untaggedGroup: {
-        one: 'In {count} Regelzeile ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
-        few: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
-        many: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        one: 'In {count} Regelzeile entfernt, übergibt, schickt, versetzt oder baut eine Aktion die Einheiten um, die nie einer Gruppe zugeteilt wurden: fast alle ihrer Art, bei jedem Spieler, und das Spielerfeld schränkt es nicht ein.',
+        few: 'In {count} Regelzeilen entfernt, übergibt, schickt, versetzt oder baut eine Aktion die Einheiten um, die nie einer Gruppe zugeteilt wurden: fast alle ihrer Art, bei jedem Spieler, und das Spielerfeld schränkt es nicht ein.',
+        many: 'In {count} Regelzeilen entfernt, übergibt, schickt, versetzt oder baut eine Aktion die Einheiten um, die nie einer Gruppe zugeteilt wurden: fast alle ihrer Art, bei jedem Spieler, und das Spielerfeld schränkt es nicht ein.',
       },
       emptyGroupDied: {
         one: '{count} Bedingung wartet darauf, dass eine Gruppe verschwindet, in die nie etwas kommt: Sie gilt vom Spielbeginn an.',

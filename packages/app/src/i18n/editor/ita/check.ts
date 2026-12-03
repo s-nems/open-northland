@@ -177,9 +177,9 @@ export const check = {
         many: '{count} regole si ripetono, e la loro ultima condizione di tempo frena le ripetizioni solo quando devono valere tutte le condizioni: qui no.',
       },
       untaggedGroup: {
-        one: 'In {count} riga di regola è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
-        few: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
-        many: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
+        one: 'In {count} riga di regola un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
+        few: 'In {count} righe di regole un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
+        many: 'In {count} righe di regole un’azione rimuove, cede, manda, sposta o ricostruisce le unità mai assegnate a un gruppo: quasi tutte quelle del loro tipo, di ogni giocatore, e il campo del giocatore non le restringe.',
       },
       emptyGroupDied: {
         one: "{count} condizione aspetta che sparisca un gruppo in cui non entra mai nulla: vale dall'inizio della partita.",

@@ -107,8 +107,12 @@ export interface RuleVocabulary {
     readonly every: string;
     /** A name the author gave. */
     readonly quoted: string;
-    /** Everything never given a group, of every player: `{number}`, the group number it stands for. */
-    readonly untagged: string;
+    /** Every unit of a kind never given a group, of every player, one word per kind: `{number}`, the
+     *  group number it stands for. */
+    readonly untaggedPeople: string;
+    readonly untaggedVehicles: string;
+    readonly untaggedBuildings: string;
+    readonly untaggedAnimals: string;
     /** No group, where a line gives one: `{number}`, the group number it stands for. */
     readonly noGroup: string;
     /** The groups what a count counts leaves, as the object of the verb its `leave` reading ends in. */

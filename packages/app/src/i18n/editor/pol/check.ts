@@ -173,9 +173,9 @@ export const check = {
         many: '{count} reguł się powtarza, a ich ostatni warunek czasu wstrzymuje powtórzenia tylko wtedy, gdy muszą być spełnione wszystkie warunki: tu ich nie wstrzymuje.',
       },
       untaggedGroup: {
-        one: 'W {count} linii reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
-        few: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
-        many: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
+        one: 'W {count} linii reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
+        few: 'W {count} liniach reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
+        many: 'W {count} liniach reguł akcja usuwa, przekazuje, wysyła, przenosi lub przebudowuje jednostki, którym nie nadano grupy: to prawie wszystkie jednostki tego rodzaju u każdego gracza, a pole gracza tego nie zawęża.',
       },
       emptyGroupDied: {
         one: '{count} warunek czeka, aż zniknie grupa, do której nic nie trafia: jest spełniony od początku gry.',

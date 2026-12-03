@@ -19,6 +19,19 @@ import { outOfPlay, type ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
 import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
+/** The actions that remove, hand over, send, move or rebuild a group: on the untagged of a kind they
+ *  act on nearly every unit of it, of every player. A line that only reads or spares one is no trap. */
+const TAKING_ACTIONS: ReadonlySet<string> = new Set([
+  'removeGroup',
+  'removeVehiclesCapped',
+  'transferGroup',
+  'sendGroup',
+  'dockVehicles',
+  'teleportPeople',
+  'embarkPeople',
+  'disembarkPeople',
+  'setBuildingLevel',
+]);
 /** The condition that holds while nothing of a group is left, a group nothing filled included. */
 const NOTHING_LEFT = 'groupGone';
 /** The fields through which a line puts what it makes, counts or renumbers into a group. */
@@ -46,10 +59,10 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
 /**
  * The traps in the rules the game plays, of the main map and of each sub-map: a
  * rule off at the start that nothing brings into play, one waiting for any of no conditions, a
- * repeating rule whose last time paces nothing, a line acting on everyone without a group, a wait
- * for a group to be gone that nothing fills, a tribute opened without a price after it, in its rule or
- * another, which counts as paid at once, a signal for a seat whose computer plan does not wait for it,
- * which the game drops, and a count that takes what it counts out of the groups the seat's placed
+ * repeating rule whose last time paces nothing, an action taking the units never given a group, a
+ * wait for a group to be gone that nothing fills, a tribute opened without a price after it, in its rule
+ * or another, which counts as paid at once, a signal for a seat whose computer plan does not wait for
+ * it, which the game drops, and a count that takes what it counts out of the groups the seat's placed
  * units of that kind are in. A rule „Pomiń w grze” plays as nothing and is no trap.
  */
 export function ruleTraps(
@@ -111,8 +124,8 @@ function trapsIn(
             { kind: 'rule', rule: rule.id, line: { list, index: at } },
           ),
         );
-      // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
-      if (fields.some((field) => untaggedKind(storedIn(line, field)) !== undefined))
+      const taking = list === 'actions' && TAKING_ACTIONS.has(line.kind);
+      if (taking && fields.some((field) => untaggedKind(storedIn(line, field)) !== undefined))
         atLine('rules.untaggedGroup');
       // The untagged of a kind holds every unit never given a group, which no line has to fill.
       const gone = line.kind === NOTHING_LEFT ? line.group : null;

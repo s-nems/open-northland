@@ -184,7 +184,7 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup, untagged }
     });
   const unnumbered = untagged
     ? kinds.map((kind) => ({
-        label: slots.untagged,
+        label: slots[UNTAGGED_GROUPS[kind]],
         detail: slots.untaggedNote,
         value: UNTAGGED_GROUPS[kind],
       }))

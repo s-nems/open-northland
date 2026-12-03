@@ -122,8 +122,14 @@ describe('the rule traps', () => {
             { kind: 'groupGone', group: 'gp200' },
             { kind: 'groupGone', group: 'gp201' },
             { kind: 'groupGone', group: 'gp202' },
+            // A line that reads or spares the untagged takes none of them.
+            { kind: 'groupGone', group: 'untaggedVehicles' },
           ],
-          actions: [{ kind: 'removeGroup', group: 'untaggedPeople' }],
+          actions: [
+            { kind: 'removeGroup', group: 'untaggedPeople' },
+            { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 5, except: 'untaggedBuildings' },
+            { kind: 'setBuildingLevel', buildings: 'untaggedBuildings', level: 1 },
+          ],
         }),
         rule('r2', {
           actions: [
@@ -140,11 +146,19 @@ describe('the rule traps', () => {
           ],
         }),
       ],
-      { groups, units, places: [{ id: 'p1', kind: 'point', hx: 3, hy: 3 }] },
+      {
+        groups,
+        units,
+        places: [
+          { id: 'p1', kind: 'point', hx: 3, hy: 3 },
+          { id: 'a1', kind: 'area', hx: 3, hy: 3, range: 2 },
+        ],
+      },
     ).filter((row) => row.check !== 'rules.unusedPlace');
     expect(rows.map((row) => [row.check, row.to])).toEqual([
       ['rules.emptyGroupDied', { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 1 } }],
       ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } }],
+      ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 2 } }],
     ]);
   });
 

@@ -174,9 +174,9 @@ export const check = {
         many: '{count} rules repeat, and their last time condition holds the repeats back only where every condition must hold: here it does not.',
       },
       untaggedGroup: {
-        one: 'In {count} rule line "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
-        few: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
-        many: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
+        one: 'In {count} rule line an action removes, hands over, sends, moves or rebuilds the units never given a group: nearly all of their kind, of every player, and the player field does not narrow it.',
+        few: 'In {count} rule lines an action removes, hands over, sends, moves or rebuilds the units never given a group: nearly all of their kind, of every player, and the player field does not narrow it.',
+        many: 'In {count} rule lines an action removes, hands over, sends, moves or rebuilds the units never given a group: nearly all of their kind, of every player, and the player field does not narrow it.',
       },
       emptyGroupDied: {
         one: '{count} condition waits for a group to be gone that nothing ever gets into: it holds from the start of the match.',
