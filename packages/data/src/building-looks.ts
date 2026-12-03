@@ -26,9 +26,10 @@ export type BuildingMiss =
   | 'stageOutOfRange'
   | 'stageOnUnstagedLook';
 
-export interface BuildingLookMiss {
-  readonly miss: BuildingMiss;
-}
+export type BuildingLookMiss =
+  | { readonly miss: Exclude<BuildingMiss, 'stageOutOfRange'> }
+  /** A stage past the look's last, with the number of stages the look has. */
+  | { readonly miss: 'stageOutOfRange'; readonly stages: number };
 
 /** One look of a set, with its type's slug. */
 export interface BuildingLookEntry {
@@ -195,7 +196,9 @@ export function buildingLooks(rows: BuildingLookRows): BuildingLookResolver {
         return { miss: identity.variant === undefined ? 'variantRequired' : 'unknownVariant' };
       const level = look.stageLevels[identity.stage ?? FIRST_STAGE];
       if (level === undefined)
-        return { miss: look.stageLevels.length === 1 ? 'stageOnUnstagedLook' : 'stageOutOfRange' };
+        return look.stageLevels.length === 1
+          ? { miss: 'stageOnUnstagedLook' }
+          : { miss: 'stageOutOfRange', stages: look.stageLevels.length };
       const { tribeId, editName } = look.record;
       const graphics = graphicsOf.get(key(tribeId, editName, level, typeId));
       return {

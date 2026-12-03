@@ -141,18 +141,19 @@ describe('building looks', () => {
         { houseType: 'work_temple', set: 'frank', stage: 2 },
         { houseType: 'home_level_00', set: 'viking', stage: 1 },
       ].map((identity) => looks.resolve(identity)),
-    ).toEqual(
-      [
+    ).toEqual([
+      ...[
         'unknownHouseType',
         'unknownSet',
         'typeNotInSet',
         'variantRequired',
         'unknownVariant',
         'unknownVariant',
-        'stageOutOfRange',
-        'stageOnUnstagedLook',
       ].map((miss) => ({ miss })),
-    );
+      // The frank church has two stages.
+      { miss: 'stageOutOfRange', stages: 2 },
+      { miss: 'stageOnUnstagedLook' },
+    ]);
   });
 
   it('turns a house record at a level into the canonical identity that resolves back to it', () => {

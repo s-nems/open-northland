@@ -432,22 +432,23 @@ export function contentNameRefusals(
               }),
             );
           return;
-        case 'stageOutOfRange':
-        case 'stageOnUnstagedLook': {
-          if (!once(`stage\n${houseType}\n${set}\n${variant ?? ''}\n${stage}`)) return;
-          const stages = index.buildingLook({ ...named });
-          refusals.push(
-            look.miss === 'stageOnUnstagedLook' || 'miss' in stages
-              ? refusal('contentNames.buildingNotStaged', at, field('stage'), { ...named, stage, ...checked })
-              : refusal('contentNames.buildingStageOutOfRange', at, field('stage'), {
-                  ...named,
-                  stage,
-                  stages: stages.stages,
-                  ...checked,
-                }),
-          );
+        case 'stageOnUnstagedLook':
+          if (once(`stage\n${houseType}\n${set}\n${variant ?? ''}\n${stage}`))
+            refusals.push(
+              refusal('contentNames.buildingNotStaged', at, field('stage'), { ...named, stage, ...checked }),
+            );
           return;
-        }
+        case 'stageOutOfRange':
+          if (once(`stage\n${houseType}\n${set}\n${variant ?? ''}\n${stage}`))
+            refusals.push(
+              refusal('contentNames.buildingStageOutOfRange', at, field('stage'), {
+                ...named,
+                stage,
+                stages: look.stages,
+                ...checked,
+              }),
+            );
+          return;
       }
     };
 
