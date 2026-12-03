@@ -1,7 +1,7 @@
 import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import { FIGHT_TRACK, type PersonTrait, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { setJob } from '../../src/objects/owned.js';
+import { fittedToJob } from '../../src/objects/owned.js';
 import {
   setBody,
   setExperience,
@@ -11,7 +11,7 @@ import {
   sharedTrait,
 } from '../../src/objects/person-fields.js';
 import { JOB_OF, PEOPLE } from '../fixtures/people.js';
-import { oneSeatScript, scriptWithUnits } from '../fixtures/players.js';
+import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
@@ -25,7 +25,6 @@ const SOLDIER: Person = {
   profession: 'soldier',
 };
 const CHILD: Person = { ...SOLDIER, id: 'u3', profession: 'civilian', stage: 'child' };
-const CHILD_OF_ONE: Person = { ...CHILD, id: 'u1' };
 const POOL = 9999;
 const SCALE_PCT = 150;
 const IGNORES_ORDERS: PersonTrait = 'uncontrollable';
@@ -75,10 +74,8 @@ describe('person fields', () => {
   it('takes off with a change of trade the body the new trade may not take', () => {
     const boss: Person = { ...SOLDIER, hitpoints: POOL, scalePct: SCALE_PCT };
     const rules = { holds: () => true, takesBody: grown, people: PEOPLE };
-    expect(people(setJob(oneSeatScript([boss]), 'u1', 'child_male', rules))).toEqual([CHILD_OF_ONE]);
-    expect(people(setJob(oneSeatScript([boss]), 'u1', 'carrier', rules))).toEqual([
-      { ...boss, profession: 'carrier' },
-    ]);
+    expect(fittedToJob(boss, 'child_male', rules)).toEqual(SOLDIER);
+    expect(fittedToJob(boss, 'carrier', rules)).toEqual(boss);
   });
 
   it('holds a gatherer to one good and frees him again, leaving his other fields', () => {

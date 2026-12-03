@@ -2,9 +2,9 @@ import { EQUIP_MISC_PLACES } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setEquipment, sharedAt } from '../../src/objects/equipment.js';
-import { setJob } from '../../src/objects/owned.js';
+import { fittedToJob } from '../../src/objects/owned.js';
 import { PEOPLE } from '../fixtures/people.js';
-import { oneSeatScript, scriptWithUnits } from '../fixtures/players.js';
+import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -74,23 +74,20 @@ describe('setEquipment', () => {
   });
 
   it('takes off with a change of trade the goods the new trade may not hold', () => {
-    const geared = oneSeatScript([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
+    const geared = { ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } };
     const civilian = (_job: string, good: string) => good !== 'armor_chain';
     const rules = (holds: (job: string, good: string) => boolean) => ({
       holds,
       takesBody: () => true,
       people: PEOPLE,
     });
-    expect(personOf(setJob(geared, 'u1', 'carrier', rules(civilian))).equipment).toEqual({ misc: ['mead'] });
+    expect(fittedToJob(geared, 'carrier', rules(civilian)).equipment).toEqual({ misc: ['mead'] });
     expect(
-      personOf(
-        setJob(
-          geared,
-          'u1',
-          'woman',
-          rules(() => false),
-        ),
+      fittedToJob(
+        geared,
+        'woman',
+        rules(() => false),
       ),
-    ).toEqual({ ...SOLDIER, ...WOMAN });
+    ).toEqual(SOLDIER);
   });
 });

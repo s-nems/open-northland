@@ -1354,6 +1354,25 @@ export const objects = {
       },
     },
     job: 'Beruf',
+    professionTip:
+      'Wer dieser Mensch ist. Die Liste zeigt, was sein Volk anbietet. Ein Wechsel nimmt ab, was der neue Beruf nicht annimmt.',
+    professions: { civilian: 'Zivilist', soldier: 'Soldat', hero: 'Held' },
+    weapon: 'Waffe',
+    weaponTip:
+      'Die Waffe eines Soldaten bestimmt seine Truppe. Die Liste zeigt die Waffen, für die sein Volk Soldaten hat.',
+    unarmed: 'unbewaffnet',
+    hero: 'Held',
+    heroTip: 'Welcher Held das ist. Ein Held behält sein Volk immer eingetragen.',
+    stage: 'Alter',
+    stageTip:
+      'Erwachsen, Kind oder Säugling, wie sein Volk sie hat. Kind und Säugling wachsen im Spiel heran.',
+    stages: { adult: 'erwachsen', child: 'Kind', baby: 'Säugling' },
+    sex: 'Geschlecht',
+    sexTip: 'Mann oder Frau, wie sein Volk sie in diesem Alter hat.',
+    sexes: { male: 'Mann', female: 'Frau' },
+    species: 'Art',
+    speciesTip:
+      'Welches Ungeheuer das ist, jede seiner Gestalten für sich. Es bleibt an seinem Platz mit Besitzer, Gruppe, Verhalten und Körper.',
     gathers: 'Sammelt',
     gathersAny: 'alles, was sein Beruf sammelt',
     gathersTip:

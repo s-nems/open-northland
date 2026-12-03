@@ -1,10 +1,11 @@
+import type { PersonIdentity } from '@open-northland/data';
 import type { Monster, Person, ScriptDocument, UnitId } from '@open-northland/map-format';
-import { seatTribes } from '@open-northland/map-format';
+import { peopleOnSeat, seatTribes } from '@open-northland/map-format';
 import { type CrewRules, crewOf, withoutLostCrews } from './crew.js';
 import { type FamilyRules, ignoredLines } from './family.js';
 import { type LinkRole, type LinkRules, linkIndex, relinked } from './links.js';
 import { fittedToJob, type OwnedUnit, type TradeRules } from './owned.js';
-import { figureOfPair, pairOfUnit, withIdentity } from './played.js';
+import { figureOfPair, jobOfIdentity, pairOfUnit, withIdentity } from './played.js';
 
 type Vehicle = Extract<OwnedUnit, { readonly kind: 'vehicle' }>;
 
@@ -93,9 +94,9 @@ const namesUnit = (line: ScriptDocument['families'][number], id: UnitId): boolea
 /**
  * `script` with person or monster `id` of people `tribe` in trade `job`, the pair the content plays him
  * as, written as the person or the monster that names it; everything else of him kept where it still
- * holds. The goods and the body of his own the trade may not take go as a change of trade takes them
- * (`setJob`), and so do the links to his home and workplace, the family lines and the crew place the game
- * took before and would leave out now. A person who becomes a monster keeps his node, owner, group,
+ * holds. The goods and the body of his own the trade may not take go (`fittedToJob`), and so do the
+ * links to his home and workplace, the family lines and the crew place the game took before and would
+ * leave out now. A person who becomes a monster keeps his node, owner, group,
  * behavior and body alone. Unchanged for a unit that is neither, a man of no people, a pair that names
  * nobody, or one who is so already.
  */
@@ -178,6 +179,25 @@ export function setPeople(
     family: dropped.length,
     crew: crews.lost.includes(id),
   };
+}
+
+/**
+ * `script` with person `id` of his people holding `identity`, as {@link setPeople} gives him the job his
+ * people plays it as: what the new job may not take goes with it in the one change. Unchanged for a man
+ * of no people, a unit that is no person, and an identity his people has no job for.
+ */
+export function setIdentity(
+  script: ScriptDocument,
+  id: UnitId,
+  identity: PersonIdentity,
+  rules: PeopleRules,
+): PeopleChange {
+  const unit = script.units.find((each) => each.id === id);
+  const none = { script, job: null, equipment: false, body: false, links: [], family: 0, crew: false };
+  if (unit?.kind !== 'person' || unit.noPeople === true) return none;
+  const tribe = peopleOnSeat(unit.tribe, seatTribes(script)(unit.seat));
+  const job = tribe === undefined ? undefined : jobOfIdentity(identity, rules.trade.people, tribe);
+  return tribe === undefined || job === undefined ? none : setPeople(script, id, tribe, job, rules);
 }
 
 /** What a vehicle type carries: the goods it takes and how many units of them in all. */

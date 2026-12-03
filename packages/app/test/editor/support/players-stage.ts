@@ -1,11 +1,12 @@
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { identityOffers } from '@open-northland/editor/objects';
 import type { ObjectMeasure } from '@open-northland/editor/players';
 import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/map-format';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../../editor/test/fixtures/map.js';
-import { JOB_OF, PEOPLE } from '../../../../editor/test/fixtures/people.js';
+import { JOB_OF, PEOPLE, PEOPLE_TABLE } from '../../../../editor/test/fixtures/people.js';
 import { playersScript } from '../../../../editor/test/fixtures/players.js';
 import type { ToastAction } from '../../../src/editor/controls/toast.js';
 import type { StartGhost } from '../../../src/editor/marks/starts.js';
@@ -99,6 +100,7 @@ export const CHOICES: PlayerChoices = {
   },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   heroesOf: () => [],
+  offersOf: (tribe) => identityOffers(PEOPLE_TABLE, PEOPLE, tribe, []),
   lifeStages: [],
   monsters: [MONSTER_CHOICE],
   monsterPeoples: [MONSTER_CHOICE],

@@ -26,6 +26,8 @@ import {
   type FamilyRules,
   houseOf,
   houseStage,
+  type IdentityOffers,
+  identityOffers,
   type JobOf,
   jobOfPerson,
   type LinkRules,
@@ -123,6 +125,9 @@ export interface PlayerChoices {
   readonly people: readonly NamedSlug[];
   /** The heroes a person of people `tribe` may be, by name: those it draws with the hero's own figure. */
   heroesOf(tribe: string): readonly NamedSlug[];
+  /** Who a person of people `tribe` may be: the professions, weapons, heroes and civilians it offers;
+   *  nothing for a tribe that is no people. */
+  offersOf(tribe: string): IdentityOffers;
   /** The life stages a person may stand in without a trade, youngest first: babies, children, a woman
    *  and a man. */
   readonly lifeStages: readonly NamedSlug[];
@@ -287,7 +292,8 @@ export function playerChoices(
   const jobs = content.jobs.filter(
     (job) => trades.has(job.typeId) || systems.isSoldierJob(content, job.typeId),
   );
-  const played = peopleIndex(peopleTable(content));
+  const table = peopleTable(content);
+  const played = peopleIndex(table);
   const jobOf = jobOfPerson(played);
   /** The jobs the content plays `identities` as, in their order. */
   const jobsOf = (identities: readonly PersonIdentity[]): string[] =>
@@ -444,6 +450,18 @@ export function playerChoices(
     return type !== undefined && buildings.get(type.typeId)?.kind === BUILDING_KIND.vehicle;
   };
   const monsters = monstersOf(content, played, names);
+  const heroesOfTribe = (slug: string): readonly NamedSlug[] =>
+    heroesOf.get(tribes.get(slug)?.typeId ?? NO_TRIBE) ?? [];
+  const offers = new Map<string, IdentityOffers>();
+  const offersOf = (slug: string): IdentityOffers => {
+    let held = offers.get(slug);
+    if (held === undefined) {
+      const heroes = heroesOfTribe(slug).flatMap(({ slug: job }) => played.identityOf(job)?.hero ?? []);
+      held = identityOffers(table, played, slug, heroes);
+      offers.set(slug, held);
+    }
+    return held;
+  };
   return {
     tribes: named('tribe', systems.playableTribes(content)),
     isMonster: monsterTest(content.tribes),
@@ -535,10 +553,8 @@ export function playerChoices(
       'job',
       content.jobs.filter((job) => jobs.includes(job) || startStages.has(job.id)),
     ),
-    heroesOf(slug) {
-      const tribe = tribes.get(slug)?.typeId;
-      return heroesOf.get(tribe ?? NO_TRIBE) ?? [];
-    },
+    heroesOf: heroesOfTribe,
+    offersOf,
     lifeStages: jobsOf(LIFE_STAGES).map((slug) => ({ slug, name: names.content('job', slug) })),
     monsters,
     monsterPeoples: monsters.filter(

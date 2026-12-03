@@ -11,7 +11,6 @@ import {
   placeOwned,
   placePeople,
   restandOwned,
-  setJob,
   setOwner,
   startReach,
   unitsNear,
@@ -19,14 +18,12 @@ import {
 import { START_SURROUNDINGS_HEXES } from '../../src/players/kits.js';
 import type { StartGround } from '../../src/players/placing.js';
 import { startOf } from '../../src/players/start-units.js';
-import { PEOPLE } from '../fixtures/people.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
 const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
-const HOLDS_ANY = { holds: () => true, takesBody: () => true, people: PEOPLE };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: 'hq', set: 'viking' };
@@ -213,30 +210,13 @@ describe('editing an owned unit', () => {
     expect(restandOwned(script, woman('u9', 1, 1) as OwnedUnit, outside(script))).toBeNull();
   });
 
-  it('gives a unit another owner and a person another trade, every other field kept', () => {
+  it('gives a unit another owner, every other field kept', () => {
     const script = scriptOf([home, settler]);
     // Seat 1 is of another people, so the settler names the one she stays of, and drops it back home.
     const given = setOwner(script, new Set(['u3'] as const), 1);
     expect(given.units[1]).toEqual({ ...settler, seat: 1, tribe: 'viking' });
     expect(setOwner(given, new Set(['u3'] as const), 0).units[1]).toEqual(settler);
     expect(setOwner(script, new Set(['u3'] as const), 0)).toBe(script);
-    const { sex: _, ...man } = settler;
-    expect(setJob(script, 'u3', 'woodcutter', HOLDS_ANY).units[1]).toEqual({
-      ...man,
-      profession: 'woodcutter',
-    });
-    expect(setJob(script, 'u3', 'woman', HOLDS_ANY)).toBe(script);
-    expect(setJob(script, 'u2', 'woodcutter', HOLDS_ANY)).toBe(script);
-    // A soldier's class is written as the weapon that gives it, and a job nobody is played as is none.
-    expect(setJob(script, 'u3', 'soldier_bow_long', HOLDS_ANY).units[1]).toEqual({
-      ...man,
-      profession: 'soldier',
-      equipment: { weapon: 'bow_long' },
-    });
-    expect(setJob(script, 'u3', 'adult_animal', HOLDS_ANY)).toBe(script);
-    // A man of no people takes no trade: he has no people either.
-    const noPeople = scriptOf([{ id: 'u3', kind: 'person', hx: 40, hy: 40, seat: 0, noPeople: true }]);
-    expect(setJob(noPeople, 'u3', 'woodcutter', HOLDS_ANY)).toBe(noPeople);
   });
 
   it('breaks the crew ties another owner leaves across two owners, in the same edit', () => {

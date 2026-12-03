@@ -68,6 +68,14 @@ export {
 } from './groups.js';
 export { HERD_SIZE, type HerdRefusal, herdNodes, herdRefusal, placeAnimals, unitNodes } from './herd.js';
 export {
+  type CivilianForm,
+  type IdentityOffers,
+  type IdentityPick,
+  identityOffers,
+  pickedIdentity,
+  writtenIdentity,
+} from './identity-offers.js';
+export {
   DECOR_GROUPS,
   displacementSetsOf,
   hiddenGraphic,
@@ -136,7 +144,6 @@ export {
   restandOwned,
   type Sails,
   type StartReach,
-  setJob,
   setOwner,
   startReach,
   type TradeRules,
@@ -229,7 +236,9 @@ export { beginObjectTintStroke, type ObjectTintStroke } from './tint.js';
 export {
   jobAs,
   type PeopleChange,
+  type PeopleRules,
   type PeopleTrades,
+  setIdentity,
   setPeople,
   setSpecies,
   withVehicleType,

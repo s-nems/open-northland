@@ -2569,6 +2569,77 @@ describe('the inspector of the kinds a map rarely holds', () => {
     stage.dispose();
   });
 
+  it('picks who a person is among what his people offers, each pick one undo step that clears the rest', async () => {
+    const model = modelWith([]);
+    const named: Readonly<Record<string, string>> = { sword_long: 'Długi miecz' };
+    const choices = choicesWith({ name: (kind, slug) => named[slug] ?? CHOICES.name(kind, slug) });
+    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choices);
+    const keys = () =>
+      [...(inspector(stage)?.querySelectorAll<HTMLElement>('[data-key^="unit."]') ?? [])]
+        .map((control) => control.dataset.key)
+        .filter((key) => key === 'unit.weapon' || key === 'unit.stage' || key === 'unit.sex');
+    click(canvas, 1, 1);
+    expect(keys()).toEqual([]);
+    pickIn(inspector(stage), 'unit.job', 'Żołnierz');
+    expect(person(model, 'u1')).toEqual({
+      id: 'u1',
+      kind: 'person',
+      hx: 1,
+      hy: 1,
+      seat: 0,
+      profession: 'soldier',
+    });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.job');
+    expect(keys()).toEqual(['unit.weapon']);
+    pickIn(inspector(stage), 'unit.weapon', 'Długi miecz');
+    expect(person(model, 'u1')).toMatchObject({ profession: 'soldier', equipment: { weapon: 'sword_long' } });
+    // A civilian holds no weapon: the change takes it off in the same step.
+    pickIn(inspector(stage), 'unit.job', 'Cywil');
+    expect(person(model, 'u1')).toEqual({
+      id: 'u1',
+      kind: 'person',
+      hx: 1,
+      hy: 1,
+      seat: 0,
+      profession: 'civilian',
+    });
+    expect(keys()).toEqual(['unit.stage', 'unit.sex']);
+    pickIn(inspector(stage), 'unit.stage', 'dziecko');
+    pickIn(inspector(stage), 'unit.sex', 'kobieta');
+    expect(person(model, 'u1')).toMatchObject({ profession: 'civilian', stage: 'child', sex: 'female' });
+    history.undo();
+    expect(person(model, 'u1')).toMatchObject({ profession: 'civilian', stage: 'child' });
+    expect(person(model, 'u1')).not.toHaveProperty('sex');
+    stage.dispose();
+  });
+
+  it('switches a monster among the species and forms of the content, keeping its place and owner', async () => {
+    const model = modelWith([], (unit) =>
+      unit.id === 'u1' ? { id: unit.id, kind: 'monster', hx: 1, hy: 1, seat: 0, species: MONSTER } : unit,
+    );
+    const bear = {
+      species: 'weresnake_bear',
+      tribe: MONSTER,
+      job: 'soldier_sword_long',
+      name: 'Wężołak',
+      form: 'Miś',
+    };
+    const choices = choicesWith({ monsters: [...CHOICES.monsters, bear] });
+    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choices);
+    click(canvas, 1, 1);
+    pickIn(inspector(stage), 'unit.species', 'Wężołak (Miś)');
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toEqual({
+      id: 'u1',
+      kind: 'monster',
+      hx: 1,
+      hy: 1,
+      seat: 0,
+      species: 'weresnake_bear',
+    });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.job');
+    stage.dispose();
+  });
+
   it('holds a gatherer to one good as one undo step, and frees him again', async () => {
     const model = modelWith([]);
     const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());

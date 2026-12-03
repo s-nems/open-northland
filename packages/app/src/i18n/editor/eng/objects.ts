@@ -1329,6 +1329,24 @@ export const objects = {
       },
     },
     job: 'Trade',
+    professionTip:
+      'Who this person is. The list holds what his people offers. A change takes off what the new profession does not take.',
+    professions: { civilian: 'Civilian', soldier: 'Soldier', hero: 'Hero' },
+    weapon: 'Weapon',
+    weaponTip:
+      "A soldier's weapon decides his class. The list holds the weapons his people has soldiers for.",
+    unarmed: 'unarmed',
+    hero: 'Hero',
+    heroTip: 'Which hero this is. A hero always keeps his people written.',
+    stage: 'Age',
+    stageTip: 'Adult, child or baby, as his people offers them. A child and a baby grow up in the game.',
+    stages: { adult: 'adult', child: 'child', baby: 'baby' },
+    sex: 'Sex',
+    sexTip: 'Man or woman, as his people offers them at this age.',
+    sexes: { male: 'man', female: 'woman' },
+    species: 'Species',
+    speciesTip:
+      'Which monster this is, each of its forms apart. It stays where it is with its owner, group, behaviour and body.',
     gathers: 'Gathers',
     gathersAny: 'everything his trade gathers',
     gathersTip:

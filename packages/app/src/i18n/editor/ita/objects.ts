@@ -1354,6 +1354,24 @@ export const objects = {
       },
     },
     job: 'Professione',
+    professionTip:
+      'Chi è questa persona. La lista mostra ciò che offre il suo popolo. Un cambio toglie ciò che la nuova professione non prende.',
+    professions: { civilian: 'Civile', soldier: 'Soldato', hero: 'Eroe' },
+    weapon: 'Arma',
+    weaponTip:
+      "L'arma di un soldato decide il suo reparto. La lista mostra le armi per cui il suo popolo ha soldati.",
+    unarmed: 'disarmato',
+    hero: 'Eroe',
+    heroTip: 'Quale eroe è. Un eroe tiene sempre scritto il suo popolo.',
+    stage: 'Età',
+    stageTip: 'Adulto, bambino o neonato, come li offre il suo popolo. Bambini e neonati crescono nel gioco.',
+    stages: { adult: 'adulto', child: 'bambino', baby: 'neonato' },
+    sex: 'Sesso',
+    sexTip: 'Uomo o donna, come li offre il suo popolo a questa età.',
+    sexes: { male: 'uomo', female: 'donna' },
+    species: 'Specie',
+    speciesTip:
+      'Quale mostro è, ogni sua forma a parte. Resta al suo posto con proprietario, gruppo, comportamento e corpo.',
     gathers: 'Raccoglie',
     gathersAny: 'tutto ciò che raccoglie la sua professione',
     gathersTip:

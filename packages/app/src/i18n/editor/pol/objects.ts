@@ -1331,6 +1331,23 @@ export const objects = {
       },
     },
     job: 'Zawód',
+    professionTip:
+      'Kim jest ten człowiek. Lista podaje to, co ma jego lud. Zmiana zdejmuje to, czego nowy zawód nie bierze.',
+    professions: { civilian: 'Cywil', soldier: 'Żołnierz', hero: 'Bohater' },
+    weapon: 'Broń',
+    weaponTip: 'Broń żołnierza wyznacza jego oddział. Lista podaje bronie, z którymi jego lud ma żołnierzy.',
+    unarmed: 'bez broni',
+    hero: 'Bohater',
+    heroTip: 'Który to bohater. Bohater zawsze ma zapisany swój lud.',
+    stage: 'Wiek',
+    stageTip: 'Dorosły, dziecko albo niemowlę, jak je ma jego lud. Dziecko i niemowlę rosną w grze.',
+    stages: { adult: 'dorosły', child: 'dziecko', baby: 'niemowlę' },
+    sex: 'Płeć',
+    sexTip: 'Mężczyzna albo kobieta, jak ich ma jego lud w tym wieku.',
+    sexes: { male: 'mężczyzna', female: 'kobieta' },
+    species: 'Gatunek',
+    speciesTip:
+      'Jaki to potwór, każda jego postać osobno. Zostaje na swoim miejscu z właścicielem, grupą, zachowaniem i ciałem.',
     gathers: 'Zbiera',
     gathersAny: 'wszystko, co zbiera jego zawód',
     gathersTip:

@@ -7,6 +7,7 @@ import {
   jobAs,
   type PeopleRules,
   type PeopleTrades,
+  setIdentity,
   setPeople,
   setSpecies,
   withVehicleType,
@@ -163,6 +164,24 @@ describe('what a placed unit is', () => {
     expect(back.script.units[1]).toEqual({ ...held, kind: 'person', tribe: 'frank', profession: 'farmer' });
     expect(back).toMatchObject({ job: 'farmer', body: true });
     expect(setPeople(own.script, 'u2', 'wolves', 'adult_animal', RULES).script).toBe(own.script);
+  });
+
+  it('gives a person another identity of his people as one change, with what it takes away', () => {
+    const script = scriptOf();
+    const change = setIdentity(script, 'u2', { profession: 'soldier' }, RULES);
+    const { work: _, ...rest } = UNITS[1] as Extract<Unit, { kind: 'person' }>;
+    expect(change.script.units[1]).toEqual({ ...rest, profession: 'soldier' });
+    expect(change).toMatchObject({ job: SOLDIER, links: ['work'], family: 1 });
+    const archer = setIdentity(script, 'u2', { profession: 'soldier', weapon: 'bow_long' }, RULES);
+    expect(archer.script.units[1]).toMatchObject({
+      profession: 'soldier',
+      equipment: { weapon: 'bow_long' },
+    });
+    // A hero names his people though it is the seat's own.
+    const hero = setIdentity(script, 'u3', { profession: 'hero', hero: 'xena' }, RULES);
+    expect(hero.script.units[2]).toMatchObject({ tribe: 'viking', profession: 'hero', hero: 'xena' });
+    expect(hero.script.units[2]).not.toHaveProperty('sex');
+    expect(setIdentity(script, 'u2', { profession: 'alchemist' }, RULES).script).toBe(script);
   });
 
   it('takes a person off a crew his new trade the vehicle does not take', () => {

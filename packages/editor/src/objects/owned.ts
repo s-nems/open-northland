@@ -2,7 +2,6 @@ import { type MapNode, MILITARY_ROW_SPACING, type PeopleIndex, type Seat } from 
 import {
   MAX_LONG_LIST_ENTRIES,
   onSeatPeople,
-  peopleOnSeat,
   type ScriptDocument,
   seatTribes,
   type UnitId,
@@ -15,7 +14,6 @@ import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 import { type EquipmentHolds, equipmentOfJob } from './equipment.js';
 import { type BodyTakes, bodyOfJob } from './person-fields.js';
-import { jobOfPerson, personAs } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
@@ -310,25 +308,6 @@ export interface TradeRules {
   readonly holds: EquipmentHolds;
   readonly takesBody: BodyTakes;
   readonly people: PeopleIndex;
-}
-
-/**
- * `script` with the person of `id` taking up the trade the content plays as job `job`, written as the
- * identity that names it among his people, a soldier's weapon with it; its other fields kept but the
- * goods and the body of his own the new trade may not take. A man of no people, who has no people, takes
- * none, and neither does anyone a job no person of his people is named by.
- */
-export function setJob(script: ScriptDocument, id: UnitId, job: string, rules: TradeRules): ScriptDocument {
-  const at = script.units.findIndex((unit) => unit.id === id);
-  const unit = script.units[at];
-  if (unit?.kind !== 'person' || unit.noPeople === true) return script;
-  if (jobOfPerson(rules.people)(unit) === job) return script;
-  const own = seatTribes(script)(unit.seat);
-  const tribe = peopleOnSeat(unit.tribe, own);
-  const named = tribe === undefined ? undefined : personAs(unit, { tribe, job }, own, rules.people);
-  if (named === undefined) return script;
-  const person = fittedToJob(named, job, rules);
-  return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
 }
 
 /** `person`, whom the content plays as job `job`, without the goods and the body of his own that trade
