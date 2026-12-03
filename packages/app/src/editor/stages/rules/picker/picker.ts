@@ -268,8 +268,19 @@ export function openPicker(deps: PickerDeps): Picker {
       paragraph(formatMessage(picker.intervalTaken, { time: deps.interval }));
     if (hasOptional(entry, context)) paragraph(picker.optionalNote);
     const family = entry.table === 'shortcuts' ? null : familyOf(entry.table, entry.kind);
-    if (family !== null)
+    if (family !== null) {
       paragraph(formatMessage(picker.familyNote, { chooser: words.rules.opened.families[family.family] }));
+      const related = element('ul', 'editor-picker__family');
+      related.setAttribute('aria-label', picker.familyKinds);
+      for (const kind of family.kinds) {
+        if (kind === entry.kind) continue;
+        const item = element('li', '');
+        // A kind of the entry's family is a kind of its table.
+        write(item, sentenceText(entrySentence({ ...entry, kind } as CatalogueEntry, context), GAP));
+        related.append(item);
+      }
+      parts.push(related);
+    }
     const list = element('dl', '');
     const term = (name: string, value: string, code = false): void => {
       const dt = element('dt', '');
@@ -285,7 +296,6 @@ export function openPicker(deps: PickerDeps): Picker {
     const originals = facts.originals.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`);
     // A kind of our own has no name in the original's scripts.
     if (originals.length > 0) term(picker.originalName, originals.join(words.shell.listJoiner), true);
-    if (family !== null) term(picker.familyKinds, family.kinds.join(words.shell.listJoiner), true);
     parts.push(list);
     about.replaceChildren(...parts);
   }

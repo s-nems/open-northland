@@ -110,6 +110,15 @@
   margin-top: 0;
   font-style: italic;
 }
+/* The other kinds of the entry's family, each by its sentence. */
+.on-hud .editor-picker__family {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+.on-hud .editor-picker__family li + li {
+  margin-top: 2px;
+}
 .on-hud .editor-picker__about dl {
   display: grid;
   grid-template-columns: auto 1fr;
