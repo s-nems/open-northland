@@ -41,7 +41,7 @@ export const VALUE_TEXTS: { readonly [V in LineValue]: string } = {
   newBuildings: NEW_GROUP('buildings'),
   newAnimals: NEW_GROUP('animals'),
   rule: 'a rule id "r<n>"',
-  text: 'a text id "t<n>"',
+  text: 'a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages',
   page: 'a briefing page id "pg<n>"',
   tribute: 'a tribute id "tr<n>"',
   signal: 'a signal id "sg<n>"',

@@ -20,6 +20,7 @@ import {
   NAMED_FORMS,
   RESULT_FIELDS,
   storedIn,
+  type TextId,
 } from '@open-northland/map-format';
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
@@ -28,6 +29,7 @@ import { isRecord } from './envelope.js';
 import type { LineTarget } from './handler.js';
 import { nearestWords } from './nearest.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
+import { inlineText, type TextHome, type TextWrite } from './texts.js';
 
 export type LineList = 'conditions' | 'actions';
 type TypedLine = ConditionLine | ActionLine;
@@ -128,10 +130,12 @@ export interface LineWrite {
   readonly list: LineList;
   /** The stored line the written one replaces, whose unfilled fields may stay unfilled. */
   readonly previous?: TypedLine | undefined;
+  /** Where `previous` stands in the stored rule, whose text an inline text may write over. */
+  readonly home?: TextHome | undefined;
 }
 
 export type LineCheck =
-  | { readonly line: TypedLine; readonly problems: readonly [] }
+  | { readonly line: TypedLine; readonly problems: readonly []; readonly texts: readonly TextWrite[] }
   | { readonly line: null; readonly problems: readonly Problem[] };
 
 /** Why `kind` is not a kind of `list`: the list it belongs to, or the nearest kinds. */
@@ -216,14 +220,24 @@ function referenceProblem(field: LineField, line: TypedLine, path: JsonPath, bat
   return batch.missing(referent, target, path, PLACE_KINDS[field.value] ?? GROUP_KINDS[target]);
 }
 
+/** The text `previous`'s field `field` names, with where the line stands, for an inline text to write
+ *  over. */
+function heldText(field: LineField, kind: string, { previous, home }: LineWrite) {
+  const held = previous?.kind === kind ? storedIn(previous, field) : undefined;
+  // A text field holds a text id, or null while unfilled.
+  return typeof held === 'string' && home !== undefined ? { id: held as TextId, home } : undefined;
+}
+
 /**
  * A line as the agent wrote it, checked field by field: its kind one of the list's, every key a field of
  * the kind, an unwritten optional field at its neutral value, no null but where `previous` leaves the
  * field unfilled, every value of its field's type, every content name one of the pack's and every
- * referent a thing of the scope once the batch is applied. A value `previous` already holds stays, as
- * the check list reports it. Every problem is reported.
+ * referent a thing of the scope once the batch is applied. A text field may hold the words inline,
+ * which write a record ({@link inlineText}). A value `previous` already holds stays, as the check list
+ * reports it. Every problem is reported.
  */
-export function checkLine({ raw, path, list, previous }: LineWrite, batch: Batch): LineCheck {
+export function checkLine(write: LineWrite, batch: Batch): LineCheck {
+  const { raw, path, list, previous } = write;
   if (!isRecord(raw)) {
     const message = `got ${sent(raw)}. A line is an object {"kind": ..., fields}.`;
     return { line: null, problems: [problem(path, 'invalidValue', message)] };
@@ -244,10 +258,17 @@ export function checkLine({ raw, path, list, previous }: LineWrite, batch: Batch
     problems.push(found);
   };
   const filled: Record<string, unknown> = { kind };
+  const texts: TextWrite[] = [];
   for (const field of fields) {
     const at = [...path, field.name];
     const written = raw[field.name];
-    if (written === undefined) {
+    if (LINE_TARGETS[field.value] === 'text' && isRecord(written)) {
+      const inline = inlineText(written, at, batch, heldText(field, kind, write));
+      if (inline.ok) {
+        texts.push(inline.write);
+        filled[field.name] = inline.write.id;
+      } else for (const found of inline.problems) refuse(field, found);
+    } else if (written === undefined) {
       const neutral = neutralOf(field, omitted, raw, batch);
       if (neutral !== undefined) filled[field.name] = neutral.value;
       else if (!('default' in field)) {
@@ -279,11 +300,13 @@ export function checkLine({ raw, path, list, previous }: LineWrite, batch: Batch
   }
   if (!parsed.success || problems.length > 0) return { line: null, problems };
   const line = parsed.data;
+  const inline = new Set<unknown>(texts.map((text) => text.id));
   for (const field of fields) {
     const at = [...path, field.name];
     if (previous?.kind === kind && storedIn(previous, field) === storedIn(line, field)) continue;
+    if (inline.has(storedIn(line, field))) continue;
     const found = contentProblem(field, line, at, batch) ?? referenceProblem(field, line, at, batch);
     if (found !== null) problems.push(found);
   }
-  return problems.length > 0 ? { line: null, problems } : { line, problems: [] };
+  return problems.length > 0 ? { line: null, problems } : { line, problems: [], texts };
 }

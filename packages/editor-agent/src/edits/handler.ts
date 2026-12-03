@@ -1,12 +1,28 @@
 import type { EditorDocument, ModelPart, ScopeDocuments } from '@open-northland/editor/model';
-import type { LINE_TARGETS, LineValue, Rule, ScriptDocument } from '@open-northland/map-format';
+import type {
+  LINE_TARGETS,
+  LineValue,
+  Rule,
+  ScriptDocument,
+  TextsDocument,
+} from '@open-northland/map-format';
+import type { RuleReading } from '../script/index.js';
 import type { Batch } from './batch.js';
 import type { OpName, ParsedOp } from './envelope.js';
 import type { NamedThing } from './nearest.js';
 import type { Problem } from './problems.js';
 
 /** The entity types `apply_edits` writes. */
-export type EntityType = 'folder' | 'rule';
+export type EntityType =
+  | 'folder'
+  | 'point'
+  | 'area'
+  | 'square'
+  | 'group'
+  | 'signal'
+  | 'tribute'
+  | 'text'
+  | 'rule';
 
 /** What a line's reference field names. */
 export type LineTarget = NonNullable<(typeof LINE_TARGETS)[LineValue]>;
@@ -28,14 +44,17 @@ export interface Touch {
   readonly type: EntityType;
   readonly id: string;
   readonly change: TouchChange;
-  /** The rule a create, replace or patch wrote, compared with the stored one in the result. */
+  /** The rule a create, replace, patch or line op wrote, compared with the stored one in the result. */
   readonly before?: Rule;
+  /** For `linesRemoved`: the deleted entity the removed lines named. */
+  readonly naming?: string;
 }
 
 /** The scope's documents as the batch rewrites them, op by op, and what the ops report. */
 export interface Draft {
   script: ScriptDocument;
   editor: EditorDocument;
+  texts: TextsDocument;
   readonly parts: Set<ModelPart>;
   readonly touched: Touch[];
   readonly notes: string[];
@@ -53,7 +72,7 @@ export interface OpHandler<Op extends OpName> {
   /** Whether the op's `id` may be the $name of an entity the batch creates. */
   readonly takesNew?: true;
   /** Collects every problem of `op` on entity `id` (a new one's allocated id for a create). Pure: it
-   *  may only add to the batch's `written`, `placed` and `deferred`. */
+   *  may only add to the batch's `written`, `placed`, `deferred` and line draft, and allocate text ids. */
   validate(op: OpOf<Op>, id: string, batch: Batch): Validation;
 }
 
@@ -61,6 +80,9 @@ export interface OpHandler<Op extends OpName> {
 export interface EntityHandler {
   /** The target its $names stand for. */
   readonly target: RefTarget;
+  /** The target and kind a create's $name stands for, where its value decides them: a group's kind,
+   *  a place's shape. Without it a $name stands for `target`. */
+  named?(op: ParsedOp): { readonly target: RefTarget; readonly kind?: string };
   /** The prefix of a new id and the ids of that prefix the scope holds, read from `op`'s value where
    *  the kind decides the prefix. */
   newId(
@@ -72,5 +94,8 @@ export interface EntityHandler {
   /** The etag `if_match` is compared with, and the entity's JSON a stale refusal prints to retry with. */
   etag(documents: ScopeDocuments, id: string): string;
   current(documents: ScopeDocuments, id: string): string;
+  /** The result's line for entity `id` as the batch left it in `draft`, from what the ops did to it.
+   *  Rules and folders are written by the result itself. */
+  summary?(id: string, touches: readonly Touch[], draft: Draft, reading: RuleReading): string;
   readonly ops: { readonly [Op in OpName]?: OpHandler<Op> };
 }

@@ -1,18 +1,28 @@
 import { freeId } from '@open-northland/editor/model';
 import { bareId } from '../session/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch } from './batch.js';
-import type { OpName, ParsedOp } from './envelope.js';
-import { parseOp } from './envelope.js';
+import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
+import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
 import { nearestThings, nearestWords } from './nearest.js';
+import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import { RULE_HANDLER } from './rules.js';
+import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
+import { TEXT_HANDLER } from './texts.js';
 
-/** The entity types `apply_edits` writes, in the order their creates apply: a folder is in place
- *  before a rule goes into it. A new type registers here. */
+/** The entity types `apply_edits` writes, in the order their creates apply: a folder and the things
+ *  rules name are in place before a rule goes in. A new type registers here. */
 export const HANDLERS: { readonly [Type in EntityType]: EntityHandler } = {
   folder: FOLDER_HANDLER,
+  point: POINT_HANDLER,
+  area: AREA_HANDLER,
+  square: SQUARE_HANDLER,
+  group: GROUP_HANDLER,
+  signal: SIGNAL_HANDLER,
+  tribute: TRIBUTE_HANDLER,
+  text: TEXT_HANDLER,
   rule: RULE_HANDLER,
 };
 export const ENTITY_TYPES = Object.keys(HANDLERS) as EntityType[];
@@ -24,8 +34,17 @@ const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** When each op applies: creates first, so every id the batch allocates comes out as allocated and a
  *  new folder is in place for its rules; deletions last, after the rules they clear lines from were
- *  written. */
-const PHASES: Readonly<Record<OpName, number>> = { create: 0, replace: 1, patch: 1, move: 1, delete: 2 };
+ *  written. Within a phase ops apply in their order, so line ops of one rule read each other's work. */
+const PHASES: Readonly<Record<OpName, number>> = {
+  create: 0,
+  replace: 1,
+  patch: 1,
+  move: 1,
+  add_lines: 1,
+  set_fields: 1,
+  remove_line: 1,
+  delete: 2,
+};
 
 /** A batch every op of which validated: its edits in the order they apply, and its names. */
 export interface Plan {
@@ -59,6 +78,12 @@ function validateOp(handler: EntityHandler, op: ParsedOp, id: string, batch: Bat
       return handler.ops.delete?.validate(op, id, batch);
     case 'move':
       return handler.ops.move?.validate(op, id, batch);
+    case 'add_lines':
+      return handler.ops.add_lines?.validate(op, id, batch);
+    case 'set_fields':
+      return handler.ops.set_fields?.validate(op, id, batch);
+    case 'remove_line':
+      return handler.ops.remove_line?.validate(op, id, batch);
   }
 }
 
@@ -108,7 +133,8 @@ function allocate(
     own.push(id);
     created.set(op.index, id);
     if (op.as !== undefined) {
-      names.set(op.as, { name: op.as, type: op.type, target: handler.target, id, op: op.index });
+      const named = handler.named?.(op) ?? { target: handler.target };
+      names.set(op.as, { name: op.as, type: op.type, id, op: op.index, ...named });
     }
   }
   return { names, created, problems };
@@ -157,7 +183,7 @@ function targetOf(
 
 /** Why `if_match` is not the etag of the stored entity: the entity as it stands now, to retry with. */
 function staleProblem(op: ParsedOp, target: Targeted, input: BatchInput): Problem | null {
-  if (op.op === 'create' || op.if_match === undefined) return null;
+  if (op.op === 'create' || !('if_match' in op) || op.if_match === undefined) return null;
   const handler = HANDLERS[target.type];
   const etag = handler.etag(input.documents, target.id);
   if (op.if_match === etag) return null;
@@ -172,19 +198,25 @@ const OP_VERBS: Readonly<Record<OpName, string>> = {
   patch: 'patches',
   delete: 'deletes',
   move: 'moves',
+  add_lines: 'adds lines to',
+  set_fields: 'sets fields of',
+  remove_line: 'removes a line of',
 };
 
-/** The ops of one entity so far: the one that writes or deletes it, and the one that moves it. */
+/** The ops of one entity so far: the one that writes or deletes it, the one that moves it, and the
+ *  first that writes its lines. */
 interface Held {
   write?: ParsedOp;
   move?: ParsedOp;
+  lines?: ParsedOp;
 }
 
-/** The earlier op `op` clashes with: one intent is one op per entity, a move beside a replace or patch
- *  allowed. */
+/** The earlier op `op` clashes with: one intent is one op per entity, a move beside a replace, patch or
+ *  line ops allowed, and any number of line ops beside each other. */
 function clashOf(held: Held, op: ParsedOp): ParsedOp | undefined {
   if (op.op === 'move') return held.move ?? (held.write?.op === 'delete' ? held.write : undefined);
-  return held.write ?? (op.op === 'delete' ? held.move : undefined);
+  if (isLineOp(op.op)) return held.write;
+  return held.write ?? held.lines ?? (op.op === 'delete' ? held.move : undefined);
 }
 
 function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
@@ -196,9 +228,10 @@ function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
     seen.set(key, held);
     const clash = clashOf(held, op);
     if (clash !== undefined) {
-      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace or patch).`;
+      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace, patch or line ops; line ops may follow each other).`;
       problems.push(problem(['ops', op.index, 'id'], 'sameTarget', message));
     } else if (op.op === 'move') held.move = op;
+    else if (isLineOp(op.op)) held.lines ??= op;
     else held.write = op;
   }
   return problems;
@@ -253,7 +286,7 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
 
   const deleted = new Set(targets.filter(({ op }) => op.op === 'delete').map(({ id }) => id));
   const moved = new Set(targets.filter(({ op }) => op.op === 'move').map(({ id }) => id));
-  const batch = createBatch(input, ops, allocated.names, deleted, moved);
+  const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created);
   const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =
     [];
   for (const { op, type, id } of targets) {

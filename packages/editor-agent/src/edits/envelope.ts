@@ -1,3 +1,4 @@
+import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import { z } from 'zod';
 import { nearestWords } from './nearest.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
@@ -9,6 +10,10 @@ export const MAX_NOTE_CHARS = 120;
 export const MAX_REQUEST_ID_CHARS = 128;
 
 const record = z.record(z.string(), z.unknown());
+const lines = z.array(z.unknown()).max(MAX_LIST_ENTRIES);
+/** The lists of a rule a line op addresses. */
+export const LINE_LISTS = ['conditions', 'actions'] as const;
+const lineAt = { id: z.string(), list: z.enum(LINE_LISTS), index: z.number().int().min(0), expect: record };
 
 /** The keys of each op beside `op` and `type`. */
 const OP_SCHEMAS = {
@@ -26,10 +31,25 @@ const OP_SCHEMAS = {
     folder: z.string().optional(),
     before: z.string().nullable().optional(),
   }),
+  add_lines: z.object({
+    id: z.string(),
+    conditions: lines.optional(),
+    actions: lines.optional(),
+    at: z.number().int().min(0).optional(),
+  }),
+  set_fields: z.object({ ...lineAt, set: record }),
+  remove_line: z.object(lineAt),
 } as const;
 
 export type OpName = keyof typeof OP_SCHEMAS;
 const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
+
+/** The ops that write lines of one rule; their `type` may be left out. */
+export type LineOpName = 'add_lines' | 'set_fields' | 'remove_line';
+const LINE_OPS: ReadonlySet<string> = new Set<LineOpName>(['add_lines', 'set_fields', 'remove_line']);
+export const isLineOp = (op: string): op is LineOpName => LINE_OPS.has(op);
+/** The type a line op writes when it names none. */
+const LINE_OP_TYPE = 'rule';
 
 /** What each key of an op takes, for a refusal. */
 const KEY_TEXTS: Readonly<Record<string, string>> = {
@@ -40,13 +60,22 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   uses: '"remove_lines": the lines of other rules that name the rule go with it',
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
   before: 'a rule id "r<n>", a $name of a rule this batch creates, or null for the end of the folder',
+  conditions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
+  actions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
+  at: 'the index of the line the new lines go in front of; left out, they go where the editor appends',
+  list: '"conditions" or "actions"',
+  index: 'the index of the line in the list as read_script detail "full" prints it, 0 or more',
+  expect: 'the line expected at index: {"kind": ..., and any fields to check}',
+  set: 'the fields to change and their new values',
 };
 
-/** One op of a batch, its envelope checked: the op word, the type as written and its keys. */
+/** One op of a batch, its envelope checked: the op word, the type as written, its place in the batch
+ *  (`index`) and its keys; a line op's own `index` key, the line it addresses, comes as `line`. */
 export type ParsedOp = {
   [Op in OpName]: { readonly op: Op; readonly type: string; readonly index: number } & Readonly<
-    z.infer<(typeof OP_SCHEMAS)[Op]>
-  >;
+    Omit<z.infer<(typeof OP_SCHEMAS)[Op]>, 'index'>
+  > &
+    ('index' extends keyof z.infer<(typeof OP_SCHEMAS)[Op]> ? { readonly line: number } : unknown);
 }[OpName];
 
 /** The arguments of a call. */
@@ -149,7 +178,8 @@ export function parseOp(raw: unknown, index: number): OpParse {
     const message = `got ${sent(raw)}. An op is an object {"op", "type", "id" | "as", "if_match"?, "value"?}.`;
     return { ok: false, problems: [problem(path, 'invalidValue', message)] };
   }
-  const { op, type } = raw;
+  const { op } = raw;
+  const type = raw.type === undefined && typeof op === 'string' && isLineOp(op) ? LINE_OP_TYPE : raw.type;
   const problems: Problem[] = [];
   if (typeof type !== 'string') problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
   if (typeof op !== 'string') {
@@ -172,6 +202,7 @@ export function parseOp(raw: unknown, index: number): OpParse {
     for (const key of keys) problems.push(keyProblem(raw, key, path, KEY_TEXTS[key] ?? key));
   }
   if (!parsed.success || problems.length > 0 || typeof type !== 'string') return { ok: false, problems };
-  // The schema of `op` parsed the keys of that op.
-  return { ok: true, op: { ...parsed.data, op, type, index } as ParsedOp };
+  const { index: line, ...keys }: Readonly<Record<string, unknown>> = parsed.data;
+  // The schema of `op` parsed the keys of that op; a line op's index moves to `line`.
+  return { ok: true, op: { ...keys, ...(line === undefined ? {} : { line }), op, type, index } as ParsedOp };
 }

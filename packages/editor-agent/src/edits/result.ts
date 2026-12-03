@@ -1,9 +1,12 @@
 import { jsonFingerprint, type SubMapId } from '@open-northland/data';
 import { type Finding, subjectKey } from '@open-northland/editor/check';
-import type { Folder, Rule, ScriptDocument } from '@open-northland/map-format';
+import type { ScopeDocuments } from '@open-northland/editor/model';
+import { textUses } from '@open-northland/editor/texts';
+import type { Folder, Rule, ScriptDocument, TextId } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
 import { etagOf, foldedRepeat, type RuleReading, ruleSummary } from '../script/index.js';
 import { storedRules } from './batch.js';
+import { HANDLERS } from './engine.js';
 import type { Draft, Touch, TouchChange } from './handler.js';
 
 /** The most written rules a result shows with their sentence; the rest are listed by id. An agent
@@ -22,6 +25,8 @@ export interface Outcome {
   readonly opCount: number;
   readonly note: string;
   readonly names: ReadonlyMap<string, string>;
+  /** The scope's documents the batch was made from. */
+  readonly base: ScopeDocuments;
   readonly draft: Draft;
   /** Whether the batch changed a document and recorded an undo step. */
   readonly recorded: boolean;
@@ -113,7 +118,8 @@ function ruleText(
   const before = touches.find((touch) => touch.before !== undefined)?.before;
   if (has(touches, 'created')) what.push('new');
   else if (before !== undefined) what.push(ruleDelta(before, rule));
-  if (has(touches, 'linesRemoved')) what.push('lines naming a deleted rule removed');
+  const naming = [...new Set(touches.flatMap((touch) => (touch.naming === undefined ? [] : [touch.naming])))];
+  if (naming.length > 0) what.push(`lines naming ${naming.map(reading.qualified).join(', ')} removed`);
   if (has(touches, 'moved')) what.push(placeText(script, id, reading));
   return `${ruleSummary(rule, reading)}\n  etag ${etagOf(rule)} | ${what.join('; ')}`;
 }
@@ -124,6 +130,13 @@ function folderText(folder: Folder | undefined, id: string, touches: readonly To
   const what = has(touches, 'created') ? 'new folder' : 'label changed';
   const head = folder.label === undefined ? { id: folder.id } : { id: folder.id, label: folder.label };
   return `${reading.qualified(id)}${label} | ${what} | etag ${etagOf(head)}`;
+}
+
+/** The texts something named before the batch and nothing names after it, which it did not delete. */
+function textsLeftUnused(base: ScopeDocuments, draft: Draft): TextId[] {
+  const before = textUses(base);
+  const after = textUses({ script: draft.script, texts: draft.texts, briefing: base.briefing });
+  return [...before.keys()].filter((id) => !after.has(id) && draft.texts.texts[id] !== undefined);
 }
 
 /** Whether a finding is about an entity the batch touched: its subject, or the rule its fix opens. */
@@ -189,10 +202,13 @@ export function resultText(outcome: Outcome): string {
   for (const touches of touchesById(draft.touched).values()) {
     const [first] = touches;
     if (first === undefined) continue;
+    const summary = HANDLERS[first.type].summary;
     if (touches.every((touch) => touch.change === 'unchanged')) {
       unchanged.push(reading.qualified(first.id));
     } else if (first.type === 'folder') {
       written.push(folderText(folders.get(first.id), first.id, touches, reading));
+    } else if (summary !== undefined) {
+      written.push(summary(first.id, touches, draft, reading));
     } else if (written.length < MAX_SUMMARIES) {
       written.push(ruleText(first.id, touches, draft.script, reading));
     } else {
@@ -204,6 +220,12 @@ export function resultText(outcome: Outcome): string {
     lines.push(`${more.length} more rules written (read_script ids shows them): ${listed(more)}`);
   if (unchanged.length > 0) lines.push(`unchanged, etags stand: ${listed(unchanged)}`);
   lines.push(...draft.notes.map((note) => `note: ${note}`));
+  const unused = textsLeftUnused(outcome.base, draft).map(reading.qualified);
+  if (unused.length > 0) {
+    lines.push(
+      `note: nothing names ${listed(unused)} any more; delete them with {"op": "delete", "type": "text", "id": ...} unless you will name them again.`,
+    );
+  }
   const ids = new Set(draft.touched.map((touch) => touch.id));
   lines.push(...deltaText(outcome, ids));
   lines.push(

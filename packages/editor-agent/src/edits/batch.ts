@@ -1,6 +1,12 @@
-import { type SubMapId, textReadingOrder } from '@open-northland/data';
-import type { EditorDocument, MapContent, ScopeDocuments } from '@open-northland/editor/model';
+import { type Language, type SubMapId, textReadingOrder } from '@open-northland/data';
+import {
+  type EditorDocument,
+  freeId,
+  type MapContent,
+  type ScopeDocuments,
+} from '@open-northland/editor/model';
 import { ownGroups, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import { type TextUse, textUses } from '@open-northland/editor/texts';
 import {
   clipText,
   type FolderId,
@@ -10,8 +16,10 @@ import {
   type RuleId,
   type ScriptDocument,
   slotTakesGroup,
+  TextId,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
+import { mapLanguages } from '../reads/words.js';
 import { bareId } from '../session/index.js';
 import type { ParsedOp } from './envelope.js';
 import type { EntityType, RefTarget } from './handler.js';
@@ -67,10 +75,18 @@ export interface Batch extends BatchInput {
   readonly placed: Map<RuleId, FolderId>;
   /** Checks that read every op, run once every op validated. */
   readonly deferred: (() => readonly Problem[])[];
+  /** The script as the batch's line ops leave it, op by op, which a later line op's index reads. */
+  readonly lineDraft: { script: ScriptDocument };
   /** The script's own groups, which tell the lines that continue an action row. */
   own(): ReadonlySet<GroupId>;
   /** What names what in the stored script. */
   index(): ScriptIndex;
+  /** Where the stored script and briefing name each text. */
+  textUses(): ReadonlyMap<TextId, readonly TextUse[]>;
+  /** The languages the map is written in, its main language first. */
+  languages(): readonly Language[];
+  /** A text id no stored text, create of the batch or earlier call holds; null once they ran out. */
+  newTextId(): TextId | null;
   storedRule(id: string): StoredRule | undefined;
   /** The things of `target` the scope holds once the batch is applied, by id. */
   things(target: RefTarget): ReadonlyMap<string, Thing>;
@@ -132,20 +148,28 @@ export function storedRules(script: ScriptDocument): ReadonlyMap<string, StoredR
   return rules;
 }
 
+const TEXT_PREFIX = 't';
+const isTextId = (id: string): boolean => TextId.safeParse(id).success;
+
+/** `created` holds every id the batch's creates were allocated, by op index. */
 export function createBatch(
   input: BatchInput,
   ops: readonly (ParsedOp | null)[],
   batchNames: ReadonlyMap<string, BatchName>,
   deleted: ReadonlySet<string>,
   moved: ReadonlySet<string>,
+  created: ReadonlyMap<number, string> = new Map(),
 ): Batch {
   const { map, scope, documents } = input;
   const { script, texts, briefing } = documents;
   let own: ReadonlySet<GroupId> | undefined;
   let index: ScriptIndex | undefined;
+  let uses: ReadonlyMap<TextId, readonly TextUse[]> | undefined;
+  let languages: readonly Language[] | undefined;
+  const textIds = [...Object.keys(texts.texts), ...[...created.values()].filter(isTextId)];
   const lists = new Map<RefTarget, ReadonlyMap<string, Thing>>();
 
-  const created = (target: RefTarget): Thing[] =>
+  const createdThings = (target: RefTarget): Thing[] =>
     [...batchNames.values()]
       .filter((entry) => fits(entry.target, target))
       .map((entry) => {
@@ -188,7 +212,7 @@ export function createBatch(
     const known = lists.get(target);
     if (known !== undefined) return known;
     const kept = stored(target).filter((thing) => !deleted.has(thing.id));
-    const list = new Map([...kept, ...created(target)].map((thing) => [thing.id, thing]));
+    const list = new Map([...kept, ...createdThings(target)].map((thing) => [thing.id, thing]));
     lists.set(target, list);
     return list;
   };
@@ -254,6 +278,7 @@ export function createBatch(
     written: new Map(),
     placed: new Map(),
     deferred: [],
+    lineDraft: { script },
     own: () => {
       own ??= ownGroups(script);
       return own;
@@ -261,6 +286,19 @@ export function createBatch(
     index: () => {
       index ??= scriptIndex(documents);
       return index;
+    },
+    textUses: () => {
+      uses ??= textUses(documents);
+      return uses;
+    },
+    languages: () => {
+      languages ??= mapLanguages(map);
+      return languages;
+    },
+    newTextId: () => {
+      const id = freeId(TEXT_PREFIX, textIds);
+      if (id !== null) textIds.push(id);
+      return id;
     },
     storedRule: (id) => storedRules(script).get(id),
     things,

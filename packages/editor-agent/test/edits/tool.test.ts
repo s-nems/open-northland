@@ -1,6 +1,8 @@
+import { openMapModel } from '@open-northland/editor/model';
 import * as editorRules from '@open-northland/editor/rules';
 import type { MapContentNames, ScriptDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { APPLY_EDITS, applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
@@ -12,13 +14,25 @@ import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support
 const portsOf = (script: ScriptDocument = rulesScript()) =>
   agentPorts(agentMapPort(agentModel(script, { subMaps: false })));
 
+/** The fixture map with English as its main language, which the description's example writes in. */
+function englishPorts(): TestPorts {
+  const { map } = openedFixture();
+  const meta = { ...map.meta, language: 'eng' as const, subMaps: [] };
+  const main = { ...map.main, script: rulesScript() };
+  return agentPorts(agentMapPort(openMapModel({ ...map, meta, main, subMaps: new Map() })));
+}
+
 function mapOf(ports: TestPorts): MapPort {
   if (ports.open === null) throw new Error('test: no map is open');
   return ports.open;
 }
 
 /** The documents an edit replaces, to compare by identity after a refusal or an undo. */
-const held = (map: MapPort) => ({ script: map.model.main.script, editor: map.model.editor });
+const held = (map: MapPort) => ({
+  script: map.model.main.script,
+  texts: map.model.main.texts,
+  editor: map.model.editor,
+});
 
 const apply = (ports: TestPorts, args: unknown, session: AgentSession = createAgentSession()) =>
   applyEdits(ports, session, args);
@@ -39,8 +53,8 @@ afterEach(() => {
 });
 
 describe('apply_edits', () => {
-  it('applies its example, a folder and two rules naming each other, as one step one undo reverts', async () => {
-    const ports = portsOf();
+  it('applies its example, an area, a rule with an inline text and a line naming it, as one step one undo reverts', async () => {
+    const ports = englishPorts();
     const map = mapOf(ports);
     const before = held(map);
 
@@ -48,23 +62,37 @@ describe('apply_edits', () => {
 
     expect(reply.isError).toBe(false);
     expect(reply.text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 1
+      "map "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b" | scope main | rev 2
       Applied 3 ops.
-      names: $quest=f3, $arrive=r6, $reward=r7
-      f3 "Beach quest" | new folder | etag a3b2e61b61a4
-      r6 [on] "Bjarni reaches the village": When peopleInArea people="Bjarni" (g1) area="Wioska" (a1): switchOnRule rule="Reward" (r7). Once.
-        etag fa292a869810 | new
-      r7 [off] "Reward": When ruleLastHeld rule="Bjarni reaches the village" (r6): winMatch seat=0. Once.
-        etag c3aaaf48cf0a | new
+      names: $beach=a3, $arrive=r6
+      a3 area "Beach" at 4,2 range 2 | new | etag 7cd71a92778f
+      r6 [off] "Bjarni reaches the beach": When peopleInArea people="Bjarni" (g1) area="Beach" (a3): showInfoText seat=0 infoLine=1 text="Bjarni is at the beach" (t2) (seat). Once.
+        etag cdce7cf2c3e5 | new
+      t2 text eng "Bjarni is at the beach" | new | etag eb4c2212b315
+      r1 [on] "Odprawa": At start: showPage page="Strona 1" (pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=#2 (r2), then switchOnRule rule="Bjarni reaches the beach" (r6). Once.
+        etag 05cc5d06e318 | +1 action
+      note: ops[1].value.actions[0].text: new text t2.
+      note: t2 missing pol.
       checks on what was written: no change
       undo step: Add the beach quest"
     `);
-    const folder = map.model.main.script.folders.at(-1);
-    expect(folder).toMatchObject({ id: 'f3', label: 'Beach quest' });
-    expect(folder?.rules.map((rule) => [rule.id, rule.actions, rule.conditions])).toEqual([
-      ['r6', [{ kind: 'switchOnRule', rule: 'r7' }], [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }]],
-      ['r7', [{ kind: 'winMatch', seat: 0 }], [{ kind: 'ruleLastHeld', rule: 'r6' }]],
-    ]);
+    expect(map.model.main.script.places.at(-1)).toEqual({
+      id: 'a3',
+      kind: 'area',
+      hx: 4,
+      hy: 2,
+      range: 2,
+      label: 'Beach',
+    });
+    expect(ruleOf(map.model.main.script, 'r6').rule).toMatchObject({
+      conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a3' }],
+      actions: [{ kind: 'showInfoText', seat: 0, infoLine: 0, text: 't2' }],
+    });
+    expect(ruleOf(map.model.main.script, 'r1').rule.actions.at(-1)).toEqual({
+      kind: 'switchOnRule',
+      rule: 'r6',
+    });
+    expect(map.model.main.texts.texts.t2).toEqual({ eng: 'Bjarni is at the beach' });
     expect(map.history.undo()?.name).toEqual({
       key: 'rules.steps.agent',
       params: { note: 'Add the beach quest' },
@@ -260,7 +288,7 @@ describe('apply_edits', () => {
   });
 
   it('leaves the map untouched when an editor function throws while applying', async () => {
-    const ports = portsOf();
+    const ports = englishPorts();
     const map = mapOf(ports);
     const before = held(map);
     vi.spyOn(editorRules, 'withRule').mockImplementation(() => {
@@ -272,6 +300,7 @@ describe('apply_edits', () => {
     expect(reply.isError).toBe(true);
     expect(reply.text).toContain('internal  rules: broken. Retrying will not help.');
     expect(map.model.main.script).toBe(before.script);
+    expect(map.model.main.texts).toBe(before.texts);
     expect(map.model.editor).toBe(before.editor);
     expect(map.history.undo()).toBeNull();
   });

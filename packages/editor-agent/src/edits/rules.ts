@@ -1,12 +1,15 @@
 import { jsonFingerprint } from '@open-northland/data';
 import type { ModelPart, ScopeDocuments } from '@open-northland/editor/model';
-import { addRule, deleteRules, moveEdit, ownGroups, type Use, withRule } from '@open-northland/editor/rules';
+import { addRule, deleteRules, moveEdit, ownGroups, withRule } from '@open-northland/editor/rules';
 import type { FolderId, RuleId, ScriptDocument } from '@open-northland/map-format';
 import { etagOf, foldRule } from '../script/index.js';
 import { type Batch, storedRules } from './batch.js';
 import type { Draft, EntityHandler, OpHandler, OpOf, Touch, Validation } from './handler.js';
+import { ADD_LINES, REMOVE_LINE, SET_FIELDS } from './line-ops.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import { type RuleBase, type RuleWrite, writtenRule } from './rule-value.js';
+import { writeText } from './texts.js';
+import { inUseProblem, scriptUsers } from './users.js';
 
 const RULE_PREFIX = 'r';
 const RULES_PARTS: readonly ModelPart[] = ['rules'];
@@ -72,6 +75,7 @@ const create: OpHandler<'create'> = {
           { type: 'rule', id: ruleId, change: 'created' },
           readBackNotes(ruleId, write),
         );
+        for (const text of write.texts) writeText(draft, text);
       },
     };
   },
@@ -105,33 +109,11 @@ function rewrite<Op extends 'replace' | 'patch'>(mode: Op): OpHandler<Op> {
           draft.script = withRule(draft.script, ruleId, () => rule);
           const touch = { type: 'rule', id: ruleId, change, before: stored.rule } as const;
           record(draft, same ? [] : RULES_PARTS, touch, readBackNotes(ruleId, write));
+          for (const text of write.texts) writeText(draft, text);
         },
       };
     },
   };
-}
-
-/** How a refusal names a use of a rule. */
-const useText = (use: Use): string =>
-  use.where === 'computer'
-    ? `the plan of seat ${use.seat}`
-    : use.where === 'line'
-      ? `${use.rule} (${use.kind})`
-      : use.rule;
-
-/** Why rule `id` cannot go with its users' lines kept: the stored rules and plans that name it and
- *  stay as stored. A rule the batch writes was checked against the deletion with its own lines. */
-function usersProblem(op: OpOf<'delete'>, id: RuleId, batch: Batch): Problem[] {
-  const users = batch
-    .index()
-    .usesOf(id)
-    .filter(
-      (use) => use.where === 'computer' || (!batch.deleted.has(use.rule) && !batch.written.has(use.rule)),
-    );
-  if (users.length === 0) return [];
-  const named = [...new Set(users.map(useText))].join(', ');
-  const message = `${id} is named by ${named}. Write "uses": "remove_lines" to delete those lines with it, or rewrite those rules in this batch.`;
-  return [problem(opPath(op.index, 'id'), 'inUse', message)];
 }
 
 /** What the rules a deletion left without conditions now do. */
@@ -145,7 +127,8 @@ const remove: OpHandler<'delete'> = {
   validate(op, id, batch) {
     const ruleId = id as RuleId;
     const lines = op.uses === 'remove_lines' ? 'remove' : 'clear';
-    if (lines === 'clear') batch.deferred.push(() => usersProblem(op, ruleId, batch));
+    const path = opPath(op.index, 'id');
+    batch.deferred.push(() => inUseProblem(ruleId, scriptUsers(ruleId, batch), lines === 'remove', path));
     return {
       ok: true,
       apply(draft) {
@@ -157,7 +140,7 @@ const remove: OpHandler<'delete'> = {
         record(draft, edit.parts, { type: 'rule', id: ruleId, change: 'deleted' });
         for (const { rule } of changed) {
           const previous = before.get(rule.id)?.rule;
-          const touch: Touch = { type: 'rule', id: rule.id, change: 'linesRemoved' };
+          const touch: Touch = { type: 'rule', id: rule.id, change: 'linesRemoved', naming: ruleId };
           draft.touched.push(previous === undefined ? touch : { ...touch, before: previous });
         }
         draft.notes.push(...edit.withoutConditions.map((user) => withoutConditionsNote(edit.script, user)));
@@ -247,5 +230,14 @@ export const RULE_HANDLER: EntityHandler = {
     if (stored === undefined) return '';
     return JSON.stringify(foldRule(stored.rule, stored.folder, ownGroups(documents.script)).rule);
   },
-  ops: { create, replace: rewrite('replace'), patch: rewrite('patch'), delete: remove, move },
+  ops: {
+    create,
+    replace: rewrite('replace'),
+    patch: rewrite('patch'),
+    delete: remove,
+    move,
+    add_lines: ADD_LINES,
+    set_fields: SET_FIELDS,
+    remove_line: REMOVE_LINE,
+  },
 };

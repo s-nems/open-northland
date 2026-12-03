@@ -1,0 +1,295 @@
+import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import type { ModelPart } from '@open-northland/editor/model';
+import { deleteFromScript, type ScriptThing, setThingLabel } from '@open-northland/editor/rules';
+import {
+  type Group,
+  MAX_LIST_ENTRIES,
+  MAX_LONG_LIST_ENTRIES,
+  type Place,
+  type ScriptDocument,
+} from '@open-northland/map-format';
+import { etagOf } from '../script/index.js';
+import type { Batch } from './batch.js';
+import { unknownKeys } from './envelope.js';
+import type { Draft, EntityHandler, OpHandler, RefTarget, Touch, TouchChange } from './handler.js';
+import { type JsonPath, type Problem, problem, sent } from './problems.js';
+import { labelProblem } from './rule-value.js';
+import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } from './users.js';
+
+/** The things of a script that rules name, each its own entity type. */
+export type ThingType = 'point' | 'area' | 'square' | 'group' | 'signal' | 'tribute';
+type Signal = ScriptDocument['signals'][number];
+type Tribute = ScriptDocument['tributes'][number];
+export type ThingRow = Place | Group | Signal | Tribute;
+
+export function rowsOf(script: ScriptDocument, type: ThingType): readonly ThingRow[] {
+  switch (type) {
+    case 'point':
+    case 'area':
+    case 'square':
+      return script.places.filter((place) => place.kind === type);
+    case 'group':
+      return script.groups;
+    case 'signal':
+      return script.signals;
+    case 'tribute':
+      return script.tributes;
+  }
+}
+
+export const rowOf = (script: ScriptDocument, type: ThingType, id: string): ThingRow | undefined =>
+  rowsOf(script, type).find((row) => row.id === id);
+
+export const valuePath = (index: number, ...keys: readonly string[]): JsonPath => [
+  'ops',
+  index,
+  'value',
+  ...keys,
+];
+
+export const LABEL = 'label';
+const LABEL_TEXT = 'the author\'s name for it, a string; "" for none';
+
+/** What a value does to a thing's label: leaves it, or writes it (undefined for none). */
+export type LabelWrite =
+  | { readonly written: false }
+  | { readonly written: true; readonly label: string | undefined };
+
+/** The label `value` writes, checked: a string of at most a label's length, "" for none; on a patch
+ *  null clears it too. */
+export function labelOf(
+  value: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  patching: boolean,
+): { readonly ok: true; readonly write: LabelWrite } | { readonly ok: false; readonly problems: Problem[] } {
+  const label = value[LABEL];
+  const at = [...path, LABEL];
+  if (label === undefined) return { ok: true, write: { written: false } };
+  if (label === null && patching) return { ok: true, write: { written: true, label: undefined } };
+  if (label === null)
+    return { ok: false, problems: [problem(at, 'nullValue', 'got null. Leave label out for none.')] };
+  if (typeof label !== 'string')
+    return {
+      ok: false,
+      problems: [problem(at, 'invalidValue', `got ${sent(label)}. label takes ${LABEL_TEXT}.`)],
+    };
+  const long = labelProblem(label, at);
+  if (long !== null) return { ok: false, problems: [long] };
+  return { ok: true, write: { written: true, label: label === '' ? undefined : label } };
+}
+
+/** The keys of `value` its thing does not take: unknown ones, and `assigned`, which the server
+ *  assigns (a group's number, a signal's or tribute's slot). */
+export function keyProblems(
+  value: Readonly<Record<string, unknown>>,
+  takes: readonly string[],
+  assigned: { readonly key: string; readonly noun: string },
+  path: JsonPath,
+  hint?: (key: string) => string,
+): Problem[] {
+  const { [assigned.key]: set, ...rest } = value;
+  const problems = unknownKeys(rest, takes, path, hint);
+  if (set === undefined) return problems;
+  const message = `got key "${assigned.key}". The server assigns a ${assigned.noun}'s ${assigned.key}; the answer prints it.`;
+  return [...problems, problem([...path, assigned.key], 'serverAssigned', message)];
+}
+
+/** A label a create or patch of the batch writes, among the things whose labels differ (`kin`). */
+interface Labelled {
+  readonly kin: string;
+  readonly id: string;
+  readonly label: string | undefined;
+}
+
+/** The labels each batch writes, and how many new things of each list its creates add so far. */
+const labelsOf = new WeakMap<Batch, Labelled[]>();
+const createsOf = new WeakMap<Batch, Map<string, number>>();
+
+/** The things whose labels the editor keeps apart, named as a refusal names them: places of one kind,
+ *  groups of one kind (`people group`), every tribute, every signal. */
+export const kinOf = (type: ThingType, kind?: string): string => (type === 'group' ? `${kind} group` : type);
+
+const THING_TYPES: readonly ThingType[] = ['point', 'area', 'square', 'group', 'signal', 'tribute'];
+
+function storedKin(script: ScriptDocument, kin: string): readonly ThingRow[] {
+  const type = THING_TYPES.find((each) => each === kin);
+  if (type !== undefined) return rowsOf(script, type);
+  return script.groups.filter((group) => kinOf('group', group.kind) === kin);
+}
+
+/**
+ * Registers the label op `index` writes on thing `id`, and checks it once every op validated: a label
+ * another thing of its kin holds once the batch is applied is refused, as the editor's naming refuses it.
+ */
+export function claimLabel(batch: Batch, kin: string, id: string, write: LabelWrite, index: number): void {
+  if (!write.written) return;
+  const labels = labelsOf.get(batch) ?? [];
+  labelsOf.set(batch, labels);
+  labels.push({ kin, id, label: write.label });
+  const { label } = write;
+  if (label === undefined) return;
+  batch.deferred.push(() => {
+    const written = labels.filter((each) => each.kin === kin);
+    const relabelled = new Set(written.map((each) => each.id));
+    const holders = [
+      ...storedKin(batch.documents.script, kin)
+        .filter((row) => !batch.deleted.has(row.id) && !relabelled.has(row.id))
+        .filter((row) => row.label === label)
+        .map((row) => row.id),
+      ...written.filter((each) => each.label === label).map((each) => each.id),
+    ].filter((holder) => holder !== id);
+    if (holders.length === 0) return [];
+    const message = `got ${JSON.stringify(label)}, which ${holders.join(', ')} already has; each ${kin} has a label of its own.`;
+    return [problem(valuePath(index, LABEL), 'labelTaken', message)];
+  });
+}
+
+/** The list a new thing of `type` joins, which a batch's creates may fill. */
+type RoomList = 'places' | 'groups' | 'signals' | 'tributes';
+
+const ROOM_LIST: Readonly<Record<ThingType, RoomList>> = {
+  point: 'places',
+  area: 'places',
+  square: 'places',
+  group: 'groups',
+  signal: 'signals',
+  tribute: 'tributes',
+};
+
+/** The slots the game has for each slotted list. */
+const SLOTS: Readonly<Partial<Record<RoomList, number>>> = {
+  signals: MAP_AI_CONDITION_SLOTS,
+  tributes: MISSION_TRIBUTE_SLOTS,
+};
+
+/** How many new things `list` of `script` takes: its room left, and for a slotted list its free slots. */
+function roomOf(script: ScriptDocument, list: RoomList): number {
+  const rows: readonly object[] = script[list];
+  const slots = SLOTS[list];
+  if (slots === undefined) return MAX_LONG_LIST_ENTRIES - rows.length;
+  const taken = new Set(
+    rows.flatMap((row) =>
+      'slot' in row && typeof row.slot === 'number' && row.slot < slots ? [row.slot] : [],
+    ),
+  );
+  return Math.min(MAX_LIST_ENTRIES - rows.length, slots - taken.size);
+}
+
+/** Why one more create of `type` does not fit: its list is full, or every slot is taken. Deletions of
+ *  the same batch apply after its creates, so they free nothing for them. */
+export function roomProblem(batch: Batch, type: ThingType, index: number): Problem | null {
+  const list = ROOM_LIST[type];
+  const counts = createsOf.get(batch) ?? new Map<string, number>();
+  createsOf.set(batch, counts);
+  const count = (counts.get(list) ?? 0) + 1;
+  counts.set(list, count);
+  if (count <= roomOf(batch.documents.script, list)) return null;
+  const slots = SLOTS[list];
+  if (slots === undefined) {
+    return problem(
+      ['ops', index],
+      'listFull',
+      `The scope holds ${MAX_LONG_LIST_ENTRIES} ${list}, as many as it takes.`,
+    );
+  }
+  const message = `No slot is left for a new ${type}: the game has ${slots} slots and a scope at most ${MAX_LIST_ENTRIES} ${list}.`;
+  return problem(['ops', index], 'noFreeSlot', message);
+}
+
+/** Notes a thing's edit in the draft. */
+export function recordThing(draft: Draft, parts: readonly ModelPart[], touch: Touch): void {
+  for (const part of parts) draft.parts.add(part);
+  draft.touched.push(touch);
+}
+
+/** The draft's script with thing `id`'s label written, where `write` writes one. */
+export function relabelled(script: ScriptDocument, id: string, write: LabelWrite): ScriptDocument {
+  if (!write.written) return script;
+  const edit = setThingLabel(script, id as ScriptThing, write.label ?? '');
+  if (edit.refused !== null) throw new Error(`apply_edits: the label of ${id} is taken`);
+  return edit.script;
+}
+
+/** Deletes a script thing: refused while rules, plans or `extra` users name it, unless the op removes
+ *  the rule lines naming it, which go first, a whole action row at a time. */
+function deleteThing(type: ThingType, extra?: (id: string, batch: Batch) => User[]): OpHandler<'delete'> {
+  return {
+    validate(op, id, batch) {
+      const removeLines = op.uses === 'remove_lines';
+      const path: JsonPath = ['ops', op.index, 'id'];
+      batch.deferred.push(() => {
+        const users = [...scriptUsers(id, batch), ...(extra?.(id, batch) ?? [])];
+        return inUseProblem(id, users, removeLines, path);
+      });
+      const rules = lineRulesOf(id, batch);
+      return {
+        ok: true,
+        apply(draft) {
+          if (removeLines) removeNamingLines(draft, id, rules);
+          const members =
+            type === 'group'
+              ? draft.script.units.filter((unit) => 'group' in unit && unit.group === id).length
+              : 0;
+          // A thing of a script type has an id of that type.
+          const edit = deleteFromScript(draft.script, id as ScriptThing);
+          draft.script = edit.script;
+          recordThing(draft, edit.parts, { type, id, change: 'deleted' });
+          if (members > 0) draft.notes.push(`${id}'s ${members} members left the group.`);
+        },
+      };
+    },
+  };
+}
+
+/** What a thing type is beside its ops: how its rows read to the agent. */
+export interface ThingSpec {
+  readonly type: ThingType;
+  readonly target: RefTarget;
+  readonly prefix: string;
+  readonly named?: EntityHandler['named'];
+  /** The thing as a stale refusal prints it to retry with. */
+  view(row: ThingRow): Readonly<Record<string, unknown>>;
+  /** `area "Beach" at 3,2 range 4`: the thing as the result prints it after its id. */
+  describe(row: ThingRow): string;
+  readonly create: OpHandler<'create'>;
+  readonly patch: OpHandler<'patch'>;
+  /** What names the thing beside rules and plans. */
+  users?(id: string, batch: Batch): User[];
+}
+
+const WHAT: Readonly<Partial<Record<TouchChange, string>>> = { created: 'new', patched: 'changed' };
+
+/** The handler of a script thing type: ids, etags, the result's line and the delete op it shares. */
+export function thingHandler(spec: ThingSpec): EntityHandler {
+  const { type } = spec;
+  return {
+    target: spec.target,
+    ...(spec.named === undefined ? {} : { named: spec.named }),
+    newId: (_op, documents) => ({
+      prefix: spec.prefix,
+      taken: rowsOf(documents.script, type).map((row) => row.id),
+    }),
+    stored: (documents) => new Map(rowsOf(documents.script, type).map((row) => [row.id, row])),
+    etag(documents, id) {
+      const row = rowOf(documents.script, type, id);
+      return row === undefined ? '' : etagOf(row);
+    },
+    current(documents, id) {
+      const row = rowOf(documents.script, type, id);
+      return row === undefined ? '' : JSON.stringify(spec.view(row));
+    },
+    summary(id, touches, draft, reading) {
+      const row = rowOf(draft.script, type, id);
+      if (row === undefined || touches.some((touch) => touch.change === 'deleted'))
+        return `${reading.qualified(id)} deleted`;
+      const what =
+        touches.map((touch) => WHAT[touch.change]).find((word) => word !== undefined) ?? 'unchanged';
+      return `${reading.qualified(id)} ${spec.describe(row)} | ${what} | etag ${etagOf(row)}`;
+    },
+    ops: { create: spec.create, patch: spec.patch, delete: deleteThing(type, spec.users) },
+  };
+}
+
+/** ` "Beach"`, or nothing for an unnamed thing. */
+export const labelText = (label: string | undefined): string =>
+  label === undefined ? '' : ` ${JSON.stringify(label)}`;

@@ -15,6 +15,7 @@ import type { Batch } from './batch.js';
 import { unknownKeys } from './envelope.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
+import type { TextWrite } from './texts.js';
 
 /** How an op writes a rule: whole and new, whole over a stored one, or some header fields of one. */
 export type RuleMode = 'create' | 'replace' | 'patch';
@@ -96,6 +97,10 @@ const NEW_RULE = {
   actions: [],
 } as const satisfies Omit<AgentRule, 'id' | 'folder'>;
 
+/** How many stored conditions come before the agent's first: the interval `repeat` folds, or none. */
+export const foldedFirst = (rule: Pick<AgentRule, 'repeat'>): number =>
+  typeof rule.repeat === 'object' && 'every' in rule.repeat ? 1 : 0;
+
 /** Why `label` cannot be stored: longer than a label holds. An empty label is no label. */
 export function labelProblem(label: string, path: JsonPath): Problem | null {
   if (label.length <= MAX_LABEL_CHARS) return null;
@@ -106,11 +111,13 @@ export function labelProblem(label: string, path: JsonPath): Problem | null {
   );
 }
 
-/** A rule as an op writes it: the rule it stores, its folder, and how it reads back where it differs. */
+/** A rule as an op writes it: the rule it stores, its folder, how it reads back where it differs, and
+ *  the text records its lines' inline texts write. */
 export interface RuleWrite {
   readonly rule: Rule;
   readonly folder: FolderId;
   readonly readBack: ReadBack | null;
+  readonly texts: readonly TextWrite[];
 }
 
 export type RuleWriteCheck =
@@ -122,23 +129,49 @@ export type RuleBase =
   | { readonly mode: 'create'; readonly folder: FolderId }
   | { readonly mode: 'replace' | 'patch'; readonly agent: AgentRule; readonly stored: Rule };
 
-/** The lines of `list` as written, each checked; the stored ones where the op leaves them. */
+/** Where the lines a replace writes over stand in the stored rule: its id, and how many stored
+ *  conditions come before the first one the agent reads (the folded interval). */
+interface StoredLines {
+  readonly rule: RuleId;
+  readonly offset: number;
+}
+
+interface CheckedLines {
+  readonly lines: (ConditionLine | ActionLine)[];
+  readonly problems: Problem[];
+  readonly texts: TextWrite[];
+}
+
+/** The lines of `list` as written, each checked against the line `previous` holds at its index. */
 function linesOf(
   list: LineList,
   raw: readonly unknown[],
   previous: readonly (ConditionLine | ActionLine)[],
   path: JsonPath,
   batch: Batch,
-): { readonly lines: (ConditionLine | ActionLine)[]; readonly problems: Problem[] } {
-  const lines: (ConditionLine | ActionLine)[] = [];
-  const problems: Problem[] = [];
+  stored: StoredLines | null,
+): CheckedLines {
+  const checked: CheckedLines = { lines: [], problems: [], texts: [] };
   for (const [at, line] of raw.entries()) {
-    const checked = checkLine({ raw: line, path: [...path, at], list, previous: previous[at] }, batch);
-    if (checked.line === null) problems.push(...checked.problems);
-    else lines.push(checked.line);
+    const home =
+      stored === null || previous[at] === undefined
+        ? undefined
+        : { rule: stored.rule, list, index: at + (list === 'conditions' ? stored.offset : 0) };
+    const one = checkLine({ raw: line, path: [...path, at], list, previous: previous[at], home }, batch);
+    if (one.line === null) checked.problems.push(...one.problems);
+    else {
+      checked.lines.push(one.line);
+      checked.texts.push(...one.texts);
+    }
   }
-  return { lines, problems };
+  return checked;
 }
+
+const kept = (lines: readonly (ConditionLine | ActionLine)[]): CheckedLines => ({
+  lines: [...lines],
+  problems: [],
+  texts: [],
+});
 
 /**
  * The rule `value` writes as rule `id` from `base`, every key and line checked: unknown keys, keys the
@@ -229,14 +262,22 @@ export function writtenRule(
     actions: start?.actions ?? NEW_RULE.actions,
   };
   const previous = base.mode === 'replace' ? base.agent : { conditions: [], actions: [] };
+  const stored = base.mode === 'replace' ? { rule: id, offset: foldedFirst(base.agent) } : null;
   const conditions =
     written.conditions === undefined
-      ? { lines: [...lists.conditions], problems: [] }
-      : linesOf('conditions', written.conditions, previous.conditions, [...path, 'conditions'], batch);
+      ? kept(lists.conditions)
+      : linesOf(
+          'conditions',
+          written.conditions,
+          previous.conditions,
+          [...path, 'conditions'],
+          batch,
+          stored,
+        );
   const actions =
     written.actions === undefined
-      ? { lines: [...lists.actions], problems: [] }
-      : linesOf('actions', written.actions, previous.actions, [...path, 'actions'], batch);
+      ? kept(lists.actions)
+      : linesOf('actions', written.actions, previous.actions, [...path, 'actions'], batch, stored);
   problems.push(...conditions.problems, ...actions.problems);
   if (problems.length > 0) return { ok: false, problems };
 
@@ -262,5 +303,6 @@ export function writtenRule(
       problems: [problem([...path, 'repeat'], code, `got ${sent(agent.repeat)}. ${message}`)],
     };
   }
-  return { ok: true, write: { rule: unfolded.rule, folder, readBack: unfolded.readBack } };
+  const texts = [...conditions.texts, ...actions.texts];
+  return { ok: true, write: { rule: unfolded.rule, folder, readBack: unfolded.readBack, texts } };
 }

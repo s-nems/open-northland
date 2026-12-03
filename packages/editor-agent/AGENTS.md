@@ -36,7 +36,8 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
   search over them.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
-  one handler per entity type (`rule`, `folder`), every refusal code with its meaning in `codes.ts`.
+  one handler per entity type (`rule`, `folder`, the script things rules name, `text`), the line ops
+  that edit one rule's lines in place, every refusal code with its meaning in `codes.ts`.
 - `ports/`: what the host gives the layer.
 - `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `search_catalogue`,
   `get_problems`) with their argument schemas and descriptions, and the continents the overview
