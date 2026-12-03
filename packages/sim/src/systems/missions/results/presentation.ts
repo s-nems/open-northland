@@ -9,7 +9,7 @@ import type { SimEvent } from '../../../core/events.js';
 import { type HalfCellNode, hexagonRing } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { scriptedHumans } from '../targets.js';
+import { missionHumans } from '../targets.js';
 
 /** Open the briefing page and end the pass after this mission; with the replay flag the page is also
  *  what the mission window opens on from now on. */
@@ -44,7 +44,7 @@ export function selectScriptedHuman(
   mission: number,
   op: Extract<MissionResultOp, { opcode: 'SelectHuman' }>,
 ): void {
-  const [first] = scriptedHumans(pass.world, op.humanId);
+  const [first] = missionHumans(pass.world, op.humanId);
   if (first === undefined) {
     pass.reportFailed(mission, op.opcode);
     return;
@@ -58,7 +58,7 @@ export function nameScriptedHuman(
   mission: number,
   op: Extract<MissionResultOp, { opcode: 'SetHumanName' }>,
 ): void {
-  const [first] = scriptedHumans(pass.world, op.humanId);
+  const [first] = missionHumans(pass.world, op.humanId);
   if (first === undefined) {
     pass.reportFailed(mission, op.opcode);
     return;

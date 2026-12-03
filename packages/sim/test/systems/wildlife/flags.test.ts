@@ -5,6 +5,7 @@ import {
   Frightened,
   Health,
   HerdMember,
+  MissionObjectId,
   MoveGoal,
   Owner,
   Settler,
@@ -35,6 +36,7 @@ const BREEDING_RESIDUE = 55;
 const NARROW_STAY_RANGE = 5;
 const VIKING = 1;
 const PLAYER = 0;
+const HERD_ID = 7;
 
 function sim(): Simulation {
   return new Simulation({ seed: 1, content: wildContent(), map: grassMap(40, 20) });
@@ -134,13 +136,15 @@ describe('animal flags - breeding', () => {
     expect(stags(s)).toHaveLength(2);
   });
 
-  it('the young carries its leader’s flags', () => {
+  it('the young carries its leader’s flags and mission object id', () => {
     const s = sim();
     const leader = breedingPair(s, ANIMAL_FLAG.TAKES_NO_DAMAGE);
+    s.world.add(leader, MissionObjectId, { id: HERD_ID });
     wildlifeSystem(s.world, at(s, upkeepTick(leader, BREEDING_ROUND_TICKS)));
     const born = stags(s).at(-1);
     if (born === undefined || stags(s).length !== 3) throw new Error('one young expected');
     expect(s.world.get(born, AnimalFlags).bits).toBe(ANIMAL_FLAG.TAKES_NO_DAMAGE);
+    expect(s.world.get(born, MissionObjectId).id).toBe(HERD_ID);
   });
 });
 

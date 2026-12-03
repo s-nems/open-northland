@@ -8,17 +8,16 @@ import { isLoosePile } from '../../stores/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { countsAsOwnStock, stockOf } from '../stock.js';
-import { missionHouses, withinRange } from '../targets.js';
+import { someMissionMember, withinRange } from '../targets.js';
 
 /** The houses carrying the id hold at least `amount` of the good between them, in any slot; with
  *  nothing carrying the id the goal fails whatever the amount (reading). */
 export function goodsInHousesHolds(pass: MissionPass, id: number, good: number, amount: number): boolean {
   let total = 0;
-  for (const e of missionHouses(pass.world, id)) {
+  return someMissionMember(pass.world, 'house', id, (e) => {
     total += stockOf(pass.world, e, good);
-    if (total >= amount) return true;
-  }
-  return false;
+    return total >= amount;
+  });
 }
 
 /** The player's houses hold at least `amount` of the good as their own stock, finished or not; with

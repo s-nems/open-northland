@@ -22,11 +22,10 @@ import type { MissionGoalOp } from '../script.js';
 import {
   carriedPoint,
   isMissionAnimal,
-  isUnnumberedHuman,
   missionHouses,
   missionHumans,
-  NO_MISSION_ID,
   ownedBy,
+  someMissionMember,
   withinRange,
 } from '../targets.js';
 import { neededMatches } from './count.js';
@@ -35,30 +34,22 @@ import { neededMatches } from './count.js';
  * The range goals: every one measures in map points through `hexDistance`, and every one holds on the
  * first match rather than counting, except the four that carry an `amount`.
  *
- * A goal keyed on an object id reads the id index. One keyed on a player walks the population once:
+ * A goal keyed on an object id reads the id index, id 0 the kind's store (`missionMembers`). One keyed
+ * on a player walks the population once:
  * the region index maintains itself against a store generation on the promise that a member never
  * moves, which a walking human breaks, so these goals scan rather than index.
  */
 
-/**
- * Any human with the id stands within `range` of the point, a passenger where its carrier stands.
- * Original behavior: the id lookup compares with no exception for 0, so id 0 names every human carrying
- * none, and maps use it for "anyone reaches the point". Those humans are not indexed, so that case
- * walks the population.
- */
+/** Any human with the id stands within `range` of the point, a passenger where its carrier stands. Maps
+ *  use id 0, every human never given one, for "anyone reaches the point". */
 export function humansNearPoint(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindPosByHumans' }>,
 ): boolean {
-  const near = (e: Entity): boolean => {
+  return someMissionMember(world, 'human', op.humanId, (e) => {
     const at = carriedPoint(world, e);
     return at !== undefined && hexDistance(at, op.point) <= op.range;
-  };
-  if (op.humanId !== NO_MISSION_ID) return missionHumans(world, op.humanId).some(near);
-  for (const e of world.query(Person)) {
-    if (isUnnumberedHuman(world, e) && near(e)) return true;
-  }
-  return false;
+  });
 }
 
 /** Any human of the player stands within `range` of the point, a passenger where its carrier stands;

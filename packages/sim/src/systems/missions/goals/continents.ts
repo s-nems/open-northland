@@ -4,7 +4,7 @@ import type { HalfCellNode } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/graph.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import { carriedPoint, entityPoint, missionHumans } from '../targets.js';
+import { carriedPoint, entityPoint, someMissionMember } from '../targets.js';
 
 /** A map's continent labels need not agree with navigation connectivity. A grid without them uses
  * static movement components as an approximation. Out-of-map points never match. */
@@ -25,7 +25,10 @@ export function humanOnContinent(
   if (terrain === undefined) return undefined;
   const continent = continentAt(terrain, op.point);
   if (continent === undefined) return false;
-  return missionHumans(pass.world, op.humanId).some(
+  return someMissionMember(
+    pass.world,
+    'human',
+    op.humanId,
     (entity) => continentAt(terrain, carriedPoint(pass.world, entity)) === continent,
   );
 }

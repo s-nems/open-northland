@@ -10,7 +10,7 @@ import { dockVehicle } from '../../vehicles/dock.js';
 import { moveVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionVehicles, ownedBy, scriptedHumans, withinRange } from '../targets.js';
+import { missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';
 import { teleportVehiclesInArea } from './vehicles.js';
 
 /** Whether the map has ground at `point`. A teleport writes a position outright, so a line naming a
@@ -61,7 +61,7 @@ export function dockScriptedVehicles(pass: MissionPass, id: number, point: HalfC
 export function teleportScriptedHumans(pass: MissionPass, id: number, point: HalfCellNode): void {
   if (!landable(pass, point)) return;
   const claimed = new Set<NodeId>();
-  for (const e of scriptedHumans(pass.world, id).slice(0, MISSION_TELEPORT_HUMANS)) {
+  for (const e of missionHumans(pass.world, id).slice(0, MISSION_TELEPORT_HUMANS)) {
     teleportHuman(pass.world, pass.ctx, e, point, claimed);
   }
 }

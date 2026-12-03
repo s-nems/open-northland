@@ -3,9 +3,11 @@ import {
   AnimalFlags,
   HerdMember,
   hasAnimalFlag,
+  MissionObjectId,
   Owner,
   Position,
   Settler,
+  stampMissionId,
   WildHabitat,
 } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -82,7 +84,7 @@ export const wildlifeSystem: System = (world, ctx) => {
 /**
  * Original behavior: a leader of a herd larger than one and under `maximumgroupsize` adds an adult on its
  * own map point, on the breeding ticks, unless its flags say it never breeds. The newcomer carries the
- * leader's flags.
+ * leader's flags and mission object id.
  *
  * Deviation: the newcomer joins the herd that bore it. The original leaves it leaderless, so a species
  * without `searchforleader` (bears) founds a one-animal herd that never fills its parents' herd, and a
@@ -108,6 +110,7 @@ function breed(
   world.add(e, Position, positionOfNode(terrain.xOf(here), terrain.yOf(here)));
   stampAnimalBody(world, ctx, e, tribe, hitpoints);
   stampAnimalFlags(world, e, world.tryGet(leader, AnimalFlags)?.bits ?? 0);
+  stampMissionId(world, e, world.tryGet(leader, MissionObjectId)?.id);
   settleWildRange(world, ctx, e, new Set<NodeId>());
   world.add(e, HerdMember, { leader });
   roster.update();

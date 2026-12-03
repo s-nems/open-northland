@@ -54,7 +54,7 @@ import { UNREACHABLE_TARGET_MEMO_SIZE } from '../../../src/systems/conflict/unre
 import { VEHICLE_PRIORITY_REACH_POINTS } from '../../../src/systems/conflict/vehicle-targets.js';
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { REGENERATION_HITPOINTS_PER_TICK } from '../../../src/systems/lifecycle/needs/index.js';
-import { vehiclesGone } from '../../../src/systems/missions/goals/casualties.js';
+import { missionGroupGone } from '../../../src/systems/missions/targets.js';
 import {
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,
@@ -1838,10 +1838,10 @@ describe('vehicles as targets', () => {
       missionId: MISSION_ID,
     });
     if (cart === null) throw new Error('cart');
-    expect(vehiclesGone(s.world, MISSION_ID)).toBe(false);
+    expect(missionGroupGone(s.world, 'vehicle', MISSION_ID)).toBe(false);
     fighterAt(s, 4, 4, P1, ARCHER);
     s.run(200);
-    expect(vehiclesGone(s.world, MISSION_ID)).toBe(true);
+    expect(missionGroupGone(s.world, 'vehicle', MISSION_ID)).toBe(true);
   });
 });
 

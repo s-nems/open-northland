@@ -1,3 +1,4 @@
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   infoLinesOf,
@@ -13,7 +14,6 @@ import type { Simulation } from '../../../../src/index.js';
 import { hexDistance } from '../../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
-import { NO_MISSION_ID } from '../../../../src/systems/missions/targets.js';
 import {
   firingSim,
   LOAD_PASS,
@@ -206,7 +206,7 @@ describe('SelectHuman and SetHumanName', () => {
   });
 
   it('id 0 selects the lowest unnumbered human of any player', () => {
-    const sim = firingSim([{ opcode: 'SelectHuman', humanId: NO_MISSION_ID, flag: false }]);
+    const sim = firingSim([{ opcode: 'SelectHuman', humanId: UNTAGGED_GROUP_NUMBER, flag: false }]);
     spawn(sim, { player: OWNER, missionId: HUMAN });
     spawn(sim, { player: OTHER_PLAYER, at: FAR });
     spawn(sim, { player: OWNER });

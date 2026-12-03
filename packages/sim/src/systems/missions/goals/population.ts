@@ -15,7 +15,7 @@ import { isMinor } from '../../family/households.js';
 import { isSoldierJob } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import { missionHumans } from '../targets.js';
+import { someMissionMember } from '../targets.js';
 import { countReaches } from './count.js';
 
 /** Holds once the player fields `amount` humans of the job, and stamps the goal's object id on every
@@ -102,9 +102,10 @@ export function attachedToWorkHouseHolds(
   return countReaches(posted, op.amount);
 }
 
-/** Whether any human stamped with the id works the job. */
+/** Whether any human stamped with the id works the job; with id 0, any human of any player never
+ *  given an id, which on most maps holds once anyone has the job. */
 export function humanJobHolds(world: World, id: number, job: number): boolean {
-  return missionHumans(world, id).some((e) => world.get(e, Settler).jobType === job);
+  return someMissionMember(world, 'human', id, (e) => world.get(e, Settler).jobType === job);
 }
 
 /** A count needs no order and no array: these goals run over the whole population every pass. */

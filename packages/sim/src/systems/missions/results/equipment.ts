@@ -7,7 +7,7 @@ import type { ContentContext } from '../../context.js';
 import { canEquipCategory, heroMayCarry, isHeroJob, mayChangeEquipSlot } from '../../readviews/index.js';
 import { takeUpWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/weapon-class.js';
 import type { MissionPass } from '../pass.js';
-import { scriptedHumans } from '../targets.js';
+import { missionHumans } from '../targets.js';
 
 /**
  * Our line, not the original's: give every living member of group `humanId` a fresh `good` in the slot
@@ -24,7 +24,7 @@ export function equipScriptedHumans(pass: MissionPass, index: number, humanId: n
     pass.reportFailed(index, 'EquipHumans');
     return;
   }
-  for (const e of scriptedHumans(world, humanId)) {
+  for (const e of missionHumans(world, humanId)) {
     if (!isLiving(world, e) || !mayTake(world, ctx, e, good, category)) continue;
     ensureEquipment(world, e);
     const place = category === 'misc' ? world.get(e, Equipment).misc.indexOf(null) : 0;

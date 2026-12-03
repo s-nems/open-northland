@@ -1,14 +1,6 @@
 import { goodsTradedWith, type MissionRecord, tributePaid } from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
-import {
-  animalsGone,
-  housesGone,
-  humansDiedHolds,
-  humansGone,
-  humansKilledHolds,
-  soldiersDiedHolds,
-  vehiclesGone,
-} from './goals/casualties.js';
+import { humansDiedHolds, humansKilledHolds, soldiersDiedHolds } from './goals/casualties.js';
 import { chestNearPoint } from './goals/chests.js';
 import { houseOnContinent, humanOnContinent } from './goals/continents.js';
 import { neededMatches } from './goals/count.js';
@@ -72,6 +64,7 @@ import type { MissionPass } from './pass.js';
 import { reportUnhandled, setMissionActive } from './pass.js';
 import { executeResult } from './results/index.js';
 import { type MissionGoalOp, ruleSatisfied } from './script.js';
+import { missionGroupGone } from './targets.js';
 
 /**
  * Evaluate mission `index`: store each goal's current truth, judge the count against `successfullif`
@@ -161,13 +154,13 @@ function goalHolds(
     case 'BuildVehicles':
       return buildVehiclesHolds(pass, op);
     case 'HumansDied':
-      return humansGone(pass.world, op.humanId);
+      return missionGroupGone(pass.world, 'human', op.humanId);
     case 'HousesDied':
-      return housesGone(pass.world, op.objectId);
+      return missionGroupGone(pass.world, 'house', op.objectId);
     case 'VehiclesDied':
-      return vehiclesGone(pass.world, op.vehicleId);
+      return missionGroupGone(pass.world, 'vehicle', op.vehicleId);
     case 'AnimalsDied':
-      return animalsGone(pass.world, op.objectId);
+      return missionGroupGone(pass.world, 'animal', op.objectId);
     case 'NumberOfHumansDied':
       return humansDiedHolds(pass.world, op.player, op.amount);
     case 'SoldiersDied':

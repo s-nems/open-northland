@@ -93,7 +93,7 @@ descriptions match the docs.
 | 11 | second human object id | 31 | campaign id |
 | 12 | vehicle mission object id | 32 | boolean flag |
 | 13 | second vehicle object id | 33 | cutscene replay flag |
-| 14 | house or animal mission object id | 34 | cutscene id (briefing page number) |
+| 14 | house or animal mission object id, each kind its own numbers | 34 | cutscene id (briefing page number) |
 | 15 | house type *name* | 35 | seconds of game time |
 | 16 | x (map point) | 36 | info line index or bit index |
 | 17 | y (map point) | 37 | opcode-specific |
@@ -121,11 +121,17 @@ and match the format the original itself writes when it exports a `[StaticObject
 | `setanimal` | `<player> "<species>" "<animal type>" <x> <y> <id> <behaviour>` |
 | `setguide` | `<player> <x> <y>` |
 
-An id is compared for equality, and 0 is the id of every object never given one, a human spawned
-in play included. Every result line that takes a human id (`RemoveHumans`, `MoveHuman`, `SendHuman`,
-`ChangeHumanPlayerId`, the behaviour flags, vehicle attach and detach, `SelectHuman`, `SetHumanName`)
-reads id 0 as every such human of every player, as the original does; `FindPosByHumans` is the one
-goal that does so here.
+An id is compared for equality with the unit's own, and 0 is the id of every unit never given one: a
+human born in play, a unit the map places without an id, a house or vehicle built in play, livestock a
+worker breeds and an animal from a chest; a wild newborn takes its leader's id and flags. No goal or
+result tests for 0 and none filters by player, so every line that names a group of humans, vehicles,
+houses or animals reads id 0 as every unit of that kind never given an id, of every player (reading).
+The four kinds number apart: a house and an animal of one id are unrelated. `RemoveHPsOfHousesInAreaX`
+spares the houses whose id equals its own, so 0 spares every house without an id; `IsHumanInVehicle`
+holds while every human of its group is aboard a vehicle of its vehicle group, an empty group included;
+`SetHumanName` and `SelectHuman` act on the first match only. Here: a destroyed house leaves the map at
+once, where the original keeps it as a collapsing ruin that `HousesDied` still counts, so that goal can
+hold up to a collapse earlier (approximation).
 
 A `setanimal`'s player is 20 for a wild herd; its second column is the species (the animal tribe the
 extractor keeps) and its third the animal type, `adult_animal` throughout the corpus. A
@@ -262,7 +268,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 8 | `FindHumans` | `groupRevealed` (people) | 1, 10 | any human with the id stands on a point explored by the player, a human aboard a vehicle counting where the vehicle stands | 0 |
 | 9 | `FindVehicles` | `groupRevealed` (vehicles) | 1, 12 | as above for vehicles | 6 |
 | 10 | `FindHouses` | `groupRevealed` (buildings) | 1, 14 | as above for houses | 0 |
-| 11 | `FindPosByHumans` | `groupInArea` (people) | 10, 16, 17, 9 | any human with the id is within `range` of the point, a human aboard a vehicle counting where the vehicle stands; id 0 names every human carrying no id, of any player, since the original's id lookup has no exception for 0 (reading) | 589 |
+| 11 | `FindPosByHumans` | `groupInArea` (people) | 10, 16, 17, 9 | any human with the id is within `range` of the point, a human aboard a vehicle counting where the vehicle stands | 589 |
 | 12 | `FindPosByVehicles` | `groupInArea` (vehicles) | 12, 16, 17, 9 | as above for vehicles | 46 |
 | 13 | `FindHumansByHumans` | `groupNear` (people, people) | 10, 11, 9 | any human with id A is within `range` of any human with id B | 20 |
 | 14 | `FindHumansByVehicles` | `groupNear` (vehicles, people) | 12, 10, 9 | any vehicle with id A is within `range` of any human with id B | 0 |
@@ -284,7 +290,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 30 | `PayTribute` | `tributePaid` | 28 | the tribute slot is open and paid: fresh from `CreateTribute` with nothing demanded, or paid by its owner (reading) | 702 |
 | 31 | `Population` | `inhabitantCount` | 1, 7 | the player has at least `amount` humans of any age | 71 |
 | 32 | `PlayerSeen` | `seatMet` | 1, 2 | the first player has seen the second | 140 |
-| 33 | `IsHumanInVehicle` | `peopleAboard` | 10, 12 | every human with the id is aboard a vehicle with the vehicle id; nobody with the id holds | 0 |
+| 33 | `IsHumanInVehicle` | `peopleAboard` | 10, 12 | every human with the id is aboard a vehicle with the vehicle id; nobody with the id holds, so people id 0 holds only while every human without an id is aboard | 0 |
 | 34 | `FindHumansByPlayersMM` | `seatNearPeople` | 10, 1, 9 | any human with the id has a human or vehicle of the player within `range` | 14 |
 | 35 | `SoldiersDied` | `casualtyCount` (`soldiersLost`) | 1, 7 | at least `amount` soldiers of the player have died | 15 |
 | 36 | `AnimalsDied` | `groupGone` (animals) | 14 | no animal carries the id | 10 |
@@ -340,7 +346,7 @@ of each.
 | 2 | `SetVehicle` | `spawnVehicle` | 1, 3, 5, 16, 17, 12, 30 | spawn a vehicle with the id; with the captain flag also spawn its commander of the type's `logiccommander` trade at the door, carrying the vehicle's id, attach and board it, and take the human back when either is refused ([VEHICLES.md](VEHICLES.md#map-scripts)) | sim | 154 |
 | 3 | `SetHouse` | `spawnBuilding` | 1, 19, 8, 20, 16, 17, 14 | place a house of the named type at the nearest buildable spot within 12 points, finished when the built flag is set and as a construction site when it is 0, with the id; warns when no spot exists | sim | 30 |
 | 4 | `SetLandscape` | `placeObject`, `placeChest` (a closed chest) | 16, 17, 18, 8, 32 | lay the named graphic at the point at the given size, replacing what is anchored there; size 0 clears the point, and the force flag skips the free-ground check (rules below) | both | 760 |
-| 5 | `RemoveHumans` | `removeGroup` (people) | 10 | remove every human with the id, silently (no death statistics, no cadaver); id 0 removes every human without an id, of every player | sim | 96 |
+| 5 | `RemoveHumans` | `removeGroup` (people) | 10 | remove every human with the id, silently (no death statistics, no cadaver) | sim | 96 |
 | 6 | `RemoveVehicles` | `removeGroup` (vehicles) | 12 | remove every vehicle with the id, no wreck and no spill; a crew steps onto a door on land | sim | 16 |
 | 7 | `RemoveHouses` | `removeGroup` (buildings) | 14 | remove every house with the id | sim | 3 |
 | 8 | `RemoveLandscape` | `removeObject` | 16, 17 | remove the live landscape at the point and its sprite | both | 446 |
@@ -422,12 +428,12 @@ of each.
 | 84 | `RemoveFX2LandscapeInArea` | `removeObjectsInArea` (`fireAndSmoke`) | 16, 17, 9 | remove the fire and smoke graphics within `range` (membership below) | both | 1 |
 | 85 | `SetCameraPosition` | `moveCamera` | 16, 17 | end any follow mode and set the display's wanted position to the point (reading). Here: the `missionCamera` event and an eased glide there | app | 197 |
 | 86 | `SetHumanX` | `spawnPeople` | 1, 3, 4, 16, 17, 10, 29, 7 | `SetHuman` repeated `count` times | sim | 1371 |
-| 87 | `RemoveHPsOfHousesInAreaX` | `damageBuildingsInArea` | 1, 16, 17, 9, 7, 14 | as 81, skipping houses with the id | sim | 0 |
+| 87 | `RemoveHPsOfHousesInAreaX` | `damageBuildingsInArea` | 1, 16, 17, 9, 7, 14 | as 81, skipping houses with the id; id 0 skips every house without one | sim | 0 |
 | 88 | `SetHouseOverlayState` | `setBuildingOverlay` | 14, 37, 32 | retain an explicit landscape-overlay slot override on every house with the id | both | 0 |
 | 89 | `AttachHumanToVehicle` | `embarkPeople` | 10, 12 | the seat's attach order for every human with the id that the attach gate admits (same owner, allowed trade, free slot), on the first vehicle with the vehicle id | sim | 77 |
 | 90 | `DetachHumanFromVehicle` | `disembarkPeople` | 10 | the seat's detach order for every rider with the id | sim | 74 |
 | 91 | `SetHouseBuildForbiddenArea` | `setBuildBanInArea` | 16, 17, 9, 32 | forbid or allow building within `range` | sim | 150 |
-| 92 | `MoveHuman` | `teleportPeople` | 10, 16, 17 | teleport up to 20 humans with the id (id 0: without an id, any player, lowest entity first) to the point, then let them settle with a walk order; explores around the destination | sim | 166 |
+| 92 | `MoveHuman` | `teleportPeople` | 10, 16, 17 | teleport up to 20 humans with the id, lowest entity first, to the point, then let them settle with a walk order; explores around the destination | sim | 166 |
 | 93 | `SetHouseBehaviourFlag` | `setBuildingBehavior` | 14, 36, 32 | set or clear bit `index` on houses with the id | sim | 113 |
 | 94 | `ChangeMissionIdOfVehiclesInRange` | `groupVehiclesInArea` | 1, 12, 16, 17, 9 | give the player's vehicles within `range` the id | sim | 0 |
 | 95 | `RemoveVehiclesWithMissionId` | `removeVehiclesCapped` | 12, 32 | remove up to 50 vehicles with the id, and their crews first when the flag is set; the presentation callback the original stages around each is not mirrored (open) | sim | 0 |
@@ -1195,7 +1201,7 @@ will reach a re-tribed seat before tick 0:
 Areas are judged at the authored places, and a spawn (`SetHuman`, `SetHumanX`, `SetVehicle`,
 `SetHouse`) at its line's point, owner and id: a spawn that reaches the seat spawns in the chosen
 people. Read from the script alone, the pass misses a unit that walks into an area later, a handover
-of id 0 (every human without an id) and an id a `Build*` goal stamps. A handover that still delivers
+of id 0 (every unit of its kind without an id) and an id a `Build*` goal stamps. A handover that still delivers
 the seat's authored people moves them as it runs, by the same house rules as the build, and emits
 `missionSeatTribeCorrected` for what it moved; a converted house keeps its health fraction of the
 chosen people's hit points. A handover to the seat that already holds a thing delivers nothing, so a

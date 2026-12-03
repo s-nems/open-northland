@@ -1,3 +1,4 @@
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   FOG_MODE,
@@ -10,6 +11,7 @@ import {
   Position,
   Rider,
   Settler,
+  seatPassenger,
   Vehicle,
   VehicleDrive,
   VehicleStock,
@@ -30,7 +32,7 @@ import {
   missionObjects,
   SUCCESSFUL_IF,
 } from '../../../../src/systems/missions/index.js';
-import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -759,6 +761,29 @@ describe('the vehicle goals', () => {
     expect(isAboardVehicle(sim.world, crew)).toBe(true); // a passenger steps in unasked
     sim.run(MISSION_EVALUATION_TICKS);
     expect(holds(sim)).toBe(true);
+  });
+
+  it('IsHumanInVehicle reads group 0 of either side as every unit of its kind never given one', () => {
+    const anyone = {
+      opcode: 'IsHumanInVehicle',
+      humanId: UNTAGGED_GROUP_NUMBER,
+      vehicleId: CART_ID,
+    } as const;
+    // A person never given a group stands outside, so not everyone untagged is aboard.
+    expect(goalVerdict(anyone, (sim) => spawn(sim, { player: OWNER }))).toBe(false);
+    expect(goalVerdict(anyone, () => {})).toBe(true); // nobody untagged: an empty group holds
+    const crew = { opcode: 'IsHumanInVehicle', humanId: CREW_ID, vehicleId: UNTAGGED_GROUP_NUMBER } as const;
+    const aboard = (vehicleId?: number) => (sim: Simulation) => {
+      const e = cart(sim, vehicleId === undefined ? {} : { missionId: vehicleId });
+      spawn(sim, { player: OWNER, job: SCOUT, missionId: CREW_ID, at: { hx: POINT.hx + 2, hy: POINT.hy } });
+      sim.step();
+      const [rider] = missionObjects(sim.world, CREW_ID);
+      if (rider === undefined) throw new Error('no crew');
+      if (!seatPassenger(sim.world, e, rider)) throw new Error('no seat for the rider');
+      boardRider(sim.world, rider, e);
+    };
+    expect(goalVerdict(crew, aboard())).toBe(true);
+    expect(goalVerdict(crew, aboard(CART_ID))).toBe(false);
   });
 
   it("the area goals count the player's vehicles of the type and their holds, 0 holding over nothing", () => {

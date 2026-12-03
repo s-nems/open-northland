@@ -1,11 +1,12 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { MissionObjectId, Owner, Vehicle, type VehicleStateView } from '../../components/index.js';
 import { insertSortedById, removeSortedById } from '../../core/sorted-id.js';
 import { JournaledCaptures } from '../../ecs/journaled-captures.js';
 import type { Entity, World } from '../../ecs/world.js';
 
 /**
- * The vehicles on the map, by owner and by mission id, each list ascending by entity id. Derived from
+ * The vehicles on the map, by owner and by mission id, each list ascending by entity id; a vehicle never
+ * given a mission id is listed under {@link UNTAGGED_GROUP_NUMBER}, the id a script names it by. Derived from
  * the `Vehicle`, `Owner` and `MissionObjectId` stores and never hashed or saved: the components are the
  * state, the index only answers the lookups a script result or a seat teardown makes.
  */
@@ -39,8 +40,7 @@ function buildIndex(world: World): VehicleIndex {
   for (const e of all) {
     const owner = world.tryGet(e, Owner)?.player;
     if (owner !== undefined) push(byOwner, owner, e);
-    const mission = world.tryGet(e, MissionObjectId)?.id;
-    if (mission !== undefined) push(byMission, mission, e);
+    push(byMission, world.tryGet(e, MissionObjectId)?.id ?? UNTAGGED_GROUP_NUMBER, e);
   }
   const members = new Set(all);
   return {

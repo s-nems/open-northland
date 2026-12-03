@@ -36,7 +36,7 @@ import { relinkSignpost } from '../../signposts/index.js';
 import { releaseTradeShip } from '../../vehicles/hauling-cart.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHouses, ownedBy, ownedInRange, scriptedHumans, withinRange } from '../targets.js';
+import { missionHouses, missionHumans, ownedBy, ownedInRange, withinRange } from '../targets.js';
 import { type Handed, withOwners } from './seat-tribes.js';
 import { detachScriptedRider } from './vehicles.js';
 
@@ -47,7 +47,7 @@ const ANIMAL_HANDOVER_CAP = 50;
  *  ({@link cutLoose}). Returns the humans handed. */
 export function handHumansToPlayer(pass: MissionPass, id: number, player: number): readonly Handed[] {
   if (!isValidPlayer(player)) return [];
-  const handed = withOwners(pass.world, scriptedHumans(pass.world, id));
+  const handed = withOwners(pass.world, missionHumans(pass.world, id));
   for (const { entity: e } of handed) {
     cutLoose(pass, e);
     restamp(pass, e, player);

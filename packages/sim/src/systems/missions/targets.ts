@@ -1,3 +1,4 @@
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
   Building,
   isValidPlayer,
@@ -8,11 +9,13 @@ import {
   Person,
   Position,
   Rider,
+  Settler,
   Vehicle,
 } from '../../components/index.js';
-import type { Entity, World } from '../../ecs/world.js';
+import type { Component, Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../nav/halfcell.js';
 import { vehicleStandNode } from '../footprint/index.js';
+import { vehicleIndex } from '../vehicles/registry.js';
 import { missionObjects } from './object-index.js';
 
 /** The map point an entity stands on; an entity with no position is nowhere. */
@@ -21,67 +24,99 @@ export function entityPoint(world: World, e: Entity): HalfCellNode | undefined {
   return at === undefined ? undefined : nodeOfPosition(at.x, at.y);
 }
 
-/** What an object id can name. Houses and animals share one id kind, so a lookup says which it wants. */
-export function isMissionHuman(world: World, e: Entity): boolean {
-  return world.has(e, Person);
-}
-
-export function isMissionHouse(world: World, e: Entity): boolean {
-  return world.has(e, Building);
-}
+/**
+ * The kinds of unit a script names by mission object id, each its own number space: a lookup reads one
+ * kind, so a house and an animal of one number are unrelated.
+ */
+export type MissionKind = 'human' | 'vehicle' | 'house' | 'animal';
 
 export function isMissionAnimal(world: World, e: Entity): boolean {
   return isWildlife(world, e);
 }
 
-function isMissionVehicle(world: World, e: Entity): boolean {
-  return world.has(e, Vehicle);
+/** Whether `e` is a unit of `kind`. */
+const IS_KIND: Readonly<Record<MissionKind, (world: World, e: Entity) => boolean>> = {
+  human: (world, e) => world.has(e, Person),
+  vehicle: (world, e) => world.has(e, Vehicle),
+  house: (world, e) => world.has(e, Building),
+  animal: isMissionAnimal,
+};
+/** The store every unit of a kind carries, which the untagged ones are walked from. An animal is a
+ *  settler that is no person. */
+const KIND_STORES: Readonly<Record<MissionKind, Component<unknown>>> = {
+  human: Person,
+  vehicle: Vehicle,
+  house: Building,
+  animal: Settler,
+};
+
+/** The mission object id `e` carries: {@link UNTAGGED_GROUP_NUMBER} for a unit never given one, which
+ *  carries no component. */
+export function missionIdOf(world: World, e: Entity): number {
+  return world.tryGet(e, MissionObjectId)?.id ?? UNTAGGED_GROUP_NUMBER;
 }
 
-/** The entities stamped with mission object `id`, ascending by entity id and narrowed to one kind.
- *  Each answers a fresh array, so a caller may remove or re-stamp what it got back. */
-export function missionHumans(world: World, id: number): Entity[] {
-  return missionObjects(world, id).filter((e) => isMissionHuman(world, e));
-}
-
-/** The id every human carries until a map or a script gives it one; the id index does not hold it. */
-export const NO_MISSION_ID = 0;
-
-/** Whether `e` is a human that id {@link NO_MISSION_ID} names: one never given an id, of any player. */
-export function isUnnumberedHuman(world: World, e: Entity): boolean {
-  return world.has(e, Person) && !world.has(e, MissionObjectId);
+function untaggedOf(world: World, kind: MissionKind, e: Entity): boolean {
+  return !world.has(e, MissionObjectId) && IS_KIND[kind](world, e);
 }
 
 /**
- * The humans a script line's human id names, ascending by entity id. Original behavior: ids compare
- * by equality with no exception for 0, so id 0 names every human that was never given one, of every
- * player. Those humans are not indexed, so that case walks the population.
+ * The units of `kind` a script line's id names, ascending by entity id; a fresh array, so a caller may
+ * remove or re-stamp what it got back. Original behavior: every lookup compares the unit's own id with
+ * the line's by equality, with no exception for 0 and no player filter, so id 0 names every unit of the
+ * kind never given an id, of every player. The id index holds no such unit, so id 0 walks the kind's
+ * store: the vehicle index keys its untagged vehicles, every other kind is walked once per lookup.
  */
-export function scriptedHumans(world: World, id: number): Entity[] {
-  if (id !== NO_MISSION_ID) return missionHumans(world, id);
-  return world.canonicalQuery(Person).filter((e) => isUnnumberedHuman(world, e));
+export function missionMembers(world: World, kind: MissionKind, id: number): Entity[] {
+  if (kind === 'vehicle') return [...vehicleIndex(world).withMissionId(id)];
+  if (id !== UNTAGGED_GROUP_NUMBER) return missionObjects(world, id).filter((e) => IS_KIND[kind](world, e));
+  return world.canonicalQuery(KIND_STORES[kind]).filter((e) => untaggedOf(world, kind, e));
+}
+
+/**
+ * Whether some unit of `kind` the id names passes `test`, stopping at the first that does; in no
+ * particular order, so only for a test whose answer no order changes. Id 0 walks the kind's store and
+ * allocates nothing for it.
+ */
+export function someMissionMember(
+  world: World,
+  kind: MissionKind,
+  id: number,
+  test: (e: Entity) => boolean,
+): boolean {
+  if (kind === 'vehicle') return vehicleIndex(world).withMissionId(id).some(test);
+  if (id !== UNTAGGED_GROUP_NUMBER) {
+    for (const e of missionObjects(world, id)) if (IS_KIND[kind](world, e) && test(e)) return true;
+    return false;
+  }
+  for (const e of world.query(KIND_STORES[kind])) if (untaggedOf(world, kind, e) && test(e)) return true;
+  return false;
+}
+
+/** Whether no unit of `kind` carries the id. Id 0 stops at the first untagged unit, which nearly every
+ *  map has at once. */
+export function missionGroupGone(world: World, kind: MissionKind, id: number): boolean {
+  return !someMissionMember(world, kind, id, () => true);
+}
+
+export function missionHumans(world: World, id: number): Entity[] {
+  return missionMembers(world, 'human', id);
 }
 
 export function missionHouses(world: World, id: number): Entity[] {
-  return missionObjects(world, id).filter((e) => isMissionHouse(world, e));
+  return missionMembers(world, 'house', id);
 }
 
 export function missionAnimals(world: World, id: number): Entity[] {
-  return missionObjects(world, id).filter((e) => isMissionAnimal(world, e));
+  return missionMembers(world, 'animal', id);
 }
 
 export function missionVehicles(world: World, id: number): Entity[] {
-  return missionObjects(world, id).filter((e) => isMissionVehicle(world, e));
+  return missionMembers(world, 'vehicle', id);
 }
 
 /** The kinds of stamped entity a briefing's on-screen callback centres the view on. */
-export type MissionGroupKind = 'human' | 'vehicle' | 'house';
-
-const GROUP_MEMBERS: Readonly<Record<MissionGroupKind, (world: World, id: number) => Entity[]>> = {
-  human: missionHumans,
-  vehicle: missionVehicles,
-  house: missionHouses,
-};
+export type MissionGroupKind = Exclude<MissionKind, 'animal'>;
 
 /** The mean map point of the `kind` entities stamped with mission object `id`, each coordinate rounded
  *  toward zero as the original divides; undefined when none stands on the map. The original sums in 16
@@ -90,7 +125,7 @@ export function missionCentre(world: World, kind: MissionGroupKind, id: number):
   let hx = 0;
   let hy = 0;
   let count = 0;
-  for (const e of GROUP_MEMBERS[kind](world, id)) {
+  for (const e of missionMembers(world, kind, id)) {
     const at = carriedPoint(world, e);
     if (at === undefined) continue;
     hx += at.hx;

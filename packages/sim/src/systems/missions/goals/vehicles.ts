@@ -1,11 +1,4 @@
-import {
-  isAboardVehicle,
-  isValidPlayer,
-  MissionObjectId,
-  Rider,
-  Vehicle,
-  VehicleStock,
-} from '../../../components/index.js';
+import { isAboardVehicle, isValidPlayer, Rider, Vehicle, VehicleStock } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
@@ -14,8 +7,15 @@ import { vehicleStockGood } from '../../vehicles/stock.js';
 import { groupsWithinRange } from '../nearby.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import { missionHouses, missionHumans, missionVehicles, withinRange } from '../targets.js';
-import { anyOnExploredPoint } from './explored.js';
+import {
+  missionHouses,
+  missionHumans,
+  missionIdOf,
+  missionVehicles,
+  someMissionMember,
+  withinRange,
+} from '../targets.js';
+import { groupOnExploredPoint } from './explored.js';
 
 // The vehicle goals of docs/formats/MISSIONS.md: each reads the vehicle index or the id index and
 // measures in map points like its human twin. A vehicle riding a carrier has no position and is nowhere.
@@ -24,11 +24,10 @@ import { anyOnExploredPoint } from './explored.js';
  *  the loop, so nothing carrying the id fails whatever the amount (reading). */
 export function goodsInVehiclesHolds(pass: MissionPass, id: number, good: number, amount: number): boolean {
   let total = 0;
-  for (const e of missionVehicles(pass.world, id)) {
+  return someMissionMember(pass.world, 'vehicle', id, (e) => {
     total += vehicleGoodAmount(pass, e, good);
-    if (total >= amount) return true;
-  }
-  return false;
+    return total >= amount;
+  });
 }
 
 /** The units of `good` aboard `e`, read under the hold's alias, so bread asked for counts as the food it
@@ -48,7 +47,7 @@ export function vehiclesExploredHolds(
   pass: MissionPass,
   op: Extract<MissionGoalOp, { opcode: 'FindVehicles' }>,
 ): boolean {
-  return anyOnExploredPoint(pass, op.player, missionVehicles(pass.world, op.vehicleId));
+  return groupOnExploredPoint(pass, op.player, 'vehicle', op.vehicleId);
 }
 
 /** Any vehicle with the id stands within `range` of the point. */
@@ -56,7 +55,7 @@ export function vehiclesNearPoint(
   world: World,
   op: Extract<MissionGoalOp, { opcode: 'FindPosByVehicles' }>,
 ): boolean {
-  return missionVehicles(world, op.vehicleId).some((e) => withinRange(world, e, op.point, op.range));
+  return someMissionMember(world, 'vehicle', op.vehicleId, (e) => withinRange(world, e, op.point, op.range));
 }
 
 /** Any vehicle with id A stands within `range` of any human with id B. */
@@ -90,12 +89,12 @@ export function vehiclesNearHouses(
 }
 
 /** Every human with the id is aboard a vehicle carrying the vehicle id; nobody with the id holds
- *  (reading: the loop over an empty set falls through to true). */
+ *  (reading: the loop over an empty set falls through to true). Id 0 on either side is every unit of
+ *  its kind never given an id, so the walk stops at the first untagged human not aboard. */
 export function humansInVehicleHolds(world: World, humanId: number, vehicleId: number): boolean {
-  return missionHumans(world, humanId).every((e) => {
-    if (!isAboardVehicle(world, e)) return false;
-    const vehicle = world.get(e, Rider).vehicle;
-    return world.tryGet(vehicle, MissionObjectId)?.id === vehicleId;
+  return !someMissionMember(world, 'human', humanId, (e) => {
+    if (!isAboardVehicle(world, e)) return true;
+    return missionIdOf(world, world.get(e, Rider).vehicle) !== vehicleId;
   });
 }
 

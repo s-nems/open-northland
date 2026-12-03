@@ -1,4 +1,4 @@
-import { HOUSE_BEHAVIOUR } from '@open-northland/data';
+import { HOUSE_BEHAVIOUR, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -524,6 +524,13 @@ describe('the house damage results', () => {
     const before = sim.world.get(house, Health).hitpoints;
     runLoadPass(sim);
     expect(sim.world.get(house, Health).hitpoints).toBe(before);
+  });
+
+  it('spares every house never given an id where the X variant names id 0', () => {
+    const sim = houseSim({ ...damage, opcode: 'RemoveHPsOfHousesInAreaX', objectId: UNTAGGED_GROUP_NUMBER });
+    const before = sim.world.get(theHouse(sim), Health).hitpoints;
+    runLoadPass(sim);
+    expect(sim.world.get(theHouse(sim), Health).hitpoints).toBe(before);
   });
 
   it('leaves another player’s house alone', () => {

@@ -1,4 +1,4 @@
-import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
+import { PLACED_SCALE_FULL_PCT, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
   type Component,
   type DeepReadonly,
@@ -11,19 +11,20 @@ import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 /**
  * The mission object id a placed or scripted entity carries (`sethouse`/`sethuman`/`setanimal`/
  * `setvehicle` id column). An id names a group, never one entity: a script addresses every entity
- * stamped with the same value, and a placement authoring no id carries no component.
+ * stamped with the same value. A unit never given an id carries no component and answers to id
+ * {@link UNTAGGED_GROUP_NUMBER}.
  */
 export const MissionObjectId = defineComponent<{ id: number }>('MissionObjectId', 'players');
 
 /** Stamps nothing for 0, the value the placement columns and the script both write for "no id". */
 export function stampMissionId(world: World, e: Entity, id: number | undefined): void {
-  if (id !== undefined && id !== 0) world.add(e, MissionObjectId, { id });
+  if (id !== undefined && id !== UNTAGGED_GROUP_NUMBER) world.add(e, MissionObjectId, { id });
 }
 
 /** Renumber an entity a script addresses; 0 clears the id. An id already held is left alone: scripts
  *  renumber the same group every pass, and a re-add rebuilds the object index and re-clones it. */
 export function restampMissionId(world: World, e: Entity, id: number): void {
-  if (id === 0) world.remove(e, MissionObjectId);
+  if (id === UNTAGGED_GROUP_NUMBER) world.remove(e, MissionObjectId);
   else if (world.tryGet(e, MissionObjectId)?.id !== id) world.add(e, MissionObjectId, { id });
 }
 

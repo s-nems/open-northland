@@ -25,7 +25,7 @@ import { isFighterJob } from '../../readviews/index.js';
 import { detachBeforeOrder, landingOf } from '../../vehicles/crew.js';
 import { stopVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
-import { scriptedHumans } from '../targets.js';
+import { missionHumans } from '../targets.js';
 
 /**
  * Whether the script's walk may take `e` out of a vehicle it sits in. Original behavior (unconfirmed
@@ -62,7 +62,7 @@ const FORMATION_HOLD_SLACK_NODES = 8;
 export function sendScriptedHumans(pass: MissionPass, id: number, point: HalfCellNode): void {
   const { world, ctx } = pass;
   const terrain = ctx.terrain;
-  const humans = scriptedHumans(world, id).filter((e) => {
+  const humans = missionHumans(world, id).filter((e) => {
     const held = world.tryGet(e, Rider)?.leaving;
     if (held !== undefined && held !== null && !world.has(e, Position)) {
       world.mut(e, Rider).leaving = { to: { hx: point.hx, hy: point.hy } };

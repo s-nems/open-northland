@@ -31,7 +31,7 @@ import { vehicleIndex } from '../../vehicles/registry.js';
 import { removeVehicle } from '../../vehicles/remove.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionVehicles, scriptedHumans, withinRange } from '../targets.js';
+import { missionHumans, missionVehicles, withinRange } from '../targets.js';
 import { type Handed, withOwners } from './seat-tribes.js';
 
 // The vehicle results of docs/formats/VEHICLES.md "Map scripts": every one goes through the seams a
@@ -132,7 +132,7 @@ export function attachScriptedHumans(pass: MissionPass, humanId: number, vehicle
   const type = contentIndex(ctx.content).vehicles.get(state.vehicleType);
   if (type === undefined) return;
   const owner = ownerOf(world, vehicle);
-  for (const e of scriptedHumans(world, humanId)) {
+  for (const e of missionHumans(world, humanId)) {
     if (ownerOf(world, e) !== owner) continue;
     if (!passengerJobAllowed(type, world.tryGet(e, Settler)?.jobType ?? null)) continue;
     if (!world.get(vehicle, Vehicle).passengers.includes(null)) break; // full: nobody else fits
@@ -149,7 +149,7 @@ export function attachScriptedHumans(pass: MissionPass, humanId: number, vehicle
  * behaviour mirrored here, since a slower crossing would otherwise leave the crew aboard for good.
  */
 export function detachScriptedHumans(pass: MissionPass, humanId: number): void {
-  for (const e of scriptedHumans(pass.world, humanId)) detachScriptedRider(pass, e);
+  for (const e of missionHumans(pass.world, humanId)) detachScriptedRider(pass, e);
 }
 
 /** One rider's share of {@link detachScriptedHumans}. */
