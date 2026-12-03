@@ -94,6 +94,8 @@ export interface RuleVocabulary {
     readonly untagged: string;
     /** No group, where a line gives one: `{number}`, the group number it stands for. */
     readonly noGroup: string;
+    /** The groups what a count counts leaves, as the object of the verb its `leave` reading ends in. */
+    readonly ownGroups: string;
     /** A place without a name, by its node and range. */
     readonly point: string;
     readonly area: string;

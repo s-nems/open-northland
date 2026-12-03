@@ -597,18 +597,35 @@ export const rules = {
     goals: {
       always: 'сразу (без условия)',
       never: 'никогда (условие, которое никогда не выполняется)',
-      vehicleCount: counts(
-        'у игрока {seat} не менее',
-        ['{count} машины', '{count} машин', '{count} машин'],
-        'типа {vehicleType}[, а учтённые машины попадают в группу {into}]',
-      ),
-      personCount: counts(
-        'у игрока {seat} не менее',
-        ['{count} человека', '{count} человек', '{count} человек'],
-        'с профессией {job}[, а учтённые люди попадают в группу {into}]',
-      ),
-      buildingCount:
-        'у игрока {seat} не менее {count} × {houseType} (не считая стройплощадок)[, а учтённые здания попадают в группу {into}]',
+      vehicleCount: {
+        join: counts(
+          'у игрока {seat} не менее',
+          ['{count} машины', '{count} машин', '{count} машин'],
+          'типа {vehicleType}[, а учтённые машины попадают в группу {into}]',
+        ),
+        leave: counts(
+          'у игрока {seat} не менее',
+          ['{count} машины', '{count} машин', '{count} машин'],
+          'типа {vehicleType}[, а учтённые машины покидают {into}]',
+        ),
+      },
+      personCount: {
+        join: counts(
+          'у игрока {seat} не менее',
+          ['{count} человека', '{count} человек', '{count} человек'],
+          'с профессией {job}[, а учтённые люди попадают в группу {into}]',
+        ),
+        leave: counts(
+          'у игрока {seat} не менее',
+          ['{count} человека', '{count} человек', '{count} человек'],
+          'с профессией {job}[, а учтённые люди покидают {into}]',
+        ),
+      },
+      buildingCount: {
+        join: 'у игрока {seat} не менее {count} × {houseType} (не считая стройплощадок)[, а учтённые здания попадают в группу {into}]',
+        leave:
+          'у игрока {seat} не менее {count} × {houseType} (не считая стройплощадок)[, а учтённые здания покидают {into}]',
+      },
       goodsAmountInGroup: {
         vehicles: 'машины из группы {group} везут в сумме не менее {amount} × {good}',
         buildings: 'здания из группы {group} хранят в сумме не менее {amount} × {good}',
@@ -1046,6 +1063,7 @@ export const rules = {
       quoted: '«{text}»',
       untagged: '{number} (все без группы, у всех игроков)',
       noGroup: '{number} (без группы)',
+      ownGroups: 'свои группы',
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
       square: '{x}, {y} (половина стороны {range})',

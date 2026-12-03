@@ -26,7 +26,12 @@ const ONLY_FOLDER = 'f1';
 /** The pick each opcode is imported as, by the name a decoded line carries. */
 type Imports = Readonly<Partial<Record<string, LinePick>>>;
 /** The field values that read a buildings group. */
-const BUILDING_VALUES: ReadonlySet<LineValue> = new Set(['buildings', 'newBuildings', 'buildingsOrNone']);
+const BUILDING_VALUES: ReadonlySet<LineValue> = new Set([
+  'buildings',
+  'newBuildings',
+  'newBuildingsOrKeep',
+  'buildingsOrNone',
+]);
 
 /**
  * The object numbers a rule's building slots name. A number only rules name becomes a buildings

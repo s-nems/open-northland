@@ -37,6 +37,7 @@ const EXPECTED: Expected = {
     quoted: ['text'],
     untagged: ['number'],
     noGroup: ['number'],
+    ownGroups: [],
     numbered: ['number'],
     density: ['percent'],
     tint: ['index'],

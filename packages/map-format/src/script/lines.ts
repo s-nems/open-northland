@@ -71,6 +71,8 @@ const REMOVAL_OBJECTS = ['all', 'blockers', 'waves', 'smoke', 'fogAndWaterfalls'
 const GroupRef = z.union([GroupId, z.literal('untagged')]);
 /** The group a line gives what it makes or marks, or `none`: it gives no group and takes any away. */
 const NewGroup = z.union([GroupId, z.literal('none')]);
+/** As `NewGroup`, or `keep`: what a count goal counts keeps the groups it has. */
+const NewGroupOrKeep = z.union([GroupId, z.literal('none'), z.literal('keep')]);
 
 /** What a typed line's field holds, by the name its field table gives it; every field is also null
  *  while unfilled. */
@@ -109,10 +111,11 @@ export const LINE_VALUES = {
   buildings: GroupId,
   animals: GroupId,
   newPeople: NewGroup,
-  /** As `newPeople`, or `keep`: the people keep the groups they have. */
-  newPeopleOrKeep: z.union([GroupId, z.literal('none'), z.literal('keep')]),
+  newPeopleOrKeep: NewGroupOrKeep,
   newVehicles: NewGroup,
+  newVehiclesOrKeep: NewGroupOrKeep,
   newBuildings: NewGroup,
+  newBuildingsOrKeep: NewGroupOrKeep,
   newAnimals: NewGroup,
   /** A buildings group a line spares, or `none`: it spares none. */
   buildingsOrNone: z.union([GroupId, z.literal('none')]),
@@ -208,7 +211,9 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   newPeople: 'people',
   newPeopleOrKeep: 'people',
   newVehicles: 'vehicles',
+  newVehiclesOrKeep: 'vehicles',
   newBuildings: 'buildings',
+  newBuildingsOrKeep: 'buildings',
   newAnimals: 'animals',
   buildingsOrNone: 'buildings',
   group: 'group',
@@ -367,9 +372,9 @@ const SEPARATE_MAP = { field: 'map', value: 'separateMap' } as const;
  * row, or the compiler refuses it.
  */
 const LINE_OVERRIDES = {
-  BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: INTO_VEHICLES },
+  BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: { field: 'into', value: 'newVehiclesOrKeep' } },
   BuildHumans: { amount: AT_LEAST_ONE, humanId: { field: 'into', value: 'newPeopleOrKeep' } },
-  BuildHouses: { amount: AT_LEAST_ONE, objectId: INTO_BUILDINGS },
+  BuildHouses: { amount: AT_LEAST_ONE, objectId: { field: 'into', value: 'newBuildingsOrKeep' } },
   GoodsInVehicles: { vehicleId: GROUP.vehicles },
   GoodsInHouses: { objectId: GROUP.buildings },
   FindHumans: { humanId: GROUP.people },

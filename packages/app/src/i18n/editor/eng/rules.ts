@@ -564,16 +564,31 @@ export const rules = {
     goals: {
       always: 'at once (no condition)',
       never: 'never (a condition that is never met)',
-      vehicleCount: plural(
-        'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles joining group {into}]',
-        'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles joining group {into}]',
-      ),
-      personCount: plural(
-        'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {into}]',
-        'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {into}]',
-      ),
-      buildingCount:
-        'player {seat} has at least {count} × {houseType} (construction sites not counted)[, the counted buildings joining group {into}]',
+      vehicleCount: {
+        join: plural(
+          'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles joining group {into}]',
+          'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles joining group {into}]',
+        ),
+        leave: plural(
+          'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles leaving {into}]',
+          'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles leaving {into}]',
+        ),
+      },
+      personCount: {
+        join: plural(
+          'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {into}]',
+          'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {into}]',
+        ),
+        leave: plural(
+          'player {seat} has at least {count} person with the profession {job}[, the counted people leaving {into}]',
+          'player {seat} has at least {count} people with the profession {job}[, the counted people leaving {into}]',
+        ),
+      },
+      buildingCount: {
+        join: 'player {seat} has at least {count} × {houseType} (construction sites not counted)[, the counted buildings joining group {into}]',
+        leave:
+          'player {seat} has at least {count} × {houseType} (construction sites not counted)[, the counted buildings leaving {into}]',
+      },
       goodsAmountInGroup: {
         vehicles: 'the vehicles of group {group} carry at least {amount} × {good} in total',
         buildings: 'the buildings of group {group} hold at least {amount} × {good} in stock in total',
@@ -992,6 +1007,7 @@ export const rules = {
       quoted: '"{text}"',
       untagged: '{number} (everyone in no group, of every player)',
       noGroup: '{number} (no group)',
+      ownGroups: 'their groups',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half side {range})',

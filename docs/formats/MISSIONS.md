@@ -252,9 +252,9 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | # | Goal | Kind | Parameters | Holds when | Uses |
 | --- | --- | --- | --- | --- | --- |
 | 0 | `True` | `always` | | always | 265 |
-| 1 | `BuildVehicles` | `vehicleCount` | 1, 5, 7, 12 | the player owns at least `amount` vehicles of the type; every match gets object id `arg4` | 2 |
+| 1 | `BuildVehicles` | `vehicleCount` | 1, 5, 7, 12 | the player owns at least `amount` vehicles of the type; every match gets object id `arg4` (0 clears the id it carried). Here (authored): 12345 leaves the ids as they are, as for `BuildHumans` | 2 |
 | 2 | `BuildHumans` | `personCount` | 1, 4, 7, 10 | the player has at least `amount` humans with the job; every match gets object id `arg4` (0 clears the id it carried) unless `arg4` is 12345 | 21 |
-| 3 | `BuildHouses` | `buildingCount` | 1, 15, 7, 14 | the player owns at least `amount` finished houses of the type; every match gets object id `arg4`, 0 and 12345 included | 165 |
+| 3 | `BuildHouses` | `buildingCount` | 1, 15, 7, 14 | the player owns at least `amount` finished houses of the type; every match gets object id `arg4` (0 clears the id it carried). Here (authored): 12345 leaves the ids as they are, as for `BuildHumans` | 165 |
 | 4 | `GoodsInVehicles` | `goodsAmountInGroup` (vehicles) | 12, 6, 7 | vehicles with the id hold at least `amount` of the good in total, read under the hold's alias | 3 |
 | 5 | `GoodsInHouses` | `goodsAmountInGroup` (buildings) | 14, 6, 7 | houses with the id hold at least `amount` of the good in total | 10 |
 | 6 | `GoodsGlobal` | `goodsAmount` | 1, 6, 7 | the player's houses hold at least `amount` of the good as their own stock: everything a storage or a home shelves, of a workplace only what it makes, never its inputs | 11 |

@@ -154,6 +154,7 @@ export function testVocabulary(): RuleVocabulary {
       quoted: '"{text}"',
       untagged: '{number} (untagged)',
       noGroup: '{number} (no group)',
+      ownGroups: 'their groups',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (range {range})',

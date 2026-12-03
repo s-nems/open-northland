@@ -457,7 +457,7 @@
       "always": [],
       "animalCount": ["seat: wildSeat", "species: tribe", "count: atLeastOne"],
       "animalCountInArea": ["seat: wildSeat", "species: tribe", "count: atLeastOne", "area: area"],
-      "buildingCount": ["seat: seat", "houseType: houseType", "count: atLeastOne", "into: newBuildings"],
+      "buildingCount": ["seat: seat", "houseType: houseType", "count: atLeastOne", "into: newBuildingsOrKeep"],
       "buildingCountInArea": ["seat: seat", "houseType: houseType", "count: count", "area: area"],
       "buildingOnLand": ["seat: seat", "point: point", "houseType: houseType"],
       "casualtyCount": ["seat: seat", "count: count", "tally: casualtyTally"],
@@ -500,7 +500,7 @@
       "timePassed": ["seconds: seconds"],
       "tradedGoodsAmount": ["seat: seat", "from: seat", "amount: count"],
       "tributePaid": ["tribute: tribute"],
-      "vehicleCount": ["seat: seat", "vehicleType: vehicleType", "count: atLeastOne", "into: newVehicles"],
+      "vehicleCount": ["seat: seat", "vehicleType: vehicleType", "count: atLeastOne", "into: newVehiclesOrKeep"],
       "vehicleCountInArea": ["seat: seat", "vehicleType: vehicleType", "count: count", "area: area"],
       "workerCount": ["seat: seat", "job: job", "count: atLeastOne"]
     },

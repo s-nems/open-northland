@@ -113,7 +113,7 @@ export function groupRefusal(script: ScriptDocument): ThingRefusal | null {
 }
 
 /** The number a new group of `kind` takes: one past the largest its number space and the spaces of
- *  `apart` carry, never the people number `keep` stands for; null once the numbers ran out. */
+ *  `apart` carry, never the number `keep` stands for; null once the numbers ran out. */
 function freeGroupNumber(
   script: ScriptDocument,
   kind: GroupKind,
@@ -125,9 +125,7 @@ function freeGroupNumber(
     .filter((group) => spaces.has(GROUP_ID_PREFIXES[group.kind]))
     .map((group) => `${prefix}${idNumber(group.id)}`);
   const free = freeId(prefix, taken);
-  if (free === null || kind !== 'people' || idNumber(free) !== KEEP_GROUP_NUMBER) {
-    return free === null ? null : idNumber(free);
-  }
+  if (free === null || idNumber(free) !== KEEP_GROUP_NUMBER) return free === null ? null : idNumber(free);
   const past = freeId(prefix, [...taken, free]);
   return past === null ? null : idNumber(past);
 }

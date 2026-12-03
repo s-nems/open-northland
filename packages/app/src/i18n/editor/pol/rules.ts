@@ -593,18 +593,35 @@ export const rules = {
     goals: {
       always: 'od razu (bez warunku)',
       never: 'nigdy (warunek, który nigdy nie jest spełniony)',
-      vehicleCount: counts(
-        'gracz {seat} ma co najmniej',
-        ['{count} wehikuł', '{count} wehikuły', '{count} wehikułów'],
-        'typu {vehicleType}[, a policzone wehikuły trafiają do grupy {into}]',
-      ),
-      personCount: counts(
-        'gracz {seat} ma co najmniej',
-        ['{count} człowieka', '{count} ludzi', '{count} ludzi'],
-        'w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
-      ),
-      buildingCount:
-        'gracz {seat} ma co najmniej {count} × {houseType} (place budowy się nie liczą)[, a policzone budynki trafiają do grupy {into}]',
+      vehicleCount: {
+        join: counts(
+          'gracz {seat} ma co najmniej',
+          ['{count} wehikuł', '{count} wehikuły', '{count} wehikułów'],
+          'typu {vehicleType}[, a policzone wehikuły trafiają do grupy {into}]',
+        ),
+        leave: counts(
+          'gracz {seat} ma co najmniej',
+          ['{count} wehikuł', '{count} wehikuły', '{count} wehikułów'],
+          'typu {vehicleType}[, a policzone wehikuły opuszczają {into}]',
+        ),
+      },
+      personCount: {
+        join: counts(
+          'gracz {seat} ma co najmniej',
+          ['{count} człowieka', '{count} ludzi', '{count} ludzi'],
+          'w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
+        ),
+        leave: counts(
+          'gracz {seat} ma co najmniej',
+          ['{count} człowieka', '{count} ludzi', '{count} ludzi'],
+          'w zawodzie {job}[, a policzeni ludzie opuszczają {into}]',
+        ),
+      },
+      buildingCount: {
+        join: 'gracz {seat} ma co najmniej {count} × {houseType} (place budowy się nie liczą)[, a policzone budynki trafiają do grupy {into}]',
+        leave:
+          'gracz {seat} ma co najmniej {count} × {houseType} (place budowy się nie liczą)[, a policzone budynki opuszczają {into}]',
+      },
       goodsAmountInGroup: {
         vehicles: 'wehikuły z grupy {group} wiozą razem co najmniej {amount} × {good}',
         buildings: 'budynki z grupy {group} mają razem w zapasach co najmniej {amount} × {good}',
@@ -1025,6 +1042,7 @@ export const rules = {
       quoted: '„{text}”',
       untagged: '{number} (wszyscy bez grupy, u wszystkich graczy)',
       noGroup: '{number} (bez grupy)',
+      ownGroups: 'swoje grupy',
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
       square: '{x}, {y} (pół boku {range})',

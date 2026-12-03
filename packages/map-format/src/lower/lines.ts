@@ -132,7 +132,9 @@ function lowerField(
     case 'newPeople':
     case 'newPeopleOrKeep':
     case 'newVehicles':
+    case 'newVehiclesOrKeep':
     case 'newBuildings':
+    case 'newBuildingsOrKeep':
     case 'newAnimals':
     case 'buildingsOrNone':
     case 'group':

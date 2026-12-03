@@ -19,7 +19,8 @@ import { missionHumans } from '../targets.js';
 import { countReaches } from './count.js';
 
 /** Holds once the player fields `amount` humans of the job, and stamps the goal's object id on every
- *  one it counted, so a later line can address exactly the group that satisfied it. */
+ *  one it counted, so a later line can address exactly the group that satisfied it; the keep number
+ *  stamps nothing. */
 export function buildHumansHolds(
   pass: MissionPass,
   op: Extract<MissionGoalOp, { opcode: 'BuildHumans' }>,
@@ -43,7 +44,7 @@ export function buildHousesHolds(
     if (building.buildingType !== op.houseType || building.built !== ONE) continue;
     if (ownerOf(world, e) === op.player) matches.push(e);
   }
-  tagMatches(world, matches, op.objectId);
+  if (op.objectId !== KEEP_GROUP_NUMBER) tagMatches(world, matches, op.objectId);
   return countReaches(matches.length, op.amount);
 }
 
@@ -58,7 +59,7 @@ export function buildVehiclesHolds(
     if (world.get(e, Vehicle).vehicleType !== op.vehicleType) continue;
     if (ownerOf(world, e) === op.player) matches.push(e);
   }
-  tagMatches(world, matches, op.vehicleId);
+  if (op.vehicleId !== KEEP_GROUP_NUMBER) tagMatches(world, matches, op.vehicleId);
   return countReaches(matches.length, op.amount);
 }
 

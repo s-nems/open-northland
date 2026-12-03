@@ -493,7 +493,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 
 | Group field | Rule |
 | --- | --- |
-| `id` | `gp<n>`, `gv<n>` or `go<n>` by `kind`, `buildings` and `animals` sharing `go`: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`; a people group's is never 12345, which `newPeopleOrKeep` reads as `'keep'` |
+| `id` | `gp<n>`, `gv<n>` or `go<n>` by `kind`, `buildings` and `animals` sharing `go`: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`, nor 12345, which a count's `'keep'` lowers to |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
@@ -625,7 +625,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `peopleOrUntagged` | people group id, or `'untagged'`: every person in no group, where the game reads that | group number; 0 |
 | `group`; `groupOrUntagged` | group id of a kind the field takes (`LineField.groups`); or also `'untagged'`, a people group | group number; its kind picks the goal or result |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
-| `newPeopleOrKeep` | as `newPeople`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
+| `newPeopleOrKeep`, `newVehiclesOrKeep`, `newBuildingsOrKeep` | as `newPeople`, `newVehicles`, `newBuildings`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, or `'none'`: no group spared | group number; `'none'` picks the result that spares none |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
@@ -693,7 +693,8 @@ MISSIONS.md's goal and result tables give.
 4. **Firing.** A holding rule is switched off, runs its actions in order, then `repeat` switches it on
    (a new activation). Without `repeat` it fires once unless switched on again.
 5. **Conditions.** Each visit judges every condition in order, even after the verdict is decided; no
-   verdict carries over. `personCount`, `buildingCount` and `vehicleCount` group what they count;
+   verdict carries over. `personCount`, `buildingCount` and `vehicleCount` put what they count `into`
+   its group, take it out of every group at `'none'` and leave its groups at `'keep'`;
    `randomTimePassed` and `ruleHolds` act per clauses 8 and 9.
 6. **`require`.** `all`: every condition. `any`: at least one. `half`: at least half, rounded up.
    `none`: none. `never`: no count. Without conditions, `all`, `half` and `none` hold, `any` does not.

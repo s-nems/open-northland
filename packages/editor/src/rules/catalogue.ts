@@ -149,6 +149,16 @@ const MARKER_TRAIT: Trait = 'imported';
 
 /** The group form of a line that puts what it makes or counts in no group. */
 export const NO_GROUP = 'none';
+/** The group form of a count that leaves what it counts in the groups it has. */
+export const KEEP_GROUPS = 'keep';
+/** A count reads whether what it counts joins a group or leaves the ones it has; at rest it keeps them
+ *  and the sentence says nothing of groups. */
+const COUNTED_GROUP = {
+  optional: { into: KEEP_GROUPS },
+  readings: reads(['join', 'leave'] as const, (line: { readonly into: string | null }) =>
+    line.into === NO_GROUP ? 'leave' : 'join',
+  ),
+} as const;
 /** A line's seat field. */
 export const SEAT_FIELD = 'seat';
 /** A line's tribe field, which beside a seat may take the seat's own tribe. */
@@ -202,7 +212,7 @@ export const GOAL_ROWS = {
   personCount: {
     category: 'people',
     counted: 'count',
-    optional: { into: 'keep' },
+    ...COUNTED_GROUP,
     aliases: ['job', 'count', 'tag'],
   },
   housedCount: { category: 'people', counted: 'count', aliases: ['home', 'house'] },
@@ -279,14 +289,14 @@ export const GOAL_ROWS = {
   vehicleCount: {
     category: 'vehicles',
     counted: 'count',
-    optional: { into: NO_GROUP },
+    ...COUNTED_GROUP,
     aliases: ['vehicle', 'ship', 'count', 'tag'],
   },
   vehicleCountInArea: { category: 'vehicles', counted: 'count', aliases: ['vehicle', 'ship'] },
   goodsAmountInVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
   peopleAboard: { category: 'vehicles', aliases: ['vehicle', 'aboard', 'ship'] },
 
-  buildingCount: { category: 'buildings', optional: { into: NO_GROUP }, aliases: ['house', 'build'] },
+  buildingCount: { category: 'buildings', ...COUNTED_GROUP, aliases: ['house', 'build'] },
   buildingCountInArea: { category: 'buildings', aliases: ['house', 'build'] },
   buildingOnLand: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
 

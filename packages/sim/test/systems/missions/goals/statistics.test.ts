@@ -1,5 +1,6 @@
+import { KEEP_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { playerTally } from '../../../../src/components/index.js';
+import { Building, missionRecords, playerTally, stampMissionId } from '../../../../src/components/index.js';
 import { missionObjects, SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { resolveCombatHit } from '../../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
@@ -31,13 +32,15 @@ import {
  * has standing. A script removal is deliberately invisible to every tally here.
  */
 
-/** The id a counting goal is told to leave alone. */
-const UNTAGGED = 12345;
 /** One tick in, a setup spawn stands with the id its line stamped. */
 const SPAWNED = 1;
 /** The fixture's cart and catapult vehicle types. */
 const HANDCART = 1;
 const CATAPULT = 5;
+/** The groups what the counting goals count stands in before they count it. */
+const PERSON_GROUP = 7;
+const HOUSE_GROUP = 8;
+const VEHICLE_GROUP = 9;
 
 const NO_TALLY = { humansDied: 0, soldiersDied: 0, humansKilled: 0 };
 
@@ -292,12 +295,54 @@ describe('the counting goals that tag what they counted', () => {
     expect(missionObjects(sim.world, 42)).toHaveLength(2);
   });
 
-  it('leaves them unstamped when the goal names the untagged id', () => {
-    const sim = goalSim({ opcode: 'BuildHumans', player: 2, job: CARPENTER, amount: 1, humanId: UNTAGGED });
-    spawn(sim, { player: 2, job: CARPENTER });
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(true);
-    expect(missionObjects(sim.world, UNTAGGED)).toHaveLength(0);
+  it('leaves the people, houses and vehicles it counted in their groups when told to keep them', () => {
+    const sim = scriptedSim([
+      goalMission({
+        opcode: 'BuildHumans',
+        player: 2,
+        job: CARPENTER,
+        amount: 1,
+        humanId: KEEP_GROUP_NUMBER,
+      }),
+      goalMission({
+        opcode: 'BuildHouses',
+        player: 2,
+        houseType: HEADQUARTERS,
+        amount: 1,
+        objectId: KEEP_GROUP_NUMBER,
+      }),
+      goalMission({
+        opcode: 'BuildVehicles',
+        player: 2,
+        vehicleType: HANDCART,
+        amount: 1,
+        vehicleId: KEEP_GROUP_NUMBER,
+      }),
+    ]);
+    spawn(sim, { player: 2, job: CARPENTER, missionId: PERSON_GROUP });
+    createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: HANDCART,
+      tribe: VIKING,
+      owner: 2,
+      x: 12,
+      y: 4,
+      missionId: VEHICLE_GROUP,
+    });
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      buildingType: HEADQUARTERS,
+      tribe: VIKING,
+      x: POINT.hx + 4,
+      y: POINT.hy,
+      owner: 2,
+    });
+    sim.run(SPAWNED);
+    for (const house of sim.world.query(Building)) stampMissionId(sim.world, house, HOUSE_GROUP);
+    runLoadPass(sim);
+    expect(missionRecords(sim.world).map((record) => record.evaluated)).toEqual([true, true, true]);
+    expect(missionObjects(sim.world, KEEP_GROUP_NUMBER)).toHaveLength(0);
+    for (const group of [PERSON_GROUP, HOUSE_GROUP, VEHICLE_GROUP])
+      expect(missionObjects(sim.world, group)).toHaveLength(1);
   });
 
   it('clears the ids they carried when the goal names id 0', () => {

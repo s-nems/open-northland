@@ -18,7 +18,7 @@ import {
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
-import { TRAIT_PRESETS } from '../catalogue.js';
+import { NO_GROUP, TRAIT_PRESETS } from '../catalogue.js';
 import { SECONDS_PER_MINUTE } from '../modules/module.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
@@ -289,8 +289,12 @@ export function slotText(
     case 'vehicles':
     case 'buildings':
     case 'animals':
-    case 'newPeople':
     case 'newPeopleOrKeep':
+    case 'newVehiclesOrKeep':
+    case 'newBuildingsOrKeep':
+      // A count that takes what it counts out of its groups reads it in words (`COUNTED_GROUP`).
+      return value === NO_GROUP ? context.vocabulary.values.ownGroups : groupText(value, context);
+    case 'newPeople':
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':

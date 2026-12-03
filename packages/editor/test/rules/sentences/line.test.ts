@@ -64,6 +64,15 @@ describe('line sentences', () => {
     expect(sentenceText(parts)).toContain('into=…');
   });
 
+  it('says nothing of groups for a count that keeps them, and whether one joins a group or leaves its own', () => {
+    const count = { kind: 'buildingCount', seat: 2, houseType: 'house', count: 1 } as const;
+    expect(goal({ ...count, into: 'keep' })).toBe(
+      'buildingCount seat=2 (red) houseType=houseType:house count=1 (join)',
+    );
+    expect(goal({ ...count, into: 'gp200' })).toContain('into="Wave" (join)');
+    expect(goal({ ...count, into: 'none' })).toContain('into=their groups (leave)');
+  });
+
   it('hides a tribe beside a seat that is not filled yet', () => {
     const blank = { ...spawn, seat: null, tribe: null };
     expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);

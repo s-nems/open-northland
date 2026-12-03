@@ -117,6 +117,15 @@ describe('the entries of a slot list', () => {
     expect(listed?.map((entry) => entry.value)).toEqual(['gp6', 'gp90', 'gp200', 'untagged']);
   });
 
+  it('offers a count to take what it counts out of its groups or to leave them as they are', async () => {
+    const from = await source();
+    const listed = slotChoices({ kind: 'group', groups: ['buildings'], keep: true, noGroup: 'none' }, from);
+    expect(listed?.slice(-2)).toEqual([
+      { label: 'usuń z ich grup', value: 'none' },
+      { label: 'tylko policz, grupy bez zmian', value: 'keep' },
+    ]);
+  });
+
   it('lists the sub-maps by the names that tell them apart', async () => {
     const from = await source();
     const titles: Readonly<Record<string, string>> = { s1: 'Jaskinia (1)', s2: 'Jaskinia (2)' };

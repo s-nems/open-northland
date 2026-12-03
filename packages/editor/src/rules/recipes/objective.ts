@@ -1,6 +1,7 @@
 import type { Seat, SubMapId } from '@open-northland/data';
 import type { ConditionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
+import { KEEP_GROUPS } from '../catalogue.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type Trigger, triggerLines } from './trigger.js';
@@ -47,7 +48,7 @@ interface ObjectiveNames {
 }
 
 /** The condition of `ask` for `player`, what it names made or checked through `writer`; null once the
- *  map ran out of room for it or lost what it names. A building counted joins no group. */
+ *  map ran out of room for it or lost what it names. A building counted keeps its groups. */
 function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly ConditionLine[] | null {
   switch (ask.kind) {
     case 'goods': {
@@ -63,7 +64,7 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly Condit
           seat: player,
           houseType: ask.houseType,
           count: ask.amount,
-          into: 'none',
+          into: KEEP_GROUPS,
         },
       ];
     case 'people':

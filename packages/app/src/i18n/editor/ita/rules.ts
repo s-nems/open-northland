@@ -570,16 +570,31 @@ export const rules = {
     goals: {
       always: 'subito (nessuna condizione)',
       never: 'mai (una condizione che non è mai soddisfatta)',
-      vehicleCount: plural(
-        'il giocatore {seat} possiede almeno {count} veicolo del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {into})]',
-        'il giocatore {seat} possiede almeno {count} veicoli del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {into})]',
-      ),
-      personCount: plural(
-        'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
-        'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
-      ),
-      buildingCount:
-        'il giocatore {seat} ha almeno {count} × {houseType} (cantieri esclusi[, gli edifici contati entrano nel gruppo {into}])',
+      vehicleCount: {
+        join: plural(
+          'il giocatore {seat} possiede almeno {count} veicolo del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {into})]',
+          'il giocatore {seat} possiede almeno {count} veicoli del tipo {vehicleType}[ (i veicoli contati entrano nel gruppo {into})]',
+        ),
+        leave: plural(
+          'il giocatore {seat} possiede almeno {count} veicolo del tipo {vehicleType}[ (i veicoli contati lasciano {into})]',
+          'il giocatore {seat} possiede almeno {count} veicoli del tipo {vehicleType}[ (i veicoli contati lasciano {into})]',
+        ),
+      },
+      personCount: {
+        join: plural(
+          'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
+          'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
+        ),
+        leave: plural(
+          'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate lasciano {into})]',
+          'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate lasciano {into})]',
+        ),
+      },
+      buildingCount: {
+        join: 'il giocatore {seat} ha almeno {count} × {houseType} (cantieri esclusi[, gli edifici contati entrano nel gruppo {into}])',
+        leave:
+          'il giocatore {seat} ha almeno {count} × {houseType} (cantieri esclusi[, gli edifici contati lasciano {into}])',
+      },
       goodsAmountInGroup: {
         vehicles: 'i veicoli del gruppo {group} trasportano in tutto almeno {amount} × {good}',
         buildings: 'gli edifici del gruppo {group} hanno nelle scorte in tutto almeno {amount} × {good}',
@@ -1011,6 +1026,7 @@ export const rules = {
       quoted: '«{text}»',
       untagged: '{number} (tutti quelli senza gruppo, di ogni giocatore)',
       noGroup: '{number} (senza gruppo)',
+      ownGroups: 'i loro gruppi',
       point: '{x}, {y}',
       area: '{x}, {y} (raggio {range})',
       square: '{x}, {y} (semilato {range})',

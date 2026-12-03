@@ -201,7 +201,7 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toEqual({ tokenCount: 2 });
   });
 
-  it("keeps a group's number in its id, one prefix per number space, and stores no people group `keep` names", () => {
+  it("keeps a group's number in its id, one prefix per number space, and stores no group of the number `keep` names", () => {
     const lifted = liftIni(
       ruleOf(
         'goal "HumansDied" 5',
@@ -216,10 +216,10 @@ describe('typed lines', () => {
       { kind: 'groupGone', group: 'gv5' },
       { kind: 'groupGone', group: 'go5' },
       { kind: 'always' },
-      { kind: 'groupGone', group: 'go12345' },
+      { kind: 'always' },
     ]);
-    expect(lifted.report.untypedLines).toEqual({ valueOutOfRange: 1 });
-    expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5', 'go12345']);
+    expect(lifted.report.untypedLines).toEqual({ valueOutOfRange: 2 });
+    expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5']);
   });
 
   it('gives a number only rules name an animals group unless a building slot reads it', () => {

@@ -43,9 +43,13 @@ describe('new things of the script', () => {
     expect(addGroup(ships, 'people', undefined, ['vehicles']).id).toBe('gp251');
     const kept = {
       ...script,
-      groups: [{ id: `gp${KEEP_GROUP_NUMBER - 1}`, kind: 'people' } as const],
+      groups: [
+        { id: `gp${KEEP_GROUP_NUMBER - 1}`, kind: 'people' } as const,
+        { id: `go${KEEP_GROUP_NUMBER - 1}`, kind: 'buildings' } as const,
+      ],
     };
     expect(addGroup(kept, 'people', undefined).id).toBe(`gp${KEEP_GROUP_NUMBER + 1}`);
+    expect(addGroup(kept, 'animals', undefined).id).toBe(`go${KEEP_GROUP_NUMBER + 1}`);
   });
 
   it('puts a new tribute and a new signal at the lowest free slot, and refuses once none is free', () => {

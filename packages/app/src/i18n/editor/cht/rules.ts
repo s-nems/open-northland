@@ -500,11 +500,18 @@ export const rules = {
     goals: {
       always: '立即（無條件）',
       never: '永不（永遠不會滿足的條件）',
-      vehicleCount: plural(
-        '玩家 {seat} 至少擁有 {count} 輛類型為{vehicleType}的載具[，計入的載具加入群組 {into}]',
-      ),
-      personCount: plural('玩家 {seat} 至少有 {count} 名職業為{job}的人[，計入的人加入群組 {into}]'),
-      buildingCount: '玩家 {seat} 至少有 {count} × {houseType}（不計工地）[，計入的建築加入群組 {into}]',
+      vehicleCount: {
+        join: plural('玩家 {seat} 至少擁有 {count} 輛類型為{vehicleType}的載具[，計入的載具加入群組 {into}]'),
+        leave: plural('玩家 {seat} 至少擁有 {count} 輛類型為{vehicleType}的載具[，計入的載具退出{into}]'),
+      },
+      personCount: {
+        join: plural('玩家 {seat} 至少有 {count} 名職業為{job}的人[，計入的人加入群組 {into}]'),
+        leave: plural('玩家 {seat} 至少有 {count} 名職業為{job}的人[，計入的人退出{into}]'),
+      },
+      buildingCount: {
+        join: '玩家 {seat} 至少有 {count} × {houseType}（不計工地）[，計入的建築加入群組 {into}]',
+        leave: '玩家 {seat} 至少有 {count} × {houseType}（不計工地）[，計入的建築退出{into}]',
+      },
       goodsAmountInGroup: {
         vehicles: '群組 {group}的載具共載有至少 {amount} × {good}',
         buildings: '群組 {group}的建築庫存中共有至少 {amount} × {good}',
@@ -851,6 +858,7 @@ export const rules = {
       quoted: '「{text}」',
       untagged: '{number}（所有玩家中未分組的一切）',
       noGroup: '{number}（無群組）',
+      ownGroups: '各自的群組',
       point: '{x}, {y}',
       area: '{x}, {y}（範圍 {range}）',
       square: '{x}, {y}（半邊長 {range}）',

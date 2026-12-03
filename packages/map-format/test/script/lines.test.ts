@@ -202,11 +202,17 @@ describe('typed-line table', () => {
     expect(accepts({ kind: 'travelToMap', map: 's1' })).toBe(true);
     expect(accepts({ kind: 'unlockMap', map: 's1' })).toBe(false);
     expect(accepts({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe(true);
-    expect(
-      ConditionLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, into: 'keep' })
-        .success,
-    ).toBe(true);
+    const counts = [
+      { kind: 'personCount', seat: 0, job: 'carrier', count: 3 },
+      { kind: 'vehicleCount', seat: 0, vehicleType: 'cart', count: 3 },
+      { kind: 'buildingCount', seat: 0, houseType: 'hall', count: 3 },
+    ];
+    for (const count of counts)
+      expect(ConditionLine.safeParse({ ...count, into: 'keep' }).success).toBe(true);
     expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'keep' }).success).toBe(false);
+    expect(
+      ActionLine.safeParse({ kind: 'groupVehiclesOnLand', seat: 0, point: 'p1', into: 'keep' }).success,
+    ).toBe(false);
   });
 
   it('names no group by `none` where a line gives one, and by `untagged` only where the game reads people of no group', () => {
@@ -564,7 +570,9 @@ describe('lowering a typed line', () => {
     newPeople: 'g-people',
     newPeopleOrKeep: 'g-people',
     newVehicles: 'g-vehicles',
+    newVehiclesOrKeep: 'g-vehicles',
     newBuildings: 'g-buildings',
+    newBuildingsOrKeep: 'g-buildings',
     newAnimals: 'g-animals',
     buildingsOrNone: 'g-buildings',
     rule: 'r1',

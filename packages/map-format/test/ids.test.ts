@@ -30,12 +30,11 @@ describe('identifiers', () => {
     expect(SubMapId.safeParse('sq3').success).toBe(false);
   });
 
-  it('numbers a group by a prefix per number space, never 0 and never the people number of keep', () => {
+  it('numbers a group by a prefix per number space, never 0 and never the number of keep', () => {
     for (const id of ['gp1', 'gv7', 'go123456789']) expect(GroupId.safeParse(id).success).toBe(true);
-    for (const id of ['g1', 'gp0', 'go0', `gp${KEEP_GROUP_NUMBER}`, 'gv1234567890']) {
-      expect(GroupId.safeParse(id).success).toBe(false);
-    }
-    expect(GroupId.safeParse(`go${KEEP_GROUP_NUMBER}`).success).toBe(true);
+    for (const id of ['g1', 'gp0', 'go0', 'gv1234567890']) expect(GroupId.safeParse(id).success).toBe(false);
+    for (const prefix of ['gp', 'gv', 'go'])
+      expect(GroupId.safeParse(`${prefix}${KEEP_GROUP_NUMBER}`).success).toBe(false);
     const groups = (...rows: object[]) => ScriptDocument.safeParse(script({ groups: rows })).success;
     expect(groups({ id: 'go5', kind: 'buildings' }, { id: 'go6', kind: 'animals' })).toBe(true);
     expect(groups({ id: 'gp5', kind: 'vehicles' })).toBe(false);

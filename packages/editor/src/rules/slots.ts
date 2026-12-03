@@ -149,7 +149,9 @@ const GROUP_PICKS = {
   newPeople: { groups: ['people'], keep: false, noGroup: 'none' },
   newPeopleOrKeep: { groups: ['people'], keep: true, noGroup: 'none' },
   newVehicles: { groups: ['vehicles'], keep: false, noGroup: 'none' },
+  newVehiclesOrKeep: { groups: ['vehicles'], keep: true, noGroup: 'none' },
   newBuildings: { groups: ['buildings'], keep: false, noGroup: 'none' },
+  newBuildingsOrKeep: { groups: ['buildings'], keep: true, noGroup: 'none' },
   newAnimals: { groups: ['animals'], keep: false, noGroup: 'none' },
   buildingsOrNone: { groups: ['buildings'], keep: false, noGroup: 'none' },
 } as const;
@@ -213,7 +215,9 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'newPeople':
     case 'newPeopleOrKeep':
     case 'newVehicles':
+    case 'newVehiclesOrKeep':
     case 'newBuildings':
+    case 'newBuildingsOrKeep':
     case 'newAnimals':
     case 'buildingsOrNone':
       return { kind: 'group', ...GROUP_PICKS[field.value] };

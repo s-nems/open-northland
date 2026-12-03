@@ -165,11 +165,12 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPic
         value: group.id,
       };
     });
+  // A count that may keep its matches' groups takes them out of their groups at none.
   const none =
     noGroup === null
       ? []
       : noGroup === 'none'
-        ? [{ label: slots.noGroup, value: noGroup }]
+        ? [{ label: keep ? slots.leaveGroups : slots.noGroup, value: noGroup }]
         : [{ label: slots.untagged, detail: slots.untaggedNote, value: noGroup }];
   return [...listed, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }

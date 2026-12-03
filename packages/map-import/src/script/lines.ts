@@ -190,7 +190,9 @@ const GROUP_KINDS = {
   newPeople: 'people',
   newPeopleOrKeep: 'people',
   newVehicles: 'vehicles',
+  newVehiclesOrKeep: 'vehicles',
   newBuildings: 'buildings',
+  newBuildingsOrKeep: 'buildings',
   newAnimals: 'animals',
   buildingsOrNone: 'buildings',
 } as const satisfies Partial<Record<LineValue, GroupKind>>;
@@ -283,7 +285,9 @@ function storedValue(
     case 'newPeople':
     case 'newPeopleOrKeep':
     case 'newVehicles':
+    case 'newVehiclesOrKeep':
     case 'newBuildings':
+    case 'newBuildingsOrKeep':
     case 'newAnimals':
     case 'buildingsOrNone': {
       const number = numberOf(value);
@@ -296,6 +300,8 @@ function storedValue(
         draft.changes.push('namedForm');
         return 'none';
       }
+      // Only the people count leaves its matches' groups at this number; the vehicle and building
+      // counts stamp it, which no group id holds.
       if (field.value === 'newPeopleOrKeep' && number === KEEP_GROUP_NUMBER) return 'keep';
       return groupOf(context, kind, number, exact);
     }

@@ -801,7 +801,7 @@
                           "into": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.newPeople"
+                                "$ref": "#/$defs/line.newPeopleOrKeep"
                               },
                               {
                                 "type": "null"
@@ -903,7 +903,7 @@
                           "into": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/line.newPeople"
+                                "$ref": "#/$defs/line.newPeopleOrKeep"
                               },
                               {
                                 "type": "null"
@@ -7364,7 +7364,7 @@
     },
     "GroupId": {
       "type": "string",
-      "pattern": "^(gp(?!12345$)[1-9][0-9]{0,8}|g[vo][1-9][0-9]{0,8})$"
+      "pattern": "^g[pvo](?!12345$)[1-9][0-9]{0,8}$"
     },
     "Int32": {
       "type": "integer",
@@ -7382,7 +7382,7 @@
     },
     "ObjectGroupId": {
       "type": "string",
-      "pattern": "^go[1-9][0-9]{0,8}$"
+      "pattern": "^go(?!12345$)[1-9][0-9]{0,8}$"
     },
     "PageId": {
       "type": "string",
@@ -7435,7 +7435,7 @@
     },
     "VehicleGroupId": {
       "type": "string",
-      "pattern": "^gv[1-9][0-9]{0,8}$"
+      "pattern": "^gv(?!12345$)[1-9][0-9]{0,8}$"
     },
     "line.animalTraits": {
       "minItems": 0,
