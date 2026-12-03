@@ -20,6 +20,7 @@ import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
+import { type RestoreFailure, RestoreRefused, restoreVersion } from '../versions/restore.js';
 import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 import { ImportRefused, importConvertedMap, importMapZip, mapFormatZip, storedMapZip } from './zip.js';
 
@@ -63,7 +64,8 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
  * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
  * identity through the store's `install`; it writes one to a zip, and the stored files of a map whose
- * record the build does not read as they are; and it reads a zip in as a new map.
+ * record the build does not read as they are; it reads a zip in as a new map; and it restores a
+ * version of a map as its working copy.
  * Requests run one after another; a refused copy or file leaves the library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
@@ -105,10 +107,15 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
         } else if (data.kind === 'importConverted') {
           const { map, notes } = await importConvertedMap(opened, data, deps.now());
           port.postMessage({ kind: 'converted', id: data.id, map, notes });
+        } else if (data.kind === 'restoreVersion') {
+          await restoreVersion(opened, data, deps.now());
+          port.postMessage({ kind: 'restored', id: data.id });
         } else port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
       } catch (error) {
         if (data.kind === 'import' || data.kind === 'importConverted')
           port.postMessage({ kind: 'notImported', id: data.id, failure: importFailureOf(error) });
+        else if (data.kind === 'restoreVersion')
+          port.postMessage({ kind: 'notRestored', id: data.id, failure: restoreFailureOf(error) });
         else port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
       }
     });
@@ -190,6 +197,11 @@ async function previewOf(
 
 function failureOf(error: unknown): CopyFailure {
   if (error instanceof CopyRefused) return error.failure;
+  return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+}
+
+function restoreFailureOf(error: unknown): RestoreFailure {
+  if (error instanceof RestoreRefused) return error.failure;
   return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
 }
 

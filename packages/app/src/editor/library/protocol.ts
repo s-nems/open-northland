@@ -1,6 +1,6 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ConversionNotes } from '@open-northland/editor/check';
-import type { CopyStamp } from '@open-northland/editor/io';
+import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { LoweringRows, MapContentNames, MapFileSuffix, MetaDocument } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
@@ -8,6 +8,7 @@ import type { CheckedStage } from '../../content/map-source/installed.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';
+import type { RestoreFailure } from '../versions/restore.js';
 
 /** Why a copy of a library map was not made: the map changed or left since the list showed it, its
  *  documents do not open, or the store refused the copy. The library is as it was. */
@@ -111,6 +112,17 @@ export type LibraryRequest =
       readonly taken: readonly MetaDocument['title'][];
       /** The store revision the map's record takes. */
       readonly storeRevision: string;
+    }
+  | {
+      readonly kind: 'restoreVersion';
+      readonly id: number;
+      /** The library map whose version `name` becomes its working copy. */
+      readonly mapId: string;
+      readonly name: string;
+      /** What the restore stamps the map with, as a save would. */
+      readonly stamp: SaveStamp;
+      /** The store revision the map's record takes. */
+      readonly storeRevision: string;
     };
 
 export type LibraryResponse =
@@ -132,4 +144,6 @@ export type LibraryResponse =
       readonly map: ImportedMap;
       readonly notes: ConversionNotes;
     }
-  | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure };
+  | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure }
+  | { readonly kind: 'restored'; readonly id: number }
+  | { readonly kind: 'notRestored'; readonly id: number; readonly failure: RestoreFailure };

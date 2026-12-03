@@ -1,8 +1,9 @@
 import type { ConversionNotes } from '@open-northland/editor/check';
-import type { CopyStamp } from '@open-northland/editor/io';
+import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import type { ZipExport } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
+import type { RestoreFailure } from '../versions/restore.js';
 import type {
   ConvertedFiles,
   CopyFailure,
@@ -35,6 +36,11 @@ export type ImportOutcome =
 export type ConvertedOutcome =
   | { readonly imported: true; readonly map: ImportedMap; readonly notes: ConversionNotes }
   | { readonly imported: false; readonly failure: ImportFailure };
+
+/** How a restore of a version ended: the version is the map's working copy, or why it is not. */
+export type RestoreOutcome =
+  | { readonly restored: true }
+  | { readonly restored: false; readonly failure: RestoreFailure };
 
 export interface LibraryClientDeps {
   readonly connect: () => LibraryLink;
@@ -69,6 +75,9 @@ export interface LibraryClient {
     copy: CopyStamp,
     taken: readonly MetaDocument['title'][],
   ): Promise<ConvertedOutcome>;
+  /** Makes version `name` of library map `mapId` its working copy, stamped `stamp`
+   *  (`restoreVersion`). */
+  restoreVersion(mapId: string, name: string, stamp: SaveStamp): Promise<RestoreOutcome>;
   dispose(): void;
 }
 
@@ -192,6 +201,24 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
       if (response instanceof Error) return failed(response.message);
       if (response.kind === 'converted') return { imported: true, map: response.map, notes: response.notes };
       if (response.kind === 'notImported') return { imported: false, failure: response.failure };
+      return failed(`the library worker answered ${response.kind}`);
+    },
+    async restoreVersion(mapId, name, stamp) {
+      const response = await ask((id) => ({
+        kind: 'restoreVersion',
+        id,
+        mapId,
+        name,
+        stamp,
+        storeRevision: deps.revision(),
+      }));
+      const failed = (message: string): RestoreOutcome => ({
+        restored: false,
+        failure: { kind: 'failed', message },
+      });
+      if (response instanceof Error) return failed(response.message);
+      if (response.kind === 'restored') return { restored: true };
+      if (response.kind === 'notRestored') return { restored: false, failure: response.failure };
       return failed(`the library worker answered ${response.kind}`);
     },
     dispose() {

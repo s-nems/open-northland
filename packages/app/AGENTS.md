@@ -111,6 +111,9 @@ Paths below are under `editor/`.
 - The first save of an editing session that writes over the stored map keeps that map as the
   session found it as an automatic version first; one it cannot keep is told and the save goes on.
   Naming a version is a save that writes the label (`nameVersion`), never a step of the history.
+- A restore puts a version back as the working copy under the same id (`versions/restore.ts`, in the
+  library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
+  it. The editor then opens the map again. The versions panel works through `versions/open-map.ts`.
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
   build the editor address from the app's `view/address/editor-address.ts` alone, never an editor
   module.

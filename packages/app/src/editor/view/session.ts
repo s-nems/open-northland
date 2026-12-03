@@ -18,11 +18,13 @@ import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
 import type { LibraryClient } from '../library/client.js';
+import { deliverMapFile } from '../map-file/deliver.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
-import { type OpenedMap, saveStamp } from '../save/open.js';
+import { copyStamp, type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
 import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
+import { createOpenMapVersions, type OpenMapVersions, pageMapVersionStore } from '../versions/open-map.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
 
@@ -53,6 +55,8 @@ export interface EditorSession {
   problems(content: GroundContent & CheckContent, conversion: ConversionNotes | null): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
+  /** The versions of the map, which its versions panel lists and makes. */
+  readonly versions: OpenMapVersions;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
   readonly regionClipboard: RegionClipboard;
   /** The objects „Zaznacz” of Obiekty copied, the tab's, which outlasts the session. */
@@ -127,6 +131,16 @@ export function openEditorSession(
     addressed = true;
     replaceEntryUrl(savedAddress(window.location.href, saver.mapId));
   };
+  const versions = createOpenMapVersions({
+    saver,
+    versions: pageMapVersionStore(),
+    library,
+    title: () => model.meta.title[model.meta.language] ?? null,
+    stamp: saveStamp,
+    copyStamp,
+    takenTitles: listedTitles,
+    deliver: deliverMapFile,
+  });
   const stopFollowingSaves = saver.listen(followSaves);
   followSaves();
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
@@ -179,6 +193,7 @@ export function openEditorSession(
       return problems;
     },
     library,
+    versions,
     regionClipboard: tabClipboard,
     objectClipboard: tabObjectClipboard,
     revision,
@@ -195,6 +210,7 @@ export function openEditorSession(
       stopFollowingSaves();
       releaseUpdatePlace();
       problems?.dispose();
+      versions.dispose();
       saver.dispose();
       library.dispose();
     },
