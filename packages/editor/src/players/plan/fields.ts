@@ -112,8 +112,8 @@ export function blankCondition(
         id,
         kind,
         delaySeconds: 0,
-        activeSeconds: NEW_ROW.minuteSeconds,
-        inactiveSeconds: NEW_ROW.minuteSeconds,
+        onSeconds: NEW_ROW.minuteSeconds,
+        offSeconds: NEW_ROW.minuteSeconds,
       };
     case 'combined':
       return { id, kind, require: 'all', conditions: [null] };
@@ -210,7 +210,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   seatMet: ['sticky'],
   seatDiedOut: [],
   soldierCount: ['sticky'],
-  signalRaised: ['raised'],
+  signalRaised: ['raisedAtStart'],
   defend: [INACTIVE_FIELD],
   attack: [INACTIVE_FIELD],
   spawnPeople: [INACTIVE_FIELD, 'once'],
@@ -258,7 +258,7 @@ export function heldValue(row: PlanCondition | PlanTask, field: string): unknown
   return planValue(row, field);
 }
 
-const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'activeSeconds', 'inactiveSeconds']);
+const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'onSeconds', 'offSeconds']);
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
 const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);

@@ -31,7 +31,7 @@ function plan(fields: Partial<ComputerSeat> = {}): ComputerSeat {
     seat: 1,
     conditions: [
       { kind: 'signalRaised', signal: 'sg3' },
-      { id: 'c5', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 1, inactiveSeconds: 1 },
+      { id: 'c5', kind: 'timerCycle', delaySeconds: 0, onSeconds: 1, offSeconds: 1 },
       { id: 'c8', kind: 'delayedChange', of: 'c5', delaySeconds: 5 },
       { id: 'c9', kind: 'combined', require: 'all', conditions: ['sg3', 'c5'] },
     ],

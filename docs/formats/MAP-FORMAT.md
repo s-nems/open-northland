@@ -779,14 +779,14 @@ Conditions whose meaning the names do not give:
 
 | `kind` | Holds |
 | --- | --- |
-| `timerCycle` | after `delaySeconds`, alternately for `activeSeconds`, then not for `inactiveSeconds` |
+| `timerCycle` | after `delaySeconds`, alternately for `onSeconds`, then not for `offSeconds` |
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`, of any other seat for `'others'`; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
 | `seatDiedOut` | once `seat` has no person left, women and children included. The rule kind `seatDefeated` reads the match's defeat instead |
 | `soldierCount` | while `seat` fields at least `count` (≥ 1) soldiers, heroes among them |
 | `seatMet` | once `seer` has met `seen` under fog of war; never for a seat itself or with fog off, where the rule kind holds at once |
-| `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
+| `signalRaised` | while its `signal` is raised, from the start with `raisedAtStart`. It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
 A task has a `condition` (AiRef). Every kind except `disband` has a `weight` 1..2147483647 (its share)
 and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldier tasks have

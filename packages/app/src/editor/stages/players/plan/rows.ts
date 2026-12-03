@@ -50,7 +50,7 @@ const OPTIONS: readonly {
   { field: 'enemiesOnly', option: 'enemiesOnly', onAt: true, glyph: GLYPH.swords },
   { field: 'soldiersOnly', option: 'soldiersOnly', onAt: true, glyph: GLYPH.shield },
   { field: 'finishedOnly', option: 'finishedOnly', onAt: true, glyph: GLYPH.house },
-  { field: 'raised', option: 'raised', onAt: true, glyph: GLYPH.banner },
+  { field: 'raisedAtStart', option: 'raisedAtStart', onAt: true, glyph: GLYPH.banner },
   { field: 'sticky', option: 'sticky', onAt: true, glyph: GLYPH.lock },
   { field: 'once', option: 'repeat', onAt: false, glyph: GLYPH.replay },
   { field: INACTIVE_FIELD, option: 'inactive', onAt: true, glyph: GLYPH.stop },

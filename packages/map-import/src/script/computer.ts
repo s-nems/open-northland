@@ -332,15 +332,15 @@ function liftCondition(
       return checked(AiCondition, {
         kind: 'signalRaised',
         signal: registry.signal(condition.slot),
-        ...flag('raised', condition.raised),
+        ...flag('raisedAtStart', condition.raised),
       });
     case 'onTimer':
       return checked(AiCondition, {
         id,
         kind: 'timerCycle',
         delaySeconds: seconds(note, condition.delayTicks),
-        activeSeconds: seconds(note, condition.activeTicks),
-        inactiveSeconds: seconds(note, condition.inactiveTicks),
+        onSeconds: seconds(note, condition.activeTicks),
+        offSeconds: seconds(note, condition.inactiveTicks),
       });
   }
 }

@@ -6,8 +6,7 @@ export const planVocabulary = {
   conditions: {
     always: 'always',
     timeSinceStart: '{seconds} have passed since the map started',
-    timerCycle:
-      'first off for {delaySeconds}, then in turn: on for {activeSeconds}, off for {inactiveSeconds}',
+    timerCycle: 'first off for {delaySeconds}, then in turn: on for {onSeconds}, off for {offSeconds}',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: '{delaySeconds} have passed since {of} came true',
@@ -41,7 +40,7 @@ export const planVocabulary = {
     enemiesOnly: ' (enemies only)',
     soldiersOnly: ' (soldiers only)',
     finishedOnly: ' (no construction sites)',
-    raised: ' (sent at the start)',
+    raisedAtStart: ' (sent at the start)',
     once: ', once',
     inactive: ' (off: the game does not run it)',
   },
@@ -203,8 +202,8 @@ export const planWords = {
     weight: 'weight',
     seconds: 'time',
     delaySeconds: 'time',
-    activeSeconds: 'time',
-    inactiveSeconds: 'time',
+    onSeconds: 'time',
+    offSeconds: 'time',
   },
   name: {
     clear: 'No name',
@@ -234,7 +233,7 @@ export const planWords = {
     enemiesOnly: { label: 'enemies', tip: 'Enemies only: only players this player is hostile to count.' },
     soldiersOnly: { label: 'soldiers', tip: 'Soldiers only: civilians do not count.' },
     finishedOnly: { label: 'finished', tip: 'Finished buildings only: building sites do not count.' },
-    raised: { label: 'from the start', tip: 'The signal is already sent when the map starts.' },
+    raisedAtStart: { label: 'from the start', tip: 'The signal is already sent when the map starts.' },
     sticky: { label: 'stays true', tip: 'Stays true: once true, it stays true to the end of the match.' },
     repeat: {
       label: 'repeat',

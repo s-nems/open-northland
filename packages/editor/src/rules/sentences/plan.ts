@@ -120,8 +120,8 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       return refText(value as ConditionRef, { names, words });
     case 'seconds':
     case 'delaySeconds':
-    case 'activeSeconds':
-    case 'inactiveSeconds':
+    case 'onSeconds':
+    case 'offSeconds':
       return duration(Number(value), context);
     default:
       return String(value);
@@ -163,7 +163,7 @@ const FLAGS = [
   'enemiesOnly',
   'soldiersOnly',
   'finishedOnly',
-  'raised',
+  'raisedAtStart',
   'once',
   'sticky',
   'inactive',

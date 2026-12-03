@@ -133,7 +133,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
           );
           item.append(line);
           const asides = [
-            ...(wait.raised ? [own.raisedAtStart] : []),
+            ...(wait.raisedAtStart ? [own.raisedAtStart] : []),
             ...(sentTo.has(wait.seat) ? [] : [own.notSent]),
           ];
           if (asides.length > 0) {

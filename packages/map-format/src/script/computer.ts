@@ -129,15 +129,15 @@ export const AiCondition = z.discriminatedUnion('kind', [
     seat: Seat,
     count: Count.min(1),
   }),
-  /** Holds while `signal` is raised for the seat, which it starts as with `raised`; the signal's id
-   *  names it. */
-  z.strictObject({ kind: z.literal('signalRaised'), label, signal: SignalId, raised: flag }),
+  /** Holds while `signal` is raised for the seat, which it is from the start with `raisedAtStart`; the
+   *  signal's id names it. */
+  z.strictObject({ kind: z.literal('signalRaised'), label, signal: SignalId, raisedAtStart: flag }),
   z.strictObject({
     ...identified,
     kind: z.literal('timerCycle'),
     delaySeconds: PlanSeconds,
-    activeSeconds: PlanSeconds,
-    inactiveSeconds: PlanSeconds,
+    onSeconds: PlanSeconds,
+    offSeconds: PlanSeconds,
   }),
 ]);
 

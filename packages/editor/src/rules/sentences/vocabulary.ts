@@ -191,7 +191,7 @@ export interface PlanVocabulary {
     readonly enemiesOnly: string;
     readonly soldiersOnly: string;
     readonly finishedOnly: string;
-    readonly raised: string;
+    readonly raisedAtStart: string;
     readonly once: string;
     /** A task that never runs. */
     readonly inactive: string;

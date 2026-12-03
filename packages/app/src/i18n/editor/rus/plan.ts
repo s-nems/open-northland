@@ -6,7 +6,7 @@ export const planVocabulary = {
     always: 'всегда',
     timeSinceStart: 'с начала карты прошло {seconds}',
     timerCycle:
-      'сначала {delaySeconds} не выполняется, затем попеременно: {activeSeconds} выполняется, {inactiveSeconds} нет',
+      'сначала {delaySeconds} не выполняется, затем попеременно: {onSeconds} выполняется, {offSeconds} нет',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: 'прошло {delaySeconds} с тех пор, как {of} стало выполняться',
@@ -40,7 +40,7 @@ export const planVocabulary = {
     enemiesOnly: ' (только враги)',
     soldiersOnly: ' (только солдаты)',
     finishedOnly: ' (без стройплощадок)',
-    raised: ' (подан в начале)',
+    raisedAtStart: ' (подан в начале)',
     once: ', один раз',
     inactive: ' (выключена: игра её не выполняет)',
   },
@@ -201,8 +201,8 @@ export const planWords = {
     weight: 'вес',
     seconds: 'время',
     delaySeconds: 'время',
-    activeSeconds: 'время',
-    inactiveSeconds: 'время',
+    onSeconds: 'время',
+    offSeconds: 'время',
   },
   name: {
     clear: 'Без имени',
@@ -232,7 +232,7 @@ export const planWords = {
     },
     soldiersOnly: { label: 'солдаты', tip: 'Только солдаты: гражданские не учитываются.' },
     finishedOnly: { label: 'готовые', tip: 'Только готовые здания: стройплощадки не учитываются.' },
-    raised: { label: 'с начала', tip: 'Сигнал подан уже в начале карты.' },
+    raisedAtStart: { label: 'с начала', tip: 'Сигнал подан уже в начале карты.' },
     sticky: { label: 'навсегда', tip: 'Навсегда: выполнившись раз, остаётся выполненным до конца игры.' },
     repeat: {
       label: 'повторять',

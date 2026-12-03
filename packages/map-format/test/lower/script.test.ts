@@ -356,7 +356,7 @@ describe('lowerScript, computer seats', () => {
             { id: 'c3', kind: 'buildingInArea', area: 'a1', seat: 'others', enemiesOnly: true },
             { kind: 'signalRaised', signal: 'sg4' },
             { id: 'c5', kind: 'stanceIs', from: 0, to: 1, stance: 'enemy' },
-            { id: 'c6', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
+            { id: 'c6', kind: 'timerCycle', delaySeconds: 0, onSeconds: 20, offSeconds: 40 },
             { id: 'c7', kind: 'always' },
             { id: 'c8', kind: 'delayedChange', of: 'c0', delaySeconds: 10 },
             {

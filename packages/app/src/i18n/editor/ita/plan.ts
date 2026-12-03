@@ -6,7 +6,7 @@ export const planVocabulary = {
     always: 'sempre',
     timeSinceStart: "dall'inizio della mappa sono trascorsi {seconds}",
     timerCycle:
-      'prima non soddisfatta per {delaySeconds}, poi a turno: soddisfatta per {activeSeconds}, non soddisfatta per {inactiveSeconds}',
+      'prima non soddisfatta per {delaySeconds}, poi a turno: soddisfatta per {onSeconds}, non soddisfatta per {offSeconds}',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: 'sono trascorsi {delaySeconds} da quando {of} è diventata soddisfatta',
@@ -40,7 +40,7 @@ export const planVocabulary = {
     enemiesOnly: ' (solo nemici)',
     soldiersOnly: ' (solo soldati)',
     finishedOnly: ' (senza cantieri)',
-    raised: " (inviato all'inizio)",
+    raisedAtStart: " (inviato all'inizio)",
     once: ', una volta',
     inactive: ' (disattivato: il gioco non lo esegue)',
   },
@@ -201,8 +201,8 @@ export const planWords = {
     weight: 'peso',
     seconds: 'tempo',
     delaySeconds: 'tempo',
-    activeSeconds: 'tempo',
-    inactiveSeconds: 'tempo',
+    onSeconds: 'tempo',
+    offSeconds: 'tempo',
   },
   name: {
     clear: 'Senza nome',
@@ -235,7 +235,7 @@ export const planWords = {
     },
     soldiersOnly: { label: 'soldati', tip: 'Solo soldati: i civili non contano.' },
     finishedOnly: { label: 'finiti', tip: 'Solo edifici finiti: i cantieri non contano.' },
-    raised: { label: "dall'inizio", tip: 'Il segnale è già inviato quando la mappa comincia.' },
+    raisedAtStart: { label: "dall'inizio", tip: 'Il segnale è già inviato quando la mappa comincia.' },
     sticky: {
       label: 'per sempre',
       tip: 'Per sempre: una volta soddisfatta, resta soddisfatta fino alla fine della partita.',

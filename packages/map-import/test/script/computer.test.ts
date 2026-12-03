@@ -42,7 +42,7 @@ describe('computer seats', () => {
             houseType: 'home_level_01',
             finishedOnly: true,
           },
-          { kind: 'signalRaised', signal: 'sg7', raised: true },
+          { kind: 'signalRaised', signal: 'sg7', raisedAtStart: true },
         ],
         tasks: [
           { kind: 'defend', weight: 5, condition: 'never', area: 'a1', soldiers: { min: 2, max: 8 } },
@@ -268,7 +268,7 @@ it('stores times in seconds, a time between two seconds as the nearer one', () =
     ),
   );
   expect(lifted.document.computer[0]?.conditions).toEqual([
-    { id: 'c0', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 100, inactiveSeconds: 533 },
+    { id: 'c0', kind: 'timerCycle', delaySeconds: 0, onSeconds: 100, offSeconds: 533 },
     { id: 'c1', kind: 'delayedChange', of: 'c0', delaySeconds: 30 },
   ]);
   // The limit the format leaves out by default is no field.

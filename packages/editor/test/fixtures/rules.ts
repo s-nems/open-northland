@@ -182,7 +182,7 @@ export function thingsScript(): ScriptDocument {
         ...computer,
         seat: 2,
         conditions: [
-          { kind: 'signalRaised', signal: 'sg1', label: 'Brama', raised: true },
+          { kind: 'signalRaised', signal: 'sg1', label: 'Brama', raisedAtStart: true },
           { kind: 'signalRaised', signal: 'sg4' },
         ],
         tasks: [],

@@ -491,7 +491,7 @@ describe('the Trybuty i sygnały tab', () => {
         {
           ...computer,
           seat: 2,
-          conditions: [{ kind: 'signalRaised', signal: 'sg1', label: 'Brama', raised: true }],
+          conditions: [{ kind: 'signalRaised', signal: 'sg1', label: 'Brama', raisedAtStart: true }],
         },
       ],
     });

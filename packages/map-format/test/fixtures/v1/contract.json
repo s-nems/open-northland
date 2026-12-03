@@ -120,7 +120,7 @@
       "computer.conditions[kind=seatMet].label": "none",
       "computer.conditions[kind=seatMet].sticky": "none",
       "computer.conditions[kind=signalRaised].label": "none",
-      "computer.conditions[kind=signalRaised].raised": "none",
+      "computer.conditions[kind=signalRaised].raisedAtStart": "none",
       "computer.conditions[kind=soldierCount].label": "none",
       "computer.conditions[kind=soldierCount].sticky": "none",
       "computer.conditions[kind=someoneInArea].enemiesOnly": "none",

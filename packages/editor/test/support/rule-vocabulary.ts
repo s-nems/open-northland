@@ -57,7 +57,7 @@ const PLAN_WORDS: PlanVocabulary = {
   conditions: {
     always: 'always',
     timeSinceStart: 'time seconds={seconds}',
-    timerCycle: 'timer delay={delaySeconds} on={activeSeconds} off={inactiveSeconds}',
+    timerCycle: 'timer delay={delaySeconds} on={onSeconds} off={offSeconds}',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: 'delay={delaySeconds} after {of} came true',
@@ -90,7 +90,7 @@ const PLAN_WORDS: PlanVocabulary = {
     enemiesOnly: ' +enemies',
     soldiersOnly: ' +soldiers',
     finishedOnly: ' +finished',
-    raised: ' +raised',
+    raisedAtStart: ' +raised',
     once: ' +once',
     inactive: ' +off',
   },

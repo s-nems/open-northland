@@ -6,7 +6,7 @@ export const planVocabulary = {
     always: 'immer',
     timeSinceStart: 'seit dem Kartenstart sind {seconds} vergangen',
     timerCycle:
-      'zuerst {delaySeconds} lang nicht erfüllt, dann im Wechsel: {activeSeconds} lang erfüllt, {inactiveSeconds} lang nicht',
+      'zuerst {delaySeconds} lang nicht erfüllt, dann im Wechsel: {onSeconds} lang erfüllt, {offSeconds} lang nicht',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: 'seit {of} erfüllt wurde, sind {delaySeconds} vergangen',
@@ -40,7 +40,7 @@ export const planVocabulary = {
     enemiesOnly: ' (nur Feinde)',
     soldiersOnly: ' (nur Soldaten)',
     finishedOnly: ' (ohne Baustellen)',
-    raised: ' (beim Start gesendet)',
+    raisedAtStart: ' (beim Start gesendet)',
     once: ', einmal',
     inactive: ' (aus: das Spiel führt sie nicht aus)',
   },
@@ -201,8 +201,8 @@ export const planWords = {
     weight: 'Gewicht',
     seconds: 'Zeit',
     delaySeconds: 'Zeit',
-    activeSeconds: 'Zeit',
-    inactiveSeconds: 'Zeit',
+    onSeconds: 'Zeit',
+    offSeconds: 'Zeit',
   },
   name: {
     clear: 'Ohne Namen',
@@ -236,7 +236,7 @@ export const planWords = {
     },
     soldiersOnly: { label: 'Soldaten', tip: 'Nur Soldaten: Zivilisten zählen nicht.' },
     finishedOnly: { label: 'fertig', tip: 'Nur fertige Gebäude: Baustellen zählen nicht.' },
-    raised: { label: 'ab Start', tip: 'Das Signal ist schon beim Start der Karte gesendet.' },
+    raisedAtStart: { label: 'ab Start', tip: 'Das Signal ist schon beim Start der Karte gesendet.' },
     sticky: {
       label: 'dauerhaft',
       tip: 'Dauerhaft: Einmal erfüllt, bleibt sie bis zum Ende der Partie erfüllt.',

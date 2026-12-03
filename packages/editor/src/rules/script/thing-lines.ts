@@ -118,7 +118,7 @@ export interface SignalWait {
   readonly index: number;
   readonly label: string | undefined;
   /** The condition holds from the start. */
-  readonly raised: boolean;
+  readonly raisedAtStart: boolean;
 }
 
 /** The conditions of the computer seats that wait for signal `id`, in seat order. */
@@ -126,7 +126,7 @@ export function signalWaits(script: ScriptDocument, id: SignalId): readonly Sign
   return script.computer.flatMap(({ seat, conditions }) =>
     conditions.flatMap((condition, index) =>
       condition.kind === 'signalRaised' && condition.signal === id
-        ? [{ seat, index, label: condition.label, raised: condition.raised === true }]
+        ? [{ seat, index, label: condition.label, raisedAtStart: condition.raisedAtStart === true }]
         : [],
     ),
   );

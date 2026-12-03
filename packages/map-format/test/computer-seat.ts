@@ -4,7 +4,7 @@ export function computerSeat(seat: number) {
     seat,
     switchedOff: ['roadBuild', 'guideBuild'],
     conditions: [
-      { kind: 'signalRaised', signal: 'sg4', raised: true },
+      { kind: 'signalRaised', signal: 'sg4', raisedAtStart: true },
       { id: 'c5', kind: 'combined', require: 'either', conditions: ['sg4', 'always'] },
     ],
     tasks: [

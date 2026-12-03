@@ -91,7 +91,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.conditions[kind=someoneInArea].soldiersOnly': 'none',
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
   'computer.conditions[kind=buildingInArea].houseType': 'none',
-  'computer.conditions[kind=signalRaised].raised': 'none',
+  'computer.conditions[kind=signalRaised].raisedAtStart': 'none',
   ...absent('computer.tasks', [...WEIGHTED_TASKS, 'disband'], 'label'),
   ...absent('computer.tasks', WEIGHTED_TASKS, 'inactive'),
   ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),

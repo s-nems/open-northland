@@ -36,8 +36,8 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
 
   it("finds the computers' conditions that wait for the signal, seat by seat", () => {
     expect(signalWaits(thingsScript(), 'sg1')).toEqual([
-      { seat: 1, index: 0, label: undefined, raised: false },
-      { seat: 2, index: 0, label: 'Brama', raised: true },
+      { seat: 1, index: 0, label: undefined, raisedAtStart: false },
+      { seat: 2, index: 0, label: 'Brama', raisedAtStart: true },
     ]);
     expect(signalWaits(thingsScript(), 'sg9')).toEqual([]);
   });

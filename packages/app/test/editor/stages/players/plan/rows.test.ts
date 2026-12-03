@@ -101,7 +101,7 @@ describe("the plan's lines", () => {
     expect(sentenceText(range?.sentence ?? [], '?')).toBe(
       'warunek 4: inny gracz ma kogoś w obszarze 120, 88 (zasięg 3 hexy)',
     );
-    expect(signal?.toggles.map(({ field, on }) => [field, on])).toEqual([['raised', false]]);
+    expect(signal?.toggles.map(({ field, on }) => [field, on])).toEqual([['raisedAtStart', false]]);
     // A new person comes once unless the row repeats: the option is the flag turned round.
     const created = {
       kind: 'spawnPeople',

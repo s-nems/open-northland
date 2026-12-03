@@ -5877,7 +5877,7 @@
                     "signal": {
                       "$ref": "#/$defs/SignalId"
                     },
-                    "raised": {
+                    "raisedAtStart": {
                       "type": "boolean",
                       "const": true
                     }
@@ -5903,18 +5903,18 @@
                       "minimum": 0,
                       "maximum": 360000
                     },
-                    "activeSeconds": {
+                    "onSeconds": {
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 360000
                     },
-                    "inactiveSeconds": {
+                    "offSeconds": {
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 360000
                     }
                   },
-                  "required": ["id", "kind", "delaySeconds", "activeSeconds", "inactiveSeconds"],
+                  "required": ["id", "kind", "delaySeconds", "onSeconds", "offSeconds"],
                   "additionalProperties": false
                 }
               ]

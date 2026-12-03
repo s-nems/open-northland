@@ -56,7 +56,7 @@ function lowerCondition(
 ): MapAiCondition {
   if (condition.kind === 'signalRaised') {
     const { id } = named(scope.signals, condition.signal, `${where}.signal`);
-    return { kind: 'onExternal', slot: idNumber(id), raised: condition.raised === true };
+    return { kind: 'onExternal', slot: idNumber(id), raised: condition.raisedAtStart === true };
   }
   const slot = idNumber(condition.id);
   const sticky = 'sticky' in condition && condition.sticky === true;
@@ -125,13 +125,13 @@ function lowerCondition(
         player: condition.seat,
       };
     case 'timerCycle': {
-      const { delaySeconds, activeSeconds, inactiveSeconds } = condition;
+      const { delaySeconds, onSeconds, offSeconds } = condition;
       return {
         kind: 'onTimer',
         slot,
         delayTicks: ticks(delaySeconds),
-        activeTicks: ticks(activeSeconds),
-        inactiveTicks: ticks(inactiveSeconds),
+        activeTicks: ticks(onSeconds),
+        inactiveTicks: ticks(offSeconds),
       };
     }
   }

@@ -6,7 +6,7 @@ export const planVocabulary = {
     always: 'zawsze',
     timeSinceStart: 'od startu mapy minęło {seconds}',
     timerCycle:
-      'najpierw przez {delaySeconds} niespełniony, potem na zmianę: przez {activeSeconds} spełniony, przez {inactiveSeconds} nie',
+      'najpierw przez {delaySeconds} niespełniony, potem na zmianę: przez {onSeconds} spełniony, przez {offSeconds} nie',
     combined: '{require}: {conditions}',
     delayedChange: {
       activation: 'minęło {delaySeconds} od chwili, gdy {of} zaczął być spełniony',
@@ -40,7 +40,7 @@ export const planVocabulary = {
     enemiesOnly: ' (tylko wrogowie)',
     soldiersOnly: ' (tylko żołnierze)',
     finishedOnly: ' (bez placów budowy)',
-    raised: ' (nadany na starcie)',
+    raisedAtStart: ' (nadany na starcie)',
     once: ', raz',
     inactive: ' (wyłączone: gra go nie wykonuje)',
   },
@@ -201,8 +201,8 @@ export const planWords = {
     weight: 'waga',
     seconds: 'czas',
     delaySeconds: 'czas',
-    activeSeconds: 'czas',
-    inactiveSeconds: 'czas',
+    onSeconds: 'czas',
+    offSeconds: 'czas',
   },
   name: {
     clear: 'Bez nazwy',
@@ -232,7 +232,7 @@ export const planWords = {
     },
     soldiersOnly: { label: 'żołnierze', tip: 'Tylko żołnierze: cywile się nie liczą.' },
     finishedOnly: { label: 'gotowe', tip: 'Tylko gotowe budynki: place budowy się nie liczą.' },
-    raised: { label: 'od startu', tip: 'Sygnał jest nadany już na starcie mapy.' },
+    raisedAtStart: { label: 'od startu', tip: 'Sygnał jest nadany już na starcie mapy.' },
     sticky: { label: 'na stałe', tip: 'Na stałe: raz spełniony, zostaje spełniony do końca gry.' },
     repeat: {
       label: 'powtarzaj',

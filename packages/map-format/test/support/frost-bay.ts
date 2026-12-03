@@ -385,7 +385,7 @@ const mainScript = {
         { id: 'c9', kind: 'seatMet', seer: 1, seen: 0 },
         { id: 'c10', kind: 'seatDiedOut', seat: 0 },
         { id: 'c11', kind: 'soldierCount', seat: 0, count: 10 },
-        { id: 'c12', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
+        { id: 'c12', kind: 'timerCycle', delaySeconds: 0, onSeconds: 20, offSeconds: 40 },
         { id: 'c13', kind: 'combined', require: 'all', conditions: ['c1', 'c6'] },
         { id: 'c14', kind: 'combined', sticky: true, require: 'any', conditions: ['c7', 'c8', 'c9'] },
         { id: 'c15', kind: 'combined', require: 'any', conditions: ['never'] },
@@ -437,7 +437,7 @@ const mainScript = {
     {
       seat: 0,
       civilians: { cap: 120 },
-      conditions: [{ kind: 'signalRaised', signal: 'sg4', raised: true }],
+      conditions: [{ kind: 'signalRaised', signal: 'sg4', raisedAtStart: true }],
       tasks: [],
     },
   ],

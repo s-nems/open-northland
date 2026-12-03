@@ -198,7 +198,7 @@ const PLAN_EXPECTED: PlanExpected = {
   conditions: {
     always: [],
     timeSinceStart: ['seconds'],
-    timerCycle: ['delaySeconds', 'activeSeconds', 'inactiveSeconds'],
+    timerCycle: ['delaySeconds', 'onSeconds', 'offSeconds'],
     combined: ['require', 'conditions'],
     delayedChange: ['delaySeconds', 'of'],
     stanceIs: ['from', 'to', 'stance'],
@@ -221,7 +221,7 @@ const PLAN_EXPECTED: PlanExpected = {
     enemiesOnly: [],
     soldiersOnly: [],
     finishedOnly: [],
-    raised: [],
+    raisedAtStart: [],
     once: [],
     inactive: [],
   },

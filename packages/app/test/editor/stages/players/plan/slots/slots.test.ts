@@ -25,7 +25,7 @@ const SIGNALLED = {
       seat: 1,
       conditions: [
         { kind: 'signalRaised', signal: 'sg2' },
-        { id: 'c5', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 },
+        { id: 'c5', kind: 'timerCycle', delaySeconds: 0, onSeconds: 60, offSeconds: 533 },
       ],
       tasks: [],
     },
@@ -77,11 +77,11 @@ describe("a plan's slots", () => {
 
   it('show a time in minutes and seconds, and write no step for one confirmed as it shows', async () => {
     const { model, history } = await openPlan();
-    click(planControl('conditions:1:slot:inactiveSeconds') as Element);
+    click(planControl('conditions:1:slot:offSeconds') as Element);
     const field = document.querySelector<HTMLInputElement>('.editor-slot-menu input[type="text"]');
     expect(field?.value).toBe('8:53');
     field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(history.nextUndo).toBeNull();
-    expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ inactiveSeconds: 533 });
+    expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ offSeconds: 533 });
   });
 });

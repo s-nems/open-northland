@@ -5,7 +5,7 @@ export const planVocabulary = {
   conditions: {
     always: '始终',
     timeSinceStart: '地图开始后已过 {seconds}',
-    timerCycle: '先在 {delaySeconds}内不满足，之后交替：{activeSeconds}内满足，{inactiveSeconds}内不满足',
+    timerCycle: '先在 {delaySeconds}内不满足，之后交替：{onSeconds}内满足，{offSeconds}内不满足',
     combined: '{require}：{conditions}',
     delayedChange: {
       activation: '自{of}开始满足起已过 {delaySeconds}',
@@ -38,7 +38,7 @@ export const planVocabulary = {
     enemiesOnly: '（仅敌人）',
     soldiersOnly: '（仅士兵）',
     finishedOnly: '（不算工地）',
-    raised: '（开局时已发出）',
+    raisedAtStart: '（开局时已发出）',
     once: '，仅一次',
     inactive: '（已关闭：游戏不执行它）',
   },
@@ -198,8 +198,8 @@ export const planWords = {
     weight: '权重',
     seconds: '时间',
     delaySeconds: '时间',
-    activeSeconds: '时间',
-    inactiveSeconds: '时间',
+    onSeconds: '时间',
+    offSeconds: '时间',
   },
   name: {
     clear: '无名称',
@@ -226,7 +226,7 @@ export const planWords = {
     enemiesOnly: { label: '敌人', tip: '仅限敌人：只计算这位玩家与之敌对的玩家。' },
     soldiersOnly: { label: '士兵', tip: '仅限士兵：平民不计。' },
     finishedOnly: { label: '已完工', tip: '仅限已完工的建筑：建筑工地不计。' },
-    raised: { label: '开局即有', tip: '地图开始时信号就已发出。' },
+    raisedAtStart: { label: '开局即有', tip: '地图开始时信号就已发出。' },
     sticky: { label: '永久成立', tip: '永久成立：一旦满足，就一直保持满足，直到对局结束。' },
     repeat: {
       label: '重复',

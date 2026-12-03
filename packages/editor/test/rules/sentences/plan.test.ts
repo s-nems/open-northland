@@ -68,9 +68,9 @@ describe('plan sentences', () => {
   });
 
   it("read times in minutes and seconds, a seat the roster lacks and the soldiers stance in the game's words", () => {
-    expect(
-      condition({ id: 'c1', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 }),
-    ).toBe('timer delay=0 s on=1 min off=8 min 53 s');
+    expect(condition({ id: 'c1', kind: 'timerCycle', delaySeconds: 0, onSeconds: 60, offSeconds: 533 })).toBe(
+      'timer delay=0 s on=1 min off=8 min 53 s',
+    );
     expect(condition({ id: 'c1', kind: 'seatDiedOut', seat: 6 })).toBe('dead player=6');
     expect(
       task({
@@ -116,7 +116,9 @@ describe('plan sentences', () => {
   });
 
   it('name the signal a condition waits for, or none for one the map lacks', () => {
-    expect(condition({ kind: 'signalRaised', signal: 'sg1', raised: true })).toBe('signal="Horn" +raised');
+    expect(condition({ kind: 'signalRaised', signal: 'sg1', raisedAtStart: true })).toBe(
+      'signal="Horn" +raised',
+    );
     expect(condition({ kind: 'signalRaised', signal: 'sg2' })).toBe('signal=no signal');
   });
 
