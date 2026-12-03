@@ -72,7 +72,7 @@ change form as the game reads them; only `roundedTime` changes play:
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
 | `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
-| last action switches its own rule on | `repeat` |
+| an action switching its own rule on that no later `DeactivateMission` of the rule or `DisableAll` follows | `repeat`, which switches it on after its last action: the rule is off while its actions run and none reads its switch, so the rule ends the same |
 | unit of a player neither a seat nor 20 | `wild` (the game gives it no owner) |
 | computer combinator the game never holds, or soldier count of a player that is no seat | a `combined` condition `require: 'any'` of `'never'` alone |
 | computer soldier count below 1 | `always` (`heldAtOnce`): the game holds it at once |

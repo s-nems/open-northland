@@ -139,7 +139,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 72 source actions
+    // A repeating rule's self-activation is the rule's `repeat`, no line; 72 source actions
     // the game cannot act on are left out.
     expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
@@ -203,7 +203,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
   it.runIf(hasScriptLiftReports())('change the form of these source rows and nothing else', () => {
     expect(total(scriptLiftReports(), 'changed')).toEqual({
-      repeat: 573,
+      // 573 self-activations as the last action, 134 as an earlier one.
+      repeat: 707,
       wholeMap: 402,
       // The short `PlaySound` line of a sound past the game's last is dropped instead.
       tokenCount: 307,
@@ -381,8 +382,8 @@ const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_671 };
  *  Wonder campaign's maps 3-1, 3-3 with its three sub-maps, and 3-4. */
 const SEPARATORS = 30;
 const SEPARATED_DOCUMENTS = 6;
-/** How the corpus's 573 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
-const REPEAT_PACES: Tally = { interval: 119, pause: 4, unpaced: 450 };
+/** How the corpus's 707 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
+const REPEAT_PACES: Tally = { interval: 175, pause: 10, unpaced: 522 };
 /** The corpus's action rows of two lines, by shortcut. */
 const SHORTCUT_PAIRS: Tally = { bothWays: 194, unlockHouse: 6, unlockJob: 6 };
 /** What `readEnding` reads for the corpus, by map kind, choice and what is written for it: every

@@ -62,12 +62,13 @@ export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number
 
 /**
  * A script's `[MissionData]` sections as rules in run order: rule `r<index>` for the section at
- * `index`, so every line that names a rule by index names it by id. A self-activation as the last
- * action becomes `repeat`. A `debuginfo` longer than a label is cut to one, a `description` that is no
- * text id is counted as lost, and the section's lines outside the goal and result grammar, which the
- * game reads nothing of, are left out. A `successfullif` the game holds for nothing makes a rule that
- * requires all of its conditions and a `never` beside them. More rules than a folder holds, or more
- * lines than a rule holds, refuse the map. Each separator rule starts a folder (`inFolders`).
+ * `index`, so every line that names a rule by index names it by id. A self-activation that leaves the
+ * rule on becomes `repeat` (`withoutRepeat`). A `debuginfo` longer than a label is cut to one, a
+ * `description` that is no text id is counted as lost, and the section's lines outside the goal and
+ * result grammar, which the game reads nothing of, are left out. A `successfullif` the game holds for
+ * nothing makes a rule that requires all of its conditions and a `never` beside them. More rules than
+ * a folder holds, or more lines than a rule holds, refuse the map. Each separator rule starts a folder
+ * (`inFolders`).
  */
 export function liftRules(context: LineContext, missions: readonly MapMission[]): Folder[] {
   withinCap(missions.length, MAX_LONG_LIST_ENTRIES, 'the rules');
@@ -148,12 +149,8 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   const conditions = [...mission.goals.map((line) => liftLine(context, 'goal', line, index)), ...holdsNever];
   const actions = mission.results.flatMap((line) => liftLine(context, 'result', line, index) ?? []);
   tally.dropped('undecodedLine', mission.other.length);
-  const last = actions.at(-1);
-  const repeat = last?.kind === 'switchOnRule' && last.rule === id;
-  if (repeat) {
-    actions.pop();
-    tally.changed('repeat');
-  }
+  const repeating = withoutRepeat(id, actions);
+  if (repeating !== undefined) tally.changed('repeat');
   return {
     id,
     ...(label === '' ? {} : { label }),
@@ -162,7 +159,23 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
     ...(objective === undefined ? {} : { objective }),
     require: known ?? 'all',
     conditions,
-    actions,
-    ...(repeat ? { repeat: true } : {}),
+    actions: repeating ?? actions,
+    ...(repeating === undefined ? {} : { repeat: true }),
   };
+}
+
+/**
+ * The actions of rule `id` without its self switch-ons that no later action undoes, or undefined when
+ * it has none: the rule's `repeat`, which switches it on after its last action. A firing rule is off
+ * while its actions run, and no action reads a rule's switch or the clock its switch-on records, which
+ * is the pass's; so a switch-on after the rule's last `switchOffRule` of itself and `switchOffAllRules`
+ * leaves it as `repeat` does.
+ */
+function withoutRepeat(id: RuleId, actions: readonly ActionLine[]): ActionLine[] | undefined {
+  const switchesOff = (line: ActionLine) =>
+    line.kind === 'switchOffAllRules' || (line.kind === 'switchOffRule' && line.rule === id);
+  const lastOff = actions.reduce((last, line, at) => (switchesOff(line) ? at : last), -1);
+  const repeats = (line: ActionLine, at: number) =>
+    at > lastOff && line.kind === 'switchOnRule' && line.rule === id;
+  return actions.some(repeats) ? actions.filter((line, at) => !repeats(line, at)) : undefined;
 }

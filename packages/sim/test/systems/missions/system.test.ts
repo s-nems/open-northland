@@ -232,6 +232,26 @@ describe('activation', () => {
     expect(records(sim)[0]?.activationClock).toBe(PASS_TICKS);
   });
 
+  it('leaves the same records wherever the self re-activation stands, unless a switch-off follows it', () => {
+    const SELF_ON: MissionResultOp = { opcode: 'ActivateMission', missionIndex: 0 };
+    const others: MissionResultOp[] = [
+      { opcode: 'ActivateMission', missionIndex: 1 },
+      { opcode: 'SetVisible', missionIndex: 0, flag: true },
+    ];
+    const recordsAfter = (results: MissionResultOp[]) => {
+      const sim = missionSim([
+        mission({ goals: [{ opcode: 'TimeGone', seconds: 1 }], results }),
+        mission({ active: false, goals: [{ opcode: 'TimeGone', seconds: 60 }] }),
+      ]);
+      sim.run(PASS_TICKS * 4);
+      return records(sim);
+    };
+    const last = recordsAfter([...others, SELF_ON]);
+    expect(recordsAfter([SELF_ON, ...others])).toEqual(last);
+    const offAfter = recordsAfter([SELF_ON, { opcode: 'DeactivateMission', missionIndex: 0 }]);
+    expect(offAfter[0]?.active).toBe(false);
+  });
+
   it('clears every active flag on DisableAll', () => {
     const sim = missionSim([
       mission({ goals: [TRUE_GOAL], results: [{ opcode: 'DisableAll' }] }),

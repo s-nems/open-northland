@@ -69,3 +69,39 @@ describe('liftRules folders', () => {
     expect(folderShape(document)).toEqual([['f1', 'Intro', ['r0', 'r1']]]);
   });
 });
+
+describe('liftRules repeat', () => {
+  const kinds = (document: ScriptDocument) =>
+    document.folders[0]?.rules.map((rule) => [
+      rule.repeat === true,
+      rule.actions.map((line) => ('rule' in line ? `${line.kind} ${line.rule}` : line.kind)),
+    ]);
+
+  it('stores a self switch-on no later action undoes as repeat, which lowers it to the last action', () => {
+    const { document, report } = liftIni(
+      section('first', 'result "ActivateMission" 0', 'result "ActivateMission" 1') +
+        section('again', 'result "ActivateMission" 1', 'result "DisableAll"', 'result "ActivateMission" 1'),
+    );
+    expect(kinds(document)).toEqual([
+      [true, ['switchOnRule r1']],
+      [true, ['switchOnRule r1', 'switchOffAllRules']],
+    ]);
+    expect(report.changed).toEqual({ repeat: 2 });
+    expect(missions(document)[0]?.results).toEqual([
+      { opcode: 'ActivateMission', missionIndex: 1 },
+      { opcode: 'ActivateMission', missionIndex: 0 },
+    ]);
+  });
+
+  it('keeps a self switch-on a later switch-off of the rule undoes', () => {
+    const { document, report } = liftIni(
+      section('off', 'result "ActivateMission" 0', 'result "DeactivateMission" 0') +
+        section('all off', 'result "ActivateMission" 1', 'result "DisableAll"'),
+    );
+    expect(kinds(document)).toEqual([
+      [false, ['switchOnRule r0', 'switchOffRule r0']],
+      [false, ['switchOnRule r1', 'switchOffAllRules']],
+    ]);
+    expect(report.changed).toEqual({});
+  });
+});

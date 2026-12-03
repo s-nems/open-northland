@@ -449,7 +449,7 @@ describe('a line no typed line holds', () => {
 });
 
 describe('rules', () => {
-  it('numbers rules by their place and turns a closing self-activation into repeat', () => {
+  it('numbers rules by their place and turns a self-activation into repeat', () => {
     const rules = rulesOf(
       `${ruleOf('goal "TimeGone" 60', 'result "ActivateMission" 1', 'result "ActivateMission" 0')}` +
         '[MissionData]\nactive 1\nvisible 1\nsuccessfullif 2\ndescription 4\n' +
@@ -471,11 +471,9 @@ describe('rules', () => {
         objective: 't4',
         require: 'half',
         conditions: [],
-        // A self-activation that is not the last action stays a line.
-        actions: [
-          { kind: 'switchOnRule', rule: 'r1' },
-          { kind: 'winMatch', seat: 0 },
-        ],
+        // A self-activation before the last action repeats the rule too.
+        actions: [{ kind: 'winMatch', seat: 0 }],
+        repeat: true,
       },
     ]);
   });

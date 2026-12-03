@@ -1165,8 +1165,9 @@ the import makes of each file and line. Format facts:
   description and music move to `meta.subMaps`, its pages' assets join `meta.assets`, its menu picture
   is dropped. Otherwise the line keeps `{ campaign, mission }`.
 - **Proof**: on the 179 content maps a converted map lowers to the same world inputs as its original
-  decoded directly, with set-stored rows read in format order. Trades lower group by group, so their
-  order may change; a house reads only its own agreements.
+  decoded directly, with set-stored rows read in format order and a self switch-on the import stores
+  as `repeat` read as the rule's last action. Trades lower group by group, so their order may change;
+  a house reads only its own agreements.
 
 ## Migration
 
