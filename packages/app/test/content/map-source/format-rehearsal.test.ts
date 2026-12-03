@@ -3,7 +3,6 @@ import { openMapModel } from '@open-northland/editor/model';
 import {
   documentOfSuffix,
   type FormatStep,
-  keptCopySuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
   MAP_FORMAT_VERSION,
@@ -241,23 +240,17 @@ describe('a map stored in an older format', () => {
     expect(await saver.save()).toMatchObject({ saved: true, mapId });
     expect(await storedFormats()).toEqual([MAP_FORMAT_VERSION]);
     const saved = await listed(store);
-    const copy = keptCopySuffix(REHEARSAL_FORMAT);
     expect(saved).toMatchObject({
       mapFormat: MAP_FORMAT_VERSION,
       fingerprint,
       index: { name: { pol: NEW_TITLE } },
     });
-    expect(saved.suffixes).toContain(copy);
     expect(saved.suffixes).toContain(MAP_DOCUMENT_SUFFIXES.briefing);
-    const kept = await readMapZip((await store.servedFiles(saved)).get(copy) ?? new Uint8Array());
-    if (!kept.ok) throw new Error(`the kept copy does not read: ${kept.refusal}`);
-    expect(new Map(kept.texts)).toEqual(rehearsalTexts(committed.texts));
 
-    // A second save writes what changed and keeps the copy; the map stays in one format.
+    // A second save writes what changed; the map stays in one format.
     model.setMeta({ ...model.meta, title: { pol: `${NEW_TITLE} II` } }, ['texts']);
     expect(await saver.save()).toMatchObject({ saved: true });
     expect(await storedFormats()).toEqual([MAP_FORMAT_VERSION]);
-    expect((await listed(store)).suffixes).toContain(copy);
 
     // Reopened by a build without the step, and exported from the open editor.
     const plain = createInstalledMapStore(browserInstalledMapStorage(), { budget: null });
@@ -274,7 +267,6 @@ describe('a map stored in an older format', () => {
     if (written.kind !== 'zip') throw new Error(`the editor wrote no zip (${written.kind})`);
     const zip = await readMapZip(written.zip);
     if (!zip.ok) throw new Error(`the zip does not read: ${zip.refusal}`);
-    expect(zip.texts.has(copy)).toBe(false);
     expect(
       validateMap({ copy: 'whole', ...storedMapOf(zip.texts), assets: zip.assets }, NAMES).map?.meta.title,
     ).toEqual({ pol: `${NEW_TITLE} II` });

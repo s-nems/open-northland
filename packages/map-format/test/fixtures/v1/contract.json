@@ -261,8 +261,7 @@
     },
     "patterns": {
       "asset": "^\\.asset-[0-9a-f]{16}\\.[a-z0-9]{1,8}$",
-      "document": "^(?:\\.sub-[a-z0-9-]{1,32})?(?:\\.[a-z][a-z0-9-]{0,31})?\\.json$",
-      "keptCopy": "^\\.format-(0|[1-9][0-9]*)-copy\\.zip$"
+      "document": "^(?:\\.sub-[a-z0-9-]{1,32})?(?:\\.[a-z][a-z0-9-]{0,31})?\\.json$"
     },
     "subMapDocument": ".sub-<subMapId><document suffix>"
   },

@@ -1190,8 +1190,7 @@ From release 0.9.0:
   one step. The store serves documents lifted to the current format; the validator lifts files read
   from outside.
 - Stored files stay unchanged until the author's next save writes every document in the current
-  format. The store keeps the old documents once per older format in `.format-<n>-copy.zip` beside the
-  map: not a format file, in no list or export, removed with the map.
+  format.
 - A map from a newer release lists as "made with release X" in an older one and cannot be played, sent
   or edited there; that build changes nothing and exports its files as they are.
 - **The version envelope** is all every format keeps and all a reader takes before knowing the format:
@@ -1200,9 +1199,8 @@ From release 0.9.0:
   and lists as made with a newer release.
 - **The file name syntax** is kept by every format, so any store handles any map's files. After the
   map id: `.json` or `.<name>.json` (document), the same after `.sub-<id>`, `.asset-<16 hex
-  digits>.<extension>`, `.format-<n>-copy.zip`. A name is a lower-case letter plus up to 31 lower-case
-  letters, digits or hyphens; a sub-map id up to 32 of those; an extension up to 8 lower-case letters
-  or digits. At most 8,192 files per map (`MAX_STORED_MAP_FILES`).
+  digits>.<extension>`. A name is a lower-case letter plus up to 31 lower-case letters, digits or
+  hyphens; a sub-map id up to 32 of those; an extension up to 8 lower-case letters or digits. At most 8,192 files per map (`MAX_STORED_MAP_FILES`).
 - No version change deletes a map. An unreadable map, or one a step fails on (`version.unliftable`),
   stays stored and listed, and its files can be saved.
 - A store's data beside an editor map (rules fingerprint, list row) is a cache, rebuilt from the

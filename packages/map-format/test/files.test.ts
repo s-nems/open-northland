@@ -54,7 +54,6 @@ describe('map file suffixes', () => {
       '.sub-cave.rules.json',
       '.sub-s01.json',
       '.asset-0123456789abcdef.avif',
-      '.format-1-copy.zip',
     ]) {
       expect(isMapFileSuffix(suffix), suffix).toBe(true);
       expect(documentOfSuffix(suffix), suffix).toBeNull();
@@ -71,7 +70,6 @@ describe('map file suffixes', () => {
       '.map.png',
       '.asset-0123.png',
       '.asset-0123456789abcdef.',
-      '.format-01-copy.zip',
       '.exe',
       'json',
       7,

@@ -9,7 +9,6 @@ import {
   documentOfSuffix,
   EDITOR_DOCUMENT_SUFFIX,
   isMapFileSuffix,
-  keptCopyFormat,
   type LoweringRows,
   MAP_FORMAT_VERSION,
   type MapAssetFile,
@@ -241,8 +240,6 @@ async function readStored(session: Session, expected: number, restore: boolean):
   const texts = new Map<MapFileSuffix, string>();
   const sizes = new Map<MapFileSuffix, number>();
   for (const [suffix, bytes] of files) {
-    // A copy the store keeps of older documents is none of the map's files.
-    if (keptCopyFormat(suffix) !== null) continue;
     sizes.set(suffix, bytes.byteLength);
     // The editor's document is the store's text too, which a save compares and an export writes.
     if (documentOfSuffix(suffix) !== null || suffix === EDITOR_DOCUMENT_SUFFIX)

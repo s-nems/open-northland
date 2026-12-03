@@ -1,5 +1,6 @@
 import {
   assetOfSuffix,
+  documentOfSuffix,
   type FormatStep,
   isPictureType,
   type MapFileSuffix,
@@ -31,7 +32,6 @@ import {
   retainedEntries,
   storedRevision,
 } from './installed.js';
-import { withKeptCopies } from './kept-copy.js';
 import { type ListingRefresh, pageListingRefresh } from './listing-refresh.js';
 import { shownMapPicture } from './picture.js';
 import { servedMapFiles } from './served-files.js';
@@ -131,9 +131,8 @@ export interface InstalledMapStore {
   remove(entryId: string, revision?: string): Promise<void>;
   /** Stores `record` over the stored map at revision `base` in one step, writing `files` and keeping
    *  the other files `record` lists, and answers the record as stored. A stored asset is never written
-   *  again. A record of a newer map format must hold every document; the store keeps the old ones,
-   *  once per older format, as a zip under `keptCopySuffix` that every later record lists. The store
-   *  trusts `record.size` (every listed file but a kept copy), which the web budget counts. */
+   *  again. A record of a newer map format must hold every document. The store trusts `record.size`,
+   *  which the web budget counts. */
   update(
     record: InstalledMapRecord,
     files: ReadonlyMap<MapFileSuffix, Uint8Array>,
@@ -542,20 +541,19 @@ export function createInstalledMapStore(
         if (current?.revision !== base) throw new InstalledMapChangedError();
         if (current.entryId !== record.entryId)
           throw new Error('An update keeps only files of the stored map');
-        const write = await withKeptCopies(
-          record,
-          files,
-          current,
-          async () => (await storage.readMap(record.mapId)).files,
-        );
-        const kept = write.record.suffixes.filter((suffix) => !write.files.has(suffix));
+        if (
+          current.mapFormat < record.mapFormat &&
+          record.suffixes.some((suffix) => documentOfSuffix(suffix) !== null && !files.has(suffix))
+        )
+          throw new Error('A write into a newer map format holds every document');
+        const kept = record.suffixes.filter((suffix) => !files.has(suffix));
         if (kept.some((suffix) => !current.suffixes.includes(suffix)))
           throw new Error('An update keeps only files of the stored map');
         if (written.some((suffix) => assetOfSuffix(suffix) !== null && current.suffixes.includes(suffix)))
           throw new Error('A stored asset is never written again');
         const entry = stored.valid
           .filter((item) => item.entryId === record.entryId)
-          .map((item) => (item.mapId === record.mapId ? write.record : item));
+          .map((item) => (item.mapId === record.mapId ? record : item));
         const keep =
           options.budget === null
             ? null
@@ -574,11 +572,11 @@ export function createInstalledMapStore(
               .map((item) => item.entryId),
           ),
         );
-        await storage.commit(drop.maps, [{ ...write, keep: { revision: base, suffixes: kept } }], {
+        await storage.commit(drop.maps, [{ record, files, keep: { revision: base, suffixes: kept } }], {
           drop: drop.sources,
         });
         forgetPictures([...drop.maps, record.mapId]);
-        return write.record;
+        return record;
       });
     },
     servedFiles,

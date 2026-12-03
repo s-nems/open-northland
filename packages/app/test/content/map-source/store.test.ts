@@ -742,6 +742,13 @@ describe('a one-document update over the web storage', () => {
     await expect(
       store.update({ ...next(), suffixes: ['.json', '.script.json'] }, written, revision(1)),
     ).rejects.toThrow(/new record/);
+    await expect(
+      store.update(
+        { ...next(), mapFormat: MAP_FORMAT_VERSION + 1 },
+        new Map([[RECORDING, text('recording')]]),
+        revision(1),
+      ),
+    ).rejects.toThrow(/every document/);
     const stored = await storage.readMap('a');
     expect(stored.record).toEqual(first.record);
     expect(texts(stored.files)).toEqual(texts(first.files));

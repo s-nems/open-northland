@@ -51,8 +51,6 @@ export {
   EDITOR_DOCUMENT_SUFFIX,
   editorDocumentSuffix,
   isMapFileSuffix,
-  keptCopyFormat,
-  keptCopySuffix,
   MAP_DOCUMENT_SUFFIXES,
   MAX_EDITOR_DOCUMENT_BYTES,
   MAX_MAP_DOCUMENT_BYTES,

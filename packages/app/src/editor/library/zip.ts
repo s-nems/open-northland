@@ -6,7 +6,6 @@ import { editableMeta, openMapModel, readEditorDocument } from '@open-northland/
 import {
   assetOfSuffix,
   editorDocumentSuffix,
-  keptCopyFormat,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
   type MapAssetFile,
@@ -101,9 +100,8 @@ function listedAssetIds(meta: Uint8Array | undefined): ReadonlySet<string> | nul
   );
 }
 
-/** The files of a map the format holds: every one but a copy its store keeps of older documents and
- *  an asset its meta document does not list, as the editor's terrain preview is; a meta document
- *  that cannot be read keeps every asset. */
+/** The files of a map the format holds: every one but an asset its meta document does not list, as
+ *  the editor's terrain preview is; a meta document that cannot be read keeps every asset. */
 export function mapFormatFiles(
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
 ): ReadonlyMap<MapFileSuffix, Uint8Array> {
@@ -111,7 +109,7 @@ export function mapFormatFiles(
   return new Map(
     [...files].filter(([suffix]) => {
       const asset = assetOfSuffix(suffix);
-      return keptCopyFormat(suffix) === null && (asset === null || listed === null || listed.has(asset.id));
+      return asset === null || listed === null || listed.has(asset.id);
     }),
   );
 }

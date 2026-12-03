@@ -114,10 +114,9 @@ export interface InstalledMapRecord {
   /** The `maps-index.json` row, with its `catalog` or `user` provenance. */
   readonly index: MapsIndexEntry;
   readonly installedAt: number;
-  /** The bytes of every stored file but a kept copy of older documents. */
+  /** The bytes of every stored file. */
   readonly size: number;
-  /** The map's documents, its sub-maps' and its assets, and the copies the store keeps of its
-   *  documents as they stood in an older format. */
+  /** The map's documents, its sub-maps' and its assets. */
   readonly suffixes: readonly MapFileSuffix[];
   /** Present exactly on a map of the editor. A converted map is checked when it is installed. */
   readonly editor?: EditorMapFacts;
