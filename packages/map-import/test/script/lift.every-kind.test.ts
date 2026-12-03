@@ -70,7 +70,7 @@ const ROW_TOKENS: Readonly<Record<string, Partial<Record<MissionParamKind, reado
   SetAnimal: { jobName: [ANIMAL_AGE_JOBS.adult] },
 };
 /** What the house of {@link TOKENS} at their level reaches the game as: the look of its record. */
-const HOUSE_LOOK = { ref: 'look', houseType: 'home_level_01', set: 'viking' };
+const HOUSE_LOOK = { ref: 'look', houseType: 'home_level_01', set: 'viking', stage: 0 };
 
 /** The original's line of `row`: its name, then a token for each parameter. */
 const lineOf = (row: readonly string[]): string[] => [

@@ -779,6 +779,7 @@
                     "houseType": "hall",
                     "ref": "look",
                     "set": "fjord",
+                    "stage": 0,
                     "variant": "roundhouse"
                   },
                   "level": 0,

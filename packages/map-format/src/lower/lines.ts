@@ -311,7 +311,7 @@ function lowerBuilding(
     houseType: String(storedIn(line, type)),
     set: String(stored('buildingSet')),
     ...(typeof variant === 'string' ? { variant } : {}),
-    ...(typeof stage === 'number' && stage !== FIRST_BUILDING_STAGE ? { stage } : {}),
+    stage: typeof stage === 'number' ? stage : FIRST_BUILDING_STAGE,
   };
   const look = scope.building(identity, `${where}.${type.name}`);
   const [name = type.name] = type.into;

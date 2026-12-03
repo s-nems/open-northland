@@ -176,7 +176,7 @@ describe('lowerScript, rules', () => {
         {
           opcode: 'SetHouse',
           player: 1,
-          houseName: { ref: 'look', houseType: 'farm', set: 'viking' },
+          houseName: { ref: 'look', houseType: 'farm', set: 'viking', stage: 0 },
           level: 0,
           built: true,
           point: { hx: 64, hy: 40 },
