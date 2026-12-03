@@ -1,3 +1,13 @@
+import {
+  ANIMAL_AGE_JOBS,
+  CIVILIAN_PROFESSION,
+  FEMALE_SEX,
+  HERO_PROFESSION,
+  peopleIndex,
+  peopleTable,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   expectJobRolesMatchTheOldBands,
@@ -18,6 +28,26 @@ import { hasRealIr, loadContentUnderTest } from '../helpers.js';
  */
 /** The sabre and axe soldiers and the axe hero, which our data pack retires from the bands. */
 const RETIRED_JOBS: ReadonlySet<number> = new Set([36, 37, 38, 39, 46]);
+const PEOPLES = ['viking', 'frank', 'saracen', 'byzantine', 'egypt'];
+const SPECIES = [
+  'weresnake_sheep',
+  'weresnake_chicken',
+  'weresnake',
+  'weresnake_lion',
+  'weresnake_wolf',
+  'weresnake_bear',
+  'werewolf',
+  'dragon',
+];
+const SOLDIER_JOBS = [
+  'soldier_unarmed',
+  'soldier_spear_wooden',
+  'soldier_spear_iron',
+  'soldier_sword_short',
+  'soldier_sword_long',
+  'soldier_bow_short',
+  'soldier_bow_long',
+];
 const span = (lo: number, hi: number): number[] =>
   Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((job) => !RETIRED_JOBS.has(job));
 
@@ -33,5 +63,47 @@ describe.runIf(hasRealIr())('job roles over the real IR', () => {
     expect(roles.soldiers).toEqual(span(SOLDIER_JOB_MIN, SOLDIER_JOB_MAX));
     expect(roles.heroes).toEqual(span(HERO_JOB_MIN, HERO_JOB_MAX));
     expect(roles.scout).toBe(SCOUT_JOB);
+  });
+
+  // The map format names a person by the committed identity table; the sim classifies the same jobs by
+  // their slugs. A job either side reads differently would place a map's person as someone else.
+  it('names every person job as the sim classifies it', async () => {
+    const { real } = await loadContentUnderTest();
+    const table = peopleTable(real);
+    const crewJobs = new Set(real.vehicles.map((vehicle) => vehicle.jobId));
+    const animalAges = new Set<string>(Object.values(ANIMAL_AGE_JOBS));
+    const personJobs = real.jobs.filter((job) => !crewJobs.has(job.typeId) && !animalAges.has(job.id));
+    expect(table.jobs.map((row) => row.job)).toEqual(personJobs.map((job) => job.id));
+    for (const row of table.jobs) {
+      const typeId = real.jobs.find((job) => job.id === row.job)?.typeId ?? null;
+      expect(row.profession === SOLDIER_PROFESSION, `soldier: ${row.job}`).toBe(
+        systems.isSoldierJob(real, typeId),
+      );
+      expect(row.profession === HERO_PROFESSION, `hero: ${row.job}`).toBe(systems.isHeroJob(real, typeId));
+      expect(row.stage === 'child', `child: ${row.job}`).toBe(systems.isChild(typeId));
+      expect(row.stage !== undefined, `not grown: ${row.job}`).toBe(systems.isNonWorkingAge(typeId));
+      // The sim knows the one heroine as a woman by her job; a map names her as a hero, by name.
+      if (row.profession === CIVILIAN_PROFESSION) {
+        expect(row.sex === FEMALE_SEX, `sex: ${row.job}`).toBe(systems.isFemaleJobId(row.job));
+      }
+    }
+  });
+
+  it('gives every people a class for each weapon and names every job it offers', async () => {
+    const { real } = await loadContentUnderTest();
+    const table = peopleTable(real);
+    const people = peopleIndex(table);
+    expect(table.peoples.map((row) => row.tribe)).toEqual(PEOPLES);
+    expect(people.species).toEqual(SPECIES);
+    for (const { tribe, offers } of table.peoples) {
+      expect(people.soldierJobs(tribe)).toEqual(SOLDIER_JOBS);
+      for (const job of offers) {
+        const figure = people.named({ tribe, job }, undefined);
+        expect('miss' in figure ? figure : people.played(figure, undefined), `${tribe} ${job}`).toEqual({
+          tribe,
+          job,
+        });
+      }
+    }
   });
 });

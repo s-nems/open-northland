@@ -33,7 +33,8 @@
   its own, the `opennorthland.json` schema and the module fit check.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, the exact resolver of a building's set, type, variant and stage (`building-looks.ts`), the
-  base64 byte pair that map lanes and the network codecs share, and the lattice geometry the sim and
+  table of the people and monsters a map may name with both ways between a name and the tribe and
+  job the content plays it as (`people-table.ts`), the base64 byte pair that map lanes and the network codecs share, and the lattice geometry the sim and
   the editor share (footprint offsets, ground lattice, map-point distance, rank spacing).
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat.
