@@ -337,10 +337,11 @@ function onlyHumanSeat(script: ScriptDocument): number | null {
 
 /**
  * `slot` as a new line of `script` starts: an unfilled seat a player may hold takes the one seat a
- * person plays where the map has exactly one, its tribe beside it, and an unfilled count takes one.
+ * person plays where the map has exactly one, its tribe beside it, unless the line addresses a
+ * computer player there; an unfilled count takes one.
  */
 export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDocument): Slot {
-  const human = onlyHumanSeat(script);
+  const human = rowOf(slot).computerSeat === true ? null : onlyHumanSeat(script);
   const values: Record<string, unknown> = {};
   for (const field of fieldsOf(slot)) {
     if (readInWords(field) || storedIn(slot.line, field.name) !== null) continue;

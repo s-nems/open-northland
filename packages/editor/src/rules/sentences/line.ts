@@ -43,6 +43,7 @@ export interface RowView {
   };
   readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
   readonly fromOne?: readonly string[];
+  readonly computerSeat?: true;
 }
 
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */

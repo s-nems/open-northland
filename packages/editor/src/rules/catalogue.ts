@@ -86,6 +86,9 @@ interface Row<Line> {
   readonly fromOne?: readonly FieldOf<Line>[];
   /** What a new line's fields hold beside its optional ones at rest, so it reads as written. */
   readonly starts?: { readonly [F in FieldOf<Line>]?: Line[F] };
+  /** The line's seat is a computer player it addresses, which a new line never takes from the one
+   *  seat a person plays. */
+  readonly computerSeat?: true;
 }
 
 const ON_OFF = ['on', 'off'] as const;
@@ -346,7 +349,12 @@ export const RESULT_ROWS = {
   setStanceLocked: { category: 'players', readings: byFlag('locked'), aliases: ['diplomacy'] },
   transferEverything: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
   transferEverythingInArea: { category: 'players', aliases: ['owner', 'join', 'takeover'] },
-  setSignal: { category: 'players', readings: byFlag('raised'), aliases: ['external', 'flag', 'ai'] },
+  setSignal: {
+    category: 'players',
+    readings: byFlag('raised'),
+    aliases: ['external', 'flag', 'ai'],
+    computerSeat: true,
+  },
   stopPeople: { category: 'players', aliases: ['stop', 'halt'] },
 
   spawnPeople: {

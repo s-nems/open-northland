@@ -163,6 +163,9 @@ describe('rule lines', () => {
     // Animals keep the wild seat they start on.
     const animal = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'spawnAnimal' });
     expect(ruleOf(animal.script, 'r4').actions.at(-1)).toMatchObject({ seat: 'wild' });
+    // A signal goes to a computer player, never the person's seat.
+    const signal = addEntry(rulesScript(), 'r4', { table: 'results', kind: 'setSignal' });
+    expect(ruleOf(signal.script, 'r4').actions.at(-1)).toMatchObject({ seat: null });
     const two = rulesScript();
     const seats = two.seats.map((entry) =>
       entry.seat === 1 ? { ...entry, control: 'human' as const } : entry,
