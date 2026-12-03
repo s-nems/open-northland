@@ -116,6 +116,22 @@ describe("an editor map's terrain preview", () => {
     expect((await record()).index.picture).toBeUndefined();
   });
 
+  it('is stored alone for a stored map opened without one, keeping no version of the session', async () => {
+    const { storage, open, record } = bakingSaver(copiedModel(), { bake: failing });
+    const first = saverOf(copiedModel(), false, () => directLink(open, encode));
+    expect((await first.save()).saved).toBe(true);
+    expect((await record()).index.picture).toBeUndefined();
+    const stored = await storedMap(storage, COPY_ID);
+    const reopened = openMapModel(stored.map);
+    const pixel = async (): Promise<RgbaImage> => ({ width: 1, height: 1, rgba: new Uint8Array(4) });
+    const later = saverOf(reopened, true, () => directLink(open, encode), { preview: pixel });
+    await later.storePreview();
+    const kept = await record();
+    expect(kept.index.picture).toBeDefined();
+    expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(stored.meta.identity.revision);
+    expect(await open().versions.list(COPY_ID)).toEqual([]);
+  });
+
   it('stays out of the file the library exports', async () => {
     const model = copiedModel();
     const { store, saver, record } = bakingSaver(model);

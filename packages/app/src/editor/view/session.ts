@@ -144,6 +144,8 @@ export function openEditorSession(
   const stopFollowingSaves = saver.listen(followSaves);
   followSaves();
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
+  /** Whether the first view still owes the library the terrain preview the stored map lacks. */
+  let previewDue = opened.previewMissing === true;
   /** The probe's seam, from the first view that shows the map on. */
   let debug: { remove(): void } | null = null;
   /** Resolves once no view being built is left to show the map; a view built anew may itself be
@@ -200,7 +202,12 @@ export function openEditorSession(
     takenTitles: listedTitles,
     show(next) {
       view = next;
-      if (next !== null) debug ??= debugHandle();
+      if (next === null) return;
+      debug ??= debugHandle();
+      if (previewDue) {
+        previewDue = false;
+        void saver.storePreview();
+      }
     },
     waitFor(shown) {
       building = shown;

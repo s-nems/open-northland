@@ -109,6 +109,10 @@ export interface MapSaver {
    *  not write: the stored map itself once a save stored every change; or the file of a picture or
    *  recording it lists that the editor lacks, or a failure. */
   exportZip(): Promise<ZipExport>;
+  /** Stores the terrain preview alone, as a save stores it after the documents, when the library holds
+   *  the map without a preview of its main terrain as it stands: for a stored map opened without one,
+   *  as a restore leaves it. */
+  storePreview(): Promise<void>;
   /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
   readonly typing: boolean;
   /** Tells whether a field holds typing of the map the model has not taken yet. */
@@ -303,6 +307,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** Once a save stored the open map's documents, a save of its terrain preview alone when one is
    *  due; one that fails leaves the map saved without it, and the next save tries again. */
   const storePreview = async (): Promise<void> => {
+    // A copy goes into the library only by a save the author asked for.
+    if (storedRevision === null) return;
     const bakedAt = model.generation;
     const preview = await bakedPreview(false);
     if (preview === null) return;
@@ -450,6 +456,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     saveCopy: (copy) => start('copy', copy),
     restoreAndSave: () => start('restore'),
     nameVersion: (label) => start('name', undefined, label),
+    storePreview() {
+      const stored = queue.then(storePreview);
+      queue = stored.catch(() => undefined);
+      return stored;
+    },
     async exportZip() {
       const response = await post(
         (id) => ({

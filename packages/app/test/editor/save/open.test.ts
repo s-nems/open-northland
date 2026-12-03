@@ -8,15 +8,20 @@ import * as sources from '../../../src/content/map-source/index.js';
 import { openBlankMap, openMapForEditing, saveStamp, servedMap } from '../../../src/editor/save/open.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
-/** Whether the library lists the served map as one the editor saved, and whether the served map is
- *  a converted campaign mission. */
-const library = { editor: false, mission: false };
+/** Whether the library lists the served map as one the editor saved, whether the served map is a
+ *  converted campaign mission, and the picture its row names. */
+const library: { editor: boolean; mission: boolean; picture?: string } = { editor: false, mission: false };
 
 /** The map source answers for the served map: spies on the imported namespace, since another file
  *  may have loaded the opening with the real source first. */
 function serveMap(): void {
   vi.spyOn(sources, 'findMapSource').mockImplementation(async () =>
-    library.editor ? ({ editor: true } as MapSource) : null,
+    library.editor
+      ? ({
+          editor: true,
+          entry: library.picture === undefined ? {} : { picture: library.picture },
+        } as MapSource)
+      : null,
   );
   const serveFile = async (path: string): Promise<Response> => {
     const { documents } = storedFiles();
@@ -53,6 +58,7 @@ describe('opening a map for editing', () => {
     vi.restoreAllMocks();
     library.editor = false;
     library.mission = false;
+    delete library.picture;
   });
 
   it("opens a map the editor did not save as a copy under a new id, never as the game's own", async () => {
@@ -78,6 +84,18 @@ describe('opening a map for editing', () => {
     if (opened.model === null) throw new Error(opened.why);
     expect(opened.stored).toBe(true);
     expect(opened.model.meta.header.map).toBe(MAP_ID);
+  });
+
+  it('owes the terrain preview of a stored map whose row names no picture', async () => {
+    library.editor = true;
+    const owed = async () => {
+      const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null);
+      if (opened.model === null) throw new Error(opened.why);
+      return opened.previewMissing;
+    };
+    expect(await owed()).toBe(true);
+    library.picture = 'a1b2c3d4e5f60718';
+    expect(await owed()).toBeUndefined();
   });
 
   it('reads a map the editor saved through the reader it is given, and any other map itself', async () => {

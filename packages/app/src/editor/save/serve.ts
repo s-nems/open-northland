@@ -362,9 +362,11 @@ async function write(
       if (order.copy === undefined) session.versioned = true;
       return { record, saved: save.saved, sizes };
     }
-    await keepSessionStart(session, last, deps.now());
+    // A write of the terrain preview alone leaves the map's documents, and so its version, as they are.
+    const documents = save.documents.size > 0;
+    if (documents) await keepSessionStart(session, last, deps.now());
     const updated = await store.update(record, files, last.record.revision);
-    session.versioned = true;
+    if (documents) session.versioned = true;
     return { record: updated, saved: save.saved, sizes };
   } catch (error) {
     // The save reads the store again for a write against a revision the map has left.

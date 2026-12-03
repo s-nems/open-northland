@@ -47,6 +47,9 @@ export interface OpenedMap {
   readonly siegeLeftOut?: true;
   /** The editor's document the store holds, which this build does not read, by why it was left out. */
   readonly editorDropped?: 'newer' | 'unreadable';
+  /** A stored map without a picture of its own whose row names no terrain preview, as a restore leaves
+   *  it: the editor stores one once its view shows the map. */
+  readonly previewMissing?: true;
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
@@ -80,7 +83,14 @@ export async function openMapForEditing(
   const map = { ...loaded.map, ...(editor?.kind === 'read' ? { editor: editor.document } : {}) };
   const dropped = editor?.kind === 'dropped' ? { editorDropped: editor.reason } : {};
   if (source?.editor === true) {
-    return { model: openMapModel(map, loaded.assets), stored: true, copyOf: 'map', ...dropped };
+    const missing = map.meta.picture === undefined && source.entry.picture === undefined;
+    return {
+      model: openMapModel(map, loaded.assets),
+      stored: true,
+      copyOf: 'map',
+      ...dropped,
+      ...(missing ? { previewMissing: true as const } : {}),
+    };
   }
   const copy = newCopy();
   if (copy === null) return { model: null, why: 'unstamped' };

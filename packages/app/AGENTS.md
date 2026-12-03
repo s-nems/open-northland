@@ -113,7 +113,9 @@ Paths below are under `editor/`.
   Naming a version is a save that writes the label (`nameVersion`), never a step of the history.
 - A restore puts a version back as the working copy under the same id (`versions/restore.ts`, in the
   library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
-  it. The editor then opens the map again. The versions panel works through `versions/open-map.ts`.
+  it. The editor then opens the map again, and a stored map that opens without a terrain preview
+  stores one alone once its view shows it; such a write keeps no session version. The versions panel
+  works through `versions/open-map.ts`.
 - A write that moves a stored map into a newer format goes through only after the store kept the
   stored files, unlifted, as a version (`keepBeforeMigration`); otherwise the save is refused
   (`migrationNotKept`) and the map stays readable in its older format.
