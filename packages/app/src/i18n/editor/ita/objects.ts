@@ -970,6 +970,11 @@ export const objects = {
   nations: {
     caption: 'Tribù',
     tip: 'Edifici, persone e veicoli della tribù: {nation}. Un giocatore può possedere quelli di qualsiasi tribù.',
+    own: 'Popolo del giocatore',
+    ownTip: 'Persone e veicoli del popolo del giocatore scelto. Seguono il cambio di tribù del giocatore.',
+    ownNamed: 'Popolo del giocatore: {nation}',
+    ownNone:
+      'La tribù del giocatore scelto non schiera persone. Scegli una tribù e le persone piazzate la terranno.',
   },
   sizes: {
     small: { mark: 'S', tip: 'piccola' },

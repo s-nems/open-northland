@@ -291,6 +291,8 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
           const missing = deps.words.rules.addons.form.missingName;
           return placed ?? { refusal: formatMessage(missing, { name: entry.label }) };
         }
+        case 'monster':
+          return { kind: 'monster', seat, species: entry.slug };
         case 'vehicle': {
           const named = storedTribe(tribe, seatTribe);
           return {

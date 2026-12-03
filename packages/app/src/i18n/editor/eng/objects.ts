@@ -952,6 +952,11 @@ export const objects = {
   nations: {
     caption: 'Tribe',
     tip: 'Buildings, people and vehicles of the {nation} tribe. A player may own those of any tribe.',
+    own: "Player's people",
+    ownTip:
+      "People and vehicles of the chosen player's own people. They follow a change of the player's tribe.",
+    ownNamed: "Player's people: {nation}",
+    ownNone: "The chosen player's tribe places no people. Pick a tribe, and the people placed keep it.",
   },
   sizes: {
     small: { mark: 'S', tip: 'small' },

@@ -9,7 +9,7 @@ import {
 import type { Monster, Person } from '@open-northland/map-format';
 import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
-import { type CatalogueEntry, isPersonEntry, type OwnedEntry } from '../catalogue/entries.js';
+import { type CatalogueEntry, isFigureEntry, type OwnedEntry } from '../catalogue/entries.js';
 import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
@@ -141,10 +141,10 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
   return {
     element: root,
     show(entry) {
-      shown = isPersonEntry(entry) ? entry : null;
+      shown = isFigureEntry(entry) ? entry : null;
       draw();
     },
-    of: (entry) => (isPersonEntry(entry) ? chosen.get(entry) : undefined),
+    of: (entry) => (isFigureEntry(entry) ? chosen.get(entry) : undefined),
     take(entry, kit) {
       const body = deps.choices.body.takes(entry.slug);
       const behavior = kit?.behavior?.filter((trait) => trait === IGNORES_ORDERS);

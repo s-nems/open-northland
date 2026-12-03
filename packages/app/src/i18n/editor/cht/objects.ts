@@ -935,6 +935,10 @@ export const objects = {
   nations: {
     caption: '民族',
     tip: '該民族的建築、人員和載具：{nation}。玩家可以擁有任何民族的建築、人員和載具。',
+    own: '玩家的民族',
+    ownTip: '所選玩家本民族的人員和載具。玩家更換民族時它們隨之更換。',
+    ownNamed: '玩家的民族：{nation}',
+    ownNone: '所選玩家的民族不放置人員。請選擇一個民族，放置的人員會保留它。',
   },
   sizes: {
     small: { mark: 'S', tip: '小' },

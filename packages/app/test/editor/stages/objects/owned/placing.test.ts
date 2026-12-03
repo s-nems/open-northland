@@ -121,9 +121,14 @@ describe('„Zastępuj” for a unit', () => {
 });
 
 describe('the unit „Postaw” places', () => {
-  const entry = (slug: string, tribe: string, group: OwnedEntry['group'] = null): OwnedEntry => ({
+  const entry = (
+    slug: string,
+    tribe: string,
+    group: OwnedEntry['group'] = null,
+    kind: OwnedEntry['kind'] = 'person',
+  ): OwnedEntry => ({
     thing: 'owned',
-    kind: 'person',
+    kind,
     slug,
     group,
     tribe,
@@ -168,7 +173,7 @@ describe('the unit „Postaw” places', () => {
       profession: 'hero',
       hero: 'bjarni',
     });
-    expect(placing.unitOf(entry('soldier_unarmed', MONSTER, 'monster'), 0)).toEqual({
+    expect(placing.unitOf(entry(MONSTER, MONSTER, 'monster', 'monster'), 0)).toEqual({
       kind: 'monster',
       seat: 0,
       species: MONSTER,

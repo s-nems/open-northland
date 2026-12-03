@@ -5,6 +5,9 @@ import {
   footprintCellMaxAbsDx,
   type LandscapeBlockArea,
   levelBlockAreaCells,
+  type PeopleIndex,
+  peopleIndex,
+  peopleTable,
 } from '@open-northland/data';
 import { landscapeGroups, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
@@ -54,6 +57,11 @@ export function objectsContent(
   let buildings: ReadonlyMap<number, string> | null = null;
   let units: UnitPictures | null = null;
   const unitPictures = (): UnitPictures => (units ??= createUnitPictures(ir));
+  let played: PeopleIndex | null = null;
+  const personPicture = (image: HTMLImageElement, slug: string, tribe: number, boxPx: number): boolean => {
+    const job = content.jobs.find((row) => row.id === slug);
+    return job !== undefined && unitPictures().person(image, job.typeId, tribe, boxPx);
+  };
   const naming = {
     content,
     uiString,
@@ -134,10 +142,16 @@ export function objectsContent(
     ownedPicture(image, kind, slug, people, boxPx) {
       const tribe = tribeTypes.get(people);
       switch (kind) {
-        case 'person': {
-          const job = content.jobs.find((row) => row.id === slug);
+        case 'person':
+          return tribe !== undefined && personPicture(image, slug, tribe, boxPx);
+        case 'monster': {
+          played ??= peopleIndex(peopleTable(content));
+          const pair = played.played({ species: slug }, undefined);
+          const monsterTribe = 'miss' in pair ? undefined : tribeTypes.get(pair.tribe);
           return (
-            job !== undefined && tribe !== undefined && unitPictures().person(image, job.typeId, tribe, boxPx)
+            !('miss' in pair) &&
+            monsterTribe !== undefined &&
+            personPicture(image, pair.job, monsterTribe, boxPx)
           );
         }
         case 'vehicle': {

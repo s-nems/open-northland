@@ -80,8 +80,8 @@ export interface ShoalEntry {
   readonly search: SearchWords;
 }
 
-/** What a unit a seat owns is offered as: a monster as a person of its people and trade. */
-export type OwnedKind = Exclude<OwnedUnit['kind'], 'monster'>;
+/** What a unit a seat owns is offered as. */
+export type OwnedKind = OwnedUnit['kind'];
 
 /** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
  *  class, a life stage without a trade, a hero, a monster or a wonder. */
@@ -92,17 +92,19 @@ export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'monster' | 'wonder';
 const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'monster', 'wonder']);
 
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type in a building set, a person by trade, life stage, as a hero of a people or as a monster,
- *  a vehicle by type of a people, or the signpost. */
+ *  by its type in a building set, a person by trade, life stage or as a hero of a people, a monster by
+ *  its species, a vehicle by type of a people, or the signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
   readonly kind: OwnedKind;
-  /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
+  /** The building type's, the trade's, the monster species' or the vehicle type's slug; empty for the
+   *  signpost. */
   readonly slug: string;
   /** The part of its category it shows under; null for a people's own trades, buildings and vehicles. */
   readonly group: OwnedGroup | null;
-  /** The people's slug the unit is of, whatever people its owner is: a building's that of its set; empty
-   *  for the signpost and a building of a set every nation shares. */
+  /** The people's slug the unit is of, whatever people its owner is: a building's that of its set, a
+   *  monster's the tribe whose art draws it; empty for the signpost and a building of a set every nation
+   *  shares. */
   readonly tribe: string;
   /** A building's look in its set as „Postaw” puts it up unless the author picks another; null for any
    *  other kind. */
@@ -119,8 +121,9 @@ export interface OwnedEntry {
  *  unit a seat owns. */
 export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry | OwnedEntry;
 
-export const isPersonEntry = (entry: CatalogueEntry | null): entry is OwnedEntry =>
-  entry?.thing === 'owned' && entry.kind === 'person';
+/** Whether `entry` places a person or a monster, which „Postaw” places in squads and with a kit. */
+export const isFigureEntry = (entry: CatalogueEntry | null): entry is OwnedEntry =>
+  entry?.thing === 'owned' && (entry.kind === 'person' || entry.kind === 'monster');
 
 /** The category `entry` shows under. */
 export function categoryOf(entry: CatalogueEntry): ObjectCategory {

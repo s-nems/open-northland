@@ -13,7 +13,7 @@ import { ALT_NAME, ESC_NAME, ESCAPE_KEY } from '../../../shell/keys.js';
 import type { MapPress } from '../../../shell/map/armed.js';
 import type { ToolHint } from '../../../shell/status/mouse-line.js';
 import { PLAIN_TINT } from '../amounts.js';
-import { type CatalogueEntry, isPersonEntry } from '../catalogue/entries.js';
+import { type CatalogueEntry, isFigureEntry } from '../catalogue/entries.js';
 import type { GhostView } from '../ghost.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnedPlacing } from '../owned/placing.js';
@@ -186,7 +186,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     });
   /** The hint of what a drag of `entry` lays. */
   const dragKeyOf = (entry: CatalogueEntry): ToolHint =>
-    isPersonEntry(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : heldKey;
+    isFigureEntry(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : heldKey;
   /** A click that placed nothing says why, as the ghost said before it. */
   const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));
   const trials = createPlaceTrials(deps);
@@ -474,7 +474,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           if (altHeld || hover?.offMap === true) return;
           const placing = deps.placing(at);
           // A person's press starts a squad, and a palisade's a run, which the release lays.
-          if (isPersonEntry(placing.entry)) {
+          if (isFigureEntry(placing.entry)) {
             squad = { from: at, to: at };
             draw();
             return;

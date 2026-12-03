@@ -277,8 +277,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** How many things the pointer holds selected. */
   let selectedCount = 0;
   let chosen: PlaceChoice = first;
-  /** Whether the author chose the armed kind himself, rather than a category or the nation switch. */
-  let chosenByHand = false;
   /** „Zastępuj” of single placing: whether a click takes off whatever stands in the way of what it places. */
   let replace = true;
   const settings = createKindSettings(scope);
@@ -366,7 +364,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (entry.thing === 'owned' && !ofNation(entry, nations.nation())) nations.pick(entry.tribe);
       // A category arms its first kind itself while „Postaw” is taken up, and only chooses it under the
       // pointer; every other choice is the author's and takes up „Postaw”.
-      chosenByHand = remembered;
       if (remembered) picker.remember(entry);
       select(entry, remembered || tool === 'place');
     },
@@ -652,12 +649,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       return;
     }
     settings.take(taken, entry);
-    if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
+    if (taken.thing === 'owned') takePeople(taken);
     if (taken.thing === 'owned' && entry.thing === 'owned') {
       ownedUnits.placingKit.take(entry, taken.kit);
       if (taken.house !== undefined) placingLook.take(entry, taken.house);
     }
-    chosenByHand = true;
     picker.remember(entry);
     select(entry);
     picker.reveal(entry);
@@ -754,11 +750,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function pickMode(next: PlaceMode): void {
     if (chooseMode(next, true)) modePicked = next;
   }
-  /** The nation switch follows the owner's people, unless the author chose the armed kind of a people
-   *  himself: that kind stays what he chose, whoever owns it. */
+  /** The nation switch hears the owner's people, which it follows while it stands on the owner's own. */
   function followOwner(): void {
-    if (chosenByHand && chosen.thing === 'owned' && chosen.tribe !== '') return;
     nations.follow(settings.ownerTribe());
+  }
+  /** The nation switch after Alt + click took a unit, its owner already the chosen one: a person or a
+   *  vehicle of its owner's own people stands it there, another of a people on that people; a building
+   *  on the people of its set, and a monster, of no people, leaves it. */
+  function takePeople(taken: Extract<Taken, { thing: 'owned' }>): void {
+    if (taken.kind === 'monster' || taken.tribe === '') return;
+    followOwner();
+    const ownUnit = taken.kind === 'person' || taken.kind === 'vehicle';
+    if (ownUnit && taken.tribe === settings.ownerTribe()) nations.pickOwn();
+    else nations.pick(taken.tribe);
   }
   /** The nation switch moved: the people's art loads, the catalogue shows its kinds, and an armed kind of
    *  another people gives way to the same kind of this one, else the category's first. */

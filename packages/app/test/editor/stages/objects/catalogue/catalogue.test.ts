@@ -465,7 +465,7 @@ describe('the objects catalogue', () => {
           { slug: 'hero_sword_bjarni', name: 'Bjarni', tribe: 'viking' },
           { slug: 'hero_spear_siegfried', name: 'Sigurd', tribe: 'frank' },
         ],
-        monsters: [{ slug: 'soldier_unarmed', name: 'Wężołak', tribe: 'weresnake' }],
+        monsters: [{ slug: 'weresnake', name: 'Wężołak', tribe: 'weresnake' }],
         vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
         signpost: 'Drogowskaz',
         peopleName: (tribe) => tribe,
@@ -490,6 +490,11 @@ describe('the objects catalogue', () => {
       ['Wóz', 'vehicles', null, 'viking'],
       ['Drogowskaz', 'signposts', null, ''],
     ]);
+    // A monster is its own kind, by its species.
+    expect(owned.find((entry) => entry.group === 'monster')).toMatchObject({
+      kind: 'monster',
+      slug: 'weresnake',
+    });
     expect(searchCatalogue(vikings, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
     expect(searchCatalogue(vikings, 'bohater').byCategory.map((entry) => entry.label)).toEqual([
       'Bjarni',

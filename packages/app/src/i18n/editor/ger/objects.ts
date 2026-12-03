@@ -964,6 +964,12 @@ export const objects = {
   nations: {
     caption: 'Stamm',
     tip: 'Gebäude, Menschen und Fahrzeuge des Stammes: {nation}. Ein Spieler kann solche jedes Stammes besitzen.',
+    own: 'Volk des Spielers',
+    ownTip:
+      'Menschen und Fahrzeuge vom eigenen Volk des gewählten Spielers. Sie folgen, wenn der Spieler den Stamm wechselt.',
+    ownNamed: 'Volk des Spielers: {nation}',
+    ownNone:
+      'Der Stamm des gewählten Spielers stellt keine Menschen. Wähle einen Stamm, dann behalten ihn die gesetzten Menschen.',
   },
   sizes: {
     small: { mark: 'S', tip: 'klein' },

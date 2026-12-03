@@ -405,7 +405,7 @@ export interface OwnedKinds {
   readonly stages: readonly PeopleKind[];
   /** The heroes of each people, which „Ludzie” lists apart. */
   readonly heroes: readonly PeopleKind[];
-  /** The monsters, which „Ludzie” lists apart. */
+  /** The monsters by species, which „Ludzie” lists apart. */
   readonly monsters: readonly PeopleKind[];
   readonly vehicles: readonly PeopleKind[];
   readonly signpost: string;
@@ -492,7 +492,7 @@ export function ownedEntries(
     ...entriesOf('person', kinds.stages, 'stage'),
     ...entriesOf('person', kinds.people),
     ...entriesOf('person', kinds.heroes, 'hero'),
-    ...entriesOf('person', kinds.monsters, 'monster'),
+    ...entriesOf('monster', kinds.monsters, 'monster'),
     ...entriesOf('vehicle', kinds.vehicles),
     ...entriesOf('signpost', [{ slug: '', name: kinds.signpost, tribe: '' }]),
   ];

@@ -832,29 +832,35 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it("places the people's kind the author chose for an owner of another people, also after the stage opens again", async () => {
+  it("places the owner's own people without a tribe and a people the author picks with it, also after the stage opens again", async () => {
     const model = openMapModel(openedFixture().map);
     const seats = model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, tribe: 'frank' } : row));
     model.setDocument(null, 'script', { ...model.main.script, seats }, ['seats']);
     const { stage, seen } = await openedStage(model);
     const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
-    const nation = () =>
-      stage.element.querySelector('.editor-objects__nation[aria-pressed="true"]')?.getAttribute('aria-label');
+    const nations = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__nation')];
+    const shown = () => stage.element.querySelector('.editor-objects__nation-name')?.textContent;
+    const placed = () => model.main.script.units.at(-1);
     chooseTile(stage.element, 'Buk 1');
     chooseChip(stage.element, 'Ludzie');
-    // The Frankish player moves the switch to the Franks, whose woman the author chooses.
+    // The switch stands on the owner's own people, which follows the Frankish player.
     owners()[1]?.click();
-    expect(nation()).toBe('Frank');
+    expect(shown()).toBe('Lud gracza: Frank');
     chooseTile(stage.element, 'Kobieta');
     owners()[0]?.click();
-    expect(nation()).toBe('Frank');
     seen.pick?.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
+    expect(placed()).toMatchObject({ kind: 'person', seat: 0, profession: 'civilian', sex: 'female' });
+    expect(placed()).not.toHaveProperty('tribe');
+    nations()
+      .find((button) => button.getAttribute('aria-label') === 'Frank')
+      ?.click();
+    seen.pick?.picked({ col: 6, row: 6 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(placed()).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank', sex: 'female' });
     stage.left();
     stage.opened();
     chooseTile(stage.element, 'Kobieta');
     seen.pick?.picked({ col: 7, row: 7 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
+    expect(placed()).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
     stage.dispose();
   });
 

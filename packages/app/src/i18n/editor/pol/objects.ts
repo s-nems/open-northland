@@ -958,6 +958,11 @@ export const objects = {
   nations: {
     caption: 'Plemię',
     tip: 'Budynki, ludzie i wehikuły plemienia: {nation}. Gracz może mieć te każdego plemienia.',
+    own: 'Lud gracza',
+    ownTip: 'Ludzie i wehikuły ludu wybranego gracza. Zmiana plemienia gracza zmienia też ich.',
+    ownNamed: 'Lud gracza: {nation}',
+    ownNone:
+      'Plemię wybranego gracza nie stawia ludzi. Wybierz plemię, a postawieni ludzie będą je mieć zapisane.',
   },
   sizes: {
     small: { mark: 'S', tip: 'mała' },

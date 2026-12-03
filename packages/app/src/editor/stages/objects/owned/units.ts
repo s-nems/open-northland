@@ -154,7 +154,7 @@ export function ownedCatalogue(
       choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
     ),
     monsters: choices.monsters.map((monster) => ({
-      slug: monster.job,
+      slug: monster.species,
       name: monsterName({ objects: words }, monster),
       tribe: monster.tribe,
     })),
@@ -360,11 +360,15 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           const tribe = choices.houseNation(unit) ?? '';
           return { kind: unit.kind, slug: unit.houseType, tribe, owner, house: houseOf(unit) };
         }
-        case 'person':
-        case 'monster': {
+        case 'person': {
           const pair = playedPairs(scope.script, choices.played)(unit);
           if (pair === undefined) return null;
           return { kind: 'person', slug: pair.job, tribe: pair.tribe, owner, kit: takenKit(unit) };
+        }
+        case 'monster': {
+          const monster = choices.monsters.find((each) => each.species === unit.species);
+          if (monster === undefined) return null;
+          return { kind: 'monster', slug: unit.species, tribe: monster.tribe, owner, kit: takenKit(unit) };
         }
         case 'vehicle':
           return {
