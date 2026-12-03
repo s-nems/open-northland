@@ -57,7 +57,7 @@ describe('what a slot takes', () => {
     expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ place: 'square' });
     expect(slotPick(condition(blankGoal('personCount')), 'people')).toEqual({
       kind: 'group',
-      group: 'people',
+      groups: ['people'],
       keep: true,
       noGroup: 'none',
     });

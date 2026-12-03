@@ -183,19 +183,30 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         return [wide(slots.picks[place], () => editing.leaveFor(run), true), ...shown];
       }
       case 'group': {
-        const { group } = pick;
         const held = typeof value === 'string' ? reading.names.group(value) : undefined;
+        // A slot of several kinds of group makes none, since its new group would have no one kind.
+        const [group, ...more] = pick.groups;
         const kin = scope.script.groups.filter((each) => each.kind === group);
         const proposed = freeLabel(kin, (number) => formatMessage(slots.groupProposed, { number }));
-        const newGroup = wide(slots.newGroup, () =>
-          askName(
-            editing,
-            { title: slots.newGroup, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup },
-            kin,
-            (script, name) => addGroup(script, group, name),
-          ),
-        );
-        if (held === undefined) return [newGroup, noteLine(slots.groupHint)];
+        const newGroup =
+          group === undefined || more.length > 0
+            ? []
+            : [
+                wide(slots.newGroup, () =>
+                  askName(
+                    editing,
+                    {
+                      title: slots.newGroup,
+                      subtitle: slots.groupSubtitle,
+                      proposed,
+                      confirm: slots.addGroup,
+                    },
+                    kin,
+                    (script, name) => addGroup(script, group, name),
+                  ),
+                ),
+              ];
+        if (held === undefined) return [...newGroup, noteLine(slots.groupHint)];
         const quoted = (other: Group): string =>
           formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });
         const members = () =>
@@ -210,7 +221,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         return [
           wide(slots.pickMembers[held.kind], () => editing.leaveFor(members)),
           shown,
-          newGroup,
+          ...newGroup,
           noteLine(slots.groupHint),
         ];
       }

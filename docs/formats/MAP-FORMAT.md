@@ -562,6 +562,10 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   fields naming it.
 - Every kind except `never` and `equipPeople` stands for an original goal or result
   (`groupPeopleInArea` for two). `CloseMap` has no kind (`RESULTS_NOT_RUN`).
+- A kind of several goals or results lowers to the one its line picks (`GOAL_PICKS`, `RESULT_PICKS`):
+  by the value of a field no goal or result reads, or by the kind of group a field names. An alias is
+  only imported: `groupPeopleInArea` lowers as `ChangeHumanObjectIdInArea` and is imported from
+  `ChangeMissionIdOfHumanInRange` too.
 - A condition is a statement, subject first; counting ones end in `Count` (heads, things) or `Amount`
   (goods), then `InArea`. An action is an order, verb first; set and clear is `set<Thing><State>` with
   a boolean named as the state. No kind is both.

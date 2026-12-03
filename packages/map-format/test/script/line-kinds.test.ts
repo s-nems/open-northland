@@ -9,11 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_KINDS, CONDITION_KINDS } from '../../src/script/line-kinds.js';
 import {
   GOAL_FIELDS,
+  GOAL_IMPORTS,
   GOAL_KINDS,
-  GOAL_OPCODES,
+  GOAL_PICKS,
+  type LinePick,
   RESULT_FIELDS,
+  RESULT_IMPORTS,
   RESULT_KINDS,
-  RESULT_OPCODES,
+  RESULT_PICKS,
 } from '../../src/script/lines.js';
 
 /** The verbs an action kind starts with. A new action takes one of these, or the list grows with it. */
@@ -71,6 +74,8 @@ const startsWithWord = (kind: string, word: string): boolean =>
 
 /** The kind two results share: the game runs both by one branch, and their fields are the same. */
 const FOLDED_ACTIONS = ['groupPeopleInArea'];
+/** The result of that kind a line is imported from and never lowered to. */
+const IMPORTED_ONLY = ['ChangeMissionIdOfHumanInRange'];
 /** The kinds whose name by the scheme is the original's, but for the case of its first letter. */
 const NAMED_AS_THE_ORIGINAL = [
   'addTributeGoods',
@@ -100,11 +105,20 @@ describe('rule line kind names', () => {
     expect(Object.keys(ACTION_KINDS).sort()).toEqual([...results].sort());
     expect(GOAL_KINDS).toEqual(CONDITION_KINDS);
     expect(RESULT_KINDS).toEqual(ACTION_KINDS);
-    // A kind runs as the first goal or result of its name.
-    const first = (names: readonly string[], kinds: Readonly<Record<string, string>>) =>
-      Object.fromEntries([...names].reverse().map((name) => [kinds[name], name]));
-    expect(GOAL_OPCODES).toEqual(first(goals, CONDITION_KINDS));
-    expect(RESULT_OPCODES).toEqual(first(results, ACTION_KINDS));
+    // A kind runs as the goals or results of its name, and a line of each is imported.
+    const picked = (
+      picks: Readonly<Record<string, readonly LinePick[]>>,
+      kinds: Readonly<Record<string, string>>,
+    ) =>
+      Object.entries(picks)
+        .flatMap(([kind, list]) => list.map((pick) => (kinds[pick.opcode] === kind ? pick.opcode : kind)))
+        .sort();
+    expect(picked(GOAL_PICKS, CONDITION_KINDS)).toEqual([...goals].sort());
+    expect(picked(RESULT_PICKS, ACTION_KINDS)).toEqual(
+      results.filter((name) => !IMPORTED_ONLY.includes(name)).sort(),
+    );
+    expect(Object.keys(GOAL_IMPORTS).sort()).toEqual([...goals].sort());
+    expect(Object.keys(RESULT_IMPORTS).sort()).toEqual([...results].sort());
   });
 
   it('writes every kind in camelCase, and no kind as a condition and an action', () => {

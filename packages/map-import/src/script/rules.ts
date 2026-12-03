@@ -1,16 +1,14 @@
 import { decodeOriginalGoal, decodeOriginalResult, type MapMission } from '@open-northland/data';
 import {
   type Folder,
-  GOAL_FIELDS,
-  GOAL_OPCODES,
-  type LineField,
+  GOAL_IMPORTS,
+  type LinePick,
   type LineValue,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   NO_OBJECTIVE,
-  RESULT_FIELDS,
-  RESULT_OPCODES,
+  RESULT_IMPORTS,
   RULE_REQUIREMENTS,
   type Rule,
 } from '@open-northland/map-format';
@@ -25,13 +23,8 @@ const REQUIRED_BY_CODE: readonly (Rule['require'] | undefined)[] = RULE_REQUIREM
 /** The folder a converted script's rules stand in. */
 const ONLY_FOLDER = 'f1';
 
-type OpcodeFields = Readonly<Record<string, readonly LineField[]>>;
-/** The field tables by the original's opcode names, as a decoded line names its kind. */
-function byOpcode(fields: OpcodeFields, opcodes: Readonly<Record<string, string>>): OpcodeFields {
-  return Object.fromEntries(Object.entries(fields).map(([kind, list]) => [opcodes[kind] ?? kind, list]));
-}
-const GOALS_BY_OPCODE = byOpcode(GOAL_FIELDS, GOAL_OPCODES);
-const RESULTS_BY_OPCODE = byOpcode(RESULT_FIELDS, RESULT_OPCODES);
+/** The pick each opcode is imported as, by the name a decoded line carries. */
+type Imports = Readonly<Partial<Record<string, LinePick>>>;
 /** The field values that read a buildings group. */
 const BUILDING_VALUES: ReadonlySet<LineValue> = new Set(['buildings', 'newBuildings']);
 
@@ -41,16 +34,16 @@ const BUILDING_VALUES: ReadonlySet<LineValue> = new Set(['buildings', 'newBuildi
  */
 export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number> {
   const numbers = new Set<number>();
-  const read = (decoded: Readonly<Record<string, unknown>>, fields: OpcodeFields): void => {
-    for (const field of fields[String(decoded.opcode)] ?? []) {
+  const read = (decoded: Readonly<Record<string, unknown>>, imports: Imports): void => {
+    for (const field of imports[String(decoded.opcode)]?.fields ?? []) {
       const [param] = field.into;
       const number = param === undefined ? undefined : decoded[param];
       if (BUILDING_VALUES.has(field.value) && typeof number === 'number') numbers.add(number);
     }
   };
   for (const mission of missions) {
-    for (const line of mission.goals) read(decodeOriginalGoal(line), GOALS_BY_OPCODE);
-    for (const line of mission.results) read(decodeOriginalResult(line), RESULTS_BY_OPCODE);
+    for (const line of mission.goals) read(decodeOriginalGoal(line), GOAL_IMPORTS);
+    for (const line of mission.results) read(decodeOriginalResult(line), RESULT_IMPORTS);
   }
   return numbers;
 }

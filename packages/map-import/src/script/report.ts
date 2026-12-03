@@ -14,7 +14,8 @@ export type UntypedReason =
   | 'stanceUnreadable'
   /** A value lies outside its stored field's range. */
   | 'valueOutOfRange'
-  /** A slot reading buildings names the number of an animals group. */
+  /** A slot reading buildings, or one whose group's kind picks the opcode, names the number of a
+   *  group of another kind. */
   | 'groupOfOtherKind';
 
 /** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.

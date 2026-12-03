@@ -117,7 +117,7 @@ function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['nam
 export const byNumber = (a: { readonly number: number }, b: { readonly number: number }): number =>
   a.number - b.number;
 
-function groups(source: ChoiceSource, { group: kind, keep, noGroup }: GroupPick): SlotChoice[] {
+function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPick): SlotChoice[] {
   const { slots } = source.words;
   const members = new Map<string, number>();
   for (const unit of source.script.units) {
@@ -125,7 +125,7 @@ function groups(source: ChoiceSource, { group: kind, keep, noGroup }: GroupPick)
       members.set(unit.group, (members.get(unit.group) ?? 0) + 1);
   }
   const listed = source.script.groups
-    .filter((group) => group.kind === kind)
+    .filter((group) => kinds.includes(group.kind))
     .sort(byNumber)
     .map((group) => {
       const count = members.get(group.id) ?? 0;
@@ -136,10 +136,12 @@ function groups(source: ChoiceSource, { group: kind, keep, noGroup }: GroupPick)
       };
     });
   const none =
-    noGroup === 'none'
-      ? { label: slots.noGroup, value: noGroup }
-      : { label: slots.untagged, detail: slots.untaggedNote, value: noGroup };
-  return [...listed, none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
+    noGroup === null
+      ? []
+      : noGroup === 'none'
+        ? [{ label: slots.noGroup, value: noGroup }]
+        : [{ label: slots.untagged, detail: slots.untaggedNote, value: noGroup }];
+  return [...listed, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }
 
 /** The `[GfxHouse]` records of the tribe `seat` plays, every record without one. */

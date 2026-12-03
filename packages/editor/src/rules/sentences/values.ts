@@ -290,6 +290,8 @@ export function slotText(
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':
+    case 'group':
+    case 'groupOrUntagged':
       return groupText(value, context);
     case 'limit':
       return context.vocabulary.values.all;

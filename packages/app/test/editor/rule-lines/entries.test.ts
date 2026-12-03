@@ -111,7 +111,7 @@ describe('the entries of a slot list', () => {
     const from = await source();
     const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
     const listed = slotChoices(
-      { kind: 'group', group: 'people', keep: false, noGroup: 'untagged' },
+      { kind: 'group', groups: ['people'], keep: false, noGroup: 'untagged' },
       { ...from, script: { ...from.script, groups } },
     );
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);

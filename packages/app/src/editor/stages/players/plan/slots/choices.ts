@@ -27,9 +27,6 @@ import { openNameDialog } from '../../../../rule-lines/name-dialog.js';
 import { refusalText } from '../../../../rule-lines/thing-refusal.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 
-/** Everything never given a group, which a created person's group leaves out instead. */
-const UNTAGGED = 'untagged';
-
 /** A slot's list as its window shows it, wide where its rows run long, with the buttons that stand
  *  under it. */
 export interface Listing {
@@ -255,9 +252,8 @@ export function slotListing(
     case 'tribe':
       return listing(slotChoices({ kind: 'tribe' }, source()) ?? [], held);
     case 'group': {
-      const people = { kind: 'group', group: 'people', keep: false, noGroup: UNTAGGED } as const;
-      const groups = (slotChoices(people, source()) ?? []).filter((entry) => entry.value !== UNTAGGED);
-      return listing(groups, held);
+      const people = { kind: 'group', groups: ['people'], keep: false, noGroup: null } as const;
+      return listing(slotChoices(people, source()) ?? [], held);
     }
     case 'signal': {
       // A signal another condition of the plan waits for holds its slot already.

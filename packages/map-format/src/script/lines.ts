@@ -36,6 +36,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
+import type { Group } from './document.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import {
   ANIMAL_TRAITS,
@@ -101,6 +102,10 @@ export const LINE_VALUES = {
   newVehicles: NewGroup,
   newBuildings: NewGroup,
   newAnimals: NewGroup,
+  /** A group of any kind its field takes (`LineField.groups`); the group's kind picks the opcode. */
+  group: GroupId,
+  /** As `group`, or `untagged`, which reads as people. */
+  groupOrUntagged: GroupRef,
   rule: RuleId,
   text: TextId,
   page: PageId,
@@ -147,14 +152,15 @@ export const LINE_VALUES = {
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
-/** What a field names by id, by the value it holds: a place, a group of a kind, or a rule, text, page,
- *  tribute, signal or sub-map. */
+/** A kind of group a field names. */
+type GroupKind = Group['kind'];
+
+/** What a field names by id, by the value it holds: a place, a group of a kind or of the kinds its
+ *  field takes (`group`), or a rule, text, page, tribute, signal or sub-map. */
 export type LineTarget =
   | 'place'
-  | 'people'
-  | 'vehicles'
-  | 'buildings'
-  | 'animals'
+  | GroupKind
+  | 'group'
   | 'rule'
   | 'text'
   | 'page'
@@ -177,6 +183,8 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   newVehicles: 'vehicles',
   newBuildings: 'buildings',
   newAnimals: 'animals',
+  group: 'group',
+  groupOrUntagged: 'group',
   rule: 'rule',
   text: 'text',
   page: 'page',
@@ -430,7 +438,7 @@ const LINE_OVERRIDES = {
 
 /** The kind the document names each goal and result by, named by the format's own scheme. */
 const KIND_NAMES = { ...CONDITION_KINDS, ...ACTION_KINDS } as const;
-type KindName<N> = N extends keyof typeof KIND_NAMES ? (typeof KIND_NAMES)[N] : never;
+type FormatKind = (typeof KIND_NAMES)[keyof typeof KIND_NAMES];
 
 /** A field of a line of our own, or one we add to a kind: it names the parameter the game reads it as. */
 interface OwnField extends FieldSpec {
@@ -463,22 +471,75 @@ const OWN_RESULT_FIELDS = {
  */
 const ADDED_FIELDS = {} as const satisfies Readonly<Record<string, readonly AddedField[]>>;
 
+/** An opcode a kind may run as, tried in its order: what the stored fields it does not read must
+ *  hold for it, and the rings its range runs past the circle the line stores. */
+interface PickRule<Opcode extends string = string> {
+  readonly opcode: Opcode;
+  readonly values?: Readonly<Record<string, unknown>>;
+  readonly ringsShort?: number;
+}
+
+/**
+ * How a kind of several opcodes, or with a field no opcode reads, picks the opcode a line runs as
+ * ({@link linePick}). A kind without one has one opcode, which reads every field the kind stores.
+ */
+export interface PickSpec<Opcode extends string = string> {
+  /** The opcode whose fields the kind stores, in its parameter order; a line's type is read off it. */
+  readonly stores: Opcode;
+  /** Fields the kind stores after the stored opcode's, which no opcode reads: they pick one. */
+  readonly fields?: readonly FieldSpec[];
+  /** The opcodes in the order they are tried; absent, the kind's opcodes but its aliases in table
+   *  order, told apart by the kinds of group they read. */
+  readonly picks?: readonly PickRule<Opcode>[];
+  /** An opcode tried once more after the picks, with the names of two of its fields exchanged: it
+   *  reads the line's two groups the other way round. */
+  readonly swaps?: readonly { readonly opcode: Opcode; readonly fields: readonly [string, string] }[];
+  /** Opcodes a line is imported from and never lowered to: the game runs them as a pick does. */
+  readonly aliases?: readonly Opcode[];
+}
+
+/** The kinds that pick among opcodes or store a field no opcode reads, by kind. */
+const LINE_PICKS = {
+  /** The game runs both results alike; the alias reads its parameters in another order. */
+  groupPeopleInArea: { stores: 'ChangeHumanObjectIdInArea', aliases: ['ChangeMissionIdOfHumanInRange'] },
+} as const satisfies { readonly [Kind in FormatKind]?: PickSpec<MissionGoalName | MissionResultName> };
+
 /** One stored field of a typed line. */
 export interface LineField {
   readonly name: string;
   readonly value: LineValue;
-  /** The parameters of the line the game runs that it stands for: one, or two merged. */
+  /** The parameters of the line the game runs that it stands for: one, or two merged; none for a
+   *  field that only picks the opcode. */
   readonly into: readonly string[];
   /** What the field reads as when the line leaves it out; a field without one is always stored. */
   readonly default?: unknown;
+  /** The kinds of group a field of several kinds takes, in the order its picks read them. */
+  readonly groups?: readonly GroupKind[];
 }
 
-/** The stored fields of each kind of one list, the opcode the game runs each kind as, and the kind
- *  every opcode is stored as: two opcodes the game runs alike are one kind, run as the first. */
+/** An opcode a kind runs as, or is imported from. */
+export interface LinePick<Opcode extends string = string> {
+  readonly opcode: Opcode;
+  /** The kind's fields the opcode reads, under its parameters; a field of several kinds of group holds
+   *  the one kind the opcode reads. */
+  readonly fields: readonly LineField[];
+  /** What the kind's other fields hold for the opcode to run, and hold once a line of it is imported. */
+  readonly values: Readonly<Record<string, unknown>>;
+  /** The kind of group each field of several kinds names for the opcode to run. */
+  readonly groupKinds: Readonly<Record<string, GroupKind>>;
+  /** The rings the opcode falls short of its range by: its one area field stores the circle it acts
+   *  on, and the range it runs with is that many hexes larger. */
+  readonly ringsShort?: number;
+}
+
+/** The stored fields of each kind of one list, the opcodes each kind runs as, the kind every opcode is
+ *  stored as, and the pick a line of each opcode is imported as. */
 export interface LineTable<Name extends string, Opcode extends string> {
   readonly fields: Readonly<Record<Name, readonly LineField[]>>;
-  readonly opcodes: Readonly<Record<Name, Opcode>>;
+  /** In the order {@link linePick} tries them. */
+  readonly picks: Readonly<Record<Name, readonly LinePick<Opcode>[]>>;
   readonly kinds: Readonly<Record<Opcode, Name>>;
+  readonly imports: Readonly<Record<Opcode, LinePick<Opcode>>>;
 }
 
 /** What {@link lineTable} builds a table from besides the original's rows. */
@@ -491,12 +552,7 @@ export interface LineTableParts {
   readonly names: { readonly [op: string]: string | undefined };
   readonly own: { readonly [name: string]: readonly OwnField[] };
   readonly added: { readonly [name: string]: readonly AddedField[] | undefined };
-}
-
-/** Whether two kinds store the same fields into the same parameters, in whatever order. */
-function sameFields(a: readonly LineField[], b: readonly LineField[]): boolean {
-  const said = (list: readonly LineField[]) => list.map((field) => JSON.stringify(field)).sort();
-  return said(a).join() === said(b).join();
+  readonly picks: { readonly [name: string]: PickSpec | undefined };
 }
 
 function ownField({ field, value, into, ...rest }: OwnField & { readonly default?: unknown }): LineField {
@@ -504,67 +560,328 @@ function ownField({ field, value, into, ...rest }: OwnField & { readonly default
 }
 
 /**
- * The stored fields of every kind: those of the original's `rows` in parameter order, where a pair
- * the opcode's overrides or {@link PAIR_FIELDS} name becomes one field and every other parameter takes
- * its override or its kind's field; then the kinds of our own; each kind followed by the fields added
- * to it. Two opcodes named as one kind are that kind where their fields are the same, in any order.
- * Throws when two fields of one kind share a name, a paired parameter stands alone, a second seat has
- * no role, or two kinds of other fields share a name.
+ * The fields of the opcode `op` of parameters `params` in their order: a pair the opcode's overrides
+ * `own` or {@link PAIR_FIELDS} name becomes one field, every other parameter takes its override or its
+ * kind's field. Throws when a paired parameter stands alone or a second seat has no role.
+ */
+function rowFields(
+  op: string,
+  params: readonly string[],
+  own: { readonly [slot: string]: FieldSpec | undefined },
+): LineField[] {
+  const pairs: Readonly<Record<string, FieldSpec | undefined>> = PAIR_FIELDS;
+  const kinds: Readonly<Record<string, FieldSpec | undefined>> = KIND_FIELDS;
+  const names: Readonly<Record<string, { readonly field: string } | undefined>> = MISSION_PARAMS;
+  const list: LineField[] = [];
+  for (let at = 0; at < params.length; ) {
+    const kind = params[at];
+    const next = params[at + 1];
+    if (kind === undefined) break;
+    const pair = next === undefined ? undefined : `${kind}+${next}`;
+    const paired = pair === undefined ? undefined : (own[pair] ?? pairs[pair]);
+    const spec = paired ?? own[kind] ?? kinds[kind];
+    if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair or its role`);
+    const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
+    list.push({ name: spec.field, value: spec.value, into: taken.map((each) => names[each]?.field ?? each) });
+    at += taken.length;
+  }
+  return list;
+}
+
+const GROUP_KINDS: readonly GroupKind[] = ['people', 'vehicles', 'buildings', 'animals'];
+/** The named group that reads as every person never given a group, and the kind it counts as. */
+const UNTAGGED = 'untagged';
+const UNTAGGED_KIND: GroupKind = 'people';
+/** The named group a line that gives a group writes for none. */
+const NO_GROUP = 'none';
+
+/** The kind of group a field of `value` names, for a value of one kind. */
+function groupKindOf(value: LineValue): GroupKind | undefined {
+  return GROUP_KINDS.find((kind) => LINE_TARGETS[value] === kind);
+}
+
+const holds = (value: LineValue, held: unknown): boolean => LINE_VALUES[value].safeParse(held).success;
+
+/**
+ * `field` of the stored opcode as its kind stores it: a field the picks `read` as groups of several
+ * kinds becomes a `group` of each, a `groupOrUntagged` where one of them takes `untagged`. Throws for
+ * one read as no group, or written as several kinds.
+ */
+function storedField(kind: string, field: LineField, read: readonly (readonly LineField[])[]): LineField {
+  const values = read.flatMap((list) =>
+    list.filter((each) => each.name === field.name).map((each) => each.value),
+  );
+  const kinds = [...new Set(values.map(groupKindOf))];
+  if (kinds.length <= 1) return field;
+  const groups = kinds.filter((each) => each !== undefined);
+  if (groups.length < kinds.length || values.some((value) => holds(value, NO_GROUP)))
+    throw new Error(`${kind}: ${field.name} is read as no one kind of group`);
+  const untagged = values.some((value) => holds(value, UNTAGGED));
+  // A line's type is read off the stored opcode, and `untagged` picks the opcode that reads people.
+  if (untagged && (!holds(field.value, UNTAGGED) || !groups.includes(UNTAGGED_KIND)))
+    throw new Error(
+      `${kind}: ${field.name} takes untagged, which neither its stored opcode nor a people pick does`,
+    );
+  return { ...field, value: untagged ? 'groupOrUntagged' : 'group', groups };
+}
+
+/** One pick of a kind before it is checked against what the kind stores. */
+interface DraftPick extends PickRule {
+  /** The fields of the opcode, a swap's under each other's names. */
+  readonly read: readonly LineField[];
+}
+
+/**
+ * The pick `draft` of kind `kind`, whose stored fields are `stored` and whose added fields every pick
+ * reads too. Throws for a field the kind does not store or stores as another value, a field it neither
+ * reads nor gives a value it holds, a field of several kinds of group it does not read, and a ring
+ * short of no single area.
+ */
+function pickOf(
+  kind: string,
+  { opcode, read, values = {}, ringsShort }: DraftPick,
+  stored: readonly LineField[],
+  added: readonly LineField[],
+): LinePick {
+  const fields = [...read, ...added];
+  const groupKinds: Record<string, GroupKind> = {};
+  for (const field of read) {
+    const own = stored.find((each) => each.name === field.name);
+    if (own === undefined)
+      throw new Error(`${kind}: ${opcode} reads ${field.name}, which the kind does not store`);
+    const reads = groupKindOf(field.value);
+    if (own.groups === undefined) {
+      if (own.value !== field.value)
+        throw new Error(`${kind}: ${opcode} reads ${field.name} as ${field.value}, stored as ${own.value}`);
+    } else if (reads === undefined || !own.groups.includes(reads)) {
+      throw new Error(`${kind}: ${opcode} reads ${field.name} as no kind of group it stores`);
+    } else groupKinds[field.name] = reads;
+  }
+  const unread = stored.filter((own) => !fields.some((field) => field.name === own.name));
+  const given = Object.keys(values);
+  if (given.length !== unread.length || unread.some((own) => !given.includes(own.name)))
+    throw new Error(
+      `${kind}: ${opcode} gives a value to ${unread.map((own) => own.name).join(', ') || 'no field'}`,
+    );
+  for (const own of unread) {
+    if (own.groups !== undefined)
+      throw new Error(`${kind}: ${opcode} reads no ${own.name}, which picks by kind`);
+    if (!holds(own.value, values[own.name]))
+      throw new Error(`${kind}: ${opcode} gives ${own.name} no value it holds`);
+  }
+  if (ringsShort !== undefined) {
+    const areas = read.filter((field) => field.value === 'area').length;
+    if (!Number.isInteger(ringsShort) || ringsShort < 1 || areas !== 1)
+      throw new Error(`${kind}: ${opcode} falls short of the range of no one area`);
+  }
+  return { opcode, fields, values, groupKinds, ...(ringsShort === undefined ? {} : { ringsShort }) };
+}
+
+/** A value no pick names, standing for every value of a field outside the ones picks name. */
+const OTHER = Symbol('another value');
+
+/** The values a field that picks may hold, as far as picks tell them apart: every value of a flag or a
+ *  closed list, else those `given` and {@link OTHER}. */
+function pickedDomain(field: LineField, given: readonly unknown[]): readonly unknown[] {
+  const schema = LINE_VALUES[field.value];
+  if (schema instanceof z.ZodBoolean) return [true, false];
+  if (schema instanceof z.ZodEnum) return schema.options;
+  return [...given.filter((value, at) => given.findIndex((each) => sameValue(each, value)) === at), OTHER];
+}
+
+/** Whether `pick` runs a line holding `line` in the fields that tell picks apart. */
+function picksLine(pick: LinePick, line: Readonly<Record<string, unknown>>): boolean {
+  return (
+    Object.entries(pick.values).every(([name, value]) => sameValue(line[name], value)) &&
+    Object.entries(pick.groupKinds).every(([name, kind]) => line[name] === kind)
+  );
+}
+
+/**
+ * Throws unless the picks of `kind` run every line: for each value the fields that pick may hold and
+ * each kind of group its fields of several kinds may name, some pick takes the line, so a field
+ * checked on its own is checked whole; and unless every pick is the first to take some line.
+ */
+function checkPicks(kind: string, stored: readonly LineField[], picks: readonly LinePick[]): void {
+  const told = stored.filter((field) => picks.some((pick) => field.name in pick.values));
+  const axes: [string, readonly unknown[]][] = [
+    ...told.map((field): [string, readonly unknown[]] => [
+      field.name,
+      pickedDomain(
+        field,
+        picks.flatMap((pick) => (field.name in pick.values ? [pick.values[field.name]] : [])),
+      ),
+    ]),
+    ...stored.flatMap((field): [string, readonly unknown[]][] =>
+      field.groups === undefined ? [] : [[field.name, field.groups]],
+    ),
+  ];
+  let lines: Readonly<Record<string, unknown>>[] = [{}];
+  for (const [name, domain] of axes)
+    lines = lines.flatMap((line) => domain.map((value) => ({ ...line, [name]: value })));
+  const said = (line: Readonly<Record<string, unknown>>): string =>
+    Object.entries(line)
+      .map(([name, value]) => `${name} ${value === OTHER ? 'another value' : JSON.stringify(value)}`)
+      .join(', ');
+  const taking = new Set<LinePick>();
+  for (const line of lines) {
+    const pick = picks.find((each) => picksLine(each, line));
+    if (pick === undefined) throw new Error(`${kind}: no opcode runs a line of ${said(line)}`);
+    taking.add(pick);
+  }
+  for (const pick of picks) if (!taking.has(pick)) throw new Error(`${kind}: ${pick.opcode} is never picked`);
+}
+
+/**
+ * The stored fields, picks and imports of kind `kind` of opcodes `ops` in table order, of fields
+ * `fieldsOf`, picked as `spec` says. Throws for a kind of several opcodes without a spec, an opcode
+ * of the spec that is not the kind's or no pick or alias of it, and wherever {@link pickOf} or
+ * {@link checkPicks} throws.
+ */
+function kindTable(
+  kind: string,
+  ops: readonly string[],
+  fieldsOf: (op: string) => readonly LineField[],
+  given: PickSpec | undefined,
+  added: readonly LineField[],
+) {
+  const [only] = ops;
+  if (given === undefined && (only === undefined || ops.length > 1))
+    throw new Error(`${kind}: ${ops.join(', ')} are one kind, which names the opcode it stores`);
+  const spec: PickSpec = given ?? { stores: only ?? kind };
+  const own = (op: string): readonly LineField[] => {
+    if (!ops.includes(op)) throw new Error(`${kind}: ${op} is no opcode of the kind`);
+    return fieldsOf(op);
+  };
+  const aliases = spec.aliases ?? [];
+  const rules = spec.picks ?? ops.filter((op) => !aliases.includes(op)).map((opcode) => ({ opcode }));
+  const drafts: DraftPick[] = [
+    ...rules.map((rule) => ({ ...rule, read: own(rule.opcode) })),
+    ...(spec.swaps ?? []).map(({ opcode, fields: [a, b] }) => {
+      const read = own(opcode);
+      if (!read.some((field) => field.name === a) || !read.some((field) => field.name === b))
+        throw new Error(`${kind}: ${opcode} has no ${a} and ${b} to swap`);
+      return {
+        opcode,
+        read: read.map((field) => ({
+          ...field,
+          name: field.name === a ? b : field.name === b ? a : field.name,
+        })),
+      };
+    }),
+  ];
+  const stored = [
+    ...own(spec.stores).map((field) =>
+      storedField(
+        kind,
+        field,
+        drafts.map((draft) => draft.read),
+      ),
+    ),
+    ...(spec.fields ?? []).map(({ field, value }): LineField => ({ name: field, value, into: [] })),
+    ...added,
+  ];
+  for (const [at, field] of stored.entries()) {
+    if (stored.findIndex((other) => other.name === field.name) !== at)
+      throw new Error(`${kind}: two parameters store as ${field.name}`);
+  }
+  const picks = drafts.map((draft) => pickOf(kind, draft, stored, added));
+  checkPicks(kind, stored, picks);
+  const swapped = picks.slice(rules.length);
+  const imports = new Map<string, LinePick>();
+  for (const op of ops) {
+    const lowered = picks.find((pick) => pick.opcode === op && !swapped.includes(pick));
+    if ((lowered === undefined) === !aliases.includes(op))
+      throw new Error(`${kind}: ${op} is not exactly one of a pick and an alias`);
+    imports.set(op, lowered ?? pickOf(kind, { opcode: op, read: own(op) }, stored, added));
+  }
+  return { stored, picks, imports };
+}
+
+/**
+ * The table of every kind: each opcode's fields are those of the original's `rows` in parameter order
+ * ({@link rowFields}) or of a kind of our own; opcodes `parts.names` names as one kind are that kind,
+ * picked as `parts.picks` says ({@link PickSpec}). A kind stores its stored opcode's fields, a field
+ * several kinds of group are read in as a group of each, then the fields that only pick, then the
+ * fields added to it. Throws when an opcode is named twice, two fields of one kind share a name, or
+ * the picks of a kind do not run each line by exactly one opcode ({@link kindTable}).
  */
 export function lineTable<Name extends string, Opcode extends string>(
   rows: readonly OpcodeRow[],
   parts: LineTableParts,
 ): LineTable<Name, Opcode> {
-  const pairs: Readonly<Record<string, FieldSpec | undefined>> = PAIR_FIELDS;
-  const kinds: Readonly<Record<string, FieldSpec | undefined>> = KIND_FIELDS;
-  const params: Readonly<Record<string, { readonly field: string } | undefined>> = MISSION_PARAMS;
-  const fields: Record<string, readonly LineField[]> = {};
-  const opcodes: Record<string, string> = {};
-  const kindOf: Record<string, string> = {};
-  const put = (name: string, opcode: string, list: readonly LineField[]): void => {
-    const all = [...list, ...(parts.added[name] ?? []).map(ownField)];
-    for (const [at, field] of all.entries()) {
-      if (all.findIndex((other) => other.name === field.name) !== at)
-        throw new Error(`${name}: two parameters store as ${field.name}`);
-    }
-    kindOf[opcode] = name;
-    const first = fields[name];
-    if (first === undefined) {
-      fields[name] = all;
-      opcodes[name] = opcode;
-    } else if (!sameFields(first, all)) throw new Error(`two kinds are named ${name}`);
+  const opcodeFields = new Map<string, readonly LineField[]>();
+  const define = (op: string, list: readonly LineField[]): void => {
+    if (opcodeFields.has(op)) throw new Error(`two opcodes are named ${op}`);
+    opcodeFields.set(op, list);
   };
-  for (const [op, ...kindsOfRow] of rows) {
-    const own = parts.overrides[op] ?? {};
-    const list: LineField[] = [];
-    for (let at = 0; at < kindsOfRow.length; ) {
-      const kind = kindsOfRow[at];
-      const next = kindsOfRow[at + 1];
-      if (kind === undefined) break;
-      const pair = next === undefined ? undefined : `${kind}+${next}`;
-      const paired = pair === undefined ? undefined : (own[pair] ?? pairs[pair]);
-      const spec = paired ?? own[kind] ?? kinds[kind];
-      if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair or its role`);
-      const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
-      const into = taken.map((each) => params[each]?.field ?? each);
-      list.push({ name: spec.field, value: spec.value, into });
-      at += taken.length;
-    }
-    put(parts.names[op] ?? op, op, list);
+  for (const [op, ...params] of rows) define(op, rowFields(op, params, parts.overrides[op] ?? {}));
+  for (const [op, list] of Object.entries(parts.own)) define(op, list.map(ownField));
+  const byKind = new Map<string, string[]>();
+  for (const op of opcodeFields.keys()) {
+    const name = parts.names[op] ?? op;
+    byKind.set(name, [...(byKind.get(name) ?? []), op]);
   }
-  for (const [op, list] of Object.entries(parts.own)) put(parts.names[op] ?? op, op, list.map(ownField));
-  // Every row and every kind of our own wrote the entry of its name.
-  return { fields, opcodes, kinds: kindOf } as LineTable<Name, Opcode>;
+  const fields: Record<string, readonly LineField[]> = {};
+  const picks: Record<string, readonly LinePick[]> = {};
+  const kinds: Record<string, string> = {};
+  const imports: Record<string, LinePick> = {};
+  for (const [name, ops] of byKind) {
+    const added = (parts.added[name] ?? []).map(ownField);
+    const built = kindTable(name, ops, (op) => opcodeFields.get(op) ?? [], parts.picks[name], added);
+    fields[name] = built.stored;
+    picks[name] = built.picks;
+    for (const [op, pick] of built.imports) {
+      kinds[op] = name;
+      imports[op] = pick;
+    }
+  }
+  // Every opcode of the rows and of our own wrote the entries of its name.
+  return { fields, picks, kinds, imports } as unknown as LineTable<Name, Opcode>;
 }
 
-type OverridesOf<Op> = Op extends keyof typeof LINE_OVERRIDES ? (typeof LINE_OVERRIDES)[Op] : object;
+/**
+ * The pick a line runs as: the first of `picks` whose values it holds and whose groups `kindOf` finds
+ * of the kinds it reads, `untagged` reading as people. Undefined for a line none runs: an unfilled field
+ * that picks, or a group of a kind no pick reads or that names nothing.
+ */
+export function linePick<Pick extends LinePick>(
+  picks: readonly Pick[],
+  line: Readonly<Record<string, unknown>>,
+  kindOf: (id: string) => GroupKind | undefined,
+): Pick | undefined {
+  const kinds = (name: string): GroupKind | undefined => {
+    const value = line[name];
+    if (value === UNTAGGED) return UNTAGGED_KIND;
+    return typeof value === 'string' ? kindOf(value) : undefined;
+  };
+  return picks.find(
+    (pick) =>
+      Object.entries(pick.values).every(([name, value]) => sameValue(line[name] ?? null, value)) &&
+      Object.keys(pick.groupKinds).every((name) => kinds(name) === pick.groupKinds[name]),
+  );
+}
+
+type OpcodeRows = readonly OpcodeRow[];
+/** What the types of a table are read from: the parts {@link lineTable} builds it from. */
+interface LineTypeParts {
+  readonly overrides: object;
+  readonly names: object;
+  readonly added: object;
+  readonly picks: object;
+}
+
+type KindName<N, Parts extends LineTypeParts> = N extends keyof Parts['names'] ? Parts['names'][N] : N;
+type OverridesOf<Op, Parts extends LineTypeParts> = Op extends keyof Parts['overrides']
+  ? Parts['overrides'][Op]
+  : object;
 type KindSpec<Own, K extends MissionParamKind> = K extends keyof Own
   ? Own[K]
   : K extends keyof typeof KIND_FIELDS
     ? (typeof KIND_FIELDS)[K]
     : never;
 
-/** The field specs of parameters `P` under overrides `Own`, as {@link lineTable} builds them. */
+/** The field specs of parameters `P` under overrides `Own`, as {@link rowFields} builds them. */
 type Specs<Own, P extends ParamKinds> = P extends readonly [
   infer A extends MissionParamKind,
   infer B extends MissionParamKind,
@@ -590,52 +907,81 @@ type FieldValues<S extends readonly unknown[]> = {
 } & {
   readonly [Spec in S[number] as Spec extends AddedField ? Spec['field'] : never]?: StoredOf<Spec> | null;
 };
-type AddedTo<N> = N extends keyof typeof ADDED_FIELDS ? FieldValues<(typeof ADDED_FIELDS)[N]> : object;
+type ListOf<Table, K> = K extends keyof Table ? (Table[K] extends readonly unknown[] ? Table[K] : []) : [];
+type AddedTo<K, Parts extends LineTypeParts> = FieldValues<ListOf<Parts['added'], K>>;
+type PickOf<K, Parts extends LineTypeParts> = K extends keyof Parts['picks'] ? Parts['picks'][K] : never;
+/** The fields kind `K` stores that only pick its opcode. */
+type PickedTo<K, Parts extends LineTypeParts> = FieldValues<
+  PickOf<K, Parts> extends { readonly fields: infer F extends readonly unknown[] } ? F : []
+>;
+type Secondary<N, Spec> = [Spec] extends [never] ? never : Spec extends { readonly stores: N } ? never : N;
+/** The opcodes of `R` whose kind stores another opcode's fields. */
+type NotStored<R extends OpcodeRows, Parts extends LineTypeParts> = {
+  [N in NameOf<R>]: Secondary<N, PickOf<KindName<N, Parts>, Parts>>;
+}[NameOf<R>];
 type Flat<T> = { [K in keyof T]: T[K] };
+type TypedLine<K, Specs extends readonly unknown[], Parts extends LineTypeParts> = Flat<
+  { readonly kind: K } & FieldValues<Specs> & PickedTo<K, Parts> & AddedTo<K, Parts>
+>;
 
-/** The typed lines of the original's table `R` but its opcodes `Without`: a `kind`-tagged union of
- *  every kind's fields. */
-type OriginalLines<R extends readonly OpcodeRow[], Without extends string = never> = {
-  [N in Exclude<NameOf<R>, Without>]: Flat<
-    { readonly kind: KindName<N> } & FieldValues<Specs<OverridesOf<N>, ParamsOf<RowOf<R, N>>>> &
-      AddedTo<KindName<N>>
+/**
+ * The typed lines of the original's rows `R` but opcodes `Without`, under `Parts` as {@link lineTable}
+ * reads them: a `kind`-tagged union of every kind's fields, each read off the opcode it stores.
+ */
+export type TypedLines<R extends OpcodeRows, Parts extends LineTypeParts, Without extends string = never> = {
+  [N in Exclude<NameOf<R>, Without | NotStored<R, Parts>>]: TypedLine<
+    KindName<N, Parts>,
+    Specs<OverridesOf<N, Parts>, ParamsOf<RowOf<R, N>>>,
+    Parts
   >;
-}[Exclude<NameOf<R>, Without>];
+}[Exclude<NameOf<R>, Without | NotStored<R, Parts>>];
 /** The typed lines of our own kinds, by the goal or result `T` holds each under. */
-type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>> = {
-  [N in keyof T]: Flat<{ readonly kind: KindName<N> } & FieldValues<T[N]> & AddedTo<KindName<N>>>;
+type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>, Parts extends LineTypeParts> = {
+  [N in keyof T]: TypedLine<KindName<N, Parts>, T[N], Parts>;
 }[keyof T];
 
+/** The format's own parts. */
+interface FormatParts {
+  readonly overrides: typeof LINE_OVERRIDES;
+  readonly names: typeof KIND_NAMES;
+  readonly added: typeof ADDED_FIELDS;
+  readonly picks: typeof LINE_PICKS;
+}
+
 /** A condition of a rule. */
-export type ConditionLine = OriginalLines<typeof MISSION_GOALS> | OwnLines<typeof OWN_GOAL_FIELDS>;
+export type ConditionLine =
+  | TypedLines<typeof MISSION_GOALS, FormatParts>
+  | OwnLines<typeof OWN_GOAL_FIELDS, FormatParts>;
 /** An action of a rule. */
 export type ActionLine =
-  | OriginalLines<typeof MISSION_RESULTS, ResultNotRun>
-  | OwnLines<typeof OWN_RESULT_FIELDS>;
+  | TypedLines<typeof MISSION_RESULTS, FormatParts, ResultNotRun>
+  | OwnLines<typeof OWN_RESULT_FIELDS, FormatParts>;
 
 const NOT_RUN: ReadonlySet<string> = new Set(RESULTS_NOT_RUN);
+const PARTS = { overrides: LINE_OVERRIDES, names: KIND_NAMES, added: ADDED_FIELDS, picks: LINE_PICKS };
 
 const GOALS = lineTable<ConditionLine['kind'], MissionGoalName>(MISSION_GOALS, {
-  overrides: LINE_OVERRIDES,
-  names: KIND_NAMES,
+  ...PARTS,
   own: OWN_GOAL_FIELDS,
-  added: ADDED_FIELDS,
 });
 const RESULTS = lineTable<ActionLine['kind'], MissionResultName>(
   MISSION_RESULTS.filter(([name]) => !NOT_RUN.has(name)),
-  { overrides: LINE_OVERRIDES, names: KIND_NAMES, own: OWN_RESULT_FIELDS, added: ADDED_FIELDS },
+  { ...PARTS, own: OWN_RESULT_FIELDS },
 );
 /** The stored fields of every condition, by kind. */
 export const GOAL_FIELDS = GOALS.fields;
 /** The stored fields of every action, ours among them, by kind. */
 export const RESULT_FIELDS = RESULTS.fields;
-/** The goal or result the game runs each kind as: for a kind the original has, the name its script
- *  spells the line by. */
-export const GOAL_OPCODES = GOALS.opcodes;
-export const RESULT_OPCODES = RESULTS.opcodes;
-/** The kind each goal and result is stored as: the importer's key, and what search finds a kind by. */
+/** The goals and results each kind runs as, in the order {@link linePick} tries them: for a kind the
+ *  original has, by the name its script spells the line by. */
+export const GOAL_PICKS = GOALS.picks;
+export const RESULT_PICKS = RESULTS.picks;
+/** The kind each goal and result is stored as: what search finds a kind by. */
 export const GOAL_KINDS = GOALS.kinds;
 export const RESULT_KINDS = RESULTS.kinds;
+/** The pick each goal and result is imported as: the importer's key. */
+export const GOAL_IMPORTS = GOALS.imports;
+export const RESULT_IMPORTS = RESULTS.imports;
 
 type Line = Readonly<Record<string, unknown>>;
 

@@ -1,23 +1,27 @@
 import {
   decodeOriginalGoal,
   decodeOriginalResult,
+  INT32_MAX,
   MISSION_GOALS,
   MISSION_RESULTS,
   RESULTS_NOT_RUN,
 } from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { type LineScope, lowerFields, lowerGoal, lowerResult } from '../../src/lower/lines.js';
+import { type LineScope, lowerFields, lowerGoal, lowerLine, lowerResult } from '../../src/lower/lines.js';
+import type { Group, Place } from '../../src/script/document.js';
 import {
   ActionLine,
   ConditionLine,
   GOAL_FIELDS,
   GOAL_KINDS,
+  type LineTableParts,
+  linePick,
   lineSchema,
   lineTable,
   RESULT_FIELDS,
   RESULT_KINDS,
-  RESULT_OPCODES,
   storedIn,
+  type TypedLines,
   WEATHER_DENSITY_STEP,
 } from '../../src/script/lines.js';
 import {
@@ -31,7 +35,7 @@ import {
 
 type Line<Kind> = Extract<ConditionLine | ActionLine, { kind: Kind }>;
 
-const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {} };
+const NO_PARTS = { overrides: {}, names: {}, own: {}, added: {}, picks: {} };
 const NOTHING: LineScope = {
   places: new Map(),
   groups: new Map(),
@@ -68,7 +72,8 @@ describe('typed-line table', () => {
         { name: 'amount', value: 'count', into: ['amount'] },
       ],
     });
-    expect(table.opcodes).toEqual({ FindPosByHumans: 'FindPosByHumans', weather: 'SetWeather' });
+    expect(table.picks.weather?.map((pick) => pick.opcode)).toEqual(['SetWeather']);
+    expect(table.kinds).toEqual({ FindPosByHumans: 'FindPosByHumans', SetWeather: 'weather' });
   });
 
   it("takes a kind of our own by its fields alone, which no row of the original's tables gives", () => {
@@ -81,7 +86,8 @@ describe('typed-line table', () => {
       None: [],
       praisePeople: [{ name: 'people', value: 'people', into: ['humanId'] }],
     });
-    expect(table.opcodes).toEqual({ None: 'None', praisePeople: 'Praise' });
+    expect(table.imports.Praise?.fields).toEqual(table.fields.praisePeople);
+    expect(table.kinds).toEqual({ None: 'None', Praise: 'praisePeople' });
   });
 
   it('refuses a table it cannot store: two parameters under one name, half of a pair, a second seat without a role, a name twice', () => {
@@ -96,18 +102,7 @@ describe('typed-line table', () => {
       'Pair: otherPlayer stands without its pair or its role',
     );
     const own = { None: [{ field: 'people', value: 'people', into: 'humanId' }] } as const;
-    expect(() => lineTable([['None']], { ...NO_PARTS, own })).toThrow('two kinds are named None');
-  });
-
-  it('stores two opcodes of one name and the same fields as one kind, run as the first', () => {
-    const rows = [
-      ['StampHere', 'player', 'point', 'range', 'humanId'],
-      ['StampThere', 'player', 'humanId', 'point', 'range'],
-    ] as const;
-    const table = lineTable(rows, { ...NO_PARTS, names: { StampHere: 'stamp', StampThere: 'stamp' } });
-    expect(table.fields.stamp?.map((field) => field.name)).toEqual(['seat', 'area', 'people']);
-    expect(table.opcodes).toEqual({ stamp: 'StampHere' });
-    expect(table.kinds).toEqual({ StampHere: 'stamp', StampThere: 'stamp' });
+    expect(() => lineTable([['None']], { ...NO_PARTS, own })).toThrow('two opcodes are named None');
   });
 
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
@@ -310,6 +305,194 @@ describe('a field added to a kind', () => {
   });
 });
 
+describe('a kind that picks the opcode a line runs as', () => {
+  // No kind of the game's tables picks yet: tables of the test's own stand for the ones that will.
+  const AREA: Place = { id: 'a1', kind: 'area', hx: 3, hy: 4, range: 5 };
+  const PEOPLE: Group = { id: 'g1', kind: 'people', number: 5 };
+  const CARTS: Group = { id: 'g2', kind: 'vehicles', number: 6 };
+  const SCOPE: LineScope = {
+    ...NOTHING,
+    places: new Map<string, Place>([
+      ['a1', AREA],
+      ['a2', { ...AREA, id: 'a2', range: INT32_MAX }],
+      ['p1', { id: 'p1', kind: 'point', hx: 3, hy: 4 }],
+    ]),
+    groups: new Map<string, Group>([
+      ['g1', PEOPLE],
+      ['g2', CARTS],
+    ]),
+  };
+  const TINT_ROWS = [
+    ['TintAll', 'player', 'point', 'range'],
+    ['TintLand', 'player', 'point', 'range'],
+  ] as const;
+  const TINT = {
+    ...NO_PARTS,
+    names: { TintAll: 'tint', TintLand: 'tint' },
+    picks: {
+      tint: {
+        stores: 'TintAll',
+        fields: [{ field: 'landOnly', value: 'flag' }],
+        picks: [
+          { opcode: 'TintAll', values: { landOnly: false } },
+          { opcode: 'TintLand', values: { landOnly: true } },
+        ],
+      },
+    },
+  } as const;
+  const NEAR_ROWS = [
+    ['NearPeople', 'humanId', 'otherHumanId', 'range'],
+    ['NearVehicle', 'humanId', 'vehicleId', 'range'],
+    ['NearVehicles', 'vehicleId', 'otherVehicleId', 'range'],
+  ] as const;
+  const NEAR = {
+    ...NO_PARTS,
+    overrides: {
+      NearPeople: { humanId: { field: 'a', value: 'people' }, otherHumanId: { field: 'b', value: 'people' } },
+      NearVehicle: { humanId: { field: 'a', value: 'people' }, vehicleId: { field: 'b', value: 'vehicles' } },
+      NearVehicles: {
+        vehicleId: { field: 'a', value: 'vehicles' },
+        otherVehicleId: { field: 'b', value: 'vehicles' },
+      },
+    },
+    names: { NearPeople: 'near', NearVehicle: 'near', NearVehicles: 'near' },
+    picks: { near: { stores: 'NearPeople', swaps: [{ opcode: 'NearVehicle', fields: ['a', 'b'] }] } },
+  } as const;
+
+  it('stores the fields of the opcode it names and a field that picks, and runs a line as the pick its values match', () => {
+    const table = lineTable(TINT_ROWS, TINT);
+    expect(table.fields.tint).toEqual([
+      { name: 'seat', value: 'seat', into: ['player'] },
+      { name: 'area', value: 'area', into: ['point', 'range'] },
+      { name: 'landOnly', value: 'flag', into: [] },
+    ]);
+    const line = { kind: 'tint', seat: 1, area: 'a1', landOnly: true };
+    const lower = (held: object) => lowerLine(SCOPE, table.fields, table.picks, { ...line, ...held }, 'line');
+    expect(lower({})).toEqual({ opcode: 'TintLand', player: 1, point: { hx: 3, hy: 4 }, range: 5 });
+    expect(lower({ landOnly: false })).toMatchObject({ opcode: 'TintAll' });
+    expect(() => lower({ landOnly: null })).toThrow('emptyField at line.landOnly');
+    expect(table.kinds).toEqual({ TintAll: 'tint', TintLand: 'tint' });
+    expect(table.imports.TintLand?.values).toEqual({ landOnly: true });
+  });
+
+  it('tries the picks in order, so one without values takes every line the ones before it leave', () => {
+    const rows = [['DropAt', 'point'], ['DropAnywhere']] as const;
+    const anywhere = { opcode: 'DropAnywhere', values: { point: 'clear' } };
+    const parts = (picks: readonly { readonly opcode: string }[]): LineTableParts => ({
+      ...NO_PARTS,
+      overrides: { DropAt: { point: { field: 'point', value: 'pointOrClear' } } },
+      names: { DropAt: 'drop', DropAnywhere: 'drop' },
+      picks: { drop: { stores: 'DropAt', picks } },
+    });
+    const table = lineTable(rows, parts([anywhere, { opcode: 'DropAt' }]));
+    const lower = (point: string) =>
+      lowerLine(SCOPE, table.fields, table.picks, { kind: 'drop', point }, 'line');
+    expect(lower('clear')).toEqual({ opcode: 'DropAnywhere' });
+    expect(lower('p1')).toEqual({ opcode: 'DropAt', point: { hx: 3, hy: 4 }, clear: false });
+    expect(() => lineTable(rows, parts([{ opcode: 'DropAt' }, anywhere]))).toThrow(
+      'drop: DropAnywhere is never picked',
+    );
+  });
+
+  it('runs a line as the opcode that reads the kinds of its groups, two of them either way round', () => {
+    const table = lineTable(NEAR_ROWS, NEAR);
+    const group = { value: 'groupOrUntagged', groups: ['people', 'vehicles'] };
+    expect(table.fields.near).toEqual([
+      { name: 'a', into: ['humanId'], ...group },
+      { name: 'b', into: ['otherHumanId'], ...group },
+      { name: 'range', value: 'range', into: ['range'] },
+    ]);
+    const lower = (a: string, b: string) =>
+      lowerLine(SCOPE, table.fields, table.picks, { kind: 'near', a, b, range: 3 }, 'line');
+    expect(lower('g1', 'untagged')).toEqual({ opcode: 'NearPeople', humanId: 5, otherHumanId: 0, range: 3 });
+    expect(lower('g1', 'g2')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
+    expect(lower('g2', 'g1')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
+    expect(lower('g2', 'g2')).toEqual({ opcode: 'NearVehicles', vehicleId: 6, otherVehicleId: 6, range: 3 });
+    expect(() => lower('g9', 'g1')).toThrow('danglingReference at line.a (g9)');
+    expect(table.imports.NearVehicle?.groupKinds).toEqual({ a: 'people', b: 'vehicles' });
+    const kindOf = (id: string) => SCOPE.groups.get(id)?.kind;
+    expect(linePick(table.picks.near ?? [], { a: 'g2', b: 'g1' }, kindOf)?.fields[0]?.name).toBe('b');
+    expect(linePick(table.picks.near ?? [], { a: 'g2', b: 'g9' }, kindOf)).toBeUndefined();
+  });
+
+  it('widens the range of an opcode that falls short of the circle its line stores', () => {
+    const table = lineTable([['Heal', 'point', 'range']], {
+      ...NO_PARTS,
+      picks: { Heal: { stores: 'Heal', picks: [{ opcode: 'Heal', ringsShort: 2 }] } },
+    });
+    const lower = (area: string) =>
+      lowerLine(SCOPE, table.fields, table.picks, { kind: 'Heal', area }, 'line');
+    expect(lower('a1')).toEqual({ opcode: 'Heal', point: { hx: 3, hy: 4 }, range: 7 });
+    expect(lower('a2')).toMatchObject({ range: INT32_MAX });
+    expect(table.imports.Heal?.ringsShort).toBe(2);
+  });
+
+  it('imports an alias as the opcode it runs alike, under its own parameters, and never lowers to it', () => {
+    const rows = [
+      ['StampHere', 'player', 'point', 'range', 'humanId'],
+      ['StampThere', 'player', 'humanId', 'point', 'range'],
+    ] as const;
+    const names = { StampHere: 'stamp', StampThere: 'stamp' };
+    expect(() => lineTable(rows, { ...NO_PARTS, names })).toThrow(
+      'stamp: StampHere, StampThere are one kind, which names the opcode it stores',
+    );
+    const picks = { stamp: { stores: 'StampHere', aliases: ['StampThere'] } };
+    const table = lineTable(rows, { ...NO_PARTS, names, picks });
+    expect(table.fields.stamp?.map((field) => field.name)).toEqual(['seat', 'area', 'people']);
+    expect(table.picks.stamp?.map((pick) => pick.opcode)).toEqual(['StampHere']);
+    expect(table.imports.StampThere?.fields.map((field) => field.into)).toEqual([
+      ['player'],
+      ['humanId'],
+      ['point', 'range'],
+    ]);
+  });
+
+  it('refuses picks that leave a line to no opcode or read a field other than the kind stores it', () => {
+    const tint = (spec: object) => () =>
+      lineTable(TINT_ROWS, { ...TINT, picks: { tint: { ...TINT.picks.tint, ...spec } } });
+    const both = TINT.picks.tint.picks;
+    expect(tint({ picks: both.slice(0, 1) })).toThrow('tint: no opcode runs a line of landOnly true');
+    expect(tint({ picks: [{ opcode: 'TintAll' }, both[1]] })).toThrow(
+      'tint: TintAll gives a value to landOnly',
+    );
+    expect(tint({ picks: [{ ...both[0], values: { landOnly: 0 } }, both[1]] })).toThrow(
+      'tint: TintAll gives landOnly no value it holds',
+    );
+    expect(tint({ picks: [{ ...both[0], ringsShort: 0 }, both[1]] })).toThrow(
+      'tint: TintAll falls short of the range of no one area',
+    );
+    expect(tint({ aliases: ['TintLand'] })).toThrow(
+      'tint: TintLand is not exactly one of a pick and an alias',
+    );
+    expect(tint({ stores: 'TintSea' })).toThrow('tint: TintSea is no opcode of the kind');
+    const near = (parts: object) => () => lineTable(NEAR_ROWS, { ...NEAR, ...parts });
+    expect(near({ picks: { near: { stores: 'NearPeople' } } })).toThrow(
+      'near: no opcode runs a line of a "vehicles", b "people"',
+    );
+    const written = {
+      NearVehicle: { ...NEAR.overrides.NearVehicle, humanId: { field: 'a', value: 'newPeople' } },
+    };
+    expect(near({ overrides: { ...NEAR.overrides, ...written } })).toThrow(
+      'near: a is read as no one kind of group',
+    );
+  });
+
+  it('types a kind of several opcodes by the one it stores and the fields that only pick', () => {
+    expectTypeOf<TypedLines<typeof TINT_ROWS, typeof TINT>>().toEqualTypeOf<{
+      readonly kind: 'tint';
+      readonly seat: number | 'wild' | null;
+      readonly area: `a${number}` | null;
+      readonly landOnly: boolean | null;
+    }>();
+    expectTypeOf<TypedLines<typeof NEAR_ROWS, typeof NEAR>>().toEqualTypeOf<{
+      readonly kind: 'near';
+      readonly a: `g${number}` | 'untagged' | null;
+      readonly b: `g${number}` | 'untagged' | null;
+      readonly range: number | null;
+    }>();
+  });
+});
+
 describe('lowering a typed line', () => {
   /** A token of the original for each kind of parameter, which no reading turns into a sentinel. */
   const TOKEN = '7';
@@ -384,6 +567,10 @@ describe('lowering a typed line', () => {
         kind === 'point' ? [TOKEN, TOKEN] : kind === 'diplomacyName' ? ['enemy'] : [TOKEN],
       ),
   ];
+  /** The result a line is imported from and lowered as another of its kind, which the game runs alike. */
+  const LOWERED_AS: Readonly<Record<string, string>> = {
+    ChangeMissionIdOfHumanInRange: 'ChangeHumanObjectIdInArea',
+  };
   /** A decoded line with its names as written, where the original reads a line of digits as an id. */
   const named = (decoded: object) =>
     JSON.parse(JSON.stringify(decoded).replaceAll('{"ref":"id","id":7}', '{"ref":"name","name":"7"}'));
@@ -402,9 +589,8 @@ describe('lowering a typed line', () => {
       if (notRun.includes(row[0])) continue;
       const kind = RESULT_KINDS[row[0] as keyof typeof RESULT_KINDS];
       const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ActionLine, kind);
-      // Two results the game runs alike are one kind, which runs as the first of them.
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
-      expect(lowered).toEqual(named({ ...decoded, opcode: RESULT_OPCODES[kind] }));
+      expect(lowered).toEqual(named({ ...decoded, opcode: LOWERED_AS[row[0]] ?? row[0] }));
     }
   });
 

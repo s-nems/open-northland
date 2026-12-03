@@ -56,6 +56,9 @@ const EXAMPLE_VALUES = {
   newVehicles: GROUPS.vehicles,
   newBuildings: GROUPS.buildings,
   newAnimals: GROUPS.animals,
+  // A field of several kinds of group holds one of its first kind (`exampleValue`).
+  group: GROUPS.people,
+  groupOrUntagged: GROUPS.people,
   rule: 'r1',
   text: 't1',
   page: 'pg1',
@@ -92,8 +95,10 @@ const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = {
 };
 
 /** The example's value of a required field. */
-function exampleValue({ name, value }: LineField): unknown {
+function exampleValue({ name, value, groups }: LineField): unknown {
   if (value === 'tribe') return EXAMPLE_SPECIES;
+  const [first] = groups ?? [];
+  if (first !== undefined) return GROUPS[first];
   if (Object.hasOwn(FIELD_EXAMPLES, name)) return FIELD_EXAMPLES[name];
   return EXAMPLE_VALUES[value];
 }

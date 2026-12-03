@@ -5,7 +5,7 @@ import { listRefusalOf } from '../bounded.js';
 import type { MapDocuments, MapScope } from '../files.js';
 import { MetaDocument } from '../meta.js';
 import { ScriptDocument } from '../script/document.js';
-import { RESULT_OPCODES } from '../script/lines.js';
+import { RESULT_PICKS } from '../script/lines.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain/decoded.js';
 import { TerrainDocument } from '../terrain/document.js';
 import { LaneError } from '../terrain/lanes.js';
@@ -103,7 +103,7 @@ function editorOnlyRefusals(
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
       for (const [lineAt, line] of rule.actions.entries()) {
-        if (OWN_RESULTS.has(RESULT_OPCODES[line.kind]))
+        if (RESULT_PICKS[line.kind].some((pick) => OWN_RESULTS.has(pick.opcode)))
           refusals.push(
             refusal('shape.editorOnly', at, ['folders', folderAt, 'rules', ruleAt, 'actions', lineAt], {}),
           );

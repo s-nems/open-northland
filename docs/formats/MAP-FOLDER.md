@@ -102,7 +102,7 @@ signal or tribute.
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
-| `groupOfOtherKind` | an animals group's number in a buildings slot |
+| `groupOfOtherKind` | an animals group's number in a buildings slot, or a number of another kind of group where the group's kind picks the goal or result |
 
 **Lost.** A row the game reads that no typed field holds is left out and counted as lost: it may
 change play. No shipped map has one.

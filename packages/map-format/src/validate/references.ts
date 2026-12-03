@@ -62,7 +62,7 @@ export function referenceRefusals(
       id: string | undefined,
       declared: ReadonlyMap<string, Kind>,
       takes: (found: Kind) => boolean,
-      expected: Kind,
+      expected: string,
     ) => {
       if (id === undefined) return;
       const found = declared.get(id);
@@ -77,8 +77,16 @@ export function referenceRefusals(
       if (value === null) refusals.push(refusal('references.emptyField', at, path, {}));
       else check(value);
     };
-    const named = (path: FindingPath, target: LineTarget, id: string) => {
+    /** A field of several kinds of group takes each of `groups`. */
+    const named = (
+      path: FindingPath,
+      target: LineTarget,
+      id: string,
+      groups: readonly Group['kind'][] = [],
+    ) => {
       if (target === 'place') known(path, id, ids.places);
+      else if (target === 'group')
+        ofKind(path, id, ids.groups, (found) => groups.includes(found), groups.join('|'));
       else if (target === 'rule') known(path, id, ids.rules);
       else if (target === 'text') known(path, id, ids.texts);
       else if (target === 'page') known(path, id, ids.pages);
@@ -105,7 +113,7 @@ export function referenceRefusals(
         const target = LINE_TARGETS[field.value];
         filled([...path, field.name], storedIn(line, field), (value) => {
           if (target !== undefined && typeof value === 'string' && !NAMED_FORMS.has(value)) {
-            named([...path, field.name], target, value);
+            named([...path, field.name], target, value, field.groups);
           }
         });
       }

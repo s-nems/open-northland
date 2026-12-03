@@ -7,10 +7,16 @@ import {
   type MissionParamKind,
   RESULTS_NOT_RUN,
 } from '@open-northland/data';
-import { lowerScript, RESULT_KINDS, RESULT_OPCODES } from '@open-northland/map-format';
+import { lowerScript } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
+
+/** The results a line is imported from and lowered as another result of its kind, which the game
+ *  runs alike. */
+const LOWERED_AS: Readonly<Record<string, string>> = {
+  ChangeMissionIdOfHumanInRange: 'ChangeHumanObjectIdInArea',
+};
 
 /**
  * A token of an original line for each kind of parameter: a name the test content has a record of, a
@@ -93,10 +99,9 @@ describe('every kind of the original, lifted and lowered', () => {
     for (const row of MISSION_RESULTS) {
       const tokens = lineOf(row);
       const line = written('result', tokens);
-      // Two results the game runs alike are one kind, which runs as the first of them.
       const decoded = decodeOriginalResult({ key: 'result', values: tokens });
       if (notRun.includes(decoded.opcode)) continue;
-      const opcode = RESULT_OPCODES[RESULT_KINDS[decoded.opcode as keyof typeof RESULT_KINDS]];
+      const opcode = LOWERED_AS[decoded.opcode] ?? decoded.opcode;
       expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, opcode }]);
     }
   });

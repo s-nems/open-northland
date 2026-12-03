@@ -1,15 +1,18 @@
 import type { MissionGoal, MissionNameRef, MissionPoint, MissionResult } from '@open-northland/data';
-import { KEEP_GROUP_NUMBER, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import { INT32_MAX, KEEP_GROUP_NUMBER, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import type { Group, Place } from '../script/document.js';
 import {
   type ActionLine,
   type ConditionLine,
   GOAL_FIELDS,
-  GOAL_OPCODES,
+  GOAL_PICKS,
   type LineField,
+  type LinePick,
+  linePick,
+  NAMED_FORMS,
   RESULT_FIELDS,
-  RESULT_OPCODES,
+  RESULT_PICKS,
   storedIn,
   WEATHER_DENSITY_STEP,
 } from '../script/lines.js';
@@ -128,6 +131,8 @@ function lowerField(
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':
+    case 'group':
+    case 'groupOrUntagged':
       params[first] = groupNumber(scope, String(value), where);
       return;
     case 'rule':
@@ -215,15 +220,65 @@ export function lowerFields(
   return params;
 }
 
+/** A typed line of any table, by its fields. */
+type AnyLine = Readonly<Record<string, unknown>> & { readonly kind: string };
+
+/**
+ * Throws why no pick of `picks` runs `line`, whose stored fields are `fields`: the first field that
+ * picks left unfilled, a group that names nothing, else a group of a kind no pick reads.
+ */
+function refusedPick(
+  scope: LineScope,
+  fields: readonly LineField[],
+  picks: readonly LinePick[],
+  line: AnyLine,
+  where: string,
+): never {
+  const picking = fields.filter(
+    (field) => field.groups !== undefined || picks.some((pick) => field.name in pick.values),
+  );
+  for (const field of picking) {
+    const value = filled(line[field.name] ?? null, `${where}.${field.name}`);
+    if (field.groups !== undefined && !NAMED_FORMS.has(value))
+      named(scope.groups, String(value), `${where}.${field.name}`);
+  }
+  const [grouped] = picking.filter((field) => field.groups !== undefined);
+  const at = grouped === undefined ? where : `${where}.${grouped.name} (${String(line[grouped.name])})`;
+  throw new ScriptNotLowered('danglingReference', at);
+}
+
+/**
+ * A typed line of a table of `fields` and `picks` as the line the game runs: the opcode it picks
+ * (`linePick`) with the parameters its fields stand for, the range of an opcode that falls short of it
+ * widened. Throws `ScriptNotLowered` where no pick runs it, for an empty field or an id that names
+ * nothing.
+ */
+export function lowerLine(
+  scope: LineScope,
+  fields: Readonly<Record<string, readonly LineField[]>>,
+  picks: Readonly<Record<string, readonly LinePick[]>>,
+  line: AnyLine,
+  where: string,
+): { readonly opcode: string } & Params {
+  const own = picks[line.kind] ?? [];
+  const pick =
+    linePick(own, line, (id) => scope.groups.get(id)?.kind) ??
+    refusedPick(scope, fields[line.kind] ?? [], own, line, where);
+  const params = lowerFields(scope, pick.fields, line as ConditionLine | ActionLine, where);
+  const area = pick.fields.find((field) => field.value === 'area');
+  const range = area?.into[1];
+  if (pick.ringsShort !== undefined && range !== undefined)
+    params[range] = Math.min(Number(params[range]) + pick.ringsShort, INT32_MAX);
+  return { opcode: pick.opcode, ...params };
+}
+
 // The field tables drive the shapes, so each built line is asserted into the union they describe.
 /** One condition as the goal the game runs. */
 export function lowerGoal(scope: LineScope, line: ConditionLine, where: string): MissionGoal {
-  const params = lowerFields(scope, GOAL_FIELDS[line.kind], line, where);
-  return { opcode: GOAL_OPCODES[line.kind], ...params } as MissionGoal;
+  return lowerLine(scope, GOAL_FIELDS, GOAL_PICKS, line, where) as MissionGoal;
 }
 
 /** One action as the result the game runs. */
 export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
-  const params = lowerFields(scope, RESULT_FIELDS[line.kind], line, where);
-  return { opcode: RESULT_OPCODES[line.kind], ...params } as MissionResult;
+  return lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where) as MissionResult;
 }
