@@ -96,6 +96,7 @@ export function keyProblems(
 
 /** A label a create or patch of the batch writes, among the things whose labels differ (`kin`). */
 interface Labelled {
+  readonly type: ThingType;
   readonly kin: string;
   readonly id: string;
   readonly label: string | undefined;
@@ -118,14 +119,22 @@ function storedKin(script: ScriptDocument, kin: string): readonly ThingRow[] {
 }
 
 /**
- * Registers the label op `index` writes on thing `id`, and checks it once every op validated: a label
- * another thing of its kin holds once the batch is applied is refused, as the editor's naming refuses it.
+ * Registers the label op `index` writes on thing `id` of `type`, which {@link labelStep} writes, and
+ * checks it once every op validated: a label another thing of its kin holds once the batch is applied
+ * is refused, as the editor's naming refuses it.
  */
-export function claimLabel(batch: Batch, kin: string, id: string, write: LabelWrite, index: number): void {
+export function claimLabel(
+  batch: Batch,
+  thing: { readonly type: ThingType; readonly kin: string },
+  id: string,
+  write: LabelWrite,
+  index: number,
+): void {
   if (!write.written) return;
+  const { type, kin } = thing;
   const labels = labelsOf.get(batch) ?? [];
   labelsOf.set(batch, labels);
-  labels.push({ kin, id, label: write.label });
+  labels.push({ type, kin, id, label: write.label });
   const { label } = write;
   if (label === undefined) return;
   batch.deferred.push(() => {
@@ -202,12 +211,33 @@ export function recordThing(draft: Draft, parts: readonly ModelPart[], touch: To
   draft.touched.push(touch);
 }
 
-/** The draft's script with thing `id`'s label written, where `write` writes one. */
-export function relabelled(script: ScriptDocument, id: string, write: LabelWrite): ScriptDocument {
-  if (!write.written) return script;
-  const edit = setThingLabel(script, id as ScriptThing, write.label ?? '');
-  if (edit.refused !== null) throw new Error(`apply_edits: the label of ${id} is taken`);
-  return edit.script;
+/**
+ * The edit that writes the labels the batch's creates and patches give, once its things are created
+ * and deleted: the labels that change are taken off first, then written, so a label passes from a
+ * deleted or relabelled thing to another within one batch; null for a batch that writes none.
+ */
+export function labelStep(batch: Batch): ((draft: Draft) => void) | null {
+  const labels = labelsOf.get(batch);
+  if (labels === undefined) return null;
+  return (draft) => {
+    const changing = labels.filter(({ type, id, label }) => {
+      const row = rowOf(draft.script, type, id);
+      return row !== undefined && row.label !== label;
+    });
+    if (changing.length === 0) return;
+    let script = draft.script;
+    const write = (id: string, label: string) => {
+      // A thing of a script type has an id of that type.
+      const edit = setThingLabel(script, id as ScriptThing, label);
+      if (edit.refused !== null) throw new Error(`apply_edits: the label of ${id} is taken`);
+      script = edit.script;
+      for (const part of edit.parts) draft.parts.add(part);
+    };
+    for (const { id } of changing) write(id, '');
+    for (const { id, label } of changing) if (label !== undefined) write(id, label);
+    draft.script = script;
+    for (const { type, id } of changing) draft.touched.push({ type, id, change: 'patched' });
+  };
 }
 
 /** Deletes a script thing: refused while rules, plans or `extra` users name it, unless the op removes

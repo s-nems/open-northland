@@ -12,13 +12,19 @@ import {
 import { z } from 'zod';
 import { type AgentRule, type ReadBack, unfoldRule, type WrittenRule } from '../script/index.js';
 import type { Batch } from './batch.js';
-import { unknownKeys } from './envelope.js';
+import { isRecord, unknownKeys } from './envelope.js';
 import { checkLine, type LineList } from './lines.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
-import type { TextWrite } from './texts.js';
+import { inlineText, type TextWrite } from './texts.js';
 
 /** How an op writes a rule: whole and new, whole over a stored one, or some header fields of one. */
 export type RuleMode = 'create' | 'replace' | 'patch';
+
+/** What a text field takes, which a refusal of one names. */
+/** The shortcut a refusal of a line's text field names. */
+export const TEXT_SHORTCUT = 'or create a text op with "as": "$name" and pass that $name';
+/** What a rule's objective takes. */
+const TEXT_TAKES = `a text id "t<n>", the words {"<language>": "..."}, ${TEXT_SHORTCUT}`;
 
 const RuleValue = z.object({
   id: z.string().optional(),
@@ -26,7 +32,10 @@ const RuleValue = z.object({
   folder: z.string().optional(),
   active: z.boolean().optional(),
   visible: z.boolean().optional(),
-  objective: z.string().nullable().optional(),
+  objective: z
+    .union([z.string(), z.record(z.string(), z.unknown())])
+    .nullable()
+    .optional(),
   skip: z.boolean().optional(),
   require: z.enum(RULE_REQUIREMENTS).optional(),
   repeat: z
@@ -43,7 +52,7 @@ const KEY_TEXTS: Readonly<Record<RuleKey, string>> = {
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
   active: 'true or false: on at the start',
   visible: 'true or false: listed among the mission objectives',
-  objective: 'a text id "t<n>" the objective is listed by',
+  objective: `the text the objective is listed by: ${TEXT_TAKES}`,
   skip: 'true or false: left out of the game',
   require: `how many conditions must hold: ${RULE_REQUIREMENTS.map((word) => `"${word}"`).join(', ')}`,
   repeat: 'false, true, {"every": seconds} or {"pause": seconds}',
@@ -74,14 +83,16 @@ const NEEDS: Readonly<Record<RuleMode, readonly RuleKey[]>> = {
 /** The keys a patch clears with null. */
 const CLEARED: ReadonlySet<string> = new Set<RuleKey>(['label', 'objective']);
 
+const PATCH_LINES =
+  'A patch writes header fields; write lines with add_lines, set_fields or remove_line beside it, or replace the whole rule. ';
 const HINTS: Readonly<Record<RuleMode, Readonly<Record<string, string>>>> = {
   create: { id: 'Ids are assigned by the server; name the new rule with "as": "$name". ' },
   replace: {},
   patch: {
     id: "The op's id names the rule. ",
     folder: 'A rule changes folder by a move op. ',
-    conditions: 'A patch writes header fields; write the lines with a replace of the whole rule. ',
-    actions: 'A patch writes header fields; write the lines with a replace of the whole rule. ',
+    conditions: PATCH_LINES,
+    actions: PATCH_LINES,
   },
 };
 
@@ -156,7 +167,12 @@ function linesOf(
     const home =
       stored === null || previous[at] === undefined
         ? undefined
-        : { rule: stored.rule, list, index: at + (list === 'conditions' ? stored.offset : 0) };
+        : {
+            kind: 'line' as const,
+            rule: stored.rule,
+            list,
+            index: at + (list === 'conditions' ? stored.offset : 0),
+          };
     const one = checkLine({ raw: line, path: [...path, at], list, previous: previous[at], home }, batch);
     if (one.line === null) checked.problems.push(...one.problems);
     else {
@@ -167,7 +183,7 @@ function linesOf(
   return checked;
 }
 
-const kept = (lines: readonly (ConditionLine | ActionLine)[]): CheckedLines => ({
+const keptLines = (lines: readonly (ConditionLine | ActionLine)[]): CheckedLines => ({
   lines: [...lines],
   problems: [],
   texts: [],
@@ -200,9 +216,9 @@ export function writtenRule(
     }
   }
   const taken = Object.fromEntries(TAKES[mode].map((key) => [key, value[key]]));
-  const parsed = RuleValue.safeParse(taken);
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
+  const first = RuleValue.safeParse(taken);
+  if (!first.success) {
+    for (const issue of first.error.issues) {
       const key = TAKES[mode].find((each) => each === issue.path[0]);
       if (key === undefined || refused.has(key)) continue;
       refused.add(key);
@@ -210,8 +226,12 @@ export function writtenRule(
         problem([...path, key], 'invalidValue', `got ${sent(value[key])}. ${key} takes ${KEY_TEXTS[key]}.`),
       );
     }
-    return { ok: false, problems };
   }
+  // The keys left once the refused ones are out parse, so every other key and line is still checked.
+  const parsed = RuleValue.safeParse(
+    Object.fromEntries(Object.entries(taken).filter(([key]) => !refused.has(key))),
+  );
+  if (!parsed.success) return { ok: false, problems };
   const written = parsed.data;
   const start = base.mode === 'create' ? null : base.agent;
 
@@ -246,12 +266,25 @@ export function writtenRule(
     if (long !== null) problems.push(long);
   }
 
-  let objective =
-    written.objective === undefined ? (mode === 'patch' ? start?.objective : undefined) : written.objective;
-  // An objective the rule already holds stays, as the check list reports a text that is gone.
-  if (typeof objective === 'string' && written.objective !== undefined && objective !== start?.objective) {
-    const at = [...path, 'objective'];
-    const named = batch.resolve(objective, 'text', at);
+  const texts: TextWrite[] = [];
+  const kept = mode === 'patch' ? start?.objective : undefined;
+  let objective: string | null | undefined = written.objective === undefined ? kept : null;
+  const at = [...path, 'objective'];
+  if (isRecord(written.objective)) {
+    const held =
+      start?.objective === undefined
+        ? undefined
+        : { id: start.objective, home: { kind: 'objective', rule: id } as const };
+    const inline = inlineText(written.objective, at, batch, held);
+    if (inline.ok) {
+      texts.push(inline.write);
+      objective = inline.write.id;
+    } else problems.push(...inline.problems);
+  } else if (typeof written.objective === 'string' && written.objective === start?.objective) {
+    // An objective the rule already holds stays, as the check list reports a text that is gone.
+    objective = written.objective;
+  } else if (typeof written.objective === 'string') {
+    const named = batch.resolve(written.objective, 'text', at);
     const gone = named.ok ? batch.missing(named.id, 'text', at) : named.problem;
     if (gone !== null) problems.push(gone);
     else if (named.ok) objective = named.id;
@@ -265,7 +298,7 @@ export function writtenRule(
   const stored = base.mode === 'replace' ? { rule: id, offset: foldedFirst(base.agent) } : null;
   const conditions =
     written.conditions === undefined
-      ? kept(lists.conditions)
+      ? keptLines(lists.conditions)
       : linesOf(
           'conditions',
           written.conditions,
@@ -276,7 +309,7 @@ export function writtenRule(
         );
   const actions =
     written.actions === undefined
-      ? kept(lists.actions)
+      ? keptLines(lists.actions)
       : linesOf('actions', written.actions, previous.actions, [...path, 'actions'], batch, stored);
   problems.push(...conditions.problems, ...actions.problems);
   if (problems.length > 0) return { ok: false, problems };
@@ -303,6 +336,6 @@ export function writtenRule(
       problems: [problem([...path, 'repeat'], code, `got ${sent(agent.repeat)}. ${message}`)],
     };
   }
-  const texts = [...conditions.texts, ...actions.texts];
+  texts.push(...conditions.texts, ...actions.texts);
   return { ok: true, write: { rule: unfolded.rule, folder, readBack: unfolded.readBack, texts } };
 }

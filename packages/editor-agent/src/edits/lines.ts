@@ -29,6 +29,7 @@ import { isRecord } from './envelope.js';
 import type { LineTarget } from './handler.js';
 import { nearestWords } from './nearest.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
+import { TEXT_SHORTCUT } from './rule-value.js';
 import { inlineText, type TextHome, type TextWrite } from './texts.js';
 
 export type LineList = 'conditions' | 'actions';
@@ -45,6 +46,12 @@ const fieldsOf = (list: LineList, kind: string): readonly LineField[] | undefine
 
 /** The field of the seat whose tribe an unwritten tribe beside it takes. */
 const SEAT_FIELD = 'seat';
+/** The word each seat value type takes beside the seats the map lists. */
+const SEAT_FORMS: { readonly [V in LineValue]?: string } = {
+  seat: '"wild"',
+  wildSeat: '"wild"',
+  everySeat: '"every"',
+};
 /** The tribe field that names an animal species, which a refusal offers the nearest of. */
 const SPECIES_FIELD = 'species';
 /** The field that picks the building on a `house` field's chain. */
@@ -121,7 +128,10 @@ function omittedFields(batch: Batch, list: LineList, kind: string, fields: reado
 const signature = (fields: readonly LineField[], omitted: Omitted): string =>
   fields.map(({ name }) => (omitted.has(name) ? `${name}?` : name)).join(', ');
 
-const takesText = (field: LineField): string => `${field.name} takes ${VALUE_TEXTS[field.value]}`;
+const takesText = (field: LineField): string => {
+  const takes = `${field.name} takes ${VALUE_TEXTS[field.value]}`;
+  return LINE_TARGETS[field.value] === 'text' ? `${takes}; ${TEXT_SHORTCUT}` : takes;
+};
 
 /** A line as written, before its kind is known to be one of the list's. */
 export interface LineWrite {
@@ -162,20 +172,24 @@ function kindProblem(kind: unknown, list: LineList, path: JsonPath): Problem {
   );
 }
 
-/** What field `field`, left out of `line`, holds: its neutral value or the seat's tribe; undefined for
- *  a field that must be written. */
-function neutralOf(
-  field: LineField,
-  omitted: Omitted,
-  line: Readonly<Record<string, unknown>>,
-  batch: Batch,
-) {
-  if (!omitted.has(field.name)) return undefined;
-  const neutral = omitted.get(field.name);
-  if (neutral !== null) return { value: Array.isArray(neutral) ? [...neutral] : neutral };
-  const seat = line[SEAT_FIELD];
-  const tribe = batch.documents.script.seats.find((entry) => entry.seat === seat)?.tribe;
-  return tribe === undefined ? undefined : { value: tribe };
+/** The value of `field` in a line being checked, as `storedIn` reads a stored one: the format's
+ *  default where it is left out. */
+function valueIn(line: Readonly<Record<string, unknown>>, field: LineField): unknown {
+  const value = line[field.name];
+  return value === undefined ? (field.default ?? null) : value;
+}
+
+/** `0 (viking), 1 (viking), 2 (frank)`: the seats the scope's script lists, with their tribes. */
+const seatsText = (batch: Batch): string =>
+  batch.documents.script.seats.map(({ seat, tribe }) => `${seat} (${tribe})`).join(', ');
+
+/** Why seat field `field` names a seat the scope's script does not list. */
+function seatProblem(field: LineField, value: unknown, path: JsonPath, batch: Batch): Problem | null {
+  const forms = SEAT_FORMS[field.value];
+  if (forms === undefined || typeof value !== 'number') return null;
+  if (batch.documents.script.seats.some((entry) => entry.seat === value)) return null;
+  const message = `got ${value}, a seat this map does not list. Its seats: ${seatsText(batch)}; or ${forms}.`;
+  return problem(path, 'unknownSeat', message);
 }
 
 /** The id `value` names in a reference field, its $name or scope resolved; the value itself elsewhere. */
@@ -192,14 +206,19 @@ function resolvedField(
 }
 
 /** Why a content name of `field` is not one the pack has. */
-function contentProblem(field: LineField, line: TypedLine, path: JsonPath, batch: Batch): Problem | null {
-  const value = storedIn(line, field);
+function contentProblem(
+  field: LineField,
+  line: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  batch: Batch,
+): Problem | null {
+  const value = valueIn(line, field);
   const content = CONTENT[field.value];
   if (content === undefined || typeof value !== 'string') return null;
   const { names } = batch.ports.content;
   if (field.value === 'house') {
     const house = names.houses.find((each) => each.name === value);
-    const level = storedIn(line, LEVEL_FIELD);
+    const level = line[LEVEL_FIELD];
     if (house !== undefined && typeof level === 'number' && !house.levels.includes(level)) {
       const message = `got level ${level} of "${value}". Its chain has levels ${house.levels.join(', ')}.`;
       return problem([...path.slice(0, -1), LEVEL_FIELD], 'contentNames.missingHouseLevel', message);
@@ -213,9 +232,14 @@ function contentProblem(field: LineField, line: TypedLine, path: JsonPath, batch
 }
 
 /** Why a field naming a thing names none the scope holds once the batch is applied. */
-function referenceProblem(field: LineField, line: TypedLine, path: JsonPath, batch: Batch): Problem | null {
+function referenceProblem(
+  field: LineField,
+  line: Readonly<Record<string, unknown>>,
+  path: JsonPath,
+  batch: Batch,
+): Problem | null {
   const target = LINE_TARGETS[field.value];
-  const referent = referentIn(field, storedIn(line, field));
+  const referent = referentIn(field, valueIn(line, field));
   if (target === undefined || typeof referent !== 'string') return null;
   return batch.missing(referent, target, path, PLACE_KINDS[field.value] ?? GROUP_KINDS[target]);
 }
@@ -230,11 +254,12 @@ function heldText(field: LineField, kind: string, { previous, home }: LineWrite)
 
 /**
  * A line as the agent wrote it, checked field by field: its kind one of the list's, every key a field of
- * the kind, an unwritten optional field at its neutral value, no null but where `previous` leaves the
- * field unfilled, every value of its field's type, every content name one of the pack's and every
- * referent a thing of the scope once the batch is applied. A text field may hold the words inline,
- * which write a record ({@link inlineText}). A value `previous` already holds stays, as the check list
- * reports it. Every problem is reported.
+ * the kind, an unwritten optional field at its neutral value (a tribe beside a seat at the seat's
+ * tribe), no null but where `previous` leaves the field unfilled, every value of its field's type,
+ * every seat one the map lists, every content name one of the pack's and every referent a thing of the
+ * scope once the batch is applied. A text field may hold the words inline, which write a record
+ * ({@link inlineText}). A value `previous` already holds stays, as the check list reports it. Every
+ * problem is reported: a field refused for its form is not checked further, the others are.
  */
 export function checkLine(write: LineWrite, batch: Batch): LineCheck {
   const { raw, path, list, previous } = write;
@@ -257,8 +282,15 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     reported.add(field.name);
     problems.push(found);
   };
+  const missing = (field: LineField): Problem =>
+    problem(
+      [...path, field.name],
+      'missingField',
+      `${kind} needs ${field.name}: ${VALUE_TEXTS[field.value]}. Its fields: ${takes}.`,
+    );
   const filled: Record<string, unknown> = { kind };
   const texts: TextWrite[] = [];
+  const seatTribes: LineField[] = [];
   for (const field of fields) {
     const at = [...path, field.name];
     const written = raw[field.name];
@@ -269,12 +301,10 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
         filled[field.name] = inline.write.id;
       } else for (const found of inline.problems) refuse(field, found);
     } else if (written === undefined) {
-      const neutral = neutralOf(field, omitted, raw, batch);
-      if (neutral !== undefined) filled[field.name] = neutral.value;
-      else if (!('default' in field)) {
-        const message = `${kind} needs ${field.name}: ${VALUE_TEXTS[field.value]}. Its fields: ${takes}.`;
-        refuse(field, problem(at, 'missingField', message));
-      }
+      const neutral = omitted.get(field.name);
+      if (neutral === null) seatTribes.push(field);
+      else if (neutral !== undefined) filled[field.name] = Array.isArray(neutral) ? [...neutral] : neutral;
+      else if (!('default' in field)) refuse(field, missing(field));
     } else if (written === null) {
       filled[field.name] = null;
       const unfilled = previous?.kind === kind && storedIn(previous, field) === null;
@@ -284,6 +314,22 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
       if ('value' in resolved) filled[field.name] = resolved.value;
       else refuse(field, resolved);
     }
+  }
+  const held = (field: LineField): boolean =>
+    previous?.kind === kind && storedIn(previous, field) === valueIn(filled, field);
+  for (const field of fields) {
+    if (reported.has(field.name) || held(field)) continue;
+    const wrong = seatProblem(field, filled[field.name], [...path, field.name], batch);
+    if (wrong !== null) refuse(field, wrong);
+  }
+  const seatField = fields.find((field) => field.name === SEAT_FIELD);
+  const seatValue = seatField === undefined ? undefined : valueIn(filled, seatField);
+  for (const field of seatTribes) {
+    const seat = batch.documents.script.seats.find((entry) => entry.seat === seatValue);
+    if (seat !== undefined) filled[field.name] = seat.tribe;
+    // A refused seat gives no tribe; its own problem says what to write.
+    else if (reported.has(SEAT_FIELD)) reported.add(field.name);
+    else refuse(field, missing(field));
   }
   const parsed = LISTS[list].schema.safeParse(filled);
   if (!parsed.success) {
@@ -298,15 +344,13 @@ export function checkLine(write: LineWrite, batch: Batch): LineCheck {
     if (problems.length === 0)
       problems.push(problem(path, 'invalidValue', `got ${sent(raw)}. ${kind} takes: ${takes}.`));
   }
-  if (!parsed.success || problems.length > 0) return { line: null, problems };
-  const line = parsed.data;
   const inline = new Set<unknown>(texts.map((text) => text.id));
   for (const field of fields) {
+    if (reported.has(field.name) || held(field) || inline.has(filled[field.name])) continue;
     const at = [...path, field.name];
-    if (previous?.kind === kind && storedIn(previous, field) === storedIn(line, field)) continue;
-    if (inline.has(storedIn(line, field))) continue;
-    const found = contentProblem(field, line, at, batch) ?? referenceProblem(field, line, at, batch);
+    const found = contentProblem(field, filled, at, batch) ?? referenceProblem(field, filled, at, batch);
     if (found !== null) problems.push(found);
   }
-  return problems.length > 0 ? { line: null, problems } : { line, problems: [], texts };
+  if (!parsed.success || problems.length > 0) return { line: null, problems };
+  return { line: parsed.data, problems: [], texts };
 }

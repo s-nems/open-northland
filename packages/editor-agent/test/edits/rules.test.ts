@@ -2,6 +2,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { applyEdits } from '../../src/edits/index.js';
 import type { MapPort } from '../../src/ports/index.js';
+import { etagOf } from '../../src/script/index.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
 
@@ -23,6 +24,65 @@ const ruleOf = (script: ScriptDocument, id: string) =>
   script.folders.flatMap((folder) => folder.rules).find((rule) => rule.id === id);
 
 describe('rule ops', () => {
+  it("reports every problem of a rule at once: its header's and every line's", async () => {
+    const reply = await apply(portsOf(), {
+      op: 'create',
+      type: 'rule',
+      value: {
+        require: 'most',
+        actions: [
+          { kind: 'bogusKind' },
+          { kind: 'showInfoText', seat: 0, text: 't1' },
+          { kind: 'sendPeople', people: 'g1' },
+          { kind: 'sendPeople', people: 'g2', point: 5 },
+        ],
+      },
+    });
+    expect(reply.text.split('\n').slice(1, 2)).toEqual(['Nothing was applied. 6 problems in 1 op.']);
+    for (const row of [
+      'ops[0].value.require  invalidValue',
+      'ops[0].value.actions[0].kind  unknownKind',
+      'ops[0].value.actions[1].infoLine  missingField',
+      'ops[0].value.actions[2].point  missingField',
+      'ops[0].value.actions[3].point  invalidValue',
+      'ops[0].value.actions[3].people  wrongKind',
+    ])
+      expect(reply.text).toContain(row);
+  });
+
+  it('prints the etag and the rule to build on when a replace has no if_match', async () => {
+    const ports = portsOf();
+    const r1 = ruleOf(mapOf(ports).model.main.script, 'r1');
+    const reply = await apply(ports, { op: 'replace', type: 'rule', id: 'r1', value: { active: true } });
+    expect(reply.text).toContain(
+      `ops[0].if_match  missingField  a replace needs the etag r1 was read with. Now: etag ${r1 === undefined ? '' : etagOf(r1)} json {"id":"r1",`,
+    );
+  });
+
+  it('moves a rule without a type, before or after another rule', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+
+    const after = await apply(ports, { op: 'move', id: 'r1', after: 'r2' });
+    expect(after.isError).toBe(false);
+    expect(layout(map.model.main.script)[0]).toEqual(['f1', ['r2', 'r1', 'r3']]);
+
+    await apply(ports, { op: 'move', id: 'r3', after: 'r4' });
+    expect(layout(map.model.main.script)).toEqual([
+      ['f1', ['r2', 'r1']],
+      ['f2', ['r4', 'r3', 'r5']],
+    ]);
+    const both = await apply(ports, { op: 'move', id: 'r1', after: 'r2', before: 'r2' });
+    expect(both.text).toContain('ops[0].after  invalidValue  A move names before or after, not both.');
+  });
+
+  it('names the ops an op word of other tools stands for', async () => {
+    const reply = await apply(portsOf(), { op: 'update', type: 'rule', id: 'r1', value: {} });
+    expect(reply.text).toContain(
+      'ops[0].op  unknownOp  got "update". Use patch writes the fields given, replace a whole entity with if_match, set_fields fields of one rule line.',
+    );
+  });
+
   it('refuses deleting a rule other rules name until the op deletes their lines with it', async () => {
     const ports = portsOf();
     const map = mapOf(ports);

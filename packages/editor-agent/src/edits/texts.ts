@@ -1,11 +1,21 @@
 import { isLanguage, jsonFingerprint, type Language } from '@open-northland/data';
 import type { RecordChange } from '@open-northland/editor/history';
-import { type TextWords, withWords } from '@open-northland/editor/texts';
-import { MAX_TEXT_CHARS, type RuleId, type TextId, type TextsDocument } from '@open-northland/map-format';
-import { oneLine } from '../reads/words.js';
+import { type TextUse, type TextWords, withWords } from '@open-northland/editor/texts';
+import {
+  GOAL_FIELDS,
+  LINE_TARGETS,
+  type LineField,
+  MAX_TEXT_CHARS,
+  RESULT_FIELDS,
+  type RuleId,
+  type TextId,
+  type TextsDocument,
+} from '@open-northland/map-format';
 import { etagOf } from '../script/index.js';
 import { bareId } from '../session/index.js';
+import { oneLine } from '../words/index.js';
 import type { Batch } from './batch.js';
+import { isRecord } from './envelope.js';
 import type { Draft, EntityHandler, OpHandler, Validation } from './handler.js';
 import type { LineList } from './lines.js';
 import { type JsonPath, type Problem, pathText, problem, sent } from './problems.js';
@@ -25,12 +35,11 @@ export interface TextWrite {
   readonly inline?: { readonly path: JsonPath; readonly rewrote: boolean };
 }
 
-/** Where a stored line names a text: the rule, its list and the line's stored index. */
-export interface TextHome {
-  readonly rule: RuleId;
-  readonly list: LineList;
-  readonly index: number;
-}
+/** Where a stored rule names a text an inline text may write over: a line (its list and stored
+ *  index), or the rule's objective. */
+export type TextHome =
+  | { readonly kind: 'line'; readonly rule: RuleId; readonly list: LineList; readonly index: number }
+  | { readonly kind: 'objective'; readonly rule: RuleId };
 
 type WordsCheck =
   | { readonly ok: true; readonly words: TextWords; readonly missing: readonly Language[] }
@@ -72,26 +81,77 @@ export function checkedWords(
   return { ok: true, words, missing: languages.filter((language) => words[language] === undefined) };
 }
 
-/** Whether a text op of the batch writes or deletes stored text `id`. */
-const opWrites = (batch: Batch, id: TextId): boolean =>
-  batch.ops.some((op) => {
-    if (op === null || op.type !== 'text' || op.op === 'create') return false;
-    const bare = bareId(batch.scope, op.id);
-    return bare.ok && bare.id === id;
-  });
+const LINE_FIELDS = { conditions: GOAL_FIELDS, actions: RESULT_FIELDS } as const;
+const textField = (field: LineField): boolean => LINE_TARGETS[field.value] === 'text';
 
-/** Whether stored text `id` is named by the line at `home` alone, and no text op of the batch writes it. */
+/** The strings `line`, a line of `list` as written, holds in its text fields. */
+function lineTexts(list: LineList, line: unknown, kind: unknown = isRecord(line) ? line.kind : undefined) {
+  if (!isRecord(line) || typeof kind !== 'string') return [];
+  const fields: readonly LineField[] =
+    (LINE_FIELDS[list] as Readonly<Record<string, readonly LineField[] | undefined>>)[kind] ?? [];
+  return fields.filter(textField).flatMap((field) => {
+    const value = line[field.name];
+    return typeof value === 'string' ? [value] : [];
+  });
+}
+
+/** The strings a raw op writes where a text id goes: a rule's objective and its lines' text fields,
+ *  and the id of a text op. A line's `expect` describes a stored line and names nothing new. */
+function opTexts(op: NonNullable<Batch['ops'][number]>): string[] {
+  if (op.type === 'text') return op.op === 'create' ? [] : [op.id];
+  if (op.type !== 'rule') return [];
+  const lists = (holder: Readonly<Record<string, unknown>> | undefined) =>
+    (['conditions', 'actions'] as const).flatMap((list) => {
+      const lines = holder?.[list];
+      return Array.isArray(lines) ? lines.flatMap((line) => lineTexts(list, line)) : [];
+    });
+  switch (op.op) {
+    case 'create':
+    case 'replace':
+    case 'patch': {
+      const objective = op.value?.objective;
+      return [...(typeof objective === 'string' ? [objective] : []), ...lists(op.value)];
+    }
+    case 'add_lines':
+      return lists(op);
+    case 'set_fields':
+      return lineTexts(op.list, op.set, op.expect.kind);
+    case 'delete':
+    case 'move':
+    case 'remove_line':
+      return [];
+  }
+}
+
+const namedByOps = new WeakMap<Batch, ReadonlySet<string>>();
+
+/** The stored text ids the batch's ops name where a text goes, bare. */
+function textsTheBatchNames(batch: Batch): ReadonlySet<string> {
+  const known = namedByOps.get(batch);
+  if (known !== undefined) return known;
+  const named = new Set<string>();
+  for (const op of batch.ops) {
+    if (op === null) continue;
+    for (const written of opTexts(op)) {
+      const bare = bareId(batch.scope, written);
+      if (bare.ok) named.add(bare.id);
+    }
+  }
+  namedByOps.set(batch, named);
+  return named;
+}
+
+const sameHome = (use: TextUse, home: TextHome): boolean =>
+  home.kind === 'objective'
+    ? use.kind === 'objective' && use.rule === home.rule
+    : use.kind === 'line' && use.rule === home.rule && use.list === home.list && use.index === home.index;
+
+/** Whether stored text `id` is named by `home` alone, and no op of the batch names it elsewhere: the
+ *  rest of a replaced rule, another rule, a line op or a text op. */
 function soleUser(batch: Batch, id: TextId, home: TextHome): boolean {
   const uses = batch.textUses().get(id) ?? [];
   const [use] = uses;
-  return (
-    uses.length === 1 &&
-    use?.kind === 'line' &&
-    use.rule === home.rule &&
-    use.list === home.list &&
-    use.index === home.index &&
-    !opWrites(batch, id)
-  );
+  return uses.length === 1 && use !== undefined && sameHome(use, home) && !textsTheBatchNames(batch).has(id);
 }
 
 export type InlineText =

@@ -16,7 +16,6 @@ import {
   labelOf,
   labelText,
   recordThing,
-  relabelled,
   roomProblem,
   rowOf,
   type ThingRow,
@@ -122,13 +121,13 @@ function placeCreate(kind: PlaceKind): OpHandler<'create'> {
       if (room !== null) return refused(room);
       const { node, range = 0, label } = checked.write;
       if (node === undefined) throw new Error('apply_edits: a checked new place has a node');
-      claimLabel(batch, kinOf(kind), id, label, op.index);
+      claimLabel(batch, { type: kind, kin: kinOf(kind) }, id, label, op.index);
       const spot =
         kind === 'point' ? { kind, hx: node.hx, hy: node.hy } : { kind, hx: node.hx, hy: node.hy, range };
       return {
         ok: true,
         apply(draft) {
-          const edit = addPlace(draft.script, spot, label.written ? label.label : undefined);
+          const edit = addPlace(draft.script, spot, undefined);
           if (edit.id !== id) throw new Error(`apply_edits: place ${id} came out as ${edit.id}`);
           draft.script = edit.script;
           recordThing(draft, edit.parts, { type: kind, id, change: 'created' });
@@ -150,7 +149,7 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
         );
       }
       const { node, range, label } = checked.write;
-      claimLabel(batch, kinOf(kind), id, label, op.index);
+      claimLabel(batch, { type: kind, kin: kinOf(kind) }, id, label, op.index);
       // A place of a place type carries that type's id.
       const placeId = id as PointId | AreaId | SquareId;
       return {
@@ -167,7 +166,7 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
                   hy: node?.hy ?? place.hy,
                   size: range ?? placeSize(place),
                 }).script;
-          draft.script = relabelled(moved, id, label);
+          draft.script = moved;
           const same = draft.script === before;
           recordThing(draft, same ? [] : ['rules'], {
             type: kind,

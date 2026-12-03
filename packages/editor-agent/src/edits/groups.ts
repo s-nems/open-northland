@@ -12,7 +12,6 @@ import {
   labelOf,
   labelText,
   recordThing,
-  relabelled,
   roomProblem,
   type ThingRow,
   thingHandler,
@@ -45,12 +44,11 @@ const create: OpHandler<'create'> = {
     const room = roomProblem(batch, 'group', op.index);
     if (room !== null) problems.push(room);
     if (problems.length > 0 || !label.ok || !isGroupKind(kind)) return refused(...problems);
-    claimLabel(batch, kinOf('group', kind), id, label.write, op.index);
-    const name = label.write.written ? label.write.label : undefined;
+    claimLabel(batch, { type: 'group', kin: kinOf('group', kind) }, id, label.write, op.index);
     return {
       ok: true,
       apply(draft) {
-        const edit = addGroup(draft.script, kind, name);
+        const edit = addGroup(draft.script, kind, undefined);
         if (edit.id !== id) throw new Error(`apply_edits: group ${id} came out as ${edit.id}`);
         draft.script = edit.script;
         recordThing(draft, edit.parts, { type: 'group', id, change: 'created' });
@@ -71,20 +69,9 @@ const patch: OpHandler<'patch'> = {
       problems.push(problem(path, 'missingField', 'A patch of a group writes its label.'));
     if (problems.length > 0 || !label.ok) return refused(...problems);
     const group = batch.documents.script.groups.find((each) => each.id === id);
-    claimLabel(batch, kinOf('group', group?.kind), id, label.write, op.index);
-    return {
-      ok: true,
-      apply(draft) {
-        const before = draft.script;
-        draft.script = relabelled(before, id, label.write);
-        const same = draft.script === before;
-        recordThing(draft, same ? [] : ['rules'], {
-          type: 'group',
-          id,
-          change: same ? 'unchanged' : 'patched',
-        });
-      },
-    };
+    claimLabel(batch, { type: 'group', kin: kinOf('group', group?.kind) }, id, label.write, op.index);
+    // The label step writes the label and reports it changed.
+    return { ok: true, apply: (draft) => recordThing(draft, [], { type: 'group', id, change: 'unchanged' }) };
   },
 };
 

@@ -1,6 +1,6 @@
 import { freeId } from '@open-northland/editor/model';
 import { bareId } from '../session/index.js';
-import { type Batch, type BatchInput, type BatchName, createBatch } from './batch.js';
+import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
 import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
@@ -11,6 +11,7 @@ import { type JsonPath, type Problem, problem } from './problems.js';
 import { RULE_HANDLER } from './rules.js';
 import { SIGNAL_HANDLER, TRIBUTE_HANDLER } from './slotted.js';
 import { TEXT_HANDLER } from './texts.js';
+import { labelStep } from './things.js';
 
 /** The entity types `apply_edits` writes, in the order their creates apply: a folder and the things
  *  rules name are in place before a rule goes in. A new type registers here. */
@@ -33,17 +34,19 @@ const isEntityType = (type: string): type is EntityType => type in HANDLERS;
 const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** When each op applies: creates first, so every id the batch allocates comes out as allocated and a
- *  new folder is in place for its rules; deletions last, after the rules they clear lines from were
- *  written. Within a phase ops apply in their order, so line ops of one rule read each other's work. */
+ *  new folder is in place for its rules; line ops after the patch of their rule, which they build on;
+ *  deletions after the rules they clear lines from were written; the labels last
+ *  ({@link labelStep}). Within a phase ops apply in their order, so line ops of one rule read each
+ *  other's work. */
 const PHASES: Readonly<Record<OpName, number>> = {
   create: 0,
   replace: 1,
   patch: 1,
   move: 1,
-  add_lines: 1,
-  set_fields: 1,
-  remove_line: 1,
-  delete: 2,
+  add_lines: 2,
+  set_fields: 2,
+  remove_line: 2,
+  delete: 3,
 };
 
 /** A batch every op of which validated: its edits in the order they apply, and its names. */
@@ -173,7 +176,7 @@ function targetOf(
     return { id: entry.id, fresh: true };
   }
   const bare = bareId(input.scope, op.id);
-  if (!bare.ok) return problem(at, 'otherScope', bare.refusal.message);
+  if (!bare.ok) return scopeProblem(input, op.id, at, 'target');
   const things = stored.get(type);
   if (things?.has(bare.id) === true) return { id: bare.id, fresh: false };
   const nearest = things === undefined ? [] : nearestThings(bare.id, [...things.values()]);
@@ -181,15 +184,25 @@ function targetOf(
   return problem(at, 'unknownId', `got "${op.id}". ${hint}`);
 }
 
+/** `etag 1a2b json {...}`: the stored entity as a refusal prints it to build on. */
+function nowText(target: Targeted, input: BatchInput): string {
+  const handler = HANDLERS[target.type];
+  return `etag ${handler.etag(input.documents, target.id)} json ${handler.current(input.documents, target.id)}`;
+}
+
 /** Why `if_match` is not the etag of the stored entity: the entity as it stands now, to retry with. */
 function staleProblem(op: ParsedOp, target: Targeted, input: BatchInput): Problem | null {
   if (op.op === 'create' || !('if_match' in op) || op.if_match === undefined) return null;
-  const handler = HANDLERS[target.type];
-  const etag = handler.etag(input.documents, target.id);
-  if (op.if_match === etag) return null;
-  const current = handler.current(input.documents, target.id);
-  const message = `got "${op.if_match}"; ${target.id} changed since it was read. Now: etag ${etag} json ${current}`;
+  if (op.if_match === HANDLERS[target.type].etag(input.documents, target.id)) return null;
+  const message = `got "${op.if_match}"; ${target.id} changed since it was read. Now: ${nowText(target, input)}`;
   return problem(['ops', op.index, 'if_match'], 'stale', message);
+}
+
+/** Why a replace has no `if_match`: it needs the etag the entity was read with, printed with it here. */
+function unmatchedProblem(op: ParsedOp, target: Targeted, input: BatchInput): Problem | null {
+  if (op.op !== 'replace' || op.if_match !== undefined) return null;
+  const message = `a replace needs the etag ${target.id} was read with. Now: ${nowText(target, input)}`;
+  return problem(['ops', op.index, 'if_match'], 'missingField', message);
 }
 
 const OP_VERBS: Readonly<Record<OpName, string>> = {
@@ -211,11 +224,12 @@ interface Held {
   lines?: ParsedOp;
 }
 
-/** The earlier op `op` clashes with: one intent is one op per entity, a move beside a replace, patch or
- *  line ops allowed, and any number of line ops beside each other. */
+/** The earlier op `op` clashes with: one intent is one op per entity, but a move may join a replace,
+ *  a patch or line ops, a patch may join line ops, and line ops may follow each other. */
 function clashOf(held: Held, op: ParsedOp): ParsedOp | undefined {
   if (op.op === 'move') return held.move ?? (held.write?.op === 'delete' ? held.write : undefined);
-  if (isLineOp(op.op)) return held.write;
+  if (isLineOp(op.op)) return held.write?.op === 'patch' ? undefined : held.write;
+  if (op.op === 'patch') return held.write;
   return held.write ?? held.lines ?? (op.op === 'delete' ? held.move : undefined);
 }
 
@@ -228,7 +242,7 @@ function sameTargetProblems(targets: readonly Targeted[]): Problem[] {
     seen.set(key, held);
     const clash = clashOf(held, op);
     if (clash !== undefined) {
-      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace, patch or line ops; line ops may follow each other).`;
+      const message = `ops[${clash.index}] already ${OP_VERBS[clash.op]} ${id}; write one op per ${type} (a move may join a replace, patch or line ops; a patch may join line ops; line ops may follow each other).`;
       problems.push(problem(['ops', op.index, 'id'], 'sameTarget', message));
     } else if (op.op === 'move') held.move = op;
     else if (isLineOp(op.op)) held.lines ??= op;
@@ -280,6 +294,8 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
     const stale = target.fresh ? null : staleProblem(op, targeted, input);
     if (stale !== null) problems.push(stale);
     else targets.push(targeted);
+    const unmatched = target.fresh ? null : unmatchedProblem(op, targeted, input);
+    if (unmatched !== null) problems.push(unmatched);
   }
   const clashes = sameTargetProblems(targets.filter(({ op }) => op.op !== 'create'));
   problems.push(...clashes);
@@ -289,7 +305,9 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
   const batch = createBatch(input, ops, allocated.names, deleted, moved, allocated.created);
   const edits: { readonly op: ParsedOp; readonly type: EntityType; readonly edit: (draft: Draft) => void }[] =
     [];
-  for (const { op, type, id } of targets) {
+  // Line ops validate last, each on the rule a patch and the line ops before it leave.
+  const lineOpsLast = [...targets].sort((a, b) => Number(isLineOp(a.op.op)) - Number(isLineOp(b.op.op)));
+  for (const { op, type, id } of lineOpsLast) {
     const validation = validateOp(HANDLERS[type], op, id, batch);
     if (validation === undefined) continue;
     if (validation.ok) edits.push({ op, type, edit: validation.apply });
@@ -306,5 +324,7 @@ export function planBatch(input: BatchInput, rawOps: readonly unknown[]): PlanRe
       a.op.index - b.op.index,
   );
   const names = new Map([...allocated.names].map(([name, entry]) => [name, entry.id]));
-  return { ok: true, plan: { edits: sorted.map(({ edit }) => edit), names, created: allocated.created } };
+  const labels = labelStep(batch);
+  const ordered = [...sorted.map(({ edit }) => edit), ...(labels === null ? [] : [labels])];
+  return { ok: true, plan: { edits: ordered, names, created: allocated.created } };
 }

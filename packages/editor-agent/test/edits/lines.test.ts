@@ -55,7 +55,55 @@ function documented(signature: string, field: LineField, fields: readonly LineFi
   return signature.slice(from, end);
 }
 
+/** A batch of no ops on the fixture map with `script`. */
+function emptyBatch(written: ScriptDocument = script()) {
+  const map = agentMapPort(agentModel(written));
+  const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };
+  const { model } = map;
+  const { texts, briefing } = scopeOf(model, null);
+  const documents = { script: model.main.script, texts, briefing };
+  return createBatch(
+    { map: model, scope: null, documents, editor: model.editor, ports },
+    [],
+    new Map(),
+    new Set(),
+    new Set(),
+  );
+}
+
+const SPAWN = { kind: 'spawnPeople', job: 'carrier', point: 'p1', count: 1 };
+
 describe('a line an agent writes', () => {
+  it('refuses a seat the map does not list, naming its seats, and never blames the tribe beside it', () => {
+    const batch = emptyBatch();
+    const check = (raw: object) => checkLine({ raw, path: ['actions', 0], list: 'actions' }, batch).problems;
+
+    expect(check({ ...SPAWN, seat: 9 })).toEqual([
+      {
+        path: ['actions', 0, 'seat'],
+        code: 'unknownSeat',
+        message:
+          'got 9, a seat this map does not list. Its seats: 0 (viking), 1 (viking), 2 (frank); or "wild".',
+      },
+    ]);
+    expect(check({ ...SPAWN, seat: 9, tribe: 'viking' }).map((each) => each.code)).toEqual(['unknownSeat']);
+    expect(check(SPAWN).map((each) => [each.path?.at(-1), each.code])).toEqual([['seat', 'missingField']]);
+    expect(check({ ...SPAWN, seat: 2 })).toEqual([]);
+    expect(check({ ...SPAWN, seat: 'wild', tribe: 'wolves' })).toEqual([]);
+  });
+
+  it('reports every problem of a line, checking the fields whose form passed', () => {
+    const batch = emptyBatch();
+    const problems = checkLine(
+      { raw: { kind: 'sendPeople', people: 'g3', point: 5 }, path: ['actions', 0], list: 'actions' },
+      batch,
+    ).problems;
+    expect(problems.map((each) => [each.path?.at(-1), each.code])).toEqual([
+      ['point', 'invalidValue'],
+      ['people', 'wrongKind'],
+    ]);
+  });
+
   it('may leave out every optional field of a catalogue example and then holds the documented value', () => {
     const map = agentMapPort(agentModel(script()));
     const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };

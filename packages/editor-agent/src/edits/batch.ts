@@ -5,7 +5,7 @@ import {
   type MapContent,
   type ScopeDocuments,
 } from '@open-northland/editor/model';
-import { ownGroups, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import { type ActionKind, ownGroups, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
 import {
   clipText,
@@ -19,8 +19,8 @@ import {
   TextId,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
-import { mapLanguages } from '../reads/words.js';
-import { bareId } from '../session/index.js';
+import { bareId, MAIN_SCOPE, scopeName, scopeNames, splitQualified } from '../session/index.js';
+import { mapLanguages } from '../words/index.js';
 import type { ParsedOp } from './envelope.js';
 import type { EntityType, RefTarget } from './handler.js';
 import { type NamedThing, nearestThings, nearestWords } from './nearest.js';
@@ -135,6 +135,48 @@ function textLabel(text: Readonly<Record<string, string | undefined>> | undefine
   return undefined;
 }
 
+/** The actions that cross from one scope to another: to a sub-map, and back to the map that started it. */
+const TRAVEL_KINDS = ['travelToMap', 'returnToMainMap'] as const satisfies readonly ActionKind[];
+
+/**
+ * Why `written`, an id qualified by another scope than the batch's, cannot stand: a scope the map does
+ * not have, or another scope's id, which an op may write only in a call on that scope (`target`) and a
+ * field never names (`reference`), as each scope's script names its own ids.
+ */
+export function scopeProblem(
+  input: Pick<BatchInput, 'map' | 'scope'>,
+  written: string,
+  path: JsonPath,
+  use: 'target' | 'reference',
+): Problem {
+  const { map, scope } = input;
+  const split = splitQualified(written);
+  const named = split?.scope ?? '';
+  const bare = split?.id ?? written;
+  if (map.subMaps.size === 0) {
+    return problem(
+      path,
+      'unknownScope',
+      `got "${written}". This map has no sub-maps: write ids bare, "${bare}".`,
+    );
+  }
+  if (named !== MAIN_SCOPE && ![...map.subMaps.keys()].some((id) => id === named)) {
+    return problem(
+      path,
+      'unknownScope',
+      `got "${written}"; the map has no scope "${named}". Scopes: ${scopeNames(map)}.`,
+    );
+  }
+  const here = scopeName(scope);
+  if (use === 'target') {
+    const message = `${written} belongs to scope "${named}", and this call writes "${here}". Send its ops in a call with scope "${named}".`;
+    return problem(path, 'otherScope', message);
+  }
+  const [to, back] = TRAVEL_KINDS;
+  const message = `${written} is an id of scope "${named}"; an op names ids of its own scope ("${here}") only. Each scope's rules run on their own map: a rule reaches a sub-map only by a ${to} action, and the map that started it by ${back}.`;
+  return problem(path, 'otherScope', message);
+}
+
 const storedByScript = new WeakMap<ScriptDocument, ReadonlyMap<string, StoredRule>>();
 
 /** Every rule of `script` with its folder, by id; built once per script. */
@@ -243,7 +285,7 @@ export function createBatch(
     }
     if (target === 'subMap') return { ok: true, id: written };
     const bare = bareId(scope, written);
-    return bare.ok ? bare : { ok: false, problem: problem(path, 'otherScope', bare.refusal.message) };
+    return bare.ok ? bare : { ok: false, problem: scopeProblem(input, written, path, 'reference') };
   };
 
   const missing = (id: string, target: RefTarget, path: JsonPath, kind?: string): Problem | null => {

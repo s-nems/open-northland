@@ -50,7 +50,7 @@ describe('apply_edits line ops', () => {
         list: 'conditions',
         index: 0,
         expect: { kind: 'seatDefeated' },
-        set: { seat: 3 },
+        set: { seat: 1 },
       },
     ]);
     const unknown = await apply(ports, [
@@ -66,7 +66,7 @@ describe('apply_edits line ops', () => {
 
     expect(reply.isError).toBe(false);
     expect(ruleOf(map, 'r3').conditions).toEqual([
-      { kind: 'seatDefeated', seat: 3 },
+      { kind: 'seatDefeated', seat: 1 },
       { kind: 'timePassed', seconds: 60 },
     ]);
     expect(unknown.text).toContain('ops[0].set.rule  unknownId');
@@ -171,6 +171,61 @@ describe('apply_edits line ops', () => {
     expect(map.history.undo()).toBeNull();
   });
 
+  it('reports how a rule reads back once a line added with at stands in its place', async () => {
+    const ports = portsOf(
+      editorRules.withRule(rulesScript(), 'r3', (rule) => ({
+        ...rule,
+        conditions: [
+          { kind: 'seatDefeated', seat: 2 },
+          { kind: 'always' },
+          { kind: 'timePassed', seconds: 60 },
+        ],
+      })),
+    );
+    const map = mapOf(ports);
+
+    const reply = await apply(ports, [
+      { op: 'add_lines', id: 'r3', at: 1, conditions: [{ kind: 'timePassed', seconds: 10 }] },
+    ]);
+
+    expect(ruleOf(map, 'r3').conditions).toEqual([
+      { kind: 'seatDefeated', seat: 2 },
+      { kind: 'timePassed', seconds: 10 },
+      { kind: 'always' },
+    ]);
+    expect(reply.text).toContain(
+      'note: r3: the editor took out its pause for the new time condition; it reads back as repeat true.',
+    );
+  });
+
+  it('applies a patch of a rule header and line ops of the same rule in one batch, the patch first', async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+
+    const reply = await apply(ports, [
+      { op: 'add_lines', id: 'r2', actions: [{ kind: 'switchOffRule', rule: 'r5' }] },
+      { op: 'patch', type: 'rule', id: 'r2', value: { label: 'Danina' } },
+      { op: 'remove_line', id: 'r2', list: 'actions', index: 0, expect: { kind: 'openTribute' } },
+    ]);
+    const replaced = await apply(ports, [
+      { op: 'patch', type: 'rule', id: 'r2', value: { label: 'Again' } },
+      { op: 'patch', type: 'rule', id: 'r2', value: { active: true } },
+    ]);
+
+    expect(reply.isError).toBe(false);
+    expect(ruleOf(map, 'r2')).toMatchObject({
+      label: 'Danina',
+      actions: [
+        { kind: 'setSignal', seat: 1, signal: 'sg1', raised: true },
+        { kind: 'switchOnRule', rule: 'r3' },
+        { kind: 'switchOffRule', rule: 'r5' },
+      ],
+    });
+    expect(map.history.undo()).not.toBeNull();
+    expect(map.history.undo()).toBeNull();
+    expect(replaced.text).toContain('ops[1].id  sameTarget  ops[0] already patches r2');
+  });
+
   it('refuses a second interval and reports a pause the new time condition takes out', async () => {
     const ports = portsOf(
       editorRules.withRule(rulesScript(), 'r5', (rule) => ({
@@ -190,7 +245,9 @@ describe('apply_edits line ops', () => {
       'ops[0].conditions[0]  oneInterval  r5 repeats on an interval (repeat {"every":30})',
     );
     expect(paced.isError).toBe(false);
-    expect(paced.text).toContain('note: r3: the new time paces the rule, so the editor took out its pause');
+    expect(paced.text).toContain(
+      'note: r3: the editor took out its pause for the new time condition; it reads back as repeat {"every":10}.',
+    );
     expect(ruleOf(map, 'r3').conditions).toContainEqual(timer);
   });
 });

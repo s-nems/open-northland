@@ -102,6 +102,8 @@ function rewrite<Op extends 'replace' | 'patch'>(mode: Op): OpHandler<Op> {
       const same = jsonFingerprint(write.rule) === jsonFingerprint(stored.rule);
       const rule = same ? stored.rule : write.rule;
       batch.written.set(ruleId, rule);
+      // Line ops of the rule beside a patch validate after it, on the patched rule.
+      batch.lineDraft.script = withRule(batch.lineDraft.script, ruleId, () => rule);
       const change = same ? 'unchanged' : mode === 'replace' ? 'replaced' : 'patched';
       return {
         ok: true,
@@ -149,6 +151,13 @@ const remove: OpHandler<'delete'> = {
   },
 };
 
+/** The rule that follows `anchor` in its folder, `moved` left out; null at the folder's end. */
+function ruleAfter(script: ScriptDocument, anchor: RuleId, moved: RuleId): RuleId | null {
+  const rules = script.folders.find((folder) => folder.rules.some((rule) => rule.id === anchor))?.rules ?? [];
+  const rest = rules.filter((rule) => rule.id !== moved);
+  return rest[rest.findIndex((rule) => rule.id === anchor) + 1]?.id ?? null;
+}
+
 /** The folder rule `before` stands in once the batch is applied, as far as validation knows it. */
 function folderOfRule(batch: Batch, before: RuleId): FolderId | undefined {
   return batch.placed.get(before) ?? batch.storedRule(before)?.folder;
@@ -161,9 +170,15 @@ const move: OpHandler<'move'> = {
     const problems: Problem[] = [];
     let folder: FolderId | undefined;
     let before: RuleId | null = null;
-    if (op.folder === undefined && (op.before === undefined || op.before === null)) {
-      const message = 'A move names folder (to the end of it), before (in front of that rule), or both.';
+    let after: RuleId | null = null;
+    if (op.folder === undefined && typeof op.before !== 'string' && op.after === undefined) {
+      const message =
+        'A move names folder (to the end of it), before or after a rule (next to it), or folder with one of them.';
       problems.push(problem(opPath(op.index, 'folder'), 'missingField', message));
+    }
+    if (typeof op.before === 'string' && op.after !== undefined) {
+      const message = 'A move names before or after, not both.';
+      problems.push(problem(opPath(op.index, 'after'), 'invalidValue', message));
     }
     if (op.folder !== undefined) {
       const at = opPath(op.index, 'folder');
@@ -173,38 +188,47 @@ const move: OpHandler<'move'> = {
       // A folder found among the scope's folders carries the folder prefix.
       else if (named.ok) folder = named.id as FolderId;
     }
-    if (typeof op.before === 'string') {
-      const at = opPath(op.index, 'before');
-      const named = batch.resolve(op.before, 'rule', at);
+    const neighbour = (written: string, key: 'before' | 'after'): RuleId | null => {
+      const at = opPath(op.index, key);
+      const named = batch.resolve(written, 'rule', at);
       const gone = named.ok ? batch.missing(named.id, 'rule', at) : named.problem;
       if (gone !== null) problems.push(gone);
       else if (named.ok && named.id === ruleId) {
-        problems.push(problem(at, 'invalidValue', `got "${op.before}", the moved rule itself.`));
+        problems.push(problem(at, 'invalidValue', `got "${written}", the moved rule itself.`));
       } else if (named.ok && batch.moved.has(named.id)) {
-        const message = `got "${op.before}", which this batch moves too; place rules relative to rules that stay.`;
+        const message = `got "${written}", which this batch moves too; place rules relative to rules that stay.`;
         problems.push(problem(at, 'invalidValue', message));
-      } else if (named.ok) before = named.id as RuleId;
-    }
+      } else if (named.ok) return named.id as RuleId;
+      return null;
+    };
+    if (typeof op.before === 'string') before = neighbour(op.before, 'before');
+    if (op.after !== undefined) after = neighbour(op.after, 'after');
     if (problems.length > 0) return refused(...problems);
-    const anchor = before;
-    if (anchor !== null && folder !== undefined) {
+    const next = after === null ? null : { rule: after, key: 'after' as const, written: op.after };
+    const named = before === null ? next : { rule: before, key: 'before' as const, written: op.before };
+    if (named !== null && folder !== undefined) {
       const wanted = folder;
       batch.deferred.push(() => {
-        const holder = folderOfRule(batch, anchor);
+        const holder = folderOfRule(batch, named.rule);
         if (holder === undefined || holder === wanted) return [];
-        const message = `got "${op.before}", which stands in ${holder}, not in ${wanted}. Leave folder out to move into its folder.`;
-        return [problem(opPath(op.index, 'before'), 'invalidValue', message)];
+        const message = `got "${named.written}", which stands in ${holder}, not in ${wanted}. Leave folder out to move into its folder.`;
+        return [problem(opPath(op.index, named.key), 'invalidValue', message)];
       });
     }
     return {
       ok: true,
       apply(draft) {
+        const anchor = named?.rule ?? null;
         const target = folder ?? (anchor === null ? undefined : folderOfIn(draft.script, anchor));
         if (target === undefined) throw new Error(`apply_edits: rule ${anchor} has no folder`);
         if (anchor !== null && folderOfIn(draft.script, anchor) !== target) {
           throw new Error(`apply_edits: rule ${anchor} is not in ${target}`);
         }
-        const edit = moveEdit(draft.script, [ruleId], { folder: target, before: anchor });
+        const place = {
+          folder: target,
+          before: after === null ? before : ruleAfter(draft.script, after, ruleId),
+        };
+        const edit = moveEdit(draft.script, [ruleId], place);
         if (edit === null) {
           record(draft, [], { type: 'rule', id: ruleId, change: 'unchanged' });
           return;
@@ -216,7 +240,8 @@ const move: OpHandler<'move'> = {
   },
 };
 
-/** Rules: written whole by create and replace, header fields by patch, placed by move. */
+/** Rules: written whole by create and replace, header fields by patch, placed by move before or after a
+ *  rule or at a folder's end. */
 export const RULE_HANDLER: EntityHandler = {
   target: 'rule',
   newId: (_op, documents) => ({ prefix: RULE_PREFIX, taken: storedRules(documents.script).keys() }),

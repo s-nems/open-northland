@@ -77,21 +77,19 @@ function agentLines(
   return { lines: folded.conditions, offset: foldedFirst(folded) };
 }
 
-/** How a line op changed the pace of rule `id`, as the agent reads it back. */
-function paceNotes(id: RuleId, before: Rule, after: Rule, pause: PacedEdit['pause']): string[] {
+/** How a line op changed the pace of rule `id` from `before` to `after`, the rule it leaves, as the
+ *  agent reads it back: what the editor did to the pause on each line, else the new read-back. */
+function paceNotes(id: RuleId, before: Rule, after: Rule, pauses: readonly PacedEdit['pause'][]): string[] {
   const was = JSON.stringify(foldedRepeat(before).repeat);
   const now = JSON.stringify(foldedRepeat(after).repeat);
   const reads = `it reads back as repeat ${now}`;
-  switch (pause) {
-    case 'removed':
-      return [`${id}: the new time paces the rule, so the editor took out its pause: ${reads}.`];
-    case 'added':
-      return [`${id} lost its last time condition and got the default pause: ${reads}.`];
-    case 'unpaced':
-      return [`${id} now repeats with no time condition and fires at every check while its conditions hold.`];
-    case null:
-      return was === now ? [] : [`${id}: ${reads}, was ${was}.`];
-  }
+  const said: Readonly<Record<NonNullable<PacedEdit['pause']>, string>> = {
+    removed: `${id}: the editor took out its pause for the new time condition; ${reads}.`,
+    added: `${id} lost its last time condition and got the default pause: ${reads}.`,
+    unpaced: `${id} now repeats with no time condition and fires at every check while its conditions hold.`,
+  };
+  const notes = pauses.flatMap((pause) => (pause === null ? [] : [said[pause]]));
+  return notes.length === 0 && was !== now ? [`${id}: ${reads}, was ${was}.`] : notes;
 }
 
 /** What a validated line op leaves: the rule, what to tell, and the texts its inline texts write. */
@@ -230,7 +228,7 @@ function homeOf(batch: Batch, id: RuleId, list: LineList, line: TypedLine) {
   const stored = batch.storedRule(id)?.rule;
   const lines: readonly TypedLine[] = stored === undefined ? [] : stored[list];
   const index = lines.indexOf(line);
-  return index < 0 ? undefined : { rule: id, list, index };
+  return index < 0 ? undefined : { kind: 'line' as const, rule: id, list, index };
 }
 
 /** `set_fields`: named fields of one line, the line guarded by `expect` and checked as a written one. */
@@ -265,7 +263,7 @@ export const SET_FIELDS: OpHandler<'set_fields'> = {
     const edit = setLine(batch.lineDraft.script, ruleId, stored, listed(op.list, checked.line));
     const after = ruleIn(edit.script, ruleId) ?? rule;
     return settled(batch, ruleId, edit.script, {
-      notes: paceNotes(ruleId, rule, after, null),
+      notes: paceNotes(ruleId, rule, after, []),
       texts: checked.texts,
     });
   },
@@ -281,7 +279,7 @@ export const REMOVE_LINE: OpHandler<'remove_line'> = {
     const edit = deleteLine(batch.lineDraft.script, ruleId, op.list, stored);
     const after = ruleIn(edit.script, ruleId) ?? rule;
     const gone = rule[op.list].length - after[op.list].length;
-    const notes = paceNotes(ruleId, rule, after, edit.pause);
+    const notes = paceNotes(ruleId, rule, after, [edit.pause]);
     const rest = gone - 1;
     const continuing = rest === 1 ? 'the line that continues' : `the ${rest} lines that continue`;
     if (rest > 0) notes.unshift(`${ruleId}: ${at(op.list, op.line)} went with ${continuing} its row.`);
@@ -388,7 +386,7 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
     }
     const problems: Problem[] = [];
     const texts: TextWrite[] = [];
-    const notes: string[] = [];
+    const pauses: PacedEdit['pause'][] = [];
     let script = batch.lineDraft.script;
     for (const { list, raw } of lists) {
       for (const [index, written] of raw.entries()) {
@@ -418,7 +416,7 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
           continue;
         }
         const after = ruleIn(added.script, ruleId) ?? before;
-        notes.push(...paceNotes(ruleId, before, after, added.pause));
+        pauses.push(added.pause);
         texts.push(...checked.texts);
         script = added.script;
         if (placing === null) continue;
@@ -429,6 +427,7 @@ export const ADD_LINES: OpHandler<'add_lines'> = {
       }
     }
     if (problems.length > 0) return refused(...problems);
+    const notes = paceNotes(ruleId, rule, ruleIn(script, ruleId) ?? rule, pauses);
     return settled(batch, ruleId, script, { notes, texts });
   },
 };

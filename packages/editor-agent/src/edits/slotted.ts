@@ -9,7 +9,6 @@ import {
   labelOf,
   labelText,
   recordThing,
-  relabelled,
   roomProblem,
   type ThingRow,
   thingHandler,
@@ -33,12 +32,11 @@ function create(type: Slotted): OpHandler<'create'> {
       const room = roomProblem(batch, type, op.index);
       if (room !== null) problems.push(room);
       if (problems.length > 0 || !label.ok) return refused(...problems);
-      claimLabel(batch, kinOf(type), id, label.write, op.index);
-      const name = label.write.written ? label.write.label : undefined;
+      claimLabel(batch, { type, kin: kinOf(type) }, id, label.write, op.index);
       return {
         ok: true,
         apply(draft) {
-          const edit = ADD[type](draft.script, name);
+          const edit = ADD[type](draft.script, undefined);
           if (edit.id !== id) throw new Error(`apply_edits: ${type} ${id} came out as ${edit.id}`);
           draft.script = edit.script;
           recordThing(draft, edit.parts, { type, id, change: 'created' });
@@ -58,16 +56,9 @@ function patch(type: Slotted): OpHandler<'patch'> {
       else if (!label.write.written)
         problems.push(problem(path, 'missingField', `A patch of a ${type} writes its label.`));
       if (problems.length > 0 || !label.ok) return refused(...problems);
-      claimLabel(batch, kinOf(type), id, label.write, op.index);
-      return {
-        ok: true,
-        apply(draft) {
-          const before = draft.script;
-          draft.script = relabelled(before, id, label.write);
-          const same = draft.script === before;
-          recordThing(draft, same ? [] : ['rules'], { type, id, change: same ? 'unchanged' : 'patched' });
-        },
-      };
+      claimLabel(batch, { type, kin: kinOf(type) }, id, label.write, op.index);
+      // The label step writes the label and reports it changed.
+      return { ok: true, apply: (draft) => recordThing(draft, [], { type, id, change: 'unchanged' }) };
     },
   };
 }

@@ -18,7 +18,8 @@ const lineAt = { id: z.string(), list: z.enum(LINE_LISTS), index: z.number().int
 /** The keys of each op beside `op` and `type`. */
 const OP_SCHEMAS = {
   create: z.object({ as: z.string().optional(), value: record.optional() }),
-  replace: z.object({ id: z.string(), if_match: z.string(), value: record }),
+  // A replace without if_match is refused by the engine, which knows the etag to print.
+  replace: z.object({ id: z.string(), if_match: z.string().optional(), value: record }),
   patch: z.object({ id: z.string(), if_match: z.string().optional(), value: record }),
   delete: z.object({
     id: z.string(),
@@ -30,6 +31,7 @@ const OP_SCHEMAS = {
     if_match: z.string().optional(),
     folder: z.string().optional(),
     before: z.string().nullable().optional(),
+    after: z.string().optional(),
   }),
   add_lines: z.object({
     id: z.string(),
@@ -44,12 +46,38 @@ const OP_SCHEMAS = {
 export type OpName = keyof typeof OP_SCHEMAS;
 const OP_NAMES = Object.keys(OP_SCHEMAS) as OpName[];
 
-/** The ops that write lines of one rule; their `type` may be left out. */
+/** The ops that write lines of one rule. */
 export type LineOpName = 'add_lines' | 'set_fields' | 'remove_line';
 const LINE_OPS: ReadonlySet<string> = new Set<LineOpName>(['add_lines', 'set_fields', 'remove_line']);
 export const isLineOp = (op: string): op is LineOpName => LINE_OPS.has(op);
-/** The type a line op writes when it names none. */
-const LINE_OP_TYPE = 'rule';
+/** The ops only a rule takes, whose `type` may be left out, and the type they write then. */
+const RULE_ONLY_OPS: ReadonlySet<string> = new Set<OpName>([
+  'add_lines',
+  'set_fields',
+  'remove_line',
+  'move',
+]);
+const RULE_TYPE = 'rule';
+
+const PATCH_OR_REPLACE =
+  'patch writes the fields given, replace a whole entity with if_match, set_fields fields of one rule line';
+const DELETE_OR_REMOVE_LINE = 'delete takes an entity away, remove_line one line or action row of a rule';
+const CREATE_OR_ADD_LINES = 'create makes a new entity, add_lines adds lines to a stored rule';
+/** The ops an op word other tools use stands for, and how they differ. */
+const OP_SYNONYMS: Readonly<Record<string, string>> = {
+  update: PATCH_OR_REPLACE,
+  edit: PATCH_OR_REPLACE,
+  modify: PATCH_OR_REPLACE,
+  set: PATCH_OR_REPLACE,
+  change: PATCH_OR_REPLACE,
+  rename: 'patch writes a new label',
+  remove: DELETE_OR_REMOVE_LINE,
+  del: DELETE_OR_REMOVE_LINE,
+  add: CREATE_OR_ADD_LINES,
+  insert: CREATE_OR_ADD_LINES,
+  append: CREATE_OR_ADD_LINES,
+  new: CREATE_OR_ADD_LINES,
+};
 
 /** What each key of an op takes, for a refusal. */
 const KEY_TEXTS: Readonly<Record<string, string>> = {
@@ -60,6 +88,7 @@ const KEY_TEXTS: Readonly<Record<string, string>> = {
   uses: '"remove_lines": the lines of other rules that name the rule go with it',
   folder: 'a folder id "f<n>", or the $name of a folder this batch creates',
   before: 'a rule id "r<n>", a $name of a rule this batch creates, or null for the end of the folder',
+  after: 'a rule id "r<n>" or a $name of a rule this batch creates: the moved rule goes right after it',
   conditions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
   actions: `a list of at most ${MAX_LIST_ENTRIES} lines {"kind": ..., fields}`,
   at: 'the index of the line the new lines go in front of; left out, they go where the editor appends',
@@ -84,6 +113,8 @@ export interface CallArgs {
   readonly ops: readonly unknown[];
   readonly note: string;
   readonly requestId?: string;
+  /** Validate and answer what the batch would write, committing nothing. */
+  readonly dryRun: boolean;
 }
 
 export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -111,12 +142,13 @@ function keyProblem(object: Readonly<Record<string, unknown>>, key: string, path
   return problem([...path, key], 'invalidValue', `got ${sent(value)}. ${key} takes ${takes}.`);
 }
 
-const CALL_KEYS = ['scope', 'ops', 'note', 'request_id'] as const;
+const CALL_KEYS = ['scope', 'ops', 'note', 'request_id', 'dry_run'] as const;
 const CALL_TEXTS: Readonly<Record<(typeof CALL_KEYS)[number], string>> = {
   scope: '"main" or a sub-map id',
   ops: 'a list of at least one op object',
   note: `one line of 1..${MAX_NOTE_CHARS} characters naming the edit; the undo step takes it`,
   request_id: `a string of 1..${MAX_REQUEST_ID_CHARS} characters`,
+  dry_run: 'true to check the batch and see what it would write, applying nothing',
 };
 
 const CallSchema = z.object({
@@ -128,6 +160,7 @@ const CallSchema = z.object({
     .min(1)
     .regex(/^[^\r\n]*$/),
   request_id: z.string().min(1).max(MAX_REQUEST_ID_CHARS).optional(),
+  dry_run: z.boolean().optional(),
 });
 
 export type CallParse =
@@ -150,12 +183,13 @@ export function parseCall(args: unknown): CallParse {
   }
   const ops = Array.isArray(args.ops) ? args.ops.length : 0;
   if (!parsed.success || problems.length > 0) return { ok: false, problems, ops };
-  const { scope, request_id: requestId } = parsed.data;
+  const { scope, request_id: requestId, dry_run: dryRun = false } = parsed.data;
   return {
     ok: true,
     args: {
       ops: parsed.data.ops,
       note: parsed.data.note,
+      dryRun,
       ...(scope === undefined ? {} : { scope }),
       ...(requestId === undefined ? {} : { requestId }),
     },
@@ -179,7 +213,8 @@ export function parseOp(raw: unknown, index: number): OpParse {
     return { ok: false, problems: [problem(path, 'invalidValue', message)] };
   }
   const { op } = raw;
-  const type = raw.type === undefined && typeof op === 'string' && isLineOp(op) ? LINE_OP_TYPE : raw.type;
+  const type =
+    raw.type === undefined && typeof op === 'string' && RULE_ONLY_OPS.has(op) ? RULE_TYPE : raw.type;
   const problems: Problem[] = [];
   if (typeof type !== 'string') problems.push(keyProblem(raw, 'type', path, 'an entity type such as "rule"'));
   if (typeof op !== 'string') {
@@ -187,8 +222,10 @@ export function parseOp(raw: unknown, index: number): OpParse {
     return { ok: false, problems };
   }
   if (!isOpName(op)) {
-    const nearest = nearestWords(op, OP_NAMES, 1);
-    const message = `got ${sent(op)}. Did you mean ${nearest.join(', ')}? Ops: ${OP_NAMES.join(', ')}.`;
+    const synonym = OP_SYNONYMS[op.toLowerCase()];
+    const hint =
+      synonym === undefined ? `Did you mean ${nearestWords(op, OP_NAMES, 1).join(', ')}?` : `Use ${synonym}.`;
+    const message = `got ${sent(op)}. ${hint} Ops: ${OP_NAMES.join(', ')}.`;
     return { ok: false, problems: [...problems, problem([...path, 'op'], 'unknownOp', message)] };
   }
   const schema = OP_SCHEMAS[op];
