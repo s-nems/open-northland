@@ -83,8 +83,8 @@ function soldiers() {
   const actions: ActionLine[] = [
     ...r1.actions,
     spawn('none'),
-    spawn('g1', 10),
-    { kind: 'equipPeople', people: 'g1', good: 'mead' },
+    spawn('gp200', 10),
+    { kind: 'equipPeople', people: 'gp200', good: 'mead' },
   ];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
 }
@@ -144,7 +144,7 @@ describe('the people a rule gives', () => {
   it("keeps a shared group's equip lines apart and offers the line a group of its own instead", async () => {
     const { model } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
     click(ruleRow(1));
-    // Person u1 stands in g1, so its mead is a line of its own and the part offers no goods.
+    // Person u1 stands in gp200, so its mead is a line of its own and the part offers no goods.
     expect(control('actions:4:slot:equipment')).toBeUndefined();
     expect(control('actions:5:remove')).toBeDefined();
     click(control('actions:4:chip:equipment') as HTMLButtonElement);
@@ -155,7 +155,7 @@ describe('the people a rule gives', () => {
     expect(group?.label).toBe('Posiłki 1');
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
       spawn(group?.id ?? '', 10),
-      { kind: 'equipPeople', people: 'g1', good: 'mead' },
+      { kind: 'equipPeople', people: 'gp200', good: 'mead' },
     ]);
   });
 

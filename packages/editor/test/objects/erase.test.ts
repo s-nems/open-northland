@@ -157,7 +157,7 @@ describe('the eraser', () => {
       seat: 0,
       house: 'home',
       level: 0,
-      group: 'g1',
+      group: 'go1',
     } as const;
     const lodger = {
       id: 'u12' as const,
@@ -185,7 +185,7 @@ describe('the eraser', () => {
       {
         ...script,
         seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
-        groups: [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }],
+        groups: [{ id: 'go1', kind: 'buildings', trades: [offer] }],
         units: [...script.units, house, lodger, hidden],
       },
       ['units', 'seats'],
@@ -198,6 +198,6 @@ describe('the eraser', () => {
     const after = model.main.script;
     expect(after.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u9', 'u10', 'u12', 'u13']);
     expect(after.units.find((unit) => unit.id === 'u12')).not.toHaveProperty('home');
-    expect(after.groups).toEqual([{ id: 'g1', kind: 'buildings', number: 1 }]);
+    expect(after.groups).toEqual([{ id: 'go1', kind: 'buildings' }]);
   });
 });

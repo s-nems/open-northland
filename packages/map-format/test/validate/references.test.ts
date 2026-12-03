@@ -21,7 +21,7 @@ const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: 
 type Line = Record<string, unknown>;
 const refusedRule = (conditions: Line[], actions: Line[], fields: Record<string, unknown> = {}) =>
   refusalsOf(draft({ script: scriptWithRules([rule('r1', conditions, actions)], fields) }));
-const group = (id: string, kind: string, number: number) => ({ id, kind, number });
+const group = (id: string, kind: string) => ({ id, kind });
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
 const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
@@ -83,7 +83,7 @@ describe('references stage', () => {
   it('resolves every id a line names in its own script, texts and briefing', () => {
     const conditions = [
       { kind: 'pointRevealed', seat: 0, point: 'p9' },
-      { kind: 'groupInArea', group: 'g9', area: 'a9' },
+      { kind: 'groupInArea', group: 'gp9', area: 'a9' },
       { kind: 'ruleHolds', rule: 'r9' },
       { kind: 'tributePaid', tribute: 'tr9' },
     ];
@@ -114,16 +114,16 @@ describe('references stage', () => {
   });
 
   it('takes in a field of several kinds of group only a group of one of them', () => {
-    const groups = [group('g1', 'people', 1), group('g2', 'buildings', 2), group('g3', 'animals', 3)];
+    const groups = [group('gp1', 'people'), group('go2', 'buildings'), group('go3', 'animals')];
     const conditions = [
-      { kind: 'groupInArea', group: 'g1', area: 'a2' },
-      { kind: 'groupInArea', group: 'g2', area: 'a2' },
-      { kind: 'groupNear', group: 'g1', otherGroup: 'g3', range: 2 },
+      { kind: 'groupInArea', group: 'gp1', area: 'a2' },
+      { kind: 'groupInArea', group: 'go2', area: 'a2' },
+      { kind: 'groupNear', group: 'gp1', otherGroup: 'go3', range: 2 },
     ];
     const actions = [
-      { kind: 'addGoodsToGroup', group: 'g2', good: 'axe', amount: 1 },
-      { kind: 'addGoodsToGroup', group: 'g1', good: 'axe', amount: 1 },
-      { kind: 'transferGroup', group: 'g3', to: 0 },
+      { kind: 'addGoodsToGroup', group: 'go2', good: 'axe', amount: 1 },
+      { kind: 'addGoodsToGroup', group: 'gp1', good: 'axe', amount: 1 },
+      { kind: 'transferGroup', group: 'go3', to: 0 },
     ];
     const at = (list: string, index: number, field: string) =>
       `script folders.0.rules.0.${list}.${index}.${field}`;
@@ -133,7 +133,7 @@ describe('references stage', () => {
       `references.wrongKind @ ${at('actions', 1, 'group')}`,
       `references.wrongKind @ ${at('actions', 2, 'group')}`,
     ]);
-    const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'g3' }], [])], { groups });
+    const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'go3' }], [])], { groups });
     expect(refusalsOf(draft({ script: animals }))).toEqual([]);
     expect(warningsOf(draft({ script: animals }))).toEqual([]);
   });
@@ -149,15 +149,15 @@ describe('references stage', () => {
       vehicleType: 'handcart',
     };
     const units = [
-      { ...PERSON, group: 'g2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
-      { ...HOUSE, group: 'g9' },
+      { ...PERSON, group: 'go2', home: 'u3', work: 'u9', crews: { vehicle: 'u2', inside: true } },
+      { ...HOUSE, group: 'go9' },
       cart,
     ];
     const families = [
       { kind: 'couple', woman: 'u1', man: 'u2' },
       { kind: 'child', child: 'u9', mother: 'u3' },
     ];
-    expect(refused({ units, families, groups: [group('g2', 'buildings', 2)] })).toEqual([
+    expect(refused({ units, families, groups: [group('go2', 'buildings')] })).toEqual([
       'references.wrongKind @ script units.0.group',
       'references.wrongKind @ script units.0.home',
       'references.dangling @ script units.0.work',
@@ -176,7 +176,7 @@ describe('references stage', () => {
     };
     const fields = {
       seats: [{ ...SEAT, name: 't1', shortName: 't2' }],
-      groups: [{ ...group('g1', 'people', 1), name: 't3' }],
+      groups: [{ ...group('gp1', 'people'), name: 't3' }],
       modules: { gearSchedule },
       folders: [{ id: 'f1', rules: [rule('r1', [], [], { objective: 't5' })] }],
     };
@@ -258,8 +258,8 @@ describe('references stage', () => {
         { kind: 'picture', asset: voice.id },
         { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
         { kind: 'speech', speaker: 't2', text: 't1' },
-        { kind: 'view', shows: { kind: 'person', group: 'g99' } },
-        { kind: 'view', shows: { kind: 'portrait', group: 'g5' } },
+        { kind: 'view', shows: { kind: 'person', group: 'gp99' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'go5' } },
       ],
     };
     const converted = {
@@ -269,14 +269,14 @@ describe('references stage', () => {
         pol: [
           { kind: 'picture', asset: 'f'.repeat(16) },
           { kind: 'voice', asset: image.id },
-          { kind: 'lookAtGroup', group: 'g5' },
-          { kind: 'lookAtGroup', group: 'g6' },
-          { kind: 'lookAtGroup', group: 'g98' },
+          { kind: 'lookAtGroup', group: 'go5' },
+          { kind: 'lookAtGroup', group: 'go6' },
+          { kind: 'lookAtGroup', group: 'gv98' },
           {
             kind: 'views',
             views: [
               { kind: 'node', hx: 1, hy: 1 },
-              { kind: 'person', group: 'g5' },
+              { kind: 'person', group: 'go5' },
             ],
           },
         ],
@@ -286,8 +286,8 @@ describe('references stage', () => {
     // A view shows a person, so its group is a people group; a move goes to people, vehicles or buildings.
     const groups = script({
       groups: [
-        { id: 'g5', kind: 'buildings', number: 5 },
-        { id: 'g6', kind: 'animals', number: 6 },
+        { id: 'go5', kind: 'buildings' },
+        { id: 'go6', kind: 'animals' },
       ],
     });
     const map = draft({ meta: listed, assets, script: groups, briefing: briefing([page, converted]) });

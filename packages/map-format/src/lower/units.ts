@@ -5,6 +5,7 @@ import {
   PERSONAL_FIGHT_TRACK,
   type TerrainEntities,
 } from '@open-northland/data';
+import { idNumber } from '../ids.js';
 import {
   CATAPULT_TRACK,
   type Family,
@@ -66,7 +67,7 @@ export function lowerUnits(
     return { hx: unit.hx, hy: unit.hy };
   };
   const missionId = (group: string | undefined, where: string) =>
-    group === undefined ? {} : { missionId: named(groups, group, where).number };
+    group === undefined ? {} : { missionId: idNumber(named(groups, group, where).id) };
   const goods = (stock: readonly { readonly good: string; readonly amount: number }[] | undefined) =>
     stock === undefined ? {} : { goods: stock.map(({ good, amount }) => ({ name: good, count: amount })) };
 

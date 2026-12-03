@@ -80,7 +80,7 @@ describe('a set of objects', () => {
     const by = shiftBetween({ hx: 4, hy: 4 }, { hx: 5, hy: 5 });
     const { history } = commit(model, { kind: 'move', set: everything(), by });
     const { script, terrain } = model.main;
-    expect(script.units.find((unit) => unit.id === 'u7')).toMatchObject({ hx: 7, hy: 15, group: 'g1' });
+    expect(script.units.find((unit) => unit.id === 'u7')).toMatchObject({ hx: 7, hy: 15, group: 'gp1' });
     // A node of an even row lands half a node further east on an odd one, as every node shifts alike.
     expect(script.units.find((unit) => unit.id === 'u5')).toMatchObject({ hx: 9, hy: 11 });
     expect(terrain.lanes.objectType[node(TREE.hx, TREE.hy)]).toBe(NO_OBJECT);

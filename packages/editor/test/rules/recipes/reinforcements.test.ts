@@ -142,12 +142,12 @@ describe('„Posiłki”', () => {
   it('numbers the men and the ship apart, so the ship’s commander, who carries its number, is none of the men', () => {
     const { model } = openWithScript(rulesScript());
     const ship = { vehicleType: 'ship_small', seats: 19, at: { held: 'p1' }, board: { held: 'p1' } } as const;
-    // A vehicle group of the map holds the lowest number the people's own space lacks.
+    // A vehicle group of the map holds a number below the people's largest.
     const { script } = model.main;
     model.setDocument(
       null,
       'script',
-      { ...script, groups: [...script.groups, { id: 'g9', kind: 'vehicles', number: 1 }] },
+      { ...script, groups: [...script.groups, { id: 'gv1', kind: 'vehicles' }] },
       ['rules'],
     );
     const written = swapped(
@@ -155,8 +155,8 @@ describe('„Posiłki”', () => {
       reinforcements(model, null, { ...BY_LAND, ship, camera: false }, NAMES),
     ).script;
     const [men, vessel] = written.groups.slice(-2);
-    // The men skip 1, which the vehicles hold; the ship skips 1, its own space's, and 2, the men's.
-    expect([men?.kind, men?.number, vessel?.kind, vessel?.number]).toEqual(['people', 2, 'vehicles', 3]);
+    // The men follow the largest number of either space; the ship follows the men.
+    expect([men?.id, vessel?.id]).toEqual(['gp201', 'gv202']);
   });
 
   it('refuses no men, or more than the ship seats', () => {

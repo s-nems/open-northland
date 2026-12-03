@@ -82,7 +82,6 @@ export const groups = {
   },
   emptyGroup: 'Usuń wszystkich z grupy',
   emptied: 'Grupa {group} nie ma już nikogo na mapie.',
-  sharedNumber: 'Nr {number} nosi też grupa {other}: gra ich nie rozróżni.',
   usedBy: 'Używają jej reguły',
   unused: 'Żadna reguła nie używa tej grupy.',
   computer: 'Używa jej też plan komputera: {seats}.',

@@ -1,6 +1,8 @@
-import { SubMapId } from '@open-northland/data';
+import { KEEP_GROUP_NUMBER, SubMapId } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { CampaignPair, MapId, SquareId, SUB_MAP_CAMPAIGN_ID, TextId } from '../src/ids.js';
+import { CampaignPair, GroupId, MapId, SquareId, SUB_MAP_CAMPAIGN_ID, TextId } from '../src/ids.js';
+import { ScriptDocument } from '../src/script/document.js';
+import { script } from './validate/fixture.js';
 
 describe('identifiers', () => {
   it('reads a numbered id as its prefix and a number without leading zeros of at most 9 digits', () => {
@@ -10,6 +12,18 @@ describe('identifiers', () => {
     }
     expect(SquareId.safeParse('sq3').success).toBe(true);
     expect(SubMapId.safeParse('sq3').success).toBe(false);
+  });
+
+  it('numbers a group by a prefix per number space, never 0 and never the people number of keep', () => {
+    for (const id of ['gp1', 'gv7', 'go123456789']) expect(GroupId.safeParse(id).success).toBe(true);
+    for (const id of ['g1', 'gp0', 'go0', `gp${KEEP_GROUP_NUMBER}`, 'gv1234567890']) {
+      expect(GroupId.safeParse(id).success).toBe(false);
+    }
+    expect(GroupId.safeParse(`go${KEEP_GROUP_NUMBER}`).success).toBe(true);
+    const groups = (...rows: object[]) => ScriptDocument.safeParse(script({ groups: rows })).success;
+    expect(groups({ id: 'go5', kind: 'buildings' }, { id: 'go6', kind: 'animals' })).toBe(true);
+    expect(groups({ id: 'gp5', kind: 'vehicles' })).toBe(false);
+    expect(groups({ id: 'gv5', kind: 'animals' })).toBe(false);
   });
 
   it('takes a folder slug or a lowercase UUID as a map id', () => {

@@ -1,5 +1,5 @@
 import { type GroupChoice, groupMembers } from '@open-northland/editor/rules';
-import type { Group, GroupId, Unit, UnitId } from '@open-northland/map-format';
+import { type Group, type GroupId, idNumber, type Unit, type UnitId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -45,7 +45,8 @@ export function heroField(
   const script = () => ctx.scope.script;
   const quoted = (text: string) => formatMessage(ctx.words.rules.vocabulary.values.quoted, { text });
   const groupName = (group: Group) =>
-    shownLabel(group.label) ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ??
+    formatMessage(ctx.words.rules.slots.groupNumber, { number: idNumber(group.id) });
   const unitOf = (id: UnitId): Unit | undefined => script().units.find((each) => each.id === id);
   const unitName = (unit: Unit): string =>
     formatMessage(said.picked, {

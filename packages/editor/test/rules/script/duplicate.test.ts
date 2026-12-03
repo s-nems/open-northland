@@ -84,7 +84,7 @@ describe('duplicating rules', () => {
 /** The fixture with rule `r4` running `actions`, and group `g9` of people nobody else reaches. */
 function withActions(actions: readonly ActionLine[]): ScriptDocument {
   const script = rulesScript();
-  const grouped = { ...script, groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }] };
+  const grouped = { ...script, groups: [...script.groups, { id: 'gp9', kind: 'people' }] };
   return withRule(grouped as ScriptDocument, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
 }
 const won: ActionLine = { kind: 'winMatch', seat: 0 };
@@ -148,7 +148,7 @@ describe('duplicating a line', () => {
   });
 
   it('gives a copy of people with equipment a group of its own, its goods going along', () => {
-    const script = withActions([squad('g9'), equip('g9', 'mail'), equip('g9', 'mead'), won]);
+    const script = withActions([squad('gp9'), equip('gp9', 'mail'), equip('gp9', 'mead'), won]);
     const edit = duplicateLine(script, 'r4', 'actions', 0, 'Grupa 1');
     const made = edit.script.groups.find((group) => group.label === 'Grupa 1');
     expect(made).toMatchObject({ kind: 'people' });
@@ -163,8 +163,8 @@ describe('duplicating a line', () => {
       [6, 1],
     ]);
     // People of no equipment keep their group.
-    const plain = duplicateLine(withActions([squad('g9')]), 'r4', 'actions', 0, 'unused');
-    expect(ruleOf(plain.script, 'r4').actions).toEqual([squad('g9'), squad('g9')]);
+    const plain = duplicateLine(withActions([squad('gp9')]), 'r4', 'actions', 0, 'unused');
+    expect(ruleOf(plain.script, 'r4').actions).toEqual([squad('gp9'), squad('gp9')]);
     expect(plain.script.groups).toHaveLength(script.groups.length);
   });
 });

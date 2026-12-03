@@ -10,6 +10,7 @@ import {
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { FORMAT_AI_UNIT_LIMIT } from '../defaults.js';
+import { idNumber } from '../ids.js';
 import {
   AI_ALWAYS_REFERENCE,
   AI_ANY_HOUSE,
@@ -178,7 +179,7 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         missionId:
           task.group === undefined
             ? UNTAGGED_GROUP_NUMBER
-            : named(scope.groups, task.group, `${where}.group`).number,
+            : idNumber(named(scope.groups, task.group, `${where}.group`).id),
         count: task.count,
         once: task.once === true,
       };

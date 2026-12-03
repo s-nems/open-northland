@@ -103,7 +103,7 @@ describe('the Texts stage', () => {
     click(link('Grupa nr 200') as Element);
     click(link('Mechaniki') as Element);
     expect(openedThings).toEqual([
-      { kind: 'group', group: 'g1' },
+      { kind: 'group', group: 'gp200' },
       { kind: 'addon', addon: 'gearSchedule' },
     ]);
   });

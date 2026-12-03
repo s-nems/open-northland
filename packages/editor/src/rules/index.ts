@@ -256,7 +256,6 @@ export {
   labelTaken,
   type NewPlace,
   type NewThing,
-  numberTwins,
   type PlaceKind,
   placeRefusal,
   setThingLabel,

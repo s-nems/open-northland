@@ -37,7 +37,7 @@ const rule = {
   visible: true,
   objective: 't0',
   require: 'all',
-  conditions: [{ area: 'a2', group: 'g3', kind: 'groupInArea' }],
+  conditions: [{ area: 'a2', group: 'gp200', kind: 'groupInArea' }],
   actions: [
     {
       kind: 'spawnPeople',
@@ -45,7 +45,7 @@ const rule = {
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',
-      into: 'g3',
+      into: 'gp200',
       behavior: [],
       count: 8,
     },
@@ -83,11 +83,10 @@ const script = blank({
     { id: 'sq1', kind: 'square', hx: 200, hy: 200, range: 30 },
   ],
   groups: [
-    { id: 'g3', kind: 'people', number: 200, label: 'Bjarni', name: 't7', palettes: ['bjarni'] },
+    { id: 'gp200', kind: 'people', label: 'Bjarni', name: 't7', palettes: ['bjarni'] },
     {
-      id: 'g4',
+      id: 'go5',
       kind: 'buildings',
-      number: 5,
       trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'stone', amount: 5 } }],
     },
   ],
@@ -112,7 +111,7 @@ const script = blank({
       seat: 0,
       tribe: 'viking',
       job: 'woodcutter',
-      group: 'g3',
+      group: 'gp200',
       behavior: ['passive'],
       work: 'u1',
       experience: [{ track: 'fight', amount: 5 }],
@@ -139,13 +138,11 @@ describe('script document', () => {
   it('writes equal scripts as equal bytes, its keys in declared order and other lists as authored', () => {
     const text = writeMapDocument(ScriptDocument, ScriptDocument.parse(script));
     expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(reversed(script)))).toBe(text);
-    expect(text).toContain('"conditions":[{"kind":"groupInArea","group":"g3","area":"a2"}]');
+    expect(text).toContain('"conditions":[{"kind":"groupInArea","group":"gp200","area":"a2"}]');
     expect(text).toContain(
       '"places":[\n{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},\n',
     );
-    expect(text).toContain(
-      '"groups":[\n{"id":"g3","kind":"people","number":200,"label":"Bjarni","name":"t7",',
-    );
+    expect(text).toContain('"groups":[\n{"id":"gp200","kind":"people","label":"Bjarni","name":"t7",');
     expect(text).toContain('"units":[\n{"id":"u1","kind":"building","hx":60,"hy":40,"seat":0,');
     expect(text).toContain('"rules":[\n{"id":');
     expect(text).toContain('"start":{"papers":[{"seat":0,"kind":"placeHouse","houseType":"tower"}],"bans":[');
@@ -193,7 +190,7 @@ describe('script document', () => {
   });
 
   it('leaves an optional list or a neutral value out instead of writing it empty or neutral', () => {
-    expect(accepts(blank({ groups: [{ id: 'g1', kind: 'people', number: 1, palettes: [] }] }))).toBe(false);
+    expect(accepts(blank({ groups: [{ id: 'gp1', kind: 'people', palettes: [] }] }))).toBe(false);
     expect(accepts(blank({ lobby: { offers: [] } }))).toBe(true);
     expect(accepts(blank({ lobby: { offers: [], hidden: [] } }))).toBe(false);
     const person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' };

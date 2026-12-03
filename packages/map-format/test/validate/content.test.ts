@@ -38,11 +38,10 @@ describe('content name stage', () => {
     const fields = {
       victory: [{ kind: 'goods', goods: [{ good: 'gold', amount: 5 }] }],
       groups: [
-        { id: 'g1', kind: 'people', number: 1, palettes: ['purple'] },
+        { id: 'gp1', kind: 'people', palettes: ['purple'] },
         {
-          id: 'g2',
+          id: 'go2',
           kind: 'buildings',
-          number: 2,
           trades: [{ give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } }],
         },
       ],

@@ -4,7 +4,6 @@ import { computerSeat } from '../computer-seat.js';
 import { briefing, draft, meta, PERSON, picture, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
 
 const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
-const group = (id: string, kind: string, number: number) => ({ id, kind, number });
 
 describe('identity stage', () => {
   it('lists a seat once in the roster, the lobby table and the computer seats', () => {
@@ -49,7 +48,11 @@ describe('identity stage', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
     const fields = {
       places: [point, point],
-      groups: [group('g1', 'people', 1), group('g1', 'vehicles', 1)],
+      // Buildings and animals share their numbers, so their groups share one id space.
+      groups: [
+        { id: 'go5', kind: 'buildings' },
+        { id: 'go5', kind: 'animals' },
+      ],
       units: [PERSON, PERSON],
       signals: [
         { id: 'sg1', slot: 1 },
@@ -78,20 +81,6 @@ describe('identity stage', () => {
   it('names as many repeats of a rule id as a list may have wrong entries, and looks no further', () => {
     const rules = new Array(3 * MAX_REFUSED_ENTRIES).fill(rule('r1', [], []));
     expect(refused({ folders: [{ id: 'f1', rules }] })).toHaveLength(MAX_REFUSED_ENTRIES);
-  });
-
-  it('numbers groups once per kind, buildings and animals sharing their numbers', () => {
-    const groups = [
-      group('g1', 'people', 7),
-      group('g2', 'vehicles', 7),
-      group('g3', 'buildings', 7),
-      group('g4', 'animals', 7),
-      group('g5', 'people', 7),
-    ];
-    expect(refused({ groups })).toEqual([
-      'identity.repeatedGroupNumber @ script groups.3.number',
-      'identity.repeatedGroupNumber @ script groups.4.number',
-    ]);
   });
 
   it('holds one signal and one tribute per slot, and one condition per slot of a computer seat', () => {

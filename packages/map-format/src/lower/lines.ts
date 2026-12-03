@@ -67,7 +67,7 @@ export function placeOf<Kind extends PlaceKind>(
 function groupNumber(scope: LineScope, value: string, where: string): number {
   if (value === 'untagged' || value === 'none') return UNTAGGED_GROUP_NUMBER;
   if (value === 'keep') return KEEP_GROUP_NUMBER;
-  return named(scope.groups, value, where).number;
+  return idNumber(named(scope.groups, value, where).id);
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });

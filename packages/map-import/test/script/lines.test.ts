@@ -20,8 +20,8 @@ describe('typed lines', () => {
     const [rule] = document.folders[0]?.rules ?? [];
     // The same node and range make one area, the same number one group.
     expect(rule?.conditions).toEqual([
-      { kind: 'groupInArea', group: 'g1', area: 'a1' },
-      { kind: 'groupInArea', group: 'g1', area: 'a1' },
+      { kind: 'groupInArea', group: 'gp200', area: 'a1' },
+      { kind: 'groupInArea', group: 'gp200', area: 'a1' },
     ]);
     expect(rule?.actions).toEqual([
       {
@@ -30,7 +30,7 @@ describe('typed lines', () => {
         tribe: 'viking',
         job: 'soldier_sword_short',
         point: 'p1',
-        into: 'g2',
+        into: 'gp201',
         behavior: [],
         count: 8,
       },
@@ -40,8 +40,8 @@ describe('typed lines', () => {
       { id: 'p1', kind: 'point', hx: 6, hy: 4 },
     ]);
     expect(document.groups).toEqual([
-      { id: 'g1', kind: 'people', number: 200 },
-      { id: 'g2', kind: 'people', number: 201 },
+      { id: 'gp200', kind: 'people' },
+      { id: 'gp201', kind: 'people' },
     ]);
   });
 
@@ -86,7 +86,7 @@ describe('typed lines', () => {
       },
       // No group is `none` where a line gives one and `untagged` where it reads people of no group.
       { kind: 'removeGroup', group: 'untagged' },
-      { kind: 'regroupVehicles', vehicles: 'g1', toVehicles: 'none' },
+      { kind: 'regroupVehicles', vehicles: 'gv40', toVehicles: 'none' },
     ]);
   });
 
@@ -170,7 +170,7 @@ describe('typed lines', () => {
     ]);
     const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 50, except: 'none' };
     expect(rule?.actions).toEqual([
-      { kind: 'setPeopleBehavior', people: 'g1', behavior: ['imported'], active: true },
+      { kind: 'setPeopleBehavior', people: 'gp5', behavior: ['imported'], active: true },
       damage,
       damage,
       { kind: 'tintArea', area: 'a1', tint: 2, landOnly: true },
@@ -201,14 +201,35 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toEqual({ tokenCount: 2 });
   });
 
+  it("keeps a group's number in its id, one prefix per number space, and stores no people group `keep` names", () => {
+    const lifted = liftIni(
+      ruleOf(
+        'goal "HumansDied" 5',
+        'goal "VehiclesDied" 5',
+        'goal "HousesDied" 5',
+        'goal "HumansDied" 12345',
+        'goal "HousesDied" 12345',
+      ),
+    );
+    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
+      { kind: 'groupGone', group: 'gp5' },
+      { kind: 'groupGone', group: 'gv5' },
+      { kind: 'groupGone', group: 'go5' },
+      { kind: 'always' },
+      { kind: 'groupGone', group: 'go12345' },
+    ]);
+    expect(lifted.report.untypedLines).toEqual({ valueOutOfRange: 1 });
+    expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5', 'go12345']);
+  });
+
   it('gives a number only rules name an animals group unless a building slot reads it', () => {
     const { document } = liftIni(
       ruleOf('goal "AnimalsDied" 7', 'goal "AnimalsDied" 8', 'goal "HousesDied" 8', 'goal "HousesDied" 9'),
     );
-    expect(document.groups.map(({ kind, number }) => [number, kind])).toEqual([
-      [7, 'animals'],
-      [8, 'buildings'],
-      [9, 'buildings'],
+    expect(document.groups.map(({ id, kind }) => [id, kind])).toEqual([
+      ['go7', 'animals'],
+      ['go8', 'buildings'],
+      ['go9', 'buildings'],
     ]);
   });
 });
@@ -340,17 +361,17 @@ describe('a line no typed line holds', () => {
       ),
     );
     expect(lifted.document.groups.map(({ id, kind }) => [id, kind])).toEqual([
-      ['g1', 'people'],
-      ['g2', 'vehicles'],
-      ['g3', 'buildings'],
-      ['g4', 'animals'],
+      ['gp5', 'people'],
+      ['gv6', 'vehicles'],
+      ['go7', 'buildings'],
+      ['go8', 'animals'],
     ]);
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { kind: 'groupGone', group: 'g1' },
-      { kind: 'groupGone', group: 'g2' },
-      { kind: 'groupGone', group: 'g3' },
-      { kind: 'groupGone', group: 'g4' },
-      { kind: 'groupNear', group: 'g2', otherGroup: 'g1', range: 3 },
+      { kind: 'groupGone', group: 'gp5' },
+      { kind: 'groupGone', group: 'gv6' },
+      { kind: 'groupGone', group: 'go7' },
+      { kind: 'groupGone', group: 'go8' },
+      { kind: 'groupNear', group: 'gv6', otherGroup: 'gp5', range: 3 },
     ]);
     const [rule] = lowerScript(lifted.document, CONVERSION_VIEW.joins).script.missions;
     expect(rule?.goals.map((goal) => goal.opcode)).toEqual([
@@ -369,7 +390,7 @@ describe('a line no typed line holds', () => {
     // No building carries the number of an animals group, so none of its buildings is left.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
       { kind: 'always' },
-      { kind: 'groupGone', group: 'g1' },
+      { kind: 'groupGone', group: 'go5' },
     ]);
     expect(lifted.report.untypedLines).toEqual({ groupOfOtherKind: 1 });
   });
@@ -431,7 +452,7 @@ describe('rules', () => {
         visible: true,
         objective: 't4',
         require: 'never',
-        conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'g1' }],
+        conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'gp7' }],
         actions: [{ kind: 'winMatch', seat: 0 }],
       },
     ]);

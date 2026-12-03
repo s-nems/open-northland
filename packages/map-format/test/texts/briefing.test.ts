@@ -59,7 +59,7 @@ describe('briefing pages', () => {
     );
     expect(accepts({ kind: 'picture', asset: '0123456789abcdef' })).toBe(true);
     expect(accepts({ kind: 'lookAt', hx: 4, hy: 6 })).toBe(true);
-    expect(accepts({ kind: 'lookAtGroup', group: 'g2' })).toBe(true);
+    expect(accepts({ kind: 'lookAtGroup', group: 'gv2' })).toBe(true);
     expect(accepts({ kind: 'views', views: [{ kind: 'node', hx: 1, hy: 2 }, { kind: 'empty' }] })).toBe(true);
     expect(accepts({ kind: 'views', views: [] })).toBe(false);
     expect(accepts({ kind: 'text', style: 'body', text: 'Eryk' })).toBe(false);

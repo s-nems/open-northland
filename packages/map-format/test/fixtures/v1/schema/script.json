@@ -557,14 +557,11 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/GroupId"
+                "$ref": "#/$defs/PeopleGroupId"
               },
               "kind": {
                 "type": "string",
                 "const": "people"
-              },
-              "number": {
-                "$ref": "#/$defs/Amount"
               },
               "label": {
                 "$ref": "#/$defs/Label"
@@ -581,41 +578,35 @@
                 "maxItems": 4096
               }
             },
-            "required": ["id", "kind", "number"],
+            "required": ["id", "kind"],
             "additionalProperties": false
           },
           {
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/GroupId"
+                "$ref": "#/$defs/VehicleGroupId"
               },
               "kind": {
                 "type": "string",
                 "const": "vehicles"
               },
-              "number": {
-                "$ref": "#/$defs/Amount"
-              },
               "label": {
                 "$ref": "#/$defs/Label"
               }
             },
-            "required": ["id", "kind", "number"],
+            "required": ["id", "kind"],
             "additionalProperties": false
           },
           {
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/GroupId"
+                "$ref": "#/$defs/ObjectGroupId"
               },
               "kind": {
                 "type": "string",
                 "const": "buildings"
-              },
-              "number": {
-                "$ref": "#/$defs/Amount"
               },
               "label": {
                 "$ref": "#/$defs/Label"
@@ -659,27 +650,24 @@
                 "maxItems": 4096
               }
             },
-            "required": ["id", "kind", "number"],
+            "required": ["id", "kind"],
             "additionalProperties": false
           },
           {
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/GroupId"
+                "$ref": "#/$defs/ObjectGroupId"
               },
               "kind": {
                 "type": "string",
                 "const": "animals"
               },
-              "number": {
-                "$ref": "#/$defs/Amount"
-              },
               "label": {
                 "$ref": "#/$defs/Label"
               }
             },
-            "required": ["id", "kind", "number"],
+            "required": ["id", "kind"],
             "additionalProperties": false
           }
         ]
@@ -7407,7 +7395,7 @@
     },
     "GroupId": {
       "type": "string",
-      "pattern": "^g(0|[1-9][0-9]{0,8})$"
+      "pattern": "^(gp(?!12345$)[1-9][0-9]{0,8}|g[vo][1-9][0-9]{0,8})$"
     },
     "Int32": {
       "type": "integer",
@@ -7423,9 +7411,17 @@
       "type": "string",
       "pattern": "^[a-z0-9_-]{1,128}$"
     },
+    "ObjectGroupId": {
+      "type": "string",
+      "pattern": "^go[1-9][0-9]{0,8}$"
+    },
     "PageId": {
       "type": "string",
       "pattern": "^pg(0|[1-9][0-9]{0,8})$"
+    },
+    "PeopleGroupId": {
+      "type": "string",
+      "pattern": "^gp(?!12345$)[1-9][0-9]{0,8}$"
     },
     "PointId": {
       "type": "string",
@@ -7467,6 +7463,10 @@
     "UnitId": {
       "type": "string",
       "pattern": "^u(0|[1-9][0-9]{0,8})$"
+    },
+    "VehicleGroupId": {
+      "type": "string",
+      "pattern": "^gv[1-9][0-9]{0,8}$"
     },
     "line.animalTraits": {
       "minItems": 0,

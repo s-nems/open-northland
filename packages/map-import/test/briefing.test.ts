@@ -203,9 +203,9 @@ describe('briefingDocument', () => {
   it('names every block, a picture by its asset and a group by the script`s group of its number', () => {
     const warnings: string[] = [];
     const groups = new Map([
-      ['people:7', 'g1'],
-      ['vehicles:3', 'g2'],
-      ['buildings:5', 'g3'],
+      ['people:7', 'gp7'],
+      ['vehicles:3', 'gv3'],
+      ['buildings:5', 'go5'],
     ]);
     const document = briefingDocument(
       'wyspa',
@@ -246,15 +246,15 @@ describe('briefingDocument', () => {
           { kind: 'paragraph', style: 'body', words: 'Eryk', align: 'center', color: 'red' },
           { kind: 'picture', asset: PICTURE },
           { kind: 'lookAt', hx: 40, hy: 12 },
-          { kind: 'lookAtGroup', group: 'g1' },
-          { kind: 'lookAtGroup', group: 'g2' },
-          { kind: 'lookAtGroup', group: 'g3' },
+          { kind: 'lookAtGroup', group: 'gp7' },
+          { kind: 'lookAtGroup', group: 'gv3' },
+          { kind: 'lookAtGroup', group: 'go5' },
           {
             kind: 'views',
             views: [
               { kind: 'node', hx: 4, hy: 6 },
-              { kind: 'person', group: 'g1' },
-              { kind: 'portrait', group: 'g1' },
+              { kind: 'person', group: 'gp7' },
+              { kind: 'portrait', group: 'gp7' },
               { kind: 'empty' },
             ],
             align: 'center',

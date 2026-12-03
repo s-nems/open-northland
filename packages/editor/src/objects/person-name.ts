@@ -2,7 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import type { Group, GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
 import { type IdRefusal, type MapContent, type ModelPart, scopeOf } from '../model/index.js';
-import { addGroup, FIRST_GROUP_NUMBER, type ThingRefusal } from '../rules/script/things.js';
+import { addGroup, type ThingRefusal } from '../rules/script/things.js';
 import { scriptIndex } from '../rules/script/used-by.js';
 import { copiedText, newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
@@ -15,11 +15,11 @@ type PeopleGroup = Extract<Group, { readonly kind: 'people' }>;
 const NAME_PARTS: readonly ModelPart[] = ['units', 'rules'];
 
 /**
- * The name the game gives a placed person, as its world build reads the groups' name rows: the first
- * people group of a number that has a name names the first placed person carrying that number, and
- * nobody else. `named`: he has the text `text` of group `group`. `unnamed`: he has none, and a name
- * given him goes to his group `group`, whose number he carries first, or to a new group of his own
- * (null). `second`: person `first` carries the number of his group before him, so he can have none.
+ * The name the game gives a placed person, as its world build reads the groups' name rows: a people
+ * group's name names its first placed person, and nobody else. `named`: he has the text `text` of his
+ * group `group`. `unnamed`: he has none, and a name given him goes to his group `group`, whose first
+ * he is, or to a new group of his own (null). `second`: person `first` is in his group before him, so
+ * he can have none.
  */
 type PersonName =
   | { readonly kind: 'named'; readonly group: GroupId; readonly text: TextId }
@@ -34,32 +34,23 @@ export function personName(script: ScriptDocument, id: UnitId): PersonName | nul
   if (unit.group === undefined) return { kind: 'unnamed', group: null };
   const own = script.groups.find((group) => group.id === unit.group);
   if (own?.kind !== 'people') return null;
-  const numbers = new Map(script.groups.map((group) => [group.id, group.number]));
-  const first = script.units.find(
-    (each) => each.kind === 'person' && each.group !== undefined && numbers.get(each.group) === own.number,
-  );
+  const first = script.units.find((each) => each.kind === 'person' && each.group === own.id);
   if (first !== undefined && first.id !== id) return { kind: 'second', group: own.id, first: first.id };
-  const row = script.groups.find(
-    (group): group is PeopleGroup =>
-      group.kind === 'people' && group.number === own.number && group.name !== undefined,
-  );
-  return row?.name === undefined
+  return own.name === undefined
     ? { kind: 'unnamed', group: own.id }
-    : { kind: 'named', group: row.id, text: row.name };
+    : { kind: 'named', group: own.id, text: own.name };
 }
 
-/** The people of `script` the game names: of each people group number with a name row, the first placed
- *  person carrying it. Its cost is a pass over the groups and the units. */
+/** The people of `script` the game names: of each people group with a name, its first placed person.
+ *  Its cost is a pass over the groups and the units. */
 export function namedPeople(script: ScriptDocument): ReadonlySet<UnitId> {
-  const named = new Set<number>();
+  const named = new Set<GroupId>();
   for (const group of script.groups)
-    if (group.kind === 'people' && group.name !== undefined) named.add(group.number);
-  const numbers = new Map(script.groups.map((group) => [group.id, group.number]));
+    if (group.kind === 'people' && group.name !== undefined) named.add(group.id);
   const people = new Set<UnitId>();
   for (const unit of script.units) {
-    const number = unit.kind === 'person' && unit.group !== undefined ? numbers.get(unit.group) : undefined;
-    if (number === undefined || !named.has(number)) continue;
-    named.delete(number);
+    if (unit.kind !== 'person' || unit.group === undefined || !named.has(unit.group)) continue;
+    named.delete(unit.group);
     people.add(unit.id);
   }
   return people;
@@ -99,8 +90,8 @@ const scriptSwap = (subMap: SubMapId | null, base: ScriptDocument, next: ScriptD
 
 /**
  * Person `id` of scope `subMap` named `typed` in the map's required language, trimmed: the text of his
- * name written, or a new text in the group whose number he carries first, or in a new group of his own
- * when he has none. An emptied name removes it ({@link removePersonName}). A person who carries no name
+ * name written, or a new text in the group whose first he is, or in a new group of his own when he has
+ * none. An emptied name removes it ({@link removePersonName}). A person who carries no name
  * of his group (`second`) stays as he is.
  */
 export function setPersonName(
@@ -132,8 +123,7 @@ export function setPersonName(
     if (added.id === null) return refusedEdit(added.refused ?? 'noFreeId');
     const ownGroup = added.id;
     group = ownGroup;
-    const number = freeNumber(script);
-    next = withGroup(added.script, ownGroup, (row) => ({ ...row, number, name: textId }));
+    next = withGroup(added.script, ownGroup, (row) => ({ ...row, name: textId }));
     // A group holds only people, and a person always may join one.
     next = {
       ...next,
@@ -148,15 +138,6 @@ export function setPersonName(
     made: group,
     refused: null,
   };
-}
-
-/** The lowest people group number from 1 that no people group of `script` carries, so a new name
- *  names nobody another place points at. */
-function freeNumber(script: ScriptDocument): number {
-  const taken = new Set(script.groups.flatMap((group) => (group.kind === 'people' ? [group.number] : [])));
-  let number = FIRST_GROUP_NUMBER;
-  while (taken.has(number)) number += 1;
-  return number;
 }
 
 /** Whether nothing but its name and person `id` gives group `group` of scope `subMap` a meaning: no

@@ -57,7 +57,7 @@ const RAISED_HEIGHT = 77;
 const UNOPENED = 'The database cannot open';
 /** An intended mark whose warning still fires, and one whose warning a fix took away. */
 const KEPT = { check: 'rules.unusedGroup', target: { kind: 'map' } } as const;
-const STALE = { check: 'rules.unusedGroup', target: { kind: 'id', id: 'g9' } } as const;
+const STALE = { check: 'rules.unusedGroup', target: { kind: 'id', id: 'gp9' } } as const;
 
 function raise(model: MapModel, height: number) {
   const edit = model.editTerrain(null);

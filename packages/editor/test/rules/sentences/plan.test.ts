@@ -107,11 +107,11 @@ describe('plan sentences', () => {
       ['tribe', false],
       ['group', false],
     ]);
-    expect(parts({ ...create, tribe: 'frank', group: 'g1' })).toEqual([
+    expect(parts({ ...create, tribe: 'frank', group: 'gp200' })).toEqual([
       ['tribe', true],
       ['group', true],
     ]);
-    expect(task({ ...create, group: 'g1' })).toBe(
+    expect(task({ ...create, group: 'gp200' })).toBe(
       'at once: create count=3 job=job:soldier point="Beach" group="Wave" +once',
     );
   });

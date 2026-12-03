@@ -36,9 +36,9 @@ describe('the moves of the game view on a page', () => {
     commitTextEdit(
       model,
       history,
-      made(setBlockMove(model, at(1, 'pg2'), { kind: 'group', group: 'g1' }, false)),
+      made(setBlockMove(model, at(1, 'pg2'), { kind: 'group', group: 'gp200' }, false)),
     );
-    expect(convertedOf(model).eng?.[1]).toEqual({ kind: 'lookAtGroup', group: 'g1' });
+    expect(convertedOf(model).eng?.[1]).toEqual({ kind: 'lookAtGroup', group: 'gp200' });
     expect(history.nextUndo?.name.key).toBe('texts.steps.pageMove');
     expect(BriefingDocument.safeParse(model.main.briefing).success).toBe(true);
     history.undo();

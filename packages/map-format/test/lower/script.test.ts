@@ -52,8 +52,8 @@ const PLACES = [
   { id: 'sq1', kind: 'square', hx: 8, hy: 9, range: 3 },
 ];
 const GROUPS = [
-  { id: 'g1', kind: 'people', number: 200 },
-  { id: 'g2', kind: 'buildings', number: 31 },
+  { id: 'gp200', kind: 'people' },
+  { id: 'go31', kind: 'buildings' },
 ];
 
 describe('lowerScript, rules', () => {
@@ -63,7 +63,7 @@ describe('lowerScript, rules', () => {
         rule(
           'r0',
           [
-            { kind: 'groupInArea', group: 'g1', area: 'a1' },
+            { kind: 'groupInArea', group: 'gp200', area: 'a1' },
             { kind: 'personCount', seat: 0, job: 'soldier', count: 4, people: 'keep' },
             { kind: 'animalCount', seat: 'wild', species: 'bears', count: 2 },
             { kind: 'seatAttacked', victim: 1, attacker: 2 },
@@ -84,12 +84,12 @@ describe('lowerScript, rules', () => {
             { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 4000 },
             { kind: 'clearInfoLine', seat: 'every', infoLine: 2 },
             { kind: 'switchOnRule', rule: 'r1' },
-            { kind: 'namePerson', people: 'g1', text: 't12' },
+            { kind: 'namePerson', people: 'gp200', text: 't12' },
             { kind: 'showPage', page: 'pg3', current: false },
             { kind: 'travelToMap', map: 's2' },
             { kind: 'travelToMap', map: { campaign: 0, mission: 52190 } },
             { kind: 'setGateOpen', seat: 1, point: 'p1', open: true },
-            { kind: 'equipPeople', people: 'g1', good: 'mead' },
+            { kind: 'equipPeople', people: 'gp200', good: 'mead' },
           ],
         ),
         rule('r1', [], []),
@@ -296,11 +296,10 @@ describe('lowerScript, roster', () => {
   it('lowers the rows a group carries to the rows of their sections', () => {
     const document = script({
       groups: [
-        { id: 'g1', kind: 'people', number: 200, name: 't8', palettes: ['lion01', 'lion02'] },
+        { id: 'gp200', kind: 'people', name: 't8', palettes: ['lion01', 'lion02'] },
         {
-          id: 'g2',
+          id: 'go31',
           kind: 'buildings',
-          number: 31,
           trades: [{ give: { good: 'wood', amount: 2 }, take: { good: 'stone', amount: 1 } }],
         },
       ],
@@ -321,8 +320,8 @@ describe('lowerScript, roster', () => {
     const document = ScriptDocument.parse(
       script({
         groups: [
-          { id: 'g2', kind: 'buildings', number: 31, trades: [trade, trade] },
-          { id: 'g3', kind: 'buildings', number: 32 },
+          { id: 'go31', kind: 'buildings', trades: [trade, trade] },
+          { id: 'go32', kind: 'buildings' },
         ],
       }),
     );
@@ -384,7 +383,7 @@ describe('lowerScript, computer seats', () => {
               tribe: 'bears',
               job: 'soldier',
               point: 'p1',
-              group: 'g1',
+              group: 'gp200',
               count: 3,
               once: true,
             },
@@ -520,7 +519,7 @@ describe('lowerScript, units', () => {
           seat: 1,
           house: 'viking home',
           level: 2,
-          group: 'g2',
+          group: 'go31',
           stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
         },
@@ -542,7 +541,7 @@ describe('lowerScript, units', () => {
           seat: 0,
           tribe: 'viking',
           job: 'carrier',
-          group: 'g1',
+          group: 'gp200',
           behavior: ['idle', 'passive'],
           gathers: 'wood',
           home: 'u1',

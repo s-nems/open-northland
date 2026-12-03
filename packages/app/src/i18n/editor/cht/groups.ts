@@ -66,7 +66,6 @@ export const groups = {
   },
   emptyGroup: '清空群組',
   emptied: '群組 {group}在地圖上已沒有成員。',
-  sharedNumber: '群組 {other} 也使用編號 {number}：遊戲無法區分它們。',
   usedBy: '使用它的規則',
   unused: '沒有規則使用這個群組。',
   computer: '電腦計畫也使用它：{seats}。',

@@ -1,11 +1,12 @@
 import type { MapNode, SubMapId } from '@open-northland/data';
-import type {
-  FindingPlace,
-  GroupId,
-  PageId,
-  RuleId,
-  ScriptDocument,
-  TextId,
+import {
+  type FindingPlace,
+  type GroupId,
+  idNumber,
+  type PageId,
+  type RuleId,
+  type ScriptDocument,
+  type TextId,
 } from '@open-northland/map-format';
 import {
   type CatalogueText,
@@ -239,7 +240,7 @@ function labelOf(script: ScriptDocument, to: FixPlace, fills: boolean): Catalogu
     case 'group': {
       const group: Group | undefined = byId(script.groups).get(to.group);
       if (group?.label !== undefined) return text('namedGroup', { label: group.label });
-      return text('group', { number: group?.number ?? 0 });
+      return text('group', { number: idNumber(to.group) });
     }
     case 'place': {
       const place: Place | undefined = byId(script.places).get(to.place);

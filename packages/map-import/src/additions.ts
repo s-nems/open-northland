@@ -1,5 +1,6 @@
 import {
   assertMapModulesFitMap,
+  KEEP_GROUP_NUMBER,
   MAP_ADDITIONS_FILE,
   type MapAddedPerson,
   MapAdditionsFile,
@@ -12,10 +13,13 @@ import {
 } from '@open-northland/data';
 import {
   clipText,
+  GROUP_ID_PREFIXES,
   type Group,
   type GroupId,
+  idNumber,
   maskNames,
   PERSON_TRAITS,
+  type PeopleGroupId,
   ScriptDocument,
   type UnitId,
 } from '@open-northland/map-format';
@@ -154,13 +158,14 @@ export function scriptWithPeople(
   if (people === undefined) return lifted;
   const { document } = lifted;
   const seats = new Set(document.seats.map((row) => row.seat));
-  const peopleNumbers = document.groups.flatMap((group) => (group.kind === 'people' ? [group.number] : []));
+  const peopleNumbers = document.groups.flatMap((group) =>
+    group.kind === 'people' ? [idNumber(group.id)] : [],
+  );
   let number = Math.max(0, ...peopleNumbers);
   const units: Unit[] = [...document.units];
   const groups: Group[] = [...document.groups];
   const texts = new Set(lifted.texts);
-  const unitId = (): UnitId => freshId(units, 'u');
-  const groupId = (): GroupId => freshId(groups, 'g');
+  const unitId = (): UnitId => freshUnitId(units);
   for (const [at, person] of people.entries()) {
     const where = `people.${at}`;
     const { hx, hy, seat, name } = person;
@@ -176,8 +181,10 @@ export function scriptWithPeople(
       const text = textIdOf(name);
       if (text === undefined) throw refusal(folder, `${where}.name: string ${name} has no text id`);
       number++;
-      group = groupId();
-      groups.push({ id: group, kind: 'people', number, name: text });
+      if (number === KEEP_GROUP_NUMBER) number++;
+      const id: PeopleGroupId = `${GROUP_ID_PREFIXES.people}${number}`;
+      group = id;
+      groups.push({ id, kind: 'people', name: text });
       texts.add(text);
     }
     units.push({
@@ -234,15 +241,12 @@ function faithful(table: NameTable, slug: string): boolean {
   }
 }
 
-/** An id `<prefix><n>` none of `rows` holds, counting up from one past their number. */
-function freshId<Prefix extends 'u' | 'g'>(
-  rows: readonly { readonly id: string }[],
-  prefix: Prefix,
-): `${Prefix}${number}` {
-  const taken = new Set(rows.map((row) => row.id));
-  let n = rows.length + 1;
-  while (taken.has(`${prefix}${n}`)) n++;
-  return `${prefix}${n}`;
+/** A unit id none of `units` holds, counting up from one past their number. */
+function freshUnitId(units: readonly { readonly id: string }[]): UnitId {
+  const taken = new Set(units.map((unit) => unit.id));
+  let n = units.length + 1;
+  while (taken.has(`u${n}`)) n++;
+  return `u${n}`;
 }
 
 /** The terrain with the file's landscape object edits. Throws `decode-failed` on an edit that does not

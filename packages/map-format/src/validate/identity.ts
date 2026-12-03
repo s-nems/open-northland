@@ -156,17 +156,6 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     );
     id(at, ['places'], script.places);
     id(at, ['groups'], script.groups);
-    unique(
-      at,
-      ['groups'],
-      script.groups,
-      groupNumberKey,
-      ['number'],
-      'identity.repeatedGroupNumber',
-      (group) => ({
-        number: group.number,
-      }),
-    );
     id(at, ['signals'], script.signals);
     slot(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
@@ -238,10 +227,4 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     );
   }
   return refusals;
-}
-
-/** The game numbers buildings and animals in one space, people and vehicles each in their own. */
-function groupNumberKey(group: { readonly kind: string; readonly number: number }): string {
-  const space = group.kind === 'buildings' || group.kind === 'animals' ? 'objects' : group.kind;
-  return `${space}:${group.number}`;
 }

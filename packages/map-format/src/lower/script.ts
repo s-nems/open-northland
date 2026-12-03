@@ -158,14 +158,14 @@ function paperParam(names: LoweringNames, paper: Paper, where: string): number {
 function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
   for (const [index, group] of groups.entries()) {
     if (group.kind === 'people') {
-      if (group.name !== undefined)
-        rows.humanNames.push({ humanId: group.number, stringId: idNumber(group.name) });
-      for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId: group.number, recipe });
+      const humanId = idNumber(group.id);
+      if (group.name !== undefined) rows.humanNames.push({ humanId, stringId: idNumber(group.name) });
+      for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId, recipe });
     } else if (group.kind === 'buildings') {
       for (const [at, { give, take }] of (group.trades ?? []).entries()) {
         const where = `groups.${index}.trades.${at}`;
         rows.tradeAgreements.push({
-          missionId: group.number,
+          missionId: idNumber(group.id),
           giveGood: names.good(give.good, `${where}.give.good`),
           giveAmount: give.amount,
           takeGood: names.good(take.good, `${where}.take.good`),

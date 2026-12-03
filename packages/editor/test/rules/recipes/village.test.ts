@@ -42,7 +42,7 @@ describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
     });
     const lines = [
       { kind: 'area', village: 1, area: { held: 'a1' } },
-      { kind: 'people', group: { held: 'g1' } },
+      { kind: 'people', group: { held: 'gp200' } },
     ].map((taken) => {
       const written = takeOver(model, null, values(taken as Takeover['taken']), NAMES);
       const rule = swapped(model, written).script.folders.at(-1)?.rules[0];
@@ -51,10 +51,10 @@ describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
     });
     expect(lines).toEqual([
       { kind: 'transferEverythingInArea', from: 1, to: 0, area: 'a1' },
-      { kind: 'transferGroup', group: 'g1', to: 0 },
+      { kind: 'transferGroup', group: 'gp200', to: 0 },
     ]);
     // A group of vehicles the map lacks is gone.
-    expect(takeOver(model, null, values({ kind: 'vehicles', group: { held: 'g1' } }), NAMES).refused).toBe(
+    expect(takeOver(model, null, values({ kind: 'vehicles', group: { held: 'gp200' } }), NAMES).refused).toBe(
       'gone',
     );
     expect(() => takeOver(model, null, values({ kind: 'all', village: 0 }), NAMES)).toThrow(RangeError);

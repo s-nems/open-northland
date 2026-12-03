@@ -12,7 +12,7 @@ import { ASSET_EXTENSIONS, PICTURE_TYPES, type PictureAsset } from '../assets.js
 import { boundedLists } from '../bounded.js';
 import { holdsEntries, languageRecord } from '../canonical.js';
 import { documentHeader } from '../header.js';
-import { GroupId, Label, MAX_LABEL_CHARS, PageId, TextId } from '../ids.js';
+import { GroupId, idNumber, Label, MAX_LABEL_CHARS, PageId, TextId } from '../ids.js';
 import type { Group } from '../script/document.js';
 import { clipText, MAX_TEXT_CHARS } from './document.js';
 
@@ -58,12 +58,12 @@ export type ConvertedView = z.infer<typeof ConvertedView>;
  *  `groups`; null for a group that is no people group of the scope. */
 export function viewIcon(
   view: ConvertedView,
-  groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[],
+  groups: readonly Pick<Group, 'id' | 'kind'>[],
 ): HypertextUserIcon | null {
   if (view.kind === 'node') return subjectIcon(view);
   if (view.kind === 'empty') return UNDRAWN_ICON;
   const group = groups.find((each) => each.id === view.group && each.kind === 'people');
-  return group === undefined ? null : subjectIcon({ kind: view.kind, id: group.number });
+  return group === undefined ? null : subjectIcon({ kind: view.kind, id: idNumber(group.id) });
 }
 
 /**

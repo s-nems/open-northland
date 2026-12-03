@@ -8,7 +8,7 @@ import {
   pageTextIds,
   pageUses,
 } from '@open-northland/editor/texts';
-import type { BriefingDocument, Group, Page } from '@open-northland/map-format';
+import { type BriefingDocument, type Group, idNumber, type Page } from '@open-northland/map-format';
 import { formatMessage } from '../../../../i18n/index.js';
 import { placeText } from '../row-words.js';
 import type { PagesTabDeps } from './tab.js';
@@ -81,7 +81,7 @@ export function pageNames(deps: PageNamesDeps): PageNames {
     groupName(group) {
       const { values } = words.rules.vocabulary;
       return group.label === undefined
-        ? formatMessage(values.numbered, { number: group.number })
+        ? formatMessage(values.numbered, { number: idNumber(group.id) })
         : formatMessage(values.quoted, { text: group.label });
     },
   };

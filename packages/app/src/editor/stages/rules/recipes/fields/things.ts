@@ -1,5 +1,12 @@
 import type { GroupKind } from '@open-northland/editor/rules';
-import type { Group, GroupId, Rule, RuleId, TributeId } from '@open-northland/map-format';
+import {
+  type Group,
+  type GroupId,
+  idNumber,
+  type Rule,
+  type RuleId,
+  type TributeId,
+} from '@open-northland/map-format';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../../controls/control-key.js';
@@ -44,7 +51,8 @@ export function groupField(
   },
 ): FormControl {
   const name = (group: Group) =>
-    shownLabel(group.label) ?? formatMessage(ctx.words.rules.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ??
+    formatMessage(ctx.words.rules.slots.groupNumber, { number: idNumber(group.id) });
   return choiceField(
     ctx,
     options.key,

@@ -15,7 +15,14 @@ import {
   type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { addPage } from '@open-northland/editor/texts';
-import type { Group, PageId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
+import {
+  type Group,
+  idNumber,
+  type PageId,
+  type RuleId,
+  type ScriptDocument,
+  type TributeId,
+} from '@open-northland/map-format';
 import { button, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { noteLine } from '../../../controls/note.js';
@@ -133,8 +140,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         : resultSentence(slot.line, reading.context),
       GAP,
     );
-  const groupName = (group: { readonly label?: string | undefined; readonly number: number }): string =>
-    shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number });
+  const groupName = (group: Pick<Group, 'id' | 'label'>): string =>
+    shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: idNumber(group.id) });
 
   function follow({ value, target, leaveFor }: SlotEditing, pick: SlotPick): (() => void) | null {
     if (pick.kind !== 'page' || typeof value !== 'string' || reading.names.page(value) === undefined)

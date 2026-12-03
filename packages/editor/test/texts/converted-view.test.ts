@@ -146,12 +146,12 @@ describe('a converted page as its block list shows it', () => {
             kind: 'views',
             views: [
               { kind: 'node', hx: 4, hy: 4 },
-              { kind: 'portrait', group: 'g7' },
+              { kind: 'portrait', group: 'gp7' },
             ],
           },
           { kind: 'voice', asset: FIRST },
           { kind: 'voice' },
-          { kind: 'lookAtGroup', group: 'g7' },
+          { kind: 'lookAtGroup', group: 'gp7' },
           { kind: 'lookAt', hx: 1, hy: 2 },
         ],
       }),
@@ -170,12 +170,12 @@ describe('a converted page as its block list shows it', () => {
         kind: 'view',
         views: [
           { kind: 'node', hx: 4, hy: 4 },
-          { kind: 'portrait', group: 'g7' },
+          { kind: 'portrait', group: 'gp7' },
         ],
       },
       { kind: 'voice', asset: FIRST },
       { kind: 'voice', asset: null },
-      { kind: 'move', target: { kind: 'group', group: 'g7' } },
+      { kind: 'move', target: { kind: 'group', group: 'gp7' } },
       { kind: 'move', target: { kind: 'node', hx: 1, hy: 2 } },
     ]);
   });

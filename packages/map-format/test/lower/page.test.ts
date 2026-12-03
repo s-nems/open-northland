@@ -68,15 +68,15 @@ describe('an editor page in the mission book', () => {
       label: 'Widoki',
       layout: [
         { kind: 'view', shows: { kind: 'node', hx: 40, hy: 12 } },
-        { kind: 'view', shows: { kind: 'person', group: 'g2' } },
-        { kind: 'view', shows: { kind: 'portrait', group: 'g2' } },
-        { kind: 'view', shows: { kind: 'portrait', group: 'g3' } },
-        { kind: 'view', shows: { kind: 'person', group: 'g9' } },
+        { kind: 'view', shows: { kind: 'person', group: 'gp7' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'gp7' } },
+        { kind: 'view', shows: { kind: 'portrait', group: 'go8' } },
+        { kind: 'view', shows: { kind: 'person', group: 'gp9' } },
       ],
     };
     const groups = [
-      { id: 'g2', kind: 'people', number: 7 },
-      { id: 'g3', kind: 'buildings', number: 8 },
+      { id: 'gp7', kind: 'people' },
+      { id: 'go8', kind: 'buildings' },
     ] as const;
     const { blocks } = lowerPage(page, { texts: null, assets: [], voices: NO_VOICES, groups }, 'pol');
     expect(blocks).toEqual([
@@ -168,9 +168,9 @@ describe('an editor page in the mission book', () => {
 
 describe('a converted page in the mission book', () => {
   const groups = [
-    { id: 'g1', kind: 'people', number: 7 },
-    { id: 'g2', kind: 'vehicles', number: 3 },
-    { id: 'g3', kind: 'buildings', number: 5 },
+    { id: 'gp7', kind: 'people' },
+    { id: 'gv3', kind: 'vehicles' },
+    { id: 'go5', kind: 'buildings' },
   ] as const;
 
   it('reads its named blocks as the hypertext blocks the original pages hold', () => {
@@ -187,15 +187,15 @@ describe('a converted page in the mission book', () => {
               { kind: 'picture', asset: PICTURE },
               { kind: 'voice', asset: VOICE },
               { kind: 'lookAt', hx: 40, hy: 12 },
-              { kind: 'lookAtGroup', group: 'g1' },
-              { kind: 'lookAtGroup', group: 'g2' },
-              { kind: 'lookAtGroup', group: 'g3' },
+              { kind: 'lookAtGroup', group: 'gp7' },
+              { kind: 'lookAtGroup', group: 'gv3' },
+              { kind: 'lookAtGroup', group: 'go5' },
               {
                 kind: 'views',
                 views: [
                   { kind: 'node', hx: 4, hy: 6 },
-                  { kind: 'person', group: 'g1' },
-                  { kind: 'portrait', group: 'g1' },
+                  { kind: 'person', group: 'gp7' },
+                  { kind: 'portrait', group: 'gp7' },
                   { kind: 'empty' },
                 ],
                 align: 'center',

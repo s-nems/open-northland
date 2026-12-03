@@ -1,4 +1,4 @@
-import { GOAL_FIELDS, type Group, RESULT_FIELDS } from '@open-northland/map-format';
+import { GOAL_FIELDS, type Group, type GroupId, RESULT_FIELDS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { entryFacts, GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 import { testNames } from '../support/rule-vocabulary.js';
@@ -47,22 +47,22 @@ describe('rule catalogue', () => {
 
   it('reads a line of several kinds of group by the kind of the group it names, an unfilled one as the first', () => {
     const others: Readonly<Record<string, Group>> = {
-      g3: { id: 'g3', kind: 'buildings', number: 4 },
-      g4: { id: 'g4', kind: 'animals', number: 5 },
+      go4: { id: 'go4', kind: 'buildings' },
+      go5: { id: 'go5', kind: 'animals' },
     };
     const known = testNames();
     const names = testNames({ group: (id) => known.group(id) ?? others[id] });
     const gone = (group: string | null) => GOAL_ROWS.groupGone.readings.pick({ group }, names);
-    expect(['g1', 'g2', 'g3', 'g4', null].map(gone)).toEqual([
+    expect(['gp200', 'gv60', 'go4', 'go5', null].map(gone)).toEqual([
       'people',
       'vehicles',
       'buildings',
       'animals',
       'people',
     ]);
-    const near = (group: `g${number}` | null, otherGroup: `g${number}` | null) =>
+    const near = (group: GroupId | null, otherGroup: GroupId | null) =>
       GOAL_ROWS.groupNear.readings.pick({ kind: NEAR, group, otherGroup, range: 2 }, names);
-    expect([near('g1', 'g2'), near('g2', 'g1'), near('g2', 'g3'), near(null, null)]).toEqual([
+    expect([near('gp200', 'gv60'), near('gv60', 'gp200'), near('gv60', 'go4'), near(null, null)]).toEqual([
       'peopleNearVehicles',
       'vehiclesNearPeople',
       'vehiclesNearBuildings',

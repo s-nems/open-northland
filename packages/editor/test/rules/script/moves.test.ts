@@ -30,11 +30,11 @@ const people = ActionLine.parse({
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
-  into: 'g9',
+  into: 'gp9',
   count: 10,
   behavior: [],
 });
-const mead = ActionLine.parse({ kind: 'equipPeople', people: 'g9', good: 'mead' });
+const mead = ActionLine.parse({ kind: 'equipPeople', people: 'gp9', good: 'mead' });
 
 /** A repeating rule whose every condition must hold, with `conditions`. */
 const repeating = (conditions: readonly ConditionLine[]): Rule => ({
@@ -86,7 +86,7 @@ function withActions(actions: readonly ActionLine[]): ScriptDocument {
   const script = rulesScript();
   const grouped = ScriptDocument.parse({
     ...script,
-    groups: [...script.groups, { id: 'g9', kind: 'people', number: 9 }],
+    groups: [...script.groups, { id: 'gp9', kind: 'people' }],
   });
   return withRule(grouped, 'r4', (rule) => ({ ...rule, actions: [...actions] }));
 }

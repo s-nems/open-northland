@@ -13,6 +13,7 @@ import {
 import {
   type ActionLine,
   type ConditionLine,
+  idNumber,
   type Place,
   type ScriptDocument,
   storedIn,
@@ -142,9 +143,9 @@ function readings(
   });
 }
 
-/** Groups in the order of the numbers the script knows them by. */
-export const byNumber = (a: { readonly number: number }, b: { readonly number: number }): number =>
-  a.number - b.number;
+/** Groups in the order of the numbers the game knows them by. */
+export const byNumber = (a: { readonly id: string }, b: { readonly id: string }): number =>
+  idNumber(a.id) - idNumber(b.id);
 
 function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPick): SlotChoice[] {
   const { slots } = source.words;
@@ -159,7 +160,7 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup }: GroupPic
     .map((group) => {
       const count = members.get(group.id) ?? 0;
       return {
-        label: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number }),
+        label: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: idNumber(group.id) }),
         detail: count === 0 ? slots.emptyGroup : formatMessage(slots.members, { count }),
         value: group.id,
       };

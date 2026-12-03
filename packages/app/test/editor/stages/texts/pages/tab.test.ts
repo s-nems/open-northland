@@ -682,7 +682,7 @@ describe('the sheet of a page', () => {
       ...(view?.querySelectorAll<HTMLElement>('.editor-sheet__viewcontrols .editor-sheet__tool') ?? []),
     ];
     click(kinds[2] as HTMLElement);
-    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'portrait', group: 'g1' } });
+    expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'portrait', group: 'gp200' } });
     expect(view?.getAttribute('aria-label')).toBe('Postać z grupy nr 200');
     history.undo();
     expect(blockOf(model, 3)).toEqual({ kind: 'view', shows: { kind: 'node', hx: 12, hy: 40 } });
@@ -722,7 +722,7 @@ describe('the sheet of a page', () => {
     // A person instead: the view shows the group's first person and the map waits no longer.
     click(kinds(waiting())[1] as HTMLElement);
     expect([blockOf(model, 3), armed()]).toEqual([
-      { kind: 'view', shows: { kind: 'person', group: 'g1' } },
+      { kind: 'view', shows: { kind: 'person', group: 'gp200' } },
       null,
     ]);
     // Taken off the page while the map waits, the view takes the wait with it.
@@ -751,7 +751,7 @@ describe('the sheet of a page', () => {
     const { model, picks } = await open();
     const insertMove = 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor';
     expect(tool(insertMove).getAttribute('aria-disabled')).toBe('true');
-    const toPeople = { kind: 'lookAtGroup', group: 'g1' } as const;
+    const toPeople = { kind: 'lookAtGroup', group: 'gp200' } as const;
     const paragraph = (words: string) => ({ kind: 'paragraph', style: 'body', words }) as const;
     setConverted(model, {
       pol: [toPeople, paragraph('Płyniemy.')],

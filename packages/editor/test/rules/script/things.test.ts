@@ -1,4 +1,4 @@
-import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { KEEP_GROUP_NUMBER, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addGroup,
@@ -6,7 +6,6 @@ import {
   addSignal,
   addTribute,
   groupRefusal,
-  numberTwins,
   placeRefusal,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
@@ -28,17 +27,25 @@ describe('new things of the script', () => {
     expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, range: 2 }, undefined).id).toBe('sq2');
   });
 
-  it('gives a new group the lowest number its kind lacks, buildings and animals counting as one', () => {
+  it('gives a new group the next number of its kind, buildings and animals counting as one', () => {
     const script = rulesScript();
     const people = addGroup(script, 'people', 'Fala');
-    expect(people.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Fala' });
+    expect(people.script.groups.at(-1)).toEqual({ id: 'gp201', kind: 'people', label: 'Fala' });
     const taken = addGroup(addGroup(script, 'buildings', undefined).script, 'animals', undefined);
-    expect(taken.script.groups.slice(-2).map((group) => [group.kind, group.number])).toEqual([
-      ['buildings', 1],
-      ['animals', 2],
+    expect(taken.script.groups.slice(-2)).toEqual([
+      { id: 'go301', kind: 'buildings' },
+      { id: 'go302', kind: 'animals' },
     ]);
-    expect(addGroup(people.script, 'vehicles', undefined).script.groups.at(-1)?.number).toBe(1);
+    expect(addGroup(people.script, 'vehicles', undefined).id).toBe('gv1');
     expect(canonicalScript(taken.script)).toStrictEqual(taken.script);
+    // A ship's commander carries the ship's number into the people space.
+    const ships = { ...script, groups: [...script.groups, { id: 'gv250', kind: 'vehicles' } as const] };
+    expect(addGroup(ships, 'people', undefined, ['vehicles']).id).toBe('gp251');
+    const kept = {
+      ...script,
+      groups: [{ id: `gp${KEEP_GROUP_NUMBER - 1}`, kind: 'people' } as const],
+    };
+    expect(addGroup(kept, 'people', undefined).id).toBe(`gp${KEEP_GROUP_NUMBER + 1}`);
   });
 
   it('puts a new tribute and a new signal at the lowest free slot, and refuses once none is free', () => {
@@ -66,7 +73,7 @@ describe('new things of the script', () => {
     const last = {
       ...script,
       places: [...script.places, { id: 'p999999999', kind: 'point', hx: 0, hy: 0 } as const],
-      groups: [...script.groups, { id: 'g999999999', kind: 'people', number: 9, label: 'Ostatnia' } as const],
+      groups: [...script.groups, { id: 'gp999999999', kind: 'people', label: 'Ostatnia' } as const],
       tributes: [{ id: 'tr999999999', slot: 0 } as const],
       signals: [{ id: 'sg999999999', slot: 0 } as const],
     };
@@ -79,15 +86,15 @@ describe('new things of the script', () => {
       expect(made).toMatchObject({ id: null, refused: 'noFreeId' });
       expect(made.script).toBe(last);
     }
-    // An area takes ids of its own prefix, so the exhausted points leave it one.
+    // An area takes ids of its own prefix, so the exhausted points leave it one; a group as well.
     expect(addPlace(last, { kind: 'area', hx: 1, hy: 1, range: 3 }, undefined).refused).toBeNull();
-    // The refusal is known before anything is picked or named.
+    expect(addGroup(last, 'vehicles', undefined).refused).toBeNull();
+    // The refusal of a place is known before anything is picked or named.
     expect([placeRefusal(last, 'point'), placeRefusal(last, 'area'), groupRefusal(last)]).toEqual([
       'noFreeId',
       null,
-      'noFreeId',
+      null,
     ]);
-    expect(groupRefusal(script)).toBeNull();
   });
 
   it('names a tribute or a signal, refusing a name another of its kind has', () => {
@@ -118,24 +125,11 @@ describe('new things of the script', () => {
     // An area may share a point's name; another area may not.
     expect(setThingLabel(script, 'a2', 'Plaża').refused).toBeNull();
     expect(setThingLabel(script, 'a2', 'Wioska')).toMatchObject({ refused: 'taken', script });
-    const group = setThingLabel(script, 'g2', 'Bjarni');
+    const group = setThingLabel(script, 'go300', 'Bjarni');
     expect(group).toMatchObject({ refused: null, step: { key: 'rules.steps.groupLabel' } });
-    expect(group.script.groups[1]).toEqual({ id: 'g2', kind: 'buildings', number: 300, label: 'Bjarni' });
+    expect(group.script.groups[1]).toEqual({ id: 'go300', kind: 'buildings', label: 'Bjarni' });
     const people = addGroup(script, 'people', 'Fala').script;
-    expect(setThingLabel(people, 'g3', 'Bjarni')).toMatchObject({ refused: 'taken' });
-    expect(setThingLabel(script, 'g1', '').script.groups[0]).toEqual({
-      id: 'g1',
-      kind: 'people',
-      number: 200,
-    });
-  });
-
-  it('finds the groups the game cannot tell apart, buildings and animals sharing their numbers', () => {
-    const script = rulesScript();
-    const animals = { id: 'g3', kind: 'animals', number: 300 } as const;
-    const people = { id: 'g4', kind: 'people', number: 300 } as const;
-    const groups = [...script.groups, animals, people];
-    expect(numberTwins(groups, animals).map((group) => group.id)).toEqual(['g2']);
-    expect(numberTwins(groups, people)).toEqual([]);
+    expect(setThingLabel(people, 'gp201', 'Bjarni')).toMatchObject({ refused: 'taken' });
+    expect(setThingLabel(script, 'gp200', '').script.groups[0]).toEqual({ id: 'gp200', kind: 'people' });
   });
 });

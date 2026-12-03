@@ -84,7 +84,7 @@ const UNITS: Unit[] = [
     seat: 0,
     tribe: 'viking',
     job: 'farmer',
-    group: 'g1',
+    group: 'gp1',
     behavior: ['needsFrozen'],
     work: 'u1',
   },
@@ -94,7 +94,7 @@ const UNITS: Unit[] = [
 const scriptOf = () =>
   playersScript({
     seats: [seatRow(0, 'blue')],
-    groups: [{ id: 'g1', kind: 'people', number: 1 }],
+    groups: [{ id: 'gp1', kind: 'people' }],
     units: UNITS,
     families: [{ kind: 'couple', woman: 'u3', man: 'u2' }],
   });

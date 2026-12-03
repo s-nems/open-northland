@@ -25,7 +25,7 @@ afterEach(() => {
 function scopeWithHerd(ruled = false, label = 'Stado króla') {
   const model = openMapModel(openedFixture().map);
   const { script } = model.main;
-  const deer = (id: `u${number}`, group?: `g${number}`) =>
+  const deer = (id: `u${number}`, group?: `go${number}`) =>
     ({
       id,
       kind: 'animal',
@@ -40,8 +40,8 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
     'script',
     {
       ...script,
-      groups: [{ id: 'g1', kind: 'animals', number: 7, label }],
-      units: [...script.units, deer('u3', 'g1'), deer('u4')],
+      groups: [{ id: 'go7', kind: 'animals', label }],
+      units: [...script.units, deer('u3', 'go7'), deer('u4')],
       folders: ruled
         ? [
             {
@@ -51,7 +51,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
                   id: 'r1',
                   active: true,
                   require: 'all',
-                  conditions: [{ kind: 'groupGone', group: 'g1' }],
+                  conditions: [{ kind: 'groupGone', group: 'go7' }],
                   actions: [],
                 },
               ],
@@ -170,10 +170,10 @@ describe('the question before erasing animals of a group', () => {
       'script',
       {
         ...script,
-        groups: [{ id: 'g2', kind: 'buildings', number: 3, trades: [offer, offer] }],
+        groups: [{ id: 'go3', kind: 'buildings', trades: [offer, offer] }],
         units: [
           ...script.units.map((unit) => (unit.kind === 'person' ? { ...unit, home: 'u9' as const } : unit)),
-          { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, house: 'home', level: 0, group: 'g2' },
+          { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, house: 'home', level: 0, group: 'go3' },
         ],
       },
       ['units'],

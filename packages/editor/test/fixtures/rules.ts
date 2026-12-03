@@ -38,14 +38,14 @@ export function rulesScript(): ScriptDocument {
       { id: 'sq1', kind: 'square', hx: 40, hy: 42, range: 6 },
     ],
     groups: [
-      { id: 'g1', kind: 'people', number: 200, label: 'Bjarni' },
-      { id: 'g2', kind: 'buildings', number: 300 },
+      { id: 'gp200', kind: 'people', label: 'Bjarni' },
+      { id: 'go300', kind: 'buildings' },
     ],
     signals: [{ id: 'sg1', slot: 3, label: 'Atak' }],
     tributes: [{ id: 'tr1', slot: 0 }],
     units: [
-      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'g1' },
-      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'g2' },
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
+      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'go300' },
       { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'carrier' },
     ],
     folders: [
@@ -68,7 +68,7 @@ export function rulesScript(): ScriptDocument {
           {
             id: 'r2',
             require: 'all',
-            conditions: [{ kind: 'groupInArea', group: 'g1', area: 'a1' }],
+            conditions: [{ kind: 'groupInArea', group: 'gp200', area: 'a1' }],
             actions: [
               { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't1' },
               { kind: 'setSignal', seat: 1, signal: 'sg1', raised: true },
@@ -83,7 +83,7 @@ export function rulesScript(): ScriptDocument {
               { kind: 'timePassed', seconds: 60 },
             ],
             actions: [
-              { kind: 'sendGroup', group: 'g1', point: 'p1' },
+              { kind: 'sendGroup', group: 'gp200', point: 'p1' },
               { kind: 'switchOffRule', rule: 'r2' },
             ],
             repeat: true,
@@ -131,7 +131,7 @@ export function rulesScript(): ScriptDocument {
             tribe: 'viking',
             job: 'carrier',
             point: 'p1',
-            group: 'g1',
+            group: 'gp200',
             count: 4,
             once: true,
           },
@@ -214,7 +214,7 @@ export function largeScript(): ScriptDocument {
   const areas = places - points;
   const place = (n: number) => `p${n % points}` as const;
   const area = (n: number) => `a${n % areas}` as const;
-  const group = (n: number) => `g${n % LARGE_GROUPS}` as const;
+  const group = (n: number) => `gp${FIRST_GROUP_NUMBER + (n % LARGE_GROUPS)}` as const;
   const tribute = (n: number) => `tr${n % LARGE_TRIBUTES}` as const;
   const rule = (n: number) => `r${n % rules}` as const;
   const condition = (n: number): Rule['conditions'][number] => {
@@ -275,11 +275,7 @@ export function largeScript(): ScriptDocument {
       ...Array.from({ length: points }, (_, n) => ({ id: place(n), kind: 'point', hx: n, hy: n })),
       ...Array.from({ length: areas }, (_, n) => ({ id: area(n), kind: 'area', hx: n, hy: n, range: 5 })),
     ],
-    groups: Array.from({ length: LARGE_GROUPS }, (_, n) => ({
-      id: group(n),
-      kind: 'people',
-      number: FIRST_GROUP_NUMBER + n,
-    })),
+    groups: Array.from({ length: LARGE_GROUPS }, (_, n) => ({ id: group(n), kind: 'people' })),
     signals: Array.from({ length: LARGE_SIGNALS }, (_, n) => ({ id: `sg${n}`, slot: n })),
     tributes: Array.from({ length: LARGE_TRIBUTES }, (_, n) => ({ id: tribute(n), slot: n })),
     units: Array.from({ length: units }, (_, n) => ({

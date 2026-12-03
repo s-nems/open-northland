@@ -56,8 +56,8 @@ describe('a placed person’s name', () => {
   it('keeps a group the map had, the person alone in it, when his name goes', () => {
     const model = modelWith((script) => ({
       ...script,
-      groups: [{ id: 'g14', kind: 'people', number: 3 }],
-      units: script.units.map((unit) => (unit.id === 'u1' ? { ...unit, group: 'g14' } : unit)),
+      groups: [{ id: 'gp3', kind: 'people' }],
+      units: script.units.map((unit) => (unit.id === 'u1' ? { ...unit, group: 'gp3' } : unit)),
     }));
     const script = model.main.script;
     const named = setPersonName(model, null, 'u1', 'Gringo');
@@ -70,11 +70,11 @@ describe('a placed person’s name', () => {
   it('names only the first person carrying his group’s number, as the game does', () => {
     const model = modelWith((script) => ({
       ...script,
-      groups: [{ id: 'g1', kind: 'people', number: 1 }],
-      units: script.units.map((unit) => ({ ...unit, group: 'g1' }) as ScriptDocument['units'][number]),
+      groups: [{ id: 'gp1', kind: 'people' }],
+      units: script.units.map((unit) => ({ ...unit, group: 'gp1' }) as ScriptDocument['units'][number]),
     }));
-    expect(personName(model.main.script, 'u1')).toEqual({ kind: 'unnamed', group: 'g1' });
-    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'second', group: 'g1', first: 'u1' });
+    expect(personName(model.main.script, 'u1')).toEqual({ kind: 'unnamed', group: 'gp1' });
+    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'second', group: 'gp1', first: 'u1' });
     expect(setPersonName(model, null, 'u2', 'Olaf').swaps).toEqual([]);
     commit(model, createHistory(), setPersonName(model, null, 'u1', 'Olaf'));
     expect([...namedPeople(model.main.script)]).toEqual(['u1']);
@@ -84,27 +84,27 @@ describe('a placed person’s name', () => {
     const model = modelWith((script) => ({
       ...script,
       groups: [
-        { id: 'g1', kind: 'people', number: 1, name: 't1', label: 'Wodzowie' },
-        { id: 'g2', kind: 'people', number: 2, name: 't1' },
+        { id: 'gp1', kind: 'people', name: 't1', label: 'Wodzowie' },
+        { id: 'gp2', kind: 'people', name: 't1' },
       ],
       units: script.units.map(
-        (unit) => ({ ...unit, group: unit.id === 'u1' ? 'g1' : 'g2' }) as ScriptDocument['units'][number],
+        (unit) => ({ ...unit, group: unit.id === 'u1' ? 'gp1' : 'gp2' }) as ScriptDocument['units'][number],
       ),
     }));
     commit(model, createHistory(), removePersonName(model, null, 'u1'));
-    expect(model.main.script.groups[0]).toEqual({ id: 'g1', kind: 'people', number: 1, label: 'Wodzowie' });
+    expect(model.main.script.groups[0]).toEqual({ id: 'gp1', kind: 'people', label: 'Wodzowie' });
     expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
-    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'g2', text: 't1' });
+    expect(personName(model.main.script, 'u2')).toEqual({ kind: 'named', group: 'gp2', text: 't1' });
   });
 
-  it('copies a shared text for a person of his own, and gives a new group a number no people group holds', () => {
+  it('copies a shared text for a person of his own, and gives a new group the next people number', () => {
     const model = modelWith((script) => ({
       ...script,
       groups: [
-        { id: 'g1', kind: 'people', number: 1, name: 't1' },
-        { id: 'g2', kind: 'people', number: 2, name: 't1' },
+        { id: 'gp1', kind: 'people', name: 't1' },
+        { id: 'gp2', kind: 'people', name: 't1' },
       ],
-      units: script.units.map((unit) => ({ ...unit, group: unit.id === 'u1' ? 'g1' : 'g2' }) as Unit),
+      units: script.units.map((unit) => ({ ...unit, group: unit.id === 'u1' ? 'gp1' : 'gp2' }) as Unit),
     }));
     // The groups and the briefing's title name the text.
     expect(nameShares(model, null, 'u1')).toBe(3);
@@ -115,7 +115,7 @@ describe('a placed person’s name', () => {
     expect(model.main.texts.texts[own.text]).toEqual({ pol: 'Witaj' });
     expect(nameShares(model, null, 'u1')).toBe(1);
 
-    // The people groups hold numbers 1 and 3, so a new name's group takes 2.
+    // The people groups hold numbers 1 and 3, so a new name's group takes 4.
     const shown = openMapModel(openedFixture().map);
     shown.setDocument(
       null,
@@ -123,14 +123,14 @@ describe('a placed person’s name', () => {
       {
         ...shown.main.script,
         groups: [
-          { id: 'g1', kind: 'people', number: 1 },
-          { id: 'g2', kind: 'people', number: 3 },
+          { id: 'gp1', kind: 'people' },
+          { id: 'gp3', kind: 'people' },
         ],
       },
       ['units'],
     );
     const named = setPersonName(shown, null, 'u1', 'Bjarni');
     commit(shown, createHistory(), named);
-    expect(shown.main.script.groups.find((group) => group.id === named.made)?.number).toBe(2);
+    expect(named.made).toBe('gp4');
   });
 });

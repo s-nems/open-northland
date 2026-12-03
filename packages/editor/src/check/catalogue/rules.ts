@@ -46,7 +46,9 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
 /** What {@link ruleTraps} finds in the rules of `scope`. */
 function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
   const filled = filledGroups(script);
-  const people = new Set(script.groups.filter((group) => group.kind === PEOPLE).map((group) => group.id));
+  const people: ReadonlySet<string> = new Set(
+    script.groups.filter((group) => group.kind === PEOPLE).map((group) => group.id),
+  );
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;

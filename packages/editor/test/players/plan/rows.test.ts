@@ -200,7 +200,7 @@ describe('a computer plan', () => {
           tribe: 'viking',
           job: 'soldier',
           point: 'p1',
-          group: 'g1',
+          group: 'gp1',
           count: 1,
           once: true,
         },

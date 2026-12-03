@@ -57,6 +57,7 @@ import {
 import { changeKind, commitKindChange } from '@open-northland/editor/texts';
 import {
   encodeTerrain,
+  idNumber,
   MetaDocument,
   type RuleId,
   ScriptDocument,
@@ -709,7 +710,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         (each) => each.kind === 'buildings' && each.trades?.includes(NEW_OFFER) === true,
       );
       expect(script?.tradeAgreements).toContainEqual(
-        expect.objectContaining({ missionId: group?.number, giveAmount: NEW_OFFER.give.amount }),
+        expect.objectContaining({
+          missionId: group === undefined ? undefined : idNumber(group.id),
+          giveAmount: NEW_OFFER.give.amount,
+        }),
       );
     },
     SAMPLE_TIMEOUT_MS,

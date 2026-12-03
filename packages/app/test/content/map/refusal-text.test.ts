@@ -89,7 +89,7 @@ describe('refusalText', () => {
   it('names the kinds of a group a field does not take, and any other wrong kind as a missing thing', () => {
     const wrong = (expected: string, found: string): string =>
       refusalText({
-        refusals: [{ reason: 'references.wrongKind', params: { id: 'g3', expected, found } }],
+        refusals: [{ reason: 'references.wrongKind', params: { id: 'go3', expected, found } }],
         omitted: 0,
       });
     expect(wrong('people|vehicles', 'animals')).toBe(

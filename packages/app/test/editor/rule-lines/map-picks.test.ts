@@ -36,7 +36,7 @@ function measuring() {
   if (start === undefined || end === undefined) throw new Error('no folders');
   const [r1, ...rest] = start.rules;
   if (r1 === undefined) throw new Error('no rule');
-  const near = { kind: 'groupNear', group: 'g1', otherGroup: 'g1', range: 5 } as const;
+  const near = { kind: 'groupNear', group: 'gp200', otherGroup: 'gp200', range: 5 } as const;
   return { ...script, folders: [{ ...start, rules: [{ ...r1, conditions: [near] }, ...rest] }, end] };
 }
 
@@ -109,7 +109,7 @@ describe('the map of the opened rule', () => {
     click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
     expect(map.marks()?.members.every((member) => member.lit)).toBe(true);
     map.click(7, 6);
-    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'gp200' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.joinGroup');
     map.click(30, 30);
     expect(toasts.at(-1)).toBe('Tu nie stoi nic, co ta grupa może objąć.');
@@ -133,8 +133,8 @@ function scouting() {
   const script = rulesScript();
   return {
     ...script,
-    groups: [...script.groups, { id: 'g3' as const, kind: 'people' as const, number: 7, label: 'Zwiad' }],
-    units: script.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'g3' as const } : unit)),
+    groups: [...script.groups, { id: 'gp7' as const, kind: 'people' as const, label: 'Zwiad' }],
+    units: script.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'gp7' as const } : unit)),
   };
 }
 const primaryButton = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
@@ -222,7 +222,7 @@ describe('members picked on the map', () => {
     click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
     expect(map.armed()?.end).toBe('Zakończ');
     map.click(6, 6);
-    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'gp200' });
     expect(toasts.at(-1)).toBe('Przeniesiono z grupy „Zwiad”.');
     map.click(6, 6);
     expect(model.main.script.units[2]).not.toHaveProperty('group');
@@ -255,7 +255,7 @@ describe('the map of the Mechaniki tab', () => {
 });
 
 describe('a member picked on the map', () => {
-  const group: Group = { id: 'g1', kind: 'people', number: 1 };
+  const group: Group = { id: 'gp1', kind: 'people' };
   const person = (id: `u${number}`, hx: number, hy: number): Unit => ({
     id,
     kind: 'person',

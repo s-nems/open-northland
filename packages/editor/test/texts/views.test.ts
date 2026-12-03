@@ -12,7 +12,7 @@ import {
 import { textsFixture } from '../fixtures/texts.js';
 
 /** The fixture's people group. */
-const GROUP = 'g1';
+const GROUP = 'gp200';
 
 function opened(): { model: MapModel; history: ReturnType<typeof createHistory> } {
   const { map } = textsFixture();
@@ -74,7 +74,7 @@ describe('the map views of a page', () => {
     );
     expect(convertedOf(model).eng?.[1]).toEqual({ ...row, views: [{ kind: 'node', hx: 3, hy: 4 }] });
     // A view of a person names a people group of the page's map.
-    expect(setBlockView(model, at(1, 'pg2'), { kind: 'person', group: 'g404' }, false)).toBeNull();
+    expect(setBlockView(model, at(1, 'pg2'), { kind: 'person', group: 'gp404' }, false)).toBeNull();
     // English holding a row of several views in its place keeps it, and the edit says why it made none.
     const page = pageOf(model, 'pg2');
     if (page === undefined || !('converted' in page)) throw new Error('the fixture`s page pg2 is converted');

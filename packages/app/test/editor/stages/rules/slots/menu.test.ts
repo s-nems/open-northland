@@ -184,12 +184,12 @@ describe('a slot of the opened rule', () => {
     // One people group stands already, under a name of its own.
     expect(field?.value).toBe('Grupa 2');
     typeInto(field, 'Zwiad');
-    expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
-    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'g3', point: 'p1' });
+    expect(model.main.script.groups.at(-1)).toEqual({ id: 'gp201', kind: 'people', label: 'Zwiad' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'gp201', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     history.undo();
-    expect(model.main.script.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
-    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'g1' });
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['gp200', 'go300']);
+    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'gp200' });
   });
 
   it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
@@ -319,7 +319,7 @@ describe('a slot of the opened rule', () => {
     click(ruleRow(1));
     click(control('actions:3:chip:into'));
     click(entry('Bjarni'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'g1' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'gp200' });
     click(control('actions:3:slot:into'));
     click(buttonNamed('Usuń to pole ze zdania'));
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'none' });

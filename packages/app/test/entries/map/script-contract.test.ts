@@ -34,6 +34,10 @@ const FILLED = 200;
 const NOBODY = 201;
 const CLOSED_SEAT_WAVE = 202;
 const OPEN_SEAT_WAVE = 203;
+const FILLED_GROUP = `gp${FILLED}`;
+const NOBODY_GROUP = `gp${NOBODY}`;
+const CLOSED_SEAT_GROUP = `gp${CLOSED_SEAT_WAVE}`;
+const OPEN_SEAT_GROUP = `gp${OPEN_SEAT_WAVE}`;
 const CLOSED_SEAT = 2;
 const OPEN_SEAT = 1;
 
@@ -159,16 +163,16 @@ describe('the rule semantics a map document relies on', () => {
     const run = play(
       stored({
         units: [person('u1', 0, ROW_NODE)],
-        groups: [{ id: 'g1', kind: 'people', number: FILLED }],
+        groups: [{ id: FILLED_GROUP, kind: 'people' }],
         folders: [
           {
             id: 'f1',
             rules: [
-              // Never fires, yet its count still puts the builder into g1.
+              // Never fires, yet its count still puts the builder into the filled group.
               rule('r1', {
                 conditions: [
                   { kind: 'timePassed', seconds: NEVER_SECONDS },
-                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, people: 'g1' },
+                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, people: FILLED_GROUP },
                 ],
               }),
               // Held while r3 is on; r4 switches r3 off after it, so it fires on the next pass.
@@ -227,29 +231,29 @@ describe('the rule semantics a map document relies on', () => {
         seats: [...SEATS, { seat: CLOSED_SEAT, control: 'none', tribe: 'viking', color: 'green' }],
         places: [{ id: 'p1', kind: 'point', hx: 4 * ROW_NODE, hy: 2 * ROW_NODE }],
         units: [
-          person('u1', 0, ROW_NODE, 'g1'),
+          person('u1', 0, ROW_NODE, FILLED_GROUP),
           person('u2', 0, 2 * ROW_NODE),
           person('u3', OPEN_SEAT, 3 * ROW_NODE),
         ],
         groups: [
-          { id: 'g1', kind: 'people', number: FILLED },
-          { id: 'g2', kind: 'people', number: NOBODY },
-          { id: 'g3', kind: 'people', number: CLOSED_SEAT_WAVE },
-          { id: 'g4', kind: 'people', number: OPEN_SEAT_WAVE },
+          { id: FILLED_GROUP, kind: 'people' },
+          { id: NOBODY_GROUP, kind: 'people' },
+          { id: CLOSED_SEAT_GROUP, kind: 'people' },
+          { id: OPEN_SEAT_GROUP, kind: 'people' },
         ],
         folders: [
           {
             id: 'f1',
             rules: [
-              // Nobody was ever put in g2, so nobody of it is alive.
-              rule('r1', { conditions: [{ kind: 'groupGone', group: 'g2' }] }),
-              rule('r2', { conditions: [{ kind: 'groupGone', group: 'g1' }] }),
+              // Nobody was ever put in its group, so nobody of it is alive.
+              rule('r1', { conditions: [{ kind: 'groupGone', group: NOBODY_GROUP }] }),
+              rule('r2', { conditions: [{ kind: 'groupGone', group: FILLED_GROUP }] }),
               // The people of both seats without a group go; a wave for the closed seat places nobody.
               rule('r3', {
                 actions: [
                   { kind: 'removeGroup', group: 'untagged' },
-                  wave(CLOSED_SEAT, 'g3'),
-                  wave(OPEN_SEAT, 'g4'),
+                  wave(CLOSED_SEAT, CLOSED_SEAT_GROUP),
+                  wave(OPEN_SEAT, OPEN_SEAT_GROUP),
                 ],
               }),
             ],

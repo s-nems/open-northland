@@ -1,4 +1,4 @@
-import { Int32, numberedId, Seat } from '@open-northland/data';
+import { ID_DIGITS, Int32, KEEP_GROUP_NUMBER, numberedId, Seat } from '@open-northland/data';
 import { z } from 'zod';
 
 /** The most characters a map's id holds. */
@@ -28,7 +28,22 @@ export const AreaId = numberedId('a');
 export type AreaId = z.infer<typeof AreaId>;
 export const SquareId = numberedId('sq');
 export type SquareId = z.infer<typeof SquareId>;
-export const GroupId = numberedId('g');
+/** `n` of a group id, never 0, which stands for no group. */
+const GROUP_NUMBER = `[1-9][0-9]{0,${ID_DIGITS - 1}}`;
+/** A people group's `n` is never the id a `newPeopleOrKeep` field reads as `keep`. */
+const PEOPLE_GROUP_NUMBER = `(?!${KEEP_GROUP_NUMBER}$)${GROUP_NUMBER}`;
+/** A group's `n` is the mission object id the lowered program uses, a prefix per number space. */
+export const PeopleGroupId = numberedId('gp', PEOPLE_GROUP_NUMBER);
+export type PeopleGroupId = z.infer<typeof PeopleGroupId>;
+export const VehicleGroupId = numberedId('gv', GROUP_NUMBER);
+export type VehicleGroupId = z.infer<typeof VehicleGroupId>;
+/** Buildings and animals share the game's object ids. */
+export const ObjectGroupId = numberedId('go', GROUP_NUMBER);
+export type ObjectGroupId = z.infer<typeof ObjectGroupId>;
+/** A group of any kind; the references check holds a field to the kind it names. */
+export const GroupId = z
+  .templateLiteral([z.enum(['gp', 'gv', 'go']), z.number()])
+  .check(z.regex(new RegExp(`^(gp${PEOPLE_GROUP_NUMBER}|g[vo]${GROUP_NUMBER})$`)));
 export type GroupId = z.infer<typeof GroupId>;
 export const UnitId = numberedId('u');
 export type UnitId = z.infer<typeof UnitId>;

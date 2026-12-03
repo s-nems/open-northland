@@ -17,7 +17,7 @@ async function opened(palettes?: readonly string[]) {
   let script: ScriptDocument = {
     ...base,
     groups: base.groups.map((group) =>
-      group.id === 'g1' && group.kind === 'people' && palettes !== undefined
+      group.id === 'gp200' && group.kind === 'people' && palettes !== undefined
         ? { ...group, palettes: [...palettes] }
         : group,
     ),
@@ -35,7 +35,7 @@ async function opened(palettes?: readonly string[]) {
     },
   });
   const group = (): Group => {
-    const found = script.groups.find((each) => each.id === 'g1');
+    const found = script.groups.find((each) => each.id === 'gp200');
     if (found === undefined) throw new Error('the fixture holds group g1');
     return found;
   };

@@ -1,6 +1,5 @@
 import {
   emptyGroup,
-  numberTwins,
   type PlanUse,
   rulesNaming,
   type ScriptEdit,
@@ -8,14 +7,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
@@ -88,7 +80,6 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     home: () => root,
   });
   const lead = element('p', 'editor-note editor-thing__lead');
-  const twins = element('p', 'editor-thing__warning');
   const count = element('p', 'editor-group__members');
   const countNode = element('span', '');
   const show = createShowOnMap(deps.shell);
@@ -141,7 +132,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     home: () => root,
   });
 
-  root.append(head.element, lead, twins, count, tools, pickNote, deps.clothing.element, uses.element);
+  root.append(head.element, lead, count, tools, pickNote, deps.clothing.element, uses.element);
 
   return {
     element: root,
@@ -173,14 +164,6 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       );
       setDisabled(clear, placed === 0);
       setAttribute(pick, 'aria-pressed', String(picking));
-      const other = numberTwins(deps.script().groups, group)[0];
-      write(
-        twins,
-        other === undefined
-          ? ''
-          : formatMessage(own.sharedNumber, { number: group.number, other: deps.name(other) }),
-      );
-      setHidden(twins, other === undefined);
       deps.clothing.show(group);
       uses.show(group.id, own.unused);
     },

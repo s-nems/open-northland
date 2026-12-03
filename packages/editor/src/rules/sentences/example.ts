@@ -3,8 +3,10 @@ import {
   type ConditionLine,
   GOAL_FIELDS,
   type Group,
+  idNumber,
   type LineField,
   type LineValue,
+  numberedGroup,
   type Place,
   RESULT_FIELDS,
 } from '@open-northland/map-format';
@@ -22,9 +24,12 @@ type GroupKind = Group['kind'];
 const POINT = 'p1';
 const AREA = 'a1';
 const SQUARE = 'sq1';
-const GROUPS = { people: 'g1', vehicles: 'g2', buildings: 'g3', animals: 'g4' } as const satisfies Readonly<
-  Record<GroupKind, string>
->;
+const GROUPS = {
+  people: 'gp1',
+  vehicles: 'gv1',
+  buildings: 'go1',
+  animals: 'go2',
+} as const satisfies Readonly<Record<GroupKind, string>>;
 
 // Editor design values: what a picker entry's one filled example puts in each kind of
 // field. Content values are names of the game's own data; the map's things are the example's own.
@@ -136,7 +141,9 @@ function exampleNames(context: SentenceContext): SentenceNames {
   };
   const group = (id: string): Group | undefined => {
     const kind = (Object.keys(GROUPS) as GroupKind[]).find((each) => GROUPS[each] === id);
-    return kind === undefined ? undefined : { id: GROUPS[kind], kind, number: 0, label: labels[kind] };
+    return kind === undefined
+      ? undefined
+      : { ...numberedGroup(kind, idNumber(GROUPS[kind])), label: labels[kind] };
   };
   const { content, building, stance, sound } = context.names;
   return {

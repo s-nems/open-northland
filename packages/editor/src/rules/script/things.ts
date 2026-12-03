@@ -1,10 +1,13 @@
-import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import {
   type AreaId,
+  GROUP_ID_PREFIXES,
   type Group,
   type GroupId,
+  idNumber,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
+  numberedGroup,
   type Place,
   type PointId,
   type ScriptDocument,
@@ -29,15 +32,6 @@ const PLACE_STEP = { point: 'newPoint', area: 'newArea', square: 'newSquare' } a
   PlaceKind,
   RuleStep
 >;
-/** Buildings and animals share the game's `objectId` numbers (MAP-FORMAT.md "Script document"). */
-const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
-  people: ['people'],
-  vehicles: ['vehicles'],
-  buildings: ['buildings', 'animals'],
-  animals: ['buildings', 'animals'],
-};
-/** 0 is never a group: it stands for everything never given one. */
-export const FIRST_GROUP_NUMBER = 1;
 const FIRST_SLOT = 0;
 
 /** Why a new thing was not made, the script unchanged: every slot of a tribute or a signal is taken, its
@@ -112,17 +106,30 @@ export function placeRefusal(script: ScriptDocument, kind: PlaceKind): ThingRefu
   return freePlaceId(script, kind) === null ? 'noFreeId' : null;
 }
 
-/** Why a new group cannot be added now, or null: the group ids ran out, or the list is full. */
+/** Why no new group can be added now, or null: the list is full. A kind whose numbers ran out refuses
+ *  its new group itself ({@link addGroup}). */
 export function groupRefusal(script: ScriptDocument): ThingRefusal | null {
-  if (script.groups.length >= MAX_LONG_LIST_ENTRIES) return 'listFull';
-  return freeGroupId(script) === null ? 'noFreeId' : null;
+  return script.groups.length >= MAX_LONG_LIST_ENTRIES ? 'listFull' : null;
 }
 
-function freeGroupId(script: ScriptDocument) {
-  return freeId(
-    'g',
-    script.groups.map((group) => group.id),
-  );
+/** The number a new group of `kind` takes: one past the largest its number space and the spaces of
+ *  `apart` carry, never the people number `keep` stands for; null once the numbers ran out. */
+function freeGroupNumber(
+  script: ScriptDocument,
+  kind: GroupKind,
+  apart: readonly GroupKind[],
+): number | null {
+  const prefix = GROUP_ID_PREFIXES[kind];
+  const spaces = new Set([kind, ...apart].map((each) => GROUP_ID_PREFIXES[each]));
+  const taken = script.groups
+    .filter((group) => spaces.has(GROUP_ID_PREFIXES[group.kind]))
+    .map((group) => `${prefix}${idNumber(group.id)}`);
+  const free = freeId(prefix, taken);
+  if (free === null || kind !== 'people' || idNumber(free) !== KEEP_GROUP_NUMBER) {
+    return free === null ? null : idNumber(free);
+  }
+  const past = freeId(prefix, [...taken, free]);
+  return past === null ? null : idNumber(past);
 }
 
 /** The script with a new place where `place` says, named `label`, under the next free id of its kind. */
@@ -139,9 +146,8 @@ export function addPlace(
 }
 
 /**
- * The script with a new empty group of `kind` named `label`, under the next free id and the lowest
- * number its kind's number space lacks, and no group of a kind of `apart` carries either. An editor design
- * value: numbers fill from 1 upwards.
+ * The script with a new empty group of `kind` named `label`, under the next free number of its kind's
+ * number space that no group of a kind of `apart` carries either.
  */
 export function addGroup(
   script: ScriptDocument,
@@ -149,35 +155,11 @@ export function addGroup(
   label: string | undefined,
   apart: readonly GroupKind[] = [],
 ): NewThing<GroupId> {
-  const space = [...NUMBER_SPACE[kind], ...apart];
-  const number = lowestFree(
-    script.groups.filter((group) => space.includes(group.kind)).map((group) => group.number),
-    FIRST_GROUP_NUMBER,
-  );
-  return addNumberedGroup(script, kind, number, label);
-}
-
-/** The script with a new empty group of `kind` under number `number`, named `label`, under the next free
- *  id. */
-function addNumberedGroup(
-  script: ScriptDocument,
-  kind: GroupKind,
-  number: number,
-  label: string | undefined,
-): NewThing<GroupId> {
-  const id = freeGroupId(script);
-  const row = (free: GroupId): Group => named({ id: free, kind, number }, label);
+  const number = freeGroupNumber(script, kind, apart);
+  if (number === null) return { ...edit(script, script, 'newGroup'), id: null, refused: 'noFreeId' };
+  const group: Group = named(numberedGroup(kind, number), label);
   const put = (groups: Group[]) => ({ ...script, groups });
-  return appended(script, script.groups, MAX_LONG_LIST_ENTRIES, id, row, put, 'newGroup');
-}
-
-/** The other groups the game cannot tell from `group`: those of its number space under its number, as
- *  an original map can hold them. */
-export function numberTwins(groups: readonly Group[], group: Group): readonly Group[] {
-  const space = NUMBER_SPACE[group.kind];
-  return groups.filter(
-    (other) => other.id !== group.id && other.number === group.number && space.includes(other.kind),
-  );
+  return appended(script, script.groups, MAX_LONG_LIST_ENTRIES, group.id, () => group, put, 'newGroup');
 }
 
 /** Whether a slot of the game's is left for a new tribute or signal. */

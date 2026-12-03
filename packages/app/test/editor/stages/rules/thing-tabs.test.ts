@@ -88,7 +88,7 @@ describe('the tabs of things', () => {
       { kind: 'area', hx: 2, hy: 1, size: 1, label: 'Wioska', lit: true },
     ]);
     expect(raw.fitted().at(-1)).toEqual({ x0: 1, x1: 3, y0: 0, y1: 2 });
-    expect(things.openThing('g1')).toBe(true);
+    expect(things.openThing('gp200')).toBe(true);
     expect([tab(), things.marks('groups')]).toEqual([
       'groups',
       { kind: 'group', group: things.groups.chosen() },

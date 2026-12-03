@@ -30,6 +30,8 @@ import {
   FolderId,
   GroupId,
   Label,
+  ObjectGroupId,
+  PeopleGroupId,
   PointId,
   RuleId,
   SignalId,
@@ -38,6 +40,7 @@ import {
   TextId,
   TributeId,
   UnitId,
+  VehicleGroupId,
 } from '../ids.js';
 import { Modules } from '../modules/schema.js';
 import { ComputerSeat, ConditionSlot } from './computer.js';
@@ -165,22 +168,52 @@ const Place = z.discriminatedUnion('kind', [
 ]);
 
 const Trade = z.strictObject({ give: Goods, take: Goods });
-/** `number` is the mission object id the game uses; buildings and animals share one number space. */
-const group = { number: Amount, label: Label.optional() };
+/** A group's id carries the mission object id the game uses, with a prefix per number space: buildings
+ *  and animals share one. */
 const Group = z.discriminatedUnion('kind', [
   z.strictObject({
-    id: GroupId,
+    id: PeopleGroupId,
     kind: z.literal('people'),
-    ...group,
+    label: Label.optional(),
     /** The first placed person of the group carries it. */
     name: TextId.optional(),
     /** `randompalette.ini` recipes laid on every placed member. */
     palettes: someOf(ContentName),
   }),
-  z.strictObject({ id: GroupId, kind: z.literal('vehicles'), ...group }),
-  z.strictObject({ id: GroupId, kind: z.literal('buildings'), ...group, trades: someOf(Trade) }),
-  z.strictObject({ id: GroupId, kind: z.literal('animals'), ...group }),
+  z.strictObject({ id: VehicleGroupId, kind: z.literal('vehicles'), label: Label.optional() }),
+  z.strictObject({
+    id: ObjectGroupId,
+    kind: z.literal('buildings'),
+    label: Label.optional(),
+    trades: someOf(Trade),
+  }),
+  z.strictObject({ id: ObjectGroupId, kind: z.literal('animals'), label: Label.optional() }),
 ]);
+/** The prefix of a group's id by its kind. */
+export const GROUP_ID_PREFIXES = {
+  people: 'gp',
+  vehicles: 'gv',
+  buildings: 'go',
+  animals: 'go',
+} as const satisfies Readonly<Record<Group['kind'], string>>;
+
+/** The id of the group of `kind` the game numbers `number`. */
+export function groupIdOf(kind: Group['kind'], number: number): GroupId {
+  return `${GROUP_ID_PREFIXES[kind]}${number}`;
+}
+
+/** A group of `kind` the game numbers `number`, holding nothing else. */
+export function numberedGroup(kind: Group['kind'], number: number): Group {
+  switch (kind) {
+    case 'people':
+      return { id: `${GROUP_ID_PREFIXES.people}${number}`, kind };
+    case 'vehicles':
+      return { id: `${GROUP_ID_PREFIXES.vehicles}${number}`, kind };
+    case 'buildings':
+    case 'animals':
+      return { id: `${GROUP_ID_PREFIXES[kind]}${number}`, kind };
+  }
+}
 
 /** A placed person's own body: his hit point pool and his drawn size. */
 export const PERSON_BODY_FIELDS = ['hitpoints', 'scalePct'] as const;

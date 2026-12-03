@@ -85,7 +85,7 @@ export function wordyScriptDocument(mapId: string, words: string): ScriptDocumen
   if (rest.length > 0) throw new Error('more words than the labels of a script hold');
   return scriptDocument(mapId, {
     places: places.map((label, at) => ({ id: `p${at + 1}`, kind: 'point', hx: 0, hy: 0, label })),
-    groups: groups.map((label, at) => ({ id: `g${at + 1}`, kind: 'vehicles', number: at + 1, label })),
+    groups: groups.map((label, at) => ({ id: `gv${at + 1}`, kind: 'vehicles', label })),
     units: units.map((label, at) => ({ id: `u${at + 1}`, kind: 'signpost', label, hx: 0, hy: 0, seat: 0 })),
   });
 }

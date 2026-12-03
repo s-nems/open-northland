@@ -71,7 +71,7 @@ describe('deleting from the script', () => {
   it('deletes a place and empties every line and computer field that names it', () => {
     const edit = deleteFromScript(rulesScript(), 'p1');
     expect(edit.script.places.map((place) => place.id)).toEqual(['a1', 'a2', 'sq1']);
-    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'g1', point: null });
+    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'gp200', point: null });
     expect(edit.script.computer[0]?.tasks[1]).toMatchObject({ kind: 'spawnPeople', point: null });
     expect(edit.step.key).toBe('rules.steps.deletePlace');
     expect(edit.parts).toEqual(['rules', 'seats']);
@@ -81,14 +81,14 @@ describe('deleting from the script', () => {
   });
 
   it('deletes a group, takes its units and created creatures out of it and empties its lines', () => {
-    const edit = deleteFromScript(rulesScript(), 'g1');
-    expect(edit.script.groups.map((group) => group.id)).toEqual(['g2']);
+    const edit = deleteFromScript(rulesScript(), 'gp200');
+    expect(edit.script.groups.map((group) => group.id)).toEqual(['go300']);
     expect(ruleOf(edit.script, 'r2').conditions[0]).toEqual({
       kind: 'groupInArea',
       group: null,
       area: 'a1',
     });
-    expect(edit.script.units.map((unit) => 'group' in unit && unit.group)).toEqual([false, 'g2', false]);
+    expect(edit.script.units.map((unit) => 'group' in unit && unit.group)).toEqual([false, 'go300', false]);
     expect('group' in (edit.script.computer[0]?.tasks[1] ?? {})).toBe(false);
     expect(edit.parts).toEqual(['rules', 'units', 'seats']);
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
@@ -105,6 +105,6 @@ describe('deleting from the script', () => {
     expect(signal.script.computer[0]?.conditions).toEqual([]);
     expect(signal.script.computer[0]?.tasks[0]).toMatchObject({ condition: null });
     expect(signal.parts).toContain('seats');
-    expect(() => deleteFromScript(rulesScript(), 'g9')).toThrow('no place, group, tribute or signal g9');
+    expect(() => deleteFromScript(rulesScript(), 'gp9')).toThrow('no place, group, tribute or signal gp9');
   });
 });

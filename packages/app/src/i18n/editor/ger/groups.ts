@@ -79,7 +79,6 @@ export const groups = {
   },
   emptyGroup: 'Alle aus der Gruppe nehmen',
   emptied: 'Gruppe {group} hat niemanden mehr auf der Karte.',
-  sharedNumber: 'Nr. {number} trägt auch Gruppe {other}: Das Spiel kann sie nicht unterscheiden.',
   usedBy: 'Von Regeln verwendet',
   unused: 'Keine Regel verwendet diese Gruppe.',
   computer: 'Auch ein Computerplan verwendet sie: {seats}.',

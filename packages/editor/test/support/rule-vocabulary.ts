@@ -229,8 +229,8 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
       })[id] as never,
     group: (id) =>
       ({
-        g1: { id: 'g1', kind: 'people', number: 301, label: 'Wave' },
-        g2: { id: 'g2', kind: 'vehicles', number: 60 },
+        gp200: { id: 'gp200', kind: 'people', label: 'Wave' },
+        gv60: { id: 'gv60', kind: 'vehicles' },
       })[id] as never,
     rule: (id) => (id === 'r1' ? { label: 'Wave 2', number: 41 } : id === 'r2' ? { number: 7 } : undefined),
     tribute: () => ({ number: 3 }),

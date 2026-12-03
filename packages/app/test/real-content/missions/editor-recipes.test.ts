@@ -27,7 +27,7 @@ import {
   tributeReward,
 } from '@open-northland/editor/rules';
 import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/map-format';
-import { loweringRowsOf } from '@open-northland/map-format';
+import { idNumber, loweringRowsOf } from '@open-northland/map-format';
 import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -284,7 +284,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           },
         );
         commitDocumentEdit(model, history, edit.edit);
-        number = model.main.script.groups.at(-1)?.number ?? 0;
+        const made = model.main.script.groups.at(-1);
+        number = made === undefined ? 0 : idNumber(made.id);
       });
       const log = createLog();
       const before = personsOf(sim, ATTACKER, soldier.id).length;
@@ -334,7 +335,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           { folder: 'Porażka po śmierci postaci', rule: 'Porażka', page: 'Porażka' },
         );
         commitDocumentEdit(model, history, edit.edit);
-        number = model.main.script.groups.at(-1)?.number ?? 0;
+        const made = model.main.script.groups.at(-1);
+        number = made === undefined ? 0 : idNumber(made.id);
         page = model.main.briefing.pages.at(-1)?.id ?? '';
       });
       const log = createLog();
@@ -834,8 +836,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         );
         commitDocumentEdit(model, history, edit.edit);
         const [people, vehicles] = model.main.script.groups.slice(-2);
-        men = people?.number ?? 0;
-        ship = vehicles?.number ?? 0;
+        men = people === undefined ? 0 : idNumber(people.id);
+        ship = vehicles === undefined ? 0 : idNumber(vehicles.id);
         page = model.main.briefing.pages.at(-1)?.id ?? '';
       }, SEA_MAP_ID);
       const log = createLog();

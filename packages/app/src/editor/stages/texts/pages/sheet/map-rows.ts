@@ -5,6 +5,7 @@ import {
   type BookBlock,
   type Group,
   type GroupId,
+  idNumber,
   type PageView,
   viewIcon,
 } from '@open-northland/map-format';
@@ -55,7 +56,7 @@ function peopleGroups(deps: SheetRowsDeps, subMap: SubMapId | null): readonly Gr
 export function viewShows(deps: SheetRowsDeps, subMap: SubMapId | null, view: PageView): ViewShows {
   if (view.kind === 'node') return view;
   const group = peopleGroups(deps, subMap).find((each) => each.id === view.group);
-  return { kind: view.kind, group: view.group, number: group?.number ?? null };
+  return { kind: view.kind, group: view.group, number: group === undefined ? null : idNumber(group.id) };
 }
 
 /** The map view of the sheet that shows `shows` in scope `subMap`, or waits for it for null. */
@@ -109,7 +110,11 @@ export function moveObject(
   const groupsOf = (kind: MoveGroup): readonly Group[] =>
     script.groups.filter((group) => group.kind === MOVE_GROUP_KINDS[kind]);
   const choices = (kind: MoveGroup): readonly MoveGroupChoice[] =>
-    groupsOf(kind).map((group) => ({ id: group.id, name: deps.groupName(group), number: group.number }));
+    groupsOf(kind).map((group) => ({
+      id: group.id,
+      name: deps.groupName(group),
+      number: idNumber(group.id),
+    }));
   const groups = { human: choices('human'), vehicle: choices('vehicle'), house: choices('house') };
   const moving = (shows: MoveShows | null, label: string, nodes: readonly MapNode[]) =>
     ({

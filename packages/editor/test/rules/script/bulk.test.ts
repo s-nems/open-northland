@@ -93,13 +93,13 @@ describe('bulk edits', () => {
   it('replaces a place or a group by one of its kind and refuses another kind', () => {
     const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
     const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2');
-    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'g1', point: 'p2' });
+    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'gp200', point: 'p2' });
     expect(point.script.computer).toEqual(rulesScript().computer);
     expect(point.step.key).toBe('rules.steps.replacePlace');
     const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2');
     expect(ruleOf(area.script, 'r2').conditions[0]).toMatchObject({ area: 'a2' });
     expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'p1')).toThrow('not of one kind');
-    expect(() => replaceInRules(rulesScript(), ['r2'], 'g1', 'g2')).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'gp200', 'go300')).toThrow('not of one kind');
     expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'a9')).toThrow('no place or group a9');
     const base = rulesScript();
     expect(replaceInRules(base, ['r2'], 'a1', 'a1').script).toBe(base);

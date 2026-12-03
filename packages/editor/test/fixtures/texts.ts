@@ -45,11 +45,11 @@ function scriptDocument(): ScriptDocument {
     relations: [],
     relationFlags: [],
     places: [],
-    groups: [{ id: 'g1', kind: 'people', number: 200, name: 't5' }],
+    groups: [{ id: 'gp200', kind: 'people', name: 't5' }],
     signals: [],
     tributes: [{ id: 'tr1', slot: 0 }],
     units: [
-      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier', group: 'g1' },
+      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
       { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
     ],
     families: [],
@@ -70,7 +70,7 @@ function scriptDocument(): ScriptDocument {
             actions: [
               { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't6' },
               { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't7' },
-              { kind: 'namePerson', people: 'g1', text: 't5' },
+              { kind: 'namePerson', people: 'gp200', text: 't5' },
             ],
           },
           {

@@ -11,7 +11,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
-import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
+import { type Group, idNumber, type ScriptDocument, type Unit } from '@open-northland/map-format';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
@@ -85,7 +85,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
    *  name. */
   const nameOf = (group: Group): string =>
     group.label === undefined
-      ? formatMessage(values.numbered, { number: group.number })
+      ? formatMessage(values.numbered, { number: idNumber(group.id) })
       : formatMessage(values.quoted, { text: shownMapText(group.label) });
   const members = membersByGroup();
   const membersOf = (group: Group): readonly Unit[] => members(script().units).get(group.id) ?? NO_MEMBERS;
@@ -139,7 +139,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         deps.showUsers({
           referent: group.id,
           kind: 'group',
-          name: shownLabel(group.label) ?? String(group.number),
+          name: shownLabel(group.label) ?? String(idNumber(group.id)),
         }),
       picks,
       members: membersOf,
@@ -165,7 +165,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         // Only a group some rule names is filled by the rules.
         const empty = rulesNaming(index, group.id) > 0 ? own.emptyAtStart : own.empty;
         return {
-          name: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: group.number }),
+          name: shownLabel(group.label) ?? formatMessage(slots.groupNumber, { number: idNumber(group.id) }),
           detail: placed === 0 ? empty : formatMessage(slots.members, { count: placed }),
         };
       },

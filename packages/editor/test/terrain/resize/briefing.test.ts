@@ -10,7 +10,7 @@ import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
 const SIZE = { width: 80, height: 70 } as const;
 const lookAt = (hx: number, hy: number) => ({ kind: 'lookAt', hx, hy }) as const;
 const mapAt = (hx: number, hy: number) => ({ kind: 'node', hx, hy }) as const;
-const PORTRAIT = { kind: 'portrait', group: 'g1' } as const;
+const PORTRAIT = { kind: 'portrait', group: 'gp200' } as const;
 const RECORDING = '0123456789abcdef';
 
 /** A page laid out in the editor with a map view round a node near the north-west corner and one of a
@@ -30,7 +30,7 @@ function briefing(): BriefingDocument {
         layout: [
           { kind: 'title', text: 't1' },
           { kind: 'view', shows: { kind: 'node', hx: 10, hy: 12 } },
-          { kind: 'view', shows: { kind: 'person', group: 'g1' } },
+          { kind: 'view', shows: { kind: 'person', group: 'gp200' } },
         ],
       },
       {
@@ -48,7 +48,7 @@ function briefing(): BriefingDocument {
             lookAt(10, 12),
             { kind: 'voice', asset: RECORDING },
             text('Tu.'),
-            { kind: 'lookAtGroup', group: 'g1' },
+            { kind: 'lookAtGroup', group: 'gp200' },
             lookAt(170, 20),
             text('Daleko.'),
           ],
@@ -57,7 +57,7 @@ function briefing(): BriefingDocument {
       {
         id: 'pg3',
         label: 'Strona 3',
-        layout: [{ kind: 'view', shows: { kind: 'portrait', group: 'g1' } }],
+        layout: [{ kind: 'view', shows: { kind: 'portrait', group: 'gp200' } }],
       },
     ],
   });
@@ -96,7 +96,7 @@ describe('moved briefing', () => {
     const made = moved.pages[0];
     expect(made !== undefined && 'layout' in made ? made.layout : null).toEqual([
       { kind: 'title', text: 't1' },
-      { kind: 'view', shows: { kind: 'person', group: 'g1' } },
+      { kind: 'view', shows: { kind: 'person', group: 'gp200' } },
     ]);
     const page = moved.pages[1];
     expect(page !== undefined && 'converted' in page ? page.converted : null).toEqual({
@@ -109,7 +109,7 @@ describe('moved briefing', () => {
       pol: [
         { kind: 'voice', asset: RECORDING },
         { kind: 'paragraph', style: 'body', words: 'Tu.' },
-        { kind: 'lookAtGroup', group: 'g1' },
+        { kind: 'lookAtGroup', group: 'gp200' },
         lookAt(130, 0),
         { kind: 'paragraph', style: 'body', words: 'Daleko.' },
       ],

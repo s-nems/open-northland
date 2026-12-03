@@ -80,7 +80,7 @@ describe("a start's reach", () => {
   const units: Unit[] = [
     HQ,
     person('u3', 103, 100),
-    person('u4', 104, 100, { group: 'g1' }),
+    person('u4', 104, 100, { group: 'gp1' }),
     person('u5', 105, 100),
     person('u6', 106, 100),
     far,
@@ -152,7 +152,7 @@ describe("a start's reach", () => {
 
 describe('a unit no start holds', () => {
   it('stays as it is through a placed, a moved and a copied start: the first two name it in their refusal', () => {
-    const grouped = person('u9', 51, 51, { group: 'g1' });
+    const grouped = person('u9', 51, 51, { group: 'gp1' });
     // A start of seat 0 whose headquarters would move onto the grouped person's node.
     const script = scriptOf([HQ, grouped]);
     expect(moveStart(script, 0, { hx: 50, hy: 51 }, ground, isHeadquarters)).toEqual({
@@ -166,7 +166,7 @@ describe('a unit no start holds', () => {
     });
     // Seat 1's start takes a copy of seat 0's second hall onto its own grouped person.
     const hall: Unit = { ...HQ, id: 'u2', hx: 110 };
-    const theirs = { ...person('u8', 160, 150, { group: 'g2' }), seat: 1 } as Unit;
+    const theirs = { ...person('u8', 160, 150, { group: 'gp2' }), seat: 1 } as Unit;
     const other: Unit = { ...HQ, id: 'u3', hx: 150, hy: 150, seat: 1 };
     const vikings = playersScript({
       seats: [seatRow(0, 'blue'), seatRow(1, 'red')],

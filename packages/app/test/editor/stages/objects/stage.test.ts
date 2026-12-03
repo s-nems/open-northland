@@ -2057,9 +2057,9 @@ describe('„Zaznacz” of the Objects stage', () => {
       'script',
       {
         ...script,
-        groups: [{ id: 'g1', kind: 'people', number: 4 }],
+        groups: [{ id: 'gp4', kind: 'people' }],
         units: script.units.map((unit) =>
-          unit.id === 'u1' && unit.kind === 'person' ? { ...unit, group: 'g1' as const } : unit,
+          unit.id === 'u1' && unit.kind === 'person' ? { ...unit, group: 'gp4' as const } : unit,
         ),
       },
       ['units', 'rules'],
@@ -2072,7 +2072,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     expect(stage.element.textContent).toContain('Żadna reguła go nie używa.');
     link?.focus();
     link?.click();
-    expect(seen.opened).toEqual(['g1']);
+    expect(seen.opened).toEqual(['gp4']);
     (document.activeElement as HTMLElement | null)?.blur();
     stage.returned();
     expect(document.activeElement?.textContent).toBe('Grupa 4');

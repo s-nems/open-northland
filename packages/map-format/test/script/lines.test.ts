@@ -8,7 +8,7 @@ import {
 } from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { type LineScope, lowerFields, lowerGoal, lowerLine, lowerResult } from '../../src/lower/lines.js';
-import type { Group, Place } from '../../src/script/document.js';
+import { type Group, numberedGroup, type Place } from '../../src/script/document.js';
 import {
   ActionLine,
   ConditionLine,
@@ -109,7 +109,7 @@ describe('typed-line table', () => {
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
     expect(ConditionLine.safeParse({ kind: 'groupInArea', group: null, area: 'a2' }).success).toBe(true);
     expect(ConditionLine.safeParse({ kind: 'groupInArea', area: 'a2' }).success).toBe(false);
-    expect(ConditionLine.safeParse({ kind: 'groupInArea', group: 'g3', area: 'a2', range: 4 }).success).toBe(
+    expect(ConditionLine.safeParse({ kind: 'groupInArea', group: 'gp3', area: 'a2', range: 4 }).success).toBe(
       false,
     );
     expect(ConditionLine.safeParse({ kind: 'winMatch', seat: 0 }).success).toBe(false);
@@ -154,7 +154,7 @@ describe('typed-line table', () => {
     }>();
     expectTypeOf<Line<'equipPeople'>>().toEqualTypeOf<{
       readonly kind: 'equipPeople';
-      readonly people: `g${number}` | 'untagged' | null;
+      readonly people: `gp${number}` | `gv${number}` | `go${number}` | 'untagged' | null;
       readonly good: string | null;
     }>();
     expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never' }>();
@@ -162,7 +162,9 @@ describe('typed-line table', () => {
       `s${number}` | { campaign: number; mission: number } | null
     >();
     expectTypeOf<Line<'revealArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
-    expectTypeOf<Line<'personCount'>['people']>().toEqualTypeOf<`g${number}` | 'none' | 'keep' | null>();
+    expectTypeOf<Line<'personCount'>['people']>().toEqualTypeOf<
+      `gp${number}` | `gv${number}` | `go${number}` | 'none' | 'keep' | null
+    >();
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
     expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
       readonly kind: 'setStanceLocked';
@@ -222,7 +224,7 @@ describe('typed-line table', () => {
     expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'untagged' }).success).toBe(true);
     expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'none' }).success).toBe(false);
     expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'untagged' }).success).toBe(false);
-    const renumber = { kind: 'regroupVehicles', vehicles: 'g2', toVehicles: 'none' };
+    const renumber = { kind: 'regroupVehicles', vehicles: 'gv2', toVehicles: 'none' };
     expect(ActionLine.safeParse(renumber).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, vehicles: 'untagged' }).success).toBe(false);
     expect(ActionLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
@@ -266,7 +268,7 @@ describe('typed-line table', () => {
       false,
     ]);
     const shield = (trait: unknown) =>
-      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'g1', trait, active: true }).success;
+      ActionLine.safeParse({ kind: 'setBuildingBehavior', buildings: 'go1', trait, active: true }).success;
     expect([shield('indestructible'), shield('bit31'), shield('bit0'), shield(0)]).toEqual([
       true,
       true,
@@ -323,8 +325,8 @@ describe('a field added to a kind', () => {
 describe('a kind that picks the opcode a line runs as', () => {
   // Tables of the test's own hold every way of picking, apart from what the game's kinds pick by.
   const AREA: Place = { id: 'a1', kind: 'area', hx: 3, hy: 4, range: 5 };
-  const PEOPLE: Group = { id: 'g1', kind: 'people', number: 5 };
-  const CARTS: Group = { id: 'g2', kind: 'vehicles', number: 6 };
+  const PEOPLE: Group = { id: 'gp5', kind: 'people' };
+  const CARTS: Group = { id: 'gv6', kind: 'vehicles' };
   const SCOPE: LineScope = {
     ...NOTHING,
     places: new Map<string, Place>([
@@ -333,8 +335,8 @@ describe('a kind that picks the opcode a line runs as', () => {
       ['p1', { id: 'p1', kind: 'point', hx: 3, hy: 4 }],
     ]),
     groups: new Map<string, Group>([
-      ['g1', PEOPLE],
-      ['g2', CARTS],
+      ['gp5', PEOPLE],
+      ['gv6', CARTS],
     ]),
   };
   const TINT_ROWS = [
@@ -422,15 +424,20 @@ describe('a kind that picks the opcode a line runs as', () => {
     ]);
     const lower = (a: string, b: string) =>
       lowerLine(SCOPE, table.fields, table.picks, { kind: 'near', a, b, range: 3 }, 'line');
-    expect(lower('untagged', 'g1')).toEqual({ opcode: 'NearPeople', humanId: 0, otherHumanId: 5, range: 3 });
-    expect(lower('g1', 'g2')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
-    expect(lower('g2', 'g1')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
-    expect(lower('g2', 'g2')).toEqual({ opcode: 'NearVehicles', vehicleId: 6, otherVehicleId: 6, range: 3 });
-    expect(() => lower('g9', 'g1')).toThrow('danglingReference at line.a (g9)');
+    expect(lower('untagged', 'gp5')).toEqual({ opcode: 'NearPeople', humanId: 0, otherHumanId: 5, range: 3 });
+    expect(lower('gp5', 'gv6')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
+    expect(lower('gv6', 'gp5')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
+    expect(lower('gv6', 'gv6')).toEqual({
+      opcode: 'NearVehicles',
+      vehicleId: 6,
+      otherVehicleId: 6,
+      range: 3,
+    });
+    expect(() => lower('gp9', 'gp5')).toThrow('danglingReference at line.a (gp9)');
     expect(table.imports.NearVehicle?.groupKinds).toEqual({ a: 'people', b: 'vehicles' });
     const kindOf = (id: string) => SCOPE.groups.get(id)?.kind;
-    expect(linePick(table.picks.near ?? [], { a: 'g2', b: 'g1' }, kindOf)?.fields[0]?.name).toBe('b');
-    expect(linePick(table.picks.near ?? [], { a: 'g2', b: 'g9' }, kindOf)).toBeUndefined();
+    expect(linePick(table.picks.near ?? [], { a: 'gv6', b: 'gp5' }, kindOf)?.fields[0]?.name).toBe('b');
+    expect(linePick(table.picks.near ?? [], { a: 'gv6', b: 'gp9' }, kindOf)).toBeUndefined();
   });
 
   it('widens the range of an opcode that falls short of the circle its line stores', () => {
@@ -504,8 +511,8 @@ describe('a kind that picks the opcode a line runs as', () => {
     }>();
     expectTypeOf<TypedLines<typeof NEAR_ROWS, typeof NEAR>>().toEqualTypeOf<{
       readonly kind: 'near';
-      readonly a: `g${number}` | 'untagged' | null;
-      readonly b: `g${number}` | null;
+      readonly a: `gp${number}` | `gv${number}` | `go${number}` | 'untagged' | null;
+      readonly b: `gp${number}` | `gv${number}` | `go${number}` | null;
       readonly range: number | null;
     }>();
   });
@@ -523,7 +530,7 @@ describe('lowering a typed line', () => {
     groups: new Map(
       (['people', 'vehicles', 'buildings', 'animals'] as const).map((kind) => [
         `g-${kind}`,
-        { id: 'g1', kind, number: 7 },
+        numberedGroup(kind, 7),
       ]),
     ),
     rules: new Map([['r1', 7]]),

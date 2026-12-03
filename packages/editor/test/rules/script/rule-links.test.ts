@@ -58,7 +58,7 @@ describe("the opened rule's links", () => {
     const script = rulesScript();
     const things = usedThings(scriptIndex({ script }), testNames(), 'r2');
     expect(things.map((thing) => (thing.kind === 'place' ? thing.place.id : thing.group.id))).toEqual([
-      'g1',
+      'gp200',
       'a1',
     ]);
   });

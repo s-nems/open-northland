@@ -5,7 +5,7 @@ import {
   MapModules,
   MISSION_BEHAVIOUR,
 } from '@open-northland/data';
-import { lowerScript } from '@open-northland/map-format';
+import { idNumber, lowerScript } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
@@ -139,8 +139,9 @@ describe('a map folder with opennorthland.json', () => {
       texts: texts.texts,
       subMaps: meta.subMaps.map((subMap) => subMap.id),
     });
-    expect(lowered.entities.humans.at(-2)).toMatchObject({ missionId: group?.number, hitpoints: 30_000 });
-    expect(lowered.script.humanNames).toContainEqual({ humanId: group?.number, stringId: name });
+    const number = group === undefined ? undefined : idNumber(group.id);
+    expect(lowered.entities.humans.at(-2)).toMatchObject({ missionId: number, hitpoints: 30_000 });
+    expect(lowered.script.humanNames).toContainEqual({ humanId: number, stringId: name });
   });
 
   it('fails the map on a file it cannot take', async () => {

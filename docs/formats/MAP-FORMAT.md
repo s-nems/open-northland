@@ -167,13 +167,14 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `g<n>`, unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles) or `go<n>` (buildings and animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
 | seat | 0..15 (`MAP_PLAYER_SLOTS`) | the script |
 
 - `n` is decimal, no leading zeros, at most 9 digits. For texts and pages it is the lowered number
-  (the importer keeps the original string or cutscene id); elsewhere it means nothing.
+  (the importer keeps the original string or cutscene id); for groups the game's mission object id
+  ([Places, groups, units](#places-groups-units)); elsewhere it means nothing.
 - A reference with the wrong prefix refuses the map.
 - Scope: the main map's script and meta reference the map's texts, briefing and assets; a sub-map's
   script its own texts and briefing and the map's assets.
@@ -489,8 +490,8 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 
 | Group field | Rule |
 | --- | --- |
+| `id` | `gp<n>`, `gv<n>` or `go<n>` by `kind`, `buildings` and `animals` sharing `go`: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`; a people group's is never 12345, which `newPeopleOrKeep` reads as `'keep'` |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
-| `number` | 1..2147483647, the game's mission object id; unique per kind, `buildings` and `animals` sharing one space. Explicit because the game also numbers groups at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). Group 0 does not exist; rule fields say `'untagged'` or `'none'` |
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
 | `trades` | `buildings` only: `{ give: Goods, take: Goods }[]`, agreements its houses offer |
@@ -1050,7 +1051,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; group numbers unique per kind; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry on an object the pack draws as no chest (`contentNames.notChest`), a chest without one (`contentNames.chestWithoutContents`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |

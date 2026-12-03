@@ -308,9 +308,9 @@ function randomEdit(
     { list: 'conditions', line: { kind: 'timePassed', seconds: 30 } },
     { list: 'conditions', line: { kind: 'randomTimePassed', seconds: 90 } },
     { list: 'conditions', line: { kind: 'ruleLastHeld', rule: other } },
-    { list: 'conditions', line: { kind: 'groupInArea', group: 'g1', area: 'a1' } },
+    { list: 'conditions', line: { kind: 'groupInArea', group: 'gp200', area: 'a1' } },
     { list: 'actions', line: { kind: 'switchOnRule', rule: other } },
-    { list: 'actions', line: { kind: 'sendGroup', group: 'g1', point: 'p1' } },
+    { list: 'actions', line: { kind: 'sendGroup', group: 'gp200', point: 'p1' } },
     { list: 'actions', line: { kind: 'setStance', from: 0, to: 2, stance: 'enemy' } },
   ];
   const list = draw(2) === 0 ? 'conditions' : 'actions';
@@ -478,7 +478,7 @@ function walk(
 describe('script index', () => {
   it('lists the lines, goal texts and computer fields that name a thing, in run order', () => {
     const index = scriptIndex(scope(rulesScript()));
-    expect(index.usesOf('g1')).toEqual([
+    expect(index.usesOf('gp200')).toEqual([
       {
         where: 'line',
         rule: 'r2',
@@ -542,7 +542,7 @@ describe('script index', () => {
 
   it('lists what a rule names, each once, its goal text last', () => {
     const index = scriptIndex(scope(rulesScript()));
-    expect(index.namedBy('r2')).toEqual(['g1', 'a1', 'tr1', 0, 1, 't1', 'sg1', 'r3']);
+    expect(index.namedBy('r2')).toEqual(['gp200', 'a1', 'tr1', 0, 1, 't1', 'sg1', 'r3']);
     expect(index.namedBy('r4')).toEqual(['r3', 0, 't1']);
     expect(index.namedBy('r9')).toEqual([]);
   });

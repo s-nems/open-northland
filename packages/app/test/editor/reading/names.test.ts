@@ -70,9 +70,9 @@ describe("the map's names in a rule's sentence", () => {
     model.setDocument(null, 'texts', { ...model.main.texts, texts: { t1: { pol: `Witaj\n${OVERRIDE}` } } }, [
       'texts',
     ]);
-    expect([names.place('p1')?.label, names.group('g1')?.label, names.signal('sg1')?.label]).toEqual([
+    expect([names.place('p1')?.label, names.group('gp200')?.label, names.signal('sg1')?.label]).toEqual([
       '�p1',
-      '�g1',
+      '�gp200',
       '�sg1',
     ]);
     expect(names.text('t1')).toBe('Witaj\n�');

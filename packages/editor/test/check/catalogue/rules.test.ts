@@ -98,20 +98,20 @@ describe('the rule traps', () => {
 
   it('names a line on everyone without a group, and a wait for nobody alive in a group nothing fills', () => {
     const groups = [
-      { id: 'g1', kind: 'people', number: 200 },
-      { id: 'g2', kind: 'people', number: 201 },
-      { id: 'g3', kind: 'people', number: 202 },
+      { id: 'gp200', kind: 'people' },
+      { id: 'gp201', kind: 'people' },
+      { id: 'gp202', kind: 'people' },
     ];
     const units = [
-      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'g1' },
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
     ];
     const rows = trapRows(
       [
         rule('r1', {
           conditions: [
-            { kind: 'groupGone', group: 'g1' },
-            { kind: 'groupGone', group: 'g2' },
-            { kind: 'groupGone', group: 'g3' },
+            { kind: 'groupGone', group: 'gp200' },
+            { kind: 'groupGone', group: 'gp201' },
+            { kind: 'groupGone', group: 'gp202' },
           ],
           actions: [{ kind: 'removeGroup', group: 'untagged' }],
         }),
@@ -123,7 +123,7 @@ describe('the rule traps', () => {
               tribe: 'viking',
               job: 'carrier',
               point: 'p1',
-              into: 'g3',
+              into: 'gp202',
               behavior: [],
               count: 1,
             },
@@ -141,7 +141,7 @@ describe('the rule traps', () => {
   it('names places and groups nothing uses, a computer plan counting, and a group of placed units not', () => {
     const script = rulesScript();
     expect(checked(mapOf(script)).filter((row) => row.check.startsWith('rules.unused'))).toEqual([]);
-    const empty = { id: 'g3', kind: 'people', number: 400 } as const;
+    const empty = { id: 'gp400', kind: 'people' } as const;
     const spot = { id: 'p9', kind: 'point', hx: 50, hy: 52 } as const;
     const unused = mapOf({ ...script, groups: [...script.groups, empty], places: [...script.places, spot] });
     expect(checked(unused).filter((row) => row.check.startsWith('rules.unused'))).toEqual([
@@ -154,10 +154,10 @@ describe('the rule traps', () => {
       },
       {
         check: 'rules.unusedGroup',
-        subject: '/g3',
+        subject: '/gp400',
         message: 'rules.unusedGroup',
         params: {},
-        to: { kind: 'group', group: 'g3' },
+        to: { kind: 'group', group: 'gp400' },
       },
     ]);
   });
@@ -166,7 +166,7 @@ describe('the rule traps', () => {
 describe('a check run again', () => {
   it('drops an unused group once a placed unit joins it, an edit of the units alone', () => {
     const script = rulesScript();
-    const model = mapOf({ ...script, groups: [...script.groups, { id: 'g3', kind: 'people', number: 400 }] });
+    const model = mapOf({ ...script, groups: [...script.groups, { id: 'gp400', kind: 'people' }] });
     const checker = createProblemChecker(
       mapChecks(model, {
         isHeadquarters: () => false,
@@ -180,7 +180,9 @@ describe('a check run again', () => {
     const unused = () => checker.refresh(model).filter((finding) => finding.check === 'rules.unusedGroup');
     expect(unused()).toHaveLength(1);
     const { main } = model;
-    const units = main.script.units.map((unit, at) => (at === 0 ? { ...unit, group: 'g3' as const } : unit));
+    const units = main.script.units.map((unit, at) =>
+      at === 0 ? { ...unit, group: 'gp400' as const } : unit,
+    );
     model.setDocument(null, 'script', { ...main.script, units }, ['units']);
     expect(unused()).toEqual([]);
   });

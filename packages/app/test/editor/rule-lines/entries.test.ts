@@ -109,12 +109,12 @@ describe('the entries of a slot list', () => {
 
   it("lists a kind's groups by the number the script knows them by", async () => {
     const from = await source();
-    const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
+    const groups = [90, 6, 200].map((number) => ({ id: `gp${number}`, kind: 'people' }) as const);
     const listed = slotChoices(
       { kind: 'group', groups: ['people'], keep: false, noGroup: 'untagged' },
       { ...from, script: { ...from.script, groups } },
     );
-    expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
+    expect(listed?.map((entry) => entry.value)).toEqual(['gp6', 'gp90', 'gp200', 'untagged']);
   });
 
   it('lists the sub-maps by the names that tell them apart', async () => {

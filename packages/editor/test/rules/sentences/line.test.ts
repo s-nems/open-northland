@@ -49,7 +49,7 @@ describe('line sentences', () => {
       ['behavior', false],
     ]);
     const changed = resultSentence(
-      { ...spawn, tribe: 'frank', into: 'g1', behavior: ['walksSlowly'] },
+      { ...spawn, tribe: 'frank', into: 'gp200', behavior: ['walksSlowly'] },
       context,
     );
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
@@ -105,7 +105,7 @@ describe('line sentences', () => {
   });
 
   it('names places, groups and rules by their label, and by their numbers without one', () => {
-    expect(goal({ kind: 'groupInArea', group: 'g2', area: 'a1' })).toBe(
+    expect(goal({ kind: 'groupInArea', group: 'gv60', area: 'a1' })).toBe(
       'groupInArea group=no. 60 area=120, 88 (range 3 hexes (few)) (vehicles)',
     );
     expect(result({ kind: 'switchOnRule', rule: 'r2' })).toBe('switchOnRule rule=#7');
@@ -124,7 +124,7 @@ describe('line sentences', () => {
       'startEarthquake seconds=10 min',
       'startEarthquake seconds=45 s',
     ]);
-    const flag = { kind: 'setPeopleBehavior', people: 'g1', active: true } as const;
+    const flag = { kind: 'setPeopleBehavior', people: 'gp200', active: true } as const;
     const guard = TRAIT_PRESETS.find((preset) => preset.name === 'guard')?.traits ?? [];
     expect(result({ ...flag, behavior: [...guard] })).toContain('behavior=guard');
     expect(result({ ...flag, behavior: ['walksSlowly', 'hiddenFromAnimals'] })).toContain(
@@ -172,7 +172,7 @@ describe('line sentences', () => {
     expect(goal({ kind: 'randomTimePassed', seconds: 61 })).toBe(
       'randomTimePassed seconds=1 min 1 s half=30 s',
     );
-    expect(result({ kind: 'teleportPeople', people: 'g1', point: 'p1' })).toBe(
+    expect(result({ kind: 'teleportPeople', people: 'gp200', point: 'p1' })).toBe(
       `teleportPeople people="Wave" point="Beach" most=${MISSION_TELEPORT_HUMANS} (many)`,
     );
   });

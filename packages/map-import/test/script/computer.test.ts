@@ -64,7 +64,7 @@ describe('computer seats', () => {
             tribe: 'dragon',
             job: 'soldier_unarmed',
             point: 'p2',
-            group: 'g1',
+            group: 'gp44',
             count: 5,
             once: true,
           },
@@ -74,7 +74,7 @@ describe('computer seats', () => {
     ]);
     // A `signalRaised` condition names the signal of its slot.
     expect(document.signals).toEqual([{ id: 'sg7', slot: 7 }]);
-    expect(document.groups).toEqual([{ id: 'g1', kind: 'people', number: 44 }]);
+    expect(document.groups).toEqual([{ id: 'gp44', kind: 'people' }]);
     // The indexed switch no reader decodes is left out.
     expect(report.dropped).toEqual({ undecodedLine: 1 });
   });

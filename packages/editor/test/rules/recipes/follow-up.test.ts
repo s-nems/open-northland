@@ -43,7 +43,7 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
     const { model } = openWithScript(rulesScript());
     const page = { title: 'Wieść', body: 'Nadchodzi zima.' };
     const triggers: readonly FollowUp['trigger'][] = [
-      { kind: 'died', people: { held: 'g1' } },
+      { kind: 'died', people: { held: 'gp200' } },
       { kind: 'time', seconds: 900 },
     ];
     const rules = triggers.map((trigger) => {
@@ -60,7 +60,7 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
       return rule;
     });
     expect(rules.map((rule) => rule?.conditions)).toEqual([
-      [{ kind: 'groupGone', group: 'g1' }],
+      [{ kind: 'groupGone', group: 'gp200' }],
       [{ kind: 'timePassed', seconds: 900 }],
     ]);
     expect(() => followUp(model, null, { trigger: { kind: 'start' }, after: NO_OUTCOME }, NAMES)).toThrow(

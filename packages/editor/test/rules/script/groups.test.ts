@@ -6,12 +6,12 @@ import { canonicalScript } from '../../support/canonical-script.js';
 describe('group members', () => {
   it('puts a placed unit into a group of its kind and refuses one of another kind', () => {
     const script = rulesScript();
-    const joined = joinGroup(script, 'u3', 'g1');
-    expect(joined.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    const joined = joinGroup(script, 'u3', 'gp200');
+    expect(joined.script.units[2]).toMatchObject({ id: 'u3', group: 'gp200' });
     expect(joined.script.units.filter((unit, at) => unit !== script.units[at])).toHaveLength(1);
     expect(joined.parts).toContain('units');
-    expect(joinGroup(script, 'u1', 'g1').script).toBe(script);
-    expect(() => joinGroup(script, 'u2', 'g1')).toThrow(RangeError);
+    expect(joinGroup(script, 'u1', 'gp200').script).toBe(script);
+    expect(() => joinGroup(script, 'u2', 'gp200')).toThrow(RangeError);
   });
 
   it('dresses a people group in the chosen looks and gives it back the look the game picks', () => {
@@ -31,22 +31,22 @@ describe('group members', () => {
   });
 
   it('takes every placed member out of a group and keeps the rest', () => {
-    const script = joinGroup(rulesScript(), 'u3', 'g1').script;
-    const emptied = emptyGroup(script, 'g1');
+    const script = joinGroup(rulesScript(), 'u3', 'gp200').script;
+    const emptied = emptyGroup(script, 'gp200');
     expect(emptied.step.key).toBe('rules.steps.emptyGroup');
     expect(emptied.parts).toContain('units');
     expect(emptied.script.units.map((unit) => ('group' in unit ? unit.group : undefined))).toEqual([
       undefined,
-      'g2',
+      'go300',
       undefined,
     ]);
     expect(emptied.script.groups).toBe(script.groups);
-    expect(emptyGroup(emptied.script, 'g1').script).toBe(emptied.script);
+    expect(emptyGroup(emptied.script, 'gp200').script).toBe(emptied.script);
     expect(
       [...groupMembers(script.units)].map(([group, units]) => [group, units.map((unit) => unit.id)]),
     ).toEqual([
-      ['g1', ['u1', 'u3']],
-      ['g2', ['u2']],
+      ['gp200', ['u1', 'u3']],
+      ['go300', ['u2']],
     ]);
   });
 });

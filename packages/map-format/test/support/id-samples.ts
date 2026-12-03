@@ -1,4 +1,4 @@
-import { AssetId, SubMapId } from '@open-northland/data';
+import { AssetId, KEEP_GROUP_NUMBER, SubMapId } from '@open-northland/data';
 import type { z } from 'zod';
 import { LanguageCode } from '../../src/canonical.js';
 import * as ids from '../../src/ids.js';
@@ -30,6 +30,16 @@ const numbered = (schema: z.ZodType, prefix: string): IdSamples => ({
   ],
 });
 
+/** A group id: a numbered id whose `n` is never 0, nor any of `reserved`. */
+const group = (schema: z.ZodType, prefix: string, reserved: readonly string[]): IdSamples => {
+  const { accepted, refused } = numbered(schema, prefix);
+  return {
+    schema,
+    accepted: [...accepted.filter((id) => id !== `${prefix}0`), `${prefix}1`],
+    refused: [...refused, `${prefix}0`, ...reserved],
+  };
+};
+
 /** The samples of every id family whose published schema holds a pattern, by its name in `$defs`. */
 export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   MapId: {
@@ -43,7 +53,14 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   PointId: numbered(ids.PointId, 'p'),
   AreaId: numbered(ids.AreaId, 'a'),
   SquareId: numbered(ids.SquareId, 'sq'),
-  GroupId: numbered(ids.GroupId, 'g'),
+  GroupId: {
+    schema: ids.GroupId,
+    accepted: ['gp1', 'gv7', `go${'9'.repeat(MAX_DIGITS)}`],
+    refused: ['g1', 'gx1', 'gp0', 'gv0', 'go01', `gp${KEEP_GROUP_NUMBER}`, `go${'1'.repeat(MAX_DIGITS + 1)}`],
+  },
+  PeopleGroupId: group(ids.PeopleGroupId, 'gp', [`gp${KEEP_GROUP_NUMBER}`]),
+  VehicleGroupId: group(ids.VehicleGroupId, 'gv', []),
+  ObjectGroupId: group(ids.ObjectGroupId, 'go', []),
   UnitId: numbered(ids.UnitId, 'u'),
   TributeId: numbered(ids.TributeId, 'tr'),
   SignalId: numbered(ids.SignalId, 'sg'),

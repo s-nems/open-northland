@@ -10,7 +10,7 @@ import {
 } from '@open-northland/data';
 import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
-import type { PageId, TextId } from '../ids.js';
+import { idNumber, type PageId, type TextId } from '../ids.js';
 import type { Group } from '../script/document.js';
 import {
   type BriefingDocument,
@@ -95,7 +95,7 @@ export interface PageSources {
   readonly texts: TextsDocument | null;
   readonly assets: readonly Asset[];
   readonly voices: BriefingVoices;
-  readonly groups: readonly Pick<Group, 'id' | 'kind' | 'number'>[];
+  readonly groups: readonly Pick<Group, 'id' | 'kind'>[];
 }
 
 /**
@@ -299,7 +299,10 @@ export function lowerConvertedBlock(
       const group = groups.find((each) => each.id === block.group);
       const centred = group === undefined ? null : LOOKED_AT_GROUPS[group.kind];
       if (group === undefined || centred === null) return null;
-      return { kind: 'callback', args: viewCallback({ kind: 'group', group: centred, id: group.number }) };
+      return {
+        kind: 'callback',
+        args: viewCallback({ kind: 'group', group: centred, id: idNumber(group.id) }),
+      };
     }
     case 'views': {
       const icons = block.views.flatMap((view) => {

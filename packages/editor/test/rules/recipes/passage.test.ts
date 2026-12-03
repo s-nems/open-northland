@@ -75,7 +75,7 @@ describe('„Otwórz przejście”', () => {
       null,
       {
         objects: { kind: 'points', points: [{ held: 'p1' }], replacement: 'door_open' },
-        trigger: { kind: 'died', people: { held: 'g1' } },
+        trigger: { kind: 'died', people: { held: 'gp200' } },
         sound: null,
         page: null,
       },
@@ -83,7 +83,7 @@ describe('„Otwórz przejście”', () => {
     );
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions]).toEqual([
-      [{ kind: 'groupGone', group: 'g1' }],
+      [{ kind: 'groupGone', group: 'gp200' }],
       [
         { kind: 'removeObject', point: 'p1' },
         { kind: 'placeObject', point: 'p1', object: 'door_open', size: 1, force: true },

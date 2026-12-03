@@ -8,7 +8,7 @@ import {
   tradedGroupsLeft,
 } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
-import type { UnitId } from '@open-northland/map-format';
+import { idNumber, type UnitId } from '@open-northland/map-format';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage, pluralForm } from '../../../i18n/index.js';
@@ -90,7 +90,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
     const group = scope.script.groups.find((candidate) => candidate.id === id);
     const name =
       group?.label === undefined
-        ? formatMessage(words.numbered, { number: group?.number ?? id })
+        ? formatMessage(words.numbered, { number: idNumber(id) })
         : formatMessage(words.labelled, { label: shownMapText(group.label) });
     const rules = new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule])))
       .size;

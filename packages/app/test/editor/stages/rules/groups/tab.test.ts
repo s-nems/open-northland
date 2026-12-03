@@ -13,18 +13,17 @@ import {
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
 
-/** The fixture with a second people group „Fala” holding person `u3`, and an animal group sharing the
- *  buildings group's number. */
+/** The fixture with a second people group „Fala” holding person `u3`, and an empty animal group. */
 function grouped(): ScriptDocument {
   const base = rulesScript();
   return ScriptSchema.parse({
     ...base,
     groups: [
       ...base.groups,
-      { id: 'g3', kind: 'people', number: 201, label: 'Fala' },
-      { id: 'g4', kind: 'animals', number: 300 },
+      { id: 'gp201', kind: 'people', label: 'Fala' },
+      { id: 'go301', kind: 'animals' },
     ],
-    units: base.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'g3' } : unit)),
+    units: base.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'gp201' } : unit)),
   });
 }
 
@@ -85,28 +84,19 @@ describe('the Grupy tab', () => {
       ['Fala', 'na mapie: 1', 'bez reguł'],
       ['grupa nr 300', 'na mapie: 1', 'bez reguł'],
       // A group no rule names is only empty.
-      ['grupa nr 300', 'pusta na starcie', 'bez reguł'],
+      ['grupa nr 301', 'pusta na starcie', 'bez reguł'],
     ]);
     expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 1 osoba.');
     expect(map.marks()?.members).toEqual([
       { hx: 2, hy: 2, round: true, colour: 0, label: 'Bjarni', lit: true },
     ]);
     expect(form().textContent).toContain('Używa jej też plan komputera: gracz 1 (czerwony).');
-    click(visibleRows()[3] as Element);
-    expect(form().querySelector('.editor-thing__warning')?.textContent).toBe(
-      'Nr 300 nosi też grupa nr 300: gra ich nie rozróżni.',
-    );
   });
 
   it('adds a group at once under a free name, its name selected, as one undo step', async () => {
     const { model, history, stage } = await openTab();
     addThing('Grupa wehikułów');
-    expect(model.main.script.groups.at(-1)).toEqual({
-      id: 'g5',
-      kind: 'vehicles',
-      number: 1,
-      label: 'Grupa 1',
-    });
+    expect(model.main.script.groups.at(-1)).toEqual({ id: 'gv1', kind: 'vehicles', label: 'Grupa 1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Grupa 1']);
     history.undo();
@@ -134,7 +124,7 @@ describe('the Grupy tab', () => {
     click(formButton('Wskaż na mapie, kto należy do grupy'));
     expect(map.armed()?.end).toBe('Zakończ');
     map.click(6, 6);
-    expect(groupOf(model.main.script, 'u3')).toBe('g1');
+    expect(groupOf(model.main.script, 'u3')).toBe('gp200');
     expect(toasts.at(-1)).toBe('Przeniesiono z grupy „Fala”.');
     expect(history.nextUndo?.name.key).toBe('rules.steps.joinGroup');
     expect(map.armed()).not.toBeNull();
@@ -176,7 +166,7 @@ describe('the Grupy tab', () => {
     const page = {
       id: 'pg9',
       label: 'Widoki',
-      layout: [{ kind: 'view', shows: { kind: 'person', group: 'g1' } }],
+      layout: [{ kind: 'view', shows: { kind: 'person', group: 'gp200' } }],
     } satisfies Page;
     model.setDocument(
       null,
@@ -192,7 +182,7 @@ describe('the Grupy tab', () => {
     expect(dialog?.textContent).toContain('1 widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.');
     click(dialogButton('Usuń grupę'));
     expect(viewsOf()).toEqual({ ...page, layout: [] });
-    expect(model.main.script.groups.map((group) => group.id)).toEqual(['g2', 'g3', 'g4']);
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['go300', 'gp201', 'go301']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
       kind: 'sendGroup',
@@ -207,9 +197,8 @@ describe('the Grupy tab', () => {
   it('draws a window of a long list, opens hostile groups and refuses a new one once the ids ran out', async () => {
     const base = grouped();
     const many = Array.from({ length: 30_000 }, (_, n) => ({
-      id: `g${100 + n}` as const,
+      id: `gp${100_000 + n}` as const,
       kind: 'people' as const,
-      number: 1000 + n,
       label: `Oddział ${n + 1}`,
     }));
     const members = Array.from({ length: 20_000 }, (_, n) => ({
@@ -220,15 +209,11 @@ describe('the Grupy tab', () => {
       seat: 0,
       tribe: 'viking',
       job: 'carrier',
-      group: 'g999999999' as const,
+      group: 'gp999999999' as const,
     }));
     const { toasts } = await openTab({
       ...base,
-      groups: [
-        { id: 'g999999999', kind: 'people', number: 2 ** 31 - 1, label: '__proto__' },
-        ...base.groups,
-        ...many,
-      ],
+      groups: [{ id: 'gp999999999', kind: 'people', label: '__proto__' }, ...base.groups, ...many],
       units: [...base.units, ...members],
     });
     expect(visibleRows().length).toBeLessThan(60);
@@ -270,7 +255,7 @@ describe('the Grupy tab', () => {
 
   it('opens a group or an add-on another stage leads to', async () => {
     const { stage } = await openRulesStage(grouped());
-    stage.openGroup('g3');
+    stage.openGroup('gp201');
     expect([nameField().value, document.activeElement]).toEqual(['Fala', nameField()]);
     stage.openAddon('gearSchedule');
     const form = document.querySelector('.editor-addons__detail .editor-addon:not([hidden])');
@@ -296,14 +281,14 @@ describe('the Grupy tab', () => {
     expect([map.armed() !== null, nameField().value, groupOf(model.main.script, 'u1')]).toEqual([
       true,
       'Straż',
-      'g3',
+      'gp201',
     ]);
     history.undo();
     stage.travelled();
     expect([map.armed() !== null, nameField().value, groupOf(model.main.script, 'u1')]).toEqual([
       true,
       'Straż',
-      'g1',
+      'gp200',
     ]);
     history.redo();
     stage.travelled();
@@ -356,7 +341,7 @@ describe('the Grupy tab', () => {
     const other = row('Fala');
     other.focus();
     click(other);
-    expect([map.armed(), (document.activeElement as HTMLElement).dataset.id]).toEqual([null, 'g3']);
+    expect([map.armed(), (document.activeElement as HTMLElement).dataset.id]).toEqual([null, 'gp201']);
   });
 
   it('keeps the name of a group on one member as members come and go', async () => {

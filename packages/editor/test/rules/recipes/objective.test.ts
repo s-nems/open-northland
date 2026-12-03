@@ -77,11 +77,11 @@ describe('„Cel do wykonania”', () => {
     });
     expect(people?.actions[0]).toMatchObject({ kind: 'spawnPeople', job: 'soldier', count: 4 });
     const reached = asked({
-      ask: { kind: 'reached', who: { group: { held: 'g1' } }, area: { held: 'a1' } },
+      ask: { kind: 'reached', who: { group: { held: 'gp200' } }, area: { held: 'a1' } },
       reward: { kind: 'reveal', area: 'wholeMap' },
     });
     expect([reached?.conditions, reached?.actions]).toEqual([
-      [{ kind: 'groupInArea', group: 'g1', area: 'a1' }],
+      [{ kind: 'groupInArea', group: 'gp200', area: 'a1' }],
       [{ kind: 'revealArea', seat: 0, area: 'wholeMap' }],
     ]);
   });
@@ -92,7 +92,7 @@ describe('„Cel do wykonania”', () => {
       { kind: 'tribute', tribute: 'tr1' },
       { kind: 'defeated', player: 2 },
       { kind: 'met', player: 0, other: 1 },
-      { kind: 'died', people: { held: 'g1' } },
+      { kind: 'died', people: { held: 'gp200' } },
     ] as const;
     const conditions = asks.map((ask) => {
       const written = objective(model, null, { ...GOODS, ask, reward: null, after: NOTHING_AFTER }, NAMES);
@@ -104,7 +104,7 @@ describe('„Cel do wykonania”', () => {
       [{ kind: 'tributePaid', tribute: 'tr1' }],
       [{ kind: 'seatDefeated', seat: 2 }],
       [{ kind: 'seatMet', seer: 0, seen: 1 }],
-      [{ kind: 'groupGone', group: 'g1' }],
+      [{ kind: 'groupGone', group: 'gp200' }],
     ]);
   });
 

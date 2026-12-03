@@ -7,6 +7,7 @@ import {
   CHEST_CONTENTS,
   type ConditionLine,
   type Group,
+  idNumber,
   type LineField,
   type LineWeather,
   type MarkerStyle,
@@ -157,7 +158,7 @@ export function groupText(id: string, context: SentenceContext): string {
   if (id === 'untagged') return fill(values.untagged, { number: UNTAGGED_GROUP_NUMBER });
   if (id === 'none') return fill(values.noGroup, { number: UNTAGGED_GROUP_NUMBER });
   const group = context.names.group(id);
-  return numberedText(group, id, context);
+  return numberedText(group && { label: group.label, number: idNumber(group.id) }, id, context);
 }
 
 function ruleText(id: string, context: SentenceContext): string {

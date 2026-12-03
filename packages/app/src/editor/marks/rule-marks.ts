@@ -1,6 +1,13 @@
 import { type MapNode, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import { groupMembers, placeSize, type ScriptIndex, usedThings } from '@open-northland/editor/rules';
-import type { Group, Place, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
+import {
+  type Group,
+  idNumber,
+  type Place,
+  type RuleId,
+  type ScriptDocument,
+  type Unit,
+} from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import type { Tile } from '../../view/picking.js';
@@ -270,7 +277,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
   const groupName = (group: Group): string =>
-    shownLabel(group.label) ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
+    shownLabel(group.label) ?? formatMessage(deps.words.slots.groupNumber, { number: idNumber(group.id) });
 
   /** The member each group's name stands on, kept while it stays a member so the name does not jump as
    *  members come and go. */

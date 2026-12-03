@@ -28,12 +28,12 @@ function everyNode(): ScriptDocument {
         ...person,
         hx: 2,
         hy: 2,
-        group: 'g1',
+        group: 'gp200',
         home: 'u6',
         work: 'u2',
         crews: { vehicle: 'u5' },
       },
-      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'g2' },
+      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'go300' },
       { id: 'u3', ...person, hx: 150, hy: 6 },
       { id: 'u4', kind: 'animal', hx: 10, hy: 130, seat: 'wild', species: 'sheep' },
       { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
@@ -180,7 +180,7 @@ describe('moved script', () => {
     ]);
     expect(moved.places.map((place) => place.id)).toEqual(['p1', 'a2']);
     const lines = moved.folders.flatMap((folder) => folder.rules.flatMap((rule) => rule.conditions));
-    expect(lines).toContainEqual({ kind: 'groupInArea', group: 'g1', area: null });
+    expect(lines).toContainEqual({ kind: 'groupInArea', group: 'gp200', area: null });
 
     expect(lost.weather).toEqual({ clipped: 1, removed: 1 });
     expect(moved.start.weather.map((area) => [area.kind, area.max])).toEqual([
@@ -201,16 +201,15 @@ describe('moved script', () => {
     // u6, the home the crop cuts off, is the one building of a trading group.
     const script = ScriptDocument.parse({
       ...base,
-      groups: [...base.groups, { id: 'g9', kind: 'buildings', number: 90, trades: [offer, offer] }],
-      units: base.units.map((unit) => (unit.id === 'u6' ? { ...unit, group: 'g9' } : unit)),
+      groups: [...base.groups, { id: 'go90', kind: 'buildings', trades: [offer, offer] }],
+      units: base.units.map((unit) => (unit.id === 'u6' ? { ...unit, group: 'go90' } : unit)),
     });
     const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
     const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
     expect(lost.offers).toBe(2);
-    expect(moved.groups.find((group) => group.id === 'g9')).toEqual({
-      id: 'g9',
+    expect(moved.groups.find((group) => group.id === 'go90')).toEqual({
+      id: 'go90',
       kind: 'buildings',
-      number: 90,
     });
   });
 

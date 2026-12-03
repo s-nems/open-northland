@@ -31,12 +31,7 @@ const BREAKS: readonly (readonly [ValidationStage, string, Partial<Draft>, objec
   ['parse', 'parse.invalidJson', { briefing: '{"header":' }, {}],
   ['shape', 'shape.invalid', { terrain: terrain({ width: 0 }) }, {}],
   ['identity', 'identity.repeatedId', {}, { places: [POINT, POINT] }],
-  [
-    'references',
-    'references.dangling',
-    {},
-    { groups: [{ id: 'g1', kind: 'people', number: 1, name: 't9' }] },
-  ],
+  ['references', 'references.dangling', {}, { groups: [{ id: 'gp1', kind: 'people', name: 't9' }] }],
   [
     'contentNames',
     'contentNames.missing',
@@ -75,7 +70,7 @@ describe('map validation', () => {
     expect(validate(broken('shape'))).toMatchObject({ ok: false, map: null });
     const references = validate(broken('references'));
     expect(references.ok).toBe(false);
-    expect(references.map?.main.script.groups[0]?.id).toBe('g1');
+    expect(references.map?.main.script.groups[0]?.id).toBe('gp1');
   });
 
   it('lets a converted original through the content name and playable stages, and no other', () => {

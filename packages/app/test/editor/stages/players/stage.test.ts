@@ -378,21 +378,20 @@ describe('the Players stage', () => {
     await drawn();
     expect(model.main.script.groups).toEqual([
       {
-        id: 'g1',
+        id: 'go1',
         kind: 'buildings',
-        number: 1,
         label: 'Kwatera główna',
         trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } }],
       },
     ]);
-    expect(model.main.script.units[0]).toMatchObject({ group: 'g1' });
+    expect(model.main.script.units[0]).toMatchObject({ group: 'go1' });
     const block = document.querySelector('.editor-players__offers')?.closest('section');
     expect(block?.textContent).toContain('kupiec oddaje');
     expect(block?.textContent).toContain(
       'Gra handluje tylko u graczy komputera: przy sterowaniu „Człowiek” oferty nie działają.',
     );
     expect(block?.textContent).toContain('Na mapie najwyżej 60 ofert, teraz 1.');
-    click(control('offers.g1.0.remove') as Element);
+    click(control('offers.go1.0.remove') as Element);
     await drawn();
     expect(model.main.script.groups[0]).not.toHaveProperty('trades');
     history.undo();
@@ -421,10 +420,10 @@ describe('the Players stage', () => {
 
   it("says an offer card's group holds another player's building too", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
+    const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
-      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, house: HQ, level: 0, group: 'g1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
+      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, house: HQ, level: 0, group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -436,26 +435,24 @@ describe('the Players stage', () => {
 
   it("adds an offer from its card's own button to that card's group and hands it the keyboard", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
+    const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
     ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
-    click(control('offers.g1.add') as Element);
+    click(control('offers.go1.add') as Element);
     await drawn();
     expect(model.main.script.groups[0]).toMatchObject({ trades: [offer, offer] });
-    expect(document.activeElement).toBe(control('offers.g1.1.giveAmount.count'));
+    expect(document.activeElement).toBe(control('offers.go1.1.giveAmount.count'));
   });
 
   it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [
-      { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 59 }, () => offer) },
-    ];
+    const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 59 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -464,17 +461,15 @@ describe('the Players stage', () => {
     pick('offers.add', 'Kwatera główna');
     await drawn();
     expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
-    expect(control('offers.g1.add')).toBeNull();
-    expect(document.activeElement).toBe(control('offers.g1.59.giveAmount.count'));
+    expect(control('offers.go1.add')).toBeNull();
+    expect(document.activeElement).toBe(control('offers.go1.59.giveAmount.count'));
   });
 
   it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
     const offer = { give: { good: 'wood', amount: 5000 }, take: { good: 'iron', amount: 1 } };
-    const groups = [
-      { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 61 }, () => offer) },
-    ];
+    const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 61 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -485,7 +480,7 @@ describe('the Players stage', () => {
     expect(block).toContain('Na mapie jest już 60 ofert: więcej gra nie zarejestruje.');
     expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
     // An amount past the editor's bound shows as the map holds it.
-    expect((control('offers.g1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
+    expect((control('offers.go1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
   });
 
   it('deleting a raider of the siege says the mechanic loses its target', async () => {
@@ -1041,11 +1036,11 @@ describe('the Players stage', () => {
   it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
-      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'g1' },
+      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'gp1' },
       { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, tribe: 'viking', job: 'woman' },
       { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },
     ];
-    const groups = [{ id: 'g1', kind: 'people', number: 1 }];
+    const groups = [{ id: 'gp1', kind: 'people' }];
     const { unitsOpened, placesShown } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red', { control: 'human' })], units, groups },
       'scenario',

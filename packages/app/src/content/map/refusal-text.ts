@@ -132,7 +132,6 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'identity.repeatedSeat':
     case 'identity.repeatedValue':
     case 'identity.repeatedSlot':
-    case 'identity.repeatedGroupNumber':
     case 'identity.repeatedRelation':
     case 'identity.repeatedRelationFlag':
     case 'identity.repeatedPageLabel':

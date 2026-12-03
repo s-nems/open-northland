@@ -90,7 +90,6 @@ export interface RefusalParams {
   'identity.repeatedValue': { readonly value: string };
   'identity.repeatedSlot': { readonly slot: number };
   /** Buildings and animals share one number space. */
-  'identity.repeatedGroupNumber': { readonly number: number };
   'identity.repeatedRelation': { readonly from: number; readonly to: number };
   'identity.repeatedRelationFlag': { readonly kind: string; readonly a: number; readonly b: number };
   'identity.repeatedPageLabel': { readonly label: string };
@@ -166,7 +165,6 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'identity.repeatedSeat': true,
   'identity.repeatedValue': true,
   'identity.repeatedSlot': true,
-  'identity.repeatedGroupNumber': true,
   'identity.repeatedRelation': true,
   'identity.repeatedRelationFlag': true,
   'identity.repeatedPageLabel': true,

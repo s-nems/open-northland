@@ -34,7 +34,7 @@ const script = {
   relationFlags: [],
   start: { papers: [], bans: [], weather: [] },
   places: [],
-  groups: [{ id: 'g1', kind: 'people', number: 1 }],
+  groups: [{ id: 'gp1', kind: 'people' }],
   signals: [],
   tributes: [],
   folders: [
@@ -91,7 +91,7 @@ const script = {
       hy: 4,
       seat: 0,
       noPeople: true,
-      group: 'g1',
+      group: 'gp1',
       behavior: ['idle'],
       gathers: 'timber',
       home: 'u1',

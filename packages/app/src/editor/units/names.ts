@@ -1,5 +1,5 @@
 import type { SeatControl } from '@open-northland/editor/players';
-import type { Group, Person } from '@open-northland/map-format';
+import { type Group, idNumber, type Person } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
@@ -35,9 +35,9 @@ export function buildingName(
 }
 
 /** Group `group` as a sentence names it: its name in quotes, or „nr 12” when it has none. */
-export function groupTitle(words: EditorMessages, group: Pick<Group, 'label' | 'number'>): string {
+export function groupTitle(words: EditorMessages, group: Pick<Group, 'id' | 'label'>): string {
   return group.label === undefined
-    ? formatMessage(words.players.start.groupNumber, { number: group.number })
+    ? formatMessage(words.players.start.groupNumber, { number: idNumber(group.id) })
     : formatMessage(words.rules.vocabulary.values.quoted, { text: shownMapText(group.label) });
 }
 

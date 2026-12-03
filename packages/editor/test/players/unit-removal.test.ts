@@ -32,9 +32,9 @@ describe('units taken off the map', () => {
 
   it('says which groups a removal leaves empty and how many lines name what goes', () => {
     const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'hq', level: 0, group: 'g1' },
-      { id: 'u2', kind: 'building', hx: 9, hy: 5, seat: 0, house: 'hq', level: 0, group: 'g2' },
-      { id: 'u3', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0, group: 'g2' },
+      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'hq', level: 0, group: 'go1' },
+      { id: 'u2', kind: 'building', hx: 9, hy: 5, seat: 0, house: 'hq', level: 0, group: 'go2' },
+      { id: 'u3', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0, group: 'go2' },
       {
         id: 'u4',
         kind: 'person',
@@ -48,8 +48,8 @@ describe('units taken off the map', () => {
       },
     ];
     const groups = [
-      { id: 'g1', kind: 'buildings', number: 1 },
-      { id: 'g2', kind: 'buildings', number: 2 },
+      { id: 'go1', kind: 'buildings' },
+      { id: 'go2', kind: 'buildings' },
     ];
     const script = oneSeatScript(units, { groups });
     expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });

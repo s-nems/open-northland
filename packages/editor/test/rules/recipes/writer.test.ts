@@ -118,9 +118,9 @@ describe('a recipe', () => {
           : [{ id, label: 'Stare', active: true, conditions: [], actions: [{ kind: 'switchOffAllRules' }] }];
       }).refused;
     expect(naming((writer) => writer.place({ held: 'p9' }))).toBe('gone');
-    expect(naming((writer) => writer.group({ held: 'g9' }, 'people'))).toBe('gone');
+    expect(naming((writer) => writer.group({ held: 'gp9' }, 'people'))).toBe('gone');
     // A group of buildings is no people group.
-    expect(naming((writer) => writer.group({ held: 'g2' }, 'people'))).toBe('gone');
+    expect(naming((writer) => writer.group({ held: 'go300' }, 'people'))).toBe('gone');
     expect(naming((writer) => writer.group({ label: 'Nowa', members: ['u9'] }, 'people'))).toBe('gone');
     expect(naming((writer) => writer.page({ held: 'pg9' }, 'Strona'))).toBe('gone');
     expect(naming((writer) => writer.place({ held: 'p1' }))).toBeNull();
@@ -145,7 +145,7 @@ describe('a recipe', () => {
             label: 'Dziura',
             active: true,
             conditions: [],
-            actions: [{ kind: 'sendGroup', group: 'g1', point: null }],
+            actions: [{ kind: 'sendGroup', group: 'gp200', point: null }],
           },
         ];
       }),

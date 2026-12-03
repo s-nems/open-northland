@@ -72,7 +72,7 @@ export const CARRIER: Unit = {
   seat: 1,
   tribe: 'viking',
   job: 'carrier',
-  group: 'g1',
+  group: 'gp1',
   work: 'u5',
   crews: { vehicle: 'u6', inside: true },
   equipment: { misc: ['mead'] },
@@ -109,7 +109,7 @@ export function opened(): MapModel {
     'script',
     {
       ...script,
-      groups: [{ id: 'g1', kind: 'people', number: 1 }],
+      groups: [{ id: 'gp1', kind: 'people' }],
       units: [...script.units, HOUSE, CART, CARRIER, DEER],
     },
     ['units', 'rules'],

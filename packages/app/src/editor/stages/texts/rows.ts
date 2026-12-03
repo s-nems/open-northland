@@ -2,7 +2,7 @@ import type { Language, SubMapId } from '@open-northland/data';
 import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
 import type { ActionKind, ConditionKind } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
-import type { GroupId, PageId, RuleId } from '@open-northland/map-format';
+import { type GroupId, idNumber, type PageId, type RuleId } from '@open-northland/map-format';
 
 /** What a row of „Teksty reguł” is to the player, a key under `texts.kinds` of the editor catalogue. */
 export type TextKind =
@@ -128,7 +128,7 @@ function scriptNames({ script, briefing }: ScopeDocuments): ScriptNames {
     for (const rule of folder.rules) rules.set(rule.id, { number: rules.size + 1, label: rule.label });
   }
   const groups = new Map<GroupId, Named>(
-    script.groups.map((group) => [group.id, { number: group.number, label: group.label }]),
+    script.groups.map((group) => [group.id, { number: idNumber(group.id), label: group.label }]),
   );
   return { rules, groups, pages: new Map(briefing.pages.map((page) => [page.id, page.label])) };
 }
@@ -164,7 +164,7 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
       return { kind: 'player', seat: use.seat };
     case 'groupName': {
       const group = names.groups.get(use.group);
-      return { kind: 'group', group: use.group, number: group?.number ?? 0, label: group?.label };
+      return { kind: 'group', group: use.group, number: idNumber(use.group), label: group?.label };
     }
     case 'module':
       return { kind: 'addon', addon: use.path[0] === 'siege' ? 'siege' : 'gearSchedule' };

@@ -83,7 +83,9 @@ export {
   MAP_ID_LENGTH,
   MAX_LABEL_CHARS,
   MapId,
+  ObjectGroupId,
   PageId,
+  PeopleGroupId,
   PointId,
   RuleId,
   SignalId,
@@ -92,6 +94,7 @@ export {
   TextId,
   TributeId,
   UnitId,
+  VehicleGroupId,
 } from './ids.js';
 export { type LoweringRows, loweringRowsOf } from './lower/names.js';
 export {
@@ -152,9 +155,12 @@ export {
   FIGHT_TRACK,
   FIRST_SEEN_KEY,
   type Folder,
+  GROUP_ID_PREFIXES,
   type Group,
+  groupIdOf,
   LOBBY_HIDDEN_KEY,
   NO_OBJECTIVE,
+  numberedGroup,
   PAPER_KIND_CODES,
   Paper,
   type PaperKind,

@@ -136,7 +136,7 @@ describe('a slot edit', () => {
       ...blankResult('spawnPeople'),
       seat: 1,
       tribe: 'viking',
-      into: 'g1',
+      into: 'gp1',
     } as ActionLine);
     expect(restingSlot(spawn, 'into', names).line).toMatchObject({ into: 'none' });
     expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });

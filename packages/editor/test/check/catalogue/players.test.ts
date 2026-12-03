@@ -109,12 +109,11 @@ describe('the seat checks', () => {
     const offers = (seat: number) =>
       playersScript({
         seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
-        units: [person('u0', 0), { ...hq('u1', seat), group: 'g1' }, person('u2', 1)],
+        units: [person('u0', 0), { ...hq('u1', seat), group: 'go300' }, person('u2', 1)],
         groups: [
           {
-            id: 'g1',
+            id: 'go300',
             kind: 'buildings',
-            number: 300,
             trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } }],
           },
         ],

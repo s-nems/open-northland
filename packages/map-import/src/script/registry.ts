@@ -2,8 +2,10 @@ import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/d
 import {
   type AreaId,
   type Group,
-  type GroupId,
+  GroupId,
+  groupIdOf,
   MAX_LONG_LIST_ENTRIES,
+  numberedGroup,
   type Place,
   type PointId,
   type SignalId,
@@ -12,20 +14,11 @@ import {
   type TributeId,
 } from '@open-northland/map-format';
 import { Unstorable, withinCap } from './report.js';
-import { isAmount, isCount, isInt32 } from './values.js';
+import { isCount, isInt32 } from './values.js';
 
 type GroupKind = Group['kind'];
-const GROUP_ID_PREFIX = 'g';
 type Signal = { readonly id: SignalId; readonly slot: number };
 type Tribute = { readonly id: TributeId; readonly slot: number };
-
-/** The number space a group's number is unique in: buildings and animals share the game's object ids. */
-const NUMBER_SPACES = {
-  people: 'people',
-  vehicles: 'vehicles',
-  buildings: 'objects',
-  animals: 'objects',
-} as const satisfies Record<GroupKind, string>;
 
 /** What the registry holds at one moment, to take a refused row's entries back out. */
 interface Mark {
@@ -38,8 +31,8 @@ interface Mark {
 /**
  * The things a script's lines and rows name by id, made as they are first named: one point per
  * distinct node, one area and one square per distinct node and size, one group per number of a
- * number space, one signal and one tribute per slot. Ids count up in the order of first use. A value
- * the format cannot store throws {@link Unstorable}.
+ * number space, one signal and one tribute per slot. A group's id carries its number; the other ids
+ * count up in the order of first use. A value the format cannot store throws {@link Unstorable}.
  */
 export class ScriptRegistry {
   private readonly places: Place[] = [];
@@ -47,7 +40,8 @@ export class ScriptRegistry {
   private readonly placeKeys: string[] = [];
   private readonly placeIds = new Map<string, string>();
   private readonly groups: Group[] = [];
-  private readonly groupByNumber = new Map<string, Group>();
+  /** The index of each group in `groups`, by id. */
+  private readonly groupAt = new Map<string, number>();
   private readonly signals = new Map<number, Signal>();
   private readonly tributes = new Map<number, Tribute>();
   /** How many places of each kind there are, the number the next one's id continues from. */
@@ -88,34 +82,31 @@ export class ScriptRegistry {
    * meets a group of another kind throws.
    */
   group(kind: GroupKind, number: number): GroupId {
-    if (!isAmount(number)) throw new Unstorable('valueOutOfRange');
-    const key = `${NUMBER_SPACES[kind]}:${number}`;
-    const known = this.groupByNumber.get(key);
+    const id = groupIdOf(kind, number);
+    // A number no group id carries: 0, past nine digits, or the people number `keep` stands for.
+    if (!GroupId.safeParse(id).success) throw new Unstorable('valueOutOfRange');
+    const known = this.groupOf(id);
     if (known !== undefined) {
       if (!slotTakesGroup(kind, known.kind)) throw new Unstorable('groupOfOtherKind');
       return known.id;
     }
     withinCap(this.groups.length + 1, MAX_LONG_LIST_ENTRIES, 'the groups');
-    const group: Group = { id: `${GROUP_ID_PREFIX}${this.groups.length + 1}`, kind, number };
-    this.groups.push(group);
-    this.groupByNumber.set(key, group);
-    return group.id;
+    this.groupAt.set(id, this.groups.length);
+    this.groups.push(numberedGroup(kind, number));
+    return id;
   }
 
   /** The kind of the group that holds object number `number`, if any. */
   objectGroupKind(number: number): GroupKind | undefined {
-    return this.groupByNumber.get(`${NUMBER_SPACES.buildings}:${number}`)?.kind;
+    return this.groupOf(groupIdOf('buildings', number))?.kind;
   }
 
-  /** Replaces group `id` by `change` of it. */
+  /** Replaces group `id` by `change` of it, which keeps its id and kind. */
   amendGroup(id: GroupId, change: (group: Group) => Group): void {
-    // Group ids count up from `g1` in the order of `groups`.
-    const at = Number(id.slice(GROUP_ID_PREFIX.length)) - 1;
-    const group = this.groups[at];
-    if (group === undefined) throw new Error(`script lift: no group ${id}`);
-    const next = change(group);
-    this.groups[at] = next;
-    this.groupByNumber.set(`${NUMBER_SPACES[next.kind]}:${next.number}`, next);
+    const at = this.groupAt.get(id);
+    const group = at === undefined ? undefined : this.groups[at];
+    if (at === undefined || group === undefined) throw new Error(`script lift: no group ${id}`);
+    this.groups[at] = change(group);
   }
 
   signal(slot: number): SignalId {
@@ -168,6 +159,11 @@ export class ScriptRegistry {
     };
   }
 
+  private groupOf(id: string): Group | undefined {
+    const at = this.groupAt.get(id);
+    return at === undefined ? undefined : this.groups[at];
+  }
+
   private node(hx: number, hy: number): void {
     if (!isInt32(hx) || !isInt32(hy)) throw new Unstorable('valueOutOfRange');
   }
@@ -192,9 +188,7 @@ export class ScriptRegistry {
   private rollBack(mark: Mark): void {
     for (const place of this.places.splice(mark.places)) this.placed[place.kind]--;
     for (const key of this.placeKeys.splice(mark.places)) this.placeIds.delete(key);
-    for (const group of this.groups.splice(mark.groups)) {
-      this.groupByNumber.delete(`${NUMBER_SPACES[group.kind]}:${group.number}`);
-    }
+    for (const group of this.groups.splice(mark.groups)) this.groupAt.delete(group.id);
     for (const slot of [...this.signals.keys()].slice(mark.signals)) this.signals.delete(slot);
     for (const slot of [...this.tributes.keys()].slice(mark.tributes)) this.tributes.delete(slot);
   }

@@ -39,7 +39,7 @@ describe('units', () => {
         seat: 0,
         house: 'viking headquarters',
         level: 0,
-        group: 'g1',
+        group: 'go12',
         // One entry per good: a good stocked twice adds up, and a numeric name is its good.
         stock: [
           { good: 'wood', amount: 25 },
@@ -55,7 +55,7 @@ describe('units', () => {
         seat: 0,
         tribe: 'viking',
         vehicleType: 'handcart',
-        group: 'g2',
+        group: 'gv9',
       },
       {
         id: 'u4',
@@ -65,7 +65,7 @@ describe('units', () => {
         seat: 0,
         tribe: 'viking',
         job: 'collector',
-        group: 'g3',
+        group: 'gp30',
         behavior: ['passive'],
         gathers: 'wood',
         // Each building takes the role its kind gives, whatever order the source attaches them in.
@@ -89,16 +89,16 @@ describe('units', () => {
         job: 'collector',
         crews: { vehicle: 'u3' },
       },
-      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'g4' },
+      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'go13' },
       { id: 'u7', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
       { id: 'u8', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
     ]);
     expect(document.families).toEqual([{ kind: 'couple', woman: 'u4', man: 'u5' }]);
     expect(document.groups).toEqual([
-      { id: 'g1', kind: 'buildings', number: 12 },
-      { id: 'g2', kind: 'vehicles', number: 9 },
-      { id: 'g3', kind: 'people', number: 30 },
-      { id: 'g4', kind: 'animals', number: 13 },
+      { id: 'go12', kind: 'buildings' },
+      { id: 'gv9', kind: 'vehicles' },
+      { id: 'gp30', kind: 'people' },
+      { id: 'go13', kind: 'animals' },
     ]);
   });
 
@@ -124,7 +124,7 @@ describe('units', () => {
         hy: 4,
         seat: 3,
         noPeople: true,
-        group: 'g1',
+        group: 'gp7',
         behavior: [
           'needsFrozen',
           'idle',
@@ -272,11 +272,10 @@ describe('units', () => {
         '[misc_tradeagreement]\ntradeagreement 12 1 4 2 1\ntradeagreement 12 1 0 2 1\ntradeagreement 12 99 4 2 1\n',
     );
     expect(lifted.document.groups).toEqual([
-      { id: 'g1', kind: 'people', number: 30, name: 't100', palettes: ['hero_red', 'hero_gold'] },
+      { id: 'gp30', kind: 'people', name: 't100', palettes: ['hero_red', 'hero_gold'] },
       {
-        id: 'g2',
+        id: 'go12',
         kind: 'buildings',
-        number: 12,
         trades: [{ give: { good: 'wood', amount: 4 }, take: { good: 'stone', amount: 1 } }],
       },
     ]);
@@ -292,7 +291,7 @@ describe('units', () => {
       `[misc_humannames]\nsetname 0 5\n[misc_humangraphics]\nsetpalette 7 "${long}"\n` +
         '[misc_tradeagreement]\ntradeagreement 5 1 4 2 1\n[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n',
     );
-    expect(lifted.document.groups).toEqual([{ id: 'g1', kind: 'animals', number: 5 }]);
+    expect(lifted.document.groups).toEqual([{ id: 'go5', kind: 'animals' }]);
     expect(lifted.report.lost).toEqual({ valueOutOfRange: 2, groupOfOtherKind: 1 });
   });
 });

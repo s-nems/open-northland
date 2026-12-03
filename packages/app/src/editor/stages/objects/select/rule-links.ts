@@ -1,7 +1,7 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { groupOf, untaggedCounters } from '@open-northland/editor/players';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
-import type { GroupId, RuleId, ScriptDocument } from '@open-northland/map-format';
+import { type GroupId, idNumber, type RuleId, type ScriptDocument } from '@open-northland/map-format';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, countText, formatMessage } from '../../../../i18n/index.js';
@@ -64,7 +64,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
       const group = groups.find((each) => each.id === id);
       const name =
         group?.label === undefined
-          ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group?.number ?? id })
+          ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: idNumber(id) })
           : shownMapText(group.label);
       const key = `links.group.${id}`;
       list.append(link(name, key, () => deps.openGroup(id, key)));
