@@ -1,9 +1,8 @@
-import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, isDisabled, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createPopover, type Popover } from '../../../controls/popover.js';
+import { createSearchField } from '../../../controls/search-field.js';
 import { RULE_FILTERS, type RuleFilter } from './query.js';
 import { findCandidates, type UseCandidate } from './use-candidates.js';
 
@@ -58,21 +57,16 @@ export function createFilterPopover(deps: FilterPopoverDeps): FilterPopover {
   const usesTitle = element('h3', 'on-section');
   write(usesTitle, words.filters.uses);
   const chosen = element('p', 'editor-rules__chosen');
-  const fieldBox = element(
-    'label',
-    'on-res-field on-res-field--search editor-rules__uses-field',
-    GLYPH.search,
+  const { element: fieldBox, input: field } = createSearchField(
+    { placeholder: words.filters.usesPlaceholder, label: words.filters.usesLabel, tip: '' },
+    'editor-rules__uses-field',
+    () => {
+      query = field.value;
+      drawHits();
+    },
+    () => popover?.close(),
   );
-  const field = quietTextField(element('input', ''));
-  fieldBox.append(field);
-  field.type = 'search';
-  field.placeholder = words.filters.usesPlaceholder;
-  field.setAttribute('aria-label', words.filters.usesLabel);
   const hits = element('ul', 'editor-rules__hits');
-  field.addEventListener('input', () => {
-    query = field.value;
-    drawHits();
-  });
 
   function drawHits(): void {
     const found = findCandidates(deps.candidates(), query, words.filters.kinds);

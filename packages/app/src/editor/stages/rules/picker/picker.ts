@@ -12,13 +12,12 @@ import {
   sentenceText,
   shelvesOf,
 } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { noteLine } from '../../../controls/note.js';
+import { createSearchField } from '../../../controls/search-field.js';
 import { lineWalk } from '../../../controls/walk.js';
 import { optionalLabel, sentenceNodes } from '../../../rule-lines/sentence-view.js';
 import './picker.css';
@@ -93,13 +92,23 @@ export function openPicker(deps: PickerDeps): Picker {
   let shelf: Shelf = typed ? ALL_SHELF : 'common';
   let chosen: string | null = null;
 
-  const field = element('label', 'on-res-field on-res-field--search editor-picker__search', GLYPH.search);
-  const search = quietTextField(element('input', ''));
-  search.type = 'search';
+  const field = createSearchField(
+    {
+      placeholder: picker[table === 'goals' ? 'searchConditions' : 'searchActions'],
+      label: picker.searchLabel,
+      tip: '',
+    },
+    'editor-picker__search',
+    () => {
+      if (!typed && searching()) shelf = ALL_SHELF;
+      typed = searching();
+      chosen = null;
+      render();
+    },
+    () => dialog.close(),
+  );
+  const search = field.input;
   search.value = deps.query;
-  search.placeholder = picker[table === 'goals' ? 'searchConditions' : 'searchActions'];
-  search.setAttribute('aria-label', picker.searchLabel);
-  field.append(search);
   const shelfList = element('ul', 'editor-picker__shelves');
   shelfList.setAttribute('aria-label', picker.categoriesLabel);
   const entryList = element('ul', 'editor-picker__entries');
@@ -108,7 +117,7 @@ export function openPicker(deps: PickerDeps): Picker {
   const columns = element('div', 'editor-picker__columns');
   columns.append(shelfList, entryList, about);
   const note = noteLine(picker.keys);
-  dialog.body.append(field, columns, note);
+  dialog.body.append(field.element, columns, note);
 
   /** An entry's sentence with its gaps and its optional parts as chips. */
   const sentenceLine = (entry: CatalogueEntry): HTMLElement => {
@@ -340,12 +349,6 @@ export function openPicker(deps: PickerDeps): Picker {
     return true;
   }
 
-  search.addEventListener('input', () => {
-    if (!typed && searching()) shelf = ALL_SHELF;
-    typed = searching();
-    chosen = null;
-    render();
-  });
   dialog.element.addEventListener('keydown', (event) => {
     // An input method's keys choose its candidate; none of them walks or adds.
     if (event.isComposing) return;

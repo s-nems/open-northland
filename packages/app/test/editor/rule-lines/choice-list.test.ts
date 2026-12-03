@@ -44,6 +44,32 @@ describe('a slot list with a search', () => {
     expect(picked).toEqual(['Zatoka']);
   });
 
+  it('empties the typed search with the first Esc and leaves the next one to the popover round it', () => {
+    const list = choiceList(
+      NAMES.map((label) => ({ label, chosen: false, pick: () => {} })),
+      WORDS,
+      'punkt',
+    );
+    document.body.replaceChildren(list);
+    const search = list.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search === null) throw new Error('no search');
+    search.focus();
+    search.value = 'zato';
+    search.dispatchEvent(new Event('input'));
+    const pressEscape = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      search.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(pressEscape()).toBe(true);
+    expect([search.value, list.querySelectorAll('.editor-choices__entry').length]).toEqual([
+      '',
+      NAMES.length,
+    ]);
+    expect(pressEscape()).toBe(false);
+    expect(document.activeElement).toBe(search);
+  });
+
   it('steps down from the search onto the entry the slot holds', () => {
     const list = choiceList(
       NAMES.map((label) => ({ label, chosen: label === 'Brzeg', pick: () => {} })),

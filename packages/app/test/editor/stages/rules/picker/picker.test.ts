@@ -205,6 +205,18 @@ describe('the picker', () => {
     expect(document.activeElement).toBe(stops.at(-1));
   });
 
+  it('empties the typed search with the first Esc and closes with the next', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    findIn('zzzz');
+    key(field(), { key: 'Escape' });
+    expect([field().value, entries().length > 0]).toEqual(['', true]);
+    expect(document.querySelector('dialog.editor-dialog')).not.toBeNull();
+    key(field(), { key: 'Escape' });
+    expect(document.querySelector('dialog.editor-dialog')).toBeNull();
+  });
+
   it('closes with the stage', async () => {
     const { stage } = await openRulesStage();
     click(ruleRow(4));

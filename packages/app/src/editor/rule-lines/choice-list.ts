@@ -1,8 +1,7 @@
-import { GLYPH } from '../../hud/dom/icons.js';
 import { button, element, setAttribute, setStyleVar, write } from '../../hud/dom/parts/dom.js';
 import { foldText, searchWords } from '../../hud/dom/parts/name-search.js';
-import { quietTextField } from '../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../i18n/index.js';
+import { createSearchField } from '../controls/search-field.js';
 import { lineWalk } from '../controls/walk.js';
 
 /** A list offers its search from this many entries on. */
@@ -131,14 +130,15 @@ export function choiceList(
 
   let search: HTMLInputElement | null = null;
   if (entries.length >= SEARCH_FROM) {
-    const field = element('label', 'on-res-field on-res-field--search editor-choices__search', GLYPH.search);
-    const input = quietTextField(element('input', ''));
-    input.type = 'search';
-    input.placeholder = words.search;
-    input.setAttribute('aria-label', words.searchLabel);
-    field.append(input);
-    root.append(field);
-    input.addEventListener('input', () => draw(searchWords(input.value)));
+    // Esc in the empty search goes on to the popover or dialog holding the list.
+    const field = createSearchField(
+      { placeholder: words.search, label: words.searchLabel, tip: '' },
+      'editor-choices__search',
+      () => draw(searchWords(field.input.value)),
+      () => {},
+    );
+    const { input } = field;
+    root.append(field.element);
     // Enter picks the one entry the search leaves.
     input.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || left.length !== 1) return;

@@ -134,6 +134,24 @@ describe('the rule list of the Reguły tab', () => {
     expect(buttonNamed('Filtry (1)')).toBeDefined();
   });
 
+  it('empties „Które używają” with the first Esc and closes the filters with the next', async () => {
+    await open();
+    click(buttonNamed('Filtry'));
+    const box = document.querySelector<HTMLElement>('.editor-rules__filterbox');
+    const field = box?.querySelector<HTMLInputElement>('.editor-rules__uses-field input');
+    if (box === null || field === null || field === undefined) throw new Error('no field');
+    field.value = 'wioska';
+    field.dispatchEvent(new Event('input'));
+    key(field, { key: 'Escape' });
+    expect([field.value, box.hidden, document.querySelectorAll('.editor-rules__hit').length]).toEqual([
+      '',
+      false,
+      0,
+    ]);
+    key(field, { key: 'Escape' });
+    expect(box.hidden).toBe(true);
+  });
+
   it('brings a row opened half under the stuck folder heading wholly into view', async () => {
     await open();
     const scroller = document.querySelector<HTMLElement>('.editor-rules__scroll') as HTMLElement;
