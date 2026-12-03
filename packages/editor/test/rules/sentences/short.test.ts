@@ -40,6 +40,18 @@ describe("a rule row's short form", () => {
     expect(read(form)).toEqual({ lead: 'SeatDefeated seat=[2]', action: 'winMatch seat=[3]' });
   });
 
+  it('reads the first condition of a rule that requires none as failing', () => {
+    const dead = { kind: 'seatDefeated', seat: 2 } as const;
+    const met = { kind: 'seatMet', seer: 2, seen: 3 } as const;
+    expect(text(short(rule({ require: 'none', conditions: [dead] })).lead)).toBe('Not seatDefeated seat=[2]');
+    expect(text(short(rule({ require: 'none', conditions: [met] })).lead)).toBe(
+      'Not so: seatMet seer=[2] seen=[3]',
+    );
+    expect(text(short(rule({ require: 'none', conditions: [dead, met] })).lead)).toBe(
+      'None of: seatDefeated seat=[2]',
+    );
+  });
+
   it('opens a rule without a condition as its sentence opens it', () => {
     expect(read(short(rule({})))).toEqual({ lead: 'At start', action: 'winMatch seat=[3]' });
     // Switched on by another rule, it fires whenever that happens.

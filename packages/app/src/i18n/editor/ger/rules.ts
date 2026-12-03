@@ -3,6 +3,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -757,6 +758,7 @@ export const rules = {
       objectAtPoint: 'am Punkt {point} steht ein Objekt',
       constructionSignAtPoint: 'am Punkt {point} steht das Objekt „player10 construction sign“',
     },
+    negated,
     results: {
       nothing: 'tu nichts',
       spawnVehicle: {
@@ -1009,12 +1011,14 @@ export const rules = {
       afterStart: 'seit Spielbeginn sind {seconds} vergangen',
       every: 'alle {seconds}',
       pause: 'höchstens alle {seconds} einmal',
+      notYet: 'seit Spielbeginn sind weniger als {seconds} vergangen',
     },
     rule: {
       all: 'Wenn Folgendes gilt: {conditions}. Dann: {actions}. {ending}',
       any: 'Wenn Folgendes gilt: {conditions}. Dann: {actions}. {ending}',
       half: 'Wenn mindestens die Hälfte dieser Bedingungen erfüllt ist: {conditions}. Dann: {actions}. {ending}',
       none: 'Wenn keine dieser Bedingungen erfüllt ist: {conditions}. Dann: {actions}. {ending}',
+      notSo: 'Wenn Folgendes nicht gilt: {conditions}. Dann: {actions}. {ending}',
       atStart: 'Zu Spielbeginn: {actions}. {ending}',
       onSwitch: 'Sofort nach dem Einschalten: {actions}. {ending}',
       afterTime: 'Nach {time} Spielzeit: {actions}. {ending}',
@@ -1025,6 +1029,7 @@ export const rules = {
       never: 'Nie, denn die Bedingungen dieser Regel können nie erfüllt werden: {actions}.',
       empty: 'Diese Regel bewirkt noch nichts.',
     },
+    short: { none: 'keine dieser Bedingungen: {conditions}', notSo: 'es gilt nicht: {conditions}' },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; danach ' },
     equipment: { part: '[, Ausrüstung: {equipment}]', counted: '{amount} × {good}' },
     endings: {

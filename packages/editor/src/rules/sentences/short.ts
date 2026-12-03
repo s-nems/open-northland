@@ -9,8 +9,8 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import type { RuleSituation } from '../script/used-by.js';
-import { goalSentence } from './line.js';
-import { timeReadings } from './rule.js';
+import { goalSentence, negatedGoalSentence, type TimeReading } from './line.js';
+import { compose, timeReadings } from './rule.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import type { SentenceContext } from './values.js';
 
@@ -86,7 +86,8 @@ function capitalized(pieces: ShortPiece[], localeTag: string): ShortPiece[] {
 /**
  * The short form of `rule` from `sentence`, its whole sentence as `ruleSentence` rendered it with
  * `situation` and `context`. The first condition reads as in that sentence, its time in the role the
- * sentence gives it.
+ * sentence gives it; under a rule that requires none of its conditions it reads as failing, or behind
+ * the short words that deny it.
  */
 export function shortForm(
   rule: Rule,
@@ -101,8 +102,9 @@ export function shortForm(
     return { lead: piecesOf(sentence, undefined, 'conditions', gap), action: null };
   const opening = sentence.slice(0, sentence.indexOf(firstAction));
   const action = piecesOf(firstAction.parts, rule.actions[firstAction.index], 'actions', gap);
-  const first = opening.find((part) => isLine(part, 'conditions'));
-  if (first === undefined) {
+  const listed = opening.filter((part) => isLine(part, 'conditions'));
+  const [first] = listed;
+  if (first === undefined || !isLine(first, 'conditions')) {
     const text = piecesOf(opening, undefined, 'conditions', gap)
       .map((piece) => (piece.kind === 'text' ? piece.text : ''))
       .join('')
@@ -112,7 +114,22 @@ export function shortForm(
   const line = rule.conditions[first.index];
   if (line === undefined) throw new Error(`rule ${rule.id} has no condition ${first.index}`);
   const reading = timeReadings(rule, situation)[first.index];
-  // A pause listed first is all the rule waits for, which its sentence reads as the interval.
-  const lead = goalSentence(line, context, reading === 'pause' ? 'every' : reading);
+  const lead = leadOf(rule, line, listed.length, context, reading);
   return { lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag), action };
+}
+
+/** The first of `listed` conditions as a short form reads it. */
+function leadOf(
+  rule: Rule,
+  line: ConditionLine,
+  listed: number,
+  context: SentenceContext,
+  reading: TimeReading | undefined,
+): Sentence {
+  // A pause listed first is all the rule waits for, which its sentence reads as the interval.
+  const plain = goalSentence(line, context, reading === 'pause' ? 'every' : reading);
+  if (rule.require !== 'none') return plain;
+  const { short } = context.vocabulary;
+  if (listed > 1) return compose(short.none, { conditions: plain });
+  return negatedGoalSentence(line, context, reading) ?? compose(short.notSo, { conditions: plain });
 }

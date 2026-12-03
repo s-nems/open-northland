@@ -3,6 +3,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -760,6 +761,7 @@ export const rules = {
       objectAtPoint: "nel punto {point} c'è un oggetto",
       constructionSignAtPoint: "nel punto {point} c'è l'oggetto «player10 construction sign»",
     },
+    negated,
     results: {
       nothing: 'non fare nulla',
       spawnVehicle: {
@@ -1016,12 +1018,14 @@ export const rules = {
       afterStart: 'dopo {seconds} di gioco',
       every: 'ogni {seconds}',
       pause: 'non più spesso di una volta ogni {seconds}',
+      notYet: 'sono trascorsi meno di {seconds} di gioco',
     },
     rule: {
       all: 'Quando {conditions}: {actions}. {ending}',
       any: 'Quando {conditions}: {actions}. {ending}',
-      half: 'Quando almeno la metà di queste condizioni è soddisfatta: {conditions}; allora {actions}. {ending}',
-      none: 'Quando nessuna di queste condizioni è soddisfatta: {conditions}; allora {actions}. {ending}',
+      half: 'Quando almeno la metà di queste condizioni è soddisfatta: {conditions}. Allora {actions}. {ending}',
+      none: 'Quando nessuna di queste condizioni è soddisfatta: {conditions}. Allora {actions}. {ending}',
+      notSo: 'Quando questa condizione non è soddisfatta: {conditions}. Allora {actions}. {ending}',
       atStart: "All'inizio della partita: {actions}. {ending}",
       onSwitch: 'Appena la regola viene attivata: {actions}. {ending}',
       afterTime: 'Dopo {time} di gioco: {actions}. {ending}',
@@ -1032,6 +1036,7 @@ export const rules = {
       never: 'Mai, perché le sue condizioni non possono essere soddisfatte: {actions}.',
       empty: 'Questa regola non fa ancora nulla.',
     },
+    short: { none: 'nessuna di queste: {conditions}', notSo: 'non soddisfatta: {conditions}' },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },
     equipment: { part: '[, equipaggiamento: {equipment}]', counted: '{amount} × {good}' },
     endings: {

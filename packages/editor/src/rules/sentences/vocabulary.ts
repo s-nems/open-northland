@@ -3,6 +3,7 @@ import type {
   ActionKind,
   ConditionKind,
   GOAL_ROWS,
+  NegatedKind,
   RESULT_ROWS,
   RuleCategory,
   Shortcut,
@@ -32,6 +33,8 @@ type TemplateOf<Row> = Row extends {
  */
 export interface RuleVocabulary {
   readonly goals: { readonly [Op in ConditionKind]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
+  /** The conditions `NEGATED_GOALS` names, read as failing, each in the shape of its own template. */
+  readonly negated: { readonly [Op in NegatedKind]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
   readonly results: { readonly [Op in ActionKind]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
   /** Read from the fields of the shortcut's first line. */
   readonly shortcuts: { readonly [S in Shortcut]: string };
@@ -43,13 +46,19 @@ export interface RuleVocabulary {
     readonly every: string;
     /** The last condition of a repeating rule without an interval. */
     readonly pause: string;
+    /** `afterStart` read as failing: less play has passed than its time. */
+    readonly notYet: string;
   };
-  /** The whole rule: `{conditions}`, `{actions}` and the lifted `{time}`. */
+  /** The whole rule: `{conditions}`, `{actions}` and the lifted `{time}`. `half` and `none` list
+   *  several conditions and end the list before the actions start. */
   readonly rule: {
     readonly all: string;
     readonly any: string;
     readonly half: string;
     readonly none: string;
+    /** The one condition of a rule that requires none, its kind without words of its own as failing,
+     *  read behind words that deny it. */
+    readonly notSo: string;
     readonly atStart: string;
     readonly onSwitch: string;
     readonly afterTime: string;
@@ -61,6 +70,12 @@ export interface RuleVocabulary {
     /** A rule whose conditions can never be met, without an ending: `{actions}` only. */
     readonly never: string;
     readonly empty: string;
+  };
+  /** How a rule row's short form leads with the first condition of a rule that requires none: under
+   *  `none` beside other conditions, under `notSo` alone without words of its own as failing. */
+  readonly short: {
+    readonly none: string;
+    readonly notSo: string;
   };
   readonly joiners: {
     readonly and: string;

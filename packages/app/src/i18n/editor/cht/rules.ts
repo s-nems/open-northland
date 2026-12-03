@@ -3,6 +3,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -610,6 +611,7 @@ export const rules = {
       objectAtPoint: '點 {point} 上有物件',
       constructionSignAtPoint: '點 {point} 上有物件「player10 construction sign」',
     },
+    negated,
     results: {
       nothing: '什麼也不做',
       spawnVehicle: {
@@ -847,12 +849,14 @@ export const rules = {
       afterStart: '遊戲已進行 {seconds}',
       every: '每隔 {seconds}',
       pause: '兩次之間至少間隔 {seconds}',
+      notYet: '遊戲進行還不到 {seconds}',
     },
     rule: {
       all: '當{conditions}時：{actions}。{ending}',
       any: '當{conditions}時：{actions}。{ending}',
       half: '當以下條件中至少一半成立時：{conditions}。此時{actions}。{ending}',
       none: '當以下條件都不成立時：{conditions}。此時{actions}。{ending}',
+      notSo: '當以下條件不成立時：{conditions}。此時{actions}。{ending}',
       atStart: '遊戲開始時：{actions}。{ending}',
       onSwitch: '一經啟用：{actions}。{ending}',
       afterTime: '遊戲進行 {time} 後：{actions}。{ending}',
@@ -863,6 +867,7 @@ export const rules = {
       never: '永遠不會觸發，因為其條件永遠無法滿足：{actions}。',
       empty: '這條規則目前什麼也不做。',
     },
+    short: { none: '均不成立：{conditions}', notSo: '不成立：{conditions}' },
     joiners: { and: '，並且', or: '，或者', list: '；', next: '；然後' },
     equipment: { part: '[，裝備：{equipment}]', counted: '{amount} × {good}' },
     endings: {

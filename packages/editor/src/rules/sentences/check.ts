@@ -1,11 +1,11 @@
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
-import { SHORTCUT_ROWS } from '../catalogue.js';
+import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
 import { readInWords } from '../slots.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
 import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
 
-type Group = 'time' | 'rule' | 'endings' | 'values';
+type Group = 'time' | 'rule' | 'short' | 'endings' | 'values';
 type Expected = { readonly [G in Group]: { readonly [K in keyof RuleVocabulary[G]]: readonly string[] } };
 
 const RULE_PARTS = ['conditions', 'actions', 'ending'];
@@ -13,12 +13,13 @@ const TIMED_PARTS = ['time', 'actions', 'ending'];
 
 /** The placeholders each word of the rule frame names. */
 const EXPECTED: Expected = {
-  time: { afterStart: ['seconds'], every: ['seconds'], pause: ['seconds'] },
+  time: { afterStart: ['seconds'], every: ['seconds'], pause: ['seconds'], notYet: ['seconds'] },
   rule: {
     all: RULE_PARTS,
     any: RULE_PARTS,
     half: RULE_PARTS,
     none: RULE_PARTS,
+    notSo: RULE_PARTS,
     atStart: ['actions', 'ending'],
     onSwitch: ['actions', 'ending'],
     afterTime: TIMED_PARTS,
@@ -29,6 +30,7 @@ const EXPECTED: Expected = {
     never: ['actions'],
     empty: [],
   },
+  short: { none: ['conditions'], notSo: ['conditions'] },
   endings: { once: [], repeat: [], repeatUnpaced: ['time'] },
   values: {
     seat: ['number', 'name'],
@@ -279,6 +281,15 @@ export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVo
     const key = kind as keyof typeof GOAL_FIELDS;
     return lineProblems(`goals.${kind}`, vocabulary.goals[key], reference.goals[key], fields, goalRow(key));
   });
+  const negated = NEGATED_GOALS.flatMap((kind) =>
+    lineProblems(
+      `negated.${kind}`,
+      vocabulary.negated[kind],
+      reference.negated[kind],
+      GOAL_FIELDS[kind],
+      goalRow(kind),
+    ),
+  );
   const results = Object.entries(RESULT_FIELDS).flatMap(([kind, fields]) => {
     const key = kind as keyof typeof RESULT_FIELDS;
     return lineProblems(
@@ -302,6 +313,7 @@ export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVo
   });
   return [
     ...goals,
+    ...negated,
     ...results,
     ...shortcuts,
     ...frameProblems(vocabulary),

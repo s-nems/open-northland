@@ -3,6 +3,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -609,6 +610,7 @@ export const rules = {
       objectAtPoint: '点 {point} 上有物体',
       constructionSignAtPoint: '点 {point} 上有物体“player10 construction sign”',
     },
+    negated,
     results: {
       nothing: '什么也不做',
       spawnVehicle: {
@@ -846,12 +848,14 @@ export const rules = {
       afterStart: '游戏已进行 {seconds}',
       every: '每隔 {seconds}',
       pause: '两次之间至少间隔 {seconds}',
+      notYet: '游戏进行还不到 {seconds}',
     },
     rule: {
       all: '当{conditions}时：{actions}。{ending}',
       any: '当{conditions}时：{actions}。{ending}',
       half: '当以下条件中至少一半成立时：{conditions}。此时{actions}。{ending}',
       none: '当以下条件都不成立时：{conditions}。此时{actions}。{ending}',
+      notSo: '当以下条件不成立时：{conditions}。此时{actions}。{ending}',
       atStart: '游戏开始时：{actions}。{ending}',
       onSwitch: '一经启用：{actions}。{ending}',
       afterTime: '游戏进行 {time} 后：{actions}。{ending}',
@@ -862,6 +866,7 @@ export const rules = {
       never: '永远不会触发，因为其条件永远无法满足：{actions}。',
       empty: '这条规则目前什么也不做。',
     },
+    short: { none: '均不成立：{conditions}', notSo: '不成立：{conditions}' },
     joiners: { and: '，并且', or: '，或者', list: '；', next: '；然后' },
     equipment: { part: '[，装备：{equipment}]', counted: '{amount} × {good}' },
     endings: {

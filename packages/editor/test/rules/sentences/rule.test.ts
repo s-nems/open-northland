@@ -91,6 +91,24 @@ describe('rule sentences', () => {
     expect(read({ require: 'none', conditions })).toMatch(/^When none of: seatDefeated/);
   });
 
+  it('reads the one condition of a rule that requires none as failing', () => {
+    expect(read({ require: 'none', conditions: [dead] })).toBe(
+      'When not seatDefeated seat=3 (yellow): winMatch seat=2 (red). Once.',
+    );
+    expect(read({ require: 'none', conditions: [seen, { kind: 'never' }] })).toBe(
+      'When not so: seatMet seer=2 (red) seen=3 (yellow): winMatch seat=2 (red). Once.',
+    );
+    expect(read({ require: 'none', conditions: [time(600)] })).toBe(
+      'When before 10 min of play: winMatch seat=2 (red). Once.',
+    );
+    expect(read({ require: 'none', conditions: [time(600)] }, true)).toBe(
+      'When not timePassed seconds=10 min: winMatch seat=2 (red). Once.',
+    );
+    expect(read({ require: 'none', conditions: [{ kind: 'never' }] })).toBe(
+      'At start: winMatch seat=2 (red). Once.',
+    );
+  });
+
   it('leaves out a condition that always holds, which makes any of them hold and none of them fail', () => {
     expect(read({ conditions: [{ kind: 'always' }, dead] })).toBe(
       'When seatDefeated seat=3 (yellow): winMatch seat=2 (red). Once.',

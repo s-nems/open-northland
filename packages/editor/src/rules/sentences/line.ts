@@ -12,6 +12,7 @@ import {
   type ConditionKind,
   type Figure,
   GOAL_ROWS,
+  isNegated,
   type Neutral,
   RESULT_ROWS,
   SEAT_FIELD,
@@ -156,6 +157,23 @@ export function goalSentence(line: ConditionLine, context: SentenceContext, read
       ? context.vocabulary.time[reading]
       : templateFor(context.vocabulary.goals[line.kind], rendering);
   return render(template, rendering);
+}
+
+/**
+ * Condition `line` read as failing, for the one condition of a rule that requires none: its kind's
+ * words as failing, or a time of play not yet passed; null for a kind or a time's role without them,
+ * which the rule reads behind words that deny it.
+ */
+export function negatedGoalSentence(
+  line: ConditionLine,
+  context: SentenceContext,
+  reading?: TimeReading,
+): Sentence | null {
+  const rendering = goalRendering(line, context);
+  if (line.kind === 'timePassed' && reading !== undefined)
+    return reading === 'afterStart' ? render(context.vocabulary.time.notYet, rendering) : null;
+  if (!isNegated(line.kind)) return null;
+  return render(templateFor(context.vocabulary.negated[line.kind], rendering), rendering);
 }
 
 /** An action as a sentence. */

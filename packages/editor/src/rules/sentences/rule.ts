@@ -3,7 +3,13 @@ import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.j
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
 import type { RuleSituation } from '../script/used-by.js';
-import { goalSentence, resultSentence, shortcutSentence, type TimeReading } from './line.js';
+import {
+  goalSentence,
+  negatedGoalSentence,
+  resultSentence,
+  shortcutSentence,
+  type TimeReading,
+} from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
 import { duration, type SentenceContext } from './values.js';
@@ -57,7 +63,7 @@ function timePart({ line, index }: Listed, context: SentenceContext): Sentence {
 }
 
 /** `template` with its `{name}` placeholders replaced by sentences. */
-function compose(template: string, parts: Readonly<Record<string, Sentence>>): Sentence {
+export function compose(template: string, parts: Readonly<Record<string, Sentence>>): Sentence {
   return parseTemplate(template).flatMap((token): readonly SentencePart[] => {
     if (token.kind === 'text') return [{ kind: 'text', text: token.text }];
     const part = parts[token.name];
@@ -101,6 +107,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   if (rule.require === 'any' && holds)
     return compose(openingWithout(rule, situation, context), { actions, ending });
   const readings = timeReadings(rule, situation);
+  if (rule.require === 'none') return noneSentence(rule, readings, { actions, ending }, situation, context);
   const plain = allMustHold(rule);
   // A condition that always holds changes nothing when every condition must hold.
   let listed: readonly Listed[] = rule.conditions
@@ -138,6 +145,35 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   if (pause !== undefined)
     conditions = compose(templates.pause, { conditions, time: timePart(pause, context) });
   return compose(templates[require], { conditions, actions, ending });
+}
+
+/**
+ * A rule that fires while none of its conditions holds, where a condition that never holds counts for
+ * nothing. One condition reads as failing in words of its own, or behind words that deny it; several
+ * are listed under the words that none of them holds.
+ */
+function noneSentence(
+  rule: Rule,
+  readings: readonly (TimeReading | undefined)[],
+  parts: { readonly actions: Sentence; readonly ending: Sentence },
+  situation: RuleSituation,
+  context: SentenceContext,
+): Sentence {
+  const templates = context.vocabulary.rule;
+  const listed = rule.conditions
+    .map((line, index) => ({ line, index, reading: readings[index] }))
+    .filter(({ line }) => line.kind !== 'never');
+  const [only] = listed;
+  if (only === undefined) return compose(openingWithout(rule, situation, context), parts);
+  if (listed.length > 1) {
+    const conditions = conditionParts(listed, context.vocabulary.joiners.list, context);
+    return compose(templates.none, { conditions, ...parts });
+  }
+  const negated = negatedGoalSentence(only.line, context, only.reading);
+  if (negated === null)
+    return compose(templates.notSo, { conditions: conditionParts([only], '', context), ...parts });
+  const conditions: Sentence = [{ kind: 'line', list: 'conditions', index: only.index, parts: negated }];
+  return compose(templates.all, { conditions, ...parts });
 }
 
 /**

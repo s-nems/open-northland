@@ -3,6 +3,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -798,6 +799,7 @@ export const rules = {
       objectAtPoint: 'в точке {point} стоит какой-то объект',
       constructionSignAtPoint: 'в точке {point} стоит объект «player10 construction sign»',
     },
+    negated,
     results: {
       nothing: 'ничего не делай',
       spawnVehicle: {
@@ -1052,12 +1054,14 @@ export const rules = {
       afterStart: 'с начала игры прошло {seconds}',
       every: 'раз в {seconds}',
       pause: 'не чаще чем раз в {seconds}',
+      notYet: 'с начала игры прошло меньше {seconds}',
     },
     rule: {
       all: 'Если {conditions}: {actions}. {ending}',
       any: 'Если {conditions}: {actions}. {ending}',
-      half: 'Если выполнена хотя бы половина этих условий: {conditions}; тогда {actions}. {ending}',
-      none: 'Если не выполнено ни одно из этих условий: {conditions}; тогда {actions}. {ending}',
+      half: 'Если выполнена хотя бы половина этих условий: {conditions}. Тогда {actions}. {ending}',
+      none: 'Если не выполнено ни одно из этих условий: {conditions}. Тогда {actions}. {ending}',
+      notSo: 'Если неверно, что {conditions}: {actions}. {ending}',
       atStart: 'В начале игры: {actions}. {ending}',
       onSwitch: 'Сразу после включения: {actions}. {ending}',
       afterTime: 'Через {time} после начала игры: {actions}. {ending}',
@@ -1068,6 +1072,7 @@ export const rules = {
       never: 'Никогда, так как условия этого правила невыполнимы: {actions}.',
       empty: 'Это правило пока ничего не делает.',
     },
+    short: { none: 'ни одно из: {conditions}', notSo: 'неверно, что {conditions}' },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
     equipment: { part: '[, снаряжение: {equipment}]', counted: '{amount} × {good}' },
     endings: {

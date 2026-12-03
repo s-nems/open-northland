@@ -9,6 +9,7 @@ import {
 import {
   type ActionKind,
   type ConditionKind,
+  NEGATED_GOALS,
   RULE_CATEGORIES,
   SHORTCUT_ROWS,
 } from '../../src/rules/catalogue.js';
@@ -38,6 +39,10 @@ const goals = Object.fromEntries(
     kind,
     templateOf(kind, fields, goalRow(kind as ConditionKind)),
   ]),
+);
+/** Each negated kind's template behind `not `, so a test reads that the line took it. */
+const negated = Object.fromEntries(
+  NEGATED_GOALS.map((kind) => [kind, templateOf(`not ${kind}`, GOAL_FIELDS[kind], goalRow(kind))]),
 );
 const results = Object.fromEntries(
   Object.entries(RESULT_FIELDS).map(([kind, fields]) => [
@@ -122,18 +127,21 @@ const named = (keys: readonly string[]) => Object.fromEntries(keys.map((key) => 
 export function testVocabulary(): RuleVocabulary {
   const words = {
     goals,
+    negated,
     results,
     shortcuts,
     time: {
       afterStart: 'after {seconds} of play',
       every: 'every {seconds}',
       pause: 'and at most every {seconds}',
+      notYet: 'before {seconds} of play',
     },
     rule: {
       all: 'When {conditions}: {actions}. {ending}',
       any: 'When {conditions}: {actions}. {ending}',
       half: 'When half of: {conditions}; then {actions}. {ending}',
       none: 'When none of: {conditions}; then {actions}. {ending}',
+      notSo: 'When not so: {conditions}: {actions}. {ending}',
       atStart: 'At start: {actions}. {ending}',
       onSwitch: 'On switch: {actions}. {ending}',
       afterTime: 'After {time}: {actions}. {ending}',
@@ -144,6 +152,7 @@ export function testVocabulary(): RuleVocabulary {
       never: 'Never: {actions}.',
       empty: 'Nothing yet.',
     },
+    short: { none: 'none of: {conditions}', notSo: 'not so: {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },
     equipment: { part: '[ equipment={equipment}]', counted: '{amount}x{good}' },
     endings: { once: 'Once.', repeat: 'Repeat.', repeatUnpaced: 'Repeat every {time}.' },

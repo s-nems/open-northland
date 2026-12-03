@@ -651,6 +651,55 @@ export const RESULT_ROWS = {
   },
 } as const satisfies { readonly [Op in ActionKind]: Row<ResultOf<Op>> };
 
+/**
+ * The conditions that read in words of their own as the one condition of a rule that requires none of
+ * its conditions: a count as „fewer than”, a presence as „nobody”, a state as its opposite. Each says
+ * exactly that the condition fails, its judging effects included; any other kind reads behind the
+ * rule's words that deny it.
+ */
+export const NEGATED_GOALS = [
+  'timePassed',
+  'ruleActive',
+  'ruleLastHeld',
+  'ruleHolds',
+  'seatDefeated',
+  'inhabitantCount',
+  'soldierCount',
+  'personCount',
+  'housedCount',
+  'workerCount',
+  'groupGone',
+  'casualtyCount',
+  'animalCount',
+  'seatInArea',
+  'groupInArea',
+  'soldierCountInArea',
+  'civilianCountInArea',
+  'animalCountInArea',
+  'groupRevealed',
+  'peopleOnLand',
+  'vehicleCount',
+  'vehicleCountInArea',
+  'goodsAmountInVehiclesInArea',
+  'peopleAboard',
+  'buildingCount',
+  'buildingCountInArea',
+  'tributePaid',
+  'goodsAmountInArea',
+  'goodsAmountInBuildingsInArea',
+  'goodsAmount',
+  'goodsAmountInGroup',
+  'tradedGoodsAmount',
+  'chestInArea',
+] as const satisfies readonly ConditionKind[];
+export type NegatedKind = (typeof NEGATED_GOALS)[number];
+const NEGATED: ReadonlySet<ConditionKind> = new Set(NEGATED_GOALS);
+
+/** Whether a condition of `kind` reads in words of its own as failing ({@link NEGATED_GOALS}). */
+export function isNegated(kind: ConditionKind): kind is NegatedKind {
+  return NEGATED.has(kind);
+}
+
 /** Sentences that stand for two lines the editor writes together:
  *  `first`, then `second` with the same attitude or names, read from the fields of the first. A
  *  shortcut `onByDefault` is what a picker entry of its first line writes. */

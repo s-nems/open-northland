@@ -4,6 +4,7 @@ import { plural } from '../plural.js';
 import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
+import { negated } from './negated.js';
 import { places } from './places.js';
 import { planVocabulary } from './plan.js';
 import { recipes } from './recipes.js';
@@ -742,6 +743,7 @@ export const rules = {
       objectAtPoint: 'an object stands at point {point}',
       constructionSignAtPoint: 'the object "player10 construction sign" stands at point {point}',
     },
+    negated,
     results: {
       nothing: 'do nothing',
       spawnVehicle: {
@@ -996,12 +998,14 @@ export const rules = {
       afterStart: 'after {seconds} of play',
       every: 'every {seconds}',
       pause: 'not more often than every {seconds}',
+      notYet: 'the game has run for less than {seconds}',
     },
     rule: {
       all: 'When {conditions}: {actions}. {ending}',
       any: 'When {conditions}: {actions}. {ending}',
-      half: 'When at least half of these conditions hold: {conditions}; then {actions}. {ending}',
-      none: 'When none of these conditions holds: {conditions}; then {actions}. {ending}',
+      half: 'When at least half of these conditions hold: {conditions}. Then {actions}. {ending}',
+      none: 'When none of these conditions holds: {conditions}. Then {actions}. {ending}',
+      notSo: 'When it is not true that {conditions}: {actions}. {ending}',
       atStart: 'At the start of the game: {actions}. {ending}',
       onSwitch: 'As soon as it is switched on: {actions}. {ending}',
       afterTime: 'After {time} of play: {actions}. {ending}',
@@ -1012,6 +1016,7 @@ export const rules = {
       never: 'Never, as its conditions can never be met: {actions}.',
       empty: 'This rule does nothing yet.',
     },
+    short: { none: 'none of: {conditions}', notSo: 'it is not true that {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: '; then ' },
     equipment: { part: '[, equipment: {equipment}]', counted: '{amount} × {good}' },
     endings: {
