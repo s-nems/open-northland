@@ -33,6 +33,8 @@ export interface RuleSituation {
   /** An action of a rule the game plays, this one's own included, switches this one on: it can be
    *  on again after it fires or after the start, and each switch restarts its clock. */
   readonly switchedOnAgain: boolean;
+  /** A line of the script names this rule: switches it, asks after it or reads it. */
+  readonly named: boolean;
   /** The groups whose equip lines read as the equipment of the line that gives them people
    *  (`ownGroups`); without them none does. */
   readonly ownGroups?: ReadonlySet<GroupId>;
@@ -162,13 +164,12 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
     },
     situation(id) {
       catchUp();
-      const own = ownGroups(scope.script);
-      for (const uses of users.get(id)?.values() ?? []) {
-        if (uses.some((use) => use.where === 'line' && use.kind === SWITCH_ON && !use.skipped)) {
-          return { switchedOnAgain: true, ownGroups: own };
-        }
-      }
-      return { switchedOnAgain: false, ownGroups: own };
+      const uses = [...(users.get(id)?.values() ?? [])].flat();
+      return {
+        switchedOnAgain: uses.some((use) => use.where === 'line' && use.kind === SWITCH_ON && !use.skipped),
+        named: uses.some((use) => use.where === 'line'),
+        ownGroups: ownGroups(scope.script),
+      };
     },
   };
 }
@@ -180,11 +181,11 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
  * is off by design and no rule to bring into play.
  */
 export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
-  if (rule.active || dividerTitle(rule) !== undefined) return false;
+  if (rule.active) return false;
+  const uses = index.usesOf(rule.id);
+  if (dividerTitle(rule, { named: uses.some((use) => use.where === 'line') }) !== undefined) return false;
   const byOthers = (kind: ConditionKind | ActionKind) =>
-    index
-      .usesOf(rule.id)
-      .some((use) => use.where === 'line' && use.kind === kind && use.rule !== rule.id && !use.skipped);
+    uses.some((use) => use.where === 'line' && use.kind === kind && use.rule !== rule.id && !use.skipped);
   return !byOthers(SWITCH_ON) && (rule.actions.length > 0 || !byOthers(ASK));
 }
 

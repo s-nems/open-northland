@@ -26,7 +26,7 @@ function rule(overrides: Partial<Rule>, off = false): Rule {
 }
 
 const read = (shape: Partial<Rule>, switchedOnAgain = false, off = false) =>
-  sentenceText(ruleSentence(rule(shape, off), { switchedOnAgain }, context));
+  sentenceText(ruleSentence(rule(shape, off), { switchedOnAgain, named: false }, context));
 
 describe('rule sentences', () => {
   it('opens a rule without conditions at the start, or when a rule switches it on again', () => {
@@ -143,7 +143,7 @@ describe('rule sentences', () => {
   it('keeps each line of the rule addressable', () => {
     const sentence = ruleSentence(
       rule({ conditions: [dead, seen], actions: [win, stop] }),
-      { switchedOnAgain: false },
+      { switchedOnAgain: false, named: false },
       context,
     );
     const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));
@@ -161,7 +161,7 @@ describe('rule sentences', () => {
     expect(read(shape)).toBe(
       'When seatDefeated seat=3 (yellow): bothWays from=2 (red) to=3 (yellow) stance=friend, then winMatch seat=2 (red). Once.',
     );
-    const sentence = ruleSentence(rule(shape), { switchedOnAgain: false }, context);
+    const sentence = ruleSentence(rule(shape), { switchedOnAgain: false, named: false }, context);
     const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));
     expect(lines).toEqual(['conditions 0', 'actions 0', 'actions 2']);
   });
@@ -169,7 +169,7 @@ describe('rule sentences', () => {
 
 describe('time readings', () => {
   it('marks the pause, the interval and the time from the start by position', () => {
-    const situation = { switchedOnAgain: false };
+    const situation = { switchedOnAgain: false, named: false };
     expect(timeReadings(rule({ repeat: true, conditions: [dead, time(60)] }), situation)).toEqual([
       undefined,
       'pause',
@@ -191,7 +191,7 @@ describe('time readings', () => {
   });
 
   it('gives no pause or interval where not every condition must hold', () => {
-    const situation = { switchedOnAgain: false };
+    const situation = { switchedOnAgain: false, named: false };
     expect(
       timeReadings(rule({ repeat: true, require: 'any', conditions: [dead, time(60)] }), situation),
     ).toEqual([undefined, undefined]);

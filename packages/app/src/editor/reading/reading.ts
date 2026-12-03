@@ -212,7 +212,7 @@ export function ruleReading(
       const { rule, run } = found;
       const text = texts(rule);
       const situation = index.situation(id);
-      const divider = dividerTitle(rule);
+      const divider = dividerTitle(rule, situation);
       return {
         number: run + 1,
         label: shownLabel(rule.label),

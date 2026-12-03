@@ -22,7 +22,7 @@ beforeAll(async () => {
   };
 });
 
-const ONCE: RuleSituation = { switchedOnAgain: false };
+const ONCE: RuleSituation = { switchedOnAgain: false, named: false };
 /** Equipment no line offers. */
 const UNEQUIPPED: EquipmentLines = { offer: () => 'none', refused: { text: '', tip: '' } };
 const rule = (fields: Partial<Rule>): Rule => ({

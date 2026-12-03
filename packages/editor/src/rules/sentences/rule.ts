@@ -80,8 +80,10 @@ export function compose(template: string, parts: Readonly<Record<string, Sentenc
 export function ruleSentence(rule: Rule, situation: RuleSituation, context: SentenceContext): Sentence {
   const { vocabulary } = context;
   const templates = vocabulary.rule;
-  if (rule.actions.length === 0)
-    return [{ kind: 'text', text: dividerTitle(rule) === undefined ? templates.empty : templates.divider }];
+  if (rule.actions.length === 0) {
+    const text = dividerTitle(rule, situation) === undefined ? templates.empty : templates.divider;
+    return [{ kind: 'text', text }];
+  }
   const ending = endingOf(rule, context);
   const actions = joined(
     actionRows(rule.actions, situation.ownGroups ?? NO_OWN_GROUPS).map((row) => [

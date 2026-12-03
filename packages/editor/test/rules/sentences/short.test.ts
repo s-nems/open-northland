@@ -6,7 +6,7 @@ import { testContext } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
 
-const ONCE: RuleSituation = { switchedOnAgain: false };
+const ONCE: RuleSituation = { switchedOnAgain: false, named: false };
 const rule = (fields: Partial<Rule>): Rule => ({
   id: 'r9',
   active: true,
@@ -56,7 +56,7 @@ describe("a rule row's short form", () => {
   it('opens a rule without a condition as its sentence opens it', () => {
     expect(read(short(rule({})))).toEqual({ lead: 'At start', action: 'winMatch seat=[3]' });
     // Switched on by another rule, it fires whenever that happens.
-    expect(text(short(rule({}), { switchedOnAgain: true }).lead)).toBe('On switch');
+    expect(text(short(rule({}), { switchedOnAgain: true, named: false }).lead)).toBe('On switch');
     // A condition that always holds under „którykolwiek” fires it at once whatever the others say.
     const any = rule({ require: 'any', conditions: [{ kind: 'seatDefeated', seat: 2 }, { kind: 'always' }] });
     expect(text(short(any).lead)).toBe('At start');
@@ -66,7 +66,7 @@ describe("a rule row's short form", () => {
     const time = { kind: 'timePassed', seconds: 600 } as const;
     expect(text(short(rule({ conditions: [time] })).lead)).toBe('After 10 min of play');
     expect(text(short(rule({ conditions: [time], repeat: true })).lead)).toBe('Every 10 min');
-    expect(text(short(rule({ conditions: [time] }), { switchedOnAgain: true }).lead)).toBe(
+    expect(text(short(rule({ conditions: [time] }), { switchedOnAgain: true, named: false }).lead)).toBe(
       'TimePassed seconds=10 min',
     );
     // A pause beside a condition that always holds is all the rule waits for: its interval.
