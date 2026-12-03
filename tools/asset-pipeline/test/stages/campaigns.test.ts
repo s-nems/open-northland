@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { MAP_TYPE } from '@open-northland/data';
 import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
@@ -25,6 +26,7 @@ const mapCif = (): Uint8Array =>
     { level: 2, text: 'mapsize 2 1' },
     { level: 1, text: 'logiccontrolend' },
     { level: 1, text: 'misc_maptype' },
+    { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
     { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${MISSION_SLOT}` },
   ]);
 
@@ -179,6 +181,7 @@ describe('shipCampaigns', () => {
       { level: 2, text: 'mapsize 2 1' },
       { level: 1, text: 'logiccontrolend' },
       { level: 1, text: 'misc_maptype' },
+      { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
       { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${MISSION_SLOT}` },
       { level: 1, text: 'MissionData' },
       { level: 2, text: 'result "PlayCutscene" 100 1' },
@@ -194,7 +197,7 @@ describe('shipCampaigns', () => {
         file: `campaigns/${CAMPAIGN}/${MAP}/map.cif`,
         sha256: createHash('sha256').update(cif).digest('hex'),
         format: 'cif',
-        lines: [{ line: 7, from: 'result "PlayCutscene" 100 1', to: 'result "PlayCutscene" 500 1' }],
+        lines: [{ line: 8, from: 'result "PlayCutscene" 100 1', to: 'result "PlayCutscene" 500 1' }],
       }),
     );
     const data = join(pack, 'base');
@@ -227,6 +230,7 @@ describe('shipCampaigns', () => {
         { level: 2, text: 'mapsize 2 1' },
         { level: 1, text: 'logiccontrolend' },
         { level: 1, text: 'misc_maptype' },
+        { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
         { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${MISSION_SLOT}` },
         { level: 1, text: 'MissionData' },
         { level: 2, text: `result "StartSubMission" ${CAMPAIGN_SLOT} ${SUB_SLOT}` },
@@ -238,7 +242,7 @@ describe('shipCampaigns', () => {
         join(sub, 'world/map.cif'),
         buildStringCif([
           { level: 1, text: 'misc_maptype' },
-          { level: 2, text: 'maptype 1' },
+          { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
           { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${SUB_SLOT}` },
         ]),
       );

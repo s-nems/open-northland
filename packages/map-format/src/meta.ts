@@ -79,9 +79,10 @@ const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', '
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
   types: setOf(z.enum(LISTING_TYPES), (type) => LISTING_TYPES.indexOf(type)),
+  /** A multiplayer map kept out of the single-player list of free maps. */
   multiplayerOnly: z.literal(true).optional(),
   music: MapMusic.optional(),
-  /** A converted campaign map's place in its campaign. */
+  /** A converted campaign map's place in its campaign: the pair sub-map starts and unlocks name it by. */
   campaignMission: CampaignPair.optional(),
   /** This map played by other rules: the map it is a mode of, the mode's title and description.
    *  Without `of` the map is the base of its modes, and the title and description are its own rules'. */
@@ -141,6 +142,15 @@ export const MetaShape = z
         const message = original ? 'is not known for a converted original' : 'is required on a made map';
         ctx.addIssue({ code: 'custom', message, path: [...path] });
       }
+    }
+    const { types, multiplayerOnly, campaignMission } = meta.listing;
+    if (multiplayerOnly !== undefined && !listedForMultiplayer(types)) {
+      const message = 'is for a map listed for multiplayer';
+      ctx.addIssue({ code: 'custom', message, path: ['listing', 'multiplayerOnly'] });
+    }
+    if (campaignMission !== undefined && !(original && types.includes('campaign'))) {
+      const message = 'is for a converted original listed in a campaign';
+      ctx.addIssue({ code: 'custom', message, path: ['listing', 'campaignMission'] });
     }
   });
 export const MetaDocument = boundedLists(MetaShape);

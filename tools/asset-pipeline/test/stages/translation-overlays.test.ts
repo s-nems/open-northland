@@ -6,6 +6,7 @@ import {
   type CampaignOverlay,
   type FiledObjectTableOverlay,
   type Language,
+  MAP_TYPE,
   type MapOverlay,
   mapOverlayDatKey,
   type ObjectTableOverlay,
@@ -417,6 +418,7 @@ describe('campaigns stage', () => {
       { level: 2, text: 'mapsize 1 1' },
       { level: 1, text: 'logiccontrolend' },
       { level: 1, text: 'misc_maptype' },
+      { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
       { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${mission}` },
     ]);
 

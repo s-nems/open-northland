@@ -351,9 +351,10 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
   never renumbered or removed, and tests pin both.
 - **Owners**: only walls and gates have one; the loader ignores others.
 - **Roads** draw one of two texture variants per node by a fixed hash of the node.
-- **`materials`** is required. A writer without one infers it as the importer does: a vertex takes the
-  highest-priority material of its six triangles ([MAP-GROUND.md](MAP-GROUND.md)). `road all` and
-  `house all`, which no tool writes, stay valid.
+- **`materials`** is required: the materials an author painted are authored data the ground bake does
+  not keep, and the editor paints on with them. A writer without one infers it as the importer does:
+  a vertex takes the highest-priority material of its six triangles ([MAP-GROUND.md](MAP-GROUND.md)).
+  `road all` and `house all`, which no tool writes, stay valid.
 
 ### Stored and computed lanes
 
@@ -483,6 +484,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `home`, `work` | person | none | building units. Original behavior: a home takes him only with room for his family, a workplace only if it employs his trade and has a free post; a misfit attaches nothing |
 | `crews` | person | none | `{ vehicle, inside?: true }`: his vehicle, aboard with `inside` |
 | `experience` | person | none | `{ track, amount 1..2147483647 }[]`; `track` a `jobExperience` slug, `fight` (his one fight counter) or `catapult` (a commander's aim) |
+| `gathers` | person | none: every good his trade may harvest | a good, the original's `setproducedgood`: a flag gatherer not posted to a workplace harvests only it. Approximation: ignored otherwise, also where the original names a workshop's product (`shoes`, `sword_short`) |
 | `equipment` | person | none | `{ armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods; no weapon slot. His `job` must allow each (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
 | `hitpoints` | person | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
 | `scalePct` | person | none: full | 50..200, never 100; changes only look and picking box about his feet |
@@ -830,6 +832,8 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `origin` | required | `{ kind: 'original' \| 'editor' \| 'generator', folder?, game?, copyOf? }`; `folder` (1..1024 characters) and `game` (`'asgard' \| 'northland' \| 'wonder'`) only on `original` |
 | `origin.copyOf` | none | `{ map, revision? }`: lineage only, need not resolve |
 | `listing.types` | required | set of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'`; empty lists the map in no menu |
+| `listing.multiplayerOnly` | none | `true`, only with a multiplayer list in `types`: the map leaves the single-player list of free maps (`[misc_maptype]` `mapmultiplayeronly`) |
+| `listing.campaignMission` | none | `{ campaign, mission }`, only on a converted original with `campaign` in `types`: its place in its campaign, the pair a sub-map start and `AllowMap` name it by. An editor copy drops it |
 | `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase |
 | `listing.mode` | none | `{ of?, title, description? }`: this map as another map under other rules; without `of`, the base of its modes. A dangling `of` only warns |
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |

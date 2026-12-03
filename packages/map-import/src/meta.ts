@@ -26,6 +26,7 @@ import {
   CampaignPair,
   LISTING_TYPE_CODES,
   LISTING_TYPES,
+  listedForMultiplayer,
   MAP_FORMAT_VERSION,
   MAX_DESCRIPTION_CHARS,
   MAX_SOURCE_FOLDER_CHARS,
@@ -213,7 +214,8 @@ export interface MetaSource {
 /**
  * The meta document of a converted original. A title the folder lacks is the map's id, as the menu
  * lists it. A text over the format's caps, a source folder path past its length, a music code with no
- * piece of map music and a mode naming no map id are left out with a warning.
+ * piece of map music, a mode naming no map id, `mapmultiplayeronly` without a multiplayer listing and
+ * a campaign pair without a campaign listing are left out with a warning.
  */
 export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
   const { mapId, meta, texts } = source;
@@ -251,10 +253,19 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
   if (meta.musicType !== undefined && music === undefined)
     warn(`music ${meta.musicType} is no piece of map music; the map plays its player's nation's music`);
   const lifted = mode === undefined ? undefined : liftMode(mode, warn);
-  const place = campaign === undefined ? undefined : campaignPlace(campaign, warn);
+  const types = LISTING_TYPES.filter((type) => meta.mapTypes?.includes(LISTING_TYPE_CODES[type]) === true);
+  const multiplayerOnly = meta.multiplayerOnly === true && listedForMultiplayer(types);
+  if (meta.multiplayerOnly === true && !multiplayerOnly)
+    warn('mapmultiplayeronly on a map no multiplayer list shows is left out');
+  const listedInCampaign = types.includes('campaign');
+  if (campaign !== undefined && !listedInCampaign)
+    warn(
+      `campaign ${campaign.campaignId} mission ${campaign.missionId} of a map no campaign lists is left out`,
+    );
+  const place = campaign === undefined || !listedInCampaign ? undefined : campaignPlace(campaign, warn);
   return {
-    types: LISTING_TYPES.filter((type) => meta.mapTypes?.includes(LISTING_TYPE_CODES[type]) === true),
-    ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
+    types,
+    ...(multiplayerOnly ? { multiplayerOnly: true } : {}),
     ...(music === undefined ? {} : { music }),
     ...(place === undefined ? {} : { campaignMission: place }),
     ...(lifted === undefined ? {} : { mode: lifted }),

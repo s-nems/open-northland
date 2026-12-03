@@ -28,6 +28,17 @@ export const LISTINGS_OF_KIND: Readonly<Record<EditorDocument['kind'], readonly 
   scenario: ['userSinglePlayer'],
 };
 
+/** `listing` of an editor map of `kind`: the lists its kind names, no campaign place, which only a
+ *  converted original holds, and a scenario not kept to multiplayer, which would hide it from „Wolna gra”. */
+export function listingOfKind(
+  listing: MetaDocument['listing'],
+  kind: EditorDocument['kind'],
+): MetaDocument['listing'] {
+  const { campaignMission: _, multiplayerOnly, ...rest } = listing;
+  const kept = kind === 'skirmish' && multiplayerOnly !== undefined ? { multiplayerOnly } : {};
+  return { ...rest, ...kept, types: [...LISTINGS_OF_KIND[kind]] };
+}
+
 /** The documents of the main map or a sub-map, the terrain in whichever form its holder keeps it. */
 interface CopiedScope {
   readonly terrain: { readonly header: Header };
@@ -79,7 +90,6 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
     briefing: under(copied.briefing),
   });
   const { meta } = map;
-  const { campaignMission: _campaign, ...listing } = meta.listing;
   const editor = map.editor ?? defaultEditorDocument(meta.header.map, map.main.script);
   return {
     meta: {
@@ -88,10 +98,7 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
       identity: { revision: 1, created: stamp.made, saved: stamp.made },
       checkedAgainst: { pack: stamp.pack },
       origin: { kind: 'editor', copyOf: { map: meta.header.map, revision: meta.identity.revision } },
-      listing:
-        meta.origin.kind === 'original'
-          ? { ...listing, types: [...LISTINGS_OF_KIND[editor.kind]] }
-          : meta.listing,
+      listing: meta.origin.kind === 'original' ? listingOfKind(meta.listing, editor.kind) : meta.listing,
     },
     editor: { ...editor, map: stamp.id },
     main: scope(map.main),

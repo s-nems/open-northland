@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
-import type { FolderId, MetaDocument, ScriptDocument } from '@open-northland/map-format';
+import type { FolderId, ScriptDocument } from '@open-northland/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
-import { LISTINGS_OF_KIND } from '../io/copy.js';
+import { listingOfKind } from '../io/copy.js';
 import type { EditableMeta, EditorDocument, IdRefusal, MapModel, ModelPart } from '../model/index.js';
 import {
   EMPTY_LOBBY,
@@ -87,13 +87,6 @@ function endingFor(kind: MapKind, { choice, setting }: EndingReading): EndingSet
 
 /** Whether `choice` writes numbers of its own: goods, people, soldiers or a time. */
 const numbered = (choice: Ending): boolean => choice !== 'eliminate' && choice !== 'ownRules';
-
-/** `listing` of a map of `kind`: the lists its kind names, and a scenario not kept to multiplayer, which
- *  would hide it from „Wolna gra”. */
-function listingOf(listing: MetaDocument['listing'], kind: MapKind): MetaDocument['listing'] {
-  const { multiplayerOnly: _, ...free } = listing;
-  return { ...(kind === 'scenario' ? free : listing), types: [...LISTINGS_OF_KIND[kind]] };
-}
 
 /** `script` with every seat a person may take turned over as `kind` plays it: a skirmish's „Człowiek”
  *  to the room's choice; a scenario's lowest room's choice to „Człowiek” where no seat is a person's,
@@ -205,7 +198,7 @@ export function changeKind(
       : null;
   return {
     ...unchanged,
-    meta: { ...meta, listing: listingOf(meta.listing, kind) },
+    meta: { ...meta, listing: listingOfKind(meta.listing, kind) },
     editor: ending.editor,
     script: next,
     controls: next.seats.flatMap((entry) => {

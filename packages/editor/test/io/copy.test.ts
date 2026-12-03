@@ -57,6 +57,17 @@ describe('a copy as an editor map', () => {
       'userSinglePlayer',
       'userMultiplayer',
     ]);
+    // A scenario is no multiplayer map, so it is not kept to multiplayer; a skirmish stays so.
+    const multiplayerOnly = (kind: EditorDocument['kind']) => {
+      const original = convertedOriginal(kind);
+      const listing = { types: ['multiplayer' as const], multiplayerOnly: true as const };
+      return copyAsEditorMap({ ...original, meta: { ...original.meta, listing } }, STAMP).meta.listing;
+    };
+    expect(multiplayerOnly('scenario')).toEqual({ types: ['userSinglePlayer'] });
+    expect(multiplayerOnly('skirmish')).toEqual({
+      types: ['userSinglePlayer', 'userMultiplayer'],
+      multiplayerOnly: true,
+    });
     const { map } = openedFixture();
     const listed = { ...map, meta: { ...map.meta, listing: { types: ['userMultiplayer' as const] } } };
     expect(copyAsEditorMap(listed, STAMP).meta.listing).toEqual({ types: ['userMultiplayer'] });

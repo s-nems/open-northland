@@ -9,7 +9,7 @@ import { openBlankMap, openMapForEditing, saveStamp, servedMap } from '../../../
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, and whether the served map is
- *  a campaign mission. */
+ *  a converted campaign mission. */
 const library = { editor: false, mission: false };
 
 /** The map source answers for the served map: spies on the imported namespace, since another file
@@ -20,13 +20,17 @@ function serveMap(): void {
   );
   const serveFile = async (path: string): Promise<Response> => {
     const { documents } = storedFiles();
-    const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[]; listing: object };
-    const listing = library.mission
-      ? { ...meta.listing, campaignMission: { campaign: 1, mission: 2 } }
-      : meta.listing;
+    const meta = JSON.parse(documents.meta ?? '{}') as Record<string, unknown>;
+    const { checkedAgainst: _pack, ...unchecked } = meta;
+    const mission = {
+      ...unchecked,
+      identity: { revision: 1 },
+      origin: { kind: 'original' },
+      listing: { types: ['campaign'], campaignMission: { campaign: 1, mission: 2 } },
+    };
     const served: { readonly [Kind in MapDocumentKind]?: string | undefined } = {
       ...documents,
-      meta: JSON.stringify({ ...meta, listing, subMaps: [] }),
+      meta: JSON.stringify({ ...(library.mission ? mission : meta), subMaps: [] }),
     };
     const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
       (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,

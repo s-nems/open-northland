@@ -534,6 +534,33 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
     }),
   ),
   { check: 'meta', map: EVERY_KIND, document: 'meta', refusedWith: null, edit: () => undefined },
+  {
+    check: 'meta',
+    map: FROST_BAY,
+    document: 'meta',
+    refusedWith: 'is for a map listed for multiplayer',
+    edit: (meta) => {
+      at(meta, 'listing').types = ['userSinglePlayer'];
+    },
+  },
+  {
+    check: 'meta',
+    map: COLD_FJORD,
+    document: 'meta',
+    refusedWith: 'is for a converted original listed in a campaign',
+    edit: (meta) => {
+      at(meta, 'listing').types = ['singlePlayer'];
+    },
+  },
+  {
+    check: 'meta',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'is for a converted original listed in a campaign',
+    edit: (meta) => {
+      at(meta, 'listing').campaignMission = { campaign: 1, mission: 2 };
+    },
+  },
   ...[{ fra: 'Fjord' }, {}].map(
     (title): CheckSample => ({
       check: 'holds no language',

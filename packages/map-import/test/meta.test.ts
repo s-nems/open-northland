@@ -214,7 +214,7 @@ describe('liftMeta', () => {
     const { meta } = lift({
       meta: {
         name: { pol: 'Wyspa' },
-        mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE, MAP_TYPE.USER_SINGLE_PLAYER_FREE],
+        mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE, MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
         multiplayerOnly: true,
         musicType: MAP_MUSIC_CODES.missionArabs2,
         campaign: { campaignId: 3, missionId: 7 },
@@ -223,7 +223,7 @@ describe('liftMeta', () => {
       },
     });
     expect(meta.listing).toEqual({
-      types: ['multiplayer', 'userSinglePlayer'],
+      types: ['campaign', 'multiplayer'],
       multiplayerOnly: true,
       music: 'missionArabs2',
       campaignMission: { campaign: 3, mission: 7 },
@@ -237,6 +237,7 @@ describe('liftMeta', () => {
       meta: {
         name: { pol: '', eng: 'x'.repeat(257) },
         description: { pol: 'Opis' },
+        mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
         musicType: JINGLE_BIRTH,
         campaign: { campaignId: 2 ** 31, missionId: 1 },
         mode: { of: 'Not An Id', name: { pol: 'Tryb' } },
@@ -246,12 +247,28 @@ describe('liftMeta', () => {
     expect(meta.title).toEqual({ ger: 'wyspa' });
     expect(meta.language).toBe('ger');
     expect(meta.description).toEqual({ pol: 'Opis' });
-    expect(meta.listing).toEqual({ types: [] });
+    expect(meta.listing).toEqual({ types: ['campaign'] });
     expect(warnings).toEqual([
       expect.stringContaining('eng name is longer than 256 characters'),
       expect.stringContaining(`music ${JINGLE_BIRTH} is no piece of map music`),
       expect.stringContaining('mode of Not An Id'),
-      expect.stringContaining('campaign 2147483648 mission 1'),
+      expect.stringContaining('campaign 2147483648 mission 1 is past the numbers a map holds'),
+    ]);
+  });
+
+  it('leaves out a multiplayer-only mark and a campaign pair its listing gives no meaning, with a warning', () => {
+    const { meta, warnings } = lift({
+      meta: {
+        mapTypes: [MAP_TYPE.SINGLE_PLAYER_FREE],
+        multiplayerOnly: true,
+        campaign: { campaignId: 3, missionId: 7 },
+      },
+    });
+    expect(MetaDocument.safeParse(meta).success).toBe(true);
+    expect(meta.listing).toEqual({ types: ['singlePlayer'] });
+    expect(warnings).toEqual([
+      expect.stringContaining('mapmultiplayeronly'),
+      expect.stringContaining('campaign 3 mission 7 of a map no campaign lists'),
     ]);
   });
 
