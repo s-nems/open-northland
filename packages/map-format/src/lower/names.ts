@@ -8,10 +8,10 @@ import {
 } from '@open-northland/data';
 import { ScriptNotLowered } from './refusal.js';
 
-/** The content rows a script document's names are lowered through: the rows the content joins read,
- *  the building sets with their looks, and the experience tracks. */
+/** The content rows a script document's names are lowered through: the rows the content joins and the
+ *  building looks read, and the experience tracks. */
 export type LoweringRows = AuthoredJoinRows &
-  Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'> & {
+  Pick<BuildingLookRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildingSets' | 'buildingLooks'> & {
     readonly jobExperience?: readonly { readonly typeId?: number; readonly id?: string }[];
   };
 

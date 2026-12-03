@@ -6,8 +6,9 @@ import {
   buildingLooks,
 } from '@open-northland/data';
 
-/** The content rows a world is built from: the name joins and the building sets with their looks. */
-export type AuthoredWorldRows = AuthoredJoinRows & Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'>;
+/** The content rows a world is built from: the name joins and the building looks. */
+export type AuthoredWorldRows = AuthoredJoinRows &
+  Pick<BuildingLookRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildingSets' | 'buildingLooks'>;
 
 /** What an authored house stands as in the sim. */
 export interface AuthoredHouse {

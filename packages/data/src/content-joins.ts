@@ -34,22 +34,11 @@ export function currentName<Space extends string>(
   return aliases[space]?.[name] ?? name;
 }
 
-/** The decoded body choices of one authored house, in palette order. */
-export interface AuthoredBuildingGraphics {
-  readonly editName: string;
-  readonly level: number;
-  readonly bmd: string;
-  readonly paletteName: string;
-  readonly bobId: number;
-  readonly flagPoint?: { readonly x: number; readonly y: number };
-}
-
 interface AuthoredBuildingMatch {
   /** The house's name as the content spells it; a legacy name joins as the house it maps to. */
   readonly editName: string;
   readonly typeId: number;
   readonly tribeId: number;
-  readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
 
 /**
@@ -62,17 +51,6 @@ export interface AuthoredJoinRows {
     level?: number;
     typeId?: number;
     tribeId?: number;
-    bmd?: string;
-    paletteName?: string;
-    bobId?: number;
-  }[];
-  readonly buildingFlagPoints?: readonly {
-    readonly editName?: string;
-    readonly tribeId: number;
-    readonly typeId: number;
-    readonly level: number;
-    readonly x: number;
-    readonly y: number;
   }[];
   readonly buildings?: readonly { typeId?: number; id?: string; kind?: string }[];
   readonly jobs?: readonly { typeId?: number; id?: string; name?: string }[];
@@ -222,37 +200,11 @@ export function contentJoins(
   const renamed = (space: OriginalNameSpace) => renamings(spellings, space);
   const bobByNameLevel = new Map<string, AuthoredBuildingMatch>();
   const buildingByName = new Map<string, number>();
-  const flagPoints = new Map(
-    (rows.buildingFlagPoints ?? []).map((row) => [
-      `${houseKey(row.editName ?? '', row.level)}\u0000${row.tribeId}`,
-      { x: row.x, y: row.y },
-    ]),
-  );
   for (const b of rows.buildingBobs ?? []) {
     if (b.editName === undefined || b.typeId === undefined) continue;
     const key = houseKey(b.editName, b.level ?? 0);
-    const current = bobByNameLevel.get(key);
-    const tribeId = b.tribeId ?? 0;
-    if (current === undefined || (current.typeId === b.typeId && current.tribeId === tribeId)) {
-      const graphics = [...(current?.graphics ?? [])];
-      if (b.bmd !== undefined && b.paletteName !== undefined && b.bobId !== undefined) {
-        const flagPoint = flagPoints.get(`${key}\u0000${tribeId}`);
-        graphics.push({
-          editName: b.editName,
-          level: b.level ?? 0,
-          bmd: b.bmd,
-          paletteName: b.paletteName,
-          bobId: b.bobId,
-          ...(flagPoint !== undefined ? { flagPoint } : {}),
-        });
-      }
-      bobByNameLevel.set(key, {
-        editName: current?.editName ?? b.editName,
-        typeId: b.typeId,
-        tribeId,
-        ...(graphics.length > 0 ? { graphics } : {}),
-      });
-    }
+    if (!bobByNameLevel.has(key))
+      bobByNameLevel.set(key, { editName: b.editName, typeId: b.typeId, tribeId: b.tribeId ?? 0 });
     const slug = normalizeRoleKey(b.editName);
     if (!buildingByName.has(slug)) buildingByName.set(slug, b.typeId);
   }

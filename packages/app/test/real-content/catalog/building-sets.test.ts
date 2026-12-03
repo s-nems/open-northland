@@ -87,10 +87,10 @@ describe.runIf(hasRealIr())('the building sets over the served house table', () 
       if (identity === undefined) continue;
       const resolved = looks.resolve(identity);
       if ('miss' in resolved) throw new Error(`${editName} L${level} misses: ${resolved.miss}`);
-      expect(
-        { typeId: resolved.typeId, tribeId: resolved.tribeId, graphics: resolved.graphics },
-        `${editName} L${level}`,
-      ).toEqual({ typeId: old?.typeId, tribeId: old?.tribeId, graphics: old?.graphics });
+      expect({ typeId: resolved.typeId, tribeId: resolved.tribeId }, `${editName} L${level}`).toEqual({
+        typeId: old?.typeId,
+        tribeId: old?.tribeId,
+      });
     }
   });
 });

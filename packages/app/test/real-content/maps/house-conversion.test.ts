@@ -1,7 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  type AuthoredJoinRows,
-  type BuildingLookRows,
   buildingLooks,
   contentJoins,
   decodeOriginalResult,
@@ -15,9 +13,10 @@ import {
   parseIniSections,
   type RuleSection,
 } from '@open-northland/formats/ini';
+import type { ConversionJoinRows } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS, MAP_CIF_FILE } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
-import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 import { packRoot, sourceFile, sourceFolders } from './source-files.js';
 
@@ -34,10 +33,8 @@ const dataRoot = packRoot();
 const CORPUS_TIMEOUT_MS = 600_000;
 
 /** What the world build takes of a house: its type, the record that draws it and that record's tribe
- *  and level, with the bodies it draws. */
-type House = Pick<ResolvedBuilding, 'typeId' | 'tribeId' | 'editName' | 'level'> & {
-  readonly graphics: ResolvedBuilding['graphics'];
-};
+ *  and level. */
+type House = Pick<ResolvedBuilding, 'typeId' | 'tribeId' | 'editName' | 'level'>;
 
 const at = ({ hx, hy }: { readonly hx: number; readonly hy: number }): string => `${hx},${hy}`;
 
@@ -78,13 +75,13 @@ function originalScript(root: string, folder: string) {
 
 /** The houses an original script stands, by where: the placed ones by node, the scripted ones by seat,
  *  node and group. A name no record bears is left out, as the game leaves the house out. */
-function originalHouses(root: string, folder: string, rows: AuthoredJoinRows) {
+function originalHouses(root: string, folder: string, rows: ConversionJoinRows) {
   const joins = contentJoins(rows, LEGACY_SPELLINGS);
   const joined = (name: string, level: number): House | undefined => {
     const hit = joins.buildingBob(name, level);
     if (hit === undefined) return undefined;
-    const { typeId, tribeId, editName, graphics } = hit;
-    return { typeId, tribeId, editName, graphics, level };
+    const { typeId, tribeId, editName } = hit;
+    return { typeId, tribeId, editName, level };
   };
   const { houses, rules } = originalScript(root, folder);
   const placed = new Map<string, House>();
@@ -113,13 +110,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined)(
     it(
       "stand as the record the original's name and level join, placed and scripted alike",
       () => {
-        const rows = rawIrUnderTest() as AuthoredJoinRows & BuildingLookRows;
+        const rows = conversionViewUnderTest().joins;
         const looks = buildingLooks(rows);
         const resolved = (identity: Parameters<typeof looks.resolve>[0]): House | string => {
           const look = looks.resolve(identity);
           if ('miss' in look) return look.miss;
-          const { typeId, tribeId, editName, graphics, level } = look;
-          return { typeId, tribeId, editName, graphics, level };
+          const { typeId, tribeId, editName, level } = look;
+          return { typeId, tribeId, editName, level };
         };
         const stems = mapIds();
         const folders = sourceFolders(stems);

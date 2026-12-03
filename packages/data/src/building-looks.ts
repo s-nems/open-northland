@@ -1,4 +1,12 @@
-import type { AuthoredBuildingGraphics } from './content-joins.js';
+/** The decoded body choices of one authored house, in palette order. */
+export interface AuthoredBuildingGraphics {
+  readonly editName: string;
+  readonly level: number;
+  readonly bmd: string;
+  readonly paletteName: string;
+  readonly bobId: number;
+  readonly flagPoint?: { readonly x: number; readonly y: number };
+}
 
 /** A building as a map names it: a type, a set, a variant where the pair has several looks, a stage. */
 export interface BuildingIdentity {
