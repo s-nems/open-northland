@@ -1,0 +1,142 @@
+import { MAX_LABEL_CHARS, MAX_TEXT_CHARS, TextsDocument } from '@open-northland/map-format';
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
+import { applyEdits } from '../../src/edits/index.js';
+import type { MapPort } from '../../src/ports/index.js';
+import { createAgentSession } from '../../src/session/index.js';
+import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+
+/** The fixture map, its texts written in Polish and English. */
+function bilingualPorts(): TestPorts {
+  const model = agentModel(rulesScript(), { subMaps: false });
+  const texts = TextsDocument.parse({ ...model.main.texts, texts: { t1: { pol: 'Witaj', eng: 'Hello' } } });
+  model.setDocument(null, 'texts', texts, ['texts']);
+  return agentPorts(agentMapPort(model));
+}
+
+function mapOf(ports: TestPorts): MapPort {
+  if (ports.open === null) throw new Error('test: no map is open');
+  return ports.open;
+}
+
+const apply = (ports: TestPorts, args: unknown) => applyEdits(ports, createAgentSession(), args);
+
+const held = (map: MapPort) => ({ script: map.model.main.script, texts: map.model.main.texts });
+
+describe('apply_edits on the things rules name', () => {
+  it('creates an area, a group, a text and a rule naming them as one undo step', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+    const before = held(map);
+
+    const reply = await apply(ports, {
+      note: 'Guard the camp',
+      ops: [
+        { op: 'create', type: 'area', as: '$camp', value: { node: '2,1', range: 1, label: 'Obóz' } },
+        { op: 'create', type: 'group', as: '$guard', value: { kind: 'people', label: 'Straż' } },
+        { op: 'create', type: 'text', as: '$goal', value: { pol: 'Dojdź do obozu', eng: 'Reach the camp' } },
+        {
+          op: 'create',
+          type: 'rule',
+          as: '$reach',
+          value: {
+            label: 'Straż w obozie',
+            visible: true,
+            objective: '$goal',
+            conditions: [{ kind: 'peopleInArea', people: '$guard', area: '$camp' }],
+            actions: [
+              { kind: 'showInfoText', seat: 0, infoLine: 0, text: { pol: 'Jesteś', eng: 'You made it' } },
+            ],
+          },
+        },
+      ],
+    });
+
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 3
+      Applied 4 ops.
+      names: $camp=a3, $guard=g3, $goal=t2, $reach=r6
+      a3 area "Obóz" at 2,1 range 1 | new | etag 9dabc0ccc47d
+      g3 people group no. 1 "Straż" | new | etag c6699b4b4a40
+      t2 text pol "Dojdź do obozu", eng "Reach the camp" | new | etag df91ab0fa01f
+      r6 [on, visible, objective t2] "Straż w obozie": When peopleInArea people="Straż" (g3) area="Obóz" (a3): showInfoText seat=0 infoLine=1 text="Jesteś" (t3) (seat). Once.
+        etag 769c5f9cfc2f | new
+      t3 text pol "Jesteś", eng "You made it" | new | etag 092f2380b3f4
+      note: ops[3].value.actions[0].text: new text t3.
+      checks on what was written: no change
+      undo step: Guard the camp"
+    `);
+    expect(map.model.main.texts.texts).toMatchObject({
+      t2: { pol: 'Dojdź do obozu', eng: 'Reach the camp' },
+      t3: { pol: 'Jesteś', eng: 'You made it' },
+    });
+    expect(map.history.undo()?.name).toMatchObject({ params: { note: 'Guard the camp' } });
+    expect(held(map)).toEqual(before);
+    expect(map.history.undo()).toBeNull();
+  });
+
+  it('refuses a label or text past its limit and a value setting what the server assigns', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+    const before = held(map);
+    const label = 'x'.repeat(MAX_LABEL_CHARS + 1);
+    const words = 'y'.repeat(MAX_TEXT_CHARS + 1);
+
+    const reply = await apply(ports, {
+      note: 'Too much',
+      ops: [
+        { op: 'create', type: 'point', value: { node: '1,1', label } },
+        { op: 'create', type: 'text', value: { pol: words, eng: 'Short' } },
+        { op: 'create', type: 'group', value: { kind: 'people', number: 7 } },
+        { op: 'patch', type: 'signal', id: 'sg1', value: { slot: 4 } },
+      ],
+    });
+
+    expect(reply.isError).toBe(true);
+    expect(reply.text).toContain(
+      `ops[0].value.label  tooLong  got ${MAX_LABEL_CHARS + 1} characters. A label holds at most ${MAX_LABEL_CHARS}.`,
+    );
+    expect(reply.text).toContain(
+      `ops[1].value.pol  tooLong  got ${MAX_TEXT_CHARS + 1} characters. A text holds at most ${MAX_TEXT_CHARS} in each language.`,
+    );
+    expect(reply.text).toContain('ops[2].value.number  serverAssigned');
+    expect(reply.text).toContain('ops[3].value.slot  serverAssigned');
+    expect(held(map)).toEqual(before);
+  });
+
+  it('refuses deleting a thing rules name, listing them, and removes their lines on request', async () => {
+    const ports = bilingualPorts();
+    const map = mapOf(ports);
+
+    const kept = await apply(ports, {
+      note: 'Drop tr1',
+      ops: [{ op: 'delete', type: 'tribute', id: 'tr1' }],
+    });
+    const planned = await apply(ports, {
+      note: 'Drop g1',
+      ops: [{ op: 'delete', type: 'group', id: 'g1', uses: 'remove_lines' }],
+    });
+
+    expect(kept.text).toContain(
+      'ops[0].id  inUse  tr1 is named by r2 (openTribute). Write "uses": "remove_lines"',
+    );
+    expect(planned.text).toContain(
+      'ops[0].id  inUse  g1 is named by the plan of seat 1, which "uses": "remove_lines" cannot take away',
+    );
+
+    const removed = await apply(ports, {
+      note: 'Drop tr1',
+      ops: [{ op: 'delete', type: 'tribute', id: 'tr1', uses: 'remove_lines' }],
+    });
+
+    expect(removed.isError).toBe(false);
+    expect(removed.text).toContain('tr1 deleted');
+    expect(removed.text).toContain('lines naming tr1 removed');
+    expect(map.model.main.script.tributes).toEqual([]);
+    expect(map.model.main.script.folders[0]?.rules[1]?.actions.map((action) => action.kind)).toEqual([
+      'setSignal',
+      'switchOnRule',
+    ]);
+  });
+});
