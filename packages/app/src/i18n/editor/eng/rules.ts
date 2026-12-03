@@ -368,7 +368,6 @@ export const rules = {
       any: 'any of them',
       half: 'at least half',
       none: 'none of them',
-      never: 'never',
     } satisfies { readonly [R in Rule['require']]: string },
     atStart: 'Without conditions the actions run at the start of the game.',
     onSwitch: 'Without conditions the actions run as soon as the rule is switched on.',

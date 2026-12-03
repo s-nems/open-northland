@@ -335,7 +335,7 @@ const mainScript = {
         {
           id: 'r4',
           active: true,
-          require: 'never',
+          require: 'all',
           conditions: [{ kind: 'never' }],
           actions: [],
         },

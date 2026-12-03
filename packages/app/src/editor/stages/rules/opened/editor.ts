@@ -21,7 +21,7 @@ import {
   setRequire,
   setShortcut,
 } from '@open-northland/editor/rules';
-import type { Rule, RuleId } from '@open-northland/map-format';
+import { RULE_REQUIREMENTS, type Rule, type RuleId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -45,9 +45,6 @@ import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 
-/** The four choices of how many conditions must hold, in the order of the script's `successfullif`
- *  0 to 3 (MAP-FORMAT.md "Rules"). */
-const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none', 'never'];
 const REQUIRE_KEYWORD = 'successfullif';
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
@@ -312,7 +309,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   const conditionLead = element('div', 'editor-rule__lead');
   const conditionText = element('span', '');
   const requireChoices = (originals: boolean): DropdownChoice<Rule['require']>[] =>
-    REQUIRES.map((id, at) => ({
+    RULE_REQUIREMENTS.map((id, at) => ({
       id,
       label: opened.requires[id],
       // The script's number is an original name, shown only with them.

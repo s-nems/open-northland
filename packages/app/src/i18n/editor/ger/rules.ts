@@ -366,7 +366,6 @@ export const rules = {
       any: 'irgendeine der Bedingungen',
       half: 'mindestens die Hälfte der Bedingungen',
       none: 'keine der Bedingungen',
-      never: 'nie',
     },
     atStart: 'Ohne Bedingungen laufen die Aktionen zu Spielbeginn ab.',
     onSwitch: 'Ohne Bedingungen laufen die Aktionen ab, sobald die Regel eingeschaltet wird.',

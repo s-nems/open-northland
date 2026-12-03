@@ -64,7 +64,7 @@ change form as the game reads them; only `roundedTime` changes play:
 | group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; `'untagged'` in a `peopleOrUntagged` field, where the game reads every person in no group; elsewhere the line is resolved (`untaggedNotRead`) |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
-| `successfullif` none of 0..3 | `require: 'never'` |
+| `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
 | last action switches its own rule on | `repeat` |
 | unit of a player neither a seat nor 20 | `wild` (the game gives it no owner) |
 | computer combinator the game never holds, or soldier count of a player that is no seat | a `combined` condition `require: 'any'` of `'never'` alone |

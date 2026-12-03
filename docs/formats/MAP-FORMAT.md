@@ -567,7 +567,7 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
 | `active` | none: off | on at the start |
 | `visible` | none | listed among mission goals |
 | `objective` | none: lists nothing | text it is listed by |
-| `require` | required | `'all' \| 'any' \| 'half' \| 'none' \| 'never'` ("Rule semantics" 6) |
+| `require` | required | `'all' \| 'any' \| 'half' \| 'none'` ("Rule semantics" 6) |
 | `conditions`, `actions` | required | judged, run in list order |
 | `repeat` | none | switches itself on again as its last action |
 | `skip` | none | runs as a rule that does nothing |
@@ -578,8 +578,8 @@ A folder is `{ id, label?, rules }`, one level deep; run order concatenates the 
   interval. Either paces repeats only under `require: 'all'`. No field marks it. A repeating rule
   without a time condition warns (`script.repeatWithoutTime`).
 - **Skip** lowers to an empty rule (inactive, invisible, no lines), so other rules keep their index.
-  `require: 'never'` differs: the rule never fires, but its conditions are judged and other rules may
-  read it.
+  A `never` condition under `require: 'all'` differs: the rule never fires, but its conditions are
+  judged and other rules may read it.
 
 ### Typed lines
 
@@ -703,7 +703,7 @@ MISSIONS.md's goal and result tables give.
    its group, take it out of every group at `'none'` and leave its groups at `'keep'`;
    `randomTimePassed` and `ruleHolds` act per clauses 8 and 9.
 6. **`require`.** `all`: every condition. `any`: at least one. `half`: at least half, rounded up.
-   `none`: none. `never`: no count. Without conditions, `all`, `half` and `none` hold, `any` does not.
+   `none`: none. Without conditions, `all`, `half` and `none` hold, `any` does not.
    The condition kind `never` is one false condition: a `require: 'none'` rule of `never` conditions
    fires.
 7. **Activation** is the clock at the last off-to-on switch: 1 if on from the start, 0 if never on.

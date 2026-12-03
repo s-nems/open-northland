@@ -491,7 +491,7 @@ describe('rules', () => {
     expect(lifted.report.dropped).toEqual({ undecodedLine: 1 });
   });
 
-  it('stores a rule the game holds for no count as one that requires `never`', () => {
+  it('stores a rule the game holds for no count as one that requires all of its conditions and `never`', () => {
     const lifted = liftIni(
       '[MissionData]\nactive 1\nvisible 1\ndescription 4\nsuccessfullif 9\n' +
         'goal "BuildHumans" 0 "collector" 3 7\nresult "MissionWon" 0\n',
@@ -503,8 +503,11 @@ describe('rules', () => {
         active: true,
         visible: true,
         objective: 't4',
-        require: 'never',
-        conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'gp7' }],
+        require: 'all',
+        conditions: [
+          { kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'gp7' },
+          { kind: 'never' },
+        ],
         actions: [{ kind: 'winMatch', seat: 0 }],
       },
     ]);

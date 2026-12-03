@@ -122,7 +122,8 @@ export type ChangeKind =
   | 'legacyUnit'
   /** A self-activation as a rule's last action, stored as `repeat`. */
   | 'repeat'
-  /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as `never`. */
+  /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as requiring
+   *  all of its conditions, a `never` condition among them. */
   | 'ruleNeverHolds'
   /** A counting condition asking for fewer than one, which the game still needs one match for:
    *  stored as asking for one. */

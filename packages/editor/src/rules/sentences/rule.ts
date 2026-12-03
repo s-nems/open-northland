@@ -87,8 +87,14 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
     vocabulary.joiners.next,
   );
   const holds = rule.conditions.some((line) => line.kind === 'always');
-  // `any` of no conditions, or `none` beside one that always holds, can never be met.
-  if ((rule.require === 'any' && rule.conditions.length === 0) || (rule.require === 'none' && holds)) {
+  const fails = rule.conditions.some((line) => line.kind === 'never');
+  // `any` of no conditions, `none` beside one that always holds, or every condition beside one that
+  // never holds, can never be met.
+  if (
+    (rule.require === 'any' && rule.conditions.length === 0) ||
+    (rule.require === 'none' && holds) ||
+    (allMustHold(rule) && fails)
+  ) {
     // A rule that never fires has no ending to tell.
     return compose(templates.never, { actions });
   }

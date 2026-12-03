@@ -203,8 +203,8 @@ describe('liftScript on hostile scripts', () => {
     expect(() => liftIni(ruleOf(...full, 'goal "TimeGone" 1'))).toThrow(
       /the conditions of rule 0 holds 4097 entries, more than 4096/,
     );
-    // A full rule that never holds takes no line more to say so.
-    expect(liftIni(ruleOf('successfullif 9', ...full)).document.folders[0]?.rules[0]?.require).toBe('never');
+    // A rule that never holds takes one condition more to say so.
+    expect(() => liftIni(ruleOf('successfullif 9', ...full))).toThrow(/holds 4097 entries/);
   });
 
   it('converts a map whose placement holds an integer no number holds exactly, without that unit', async () => {

@@ -168,7 +168,7 @@ describe('lowerScript, rules', () => {
 
   it('lowers the header of a rule, an absent flag as false and an absent objective as none', () => {
     const typed = rule('r0', [], [], { label: 'intro', objective: 't9', require: 'half', visible: true });
-    const bare = { id: 'r1', require: 'never', conditions: [], actions: [] };
+    const bare = { id: 'r1', require: 'none', conditions: [], actions: [] };
     const [first, second] = lowered(scriptWithRules([typed, bare])).script.missions;
     expect(first).toEqual({
       debugName: 'intro',
@@ -180,12 +180,11 @@ describe('lowerScript, rules', () => {
       results: [],
       other: [],
     });
-    // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
     expect(second).toEqual({
       descriptionStringId: -1,
       active: false,
       visible: false,
-      successfullIf: 4,
+      successfullIf: 3,
       goals: [],
       results: [],
       other: [],

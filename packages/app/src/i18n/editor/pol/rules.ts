@@ -399,7 +399,6 @@ export const rules = {
       any: 'którykolwiek z warunków',
       half: 'co najmniej połowa warunków',
       none: 'żaden z warunków',
-      never: 'nigdy',
     },
     atStart: 'Bez warunków skutki wykonają się na początku gry.',
     onSwitch: 'Bez warunków skutki wykonają się zaraz po włączeniu reguły.',

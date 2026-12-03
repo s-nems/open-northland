@@ -128,9 +128,10 @@ describe('a lifted script, lowered', () => {
     expect(script.specialItems).toEqual([source.specialItems[1]]);
     expect(script.tradeAgreements).toEqual([source.tradeAgreements[0], source.tradeAgreements[2]]);
     expect(report.lost).toEqual({ nameWithoutRecord: 3, valueOutOfRange: 2 });
-    // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions.
-    expect(script.missions[0]).toMatchObject({ successfullIf: 4 });
-    expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }]);
+    // Original behavior: a rule whose code is none of 0..3 holds for no count of conditions; every
+    // condition and a false one hold for none either.
+    expect(script.missions[0]).toMatchObject({ successfullIf: 0 });
+    expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }, { opcode: 'False' }]);
   });
 
   it('gives each house its trades in the order the source wrote them', () => {

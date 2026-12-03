@@ -369,7 +369,6 @@ export const rules = {
       any: 'una qualsiasi delle condizioni',
       half: 'almeno metà delle condizioni',
       none: 'nessuna delle condizioni',
-      never: 'mai',
     },
     atStart: "Senza condizioni le azioni avvengono all'inizio della partita.",
     onSwitch: 'Senza condizioni le azioni avvengono appena la regola viene attivata.',

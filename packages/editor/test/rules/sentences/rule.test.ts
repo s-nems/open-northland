@@ -107,6 +107,11 @@ describe('rule sentences', () => {
     expect(read({ require: 'any' })).toBe('Never: winMatch seat=2 (red).');
   });
 
+  it('says that a rule waiting for every condition, one never met among them, never fires', () => {
+    expect(read({ conditions: [dead, { kind: 'never' }] })).toBe('Never: winMatch seat=2 (red).');
+    expect(read({ require: 'half', conditions: [dead, { kind: 'never' }] })).not.toMatch(/^Never/);
+  });
+
   it('lets a time pace the repeats only where every condition must hold', () => {
     expect(read({ repeat: true, require: 'any', conditions: [time(300), dead] })).toMatch(
       /Repeat every 3 s\.$/,

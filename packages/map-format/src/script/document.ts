@@ -65,7 +65,7 @@ export const LOBBY_HIDDEN_KEY = 'playerhideinmenu';
 /** The `[playermisc]` line of a `firstMeetingSilent` flag. */
 export const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
-export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none', 'never'] as const;
+export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
 
 /** The `description` value of a rule without an objective. */
 export const NO_OBJECTIVE = -1;

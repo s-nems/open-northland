@@ -744,7 +744,7 @@
                 },
                 "require": {
                   "type": "string",
-                  "enum": ["all", "any", "half", "none", "never"]
+                  "enum": ["all", "any", "half", "none"]
                 },
                 "conditions": {
                   "type": "array",
