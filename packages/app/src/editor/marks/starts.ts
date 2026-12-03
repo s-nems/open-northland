@@ -6,7 +6,6 @@ import {
   INK,
   LABEL_BACK,
   LABEL_FONT,
-  LABEL_GAP_PX,
   LABEL_PAD_X_PX,
   LABEL_PAD_Y_PX,
   LABEL_PX,
@@ -53,6 +52,8 @@ const REFUSED_FILL = 0xb3261e;
 const REFUSED_TEXT = 0xffd2c8;
 const CLOSED_FILL_ALPHA = 0.6;
 const START_RADIUS_PX = 11;
+/** A start's name is centred this far under its disc's centre, clear of the disc. */
+const START_LABEL_GAP_PX = 2 * START_RADIUS_PX;
 const OUTLINE_PX = 2;
 const SELECTED_RING_PX = 1.5;
 /** A closed start's dashed circle, drawn as a polygon of this many sides. */
@@ -200,7 +201,7 @@ export function createStartMarks(world: NodeWorld, covers: () => readonly WorldB
           )
         : at.y;
       if (start.selected || scale >= LABEL_FROM_ZOOM)
-        label(at.x, under + LABEL_GAP_PX / scale, start.label, LIGHT, true);
+        label(at.x, under + START_LABEL_GAP_PX / scale, start.label, LIGHT, true);
     }
     if (shown !== null) {
       // The gap every other start keeps, so the boundary is seen while the start is placed.
