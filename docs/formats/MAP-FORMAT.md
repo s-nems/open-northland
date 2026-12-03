@@ -764,7 +764,7 @@ and has no switch.
 | `roadBuild` | no roads |
 
 - Times are seconds, 0..360000; lowering writes ticks, 12 a second. Lowering writes `combined.require`
-  as `never` 0, `all` 1, `any` 2, `not` 3, `either` 4; `attack.orders` as `MILITARY_MODE_*` in listed
+  as `all` 1, `any` 2, `not` 3, `either` 4; `attack.orders` as `MILITARY_MODE_*` in listed
   order from 0; an absent `houseType` as 0.
 - Unfilled or pointing at a deleted place or condition, a task's `condition`, `area`, `rally`,
   `point`, a `combined` entry, a delay's `of`, a condition's `area` or `idleArea` is `null`, refused
@@ -780,7 +780,7 @@ Conditions whose meaning the names do not give:
 | `kind` | Holds |
 | --- | --- |
 | `timerCycle` | after `delaySeconds`, alternately for `activeSeconds`, then not for `inactiveSeconds` |
-| `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two, `never` never. `not` takes 1 condition, `either` 2, others 1..10 |
+| `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`, of any other seat for `'others'`; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
 | `seatDiedOut` | once `seat` has no person left, women and children included. The rule kind `seatDefeated` reads the match's defeat instead |

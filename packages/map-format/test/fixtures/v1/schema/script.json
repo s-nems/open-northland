@@ -5587,7 +5587,7 @@
                     },
                     "require": {
                       "type": "string",
-                      "enum": ["all", "any", "not", "either", "never"]
+                      "enum": ["all", "any", "not", "either"]
                     },
                     "conditions": {
                       "minItems": 1,

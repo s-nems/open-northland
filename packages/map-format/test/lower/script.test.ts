@@ -352,7 +352,7 @@ describe('lowerScript, computer seats', () => {
           conditions: [
             { id: 'c0', kind: 'timeSinceStart', seconds: 120 },
             { id: 'c1', kind: 'combined', sticky: true, require: 'either', conditions: ['c0', 'always'] },
-            { id: 'c2', kind: 'combined', require: 'never', conditions: ['never'] },
+            { id: 'c2', kind: 'combined', require: 'any', conditions: ['never'] },
             { id: 'c3', kind: 'buildingInArea', area: 'a1', seat: 'others', enemiesOnly: true },
             { kind: 'signalRaised', signal: 'sg4' },
             { id: 'c5', kind: 'stanceIs', from: 0, to: 1, stance: 'enemy' },
@@ -413,7 +413,7 @@ describe('lowerScript, computer seats', () => {
         conditions: [
           { kind: 'onTime', slot: 0, ticks: 1440 },
           { kind: 'onConditions', slot: 1, sticky: true, mode: 4, slots: [0, 100000] },
-          { kind: 'onConditions', slot: 2, sticky: false, mode: 0, slots: [100001] },
+          { kind: 'onConditions', slot: 2, sticky: false, mode: 2, slots: [100001] },
           {
             kind: 'onHouseInRange',
             slot: 3,

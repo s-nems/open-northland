@@ -49,7 +49,6 @@ export const planVocabulary = {
     any: 'è soddisfatta almeno una',
     not: 'non è soddisfatta',
     either: 'è soddisfatta esattamente una delle due',
-    never: 'mai (un modo di unire che il gioco non conosce)',
   },
   when: {
     lasting: 'finché {condition}',

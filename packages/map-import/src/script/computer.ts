@@ -15,6 +15,7 @@ import {
   AI_ATTACK_ORDERS,
   AI_COMBINATORS,
   AI_NEVER_REFERENCE,
+  type AI_REQUIRES,
   AiCondition,
   AiTask,
   type ComputerSeat,
@@ -42,7 +43,7 @@ type Note = (change: ChangeKind) => void;
 type Held = ReadonlyMap<number, ConditionRef>;
 
 /** How many conditions each combinator reads, where it reads fewer than the line may hold. */
-const CONDITIONS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], number>>> = {
+const CONDITIONS_READ: Readonly<Partial<Record<(typeof AI_REQUIRES)[number], number>>> = {
   not: 1,
   either: 2,
 };
@@ -60,7 +61,7 @@ const flag = <Name extends string>(name: Name, set: boolean): { readonly [K in N
  * The `[AIData]` program of every seat. Points and ranges become places, codes names, slots the ids
  * of the conditions that hold them, the loader's fixed references `always` and `never`. Of two
  * condition lines for one slot the first counts, as in the game; a combinator, or a reference to a slot
- * no condition holds, is `never`; a soldier count asking for none is `always`, and one of no seat a
+ * no condition holds, is `never`, and a combinator the game never holds a condition that never does; a soldier count asking for none is `always`, and one of no seat a
  * condition that never holds; a `not` keeps the one condition and an `either` the two the game
  * reads. A condition, task, limit or position the typed form cannot hold, a delay counting from no
  * condition, and the whole program of a seat past 15, is left out and counted as lost.
@@ -253,8 +254,8 @@ function liftCondition(
     case 'onTime':
       return checked(AiCondition, { id, kind: 'timeSinceStart', seconds: seconds(note, condition.ticks) });
     case 'onConditions': {
-      const require = AI_COMBINATORS[condition.mode] ?? 'never';
-      if (AI_COMBINATORS[condition.mode] === undefined) note('neverHolds');
+      const require = AI_COMBINATORS[condition.mode];
+      if (require === undefined || require === 'never') return neverHolding(note, id);
       const read = CONDITIONS_READ[require] ?? condition.slots.length;
       if (condition.slots.length > read) note('surplusConditionSlots');
       const conditions = condition.slots.slice(0, read).map((value) => reference(note, value, held));

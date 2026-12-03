@@ -94,7 +94,7 @@ const PLAN_WORDS: PlanVocabulary = {
     once: ' +once',
     inactive: ' +off',
   },
-  require: { all: 'all of', any: 'any of', not: 'not', either: 'either of', never: 'never' },
+  require: { all: 'all of', any: 'any of', not: 'not', either: 'either of' },
   when: {
     lasting: 'while {condition}',
     once: 'when {condition}',

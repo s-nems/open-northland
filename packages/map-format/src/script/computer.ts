@@ -24,9 +24,10 @@ import {
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;
 export const AI_NEVER_REFERENCE = 100001;
-/** How a `combined` condition counts the conditions it names, by its `OnConditions` code; any other
- *  code never holds. */
-export const AI_COMBINATORS = ['never', 'all', 'any', 'not', 'either'] as const;
+/** How a `combined` condition counts the conditions it names. */
+export const AI_REQUIRES = ['all', 'any', 'not', 'either'] as const;
+/** The `OnConditions` code of each way, its index; code 0, and any code past them, never holds. */
+export const AI_COMBINATORS = ['never', ...AI_REQUIRES] as const;
 /** The orders an attack's soldiers are given, by their `MILITARY_MODE_*` code. */
 export const AI_ATTACK_ORDERS = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
 /** The house type code of a building condition that takes any building, which stores no house type. */
@@ -70,7 +71,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
       ...identified,
       kind: z.literal('combined'),
       sticky: flag,
-      require: z.enum(['all', 'any', 'not', 'either', 'never']),
+      require: z.enum(AI_REQUIRES),
       conditions: z.array(AiRef).min(1).max(MAP_AI_COMBINED_CONDITIONS),
     })
     .refine(

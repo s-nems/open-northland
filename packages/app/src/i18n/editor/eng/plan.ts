@@ -50,7 +50,6 @@ export const planVocabulary = {
     any: 'at least one of these is true',
     not: 'this is not true',
     either: 'exactly one of these two is true',
-    never: 'never (a way of joining the game does not know)',
   },
   when: {
     lasting: 'while {condition}',

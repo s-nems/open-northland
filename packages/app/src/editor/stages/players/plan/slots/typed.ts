@@ -9,16 +9,13 @@ import {
   setConditionLabel,
   setTaskLabel,
 } from '@open-northland/editor/players';
-import { AI_ATTACK_ORDERS } from '@open-northland/map-format';
+import { AI_ATTACK_ORDERS, AI_REQUIRES } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../../controls/note.js';
 import { typedText, typedValue, wordRow } from '../../../../rule-lines/inputs.js';
 import { NAME_FIELD } from '../rows.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
-
-/** The ways a combined condition joins its conditions that the author picks; `never` is only read. */
-const MODES = ['all', 'any', 'not', 'either'] as const;
 
 type TypedDeps = Pick<PlanSlotDeps, 'words' | 'reading' | 'shown'>;
 
@@ -178,12 +175,11 @@ export function typedContent(
       return [words(AI_ATTACK_ORDERS.map((value) => ({ label: label(value), value })))];
     }
     case 'require': {
-      const shown = row.kind === 'combined' && row.require === 'never' ? [...MODES, 'never' as const] : MODES;
-      const pickMode = (mode: (typeof shown)[number]) => () =>
+      const pickMode = (mode: (typeof AI_REQUIRES)[number]) => () =>
         editing.edit(target, (plan) => ({ plan: setCombinedRequire(plan, target.index, mode) }));
       return [
         wordRow(
-          shown.map((mode) => ({
+          AI_REQUIRES.map((mode) => ({
             label: vocabulary.plan.require[mode],
             chosen: mode === held,
             pick: pickMode(mode),

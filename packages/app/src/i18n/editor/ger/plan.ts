@@ -49,7 +49,6 @@ export const planVocabulary = {
     any: 'mindestens eine ist erfüllt',
     not: 'nicht erfüllt ist',
     either: 'genau eine von zweien ist erfüllt',
-    never: 'nie (eine Verknüpfung, die das Spiel nicht kennt)',
   },
   when: {
     lasting: 'solange {condition}',

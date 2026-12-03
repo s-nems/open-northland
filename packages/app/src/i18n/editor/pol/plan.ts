@@ -49,7 +49,6 @@ export const planVocabulary = {
     any: 'spełniony jest co najmniej jeden',
     not: 'niespełniony jest',
     either: 'spełniony jest dokładnie jeden z dwóch',
-    never: 'nigdy (sposób łączenia, którego gra nie zna)',
   },
   when: {
     lasting: 'dopóki {condition}',

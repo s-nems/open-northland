@@ -307,9 +307,7 @@ export function setCombinedRequire(plan: ComputerSeat, index: number, require: R
 /** Whether combined condition `row` takes more or fewer conditions than it joins: only `all` and `any`
  *  do, from one to the game's ten. */
 function growable(row: PlanCondition): row is Combined {
-  return (
-    row.kind === 'combined' && (row.require === 'all' || row.require === 'any' || row.require === 'never')
-  );
+  return row.kind === 'combined' && (row.require === 'all' || row.require === 'any');
 }
 
 /** `plan` with the conditions combined condition `index` joins replaced by `joined`. */

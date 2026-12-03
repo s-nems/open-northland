@@ -156,7 +156,7 @@ describe('computer seats', () => {
     expect(lifted.document.computer[0]?.conditions).toEqual([
       { id: 'c4', kind: 'always' },
       { id: 'c5', kind: 'combined', require: 'not', conditions: ['c4'] },
-      { id: 'c6', kind: 'combined', require: 'never', conditions: ['c4'] },
+      { id: 'c6', kind: 'combined', require: 'any', conditions: ['never'] },
     ]);
     expect(lifted.report.dropped).toEqual({ repeatedConditionSlot: 1 });
     expect(lifted.report.changed).toEqual({ surplusConditionSlots: 1, neverHolds: 1 });

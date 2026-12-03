@@ -202,7 +202,6 @@ export interface PlanVocabulary {
     readonly any: string;
     readonly not: string;
     readonly either: string;
-    readonly never: string;
   };
   /** When a task runs: while or once `{condition}` holds, through the whole match, or never. */
   readonly when: {

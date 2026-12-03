@@ -137,6 +137,7 @@ export {
   AI_ATTACK_ORDERS,
   AI_COMBINATORS,
   AI_NEVER_REFERENCE,
+  AI_REQUIRES,
   AiCondition,
   AiTask,
   ComputerSeat,

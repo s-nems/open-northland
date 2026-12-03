@@ -225,7 +225,7 @@ const PLAN_EXPECTED: PlanExpected = {
     once: [],
     inactive: [],
   },
-  require: { all: [], any: [], not: [], either: [], never: [] },
+  require: { all: [], any: [], not: [], either: [] },
   when: { lasting: ['condition'], once: ['condition'], alwaysLasting: [], alwaysOnce: [], never: [] },
   values: {
     condition: ['number'],

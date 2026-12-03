@@ -388,7 +388,7 @@ const mainScript = {
         { id: 'c12', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
         { id: 'c13', kind: 'combined', require: 'all', conditions: ['c1', 'c6'] },
         { id: 'c14', kind: 'combined', sticky: true, require: 'any', conditions: ['c7', 'c8', 'c9'] },
-        { id: 'c15', kind: 'combined', require: 'never', conditions: ['never'] },
+        { id: 'c15', kind: 'combined', require: 'any', conditions: ['never'] },
         { id: 'c16', kind: 'delayedChange', sticky: true, of: 'c2', onDeactivation: true, delaySeconds: 5 },
         { id: 'c17', kind: 'someoneInArea', area: 'a2', seat: 0, soldiersOnly: true },
       ],
