@@ -174,7 +174,7 @@ export interface PlanVocabulary {
     readonly someoneInArea: { readonly seat: string; readonly any: string };
     readonly buildingInArea: { readonly seat: string; readonly any: string };
     readonly seatMet: string;
-    readonly seatDefeated: string;
+    readonly seatDiedOut: string;
     readonly soldierCount: string;
     readonly signalRaised: string;
   };

@@ -28,7 +28,7 @@ export const CONDITION_KINDS: readonly ConditionKind[] = [
   'combined',
   'stanceIs',
   'seatMet',
-  'seatDefeated',
+  'seatDiedOut',
   'always',
 ];
 export const TASK_KINDS: readonly TaskKind[] = ['defend', 'attack', 'spawnPeople', 'setStance', 'disband'];
@@ -127,7 +127,7 @@ export function blankCondition(
       return { id, kind, area: null, seat: 'any', enemiesOnly: true };
     case 'seatMet':
       return { id, kind, seer: seat, seen: other };
-    case 'seatDefeated':
+    case 'seatDiedOut':
       return { id, kind, seat: other };
     case 'soldierCount':
       return { id, kind, seat, count: NEW_ROW.soldiers };
@@ -208,7 +208,7 @@ const ROW_FLAGS: Readonly<Record<ConditionKind | TaskKind, readonly string[]>> =
   someoneInArea: ['sticky', 'enemiesOnly', 'soldiersOnly'],
   buildingInArea: ['sticky', 'enemiesOnly', 'finishedOnly'],
   seatMet: ['sticky'],
-  seatDefeated: [],
+  seatDiedOut: [],
   soldierCount: ['sticky'],
   signalRaised: ['raised'],
   defend: [INACTIVE_FIELD],

@@ -116,7 +116,7 @@
       "computer.conditions[kind=delayedChange].label": "none",
       "computer.conditions[kind=delayedChange].onDeactivation": "none",
       "computer.conditions[kind=delayedChange].sticky": "none",
-      "computer.conditions[kind=seatDefeated].label": "none",
+      "computer.conditions[kind=seatDiedOut].label": "none",
       "computer.conditions[kind=seatMet].label": "none",
       "computer.conditions[kind=seatMet].sticky": "none",
       "computer.conditions[kind=signalRaised].label": "none",

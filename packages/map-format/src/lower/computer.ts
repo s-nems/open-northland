@@ -114,7 +114,7 @@ function lowerCondition(
     }
     case 'seatMet':
       return { kind: 'onPlayerSeen', slot, sticky, seer: condition.seer, seen: condition.seen };
-    case 'seatDefeated':
+    case 'seatDiedOut':
       return { kind: 'onPlayerDead', slot, player: condition.seat };
     case 'soldierCount':
       return {

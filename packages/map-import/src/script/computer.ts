@@ -312,7 +312,7 @@ function liftCondition(
         seen: condition.seen,
       });
     case 'onPlayerDead':
-      return checked(AiCondition, { id, kind: 'seatDefeated', seat: condition.player });
+      return checked(AiCondition, { id, kind: 'seatDiedOut', seat: condition.player });
     case 'onNumberOfSoldiers':
       if (condition.count < MIN_SOLDIERS_COUNTED) {
         note('heldAtOnce');

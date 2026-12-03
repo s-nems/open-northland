@@ -104,7 +104,7 @@ const CONDITION_KEYWORDS: Readonly<Record<PlanCondition['kind'], string>> = {
   someoneInArea: 'AI_SetCondition_OnCreatureInRange',
   buildingInArea: 'AI_SetCondition_OnHouseInRange',
   seatMet: 'AI_SetCondition_OnPlayerSeen',
-  seatDefeated: 'AI_SetCondition_OnPlayerDead',
+  seatDiedOut: 'AI_SetCondition_OnPlayerDead',
   soldierCount: 'AI_SetCondition_OnNumberOfSoldiers',
   signalRaised: 'AI_SetCondition_OnExternal',
 };

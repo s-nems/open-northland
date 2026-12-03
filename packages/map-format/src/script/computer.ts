@@ -118,7 +118,8 @@ export const AiCondition = z.discriminatedUnion('kind', [
     finishedOnly: flag,
   }),
   z.strictObject({ ...identified, kind: z.literal('seatMet'), sticky: flag, seer: Seat, seen: Seat }),
-  z.strictObject({ ...identified, kind: z.literal('seatDefeated'), seat: Seat }),
+  /** Holds once `seat` has no person left, unlike the rule kind `seatDefeated`. */
+  z.strictObject({ ...identified, kind: z.literal('seatDiedOut'), seat: Seat }),
   /** Holds while `seat` fields at least `count` soldiers, heroes among them. */
   z.strictObject({
     ...identified,

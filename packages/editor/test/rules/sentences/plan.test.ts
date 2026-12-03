@@ -71,7 +71,7 @@ describe('plan sentences', () => {
     expect(
       condition({ id: 'c1', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 }),
     ).toBe('timer delay=0 s on=1 min off=8 min 53 s');
-    expect(condition({ id: 'c1', kind: 'seatDefeated', seat: 6 })).toBe('dead player=6');
+    expect(condition({ id: 'c1', kind: 'seatDiedOut', seat: 6 })).toBe('dead player=6');
     expect(
       task({
         kind: 'attack',

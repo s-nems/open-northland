@@ -73,7 +73,7 @@ const PLAN_WORDS: PlanVocabulary = {
       any: 'house any={seat} area={area} type={houseType}',
     },
     seatMet: 'seer={seer} seen={seen}',
-    seatDefeated: 'dead player={seat}',
+    seatDiedOut: 'dead player={seat}',
     soldierCount: 'soldiers player={seat} count={count}',
     signalRaised: 'signal={signal}',
   },

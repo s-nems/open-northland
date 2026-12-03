@@ -772,7 +772,7 @@ and has no switch.
 - A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
   true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
   a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
-- Always sticky: `always`, `timeSinceStart`, `seatDefeated`. Never: `signalRaised`, `timerCycle`.
+- Always sticky: `always`, `timeSinceStart`, `seatDiedOut`. Never: `signalRaised`, `timerCycle`.
 - Kinds shared with rule lines mean the same. `timeSinceStart` counts from map start.
 
 Conditions whose meaning the names do not give:
@@ -783,6 +783,7 @@ Conditions whose meaning the names do not give:
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two, `never` never. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`; `'any'` is any other seat; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
+| `seatDiedOut` | once `seat` has no person left, women and children included. The rule kind `seatDefeated` reads the match's defeat instead |
 | `soldierCount` | while `seat` fields at least `count` (≥ 1) soldiers, heroes among them |
 | `seatMet` | once `seer` has met `seen` under fog of war; never for a seat itself or with fog off, where the rule kind holds at once |
 | `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
@@ -808,7 +809,7 @@ condition and task above, read in game time, and on:
 - On a seat reserved for the map's computer ("Seats and the lobby"), `disabled` runs neither the plan
   nor the computer player; `planOnly` runs the plan alone.
 - A condition is noticed within 5 seconds of game time, an area condition within a minute.
-  `seatDefeated` never holds within the map's first minute.
+  `seatDiedOut` never holds within the map's first minute.
 
 Free to change: which soldiers a task takes, share rounding, how soldiers walk, gather and fight, how
 often within those times the plan is judged, the seat's own rebuilding, town and family work, guarding

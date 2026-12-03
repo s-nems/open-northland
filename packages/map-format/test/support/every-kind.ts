@@ -113,7 +113,7 @@ const script = {
           houseType: 'hall',
         },
         { id: 'c9', label: 'Spotkanie', kind: 'seatMet', sticky: true, seer: 2, seen: 0 },
-        { id: 'c10', label: 'Upadek', kind: 'seatDefeated', seat: 0 },
+        { id: 'c10', label: 'Upadek', kind: 'seatDiedOut', seat: 0 },
         { id: 'c11', label: 'Armia', kind: 'soldierCount', sticky: true, seat: 0, count: 5 },
         { label: 'Róg', kind: 'signalRaised', signal: 'sg1' },
         {

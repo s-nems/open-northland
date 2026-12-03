@@ -5828,7 +5828,7 @@
                     },
                     "kind": {
                       "type": "string",
-                      "const": "seatDefeated"
+                      "const": "seatDiedOut"
                     },
                     "seat": {
                       "$ref": "#/$defs/Seat"

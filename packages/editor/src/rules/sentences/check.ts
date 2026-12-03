@@ -205,7 +205,7 @@ const PLAN_EXPECTED: PlanExpected = {
     someoneInArea: ['seat', 'area'],
     buildingInArea: ['seat', 'area', 'houseType'],
     seatMet: ['seer', 'seen'],
-    seatDefeated: ['seat'],
+    seatDiedOut: ['seat'],
     soldierCount: ['seat', 'count'],
     signalRaised: ['signal'],
   },

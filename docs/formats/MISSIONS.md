@@ -696,7 +696,7 @@ test holds strictly inside the range. Where a field is a player, 20 means any pl
 | `AI_SetCondition_OnCreatureInRange` (`someoneInArea`) | 59 | `<slot> <flag> <x> <y> <range> <player> <enemiesOnly> <soldiersOnly>`: a human, owned animal or vehicle of `player` (never the seat's own unless it names itself) inside the range |
 | `AI_SetCondition_OnHouseInRange` (`buildingInArea`) | 314 | `<slot> <flag> <x> <y> <range> <player> <enemiesOnly> <houseType> <finishedOnly>`: a house of `player` (any but the seat's own for 20), of `houseType` unless 0 |
 | `AI_SetCondition_OnPlayerSeen` (`seatMet`) | 0 | `<slot> <flag> <seer> <seen>`: the seer has met the seen |
-| `AI_SetCondition_OnPlayerDead` (`seatDefeated`) | 0 | `<slot> <player>`: no human left, judged only after tick 720 |
+| `AI_SetCondition_OnPlayerDead` (`seatDiedOut`) | 0 | `<slot> <player>`: no human left, judged only after tick 720 |
 | `AI_SetCondition_OnNumberOfSoldiers` (`soldierCount`) | 143 | `<slot> <flag> <n> <player>`: the player's soldiers and heroes reach `n`, so `n` 0 holds at once; the import writes that line as `always`, and a player that is no seat as never holding |
 | `AI_SetCondition_OnExternal` (`signalRaised`) | 36 | `<slot> <bool>`: the slot `SetExternalFlag` writes, starting as `bool` |
 | `AI_SetCondition_OnTimer` (`timerCycle`) | 13 | `<slot> <delay> <on> <off>` in ticks: off for `delay` after the load, then on for `on` and off for `off` in turn |

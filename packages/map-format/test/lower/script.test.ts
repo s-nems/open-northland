@@ -369,7 +369,7 @@ describe('lowerScript, computer seats', () => {
             },
             { id: 'c10', kind: 'someoneInArea', area: 'a1', seat: 2, soldiersOnly: true },
             { id: 'c11', kind: 'seatMet', seer: 1, seen: 0 },
-            { id: 'c12', kind: 'seatDefeated', seat: 0 },
+            { id: 'c12', kind: 'seatDiedOut', seat: 0 },
             { id: 'c13', kind: 'soldierCount', seat: 2, count: 6 },
           ],
           tasks: [

@@ -105,7 +105,7 @@ describe('computer seats', () => {
         conditions: [
           { id: 'c0', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', soldiersOnly: true },
           { id: 'c1', kind: 'seatMet', seer: 1, seen: 2 },
-          { id: 'c2', kind: 'seatDefeated', seat: 0 },
+          { id: 'c2', kind: 'seatDiedOut', seat: 0 },
           { id: 'c3', kind: 'soldierCount', seat: 2, count: 6 },
           { id: 'c4', kind: 'stanceIs', from: 0, to: 2, stance: 'enemy' },
           { id: 'c5', kind: 'delayedChange', sticky: true, of: 'c0', onDeactivation: true, delaySeconds: 5 },

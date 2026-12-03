@@ -38,7 +38,7 @@ const IDENTIFIED_CONDITIONS = [
   'someoneInArea',
   'buildingInArea',
   'seatMet',
-  'seatDefeated',
+  'seatDiedOut',
   'soldierCount',
   'timerCycle',
 ];
