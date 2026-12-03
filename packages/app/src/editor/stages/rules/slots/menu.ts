@@ -341,7 +341,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           text: named === null ? '' : (scope.texts.texts[named]?.[language] ?? ''),
           tag: bcp47Tag(language).toUpperCase(),
           done: slots.typed.done,
-          take: (typedText) => writeText(target, named, typedText),
+          take: (typedText) => {
+            writeText(target, named, typedText);
+            return true;
+          },
           leave: editing.leave,
         });
         editing.typing(text.pending);

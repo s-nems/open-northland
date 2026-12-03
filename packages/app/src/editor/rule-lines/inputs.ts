@@ -134,26 +134,30 @@ export function typedValue(spec: TypedSpec): TypedField {
   return { element: root, input, read, changed: () => input.value !== held, take };
 }
 
-/** A line of the map's text in its language, the language's tag beside it. */
+/** A line of text, the tag of its language beside it where it has one. */
 export interface TextSpec {
   readonly label: string;
   readonly text: string;
-  readonly tag: string;
+  readonly tag?: string;
   readonly done: string;
-  readonly take: (text: string) => void;
+  /** Take `text`; false where it is refused, the popover staying open. */
+  readonly take: (text: string) => boolean;
   /** Tab on a field the author left as it was: back to where the popover came from. */
   readonly leave: () => void;
 }
 
-/** A line of the map's text: Enter, the button or Tab take it, as a text the slot then names. */
+/** A typed line of text: Enter, the button or Tab take it. */
 export function typedText(spec: TextSpec): {
   readonly element: HTMLElement;
   readonly input: HTMLInputElement;
   readonly pending: Pending;
 } {
   const line = element('div', 'editor-slot-menu__entry');
-  const tag = element('span', 'editor-slot-menu__tag');
-  write(tag, spec.tag);
+  if (spec.tag !== undefined) {
+    const tag = element('span', 'editor-slot-menu__tag');
+    write(tag, spec.tag);
+    line.append(tag);
+  }
   const input = quietTextField(
     element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
   );
@@ -162,12 +166,9 @@ export function typedText(spec: TextSpec): {
   input.setAttribute('aria-label', spec.label);
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
-  line.append(tag, input, ok);
+  line.append(input, ok);
   const changed = (): boolean => input.value !== spec.text;
-  const take = (): boolean => {
-    spec.take(input.value);
-    return true;
-  };
+  const take = (): boolean => spec.take(input.value);
   input.addEventListener('keydown', (event) => {
     if (event.key === ENTER) {
       event.preventDefault();

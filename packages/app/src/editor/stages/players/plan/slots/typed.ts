@@ -10,22 +10,20 @@ import {
   setTaskLabel,
 } from '@open-northland/editor/players';
 import { AI_ATTACK_ORDERS } from '@open-northland/map-format';
-import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, noteLine } from '../../../../controls/note.js';
-import { typedValue, wordRow } from '../../../../rule-lines/inputs.js';
+import { typedText, typedValue, wordRow } from '../../../../rule-lines/inputs.js';
 import { NAME_FIELD } from '../rows.js';
 import type { PlanSlotDeps, PlanSlotEditing, PlanSlotTarget } from './slots.js';
 
-const ENTER = 'Enter';
 /** The ways a combined condition joins its conditions that the author picks; `never` is only read. */
 const MODES = ['all', 'any', 'not', 'either'] as const;
 
 type TypedDeps = Pick<PlanSlotDeps, 'words' | 'reading' | 'shown'>;
 
 /** The name of a condition or of a task: a line of text, „Gotowe” and „Bez nazwy”; a refused name is
- *  said under it. */
+ *  said under it and keeps the popover open. */
 function nameField(
   deps: TypedDeps,
   editing: PlanSlotEditing,
@@ -34,16 +32,7 @@ function nameField(
 ): HTMLElement[] {
   const slots = deps.words.rules.slots;
   const own = deps.words.players.plan;
-  const line = element('div', 'editor-slot-menu__entry');
-  const input = quietTextField(
-    element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
-  );
-  input.type = 'text';
-  input.value = typeof held === 'string' ? held : '';
-  input.setAttribute('aria-label', target.noun);
-  const ok = button('on-button on-button--primary');
-  write(ok, slots.typed.done);
-  line.append(input, ok);
+  const heldName = typeof held === 'string' ? held : '';
   const refused = createNote();
   const name = (typed: string): boolean => {
     const change =
@@ -54,7 +43,7 @@ function nameField(
       refused.say(deps.shown.refusal(change));
       return false;
     }
-    if (change.plan === deps.shown.plan() || typed.trim() === (typeof held === 'string' ? held : '')) {
+    if (change.plan === deps.shown.plan() || typed.trim() === heldName) {
       editing.close();
       target.refocus();
       return true;
@@ -62,21 +51,22 @@ function nameField(
     editing.edit(target, () => change);
     return true;
   };
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== ENTER) return;
-    event.preventDefault();
-    name(input.value);
+  const field = typedText({
+    label: target.noun,
+    text: heldName,
+    done: slots.typed.done,
+    take: name,
+    leave: () => {
+      editing.close();
+      target.refocus();
+    },
   });
-  ok.addEventListener('click', () => name(input.value));
-  editing.hold({
-    changed: () => input.value !== (typeof held === 'string' ? held : ''),
-    take: () => name(input.value),
-  });
+  editing.hold(field.pending);
   const clear = button('on-button editor-slot-menu__wide');
   write(clear, own.name.clear);
   clear.addEventListener('click', () => name(''));
   const note = noteLine(target.list === 'conditions' ? own.name.note : own.name.taskNote);
-  return [line, refused.element, clear, note];
+  return [field.element, refused.element, clear, note];
 }
 
 /** A number within the format's bounds, its offered range said; one past it takes a second „Gotowe”. */

@@ -208,4 +208,25 @@ describe('the computer plan', () => {
     name('');
     expect(model.main.script.computer[0]?.tasks[0]).not.toHaveProperty('label');
   });
+
+  it("takes a task's typed name with Tab as with Enter, and leaves an untouched one with Tab", async () => {
+    const { model } = await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    openDetailTab(DETAIL_TAB.tasks);
+    const tab = (typed: string | null): void => {
+      const field = document.querySelector<HTMLInputElement>('.editor-slot-menu__input--text');
+      if (field === null) throw new Error('no name field');
+      if (typed !== null) field.value = typed;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    };
+    click(planControl('actions:0:chip:label') as Element);
+    tab('Straż bramy');
+    expect(model.main.script.computer[0]?.tasks[0]?.label).toBe('Straż bramy');
+    await drawn();
+    click(planControl('actions:0:slot:label') as Element);
+    tab(null);
+    expect(document.querySelector('.editor-slot-menu__input--text')).toBeNull();
+    expect(document.activeElement).toBe(planControl('actions:0:slot:label'));
+  });
 });
