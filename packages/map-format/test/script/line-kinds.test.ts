@@ -108,7 +108,6 @@ const RUNS_ANOTHER_KIND = { placeChest: 'SetLandscape' };
 const NAMED_AS_THE_ORIGINAL = [
   'addTributeGoods',
   'allowGood',
-  'allowJob',
   'playSound',
   'setWeather',
   'startEarthquake',

@@ -83,7 +83,7 @@ describe('a copy as an editor map', () => {
     const siege = {
       stronghold: { seat: 1, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
       tribe: 'viking',
-      jobMix: [{ job: 'soldier', weight: 1 }],
+      soldierMix: [{ weapon: 'sword_short', weight: 1 }],
       attacks: {
         launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
         repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },

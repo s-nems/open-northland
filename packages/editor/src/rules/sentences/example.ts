@@ -1,4 +1,4 @@
-import { FIGHT_EXPERIENCE_FULL } from '@open-northland/data';
+import { FIGHT_EXPERIENCE_FULL, SOLDIER_PROFESSION } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -41,7 +41,10 @@ const EXAMPLE_VALUES = {
   everySeat: 2,
   /** The seat's own tribe; a tribe field a line requires names a species instead. */
   tribe: 'viking',
-  job: 'soldier_sword_short',
+  /** A swordsman of the seat's own people. */
+  figure: { profession: SOLDIER_PROFESSION, weapon: 'sword_short' },
+  identity: { profession: SOLDIER_PROFESSION, weapon: 'sword_short' },
+  animalAge: 'adult',
   vehicleType: 'ship_small',
   good: 'wood',
   houseType: 'barracks',
@@ -111,7 +114,6 @@ const EXAMPLE_VALUES = {
   film: 0,
   overlay: 1,
   tint: 8,
-  animalAge: 'adult',
   chestType: 'smallHealingPotion',
   personHitpoints: 800,
   personScale: 150,
@@ -177,6 +179,7 @@ function exampleNames(context: SentenceContext): SentenceNames {
     chestType,
     seatName: () => undefined,
     seatTribe: () => EXAMPLE_VALUES.tribe,
+    people: context.names.people,
     place,
     group,
     rule: () => ({ label: labels.rule, number: 1 }),

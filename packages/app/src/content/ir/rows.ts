@@ -280,8 +280,9 @@ export interface ContentIr {
     /** The house records a tribe stands the type as on a footprint of their own. */
     recordFootprints?: readonly BuildingRecordFootprint[];
   }[];
-  /** The `weapontype` rows, narrowed to the keys a shot's drawn look joins by. */
-  readonly weapons?: readonly { tribeType?: number; jobType?: number; id?: string }[];
+  /** The `weapontype` rows, narrowed to the keys a shot's drawn look joins by and the good a people
+   *  fights its soldier class with. */
+  readonly weapons?: readonly { tribeType?: number; goodType?: number; jobType?: number; id?: string }[];
   /** `baseJob` is the `jobtypes.ini` parent a job's animation lookups fall back through. */
   readonly jobs?: readonly { typeId?: number; id?: string; name?: string; baseJob?: number }[];
   /** The `vehicletype` rows, narrowed to the join keys a mission script names a vehicle by, and the type a
@@ -290,6 +291,8 @@ export interface ContentIr {
     typeId?: number;
     id?: string;
     name?: string;
+    /** The job of the vehicle's crew, which no person is placed as. */
+    jobId?: number;
     passengerSlots?: number;
     transformVehicleType?: number;
   }[];
@@ -300,6 +303,8 @@ export interface ContentIr {
     id?: string;
     name?: string;
     buildingSet?: string;
+    /** What the tribe is allowed: a people builds houses, a monster has the jobs of its forms alone. */
+    permissions?: { readonly job: readonly number[]; readonly house: readonly number[] };
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
   }[];
   /** The experience tracks, narrowed to the slug a placed settler's experience names one by. */

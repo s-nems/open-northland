@@ -119,7 +119,7 @@ describe('convertMapDatTree', () => {
         JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8')),
       );
       return script.units.map((unit) =>
-        unit.kind === 'person' ? [unit.tribe, unit.job, unit.seat, unit.hx, unit.hy] : [unit.kind],
+        unit.kind === 'person' ? [unit.tribe, unit.profession, unit.seat, unit.hx, unit.hy] : [unit.kind],
       );
     };
     expect(await people()).toEqual([['viking', 'collector', 0, 1, 1]]);

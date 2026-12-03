@@ -8,7 +8,11 @@ import {
   withMaskName,
 } from '@open-northland/map-format';
 
+import type { JobOf } from './played.js';
+
 type Person = Extract<ScriptDocument['units'][number], { readonly kind: 'person' }>;
+/** A unit with a behavior and a body of its own: a person or a monster. */
+type Figure = Extract<ScriptDocument['units'][number], { readonly kind: 'person' | 'monster' }>;
 
 /** Whether a person of trade `job` may take a hit point pool and a drawn size of his own. */
 export type BodyTakes = (job: string) => boolean;
@@ -20,8 +24,8 @@ export type SharedField<Value> =
   | { readonly kind: 'mixed' };
 
 function shared<Value>(
-  people: readonly Person[],
-  read: (person: Person) => Value,
+  people: readonly Figure[],
+  read: (person: Figure) => Value,
   none: Value,
 ): SharedField<Value> {
   const values = new Set(people.map(read));
@@ -32,15 +36,32 @@ function shared<Value>(
 
 /** The hit points or the size every one of `people` has of his own; undefined for his people's. */
 export function sharedBody(
-  people: readonly Person[],
+  people: readonly Figure[],
   field: PersonBodyField,
 ): SharedField<number | undefined> {
   return shared(people, (person) => person[field], undefined);
 }
 
 /** Whether every one of `people` has trait `trait`. */
-export function sharedTrait(people: readonly Person[], trait: PersonTrait): SharedField<boolean> {
+export function sharedTrait(people: readonly Figure[], trait: PersonTrait): SharedField<boolean> {
   return shared(people, (person) => person.behavior?.includes(trait) === true, false);
+}
+
+/** `script` with each person or monster of `ids` made by `edit`; the very script where none changes. An
+ *  id of neither is passed over. Its cost is a pass over the units. */
+function editFigures(
+  script: ScriptDocument,
+  ids: ReadonlySet<UnitId>,
+  edit: <Each extends Figure>(figure: Each) => Each,
+): ScriptDocument {
+  let changed = false;
+  const units = script.units.map((unit) => {
+    if ((unit.kind !== 'person' && unit.kind !== 'monster') || !ids.has(unit.id)) return unit;
+    const next = edit(unit);
+    if (next !== unit) changed = true;
+    return next;
+  });
+  return changed ? { ...script, units } : script;
 }
 
 /** `script` with each person of `ids` made by `edit`; the very script where no person changes. An id of
@@ -62,20 +83,26 @@ function editPeople(
 
 /** `person` holding `value` in `field`, the field left out for undefined; the very person where that
  *  changes nothing. */
-function withField(person: Person, field: PersonBodyField, value: number | undefined): Person {
+function withField<Each extends Figure>(
+  person: Each,
+  field: PersonBodyField,
+  value: number | undefined,
+): Each {
   if (person[field] === value) return person;
   const { hitpoints, scalePct, ...rest } = person;
   const held = { hitpoints, scalePct, [field]: value };
+  // Only the two body fields change, so the unit stays of its kind.
   return {
     ...rest,
     ...(held.hitpoints === undefined ? {} : { hitpoints: held.hitpoints }),
     ...(held.scalePct === undefined ? {} : { scalePct: held.scalePct }),
-  };
+  } as Each;
 }
 
 /**
- * `script` with every person of `ids` whose trade takes one holding `value` in `field`, his people's for
- * undefined; full size is his people's too. The others are left as they were.
+ * `script` with every monster of `ids`, and every person of them whose trade takes one, holding `value`
+ * in `field`, his people's for undefined; full size is his people's too. The others are left as they
+ * were.
  */
 export function setBody(
   script: ScriptDocument,
@@ -83,29 +110,33 @@ export function setBody(
   field: PersonBodyField,
   value: number | undefined,
   takes: BodyTakes,
+  jobOf: JobOf,
 ): ScriptDocument {
   const stored = field === 'scalePct' && value === PLACED_SCALE_FULL_PCT ? undefined : value;
-  return editPeople(script, ids, (person) =>
-    stored !== undefined && person.job !== undefined && !takes(person.job)
-      ? person
-      : withField(person, field, stored),
+  const keepsStage = (figure: Figure): boolean => {
+    const job = figure.kind === 'person' ? jobOf(figure) : undefined;
+    return job !== undefined && !takes(job);
+  };
+  return editFigures(script, ids, (figure) =>
+    stored !== undefined && keepsStage(figure) ? figure : withField(figure, field, stored),
   );
 }
 
-/** `script` with trait `trait` given to or taken from every person of `ids`, the behavior left out
- *  once it holds no trait. */
+/** `script` with trait `trait` given to or taken from every person and monster of `ids`, the behavior
+ *  left out once it holds no trait. */
 export function setTrait(
   script: ScriptDocument,
   ids: ReadonlySet<UnitId>,
   trait: PersonTrait,
   on: boolean,
 ): ScriptDocument {
-  return editPeople(script, ids, (person) => {
-    const held = person.behavior ?? [];
-    if (held.includes(trait) === on) return person;
+  return editFigures(script, ids, <Each extends Figure>(figure: Each): Each => {
+    const held = figure.behavior ?? [];
+    if (held.includes(trait) === on) return figure;
     const traits = withMaskName(PERSON_TRAITS, held, trait, on);
-    const { behavior: _, ...rest } = person;
-    return traits.length === 0 ? rest : { ...rest, behavior: traits };
+    const { behavior: _, ...rest } = figure;
+    // Only the behavior changes, so the unit stays of its kind.
+    return (traits.length === 0 ? rest : { ...rest, behavior: traits }) as Each;
   });
 }
 

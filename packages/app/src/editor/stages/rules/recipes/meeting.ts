@@ -105,6 +105,7 @@ export function createMeetingForm(ctx: RecipeContext): RecipeView {
           paid: own.tribute.paid,
           tribute: own.tribute.tributeName,
         },
+        ctx.reading.names.people,
       );
     },
     places: () => [...after.places(), ...(draft.tribute ? offer.places() : [])],

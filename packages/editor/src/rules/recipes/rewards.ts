@@ -1,8 +1,9 @@
-import type { Seat } from '@open-northland/data';
+import type { PeopleIndex, Seat } from '@open-northland/data';
 import type { ActionLine, AreaId } from '@open-northland/map-format';
 import type { Stance } from '../../players/relations.js';
 import { NO_GROUP } from '../catalogue.js';
 import { shortcutLines } from '../script/shortcuts.js';
+import { figureFor, vehicleTribe } from './figures.js';
 import type { PlaceChoice, RecipeWriter } from './writer.js';
 
 /** A spawned man takes no behaviour trait and no group, nor does a vehicle, which comes with its
@@ -42,11 +43,12 @@ export type Reward =
 
 /** The actions that give `player` `reward`, the places it names made through `writer`; null once the
  *  map ran out of room for a place. An unlock writes the Allow and Enable pair of „odblokuj”, an
- *  attitude the pair of „w obie strony”. */
+ *  attitude the pair of „w obie strony”. `people` names the person of a tribe and a job. */
 export function rewardLines(
   writer: RecipeWriter,
   player: Seat,
   reward: Reward,
+  people: PeopleIndex,
 ): readonly ActionLine[] | null {
   switch (reward.kind) {
     case 'goods':
@@ -59,8 +61,7 @@ export function rewardLines(
         {
           kind: 'spawnPeople',
           seat: player,
-          tribe,
-          job,
+          figure: figureFor(writer.script(), player, tribe, job, people),
           point,
           into: NO_GROUP,
           behavior: [],
@@ -76,7 +77,7 @@ export function rewardLines(
         {
           kind: 'spawnVehicle',
           seat: player,
-          tribe,
+          ...vehicleTribe(writer.script(), player, tribe),
           vehicleType,
           point,
           into: NO_GROUP,
@@ -85,7 +86,7 @@ export function rewardLines(
       ];
     }
     case 'unlock':
-      return unlockLines(player, reward.tribe, reward.thing);
+      return unlockLines(writer, player, reward.tribe, reward.thing, people);
     case 'reveal': {
       const area = revealedArea(writer, reward.area);
       return area === null ? null : [{ kind: 'revealArea', seat: player, area }];
@@ -103,7 +104,13 @@ export function rewardLines(
 }
 
 /** The two lines of „odblokuj” for `thing`: the map ban lifted, then the discovery given. */
-function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly ActionLine[] {
+function unlockLines(
+  writer: RecipeWriter,
+  player: Seat,
+  tribe: string,
+  thing: Unlockable,
+  people: PeopleIndex,
+): readonly ActionLine[] {
   switch (thing.kind) {
     case 'house':
       return shortcutLines('unlockHouse', {
@@ -113,7 +120,11 @@ function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly A
         houseType: thing.houseType,
       });
     case 'job':
-      return shortcutLines('unlockJob', { kind: 'allowJob', seat: player, tribe, job: thing.job });
+      return shortcutLines('unlockJob', {
+        kind: 'allowProfession',
+        seat: player,
+        figure: figureFor(writer.script(), player, tribe, thing.job, people),
+      });
     case 'good':
       return shortcutLines('unlockGood', { kind: 'allowGood', seat: player, tribe, good: thing.good });
   }

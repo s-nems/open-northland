@@ -1,4 +1,4 @@
-import { type AssetId, MAP_MUSIC_CODES } from '@open-northland/data';
+import { type AssetId, MAP_MUSIC_CODES, peopleTable } from '@open-northland/data';
 import {
   assetOfSuffix,
   type DocumentTexts,
@@ -29,6 +29,7 @@ const NO_NAMES: MapContentNames = {
   tribes: [],
   species: [],
   jobs: [],
+  people: peopleTable({}),
   goods: [],
   vehicles: [],
   buildings: [],

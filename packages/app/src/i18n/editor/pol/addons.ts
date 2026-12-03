@@ -105,7 +105,7 @@ export const addons = {
       keepPoint: 'Punkt twierdzy',
       keepRange: 'Budynek stoi w promieniu',
       tribe: 'Plemię załogi',
-      jobMix: 'Skład załogi',
+      soldierMix: 'Skład załogi',
       launches: 'Zaplanowane ataki',
       repeatEvery: 'Potem kolejny atak co',
       waves: 'Rozmiary kolejnych fal, po kolei',
@@ -162,7 +162,7 @@ export const addons = {
       count: 'Ilu',
     },
     tables: {
-      jobMix: {
+      soldierMix: {
         add: 'Dodaj zawód',
         remove: 'Usuń zawód',
         last: 'Załoga potrzebuje co najmniej jednego zawodu.',

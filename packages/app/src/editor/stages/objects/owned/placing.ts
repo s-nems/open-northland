@@ -12,6 +12,7 @@ import {
   type OwnedScope,
   type OwnedUnit,
   ownedRefusal,
+  placedAs,
   placeOwned,
   restandOwned,
   type Sails,
@@ -22,7 +23,7 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, seatTribes } from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -44,11 +45,12 @@ export type OwnedTrial =
   | { readonly refusal: string }
   | { readonly script: ScriptDocument; readonly placed: readonly Unit[] };
 
-/** Tries the edits that stand a seat's building, person, vehicle or signpost on a node. */
+/** Tries the edits that stand a seat's building, person, monster, vehicle or signpost on a node. */
 export interface OwnedPlacing {
   /** The unit of kind `entry` that „Postaw” places for `seat`, of the entry's people or set whatever
-   *  people the seat is, a building standing as `house`, else as the entry's own look; or why none in
-   *  words: no player is chosen, or the building has no look. */
+   *  people the seat is and naming that people only where it is not the seat's own, a building standing
+   *  as `house`, else as the entry's own look; or why none in words: no player is chosen, the building
+   *  has no look, or the content plays nobody as the entry's people and trade. */
   unitOf(
     entry: OwnedEntry,
     seat: Seat | null,
@@ -233,7 +235,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
         ? { kind: 'building', ...houseOf(unit) }
         : unit.kind === 'vehicle'
           ? { kind: 'vehicle', sails: deps.sails(unit.vehicleType) }
-          : { kind: unit.kind };
+          : { kind: unit.kind === 'monster' ? 'person' : unit.kind };
     const refused = groundRefusal(world, ground, shape, unit);
     const left: UnitsNear = clearing ? (at) => near(at).filter((each) => !cleared.units.has(each.id)) : near;
     return refused ?? { scope: { ground, start, sails: deps.sails, near: left } };
@@ -269,6 +271,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       const listed = seat !== null && deps.scope.script.seats.some((row) => row.seat === seat);
       if (seat === null || !listed) return { refusal: own.noOwner };
       const { tribe } = entry;
+      const seatTribe = seatTribes(deps.scope.script)(seat);
       switch (entry.kind) {
         case 'building': {
           const stands = house ?? entry.house;
@@ -278,10 +281,18 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
           }
           return { kind: 'building', seat, ...houseOf(stands) };
         }
-        case 'person':
-          return { kind: 'person', seat, tribe, job: entry.slug };
+        case 'person': {
+          const placed = placedAs({ tribe, job: entry.slug }, seat, seatTribe, choices.played);
+          const missing = deps.words.rules.addons.form.missingName;
+          return placed ?? { refusal: formatMessage(missing, { name: entry.label }) };
+        }
         case 'vehicle':
-          return { kind: 'vehicle', seat, tribe, vehicleType: entry.slug };
+          return {
+            kind: 'vehicle',
+            seat,
+            ...(tribe === seatTribe ? {} : { tribe }),
+            vehicleType: entry.slug,
+          };
         case 'signpost':
           return { kind: 'signpost', seat };
       }

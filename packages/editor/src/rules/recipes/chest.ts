@@ -1,4 +1,4 @@
-import { CHEST_TYPES, MIN_OBJECT_LEVEL, type Seat, type SubMapId } from '@open-northland/data';
+import { CHEST_TYPES, MIN_OBJECT_LEVEL, type PeopleIndex, type Seat, type SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { CHEST_WATCH_RANGE } from '../script/chests.js';
 import { type Outcome, outcomeLines } from './outcome.js';
@@ -46,6 +46,7 @@ export function chestReward(
   subMap: SubMapId | null,
   values: ChestReward,
   names: ChestNames,
+  people: PeopleIndex,
 ): RecipeEdit {
   const { hx, hy } = values.at;
   const written = writeRecipe(map, subMap, names.folder, (writer) => {
@@ -53,7 +54,7 @@ export function chestReward(
       place: { kind: 'area', hx, hy, range: CHEST_WATCH_RANGE },
       label: names.place,
     });
-    const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward);
+    const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward, people);
     const after = outcomeLines(writer, { ...values.after, reveal: null }, names.page);
     const [id] = writer.ruleIds(1) ?? [];
     if (area === null || reward === null || after === null || id === undefined) return [];

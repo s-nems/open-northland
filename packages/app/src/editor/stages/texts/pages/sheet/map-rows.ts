@@ -1,5 +1,6 @@
 import type { MapNode, SubMapId } from '@open-northland/data';
 import { scopeOf } from '@open-northland/editor/model';
+import { isFigure } from '@open-northland/editor/objects';
 import type { MoveTarget } from '@open-northland/editor/texts';
 import {
   type BookBlock,
@@ -77,7 +78,7 @@ export function viewObject(
   };
   const person = (group: GroupId): readonly MapNode[] => {
     const first = scopeOf(deps.model, subMap).script.units.find(
-      (unit) => unit.kind === 'person' && unit.group === group,
+      (unit) => isFigure(unit) && unit.group === group,
     );
     return first === undefined ? [] : [{ hx: first.hx, hy: first.hy }];
   };

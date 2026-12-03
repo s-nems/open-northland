@@ -1,11 +1,18 @@
 import type { TerrainEntities } from '@open-northland/data';
 import { type BuildingHouse, houseKey, loweredHouse } from '@open-northland/editor/objects';
-import { NO_PEOPLE_NAME, type ScriptDocument, type UnitId } from '@open-northland/map-format';
+import {
+  type Monster,
+  NO_PEOPLE_NAME,
+  type Person,
+  type ScriptDocument,
+  type UnitId,
+} from '@open-northland/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
 import type { GhostPlotAt } from '../../view/placement/ghost-plot.js';
 import type { CellGrid } from '../layers/cells.js';
 import { createMarksLayer, type MemberMark } from '../marks/layer.js';
 import type { ShownWorld } from './drawn-world.js';
+import { type PlacedKind, placedKindOf } from './world-units.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -42,6 +49,9 @@ export interface UnitPreviewDeps {
   };
   /** The documents' units as they stand. */
   readonly units: () => readonly Unit[];
+  /** The job the content plays a person or a monster as, as the world's lowered units name it;
+   *  undefined for one the content has no job for. */
+  readonly jobOf: (unit: Person | Monster) => string | undefined;
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
   /** A house's building type and the house record it draws as with the record's tribe. */
@@ -56,16 +66,20 @@ export interface UnitPreviewDeps {
 const WILD_COLOUR = 0xf6ecd4;
 
 /** How a world's lowered units name a placed unit: its kind, its node and what it is. */
-function placedKey(kind: Unit['kind'], hx: number, hy: number, what: string): string {
+function placedKey(kind: PlacedKind, hx: number, hy: number, what: string): string {
   return `${kind}:${hx},${hy}:${what}`;
 }
 
-function unitKey(unit: Unit): string {
+function unitKey(unit: Unit, jobOf: UnitPreviewDeps['jobOf']): string {
   switch (unit.kind) {
     case 'building':
       return placedKey(unit.kind, unit.hx, unit.hy, houseKey(unit));
-    case 'person':
-      return placedKey(unit.kind, unit.hx, unit.hy, unit.noPeople === true ? NO_PEOPLE_NAME : unit.job);
+    case 'person': {
+      const role = unit.noPeople === true ? NO_PEOPLE_NAME : (jobOf(unit) ?? unit.profession);
+      return placedKey(unit.kind, unit.hx, unit.hy, role);
+    }
+    case 'monster':
+      return placedKey(placedKindOf(unit), unit.hx, unit.hy, jobOf(unit) ?? unit.species);
     case 'vehicle':
       return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicleType);
     case 'animal':
@@ -126,7 +140,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
         (unit): MemberMark => ({
           hx: unit.hx,
           hy: unit.hy,
-          round: unit.kind === 'person' || unit.kind === 'animal',
+          round: unit.kind === 'person' || unit.kind === 'monster' || unit.kind === 'animal',
           colour: unit.seat === 'wild' ? WILD_COLOUR : deps.ownerColour(unit.seat),
           label: null,
           lit: false,
@@ -145,7 +159,10 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
       inWorld === null
         ? []
         : held.filter(
-            (unit) => placed.has(standing(unit)) && !inWorld.has(unitKey(unit)) && !shown.edited.has(unit.id),
+            (unit) =>
+              placed.has(standing(unit)) &&
+              !inWorld.has(unitKey(unit, deps.jobOf)) &&
+              !shown.edited.has(unit.id),
           );
     draw();
   };

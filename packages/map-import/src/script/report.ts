@@ -13,7 +13,10 @@ export type UntypedReason =
   /** Its stance is neither a state name nor a code 1..3. */
   | 'stanceUnreadable'
   /** A value lies outside its stored field's range. */
-  | 'valueOutOfRange';
+  | 'valueOutOfRange'
+  /** Its tribe and job are no person or monster a document names: a pair the tribe does not offer, an
+   *  animal's tribe or a job no person has. */
+  | 'figureNotPlayed';
 
 /** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.
  *  No shipped map has one; each is counted and warned of. */
@@ -26,6 +29,11 @@ export type LostReason =
   | 'nameUnfaithful'
   /** A row with a number outside its stored field's range. */
   | 'valueOutOfRange'
+  /** A task making people, a paper or a ban of a tribe and job no document names: a pair the tribe
+   *  does not offer, an animal's tribe or a job no person has. */
+  | 'figureNotPlayed'
+  /** Bans of some of a people's soldier jobs and not of all: a ban of the soldier bans every one. */
+  | 'partialSoldierBan'
   /** A second `OnExternal` line for a slot of a computer seat: the game reads its raised flag. */
   | 'externalOfRepeatedSlot'
   /** A rule's `description` that is no text id. */
@@ -68,6 +76,15 @@ export type DropReason =
   | 'buildingOnTakenNode'
   /** A unit other than an animal of a player that is no seat: the world build skips it. */
   | 'unitOfNoSeat'
+  /** A settler of a job his tribe does not offer: the world build skips him. */
+  | 'unitNotOffered'
+  /** A settler of an animal's tribe, which is no people and no monster. */
+  | 'unitOfAnimalTribe'
+  /** A settler of a job no person has: a vehicle's crew or an animal's age. */
+  | 'unitJobNotAPerson'
+  /** What only a person holds, on a monster: a gathered good, a home, a work place, a vehicle,
+   *  experience or a family. */
+  | 'monsterDetail'
   /** A stocked or gathered good the game joins to no record: the world build drops the good and
    *  keeps the unit. */
   | 'unitDetailUnresolved'

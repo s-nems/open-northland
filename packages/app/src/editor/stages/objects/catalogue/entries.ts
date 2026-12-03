@@ -80,8 +80,8 @@ export interface ShoalEntry {
   readonly search: SearchWords;
 }
 
-/** What a unit a seat owns is. */
-export type OwnedKind = OwnedUnit['kind'];
+/** What a unit a seat owns is offered as: a monster as a person of its people and trade. */
+export type OwnedKind = Exclude<OwnedUnit['kind'], 'monster'>;
 
 /** Where „Budynki” and „Ludzie” list a kind apart from a people's own trades and buildings: a soldier
  *  class, a life stage without a trade, a hero, a monster or a wonder. */

@@ -65,8 +65,10 @@ describe('shortcuts', () => {
     expect(rows([enable, allow]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, tribe: 'frank' }]).map(([, count]) => count)).toEqual([1, 1]);
     expect(rows([allow, { ...enable, seat: 2 }]).map(([, count]) => count)).toEqual([1, 1]);
-    const job: ActionLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: 'carrier' };
-    expect(rows([job, { ...job, kind: 'discoverJob' }])).toEqual([[0, 2, 'unlockJob']]);
+    const job: ActionLine = { kind: 'allowProfession', seat: 1, figure: { profession: 'carrier' } };
+    expect(rows([job, { ...job, kind: 'discoverProfession' }])).toEqual([[0, 2, 'unlockJob']]);
+    const other: ActionLine = { ...job, kind: 'discoverProfession', figure: { profession: 'scout' } };
+    expect(rows([job, other]).map(([, count]) => count)).toEqual([1, 1]);
   });
 
   it('writes a shortcut as its two lines, blank ones reading as the shortcut too', () => {

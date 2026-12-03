@@ -1,9 +1,10 @@
-import type { Seat } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import { HERO_PROFESSION, type Seat } from '@open-northland/data';
+import { type ScriptDocument, seatTribes, type UnitId } from '@open-northland/map-format';
 import { relinked } from '../objects/links.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import type { StartGround } from './placing.js';
-import { type HouseOf, idsOf, startOf, withStock } from './start-units.js';
+import { distinctBans } from './start.js';
+import { type HouseOf, idsOf, isReplaced, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
 import { type NewUnit, replaceUnits, type StartRefusal, type WantedUnit } from './units.js';
 
@@ -21,10 +22,10 @@ type CopyChange =
   | { readonly refused: StartRefusal };
 
 /** `unit` of the start being copied, as a unit of `seat` and `tribe`: a building under `tribe`'s record,
- *  a person of `tribe` with the fields it carries; of what joins it to the source's other units, only a
- *  home or workplace in the source's headquarters, which becomes the target's `headquarters`, since the
- *  source's other linked units stay out of a start. Null for a unit the tribe has no record for, or a
- *  kind a start's copy leaves. */
+ *  a person of the seat's own people with the fields it carries, whom only a hero names it by, a monster
+ *  as it is; of what joins it to the source's other units, only a home or workplace in the source's
+ *  headquarters, which becomes the target's `headquarters`, since the source's other linked units stay
+ *  out of a start. Null for a unit the tribe has no record for, or a kind a start's copy leaves. */
 function copiedUnit(
   unit: Unit,
   seat: Seat,
@@ -45,6 +46,10 @@ function copiedUnit(
       ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
     };
   }
+  if (unit.kind === 'monster') {
+    const { id: _, hx: __, hy: ___, group: ____, ...rest } = unit;
+    return { ...rest, seat };
+  }
   if (unit.kind !== 'person') return null;
   const {
     id: _,
@@ -55,7 +60,9 @@ function copiedUnit(
     ...rest
   } = relinked(unit, (id) => (id === from ? headquarters : undefined));
   // A man of no people takes no people's name.
-  return rest.noPeople === true ? { ...rest, seat } : { ...rest, seat, tribe };
+  if (rest.noPeople === true) return { ...rest, seat };
+  const { tribe: _named, ...own } = rest;
+  return own.profession === HERO_PROFESSION ? { ...own, seat, tribe } : { ...own, seat };
 }
 
 /**
@@ -78,12 +85,11 @@ export function copyStart(
     return startOf(now, seat, isHeadquarters, width, height);
   };
   const source = startIn(script, from);
-  const sourceTribe = script.seats.find((entry) => entry.seat === from)?.tribe;
   // Buildings first, so the people find the ground round them.
   const rest = (source?.units ?? []).slice(1);
   const copied = [
     ...rest.filter((unit) => unit.kind === 'building'),
-    ...rest.filter((unit) => unit.kind === 'person'),
+    ...rest.filter((unit) => unit.kind === 'person' || unit.kind === 'monster'),
   ];
   let next = script;
   const placed: Unit[] = [];
@@ -91,7 +97,7 @@ export function copyStart(
   let skipped = 0;
   for (const entry of script.seats) {
     if (entry.seat === from) continue;
-    next = withStartRows(next, from, entry.seat, sourceTribe, entry.tribe);
+    next = withStartRows(next, from, entry.seat);
     const start = startIn(next, entry.seat);
     if (start === null || source === null) {
       unplaced.push(entry.seat);
@@ -114,7 +120,7 @@ export function copyStart(
     const removed = new Set(
       start.units
         .slice(1)
-        .filter((unit) => unit.kind === 'building' || unit.kind === 'person')
+        .filter(isReplaced)
         .map((unit) => unit.id),
     );
     const stocked = withStock(next, start.headquarters.id, source.headquarters.stock ?? []);
@@ -126,26 +132,24 @@ export function copyStart(
   return { script: next, placed, skipped, unplaced };
 }
 
-/** `script` with `to`'s papers and bans those of `from`, each row of `from`'s tribe written
- *  for `toTribe`. */
-function withStartRows(
-  script: ScriptDocument,
-  from: Seat,
-  to: Seat,
-  fromTribe: string | undefined,
-  toTribe: string,
-): ScriptDocument {
+/** `script` with `to`'s papers and bans those of `from`: a ban of `from`'s own people becomes one of
+ *  `to`'s, and one that names `to`'s people leaves the name out. */
+function withStartRows(script: ScriptDocument, from: Seat, to: Seat): ScriptDocument {
   const { papers, bans } = script.start;
+  const own = seatTribes(script);
   const copiedPapers = papers.filter((row) => row.seat === from).map((row) => ({ ...row, seat: to }));
   const copiedBans = bans
     .filter((row) => row.seat === from)
-    .map((row) => ({ ...row, seat: to, tribe: row.tribe === fromTribe ? toTribe : row.tribe }));
+    .map((row) => {
+      const { tribe, ...rest } = row;
+      return tribe === undefined || tribe === own(to) ? { ...rest, seat: to } : { ...row, seat: to };
+    });
   return {
     ...script,
     start: {
       ...script.start,
       papers: [...papers.filter((row) => row.seat !== to), ...copiedPapers],
-      bans: [...bans.filter((row) => row.seat !== to), ...copiedBans],
+      bans: distinctBans([...bans.filter((row) => row.seat !== to), ...copiedBans], own),
     },
   };
 }

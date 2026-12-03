@@ -717,7 +717,7 @@ export const rules = {
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
-      jobDiscovered: 'player {seat} has discovered the profession {job}[ (tribe: {tribe})]',
+      professionDiscovered: 'player {seat} has discovered the profession {job}[ (tribe: {tribe})]',
       goodProducible: 'player {seat} can make the good {good}[ (tribe: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -797,7 +797,7 @@ export const rules = {
           'at least {count} animals of the species {species} live wild in area {area}',
         ),
       },
-      peopleHaveJob: 'someone in group {people} has the profession {job}',
+      peopleHaveProfession: 'someone in group {people} has the profession {job}',
       goodsAmountInVehiclesInArea:
         'the vehicles of the type {vehicleType} of player {seat} in area {area} carry at least {amount} × {good} in total',
       objectAtPoint: 'an object stands at point {point}',
@@ -867,7 +867,7 @@ export const rules = {
       playSound: 'play sound {sound} at point {point}',
       openTribute: 'open tribute {tribute} from player {from} to player {to}, description: {text}',
       addTributeGoods: 'add to tribute {tribute}: {amount} × {good}',
-      allowJob: 'lift the map ban for player {seat}, profession: {job}[, tribe: {tribe}]',
+      allowProfession: 'lift the map ban for player {seat}, profession: {job}[, tribe: {tribe}]',
       allowHouseType: 'lift the map ban for player {seat}, building: {houseType}[, tribe: {tribe}]',
       addGoodsToGroup: {
         buildings: 'put into the buildings of group {group}: {amount} × {good}',
@@ -878,7 +878,7 @@ export const rules = {
         separate: 'travel to map {map}',
       },
       returnToMainMap: 'return to the main map',
-      discoverJob: 'player {seat} gets the discovery of the profession: {job}[, tribe: {tribe}]',
+      discoverProfession: 'player {seat} gets the discovery of the profession: {job}[, tribe: {tribe}]',
       discoverHouseType: 'player {seat} gets the discovery of the building: {houseType}[, tribe: {tribe}]',
       switchOffAllRules: 'switch off every rule',
       addGoodsToStock: 'put into the warehouses of player {seat}: {amount} × {good}',

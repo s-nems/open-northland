@@ -309,8 +309,8 @@ describe('the Players stage', () => {
   it('deleting a player that holds units asks first with their counts and the rules it empties, as one undo step', async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
-      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 1, profession: 'civilian', sex: 'female' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 1, profession: 'civilian', sex: 'female' },
     ];
     const rule = {
       id: 'r1',
@@ -597,7 +597,7 @@ describe('the Players stage', () => {
   });
 
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
-    const bans = [{ seat: 0, tribe: 'viking', kind: 'job', job: 'smith' }];
+    const bans = [{ seat: 0, kind: 'profession', profession: 'smith' }];
     await openPlayersStage(
       { seats: [seatRow(0, 'blue')], start: { papers: [], bans, weather: [] } },
       'skirmish',
@@ -710,7 +710,15 @@ describe('the Players stage', () => {
   });
 
   it('a refusal names the unit in the way with its owner and rings its node', async () => {
-    const theirs = { id: 'u1', kind: 'person', hx: 50, hy: 50, seat: 1, tribe: 'viking', job: 'woman' };
+    const theirs = {
+      id: 'u1',
+      kind: 'person',
+      hx: 50,
+      hy: 50,
+      seat: 1,
+      profession: 'civilian',
+      sex: 'female',
+    };
     const { armed, ghosts } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] },
       'scenario',
@@ -748,7 +756,15 @@ describe('the Players stage', () => {
 
   it('a player with units starts with them: the chain, the mark of the list and the line of what waits pass it by', async () => {
     // Player 1 holds a person but no headquarters, player 0 nothing.
-    const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
+    const person = {
+      id: 'u1',
+      kind: 'person',
+      hx: 150,
+      hy: 150,
+      seat: 1,
+      profession: 'civilian',
+      sex: 'female',
+    };
     const { armed, toasts, words } = await openPlayersStage(
       {
         seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { control: 'human' })],
@@ -781,8 +797,8 @@ describe('the Players stage', () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'building', hx: 150, hy: 150, seat: 1, houseType: HQ, set: 'viking' },
-      { id: 'u3', kind: 'person', hx: 152, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
-      { id: 'u4', kind: 'person', hx: 154, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
+      { id: 'u3', kind: 'person', hx: 152, hy: 150, seat: 1, profession: 'civilian', sex: 'female' },
+      { id: 'u4', kind: 'person', hx: 154, hy: 150, seat: 1, profession: 'civilian', sex: 'female' },
     ];
     const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow')];
     const { model, toasts } = await openPlayersStage({ seats, units }, 'skirmish');
@@ -805,8 +821,8 @@ describe('the Players stage', () => {
   it('shows what the start holds read only, with no add control, and its link selects the headquarters in Obiekty', async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
-      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
     ];
     const { unitsOpened } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
@@ -851,7 +867,7 @@ describe('the Players stage', () => {
   it("„Przestaw” moves a start's units together by its headquarters' offset as one step, which an undo shows", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, profession: 'civilian', sex: 'female' },
     ];
     const { model, history, armed, stage, revealed, placesShown } = await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units },
@@ -885,8 +901,8 @@ describe('the Players stage', () => {
   it('the stock steps by count, a typed count past the top takes the top and says so, and a kit replaces it', async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
-      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
     ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
@@ -936,7 +952,7 @@ describe('the Players stage', () => {
 
   it('the strip shows what the map holds, a foreign headquarters included, whose kit changes as any other', async () => {
     const woman = (id: string, hx: number, seat: number) =>
-      ({ id, kind: 'person', hx, hy: 100, seat, tribe: 'viking', job: 'woman' }) as const;
+      ({ id, kind: 'person', hx, hy: 100, seat, profession: 'civilian', sex: 'female' }) as const;
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 1, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'building', hx: 100, hy: 100, seat: 2, houseType: HQ, set: 'viking' },
@@ -1001,7 +1017,7 @@ describe('the Players stage', () => {
     const stock = [{ good: 'wood', amount: 10 }];
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', stock },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
     ];
     const { model, history, stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units },
@@ -1038,9 +1054,9 @@ describe('the Players stage', () => {
   it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'gp1' },
-      { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, tribe: 'viking', job: 'woman' },
-      { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, profession: 'civilian', sex: 'female', group: 'gp1' },
+      { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, profession: 'civilian', sex: 'female' },
+      { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, profession: 'civilian', sex: 'female' },
     ];
     const groups = [{ id: 'gp1', kind: 'people' }];
     const { unitsOpened, placesShown } = await openPlayersStage(

@@ -1,3 +1,10 @@
+import {
+  CIVILIAN_PROFESSION,
+  FEMALE_SEX,
+  type PersonIdentity,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
+
 /** The kits a start offers, from the fewest people to the most („Sama kwatera”, „Skromny”,
  *  „Zwykły”, „Bogaty”). */
 export const KIT_IDS = ['bare', 'modest', 'usual', 'rich'] as const;
@@ -21,10 +28,9 @@ export interface KitStock {
   readonly amount: number;
 }
 
-/** A person of a kit: the trade by its slug, which every tribe shares, and the good a gatherer
- *  brings. */
+/** A person of a kit: who he is, in the words every people shares, and the good a gatherer brings. */
 interface KitPerson {
-  readonly job: string;
+  readonly identity: PersonIdentity;
   readonly gathers?: string;
 }
 
@@ -39,9 +45,17 @@ export interface Kit {
   readonly people: readonly KitPerson[];
 }
 
-/** `count` people of `job`, gathering `gathers`. */
-const people = (job: string, count: number, gathers?: string): KitPerson[] =>
-  Array.from({ length: count }, () => (gathers === undefined ? { job } : { job, gathers }));
+/** `count` people of `identity`, gathering `gathers`. */
+const people = (identity: PersonIdentity, count: number, gathers?: string): KitPerson[] =>
+  Array.from({ length: count }, () => (gathers === undefined ? { identity } : { identity, gathers }));
+
+const MAN: PersonIdentity = { profession: CIVILIAN_PROFESSION };
+const WOMAN: PersonIdentity = { profession: CIVILIAN_PROFESSION, sex: FEMALE_SEX };
+const BOY: PersonIdentity = { profession: CIVILIAN_PROFESSION, stage: 'child' };
+const GIRL: PersonIdentity = { profession: CIVILIAN_PROFESSION, stage: 'child', sex: FEMALE_SEX };
+const BABY_GIRL: PersonIdentity = { profession: CIVILIAN_PROFESSION, stage: 'baby', sex: FEMALE_SEX };
+const trade = (profession: string): PersonIdentity => ({ profession });
+const soldier = (weapon: string): PersonIdentity => ({ profession: SOLDIER_PROFESSION, weapon });
 
 /**
  * The kits. „Sama kwatera” is the headquarters alone, with no stock and no people, its ground and ring
@@ -66,7 +80,7 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       { good: 'wood', amount: 10 },
       { good: 'holy_oil', amount: 1 },
     ],
-    people: [...people('woman', 3), ...people('civilian', 6), ...people('scout', 1)],
+    people: [...people(WOMAN, 3), ...people(MAN, 6), ...people(trade('scout'), 1)],
   },
   usual: {
     footprint: 4,
@@ -81,15 +95,15 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       { good: 'holy_oil', amount: 1 },
     ],
     people: [
-      ...people('woman', 4),
-      ...people('child_female', 2),
-      ...people('builder', 3),
-      ...people('civilian', 5),
-      ...people('child_male', 1),
-      ...people('scout', 1),
-      ...people('collector', 1, 'mud'),
-      ...people('collector', 1, 'wood'),
-      ...people('collector', 1, 'stone'),
+      ...people(WOMAN, 4),
+      ...people(GIRL, 2),
+      ...people(trade('builder'), 3),
+      ...people(MAN, 5),
+      ...people(BOY, 1),
+      ...people(trade('scout'), 1),
+      ...people(trade('collector'), 1, 'mud'),
+      ...people(trade('collector'), 1, 'wood'),
+      ...people(trade('collector'), 1, 'stone'),
     ],
   },
   rich: {
@@ -108,19 +122,19 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
       { good: 'holy_oil', amount: 1 },
     ],
     people: [
-      ...people('civilian', 3),
-      ...people('scout', 1),
-      ...people('builder', 4),
-      ...people('woman', 2),
-      ...people('baby_female', 1),
-      ...people('collector', 1, 'wood'),
-      ...people('collector', 1, 'mud'),
-      ...people('collector', 1, 'stone'),
-      ...people('farmer', 1),
-      ...people('miller', 1),
-      ...people('baker', 1),
-      ...people('soldier_sword_long', 15),
-      ...people('soldier_bow_long', 6),
+      ...people(MAN, 3),
+      ...people(trade('scout'), 1),
+      ...people(trade('builder'), 4),
+      ...people(WOMAN, 2),
+      ...people(BABY_GIRL, 1),
+      ...people(trade('collector'), 1, 'wood'),
+      ...people(trade('collector'), 1, 'mud'),
+      ...people(trade('collector'), 1, 'stone'),
+      ...people(trade('farmer'), 1),
+      ...people(trade('miller'), 1),
+      ...people(trade('baker'), 1),
+      ...people(soldier('sword_long'), 15),
+      ...people(soldier('bow_long'), 6),
     ],
   },
 };

@@ -5,6 +5,8 @@ import {
   type UnitId,
 } from '@open-northland/map-format';
 
+import type { JobOf } from './played.js';
+
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
 
@@ -18,6 +20,7 @@ interface FamilyRole {
 
 /** What the family lines read of the content. */
 export interface FamilyRules {
+  readonly jobOf: JobOf;
   /** What a person of trade slug `job` is; undefined for a trade the content lacks, whom the game
    *  places nowhere. */
   person(job: string): FamilyRole | undefined;
@@ -28,7 +31,9 @@ const IDLE_MAN: FamilyRole = { female: false, grown: true, fighter: false };
 
 /** What `person` is to a family; undefined for one of a trade the content lacks. */
 export function familyRole(person: Person, rules: FamilyRules): FamilyRole | undefined {
-  return person.noPeople === true ? IDLE_MAN : rules.person(person.job);
+  if (person.noPeople === true) return IDLE_MAN;
+  const job = rules.jobOf(person);
+  return job === undefined ? undefined : rules.person(job);
 }
 
 /**

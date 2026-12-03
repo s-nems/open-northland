@@ -1,6 +1,7 @@
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type CrewRules, crewOf, leaveCrew, seatInCrew, setCrewInside } from '../../src/objects/crew.js';
+import { JOB_OF, playedAs } from '../fixtures/people.js';
 import { scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -13,7 +14,6 @@ const SHIP: Unit = {
   hx: 2,
   hy: 2,
   seat: 0,
-  tribe: 'viking',
   vehicleType: 'ship',
 };
 const CART: Unit = {
@@ -22,7 +22,6 @@ const CART: Unit = {
   hx: 6,
   hy: 2,
   seat: 0,
-  tribe: 'viking',
   vehicleType: 'cart',
 };
 const person = (unit: string, job: string, seat = 0): Person => ({
@@ -31,11 +30,11 @@ const person = (unit: string, job: string, seat = 0): Person => ({
   hx: 4,
   hy: 4,
   seat,
-  tribe: 'viking',
-  job,
+  ...playedAs(job),
 });
 /** A ship seats two of any trade and starts them aboard; a cart seats one carrier beside it. */
 const RULES: CrewRules = {
+  jobOf: JOB_OF,
   vehicle: (vehicle) =>
     vehicle === 'ship'
       ? { seats: 2, admits: () => true, boarded: true }
@@ -68,11 +67,11 @@ describe('a vehicle’s crew', () => {
     const script = scriptWithUnits([
       SHIP,
       CART,
-      person('u3', 'soldier'),
+      person('u3', 'soldier_unarmed'),
       person('u4', 'carrier', 1),
       { ...person('u5', 'carrier'), crews: { vehicle: id('u2') } },
       { ...person('u6', 'carrier'), crews: { vehicle: id('u2') } },
-      { ...person('u7', 'soldier'), crews: { vehicle: id('u9') } },
+      { ...person('u7', 'soldier_unarmed'), crews: { vehicle: id('u9') } },
     ]);
     expect(seatInCrew(script, id('u3'), id('u2'), RULES)).toEqual({ refused: 'job' });
     expect(seatInCrew(script, id('u4'), id('u1'), RULES)).toEqual({ refused: 'otherOwner' });

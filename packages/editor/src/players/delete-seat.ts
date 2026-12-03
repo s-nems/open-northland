@@ -70,6 +70,7 @@ const DELETE_PARTS = ['seats', 'units', 'rules'] as const;
 const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
   building: 0,
   person: 0,
+  monster: 0,
   animal: 0,
   vehicle: 0,
   signpost: 0,

@@ -207,8 +207,7 @@ describe('the Grupy tab', () => {
       hx: n % 6,
       hy: n % 4,
       seat: 0,
-      tribe: 'viking',
-      job: 'carrier',
+      profession: 'carrier',
       group: 'gp999999999' as const,
     }));
     const { toasts } = await openTab({

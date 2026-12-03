@@ -8,7 +8,7 @@ import {
 } from '@open-northland/data';
 import { type EditorTerrain, IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { UnitId } from '@open-northland/map-format';
 import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../content/ir/rows.js';
@@ -27,10 +27,8 @@ import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
-import { drawUnitEdits, joinUnits, type UnitJoin } from './world/unit-edits.js';
+import { drawUnitEdits, joinUnits, type PlacedUnits, type UnitJoin } from './world/unit-edits.js';
 import { drawWallEdits, joinWalls, type WallJoin } from './world/wall-edits.js';
-
-type Unit = ScriptDocument['units'][number];
 
 /** A world of the map with the script it was built from, as the view's readers take it. */
 export interface ShownWorld {
@@ -57,9 +55,9 @@ export interface ShownWorld {
  */
 export interface DrawnWorld {
   shown(): ShownWorld;
-  /** Draw `world`, built from `request` of the documents whose units were `units`, in place of the one
+  /** Draw `world`, built from `request` of the documents whose units were `placed`, in place of the one
    *  shown, with the units edited since. */
-  show(world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void;
+  show(world: EditorWorld, request: EditorWorldRequest, placed: PlacedUnits): void;
   /** The documents' units changed: the world shown draws them as they now stand. */
   unitsChanged(): void;
   /** The tints of the cells of `box` changed in the map: they light the ground at once. */
@@ -87,8 +85,8 @@ export interface DrawnWorldDeps {
   readonly content: ContentSet | null;
   readonly pack: PresentationPack | null;
   readonly params: URLSearchParams;
-  /** The documents' units of the scope the view draws, as they stand. */
-  readonly units: () => readonly Unit[];
+  /** The documents' units of the scope the view draws with its seats, as they stand. */
+  readonly placed: () => PlacedUnits;
   /** Those units lowered as a world is built from them, null where the content cannot lower them. */
   readonly lowered: () => TerrainEntities | null;
 }
@@ -114,7 +112,7 @@ export function createDrawnWorld(
   deps: DrawnWorldDeps,
   firstWorld: EditorWorld,
   firstRequest: EditorWorldRequest,
-  firstUnits: readonly Unit[],
+  firstPlaced: PlacedUnits,
 ): DrawnWorld {
   const { renderer, terrain, elevation, landscape, ir, pack, params } = deps;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -201,7 +199,7 @@ export function createDrawnWorld(
   /** The world built and the documents' units as they stand. */
   const withUnits = (): ShownWorld => {
     const { world, request, join } = built;
-    const { snapshot, edited } = drawUnitEdits(join, deps.units());
+    const { snapshot, edited } = drawUnitEdits(join, deps.placed());
     return {
       world,
       snapshot: withMapEdits(snapshot),
@@ -215,7 +213,7 @@ export function createDrawnWorld(
   /** Join the authored building bodies to the buildings `shown` draws. A building the documents edited
    *  since the build stands where they now place it, so their units are lowered for it. */
   const bindBodies = (shown: ShownWorld): void => {
-    const edited = deps.units().some((unit) => unit.kind === 'building' && shown.edited.has(unit.id));
+    const edited = deps.placed().units.some((unit) => unit.kind === 'building' && shown.edited.has(unit.id));
     const entities = edited ? deps.lowered() : shown.entities;
     deps.bodies.bind(entities ?? undefined, shown.snapshot);
   };
@@ -229,7 +227,7 @@ export function createDrawnWorld(
     for (const listener of listeners) listener(current, false);
   };
 
-  const show = (world: EditorWorld, request: EditorWorldRequest, units: readonly Unit[]): void => {
+  const show = (world: EditorWorld, request: EditorWorldRequest, placed: PlacedUnits): void => {
     const { script, entities } = request;
     generation++;
     const at = generation;
@@ -237,7 +235,7 @@ export function createDrawnWorld(
     built = {
       world,
       request,
-      join: joinUnits(world.snapshot, script === null ? [] : units),
+      join: joinUnits(world.snapshot, script === null ? { ...placed, units: [] } : placed),
       roads: joinRoads(world.snapshot, world.hexes),
       walls: joinWalls(world.snapshot, nodeWidth),
     };
@@ -263,11 +261,11 @@ export function createDrawnWorld(
     });
   };
 
-  show(firstWorld, firstRequest, firstUnits);
+  show(firstWorld, firstRequest, firstPlaced);
   return {
     shown: () => current,
-    show(world, request, units) {
-      show(world, request, units);
+    show(world, request, placed) {
+      show(world, request, placed);
       for (const listener of listeners) listener(current, true);
     },
     unitsChanged: showUnits,
@@ -276,7 +274,7 @@ export function createDrawnWorld(
     roadsChanged(box) {
       for (let hy = box.minHy; hy <= box.maxHy; hy++)
         for (let hx = box.minHx; hx <= box.maxHx; hx++) roadsTouched.add(hy * nodeWidth + hx);
-      current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
+      current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.placed()).snapshot) };
     },
     // By the world's walls rather than the box's nodes, which an edit of the whole map makes millions.
     wallsChanged(box) {
@@ -289,7 +287,7 @@ export function createDrawnWorld(
         walled = true;
       }
       if (walled)
-        current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.units()).snapshot) };
+        current = { ...current, snapshot: withMapEdits(drawUnitEdits(built.join, deps.placed()).snapshot) };
     },
     listen(listener) {
       listeners.add(listener);

@@ -10,22 +10,23 @@ import { lowerTerrain } from '../../src/lower/terrain.js';
 import type { MetaDocument } from '../../src/meta.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { buildingRows } from './building-rows.js';
-import { COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS, corpusMaps } from './committed-map.js';
+import {
+  COMMITTED_MAP_NAMES,
+  COMMITTED_PEOPLE_ROWS,
+  COMMITTED_SHARED_SETS,
+  corpusMaps,
+} from './committed-map.js';
 import { formatJson } from './json.js';
+import { typed } from './people-rows.js';
 
-/** The type id each invented name of {@link COMMITTED_MAP_NAMES} takes, counted from 1 in its list. */
-const typed = (names: readonly string[]) => names.map((id, index) => ({ typeId: index + 1, id }));
 /** A species placed with a living record, as every animal of the corpus is. */
 const ANIMAL_HITPOINTS = 100;
 
 /** The content rows the corpus lowers against and joins its names through: every name space a map
  *  names, under invented type ids, so a change in what a stored map means shows apart from the pack. */
 const ROWS: LoweringRows = {
-  tribes: typed(COMMITTED_MAP_NAMES.tribes),
-  jobs: typed(COMMITTED_MAP_NAMES.jobs),
-  goods: typed(COMMITTED_MAP_NAMES.goods),
+  ...COMMITTED_PEOPLE_ROWS,
   ...buildingRows(COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS),
-  vehicles: typed(COMMITTED_MAP_NAMES.vehicles),
   jobExperience: typed(COMMITTED_MAP_NAMES.experienceTracks),
   landscapeGfx: COMMITTED_MAP_NAMES.landscape.map((editName, index) => ({ index, editName })),
   animals: COMMITTED_MAP_NAMES.species.map((species) => ({

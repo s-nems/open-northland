@@ -27,8 +27,7 @@ const won: ActionLine = { kind: 'winMatch', seat: 0 };
 const people = ActionLine.parse({
   kind: 'spawnPeople',
   seat: 0,
-  tribe: 'viking',
-  job: 'soldier_sword_short',
+  figure: { profession: 'soldier', weapon: 'sword_short' },
   point: 'p1',
   into: 'gp9',
   count: 10,

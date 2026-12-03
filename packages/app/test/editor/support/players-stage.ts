@@ -5,6 +5,7 @@ import type { DecodedTerrain, LoweringRows, UnitId } from '@open-northland/map-f
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { editorDocument, openedFixture } from '../../../../editor/test/fixtures/map.js';
+import { JOB_OF, PEOPLE } from '../../../../editor/test/fixtures/people.js';
 import { playersScript } from '../../../../editor/test/fixtures/players.js';
 import type { ToastAction } from '../../../src/editor/controls/toast.js';
 import type { StartGhost } from '../../../src/editor/marks/starts.js';
@@ -44,10 +45,19 @@ export const CART_HOUSE = 'cart';
 export const HQ_WOOD_SLOT = 150;
 /** The hit points every person of the fixture has without his own. */
 const HUMAN_POOL = 5000;
+const MONSTER_CHOICE = {
+  species: MONSTER,
+  tribe: MONSTER,
+  job: 'soldier_unarmed',
+  name: NAMES[MONSTER] ?? MONSTER,
+};
 export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   isMonster: (tribe) => tribe === MONSTER,
-  bansOf: () => ({ job: [], houseType: [], good: [] }),
+  bansOf: () => ({ profession: [], houseType: [], good: [] }),
+  tradesOf: () => [],
+  played: PEOPLE,
+  jobOf: JOB_OF,
   buildingsOf: () => [],
   isHeadquarters: ({ houseType }) => houseType === HQ || houseType === FRANK_HQ,
   isVehicleHouse: ({ houseType }) => houseType === CART_HOUSE,
@@ -77,6 +87,7 @@ export const CHOICES: PlayerChoices = {
     building: ({ houseType }) =>
       houseType === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined,
     person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
+    jobOf: JOB_OF,
   },
   familyRules: {
     person: (job) => ({
@@ -84,16 +95,18 @@ export const CHOICES: PlayerChoices = {
       grown: job !== 'child_male',
       fighter: job === 'soldier_unarmed',
     }),
+    jobOf: JOB_OF,
   },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   heroesOf: () => [],
   lifeStages: [],
-  monsters: [{ tribe: MONSTER, job: 'soldier_unarmed', name: NAMES[MONSTER] ?? MONSTER }],
+  monsters: [MONSTER_CHOICE],
+  monsterPeoples: [MONSTER_CHOICE],
   wonders: [],
   body: { takes: () => true, pool: () => HUMAN_POOL },
   gatherGoods: (job) => (job === 'collector' ? [{ slug: 'wood', name: 'Drewno' }] : []),
   cargo: () => undefined,
-  crewRules: { vehicle: () => undefined },
+  crewRules: { vehicle: () => undefined, jobOf: JOB_OF },
   experienceTracks: [{ slug: 'collector_wood', job: 'collector', jobName: 'Zbieracz', goods: ['Drewno'] }],
   isHero: () => false,
   goods: [{ slug: 'wood', name: 'Drewno' }],

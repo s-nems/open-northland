@@ -343,6 +343,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
               job: ctx.choices.soldiers.find((soldier) => soldier.slug === job)?.name ?? job,
             }),
         },
+        ctx.reading.names.people,
       );
     },
     places: () =>

@@ -47,8 +47,8 @@ const SOURCE = {
 const SCRIPT = {
   units: [
     { id: 'u1', kind: 'building', hx: 0, hy: 0, seat: 0, house: 'house', level: 0 },
-    { id: 'u2', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'woman', home: 'u1' },
-    { id: 'u3', kind: 'person', hx: 2, hy: 1, seat: 0, tribe: 'viking', job: 'man' },
+    { id: 'u2', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'civilian', sex: 'female', home: 'u1' },
+    { id: 'u3', kind: 'person', hx: 2, hy: 1, seat: 0, profession: 'civilian' },
   ],
   families: [{ kind: 'marry', woman: 'u2', man: 'u3' }],
 };
@@ -107,7 +107,7 @@ test('every mirrored tile copies the units, each link following its own copy', (
     ],
   );
   assert.equal(new Set(units.map((unit) => unit.id)).size, units.length);
-  const woman = units.find((unit) => unit.job === 'woman' && unit.hx === 6);
+  const woman = units.find((unit) => unit.sex === 'female' && unit.hx === 6);
   assert.deepEqual(at(woman?.home), [7, 0]);
   assert.deepEqual(
     [at(families[1].woman), at(families[1].man)],

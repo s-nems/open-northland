@@ -211,6 +211,7 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
           after: { next: outcome.next, page: outcome.page },
         },
         { folder: own.names.chest, rule: said.rule, page: said.pageLabel, place: said.place },
+        ctx.reading.names.people,
       );
     },
     places(): readonly PlaceMark[] {

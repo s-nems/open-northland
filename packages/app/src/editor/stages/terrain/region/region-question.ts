@@ -27,7 +27,10 @@ export function lostLines(words: EditorMessages['terrain']['region'], edit: Regi
   const { lost } = edit;
   const question = words.question;
   const kinds = UNIT_KINDS.flatMap((kind) => {
-    const count = lost.units.filter((unit) => unit.kind === kind).length;
+    // A monster is counted among the people.
+    const count = lost.units.filter(
+      (unit) => (unit.kind === 'monster' ? 'person' : unit.kind) === kind,
+    ).length;
     return count === 0 ? [] : [formatMessage(question.count, { what: question.kinds[kind], count })];
   });
   const count = (what: string, amount: number) =>

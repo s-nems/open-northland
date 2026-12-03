@@ -9,7 +9,7 @@ describe('playable stage', () => {
   it('needs a seat a person may take', () => {
     expect(refused({ seats: [seat(0, 'computer')] })).toEqual(['playable.noPersonSeat @ script seats']);
     expect(refused({ seats: [seat(0, 'none')] })).toEqual(['playable.noPersonSeat @ script seats']);
-    expect(refused({ seats: [] })).toEqual(['playable.noPersonSeat @ script seats']);
+    expect(refused({ seats: [], units: [] })).toEqual(['playable.noPersonSeat @ script seats']);
   });
 
   it('reads who may take a seat from its lobby row, and from its control only without one', () => {

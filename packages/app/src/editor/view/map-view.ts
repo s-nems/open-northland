@@ -52,6 +52,7 @@ import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
 import { buildingSetNames, stageLabel } from '../units/names.js';
+import { playedPairs } from '../units/played.js';
 import { bindModelToView } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -208,6 +209,7 @@ function mountMapView(
     renderer,
     world,
     units: () => scope.script.units,
+    jobOf: (unit) => playedPairs(scope.script, choices.played)(unit)?.job,
     cells,
     elevation,
     houseType: choices.houseType,

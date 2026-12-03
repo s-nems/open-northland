@@ -111,7 +111,7 @@ export const addons = {
       keepPoint: 'Punkt der Festung',
       keepRange: 'Gebäude steht im Umkreis von',
       tribe: 'Stamm der Truppe',
-      jobMix: 'Zusammensetzung der Truppe',
+      soldierMix: 'Zusammensetzung der Truppe',
       launches: 'Geplante Angriffe',
       repeatEvery: 'Danach ein weiterer Angriff alle',
       waves: 'Größen der folgenden Wellen, der Reihe nach',
@@ -169,7 +169,7 @@ export const addons = {
       count: 'Wie viele',
     },
     tables: {
-      jobMix: {
+      soldierMix: {
         add: 'Beruf hinzufügen',
         remove: 'Beruf löschen',
         last: 'Die Truppe braucht mindestens einen Beruf.',

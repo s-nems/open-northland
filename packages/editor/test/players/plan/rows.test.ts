@@ -7,7 +7,7 @@ import {
   PATROL_POINTS_MAX,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import type { RowDefaults } from '../../../src/players/plan/fields.js';
+import { type PlanPeople, planValue, type RowDefaults } from '../../../src/players/plan/fields.js';
 import {
   addCombined,
   addCondition,
@@ -27,18 +27,20 @@ import {
   signalWaitUsers,
   withoutSignalWaits,
 } from '../../../src/players/plan/rows.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { playersScript } from '../../fixtures/players.js';
 
 const DEFAULTS: RowDefaults = {
   seat: 1,
   other: 0,
-  tribe: 'viking',
-  job: 'soldier',
+  figure: { profession: 'soldier' },
   good: 'wood',
   house: 'hall',
   signal: null,
   counter: null,
 };
+/** Seat 1 is a viking's. */
+const OF: PlanPeople = { people: PEOPLE, seatTribe: 'viking' };
 const refsOf = (seat: ComputerSeat) => seat.conditions.map(conditionRef);
 
 /** Seat 1's plan: a condition waiting for signal `sg3`, a timer `c5` a delay `c8` counts from, a
@@ -142,14 +144,14 @@ describe('a computer plan', () => {
   });
 
   it("stores a task's cap of none and a running task as the absent fields", () => {
-    const capped = setTaskField(plan(), 0, 'max', 0);
+    const capped = setTaskField(plan(), 0, 'max', 0, OF);
     expect(capped.tasks[0]).toMatchObject({ soldiers: { min: 1 } });
     expect(capped.tasks[0]).not.toHaveProperty('soldiers.max');
-    expect(setTaskField(capped, 0, 'max', 7).tasks[0]).toMatchObject({ soldiers: { min: 1, max: 7 } });
-    const off = setTaskField(plan(), 0, 'inactive', true);
+    expect(setTaskField(capped, 0, 'max', 7, OF).tasks[0]).toMatchObject({ soldiers: { min: 1, max: 7 } });
+    const off = setTaskField(plan(), 0, 'inactive', true, OF);
     expect(off.tasks[0]).toMatchObject({ inactive: true, weight: 10 });
-    expect(setTaskField(off, 0, 'inactive', false).tasks[0]).not.toHaveProperty('inactive');
-    expect(() => setTaskField(plan(), 0, 'weight', 0)).toThrow();
+    expect(setTaskField(off, 0, 'inactive', false, OF).tasks[0]).not.toHaveProperty('inactive');
+    expect(() => setTaskField(plan(), 0, 'weight', 0, OF)).toThrow();
   });
 
   it('keeps a name once among its conditions', () => {
@@ -213,15 +215,14 @@ describe('a computer plan', () => {
   });
 
   it('refuses a value the format cannot hold and takes a cap off', () => {
-    expect(() => setTaskField(plan(), 0, 'min', -1)).toThrow();
+    expect(() => setTaskField(plan(), 0, 'min', -1, OF)).toThrow();
     const grouped = plan({
       tasks: [
         {
           kind: 'spawnPeople',
           weight: 100,
           condition: 'always',
-          tribe: 'viking',
-          job: 'soldier',
+          figure: { profession: 'soldier' },
           point: 'p1',
           into: 'gp1',
           count: 1,
@@ -229,7 +230,26 @@ describe('a computer plan', () => {
         },
       ],
     });
-    expect(setTaskField(grouped, 0, 'into', 'none').tasks[0]).toHaveProperty('into', 'none');
-    expect(setTaskField(grouped, 0, 'once', false).tasks[0]).not.toHaveProperty('once');
+    expect(setTaskField(grouped, 0, 'into', 'none', OF).tasks[0]).toHaveProperty('into', 'none');
+    expect(setTaskField(grouped, 0, 'once', false, OF).tasks[0]).not.toHaveProperty('once');
+  });
+
+  it('reads the people and the trade of a created person off its figure, and writes a pick of either into it', () => {
+    const creating = changed(addTask(plan({ tasks: [] }), 'spawnPeople', DEFAULTS));
+    const [task] = creating.tasks;
+    if (task === undefined) throw new Error('the task was added');
+    expect([planValue(task, 'tribe', OF), planValue(task, 'job', OF)]).toEqual(['viking', 'soldier_unarmed']);
+    const archer = setTaskField(creating, 0, 'job', 'soldier_bow_long', OF);
+    expect(archer.tasks[0]).toMatchObject({ figure: { profession: 'soldier', weapon: 'bow_long' } });
+    // Another people keeps the trade and is named; the seat's own is left out again.
+    const frank = setTaskField(archer, 0, 'tribe', 'frank', OF);
+    expect(frank.tasks[0]).toMatchObject({
+      figure: { tribe: 'frank', profession: 'soldier', weapon: 'bow_long' },
+    });
+    expect(setTaskField(frank, 0, 'tribe', 'viking', OF)).toEqual(archer);
+    // A monster's tribe makes the task's person the monster of that form.
+    const snake = setTaskField(archer, 0, 'tribe', 'weresnake', OF);
+    expect(snake.tasks[0]).toMatchObject({ figure: { species: 'weresnake' } });
+    expect(planValue(snake.tasks[0] ?? task, 'tribe', OF)).toBe('weresnake');
   });
 });

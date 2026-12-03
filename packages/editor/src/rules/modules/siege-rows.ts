@@ -1,5 +1,12 @@
-import { type MapNode, type Seat, SIEGE_BOUNDS } from '@open-northland/data';
+import {
+  type MapNode,
+  type PeopleIndex,
+  type Seat,
+  SIEGE_BOUNDS,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
+import { jobOfIdentity } from '../../objects/played.js';
 import { assertNode, assertWithin, type Bounds } from './module.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import {
@@ -14,22 +21,23 @@ import {
   siegeRoles,
 } from './siege.js';
 
-/** A table of the siege form: the trades of the men, the launches, the repeated waves, the targets,
- *  one target's sea landings, the trades of the tower garrison. */
+/** A table of the siege form: the soldiers by weapon, the launches, the repeated waves, the targets,
+ *  one target's sea landings, the soldiers of the tower garrison. */
 export type SiegeTable =
-  | { readonly table: 'jobMix' | 'launches' | 'waves' | 'targets' | 'towers' }
+  | { readonly table: 'soldierMix' | 'launches' | 'waves' | 'targets' | 'towers' }
   | { readonly table: 'landings'; readonly target: number };
 
-/** One cell of a table and its new value. A target's seat and raider change through `setSiegeSeat`,
- *  a launch's notice through `setSiegeNotice`. */
+/** One cell of a table and its new value. A soldier's `job` is the class the content plays him as
+ *  under the siege's people, written as the weapon that gives it. A target's seat and raider change
+ *  through `setSiegeSeat`, a launch's notice through `setSiegeNotice`. */
 export type SiegeCell =
   | {
-      readonly table: 'jobMix' | 'towers';
+      readonly table: 'soldierMix' | 'towers';
       readonly row: number;
       readonly column: 'job';
       readonly value: string;
     }
-  | { readonly table: 'jobMix'; readonly row: number; readonly column: 'weight'; readonly value: number }
+  | { readonly table: 'soldierMix'; readonly row: number; readonly column: 'weight'; readonly value: number }
   | { readonly table: 'towers'; readonly row: number; readonly column: 'count'; readonly value: number }
   | {
       readonly table: 'launches';
@@ -113,10 +121,35 @@ function withTargets(siege: Siege, targets: readonly SiegeTarget[]): Siege {
   return { ...siege, attacks: { ...siege.attacks, targets: [...targets] } };
 }
 
-function jobRows(siege: Siege): SiegeRows<Siege['jobMix'][number]> {
+/** The job the content plays a soldier of `siege` holding `weapon` as, an unarmed one for none;
+ *  undefined for a weapon that makes no soldier of the siege's people. */
+export function siegeSoldierJob(
+  siege: Pick<Siege, 'tribe'>,
+  weapon: string | undefined,
+  people: PeopleIndex,
+): string | undefined {
+  return jobOfIdentity({ profession: SOLDIER_PROFESSION, weapon }, people, siege.tribe);
+}
+
+/** `row` holding the weapon that makes a soldier of `siege` the class of job `job`; the very row for a
+ *  job that is no soldier's. */
+function armedAs<Row extends { readonly weapon?: string | undefined }>(
+  row: Row,
+  siege: Siege,
+  job: string,
+  people: PeopleIndex,
+): Row {
+  const identity = people.identityOf(job, siege.tribe) ?? people.identityOf(job);
+  if (identity?.profession !== SOLDIER_PROFESSION) return row;
+  const { weapon: _held, ...rest } = row;
+  // Only the weapon changes, so the row stays of its table.
+  return (identity.weapon === undefined ? rest : { ...rest, weapon: identity.weapon }) as Row;
+}
+
+function soldierRows(siege: Siege): SiegeRows<Siege['soldierMix'][number]> {
   return {
-    rows: siege.jobMix,
-    put: (jobMix) => ({ ...siege, jobMix: [...jobMix] }),
+    rows: siege.soldierMix,
+    put: (soldierMix) => ({ ...siege, soldierMix: [...soldierMix] }),
     min: minEntries,
     max: list,
     add: 'addJob',
@@ -225,8 +258,8 @@ export function siegeTableState(script: ScriptDocument, table: SiegeTable): Tabl
 
 function rowsOf(siege: Siege, table: SiegeTable): SiegeRows<unknown> {
   switch (table.table) {
-    case 'jobMix':
-      return jobRows(siege);
+    case 'soldierMix':
+      return soldierRows(siege);
     case 'launches':
       return launchRows(siege);
     case 'waves':
@@ -273,8 +306,8 @@ export function addSiegeRow(script: ScriptDocument, table: SiegeTable): SiegeEdi
 
 function withNewRow(script: ScriptDocument, siege: Siege, table: SiegeTable): Siege {
   switch (table.table) {
-    case 'jobMix':
-      return jobRows(siege).put([...siege.jobMix, lastOf(siege.jobMix)]);
+    case 'soldierMix':
+      return soldierRows(siege).put([...siege.soldierMix, lastOf(siege.soldierMix)]);
     case 'launches': {
       const last = lastOf(siege.attacks.launches);
       const atSeconds = Math.min(seconds, last.atSeconds + NEW_LAUNCH_GAP_SECONDS);
@@ -327,9 +360,9 @@ export function deleteSiegeRow(script: ScriptDocument, table: SiegeTable, row: n
   return siegeEdit(script, without, rows.delete, params);
 }
 
-/** Cell `cell` set. A launch's new time puts the launches back in order of time, and a time another
- *  launch has leaves the script as it was (`sameTime`). */
-export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit {
+/** Cell `cell` set, `people` naming the weapon of a soldier's job. A launch's new time puts the launches
+ *  back in order of time, and a time another launch has leaves the script as it was (`sameTime`). */
+export function setSiegeCell(script: ScriptDocument, cell: SiegeCell, people: PeopleIndex): SiegeEdit {
   const siege = siegeOf(script);
   const params = rowParams(cell, cell.row);
   const replace = <Row extends object>(rows: Rows<Row, Siege>, change: (row: Row) => Row): Siege =>
@@ -339,12 +372,12 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
     return value;
   };
   switch (cell.table) {
-    case 'jobMix': {
+    case 'soldierMix': {
       if (cell.column === 'job') {
         const job = cell.value;
         return siegeEdit(
           script,
-          replace(jobRows(siege), (row) => ({ ...row, job })),
+          replace(soldierRows(siege), (row) => armedAs(row, siege, job, people)),
           'job',
           params,
         );
@@ -352,7 +385,7 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
       const weight = within(cell.value, cell.column);
       return siegeEdit(
         script,
-        replace(jobRows(siege), (row) => ({ ...row, weight })),
+        replace(soldierRows(siege), (row) => ({ ...row, weight })),
         'weight',
         params,
       );
@@ -362,7 +395,7 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
         const job = cell.value;
         return siegeEdit(
           script,
-          replace(towerRows(siege), (row) => ({ ...row, job })),
+          replace(towerRows(siege), (row) => armedAs(row, siege, job, people)),
           'towerJob',
           params,
         );

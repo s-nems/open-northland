@@ -1,5 +1,5 @@
 import { houseKey } from '@open-northland/editor/objects';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import { type ScriptDocument, type SeatTribe, seatTribes, type UnitId } from '@open-northland/map-format';
 import {
   type Fixed,
   fx,
@@ -9,9 +9,12 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { num, positionOf } from '../../../game/snapshot/index.js';
-import { unitKindOfEntity } from '../world-units.js';
+import { type PlacedKind, placedKindOf, unitKindOfEntity } from '../world-units.js';
 
 type Unit = ScriptDocument['units'][number];
+
+/** The documents' units with the seats whose people those that name none are of. */
+export type PlacedUnits = Pick<ScriptDocument, 'units' | 'seats'>;
 type Entity = WorldSnapshot['entities'][number];
 
 /** A unit the world placed, and the entity it stands as. */
@@ -25,6 +28,8 @@ export interface UnitJoin {
   readonly snapshot: WorldSnapshot;
   /** The units the world was built from, by id. */
   readonly units: ReadonlyMap<UnitId, Unit>;
+  /** The people of each seat the world was built with. */
+  readonly tribes: SeatTribe;
   /** The entity each unit the world placed stands as. */
   readonly entities: ReadonlyMap<UnitId, Entity>;
   /** For each look ({@link lookOf}), the first unit of it the world placed. */
@@ -40,7 +45,7 @@ export interface DrawnUnits {
   readonly edited: ReadonlySet<UnitId>;
 }
 
-const placeKey = (kind: Unit['kind'], hx: number, hy: number): string => `${kind}:${hx},${hy}`;
+const placeKey = (kind: PlacedKind, hx: number, hy: number): string => `${kind}:${hx},${hy}`;
 
 function listed<Item>(lists: Map<string, Item[]>, key: string): Item[] {
   let list = lists.get(key);
@@ -54,9 +59,10 @@ function listed<Item>(lists: Map<string, Item[]>, key: string): Item[] {
 /**
  * What a unit's entity draws as, apart from its node, its owner's colour, its group and its stock: two
  * units of one look stand as entities that differ only in those. Whether it has an owner at all is part
- * of it, since a wild unit's entity holds none.
+ * of it, since a wild unit's entity holds none, and so is the people of its seat for a unit that names
+ * none of its own.
  */
-function lookOf(unit: Unit): string {
+function lookOf(unit: Unit, tribes: SeatTribe): string {
   const wild = unit.seat === 'wild';
   switch (unit.kind) {
     case 'building':
@@ -64,30 +70,42 @@ function lookOf(unit: Unit): string {
     case 'person':
       return JSON.stringify([
         unit.kind,
-        wild,
-        unit.tribe,
-        unit.job,
+        unit.noPeople === true ? null : (unit.tribe ?? tribes(unit.seat)),
+        unit.profession,
+        unit.hero,
+        unit.stage,
+        unit.sex,
+        unit.equipment?.weapon,
         unit.behavior,
         unit.home,
         unit.work,
         unit.crews ?? null,
         unit.experience,
       ]);
+    case 'monster':
+      return JSON.stringify([unit.kind, unit.species, unit.behavior, unit.scalePct]);
     case 'animal':
       return JSON.stringify([unit.kind, wild, unit.species, unit.behavior]);
     case 'vehicle':
-      return JSON.stringify([unit.kind, wild, unit.tribe, unit.vehicleType]);
+      return JSON.stringify([unit.kind, unit.tribe ?? tribes(unit.seat), unit.vehicleType]);
     case 'signpost':
       return JSON.stringify([unit.kind, wild]);
   }
 }
 
+/** Whether what `unit` draws as follows the people of its seat, which it names none of its own. */
+const ofSeatPeople = (unit: Unit): unit is Extract<Unit, { readonly kind: 'person' | 'vehicle' }> =>
+  (unit.kind === 'person' && unit.noPeople !== true && unit.tribe === undefined) ||
+  (unit.kind === 'vehicle' && unit.tribe === undefined);
+
 /**
- * The entity each of `units` stands as in `snapshot`, the world built from them. The world places a unit
- * on its node, and the units of one kind on one node as its entities of that kind in id order, as it
- * spawns them; a node where the counts differ, as where the world refused a unit, joins none of them.
+ * The entity each unit of `placed` stands as in `snapshot`, the world built from them. The world places
+ * a unit on its node, and the units of one kind on one node as its entities of that kind in id order, as
+ * it spawns them; a node where the counts differ, as where the world refused a unit, joins none of them.
  */
-export function joinUnits(snapshot: WorldSnapshot, units: readonly Unit[]): UnitJoin {
+export function joinUnits(snapshot: WorldSnapshot, placed: PlacedUnits): UnitJoin {
+  const { units } = placed;
+  const tribes = seatTribes(placed);
   const standing = new Map<string, Entity[]>();
   let nextId = 0;
   for (const entity of snapshot.entities) {
@@ -99,7 +117,7 @@ export function joinUnits(snapshot: WorldSnapshot, units: readonly Unit[]): Unit
     listed(standing, placeKey(kind, hx, hy)).push(entity);
   }
   const onNodes = new Map<string, Unit[]>();
-  for (const unit of units) listed(onNodes, placeKey(unit.kind, unit.hx, unit.hy)).push(unit);
+  for (const unit of units) listed(onNodes, placeKey(placedKindOf(unit), unit.hx, unit.hy)).push(unit);
   const entities = new Map<UnitId, Entity>();
   const templates = new Map<string, Placed>();
   for (const [key, here] of onNodes) {
@@ -109,11 +127,18 @@ export function joinUnits(snapshot: WorldSnapshot, units: readonly Unit[]): Unit
       const entity = there[at];
       if (entity === undefined) continue;
       entities.set(unit.id, entity);
-      const look = lookOf(unit);
+      const look = lookOf(unit, tribes);
       if (!templates.has(look)) templates.set(look, { unit, entity });
     }
   }
-  return { snapshot, units: new Map(units.map((unit) => [unit.id, unit])), entities, templates, nextId };
+  return {
+    snapshot,
+    units: new Map(units.map((unit) => [unit.id, unit])),
+    tribes,
+    entities,
+    templates,
+    nextId,
+  };
 }
 
 /** A building's own condition, which only its hit points draw; undefined for full and any other unit. */
@@ -149,13 +174,16 @@ function standingAs(entity: Entity, from: Unit, to: Unit, id: number): Entity {
 }
 
 /**
- * The snapshot of `join`'s world with `units`, the documents' units now, drawn in: a unit the documents moved
- * or gave another owner or condition stands where, as whose and as hurt as they say, one they took away is
- * gone, and one they added or gave another look stands as a unit of that look the world placed, under a new
- * id for an added one. A unit whose look the world holds no unit of keeps its entity's look, or is not drawn
- * when added; the rebuilt world draws it. The same snapshot when nothing the world placed changed.
+ * The snapshot of `join`'s world with `placed`, the documents' units now, drawn in: a unit the documents
+ * moved or gave another owner or condition stands where, as whose and as hurt as they say, one they took
+ * away is gone, and one they added or gave another look, its seat's people among it, stands as a unit of
+ * that look the world placed, under a new id for an added one. A unit whose look the world holds no unit
+ * of keeps its entity's look, or is not drawn when added; the rebuilt world draws it. The same snapshot
+ * when nothing the world placed changed.
  */
-export function drawUnitEdits(join: UnitJoin, units: readonly Unit[]): DrawnUnits {
+export function drawUnitEdits(join: UnitJoin, placed: PlacedUnits): DrawnUnits {
+  const { units } = placed;
+  const tribes = seatTribes(placed);
   /** Each entity the edits change, by id: its new form, or null for one taken away. */
   const replaced = new Map<number, Entity | null>();
   const added: Entity[] = [];
@@ -165,12 +193,12 @@ export function drawUnitEdits(join: UnitJoin, units: readonly Unit[]): DrawnUnit
   for (const unit of units) {
     held.add(unit.id);
     const built = join.units.get(unit.id);
-    if (built === unit) continue;
+    if (built === unit && !(ofSeatPeople(unit) && join.tribes(unit.seat) !== tribes(unit.seat))) continue;
     const entity = join.entities.get(unit.id);
-    const look = lookOf(unit);
+    const look = lookOf(unit, tribes);
     const template = join.templates.get(look);
     if (built !== undefined && entity !== undefined) {
-      const sameLook = lookOf(built) === look;
+      const sameLook = lookOf(built, join.tribes) === look;
       if (
         sameLook &&
         built.hx === unit.hx &&

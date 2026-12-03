@@ -4,13 +4,13 @@ import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { rewritten, ruleEdit } from './rules.js';
 import type { GroupKind } from './things.js';
 
-/** The unit kind each group kind holds. */
-const MEMBER_KIND = {
-  people: 'person',
-  vehicles: 'vehicle',
-  buildings: 'building',
-  animals: 'animal',
-} as const satisfies Record<GroupKind, Unit['kind']>;
+/** The unit kinds each group kind holds; a monster joins the people. */
+const MEMBER_KINDS: Readonly<Record<GroupKind, readonly Unit['kind'][]>> = {
+  people: ['person', 'monster'],
+  vehicles: ['vehicle'],
+  buildings: ['building'],
+  animals: ['animal'],
+};
 const MEMBERS: readonly ModelPart[] = ['units', 'rules'];
 
 const memberEdit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep): ScriptEdit => ({
@@ -20,7 +20,7 @@ const memberEdit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep
 
 /** Whether placed unit `unit` is of the kind group `group` holds. */
 export function holds(group: Group, unit: Unit): boolean {
-  return unit.kind === MEMBER_KIND[group.kind];
+  return MEMBER_KINDS[group.kind].includes(unit.kind);
 }
 
 /** The script with placed unit `unit` in group `group`, which must hold units of its kind. */

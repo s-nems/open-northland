@@ -5,7 +5,7 @@ import { checked, mapOf } from '../../support/check-findings.js';
 
 const script = playersScript({
   seats: [seatRow(0, 'blue', { control: 'human' })],
-  units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' }],
+  units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' }],
 });
 
 describe('the text checks', () => {

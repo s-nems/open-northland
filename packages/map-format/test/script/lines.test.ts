@@ -57,6 +57,13 @@ const NOTHING: LineScope = {
   building: () => {
     throw new Error('no line of this scope names a building');
   },
+  figure: () => {
+    throw new Error('no line of this scope names a figure');
+  },
+  identity: () => {
+    throw new Error('no line of this scope names an identity');
+  },
+  seatTribe: () => undefined,
 };
 
 describe('typed-line table', () => {
@@ -88,6 +95,38 @@ describe('typed-line table', () => {
     });
     expect(table.picks.weather?.map((pick) => pick.opcode)).toEqual(['SetWeather']);
     expect(table.kinds).toEqual({ FindPosByHumans: 'FindPosByHumans', SetWeather: 'weather' });
+  });
+
+  it('stores a tribe and the job after it as one figure, but where the opcode gives the tribe a role of its own', () => {
+    const rows = [
+      ['SetHuman', 'player', 'tribeName', 'jobName'],
+      ['SetAnimal', 'player', 'tribeName', 'jobName'],
+      ['CheckHumanJob', 'humanId', 'jobName'],
+    ] as const;
+    const table = lineTable(rows, {
+      ...NO_PARTS,
+      overrides: {
+        SetAnimal: {
+          tribeName: { field: 'species', value: 'tribe' },
+          jobName: { field: 'age', value: 'animalAge' },
+        },
+      },
+    });
+    expect(table.fields).toEqual({
+      SetHuman: [
+        { name: 'seat', value: 'seat', into: ['player'] },
+        { name: 'figure', value: 'figure', into: ['tribe', 'job'] },
+      ],
+      SetAnimal: [
+        { name: 'seat', value: 'seat', into: ['player'] },
+        { name: 'species', value: 'tribe', into: ['tribe'] },
+        { name: 'age', value: 'animalAge', into: ['job'] },
+      ],
+      CheckHumanJob: [
+        { name: 'people', value: 'people', into: ['humanId'] },
+        { name: 'identity', value: 'identity', into: ['job'] },
+      ],
+    });
   });
 
   it("takes a kind of our own by its fields alone, which no row of the original's tables gives", () => {
@@ -240,7 +279,7 @@ describe('typed-line table', () => {
     expect(accepts({ kind: 'unlockMap', map: 's1' })).toBe(false);
     expect(accepts({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe(true);
     const counts = [
-      { kind: 'personCount', seat: 0, job: 'carrier', count: 3 },
+      { kind: 'personCount', seat: 0, identity: { profession: 'carrier' }, count: 3 },
       { kind: 'vehicleCount', seat: 0, vehicleType: 'cart', count: 3 },
       { kind: 'buildingCount', seat: 0, houseType: 'hall', count: 3 },
     ];
@@ -256,8 +295,7 @@ describe('typed-line table', () => {
     const spawn = {
       kind: 'spawnPeople',
       seat: 0,
-      tribe: 'viking',
-      job: 'carrier',
+      figure: { profession: 'carrier' },
       point: 'p1',
       behavior: [],
       count: 1,
@@ -673,6 +711,13 @@ describe('lowering a typed line', () => {
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
     building: () => ({ typeId: 7, tribeId: 7, editName: TOKEN, level: 7, stages: 8, mapOnly: false }),
+    // A pack that plays every person as the tribe and the job his names spell.
+    figure: (figure) =>
+      'species' in figure
+        ? { tribe: figure.species, job: figure.species }
+        : { tribe: figure.tribe ?? '', job: figure.profession },
+    identity: (identity) => identity.profession,
+    seatTribe: () => undefined,
   };
   const NUMBER = 7;
   /** The look a line of sevens names: what the game reads where the original's line holds a house name. */
@@ -682,7 +727,9 @@ describe('lowering a typed line', () => {
     wildSeat: 7,
     everySeat: 7,
     tribe: TOKEN,
-    job: TOKEN,
+    figure: { tribe: TOKEN, profession: TOKEN },
+    identity: { profession: TOKEN },
+    animalAge: 'adult',
     vehicleType: TOKEN,
     good: TOKEN,
     houseType: TOKEN,

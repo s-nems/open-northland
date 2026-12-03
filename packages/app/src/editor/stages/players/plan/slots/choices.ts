@@ -255,7 +255,7 @@ export function slotListing(
       },
     );
 
-  const held = heldValue(row, target.field);
+  const held = heldValue(row, target.field, deps.shown.people());
   switch (pick.kind) {
     case 'condition': {
       const shown = listing(conditionEntries(true), held, { wide: true });

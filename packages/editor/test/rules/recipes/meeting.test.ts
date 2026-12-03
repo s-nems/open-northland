@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { meeting } from '../../../src/rules/recipes/meeting.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -29,6 +30,7 @@ describe('„Spotkanie plemienia”', () => {
         },
       },
       NAMES,
+      PEOPLE,
     );
     const { script } = swapped(model, written);
     const tribute = script.tributes.at(-1)?.id;
@@ -59,7 +61,9 @@ describe('„Spotkanie plemienia”', () => {
       after: { reveal: null, next: null, page: { held: 'pg1' } },
       tribute: null,
     } as const;
-    expect(swapped(model, meeting(model, null, values, NAMES)).script.folders.at(-1)?.rules).toHaveLength(1);
-    expect(() => meeting(model, null, { ...values, other: 0 }, NAMES)).toThrow(RangeError);
+    expect(
+      swapped(model, meeting(model, null, values, NAMES, PEOPLE)).script.folders.at(-1)?.rules,
+    ).toHaveLength(1);
+    expect(() => meeting(model, null, { ...values, other: 0 }, NAMES, PEOPLE)).toThrow(RangeError);
   });
 });

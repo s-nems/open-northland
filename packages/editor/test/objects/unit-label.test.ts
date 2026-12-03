@@ -8,7 +8,7 @@ const script = () =>
   playersScript({
     seats: [seatRow(0, 'blue')],
     units: [
-      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' },
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' },
       { id: 'u2', kind: 'signpost', hx: 4, hy: 2, seat: 0 },
     ],
   });
@@ -17,7 +17,7 @@ describe('a unit label', () => {
   it('names a unit of any kind, two alike if the author wishes, and stays canonical', () => {
     const named = setUnitLabel(setUnitLabel(script(), 'u1', ' Bjarni '), 'u2', 'Bjarni');
     expect(named.units.map((unit) => unit.label)).toEqual(['Bjarni', 'Bjarni']);
-    expect(named.units[0]).toMatchObject({ id: 'u1', kind: 'person', job: 'carrier' });
+    expect(named.units[0]).toMatchObject({ id: 'u1', kind: 'person', profession: 'carrier' });
     expect(canonicalScript(named)).toEqual(named);
   });
 

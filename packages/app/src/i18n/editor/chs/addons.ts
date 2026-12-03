@@ -97,7 +97,7 @@ export const addons = {
       keepPoint: '要塞点',
       keepRange: '建筑所在半径',
       tribe: '部队的民族',
-      jobMix: '部队的职业组成',
+      soldierMix: '部队的职业组成',
       launches: '预定的进攻',
       repeatEvery: '之后再次进攻的间隔',
       waves: '后续各波的规模（依次）',
@@ -154,7 +154,7 @@ export const addons = {
       count: '人数',
     },
     tables: {
-      jobMix: { add: '添加职业', remove: '删除职业', last: '部队至少需要一种职业。' },
+      soldierMix: { add: '添加职业', remove: '删除职业', last: '部队至少需要一种职业。' },
       launches: { add: '添加进攻', remove: '删除进攻', last: '围城至少需要一次进攻。' },
       waves: { add: '添加攻击波', remove: '删除攻击波', last: '重复的进攻至少需要一个攻击波。' },
       targets: { add: '添加进攻目标', remove: '删除进攻目标', last: '围城至少需要一个进攻目标。' },

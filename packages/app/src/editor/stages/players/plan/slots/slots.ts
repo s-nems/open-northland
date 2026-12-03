@@ -155,13 +155,14 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     (target: PlanSlotTarget, field: string, value: unknown) =>
     (plan: ComputerSeat): PlanChange => {
       if (target.list === 'actions') {
+        const of = deps.shown.people();
         const point = patrolPointIndex(field);
         const task = plan.tasks[target.index];
         if (point !== null && task?.kind === 'patrol' && point === task.points.length) {
           const grown = addPatrolPoint(plan, target.index);
-          return 'plan' in grown ? { plan: setTaskField(grown.plan, target.index, field, value) } : grown;
+          return 'plan' in grown ? { plan: setTaskField(grown.plan, target.index, field, value, of) } : grown;
         }
-        return { plan: setTaskField(plan, target.index, field, value) };
+        return { plan: setTaskField(plan, target.index, field, value, of) };
       }
       const joined = combinedIndex(field);
       const row = plan.conditions[target.index];
@@ -174,7 +175,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   const put = (target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void => {
     const row = rowOf(target);
     // A value the row holds already, chosen again, is no undo step.
-    if (row !== null && heldValue(row, target.field) === value && made === undefined) {
+    if (row !== null && heldValue(row, target.field, deps.shown.people()) === value && made === undefined) {
       closeMenu();
       target.refocus();
       return;

@@ -73,7 +73,11 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     categories.set(category, (categories.get(category) ?? 0) + amount);
   }
   const units = new Map<keyof typeof lines.units, number>();
-  for (const unit of lost.units) units.set(unit.kind, (units.get(unit.kind) ?? 0) + 1);
+  for (const unit of lost.units) {
+    // A monster is counted among the people.
+    const kind = unit.kind === 'monster' ? 'person' : unit.kind;
+    units.set(kind, (units.get(kind) ?? 0) + 1);
+  }
   const lostIds = new Set(lost.units.map((unit) => unit.id));
   const starts = script.seats.flatMap((entry) => {
     const headquarters = headquartersOf(script.units, entry.seat, deps.isHeadquarters);

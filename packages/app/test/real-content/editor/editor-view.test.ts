@@ -20,6 +20,7 @@ import {
   type LandscapeKind,
   landscapeKinds,
   type NewOwnedUnit,
+  placedAs,
   placeLandscapeObject,
   placeOwned,
   startReach,
@@ -786,7 +787,9 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         throw new Error(`no node near the first unit of player ${seat} takes a ${unit.kind}`);
       };
       let script = placedNear(model.main.script, { kind: 'building', seat, ...house });
-      script = placedNear(script, { kind: 'person', seat, tribe, job: choices.people[0]?.slug ?? '' });
+      const newcomer = placedAs({ tribe, job: choices.people[0]?.slug ?? '' }, seat, tribe, choices.played);
+      if (newcomer === undefined) throw new Error(`${tribe} has nobody of its first trade`);
+      script = placedNear(script, newcomer);
       const [building, settler] = script.units.slice(-2);
       expect([building?.kind, settler?.kind]).toEqual(['building', 'person']);
 

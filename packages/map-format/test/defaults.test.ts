@@ -92,7 +92,10 @@ describe('format defaults', () => {
     const rows: LoweringRows = {
       ...buildingRows(NAMES),
       tribes: [{ typeId: 1, id: 'viking' }],
-      jobs: [{ typeId: 9, id: 'soldier' }],
+      jobs: [
+        { typeId: 3, id: 'carrier' },
+        { typeId: 9, id: 'soldier_unarmed' },
+      ],
       goods: [
         { typeId: 4, id: 'axe' },
         { typeId: 5, id: 'sword' },
@@ -101,7 +104,7 @@ describe('format defaults', () => {
     const siege = {
       stronghold: { seat: 1, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
       tribe: 'viking',
-      jobMix: [{ job: 'soldier', weight: 1 }],
+      soldierMix: [{ weight: 1 }],
       attacks: {
         launches: [{ landPeople: 4, ships: 1, atSeconds: 600 }],
         repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },

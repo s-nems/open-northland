@@ -35,9 +35,17 @@ export const enRefusedMap = {
         one: 'The map uses an animal this version of the game does not have: {names}.',
         many: 'The map uses animals this version of the game does not have: {names}.',
       },
-      job: {
+      profession: {
         one: 'The map uses a trade this version of the game does not have: {names}.',
         many: 'The map uses trades this version of the game does not have: {names}.',
+      },
+      monster: {
+        one: 'The map uses a monster this version of the game does not have: {names}.',
+        many: 'The map uses monsters this version of the game does not have: {names}.',
+      },
+      hero: {
+        one: 'The map uses a hero this version of the game does not have: {names}.',
+        many: 'The map uses heroes this version of the game does not have: {names}.',
       },
       good: {
         one: 'The map uses a good this version of the game does not have: {names}.',
@@ -84,10 +92,24 @@ export const enRefusedMap = {
       'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has only {stages} stages of it.',
     buildingNotStaged:
       'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has it at one stage only.',
-    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
-    unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
+    unfitEquipment:
+      'A person (“{profession}”) holds “{good}”, which such a person cannot hold in that place.',
+    unfitBody: 'A child has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
     notChest: 'The map names chest contents for “{name}”, which is no chest.',
+    unofferedFigure:
+      'The map uses “{who}” of the tribe “{tribe}”, which that tribe does not have in this version of the game.',
+    unofferedIdentity: 'The map uses “{who}”, which no tribe has in this version of the game.',
+    notAPeople: 'The map makes a person of the tribe “{tribe}”, which is a tribe of monsters or animals.',
+    noOwnPeople:
+      'Player {seat} plays “{tribe}”, a tribe of monsters or animals, and a person of that player does not say which tribe he is of.',
+    editorNoOwnPeople:
+      'A player (player {seat} in the editor) plays “{tribe}”, a tribe of monsters or animals, and a person of that player does not say which tribe he is of.',
+    noSeatTribe:
+      'Something on the map belongs to player {seat}, whom the map does not have, and does not say which tribe it is of.',
+    editorNoSeatTribe:
+      'Something on the map belongs to a player the map does not have (player {seat} in the editor) and does not say which tribe it is of.',
+    noPeopleNamed: 'A rule of the map makes a person without saying which tribe he is of.',
     offMap: 'Something on the map stands outside its edges.',
     unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
     pageTextTooLong: 'A briefing page’s text is too long.',

@@ -17,7 +17,9 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import type { EquipmentPlace } from '../../objects/equipment.js';
+import { pairOfFigure } from '../../objects/played.js';
 import { NO_GROUP, ONE_PERSON } from '../catalogue.js';
+import type { LinePeople } from '../figure-slots.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { ruleEdit, ruleOf, withRule } from './rules.js';
 import { addGroup, type ThingRefusal } from './things.js';
@@ -160,13 +162,18 @@ export function equipmentOf(
  *  original, where the game refuses the equip lines as every result of ours. */
 export type EquipmentOffer = 'offered' | 'none' | 'refused';
 
-/** {@link EquipmentOffer} of `line` on the map of `meta`, `holds` telling whether a job holds any good. */
+/** {@link EquipmentOffer} of `line` on the map of `meta`, `holds` telling whether a job holds any good
+ *  and `names` the job the content plays the line's person as. */
 export function equipmentOffer(
   meta: Pick<MetaDocument, 'origin'>,
   line: PeopleLine,
   holds: (job: string) => boolean,
+  names: LinePeople,
 ): EquipmentOffer {
-  if (line.job === null || !holds(line.job)) return 'none';
+  const { figure, seat } = line;
+  const own = typeof seat === 'number' ? names.seatTribe(seat) : undefined;
+  const job = figure === null ? undefined : pairOfFigure(figure, own, names.people)?.job;
+  if (job === undefined || !holds(job)) return 'none';
   return meta.origin.kind === 'original' ? 'refused' : 'offered';
 }
 

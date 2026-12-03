@@ -1,4 +1,4 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import type { PeopleIndex, Seat, SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { type Outcome, outcomeLines } from './outcome.js';
 import { type TributeOffer, tributeOffer } from './tribute.js';
@@ -33,6 +33,7 @@ export function meeting(
   subMap: SubMapId | null,
   values: Meeting,
   names: MeetingNames,
+  people: PeopleIndex,
 ): RecipeEdit {
   const { player, other } = values;
   if (player === other) throw new RangeError(`rules: a meeting names two seats, not ${player} twice`);
@@ -43,7 +44,7 @@ export function meeting(
     const offer =
       values.tribute === null || paid === undefined
         ? undefined
-        : tributeOffer(writer, { ...values.tribute, buyer: player, seller: other }, paid, names);
+        : tributeOffer(writer, { ...values.tribute, buyer: player, seller: other }, paid, names, people);
     if (after === null || offer === null || id === undefined) return [];
     const met: RecipeRule = {
       id,

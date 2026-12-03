@@ -736,7 +736,7 @@ export const rules = {
         'da qualcuno del gruppo {people}',
       ),
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
-      jobDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
+      professionDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
       goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -816,7 +816,7 @@ export const rules = {
           "nell'area {area} vivono allo stato selvatico almeno {count} animali della specie {species}",
         ),
       },
-      peopleHaveJob: 'qualcuno del gruppo {people} ha la professione {job}',
+      peopleHaveProfession: 'qualcuno del gruppo {people} ha la professione {job}',
       goodsAmountInVehiclesInArea:
         "i veicoli del tipo {vehicleType} del giocatore {seat} nell'area {area} trasportano in tutto almeno {amount} × {good}",
       objectAtPoint: "nel punto {point} c'è un oggetto",
@@ -889,7 +889,8 @@ export const rules = {
       playSound: 'riproduci il suono {sound} nel punto {point}',
       openTribute: 'apri il tributo {tribute} dal giocatore {from} al giocatore {to}, descrizione: {text}',
       addTributeGoods: 'aggiungi al tributo {tribute}: {amount} × {good}',
-      allowJob: 'togli al giocatore {seat} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
+      allowProfession:
+        'togli al giocatore {seat} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
       allowHouseType:
         'togli al giocatore {seat} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
       addGoodsToGroup: {
@@ -901,7 +902,7 @@ export const rules = {
         separate: 'passa alla mappa {map}',
       },
       returnToMainMap: 'torna alla mappa principale',
-      discoverJob: 'il giocatore {seat} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
+      discoverProfession: 'il giocatore {seat} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
       discoverHouseType:
         "il giocatore {seat} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
       switchOffAllRules: 'disattiva tutte le regole',

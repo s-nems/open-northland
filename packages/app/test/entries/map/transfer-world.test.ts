@@ -24,7 +24,7 @@ it('boots transferred authored map and roster with the same world hash', async (
     relations: [{ from: 0, to: 1, stance: 'friend' }],
     units: [
       { id: 'u1', kind: 'building', hx: 8, hy: 4, seat: 0, houseType: 'barracks', set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 3, hy: 5, seat: 0, tribe: 'viking', job: 'builder' },
+      { id: 'u2', kind: 'person', hx: 3, hy: 5, seat: 0, profession: 'builder' },
     ],
   });
   const source = verifyMapDocuments('island', authoredTerrainDocument(), script);

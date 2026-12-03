@@ -36,11 +36,6 @@ export const HERO_JOBS: readonly { readonly hero: string; readonly job: string }
 /** The soldier's job without a weapon, which every weapon class descends from. */
 export const UNARMED_SOLDIER_JOB = 'soldier_unarmed';
 
-/** The ages an animal is made at, each with the job the pack plays it as. */
-export const ANIMAL_AGE_JOBS = { adult: 'adult_animal', baby: 'baby_animal' } as const;
-export type AnimalAge = keyof typeof ANIMAL_AGE_JOBS;
-export const ANIMAL_AGES = Object.keys(ANIMAL_AGE_JOBS) as readonly AnimalAge[];
-
 /**
  * The species a monster people's other forms are named as: a monster in its unarmed soldier job is
  * named as its people, and a form in another job the people offers takes the name here.

@@ -15,11 +15,14 @@ export const VALIDATION_STAGES = [
 ] as const;
 export type ValidationStage = (typeof VALIDATION_STAGES)[number];
 
-/** The kinds of content a map names. */
+/** The kinds of content a map names. A `profession` is a trade: the format's own professions
+ *  (`civilian`, `soldier`, `hero`) are no content names. */
 export const CONTENT_NAME_KINDS = [
   'tribe',
   'species',
-  'job',
+  'monster',
+  'profession',
+  'hero',
   'good',
   'vehicle',
   'houseType',
@@ -40,6 +43,12 @@ type OfId = {
 };
 type OfSeat = {
   readonly seat: number;
+};
+/** A person by what the map names him as; a civilian's stage and sex only where he has one. */
+type OfPerson = {
+  readonly profession: string;
+  readonly stage?: string;
+  readonly sex?: string;
 };
 type Detail = {
   /** The parser's or schema's own words, for whoever wrote the file by hand. */
@@ -110,6 +119,11 @@ export interface RefusalParams {
   'references.subMapStartsItself': None;
   /** A sub-map's script starts sub-map `id`, whose starts lead back to it. */
   'references.subMapCycle': OfId;
+  /** A person, a vehicle or a ban that names no people stands on a seat the roster does not list, or
+   *  on one that is no player's and reads as its named form, so it is of no people. */
+  'references.noSeatTribe': { readonly seat: number | string };
+  /** A person, a vehicle or a ban names the people of its own seat, which it is of without naming it. */
+  'references.ownTribeNamed': OfSeat & { readonly tribe: string };
   /** `pack` is the data pack the map's names were checked against when it was saved, absent for a
    *  converted original, which was never checked. */
   'contentNames.missing': { readonly kind: ContentNameKind; readonly name: string; readonly pack?: string };
@@ -123,11 +137,22 @@ export interface RefusalParams {
   'contentNames.buildingStageOutOfRange': OfLook & { readonly stage: number; readonly stages: number };
   /** A building of a look with one stage stands at a later one. */
   'contentNames.buildingNotStaged': OfLook & { readonly stage: number };
-  /** A placed person holds a good in a slot it does not fill, or one his job may not hold. */
-  'contentNames.unfitEquipment': { readonly job: string; readonly good: string };
-  /** A placed person whose job keeps his stage's body, a baby's or a child's, has hit points or a size
-   *  of his own. */
-  'contentNames.unfitBody': { readonly job: string };
+  /** A people has no person of the identity: not the profession, or no soldier who fights with the
+   *  weapon. `tribe` is absent where the person is of whatever people. */
+  'contentNames.unofferedFigure': OfPerson & {
+    readonly tribe?: string;
+    readonly weapon?: string;
+    readonly hero?: string;
+  };
+  /** A person names a monster's or an animal's tribe, which no person is of. */
+  'contentNames.notAPeople': { readonly tribe: string };
+  /** A person that names no people stands on a seat of a monster's or an animal's tribe. */
+  'contentNames.noOwnPeople': OfSeat & { readonly tribe: string };
+  /** A placed person holds a good in a slot it does not fill, or one his profession may not hold. */
+  'contentNames.unfitEquipment': OfPerson & { readonly good: string };
+  /** A placed person who keeps his stage's body, a baby's or a child's, has hit points or a size of
+   *  his own. */
+  'contentNames.unfitBody': OfPerson;
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
   /** The terrain names contents for an object of graphic `name`, which is no chest. */
@@ -189,12 +214,17 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'references.wrongKind': true,
   'references.subMapStartsItself': true,
   'references.subMapCycle': true,
+  'references.noSeatTribe': true,
+  'references.ownTribeNamed': true,
   'contentNames.missing': true,
   'contentNames.buildingNotInSet': true,
   'contentNames.buildingVariantRequired': true,
   'contentNames.unknownBuildingVariant': true,
   'contentNames.buildingStageOutOfRange': true,
   'contentNames.buildingNotStaged': true,
+  'contentNames.unofferedFigure': true,
+  'contentNames.notAPeople': true,
+  'contentNames.noOwnPeople': true,
   'contentNames.unfitEquipment': true,
   'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,

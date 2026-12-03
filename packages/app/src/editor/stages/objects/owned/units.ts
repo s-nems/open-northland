@@ -2,12 +2,14 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { commitUnitsEdit, houseOf, type OwnedUnit } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
-import type { ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
+import { type ScriptDocument, seatTribes, type TextId, type UnitId } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, compareLabels, formatMessage } from '../../../../i18n/index.js';
 import type { NamedSlug, PlayerChoices } from '../../../units/choices.js';
+import { monsterName } from '../../../units/names.js';
+import { playedPairs } from '../../../units/played.js';
 import { type OwnedKinds, ownedEntries, type PeopleKind } from '../catalogue/catalogue.js';
 import type { OwnedEntry } from '../catalogue/entries.js';
 import { behaviourView, type SectionFolds, type SectionView } from '../inspector/parts.js';
@@ -16,20 +18,20 @@ import type { OwnerChoice } from '../options/options.js';
 import type { Taken } from '../place/take.js';
 import type { ThingOn } from '../replacing.js';
 import type { ObjectsContent } from '../stage.js';
-import { behaviourRows, behavioursOn, IGNORES_ORDERS, peopleBehaviour } from './behaviour.js';
-import { bodyBlock, peopleBody } from './body.js';
+import { behaviourRows, behavioursOn, peopleBehaviour } from './behaviour.js';
+import { bodyBlock, type Figure, peopleBody } from './body.js';
 import { type Building, buildingConditionRow } from './condition.js';
 import { createCrew } from './crew.js';
-import { equipmentBlock, type Person, peopleHolder, takesGoods } from './equipment.js';
+import { equipmentBlock, peopleHolder } from './equipment.js';
 import { ownedOn } from './hit.js';
 import { withGivenNames } from './identity.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
-import { createPlacingKit, type PersonKit, type PlacingKit } from './placing-kit.js';
+import { createPlacingKit, type PlacingKit, takenKit } from './placing-kit.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
-/** The buildings, people, vehicles and signposts of the Obiekty stage. */
+/** The buildings, people, monsters, vehicles and signposts of the Obiekty stage. */
 export interface OwnedUnits {
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;
@@ -38,8 +40,9 @@ export interface OwnedUnits {
   readonly peopleLinks: PeopleLinks;
   /** What „Postaw” gives the people it places of their own. */
   readonly placingKit: PlacingKit;
-  /** „Cechy” and „Wyposażenie” of the selected `people`, each edit one undo step for all of them. */
-  peopleSections(people: readonly Person[]): SectionView[];
+  /** „Cechy” and „Wyposażenie” of the selected `people`, the monsters among them holding no goods, each
+   *  edit one undo step for all of them. */
+  peopleSections(people: readonly Figure[]): SectionView[];
   /** The condition of the selected `buildings` under `caption`, an edit one undo step for all of them;
    *  null for none. */
   buildingsCondition(buildings: readonly Building[], caption: string): HTMLElement | null;
@@ -95,7 +98,7 @@ export function ownedCatalogue(
 ): readonly OwnedEntry[] {
   // A trade no people may take up shows under every people, as a life stage does.
   const trades = new Set(
-    choices.tribes.flatMap((tribe) => choices.bansOf(tribe.slug).job.map((job) => job.slug)),
+    choices.tribes.flatMap((tribe) => choices.tradesOf(tribe.slug).map((job) => job.slug)),
   );
   const stages = new Set(choices.lifeStages.map(({ slug }) => slug));
   const wonders = new Set(choices.wonders.map(({ slug }) => slug));
@@ -113,7 +116,7 @@ export function ownedCatalogue(
   /** The soldier classes, or the other trades, each people may take up. */
   const tradesOf = (soldiers: boolean): PeopleKind[] =>
     choices.tribes.flatMap((tribe) => {
-      const own = new Set(choices.bansOf(tribe.slug).job.map((job) => job.slug));
+      const own = new Set(choices.tradesOf(tribe.slug).map((job) => job.slug));
       return choices.people
         .filter(
           ({ slug }) =>
@@ -150,7 +153,11 @@ export function ownedCatalogue(
     heroes: choices.tribes.flatMap((tribe) =>
       choices.heroesOf(tribe.slug).map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
     ),
-    monsters: choices.monsters.map(({ tribe, job, name }) => ({ slug: job, name, tribe })),
+    monsters: choices.monsters.map((monster) => ({
+      slug: monster.job,
+      name: monsterName({ objects: words }, monster),
+      tribe: monster.tribe,
+    })),
     vehicles: ofEvery(
       content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
     ),
@@ -222,18 +229,24 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     commit,
     select: deps.select,
   });
+  /** The people of the seat that owns `unit`, which a unit that names none is of. */
+  const seatTribe = (unit: OwnedUnit): string | undefined => seatTribes(scope.script)(unit.seat);
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
     switch (unit.kind) {
       case 'building':
         return content.housePicture(image, unit, HEADER_ART_PX);
       case 'person':
+      case 'monster': {
         // A man of no people is drawn nowhere.
+        const pair = playedPairs(scope.script, choices.played)(unit);
         return (
-          unit.noPeople !== true &&
-          content.ownedPicture(image, unit.kind, unit.job, unit.tribe, HEADER_ART_PX)
+          pair !== undefined && content.ownedPicture(image, 'person', pair.job, pair.tribe, HEADER_ART_PX)
         );
-      case 'vehicle':
-        return content.ownedPicture(image, unit.kind, unit.vehicleType, unit.tribe, HEADER_ART_PX);
+      }
+      case 'vehicle': {
+        const tribe = unit.tribe ?? seatTribe(unit) ?? '';
+        return content.ownedPicture(image, unit.kind, unit.vehicleType, tribe, HEADER_ART_PX);
+      }
       case 'signpost':
         return content.ownedPicture(image, unit.kind, '', '', HEADER_ART_PX);
     }
@@ -288,12 +301,14 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         );
       const behaviours = peopleBehaviour(
         people,
+        choices,
         () => scope.script,
         (next) => commitPeople(next, 'behaviour'),
-        choices.isHero,
       );
+      // A monster fights with what its body has, and holds no goods.
       const holder = peopleHolder(
-        people.filter((person) => takesGoods(choices, person)),
+        people.filter((figure) => figure.kind === 'person'),
+        choices,
         own.equipment.nothing,
         () => scope.script,
         (next) => commitPeople(next, 'equipment'),
@@ -345,18 +360,19 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
           const tribe = choices.houseNation(unit) ?? '';
           return { kind: unit.kind, slug: unit.houseType, tribe, owner, house: houseOf(unit) };
         }
-        case 'person': {
-          if (unit.noPeople === true) return null;
-          const kit: PersonKit = {
-            equipment: unit.equipment,
-            hitpoints: unit.hitpoints,
-            scalePct: unit.scalePct,
-            behavior: unit.behavior?.filter((trait) => trait === IGNORES_ORDERS),
-          };
-          return { kind: unit.kind, slug: unit.job, tribe: unit.tribe, owner, kit };
+        case 'person':
+        case 'monster': {
+          const pair = playedPairs(scope.script, choices.played)(unit);
+          if (pair === undefined) return null;
+          return { kind: 'person', slug: pair.job, tribe: pair.tribe, owner, kit: takenKit(unit) };
         }
         case 'vehicle':
-          return { kind: unit.kind, slug: unit.vehicleType, tribe: unit.tribe, owner };
+          return {
+            kind: unit.kind,
+            slug: unit.vehicleType,
+            tribe: unit.tribe ?? seatTribe(unit) ?? '',
+            owner,
+          };
         case 'signpost':
           return { kind: unit.kind, slug: '', tribe: '', owner };
       }

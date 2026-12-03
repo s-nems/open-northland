@@ -31,9 +31,17 @@ export const chtRefusedMap = {
         one: '地圖使用了此版本遊戲中沒有的動物：{names}。',
         many: '地圖使用了此版本遊戲中沒有的動物：{names}。',
       },
-      job: {
+      profession: {
         one: '地圖使用了此版本遊戲中沒有的職業：{names}。',
         many: '地圖使用了此版本遊戲中沒有的職業：{names}。',
+      },
+      monster: {
+        one: '地圖使用了此版本遊戲中沒有的怪物：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的怪物：{names}。',
+      },
+      hero: {
+        one: '地圖使用了此版本遊戲中沒有的英雄：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的英雄：{names}。',
       },
       good: {
         one: '地圖使用了此版本遊戲中沒有的貨物：{names}。',
@@ -78,10 +86,20 @@ export const chtRefusedMap = {
       '地圖使用了套組「{set}」中處於第 {stage} 階段的建築「{houseType}」，而此版本遊戲中它只有 {stages} 個階段。',
     buildingNotStaged:
       '地圖使用了套組「{set}」中處於第 {stage} 階段的建築「{houseType}」，而此版本遊戲中它只有一個階段。',
-    unfitEquipment: '職業為「{job}」的人持有「{good}」，而該職業不能在這個裝備欄攜帶它。',
-    unfitBody: '兒童（「{job}」）有自己的生命值或大小，但兒童的生命值和大小取決於其年齡。',
+    unfitEquipment: '某個人（「{profession}」）持有「{good}」，但他不能在這個裝備欄攜帶它。',
+    unfitBody: '兒童有自己的生命值或大小，但兒童的生命值和大小取決於其年齡。',
     notEquipment: '某條規則給人員「{good}」，但他們的任何裝備欄都放不下它。',
     notChest: '地圖為「{name}」指定了箱子內容，但它不是箱子。',
+    unofferedFigure: '地圖使用了部族「{tribe}」的「{who}」，但此版本遊戲中該部族沒有這種人。',
+    unofferedIdentity: '地圖使用了「{who}」，但此版本遊戲中沒有任何部族有這種人。',
+    notAPeople: '地圖建立了部族「{tribe}」的人，但它是怪物或動物的部族。',
+    noOwnPeople: '玩家 {seat} 使用「{tribe}」，這是怪物或動物的部族，而該玩家的某個人沒有指明自己的部族。',
+    editorNoOwnPeople:
+      '某位玩家（編輯器中為玩家 {seat}）使用「{tribe}」，這是怪物或動物的部族，而該玩家的某個人沒有指明自己的部族。',
+    noSeatTribe: '地圖上有東西屬於玩家 {seat}，但地圖上沒有這位玩家，它也沒有指明自己的部族。',
+    editorNoSeatTribe:
+      '地圖上有東西屬於地圖上不存在的玩家（編輯器中為玩家 {seat}），它也沒有指明自己的部族。',
+    noPeopleNamed: '地圖的某條規則建立了人，卻沒有指明其部族。',
     offMap: '地圖上有東西位於地圖邊界之外。',
     unlistedModuleSeat: '地圖的某個機制指向了玩家 {seat}，但地圖上沒有這位玩家。',
     pageTextTooLong: '某個簡報頁面的文字太長。',

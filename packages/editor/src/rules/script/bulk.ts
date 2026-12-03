@@ -1,4 +1,4 @@
-import { INT32_MAX, Seat } from '@open-northland/data';
+import { INT32_MAX, type PeopleIndex, Seat } from '@open-northland/data';
 import {
   ConditionLine,
   type FolderId,
@@ -103,14 +103,15 @@ type Replacement = ScriptEdit & { readonly replaced: number };
 /**
  * Every field of the lines of rules `ids` that names `from` made to name `to`: a seat for a seat, or a
  * place or group for one of the same kind. A tribe left out beside a swapped seat takes the new seat's
- * tribe, as a slot edit gives it, and is not counted. Other rules, the computer seats and the units keep
- * naming `from`.
+ * tribe, as a slot edit gives it, and is not counted; `people` is the content's, which that edit reads.
+ * Other rules, the computer seats and the units keep naming `from`.
  */
 export function replaceInRules(
   script: ScriptDocument,
   ids: readonly RuleId[],
   from: Replaced,
   to: Replaced,
+  people: PeopleIndex,
 ): Replacement {
   const kind = kindOf(script, from);
   if (kindOf(script, to) !== kind) throw new Error(`rules: ${from} and ${to} are not of one kind`);
@@ -126,7 +127,10 @@ export function replaceInRules(
     };
   let count = 0;
   const swap = (referent: unknown) => (referent === from ? to : undefined);
-  const seatTribes = { seatTribe: (seat: number) => script.seats.find((each) => each.seat === seat)?.tribe };
+  const seatTribes = {
+    seatTribe: (seat: number) => script.seats.find((each) => each.seat === seat)?.tribe,
+    people,
+  };
   /** `slot` with its referents swapped, its fields written as a slot edit writes them, so a tribe left
    *  out beside the seat goes with the seat. */
   const swapped = <Slot extends SlotLine>(slot: Slot, fields: readonly LineField[]): Slot['line'] => {

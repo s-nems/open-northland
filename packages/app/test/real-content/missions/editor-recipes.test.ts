@@ -5,10 +5,14 @@ import {
   hexDistanceBetween,
   type MapsIndexEntry,
   mapLobbySlots,
+  type PeopleIndex,
+  type PlayedPair,
+  peopleIndex,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { pairOfUnit } from '@open-northland/editor/objects';
 import {
   attackWaves,
   attitudeChange,
@@ -27,7 +31,7 @@ import {
   tributeReward,
 } from '@open-northland/editor/rules';
 import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/map-format';
-import { idNumber, loweringRowsOf } from '@open-northland/map-format';
+import { idNumber, loweringRowsOf, seatTribes } from '@open-northland/map-format';
 import { components, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -213,17 +217,28 @@ function bare(model: MapModel): void {
   model.setDocument(null, 'script', next, ['rules', 'seats']);
 }
 
-/** A placed person of a people and a trade. */
-type Person = Extract<Unit, { readonly kind: 'person'; readonly tribe: string }>;
-const isPerson = (unit: Unit): unit is Person => unit.kind === 'person' && unit.noPeople !== true;
+/** The people table of the content under test. */
+function contentPeople(): PeopleIndex {
+  const names = mapContentNamesOf(rawIrUnderTest() as ContentIr);
+  if (names === null) throw new Error('the IR under test has no ground rows');
+  return peopleIndex(names.people);
+}
 
-/** The first placed person of a people of `seat`, of `job` where given. */
+/** A placed person with the people and the job the content plays him as. */
+type Person = Pick<Unit, 'id' | 'hx' | 'hy'> & PlayedPair;
+
+/** The first placed person of a people of `seat`, played as `job` where given. */
 function unitOf(model: MapModel, seat: number, job?: string): Person {
-  const found = model.main.script.units
-    .filter(isPerson)
-    .find((unit) => unit.seat === seat && (job === undefined || unit.job === job));
-  if (found === undefined) throw new Error(`no person of seat ${seat} on the map`);
-  return found;
+  const people = contentPeople();
+  const { script } = model.main;
+  const seatTribe = seatTribes(script)(seat);
+  for (const unit of script.units) {
+    if (unit.kind !== 'person' || unit.seat !== seat) continue;
+    const pair = pairOfUnit(unit, seatTribe, people);
+    if (pair !== undefined && (job === undefined || pair.job === job))
+      return { id: unit.id, hx: unit.hx, hy: unit.hy, ...pair };
+  }
+  throw new Error(`no person of seat ${seat} on the map`);
 }
 
 /** Steps the world until mission `index` has fired `times` times or `seconds` of play went. */
@@ -282,6 +297,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             numbered: (n) => `Fala ${n}`,
             armed: (job) => `Fala: ${job}`,
           },
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
         const made = model.main.script.groups.at(-1);
@@ -405,6 +421,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             repeat: false,
           },
           { folder: 'Trybut', opening: 'Trybut otwarty', paid: 'Trybut zapłacony', tribute: 'Trybut' },
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
         const tribute = model.main.script.tributes.at(-1);
@@ -450,6 +467,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             after: { next: null, page: null },
           },
           { folder: 'Cel do wykonania', rule: 'Cel', page: 'Cel spełniony' },
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -499,6 +517,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             after: { next: next.id, page: { title: 'Na miejscu', body: 'Dotarłeś do obozu.' } },
           },
           { folder: 'Cel do wykonania', rule: 'Dotarcie', page: 'Dotarcie' },
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
         page = model.main.briefing.pages.at(-1)?.id ?? '';
@@ -686,12 +705,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         house = merge.content.buildings.at(-1)?.id ?? '';
         // The map bans the house for the seat, so only the rule's lifting of the ban allows it.
         const { script } = model.main;
-        const ban = {
-          seat: HUMAN,
-          tribe: seat?.tribe ?? '',
-          kind: 'houseType',
-          houseType: house,
-        } as const;
+        const ban = { seat: HUMAN, kind: 'houseType', houseType: house } as const;
         const start = { ...script.start, bans: [...script.start.bans, ban] };
         model.setDocument(null, 'script', { ...script, start }, ['rules', 'seats']);
         const edit = objective(
@@ -706,6 +720,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             after: { next: null, page: null },
           },
           { folder: 'Cel do wykonania', rule: 'Odblokowanie', page: 'Odblokowanie' },
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -784,6 +799,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             page: null,
           },
           REINFORCEMENT_NAMES,
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -834,6 +850,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             page: { title: 'Posiłki', body: 'Przypłynęli.' },
           },
           REINFORCEMENT_NAMES,
+          contentPeople(),
         );
         commitDocumentEdit(model, history, edit.edit);
         const [people, vehicles] = model.main.script.groups.slice(-2);
@@ -911,6 +928,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             after: { next: null, page: null },
           },
           { folder: 'Skrzynia', rule: 'Skrzynia otwarta', page: 'Skrzynia', place: 'Skrzynia' },
+          contentPeople(),
         );
         commitRecipe(model, history, edit);
       });

@@ -31,9 +31,17 @@ export const chsRefusedMap = {
         one: '地图使用了此版本游戏中没有的动物：{names}。',
         many: '地图使用了此版本游戏中没有的动物：{names}。',
       },
-      job: {
+      profession: {
         one: '地图使用了此版本游戏中没有的职业：{names}。',
         many: '地图使用了此版本游戏中没有的职业：{names}。',
+      },
+      monster: {
+        one: '地图使用了此版本游戏中没有的怪物：{names}。',
+        many: '地图使用了此版本游戏中没有的怪物：{names}。',
+      },
+      hero: {
+        one: '地图使用了此版本游戏中没有的英雄：{names}。',
+        many: '地图使用了此版本游戏中没有的英雄：{names}。',
       },
       good: {
         one: '地图使用了此版本游戏中没有的货物：{names}。',
@@ -78,10 +86,20 @@ export const chsRefusedMap = {
       '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有 {stages} 个阶段。',
     buildingNotStaged:
       '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有一个阶段。',
-    unfitEquipment: '职业为“{job}”的人持有“{good}”，而该职业不能在这个装备栏携带它。',
-    unfitBody: '儿童（“{job}”）有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
+    unfitEquipment: '某个人（“{profession}”）持有“{good}”，但他不能在这个装备栏携带它。',
+    unfitBody: '儿童有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',
     notChest: '地图为“{name}”指定了箱子内容，但它不是箱子。',
+    unofferedFigure: '地图使用了部族“{tribe}”的“{who}”，但此版本游戏中该部族没有这种人。',
+    unofferedIdentity: '地图使用了“{who}”，但此版本游戏中没有任何部族有这种人。',
+    notAPeople: '地图创建了部族“{tribe}”的人，但它是怪物或动物的部族。',
+    noOwnPeople: '玩家 {seat} 使用“{tribe}”，这是怪物或动物的部族，而该玩家的某个人没有指明自己的部族。',
+    editorNoOwnPeople:
+      '某位玩家（编辑器中为玩家 {seat}）使用“{tribe}”，这是怪物或动物的部族，而该玩家的某个人没有指明自己的部族。',
+    noSeatTribe: '地图上有东西属于玩家 {seat}，但地图上没有这位玩家，它也没有指明自己的部族。',
+    editorNoSeatTribe:
+      '地图上有东西属于地图上不存在的玩家（编辑器中为玩家 {seat}），它也没有指明自己的部族。',
+    noPeopleNamed: '地图的某条规则创建了人，却没有指明其部族。',
     offMap: '地图上有东西位于地图边界之外。',
     unlistedModuleSeat: '地图的某个机制指向了玩家 {seat}，但地图上没有这位玩家。',
     pageTextTooLong: '某个简报页面的文字太长。',

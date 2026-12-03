@@ -8,7 +8,7 @@ import {
 } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
 import { copiedText, writtenText } from '../../texts/records.js';
-import { filledSlot, type SlotLine } from '../slots.js';
+import { type SlotLine, withStoredField } from '../slots.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';
 import { setLine } from './lines.js';
 import { ruleEdit, ruleOf, setRule } from './rules.js';
@@ -45,9 +45,6 @@ type RuleText =
       readonly field: string;
     };
 
-/** A text field's value set without a seat changing, so no tribe follows. */
-const NO_SEATS = { seatTribe: () => undefined };
-
 /**
  * The text `place` names given a copy of its own, in every language it is written in, so that writing
  * it leaves the other places that share the text as they are. One undo step, „osobny tekst”. Refused,
@@ -78,7 +75,7 @@ export function ownText(script: ScriptDocument, texts: TextsDocument, place: Rul
   if (copy.refused !== null || copy.id === held.data) return unchanged(copy.refused);
   // The line stands in the list it was read from.
   const slot = { list: place.list, line } as SlotLine;
-  const filled = filledSlot(slot, { [place.field]: copy.id }, NO_SEATS);
+  const filled = withStoredField(slot, place.field, copy.id);
   const edit = setLine(script, place.rule, place.index, filled);
   return { ...edit, step, baseStrings: texts, records: copy.records, refused: null };
 }

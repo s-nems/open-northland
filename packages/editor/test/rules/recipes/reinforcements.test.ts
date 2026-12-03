@@ -4,6 +4,7 @@ import {
   type Reinforcements,
   reinforcements,
 } from '../../../src/rules/recipes/reinforcements.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -35,11 +36,10 @@ describe('„Posiłki”', () => {
   it('gives the seat its men at the arrival point by land, then moves the camera there', () => {
     const { model } = openWithScript(rulesScript());
     const [rule] =
-      swapped(model, reinforcements(model, null, BY_LAND, NAMES)).script.folders.at(-1)?.rules ?? [];
+      swapped(model, reinforcements(model, null, BY_LAND, NAMES, PEOPLE)).script.folders.at(-1)?.rules ?? [];
     const man = {
       kind: 'spawnPeople',
       seat: 0,
-      tribe: 'viking',
       point: 'p1',
       into: 'none',
       behavior: [],
@@ -48,8 +48,8 @@ describe('„Posiłki”', () => {
       active: true,
       conditions: [{ kind: 'timePassed', seconds: 900 }],
       actions: [
-        { ...man, job: 'soldier_sword_long', count: 6 },
-        { ...man, job: 'soldier_bow_long', count: 4 },
+        { ...man, figure: { profession: 'soldier', weapon: 'sword_long' }, count: 6 },
+        { ...man, figure: { profession: 'soldier', weapon: 'bow_long' }, count: 4 },
         { kind: 'moveCamera', point: 'p1' },
       ],
     });
@@ -68,7 +68,7 @@ describe('„Posiłki”', () => {
       },
       page: { held: 'pg1' },
     };
-    const { script } = swapped(model, reinforcements(model, null, values, NAMES));
+    const { script } = swapped(model, reinforcements(model, null, values, NAMES, PEOPLE));
     const [board, at, landing] = script.places.slice(-3);
     const [men, ship] = script.groups.slice(-2);
     expect([men?.kind, men?.label, ship?.kind, ship?.label]).toEqual([
@@ -95,8 +95,7 @@ describe('„Posiłki”', () => {
       {
         kind: 'spawnPeople',
         seat: 0,
-        tribe: 'viking',
-        job: 'soldier_sword_long',
+        figure: { profession: 'soldier', weapon: 'sword_long' },
         point: board?.id,
         into: men?.id,
         behavior: [],
@@ -105,7 +104,6 @@ describe('„Posiłki”', () => {
       {
         kind: 'spawnVehicle',
         seat: 0,
-        tribe: 'viking',
         vehicleType: 'ship_small',
         point: at?.id,
         into: ship?.id,
@@ -135,7 +133,7 @@ describe('„Posiłki”', () => {
     const { model } = openWithScript(rulesScript());
     const ship = { vehicleType: 'ship_small', seats: 19, at: { held: 'p1' }, board: { held: 'p1' } } as const;
     const values: Reinforcements = { ...BY_LAND, ship, camera: false };
-    const { script } = swapped(model, reinforcements(model, null, values, NAMES));
+    const { script } = swapped(model, reinforcements(model, null, values, NAMES, PEOPLE));
     expect(script.folders.at(-1)?.rules.map((rule) => rule.label)).toEqual(['Posiłki', 'Posiłki wysiadają']);
   });
 
@@ -152,7 +150,7 @@ describe('„Posiłki”', () => {
     );
     const written = swapped(
       model,
-      reinforcements(model, null, { ...BY_LAND, ship, camera: false }, NAMES),
+      reinforcements(model, null, { ...BY_LAND, ship, camera: false }, NAMES, PEOPLE),
     ).script;
     const [men, vessel] = written.groups.slice(-2);
     // The men follow the largest number of either space; the ship follows the men.
@@ -161,8 +159,8 @@ describe('„Posiłki”', () => {
 
   it('refuses no men, or more than the ship seats', () => {
     const { model } = openWithScript(rulesScript());
-    expect(() => reinforcements(model, null, { ...BY_LAND, troops: [] }, NAMES)).toThrow(RangeError);
+    expect(() => reinforcements(model, null, { ...BY_LAND, troops: [] }, NAMES, PEOPLE)).toThrow(RangeError);
     const ship = { vehicleType: 'ship_big', seats: 9, at: { held: 'p1' }, board: { held: 'p1' } } as const;
-    expect(() => reinforcements(model, null, { ...BY_LAND, ship }, NAMES)).toThrow(RangeError);
+    expect(() => reinforcements(model, null, { ...BY_LAND, ship }, NAMES, PEOPLE)).toThrow(RangeError);
   });
 });

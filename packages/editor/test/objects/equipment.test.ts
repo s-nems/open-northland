@@ -3,7 +3,8 @@ import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setEquipment, sharedAt } from '../../src/objects/equipment.js';
 import { setJob } from '../../src/objects/owned.js';
-import { scriptWithUnits } from '../fixtures/players.js';
+import { PEOPLE } from '../fixtures/people.js';
+import { oneSeatScript, scriptWithUnits } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -13,9 +14,9 @@ const SOLDIER: Unit = {
   hx: 4,
   hy: 4,
   seat: 0,
-  tribe: 'viking',
-  job: 'soldier_sword',
+  profession: 'soldier',
 };
+const WOMAN = { profession: 'civilian', sex: 'female' } as const;
 const ONE: ReadonlySet<UnitId> = new Set(['u1']);
 const BOTH: ReadonlySet<UnitId> = new Set(['u1', 'u2']);
 const personOf = (script: ScriptDocument) => {
@@ -45,7 +46,7 @@ describe('setEquipment', () => {
 
   it('gives every selected person the good in one script and leaves the others as they were', () => {
     const second: Unit = { ...SOLDIER, id: 'u2', equipment: { armor: 'armor_leather', misc: ['mead'] } };
-    const woman: Unit = { ...SOLDIER, id: 'u3', job: 'woman' };
+    const woman: Unit = { ...SOLDIER, id: 'u3', ...WOMAN };
     const script = scriptWithUnits([SOLDIER, second, woman]);
     const armed = setEquipment(script, BOTH, 'armor', 'armor_chain');
     expect(armed.units.map((unit) => (unit.kind === 'person' ? unit.equipment : null))).toEqual([
@@ -73,9 +74,13 @@ describe('setEquipment', () => {
   });
 
   it('takes off with a change of trade the goods the new trade may not hold', () => {
-    const geared = scriptWithUnits([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
+    const geared = oneSeatScript([{ ...SOLDIER, equipment: { armor: 'armor_chain', misc: ['mead'] } }]);
     const civilian = (_job: string, good: string) => good !== 'armor_chain';
-    const rules = (holds: (job: string, good: string) => boolean) => ({ holds, takesBody: () => true });
+    const rules = (holds: (job: string, good: string) => boolean) => ({
+      holds,
+      takesBody: () => true,
+      people: PEOPLE,
+    });
     expect(personOf(setJob(geared, 'u1', 'carrier', rules(civilian))).equipment).toEqual({ misc: ['mead'] });
     expect(
       personOf(
@@ -86,6 +91,6 @@ describe('setEquipment', () => {
           rules(() => false),
         ),
       ),
-    ).toEqual({ ...SOLDIER, job: 'woman' });
+    ).toEqual({ ...SOLDIER, ...WOMAN });
   });
 });

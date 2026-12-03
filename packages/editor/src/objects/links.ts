@@ -1,5 +1,6 @@
 import type { Person, ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { BuildingHouse } from './building-house.js';
+import type { JobOf } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;
@@ -38,6 +39,7 @@ type LinkedBuilding =
 
 /** What the links read of the content. */
 export interface LinkRules {
+  readonly jobOf: JobOf;
   /** What a building of `house` is; undefined for a house the content lacks, which the game places no
    *  building of. */
   building(house: BuildingHouse): LinkedBuilding | undefined;
@@ -48,7 +50,8 @@ export interface LinkRules {
 
 /** What `person` may be linked to; a man of no people, who has no trade, to nothing. */
 export function linkRolesOf(person: Person, rules: LinkRules): ReturnType<LinkRules['person']> {
-  return person.job === undefined ? NO_LINKS : rules.person(person.job);
+  const job = rules.jobOf(person);
+  return job === undefined ? NO_LINKS : rules.person(job);
 }
 const NO_LINKS = { home: false, work: false } as const;
 
@@ -103,7 +106,7 @@ export function linkIndex(script: ScriptDocument, rules: LinkRules): LinkIndex {
     if (unit.kind !== 'person') continue;
     const stored = storedLinks(unit);
     if (stored.length === 0) continue;
-    const job = unit.job ?? '';
+    const job = rules.jobOf(unit) ?? '';
     const can = linkRolesOf(unit, rules);
     const links = stored.map(({ role, building: id }): PersonLink => {
       const building = buildings.get(id);
@@ -195,7 +198,7 @@ export function linkTo(
     .find((link) => link.building === building)?.refused;
   if (refused !== undefined && refused !== null) return { refused };
   // A person earlier in the units than those the building holds would take a place from one of them.
-  return isFull(script, building, role, unit.job ?? '', index, rules)
+  return isFull(script, building, role, rules.jobOf(unit) ?? '', index, rules)
     ? { refused: 'full' }
     : { script: trial };
 }

@@ -27,7 +27,9 @@ type NameKind = keyof Reasons['missingNames'];
 const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
   tribe: 'tribe',
   species: 'species',
-  job: 'job',
+  monster: 'monster',
+  profession: 'profession',
+  hero: 'hero',
   good: 'good',
   vehicle: 'vehicle',
   houseType: 'building',
@@ -155,6 +157,14 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
       return reasons.dangling;
     case 'references.wrongKind':
       return wrongKindText(params, reasons);
+    case 'references.noSeatTribe':
+      return (
+        seatNumberText(seats.editor ? reasons.editorNoSeatTribe : reasons.noSeatTribe, params, seats) ??
+        reasons.noPeopleNamed
+      );
+    // A tribe written where it is left out says what the map without it says.
+    case 'references.ownTribeNamed':
+      return reasons.damaged;
     case 'references.subMapStartsItself':
       return reasons.subMapStartsItself;
     case 'references.subMapCycle':
@@ -172,17 +182,30 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'contentNames.buildingStageOutOfRange':
     case 'contentNames.buildingNotStaged':
       return buildingStageText(first.reason, params, reasons);
-    case 'contentNames.unfitEquipment': {
-      const job = stringParam(params, 'job');
-      const good = stringParam(params, 'good');
-      return job === undefined || good === undefined
+    case 'contentNames.unofferedFigure': {
+      const who = figureName(params);
+      const tribe = stringParam(params, 'tribe');
+      if (who === undefined) return reasons.damaged;
+      return tribe === undefined
+        ? formatMessage(reasons.unofferedIdentity, { who })
+        : formatMessage(reasons.unofferedFigure, { who, tribe });
+    }
+    case 'contentNames.notAPeople':
+      return withTexts(reasons.notAPeople, params, ['tribe']) ?? reasons.damaged;
+    case 'contentNames.noOwnPeople': {
+      const seat = numberParam(params, 'seat');
+      const tribe = stringParam(params, 'tribe');
+      return seat === undefined || tribe === undefined
         ? reasons.damaged
-        : formatMessage(reasons.unfitEquipment, { job, good });
+        : formatMessage(seats.editor ? reasons.editorNoOwnPeople : reasons.noOwnPeople, {
+            seat: seats.number(seat),
+            tribe,
+          });
     }
-    case 'contentNames.unfitBody': {
-      const job = stringParam(params, 'job');
-      return job === undefined ? reasons.damaged : formatMessage(reasons.unfitBody, { job });
-    }
+    case 'contentNames.unfitEquipment':
+      return withTexts(reasons.unfitEquipment, params, ['profession', 'good']) ?? reasons.damaged;
+    case 'contentNames.unfitBody':
+      return reasons.unfitBody;
     case 'contentNames.notEquipment': {
       const good = stringParam(params, 'good');
       return good === undefined ? reasons.damaged : formatMessage(reasons.notEquipment, { good });
@@ -239,6 +262,12 @@ function missingNamesText(stage: ShownStage, reasons: Reasons): string {
   return formatMessage(names.length === 1 && more === 0 ? forms.one : forms.many, {
     names: more > 0 ? formatMessage(reasons.moreNames, { names: listed, count: more }) : listed,
   });
+}
+
+/** What a reason calls a person the content lacks: a hero by his name, an armed soldier by his weapon,
+ *  any other by his profession. */
+function figureName(params: ShownRefusal['params']): string | undefined {
+  return stringParam(params, 'hero') ?? stringParam(params, 'weapon') ?? stringParam(params, 'profession');
 }
 
 function seatWithoutUnitText(params: ShownRefusal['params'], seats: SeatNaming, reasons: Reasons): string {

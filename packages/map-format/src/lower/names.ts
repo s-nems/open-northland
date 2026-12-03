@@ -4,16 +4,32 @@ import {
   type BuildingLookRows,
   buildingLooks,
   contentJoins,
+  type Figure,
+  type PeopleRows,
+  type PersonIdentity,
+  type PlayedPair,
+  peopleIndex,
+  peopleTable,
   type ResolvedBuilding,
 } from '@open-northland/data';
 import { ScriptNotLowered } from './refusal.js';
 
-/** The content rows a script document's names are lowered through: the rows the content joins and the
- *  building looks read, and the experience tracks. */
-export type LoweringRows = AuthoredJoinRows &
+/** The content rows a script document's names are lowered through: the rows the content joins, the
+ *  building looks and the people table read, and the experience tracks. */
+export type LoweringRows = JoinedLanes<AuthoredJoinRows, PeopleRows> &
   Pick<BuildingLookRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildingSets' | 'buildingLooks'> & {
     readonly jobExperience?: readonly { readonly typeId?: number; readonly id?: string }[];
   };
+
+/** The lanes of two row views, a lane both read as rows that hold the fields of both. */
+type JoinedLanes<A, B> = {
+  readonly [Lane in keyof A | keyof B]?: readonly (RowOf<A, Lane> & RowOf<B, Lane>)[];
+};
+type RowOf<Rows, Lane> = Lane extends keyof Rows
+  ? NonNullable<Rows[Lane]> extends readonly (infer Row)[]
+    ? Row
+    : unknown
+  : unknown;
 
 /** Every table the lowering reads, so a table it gains is a compile error here. */
 const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
@@ -28,6 +44,7 @@ const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   landscapeGfx: true,
   vehicles: true,
   animals: true,
+  weapons: true,
   jobExperience: true,
 };
 
@@ -48,6 +65,14 @@ export interface LoweringNames {
   seatTribe(name: string, where: string): number;
   /** A civilization, monster or living animal species, as a created creature names one. */
   tribe(name: string, where: string): number;
+  /** The tribe and job, by their slugs, the content plays `figure` as on a seat of people `seatTribe`:
+   *  throws for a figure that names no people on a seat without one, as for an id that names nothing. */
+  figure(figure: Figure, seatTribe: string | undefined, where: string): PlayedPair;
+  /** The slug of the job the content plays `identity` as, of whatever people. */
+  identity(identity: PersonIdentity, where: string): string;
+  /** The slugs of the soldier jobs of people `tribe`, unarmed first, in job number order. */
+  soldierJobs(tribe: string): readonly string[];
+  /** The type id of the job of slug `name`. */
   job(name: string, where: string): number;
   good(name: string, where: string): number;
   houseType(name: string, where: string): number;
@@ -61,6 +86,7 @@ export interface LoweringNames {
 export function loweringNames(rows: LoweringRows): LoweringNames {
   const joins = contentJoins(rows);
   const looks = buildingLooks(rows);
+  const people = peopleIndex(peopleTable(rows));
   const tracks = new Map<string, number>();
   for (const { typeId, id } of rows.jobExperience ?? []) {
     if (typeId !== undefined && id !== undefined && !tracks.has(id)) tracks.set(id, typeId);
@@ -75,6 +101,20 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
   return {
     seatTribe: known((name) => joins.tribe(name)),
     tribe: known((name) => joins.tribe(name) ?? joins.species(name)),
+    figure(figure, seatTribe, where) {
+      const played = people.played(figure, seatTribe);
+      if (!('miss' in played)) return played;
+      throw new ScriptNotLowered(
+        played.miss === 'noTribe' ? 'danglingReference' : 'unknownName',
+        `${where} (${played.miss})`,
+      );
+    },
+    identity(identity, where) {
+      const job = people.jobOf(identity);
+      if (job === undefined) throw new ScriptNotLowered('unknownName', `${where} (${identity.profession})`);
+      return job;
+    },
+    soldierJobs: (tribe) => people.soldierJobs(tribe),
     job: known((name) => joins.job(name)),
     good: known((name) => joins.good(name)),
     houseType: known((name) => joins.buildingType(name)),

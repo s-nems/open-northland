@@ -119,6 +119,7 @@ signal or tribute.
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
+| `figureNotPlayed` | a tribe and job no document names: a pair the tribe does not offer, an animal's tribe, a job no person has |
 
 **Lost.** A row the game reads that no typed field holds is left out and counted as lost: it may
 change play. No shipped map has one.
@@ -129,6 +130,8 @@ change play. No shipped map has one.
 | `nameWithoutRecord` | names a tribe, job, house type or good without a slug |
 | `nameUnfaithful` | bans a job, house type or good whose slug another record takes; the game still bans it |
 | `valueOutOfRange` | holds a number outside its field's range |
+| `figureNotPlayed` | is a task making people, a paper or a ban of a tribe and job no document names |
+| `partialSoldierBan` | bans some of a tribe's soldier jobs and not all; a ban of the soldier bans every one |
 | `externalOfRepeatedSlot` | repeats `OnExternal` for a computer slot (the game reads its flag) |
 | `ruleHeaderOutOfRange` | is a rule `description` that is no text id |
 | `allowRow` | is an allowing `[allowedthings]` row; the format holds bans only |
@@ -151,6 +154,10 @@ change play. No shipped map has one.
 | `unitOffMap` | places a unit off the map |
 | `buildingOnTakenNode` | places a building on an earlier building's node |
 | `unitOfNoSeat` | places a non-animal unit of a non-seat player |
+| `unitNotOffered` | places a settler of a job his tribe does not offer; the world build skips him |
+| `unitOfAnimalTribe` | places a settler of an animal's tribe |
+| `unitJobNotAPerson` | places a settler of a vehicle crew's or an animal age's job |
+| `monsterDetail` | gives a monster what only a person holds: a gathered good, a home, a work place, a vehicle, experience or a family |
 | `unitDetailUnresolved` | stocks or gathers a recordless good; the unit stays |
 | `linkToNothing` | attaches, seats or links a person to something unplaced |
 | `repeatedRole` | sets a role a later row replaces; the game keeps the last |
@@ -236,7 +243,7 @@ them. The exact fields and bounds are in `packages/data/src/map-modules/schema.t
 
 | Module | What it does |
 | --- | --- |
-| `siege` | A stronghold seat keeps a growing guard at its keep and sends attacks against every occupied target seat, both of the soldier trades in `jobMix` (another trade sends nobody): `attacks.launches` at fixed times, then `attacks.repeat`; each target names the raider seat that attacks it, the point its men march on and its sea landings. Optional parts: `landings` (ships), `catapults` (lost ones return), `builders`, `porters`, `towerGarrison` |
+| `siege` | A stronghold seat keeps a growing guard at its keep and sends attacks against every occupied target seat, both of the soldiers in `soldierMix`: `attacks.launches` at fixed times, then `attacks.repeat`; each target names the raider seat that attacks it, the point its men march on and its sea landings. Optional parts: `landings` (ships), `catapults` (lost ones return), `builders`, `porters`, `towerGarrison` |
 | `gearSchedule` | At each step every soldier of the listed seats gets the step's goods and weapon upgrades, as does every soldier those seats create later; a hero-glow soldier (behaviour bit 19) keeps his gear |
 | `deathDrops` | Fallen characters of the listed seats drop nothing |
 

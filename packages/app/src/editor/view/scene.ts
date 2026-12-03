@@ -151,7 +151,7 @@ export async function buildMapScene(
       tribes,
     );
     gate = createWorldGate(art, ({ world, request, documents }) =>
-      drawn?.show(world, request, documents.script.units),
+      drawn?.show(world, request, documents.script),
     );
     const bodies = worldBodySheet(growing.sheet, pack, terrain, ir);
     await boot.begin('terrain');
@@ -226,12 +226,12 @@ export async function buildMapScene(
         content,
         pack,
         params,
-        units: () => scopeOf(model, subMap).script.units,
+        placed: () => scopeOf(model, subMap).script,
         lowered: () => loweredScript(model, subMap, ir)?.entities ?? null,
       },
       world,
       request,
-      documents.script.units,
+      documents.script,
     );
     const materials = groundMaterials(ir);
     const naming = content ?? sandboxContent();

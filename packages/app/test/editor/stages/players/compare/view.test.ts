@@ -23,8 +23,8 @@ const person = (id: string, seat: number, hx: number) => ({
   hx,
   hy: 100,
   seat,
-  tribe: 'viking',
-  job: 'woman',
+  profession: 'civilian',
+  sex: 'female',
 });
 /** Seat 0 starts with two people, seat 1 with one, seat 2 has no headquarters, seat 3 is closed. */
 const FIELDS = {

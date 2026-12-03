@@ -25,6 +25,7 @@ import {
   seatOr,
 } from '../ids.js';
 import { CASUALTY_TALLIES } from './lines.js';
+import { Figure } from './identity.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;
@@ -232,8 +233,8 @@ export const AiTask = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('spawnPeople'),
     ...weighted,
-    tribe: ContentName,
-    job: ContentName,
+    /** Whom the task makes; a figure without a tribe is of the people of the computer's seat. */
+    figure: Figure,
     point: AiPoint,
     /** The people group the spawned people join, or `none`. */
     into: z.union([PeopleGroupId, z.literal(NO_GROUP)]),

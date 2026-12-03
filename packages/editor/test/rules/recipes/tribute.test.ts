@@ -1,6 +1,7 @@
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { type TributeReward, tributeReward } from '../../../src/rules/recipes/tribute.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -21,7 +22,7 @@ const SHOP: TributeReward = {
 describe('„Trybut: zapłać i dostań”', () => {
   it('opens the tribute with its whole price at the start, and rewards the payment once', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, texts } = swapped(model, tributeReward(model, null, SHOP, NAMES));
+    const { script, texts } = swapped(model, tributeReward(model, null, SHOP, NAMES, PEOPLE));
     const tribute = script.tributes.at(-1);
     expect(tribute).toEqual({ id: 'tr0', label: 'Trybut' });
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
@@ -49,7 +50,7 @@ describe('„Trybut: zapłać i dostań”', () => {
 
   it('asks the same price again after each payment of a tribute that opens again', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, tributeReward(model, null, { ...SHOP, repeat: true }, NAMES));
+    const { script } = swapped(model, tributeReward(model, null, { ...SHOP, repeat: true }, NAMES, PEOPLE));
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     // The paid rule opens the tribute anew and switches itself on, with no pause before the next reward.
     expect(paid?.repeat).toBeUndefined();
@@ -61,8 +62,8 @@ describe('„Trybut: zapłać i dostań”', () => {
   it('refuses a price without goods, with more than a tribute asks or with a good twice', () => {
     const { model } = openWithScript(rulesScript());
     const many = Array.from({ length: MISSION_TRIBUTE_GOODS + 1 }, (_, n) => ({ good: `g${n}`, amount: 1 }));
-    expect(() => tributeReward(model, null, { ...SHOP, price: [] }, NAMES)).toThrow(RangeError);
-    expect(() => tributeReward(model, null, { ...SHOP, price: many }, NAMES)).toThrow(RangeError);
+    expect(() => tributeReward(model, null, { ...SHOP, price: [] }, NAMES, PEOPLE)).toThrow(RangeError);
+    expect(() => tributeReward(model, null, { ...SHOP, price: many }, NAMES, PEOPLE)).toThrow(RangeError);
     expect(() =>
       tributeReward(
         model,
@@ -72,6 +73,7 @@ describe('„Trybut: zapłać i dostań”', () => {
           price: [SHOP.price[0], SHOP.price[0]].flatMap((each) => (each === undefined ? [] : [each])),
         },
         NAMES,
+        PEOPLE,
       ),
     ).toThrow(RangeError);
   });
@@ -84,7 +86,7 @@ describe('„Trybut: zapłać i dostań”', () => {
       reward: { kind: 'attitude', other: 1, stance: 'neutral' },
     };
     const [opening, paid] =
-      swapped(model, tributeReward(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+      swapped(model, tributeReward(model, null, values, NAMES, PEOPLE)).script.folders.at(-1)?.rules ?? [];
     expect(opening?.conditions).toEqual([{ kind: 'seatInArea', seat: 0, area: 'a1' }]);
     expect(paid?.actions).toEqual([
       { kind: 'setStance', from: 0, to: 1, stance: 'neutral' },

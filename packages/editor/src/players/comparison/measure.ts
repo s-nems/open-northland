@@ -1,6 +1,7 @@
 import { HALF_CELLS_PER_CELL, type MapNode, type Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
+import { isFigure } from '../../objects/played.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
 import { nodesWithin } from '../placing.js';
 
@@ -29,10 +30,10 @@ export function seatCounts(
 ): ReadonlyMap<Seat, { readonly people: number; readonly buildings: number }> {
   const counts = new Map<Seat, { people: number; buildings: number }>();
   for (const unit of units) {
-    if (unit.kind !== 'person' && unit.kind !== 'building') continue;
+    if (!isFigure(unit) && unit.kind !== 'building') continue;
     const held = counts.get(unit.seat) ?? { people: 0, buildings: 0 };
-    if (unit.kind === 'person') held.people++;
-    else held.buildings++;
+    if (unit.kind === 'building') held.buildings++;
+    else held.people++;
     counts.set(unit.seat, held);
   }
   return counts;

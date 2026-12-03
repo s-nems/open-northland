@@ -179,6 +179,7 @@ export {
   type Group,
   groupIdOf,
   LOBBY_HIDDEN_KEY,
+  type Monster,
   NO_OBJECTIVE,
   numberedGroup,
   type ObjectiveCountdown,
@@ -194,11 +195,14 @@ export {
   ScriptDocument,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
+  type SeatTribe,
+  seatTribes,
   Start,
   Unit,
   VICTORY_ROW_KINDS,
   type VictoryRow,
 } from './script/document.js';
+export { Figure, Identity, PersonKit } from './script/identity.js';
 export {
   ActionLine,
   CASUALTY_TALLIES,
@@ -303,6 +307,7 @@ export {
   type TextDocuments,
 } from './texts/text-documents.js';
 export { assetRefusals } from './validate/assets.js';
+export { forEachScriptFigure, type ScriptFigure } from './validate/figures.js';
 export {
   CONTENT_NAME_KINDS,
   type ContentNameKind,

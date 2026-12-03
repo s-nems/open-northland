@@ -2,6 +2,7 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { freePosts, type LinkRules, linkIndex, linkTo, unlink } from '../../src/objects/links.js';
 import { withoutUnits } from '../../src/players/unit-removal.js';
+import { JOB_OF, playedAs } from '../fixtures/people.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { findingsOf, mapOf } from '../support/check-findings.js';
 
@@ -9,6 +10,7 @@ type Unit = ScriptDocument['units'][number];
 
 /** A hut houses one family; a farm employs two farmers and a carrier. */
 const RULES: LinkRules = {
+  jobOf: JOB_OF,
   building({ houseType }) {
     if (houseType === 'hut') return { kind: 'home', families: 1 };
     if (houseType === 'farm')
@@ -39,8 +41,7 @@ const person = (id: Unit['id'], job: string, links: Links = {}, seat = 0): Unit 
   hx: 20,
   hy: 20,
   seat,
-  tribe: 'viking',
-  job,
+  ...playedAs(job),
   ...links,
 });
 const scriptOf = (units: readonly Unit[]) =>

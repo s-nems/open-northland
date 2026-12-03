@@ -7,10 +7,12 @@ import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from 
  * and a reader also accepts written out; `none`, that the document holds none of it (no name, label,
  * cap, flag, entry, place or module part), which lowering writes as the game's form of nothing;
  * `standard`, that the map leaves the matter to the game's standard rules or to the room, which only
- * a field that configures nothing at all may do. A field is keyed by its path: keys joined by `.`, a
- * list's entries at the list's path, a union's member as `[kind=<kind>]`.
+ * a field that configures nothing at all may do; `ownPeople`, that the person, vehicle or ban is of
+ * the people the roster gives its seat, which lowering writes out and no document names. A field is
+ * keyed by its path: keys joined by `.`, a list's entries at the list's path, a union's member as
+ * `[kind=<kind>]`.
  */
-export type FormatDefault = { readonly value: unknown } | 'none' | 'standard';
+export type FormatDefault = { readonly value: unknown } | 'none' | 'standard' | 'ownPeople';
 
 /** The stage an absent `stage` of a building stands for: its look's first. */
 export const FIRST_BUILDING_STAGE = 0;
@@ -46,7 +48,22 @@ const addedFields = (list: string, kinds: Readonly<Record<string, readonly LineF
       ),
     ),
   );
-const UNIT_KINDS = ['building', 'person', 'animal', 'vehicle', 'signpost'];
+/** The tribe of every kind of the list at `list`, absent for the people of the seat. */
+const ownPeople = (list: string, kinds: readonly string[]) =>
+  Object.fromEntries(kinds.map((kind) => [`${list}[kind=${kind}].tribe`, 'ownPeople' as const]));
+const UNIT_KINDS = ['building', 'person', 'monster', 'animal', 'vehicle', 'signpost'];
+/** The fields of who a person is that mean none when absent: no hero, a grown person, a man. */
+const IDENTITY_FIELDS = ['hero', 'stage', 'sex'];
+/** An identity at `path`, where a soldier's weapon stands beside it: absent, he is unarmed. */
+const identityAt = (path: string): Record<string, FormatDefault> =>
+  Object.fromEntries([...IDENTITY_FIELDS, 'weapon'].map((field) => [`${path}.${field}`, 'none' as const]));
+/** A figure at `path`: an identity whose absent tribe is the people of its seat. */
+const figureAt = (path: string): Record<string, FormatDefault> => ({
+  [`${path}.tribe`]: 'ownPeople',
+  ...identityAt(path),
+});
+const FIGURE_ACTIONS = ['spawnPeople', 'allowProfession', 'discoverProfession'];
+const IDENTITY_CONDITIONS = ['personCount', 'workerCount', 'peopleHaveProfession'];
 const IDENTIFIED_CONDITIONS = [
   'always',
   'timeSinceStart',
@@ -117,6 +134,16 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...addedFields('folders.rules.actions', RESULT_FIELDS),
   'folders.rules.repeat': 'none',
   'folders.rules.skip': 'none',
+  ...Object.assign(
+    {},
+    ...FIGURE_ACTIONS.map((kind) => figureAt(`folders.rules.actions[kind=${kind}].figure`)),
+  ),
+  'folders.rules.actions[kind=spawnVehicle].tribe': 'ownPeople',
+  ...figureAt('folders.rules.conditions[kind=professionDiscovered].figure'),
+  ...Object.assign(
+    {},
+    ...IDENTITY_CONDITIONS.map((kind) => identityAt(`folders.rules.conditions[kind=${kind}].identity`)),
+  ),
   'folders.rules.actions[kind=spawnBuilding].variant': 'none',
   'folders.rules.actions[kind=spawnBuilding].stage': { value: FIRST_BUILDING_STAGE },
   'computer.disabled': 'none',
@@ -137,6 +164,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS, 'disband'], 'label'),
   ...absent('computer.tasks', [...WEIGHTED_TASKS, ...UNWEIGHTED_TASKS], 'inactive'),
   ...absent('computer.tasks', BAND_TASKS, 'soldiers.max'),
+  ...figureAt('computer.tasks[kind=spawnPeople].figure'),
   'computer.tasks[kind=spawnPeople].once': 'none',
   'computer.tasks[kind=patrol].pauseSeconds': { value: PATROL_DEFAULT_PAUSE_SECONDS },
   'computer.tasks[kind=build].count': { value: BUILD_DEFAULT_COUNT },
@@ -154,7 +182,9 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'modules.siege.catapults': 'none',
   'modules.siege.builders': 'none',
   'modules.siege.porters': 'none',
+  'modules.siege.soldierMix.weapon': 'none',
   'modules.siege.towerGarrison': 'none',
+  'modules.siege.towerGarrison.posts.weapon': 'none',
   'modules.gearSchedule': 'standard',
   'modules.gearSchedule.steps.notice': 'none',
   'modules.gearSchedule.steps.notice.description': 'none',
@@ -163,13 +193,18 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'modules.gearSchedule.steps.grants.extraChancePct': { value: MODULE_DEFAULTS.extraChancePct },
   'modules.gearSchedule.steps.weaponUpgrades': 'none',
   'modules.deathDrops': 'standard',
+  ...ownPeople('start.bans', ['profession', 'houseType', 'good']),
+  ...absent('start.bans', ['profession'], ...IDENTITY_FIELDS),
+  ...identityAt('start.papers[kind=learnPermit]'),
   ...absent('units', UNIT_KINDS, 'label'),
-  ...absent('units', ['building', 'person', 'animal', 'vehicle'], 'group'),
+  ...absent('units', ['building', 'person', 'monster', 'animal', 'vehicle'], 'group'),
   ...absent('units', ['building', 'vehicle'], 'stock'),
   'units[kind=building].variant': 'none',
   'units[kind=building].stage': { value: FIRST_BUILDING_STAGE },
   'units[kind=building].conditionPct': 'none',
-  ...absent('units', ['person', 'animal'], 'behavior'),
+  ...absent('units', ['person', 'monster', 'animal'], 'behavior'),
+  ...ownPeople('units', ['person', 'vehicle']),
+  ...absent('units', ['person'], ...IDENTITY_FIELDS),
   'units[kind=person].gathers': 'none',
   'units[kind=person].home': 'none',
   'units[kind=person].work': 'none',
@@ -177,12 +212,15 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=person].crews.inside': 'none',
   'units[kind=person].experience': 'none',
   'units[kind=person].equipment': 'none',
+  'units[kind=person].equipment.weapon': 'none',
   'units[kind=person].equipment.armor': 'none',
   'units[kind=person].equipment.boots': 'none',
   'units[kind=person].equipment.tool': 'none',
   'units[kind=person].equipment.misc': 'none',
   'units[kind=person].hitpoints': 'standard',
   'units[kind=person].scalePct': 'none',
+  'units[kind=monster].hitpoints': 'standard',
+  'units[kind=monster].scalePct': 'none',
 };
 
 /** The meta document's optional fields. */

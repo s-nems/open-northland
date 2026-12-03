@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
+import { type Figure, peopleIndex } from '@open-northland/data';
 import { defaultEditorDocument } from '@open-northland/editor/model';
 import {
   heldSlots,
   heldValue,
   isPlanCondition,
   type PlanCondition,
+  type PlanPeople,
   type PlanTask,
   planPick,
   SIGNAL_FIELD,
@@ -29,13 +30,17 @@ import {
 } from '@open-northland/editor/rules';
 import {
   ComputerSeat,
+  forEachScriptFigure,
   idNumber,
   type MetaDocument,
   type ScriptDocument,
+  seatTribes,
   type TextsDocument,
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { mapContentNamesOf } from '../../../src/content/map/content-names.js';
 import { mapNames } from '../../../src/editor/reading/names.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { pluralForm } from '../../../src/i18n/index.js';
@@ -83,6 +88,7 @@ function writtenBack(
   at: number,
   field: string,
   script: ScriptDocument,
+  of: PlanPeople,
 ): ComputerSeat | null {
   if (field === SIGNAL_FIELD && row.kind === 'signalRaised') {
     const held = heldSlots(plan);
@@ -92,10 +98,10 @@ function writtenBack(
     const back = 'plan' in away ? setSignal(away.plan, at, row.signal) : away;
     return 'plan' in back ? back.plan : null;
   }
-  const value = heldValue(row, field);
+  const value = heldValue(row, field, of);
   return isPlanCondition(row)
     ? setConditionField(plan, at, field, value)
-    : setTaskField(plan, at, field, value);
+    : setTaskField(plan, at, field, value, of);
 }
 
 type Tally = Record<string, number>;
@@ -119,7 +125,28 @@ function total(reports: ReadonlyMap<string, ScriptLiftReport>, part: Counts): Ta
 }
 
 /** The reasons a placement of the source is left out as a unit. */
-const UNIT_DROPS = ['unitNameUnresolved', 'unitOffMap', 'buildingOnTakenNode', 'unitOfNoSeat'] as const;
+const UNIT_DROPS = [
+  'unitNameUnresolved',
+  'unitOffMap',
+  'buildingOnTakenNode',
+  'unitOfNoSeat',
+  'unitNotOffered',
+  'unitOfAnimalTribe',
+  'unitJobNotAPerson',
+] as const;
+
+/** The people the corpus's documents name: those of a tribe (42,134 units, 4,275 spawn lines, 81 lines
+ *  that allow or discover, 442 computer tasks, 7 siege soldiers) and those of whatever people (54
+ *  counting lines, 51 bans). */
+const NAMED_PEOPLE = { figures: 46_939, identities: 105 };
+
+/** The fields a figure holds in one order, so two that name the same are one text. */
+const figureText = (figure: Figure): string =>
+  JSON.stringify(
+    Object.entries(figure)
+      .filter(([, held]) => held !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the content maps', () => {
   let maps: readonly ServedMap[] = [];
@@ -234,28 +261,38 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     },
   );
 
-  it('store every settler as the tribe and trade the content plays it as, so joining again moves none', () => {
-    const joins = contentJoins(rawIrUnderTest() as AuthoredJoinRows);
+  it('name every person and monster as a job its tribe offers, which named again gives the stored fields', () => {
+    const names = mapContentNamesOf(rawIrUnderTest() as ContentIr);
+    if (names === null) throw new Error('the IR under test has no ground rows');
+    const people = peopleIndex(names.people);
+    const counted = { figures: 0, identities: 0 };
     const moved: string[] = [];
-    const played = (where: string, tribe: string, job: string): void => {
-      const pair = { tribe: joins.tribe(tribe) ?? -1, job: joins.job(job) ?? -1 };
-      const again = joins.unit(pair.tribe, pair.job);
-      if (again.tribe !== pair.tribe || again.job !== pair.job) moved.push(`${where}: ${tribe} ${job}`);
-    };
     for (const { id, script } of maps) {
-      for (const unit of script.units)
-        if (unit.kind === 'person' && unit.noPeople !== true)
-          played(`${id} ${unit.id}`, unit.tribe, unit.job);
-      for (const line of linesOf(script)) {
-        if (line.kind === 'spawnPeople' && line.tribe !== null && line.job !== null)
-          played(`${id} ${line.kind}`, line.tribe, line.job);
-      }
-      for (const { seat, tasks } of script.computer) {
-        for (const task of tasks)
-          if (task.kind === 'spawnPeople') played(`${id} seat ${seat}`, task.tribe, task.job);
-      }
+      const seatTribe = seatTribes(script);
+      forEachScriptFigure(script, ({ figure, path, seat, ofAnyPeople }) => {
+        const where = `${id} ${path.join('.')}`;
+        if (ofAnyPeople) {
+          // An identity is a person of whatever people: its job names it back, offered or not.
+          counted.identities += 1;
+          if ('species' in figure) return;
+          const job = people.jobOf(figure);
+          const again = job === undefined ? undefined : people.identityOf(job);
+          if (again === undefined || figureText(again) !== figureText(figure)) moved.push(where);
+          return;
+        }
+        counted.figures += 1;
+        const own = typeof seat === 'number' ? seatTribe(seat) : undefined;
+        const played = people.played(figure, own);
+        if ('miss' in played) {
+          moved.push(`${where}: ${played.miss}`);
+          return;
+        }
+        const again = people.named(played, own);
+        if ('miss' in again || figureText(again) !== figureText(figure)) moved.push(where);
+      });
     }
     expect(moved).toEqual([]);
+    expect(counted).toEqual(NAMED_PEOPLE);
   });
 
   it('open a folder at each separator rule the source divides its script with', () => {
@@ -318,9 +355,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     const words = await loadEditorMessages('pol');
     const counted = { seats: 0, conditions: 0, tasks: 0, fields: 0 };
     const changed: string[] = [];
+    const content = mapContentNamesOf(rawIrUnderTest() as ContentIr);
+    if (content === null) throw new Error('the IR under test has no ground rows');
+    const stored = { ...STORED_NAMES, people: peopleIndex(content.people) };
     for (const map of maps) {
       const scope = { script: map.script, texts: map.texts, briefing: { pages: [] } as never };
-      const names = mapNames(scope, () => map.meta, scriptIndex(scope), STORED_NAMES, 'pol', words);
+      const names = mapNames(scope, () => map.meta, scriptIndex(scope), stored, 'pol', words);
       const context: SentenceContext = {
         vocabulary: words.rules.vocabulary,
         names,
@@ -336,11 +376,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
           signal: (id) => (signals.has(id) ? { number: idNumber(id) } : undefined),
           orders: (orders) => orders,
         };
+        const of: PlanPeople = { people: names.people, seatTribe: seatTribes(map.script)(plan.seat) };
         const writes = (row: PlanCondition | PlanTask, at: number, fields: readonly string[]) => {
           for (const field of fields) {
             if (planPick(row, field) === null) continue;
             counted.fields += 1;
-            const back = writtenBack(plan, row, at, field, map.script);
+            const back = writtenBack(plan, row, at, field, map.script, of);
             if (back === null || planText(back) !== text)
               changed.push(
                 `${map.id} seat ${plan.seat} ${isPlanCondition(row) ? 'condition' : 'task'} ${at} ${field}`,

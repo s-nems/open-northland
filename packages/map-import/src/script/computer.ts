@@ -26,17 +26,33 @@ import {
   conditionSlot,
   FORMAT_AI_UNIT_LIMIT,
   MAX_LIST_ENTRIES,
+  type SeatTribe,
 } from '@open-northland/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type ChangeKind, type LiftTally, Unstorable, withinCap } from './report.js';
+import {
+  type ChangeKind,
+  type LiftTally,
+  type LostReason,
+  Unstorable,
+  type UntypedReason,
+  withinCap,
+} from './report.js';
 import { isCount, isSeat } from './values.js';
 
 export interface ComputerContext {
   readonly names: ScriptNames;
   readonly registry: ScriptRegistry;
   readonly tally: LiftTally;
+  /** The tribe each seat of the roster plays. */
+  readonly seatTribe: SeatTribe;
 }
+
+/** What a row the typed form cannot hold is lost as. */
+const LOSS_OF: Readonly<Partial<Record<UntypedReason, LostReason>>> = {
+  nameUnresolved: 'nameWithoutRecord',
+  figureNotPlayed: 'figureNotPlayed',
+};
 
 /** Notes a change of form a row makes, which counts once the row is typed. */
 type Note = (change: ChangeKind) => void;
@@ -89,7 +105,7 @@ export function liftComputer(context: ComputerContext, ai: readonly MapAiSeat[])
         return [made];
       } catch (error) {
         if (!(error instanceof Unstorable)) throw error;
-        tally.lost(error.reason === 'nameUnresolved' ? 'nameWithoutRecord' : 'valueOutOfRange');
+        tally.lost(LOSS_OF[error.reason] ?? 'valueOutOfRange');
         return [];
       }
     };
@@ -115,7 +131,8 @@ export function liftComputer(context: ComputerContext, ai: readonly MapAiSeat[])
     const held: Held = new Map(
       conditions.map((condition) => [conditionSlot(condition), conditionRef(condition)]),
     );
-    const tasks = seat.tasks.flatMap((task) => row((note) => liftTask(context, note, task, held)));
+    const ownTribe = context.seatTribe(seat.player);
+    const tasks = seat.tasks.flatMap((task) => row((note) => liftTask(context, note, task, held, ownTribe)));
     withinCap(tasks.length, MAX_LIST_ENTRIES, `the tasks of computer seat ${seat.player}`);
     const position = seat.defaultPosition;
     const [idleArea] =
@@ -364,7 +381,13 @@ function weightOf(priority: number): { readonly weight: number; readonly inactiv
 /** A task's soldiers as the document holds them: no cap is the absent `max`. */
 const soldiersOf = (min: number, max: number) => ({ min, ...(max === MAP_AI_NO_CAP ? {} : { max }) });
 
-function liftTask(context: ComputerContext, note: Note, task: MapAiTask, held: Held): AiTask {
+function liftTask(
+  context: ComputerContext,
+  note: Note,
+  task: MapAiTask,
+  held: Held,
+  ownTribe: string | undefined,
+): AiTask {
   const { names, registry } = context;
   const condition = reference(note, task.condition, held);
   if (task.kind === 'selfDestroyPlayer') return checked(AiTask, { kind: 'disband', condition });
@@ -392,12 +415,14 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask, held: H
       const authoredTribe = recorded(names.tribe.typed(task.tribe));
       const authoredJob = recorded(names.job.resolve({ ref: 'id', id: task.job }));
       const played = names.unit(authoredTribe, authoredJob);
+      const figure = names.people.named(played, ownTribe);
+      if ('miss' in figure) throw new Unstorable('figureNotPlayed');
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) note('legacyUnit');
       return checked(AiTask, {
         kind: 'spawnPeople',
         ...weight,
         condition,
-        ...played,
+        figure,
         point: registry.point(task.x, task.y),
         into: task.missionId === UNTAGGED_GROUP_NUMBER ? 'none' : registry.group('people', task.missionId),
         count: task.count,

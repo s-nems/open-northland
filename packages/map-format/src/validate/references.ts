@@ -1,10 +1,19 @@
+import { HERO_PROFESSION } from '@open-northland/data';
 import { type AssetKind, assetKindOf } from '../assets.js';
 import type { MapDocuments } from '../files.js';
 import { moduleTexts } from '../modules/texts.js';
 import { computerReferences, conditionRef } from '../script/computer.js';
-import type { Group, ScriptDocument, Unit } from '../script/document.js';
-import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn, untaggedKind } from '../script/lines.js';
+import { type Group, type ScriptDocument, seatTribes, type Unit } from '../script/document.js';
+import {
+  LINE_TARGETS,
+  type LineTarget,
+  NAMED_FORMS,
+  SEAT_VALUES,
+  storedIn,
+  untaggedKind,
+} from '../script/lines.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
+import { computerFigures, lineFigures, type ScriptFigure, unitFigure } from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
@@ -14,6 +23,7 @@ import { type SubMapStart, subMapLoopRefusals } from './sub-map-loops.js';
 const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
   building: 'buildings',
   person: 'people',
+  monster: 'people',
   animal: 'animals',
   vehicle: 'vehicles',
 };
@@ -27,7 +37,9 @@ const LOOKED_AT: readonly Group['kind'][] = ['people', 'vehicles', 'buildings'];
 /**
  * Stage 6: every id a document names exists in its scope and is of the kind the field takes, and no
  * field of a typed line or a computer seat is null. A script names its own texts and briefing and
- * the map's assets and sub-maps, and no sub-map's starts lead back to it.
+ * the map's assets and sub-maps, and no sub-map's starts lead back to it. A person, a vehicle and a
+ * ban that name no people stand on a seat of the roster, and none names the people of its own seat
+ * but a hero, who always names his.
  */
 export function referenceRefusals(
   map: MapDocuments,
@@ -103,6 +115,55 @@ export function referenceRefusals(
     unitReferences(script, unit, (path, id, kind) =>
       ofKind(path, id, ids.groups, (found) => found === kind, kind),
     );
+    const ownTribe = seatTribes(script);
+    /** A thing of a people stands at `path` on `seat`, its tribe at `tribePath` when it names one. */
+    const ofPeople = (
+      path: FindingPath,
+      tribePath: FindingPath,
+      seat: number | string | undefined,
+      tribe: string | undefined,
+      namesOwn = false,
+    ) => {
+      // An unfilled seat is refused as an empty field.
+      if (seat === undefined) return;
+      const own = typeof seat === 'number' ? ownTribe(seat) : undefined;
+      if (tribe === undefined) {
+        if (own === undefined) refusals.push(refusal('references.noSeatTribe', at, path, { seat }));
+      } else if (tribe === own && !namesOwn && typeof seat === 'number')
+        refusals.push(refusal('references.ownTribeNamed', at, tribePath, { seat, tribe }));
+    };
+    const person = ({ figure, path, tribePath, seat, ofAnyPeople, heroNamesPeople }: ScriptFigure) => {
+      if ('species' in figure || ofAnyPeople) return;
+      const hero = heroNamesPeople && figure.profession === HERO_PROFESSION;
+      ofPeople(path, tribePath, seat, figure.tribe, hero);
+    };
+    for (const [index, placed] of script.units.entries()) {
+      const path = ['units', index];
+      if (placed.kind === 'vehicle') ofPeople(path, [...path, 'tribe'], placed.seat, placed.tribe);
+      const figure = unitFigure(placed, path);
+      if (figure !== undefined) person(figure);
+    }
+    for (const [index, ban] of script.start.bans.entries()) {
+      const path = ['start', 'bans', index];
+      ofPeople(path, [...path, 'tribe'], ban.seat, ban.tribe);
+    }
+    forEachRuleLine(script, ({ path, line, fields }) => {
+      lineFigures(line, fields, path).forEach(person);
+      const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
+      for (const field of fields) {
+        // The one tribe a line may leave out is that of the vehicle it makes.
+        if (field.value !== 'tribe' || field.optional !== true || seatField === undefined) continue;
+        const [seat, tribe] = [storedIn(line, seatField), storedIn(line, field)];
+        ofPeople(
+          path,
+          [...path, field.name],
+          typeof seat === 'number' || typeof seat === 'string' ? seat : undefined,
+          typeof tribe === 'string' ? tribe : undefined,
+        );
+      }
+    });
+    for (const [index, computer] of script.computer.entries())
+      computerFigures(computer, ['computer', index]).forEach(person);
     forEachRuleLine(script, ({ path, line, fields }) => {
       const building = fields.find((field) => field.value === 'building');
       const unnamed = building !== undefined && storedIn(line, building) === null;

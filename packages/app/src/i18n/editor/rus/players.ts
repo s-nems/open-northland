@@ -226,7 +226,8 @@ export const players = {
   },
   bans: {
     title: 'Запреты карты',
-    kinds: { job: 'Профессии', houseType: 'Здания', good: 'Изделия' },
+    kinds: { profession: 'Профессии', houseType: 'Здания', good: 'Изделия' },
+    soldier: 'Солдат (любой класс)',
     otherTribe: '{name} [племя: {tribe}]',
     remove: 'Снять запрет: {name}',
     add: 'Добавить запрет…',

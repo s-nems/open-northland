@@ -12,6 +12,7 @@ import {
   refusalsOf,
   rule,
   SEAT,
+  SWORDSMAN,
   script,
   scriptWithRules,
   terrain,
@@ -52,7 +53,7 @@ describe('content name stage', () => {
       units: [
         {
           ...PERSON,
-          job: 'pirate',
+          profession: 'pirate',
           gathers: 'clay',
           experience: [
             { track: 'sailor', amount: 3 },
@@ -63,13 +64,16 @@ describe('content name stage', () => {
         { ...HOUSE, id: 'u3', stock: [{ good: 'silk', amount: 1 }] },
         { id: 'u4', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'viking' },
         { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicleType: 'ship' },
+        { id: 'u6', kind: 'monster', hx: 2, hy: 1, seat: 0, species: 'ogre' },
+        { ...PERSON, id: 'u7', tribe: 'goth', profession: 'hero', hero: 'arthur' },
+        { ...PERSON, id: 'u8', profession: 'soldier', equipment: { weapon: 'halberd' } },
       ],
       start: {
         papers: [{ seat: 0, kind: 'placeHouse', houseType: 'tower' }],
         bans: [
-          { seat: 0, tribe: 'viking', kind: 'houseType', houseType: 'mill' },
-          { seat: 0, tribe: 'goth', kind: 'job', job: 'druid' },
-          { seat: 0, tribe: 'viking', kind: 'good', good: 'amber' },
+          { seat: 0, kind: 'houseType', houseType: 'mill' },
+          { seat: 0, tribe: 'celt', kind: 'profession', profession: 'druid' },
+          { seat: 0, kind: 'good', good: 'amber' },
         ],
         weather: [],
       },
@@ -85,8 +89,7 @@ describe('content name stage', () => {
               kind: 'spawnPeople',
               weight: 1,
               condition: 'c1',
-              tribe: 'viking',
-              job: 'witch',
+              figure: { profession: 'witch' },
               point: 'p1',
               into: 'none',
               count: 1,
@@ -104,7 +107,7 @@ describe('content name stage', () => {
       'contentNames.missing @ script victory.0.goods.0.good',
       'contentNames.missing @ script groups.0.palettes.0',
       'contentNames.missing @ script groups.1.trades.0.take.good',
-      'contentNames.missing @ script units.0.job',
+      'contentNames.missing @ script units.0.profession',
       'contentNames.missing @ script units.0.gathers',
       'contentNames.missing @ script units.0.experience.0.track',
       'contentNames.missing @ script units.1.houseType',
@@ -113,13 +116,76 @@ describe('content name stage', () => {
       'contentNames.missing @ script units.3.species',
       'contentNames.missing @ script units.4.tribe',
       'contentNames.missing @ script units.4.vehicleType',
+      'contentNames.missing @ script units.5.species',
+      'contentNames.missing @ script units.6.tribe',
+      'contentNames.missing @ script units.6.hero',
+      'contentNames.missing @ script units.7.equipment.weapon',
       'contentNames.missing @ script start.papers.0.houseType',
       'contentNames.missing @ script start.bans.0.houseType',
       'contentNames.missing @ script start.bans.1.tribe',
-      'contentNames.missing @ script start.bans.1.job',
+      'contentNames.missing @ script start.bans.1.profession',
       'contentNames.missing @ script start.bans.2.good',
       'contentNames.missing @ script computer.0.conditions.1.houseType',
-      'contentNames.missing @ script computer.0.tasks.0.job',
+      'contentNames.missing @ script computer.0.tasks.0.figure.profession',
+    ]);
+  });
+
+  it('names a monster, a profession and a hero by their own kinds, and no profession of the format', () => {
+    const units = [
+      { ...PERSON, profession: 'pirate' },
+      { ...PERSON, id: 'u2', tribe: 'viking', profession: 'hero', hero: 'arthur' },
+      { id: 'u3', kind: 'monster', hx: 1, hy: 1, seat: 0, species: 'bears' },
+      { ...PERSON, id: 'u4', profession: 'civilian' },
+      { ...SWORDSMAN, id: 'u5' },
+    ];
+    const result = validateMap(filesOf(draft({ script: script({ units }) })), NAMES);
+    expect(result.ok ? [] : result.refusals.map(({ params }) => params)).toEqual([
+      { kind: 'profession', name: 'pirate', pack: PACK },
+      { kind: 'hero', name: 'arthur', pack: PACK },
+      { kind: 'monster', name: 'bears', pack: PACK },
+    ]);
+  });
+
+  it('refuses a person his people has not, once, and one of a monster or an animal tribe', () => {
+    const mace = { ...PERSON, profession: 'soldier', equipment: { weapon: 'wood' } };
+    const units = [
+      PERSON,
+      { ...mace, id: 'u2' },
+      { ...mace, id: 'u3' },
+      { ...PERSON, id: 'u4', tribe: 'werewolf' },
+      { ...PERSON, id: 'u5', tribe: 'bears', profession: 'civilian', stage: 'child' },
+      { ...SWORDSMAN, id: 'u6', tribe: 'saracen' },
+    ];
+    const identity = { profession: 'soldier', weapon: 'wood' };
+    const conditions = [{ kind: 'personCount', seat: 0, identity, count: 1, people: 'none' }];
+    const result = validateMap(
+      filesOf(draft({ script: scriptWithRules([rule('r1', conditions, [])], { units }) })),
+      NAMES,
+    );
+    expect(
+      result.ok ? [] : result.refusals.map(({ reason, path, params }) => [reason, path.join('.'), params]),
+    ).toEqual([
+      ['contentNames.unofferedFigure', 'units.1', { tribe: 'viking', ...identity, pack: PACK }],
+      ['contentNames.notAPeople', 'units.3.tribe', { tribe: 'werewolf' }],
+      ['contentNames.notAPeople', 'units.4.tribe', { tribe: 'bears' }],
+      [
+        'contentNames.unofferedFigure',
+        'folders.0.rules.0.conditions.0.identity',
+        { ...identity, pack: PACK },
+      ],
+    ]);
+  });
+
+  it('refuses a person who names no people on a seat of a monster', () => {
+    const seats = [SEAT, { seat: 1, control: 'computer', tribe: 'werewolf', color: 'red' }];
+    const units = [
+      PERSON,
+      { ...PERSON, id: 'u2', seat: 1 },
+      { ...PERSON, id: 'u3', seat: 1, tribe: 'viking' },
+    ];
+    const result = validateMap(filesOf(draft({ script: script({ seats, units }) })), NAMES);
+    expect(result.ok ? [] : result.refusals).toMatchObject([
+      { reason: 'contentNames.noOwnPeople', path: ['units', 1], params: { seat: 1, tribe: 'werewolf' } },
     ]);
   });
 
@@ -197,9 +263,8 @@ describe('content name stage', () => {
   it("refuses a person's good that fills another slot or that his trade may not hold", () => {
     const units = [
       {
-        ...PERSON,
-        job: 'soldier',
-        equipment: { armor: 'armor_leather', boots: 'shoes', misc: ['mead', 'mead'] },
+        ...SWORDSMAN,
+        equipment: { weapon: 'sword_short', armor: 'armor_leather', boots: 'shoes', misc: ['mead', 'mead'] },
       },
       { ...PERSON, id: 'u2', equipment: { armor: 'armor_leather', boots: 'mead', misc: ['gold'] } },
     ];
@@ -214,7 +279,7 @@ describe('content name stage', () => {
     const body = { hitpoints: 9999, scalePct: 150 };
     const units = [
       { ...PERSON, ...body },
-      { ...PERSON, id: 'u2', job: 'child_male', ...body },
+      { ...PERSON, id: 'u2', profession: 'civilian', stage: 'child', ...body },
       { id: 'u3', kind: 'person', hx: 1, hy: 1, seat: 0, noPeople: true, ...body },
     ];
     expect(refused({ units })).toEqual([
@@ -225,9 +290,14 @@ describe('content name stage', () => {
 
   it("checks on a converted original only a person's own goods and body, which its import adds", () => {
     const units = [
-      { ...PERSON, job: 'soldier', equipment: { armor: 'armor_leather' }, hitpoints: 9999, scalePct: 150 },
-      { ...PERSON, id: 'u2', job: 'pirate', equipment: { misc: ['gold'] } },
-      { ...PERSON, id: 'u3', job: 'child_male', hitpoints: 9999 },
+      {
+        ...SWORDSMAN,
+        equipment: { weapon: 'sword_short', armor: 'armor_leather' },
+        hitpoints: 9999,
+        scalePct: 150,
+      },
+      { ...PERSON, id: 'u2', equipment: { misc: ['gold'] } },
+      { ...PERSON, id: 'u3', profession: 'civilian', stage: 'child', hitpoints: 9999 },
     ];
     const original = draft({ meta: originalMeta(), script: script({ units }) });
     expect(refusalsOf(original)).toEqual([
@@ -277,8 +347,9 @@ describe('content name stage', () => {
   });
 
   it('refuses a missing name once, where the map first holds it', () => {
-    const raiders = [PERSON, { ...PERSON, id: 'u2', job: 'pirate' }, { ...PERSON, id: 'u3', job: 'pirate' }];
-    expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.job']);
+    const pirate = { ...PERSON, profession: 'pirate' };
+    const raiders = [PERSON, { ...pirate, id: 'u2' }, { ...pirate, id: 'u3' }];
+    expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.profession']);
   });
 
   it("checks the slugs of the map's modules", () => {

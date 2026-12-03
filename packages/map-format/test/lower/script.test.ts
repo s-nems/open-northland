@@ -11,20 +11,35 @@ const VIKING_HALL = { tribeId: 1, editName: 'viking hall' };
 /** The record level each stage of the hall stands at. */
 const HALL_LEVELS = [0, 2, 5];
 
+/** The type ids of the invented pack's soldier jobs and of the sword its peoples fight as swordsmen. */
+const UNARMED = 31;
+const SWORDSMAN = 33;
+const SWORD = 20;
 const ROWS: LoweringRows = {
+  // Two peoples, an animal, and a monster that has no form but its unarmed one.
   tribes: [
     { typeId: 1, id: 'viking' },
-    { typeId: 2, id: 'frank' },
+    // A people that offers no woman.
+    { typeId: 2, id: 'frank', permissions: { job: [3, UNARMED, SWORDSMAN, 42], house: [3] } },
     { typeId: 11, id: 'bears' },
+    { typeId: 6, id: 'werewolf', permissions: { job: [UNARMED], house: [] } },
   ],
   animals: [{ tribeType: 11, hitpointsAdult: 100 }],
   jobs: [
     { typeId: 3, id: 'carrier' },
-    { typeId: 9, id: 'soldier' },
+    { typeId: 2, id: 'woman' },
+    { typeId: UNARMED, id: 'soldier_unarmed' },
+    { typeId: SWORDSMAN, id: 'soldier_sword', baseJob: UNARMED },
+    { typeId: 42, id: 'hero_unarmed' },
   ],
   goods: [
     { typeId: 4, id: 'wood' },
     { typeId: 5, id: 'stone' },
+    { typeId: SWORD, id: 'sword_short' },
+  ],
+  weapons: [
+    { tribeType: 1, goodType: SWORD, jobType: SWORDSMAN },
+    { tribeType: 2, goodType: SWORD, jobType: SWORDSMAN },
   ],
   buildings: [
     { typeId: 7, id: 'tower', kind: 'military' },
@@ -97,7 +112,8 @@ describe('lowerScript, rules', () => {
           'r0',
           [
             { kind: 'groupInArea', group: 'gp200', area: 'a1' },
-            { kind: 'personCount', seat: 0, job: 'soldier', count: 4, into: 'keep' },
+            { kind: 'personCount', seat: 0, identity: { profession: 'soldier' }, count: 4, into: 'keep' },
+            { kind: 'professionDiscovered', seat: 0, figure: { profession: 'carrier' } },
             { kind: 'animalCount', seat: 'wild', species: 'bears', count: 2 },
             { kind: 'seatAttacked', victim: 1, attacker: 2 },
             { kind: 'never' },
@@ -106,12 +122,36 @@ describe('lowerScript, rules', () => {
             {
               kind: 'spawnPeople',
               seat: 3,
-              tribe: 'viking',
-              job: 'soldier',
+              figure: { tribe: 'frank', profession: 'soldier', weapon: 'sword_short' },
               point: 'p1',
               into: 'none',
               behavior: [],
               count: 8,
+            },
+            {
+              kind: 'spawnPerson',
+              seat: 0,
+              figure: { species: 'werewolf' },
+              point: 'p1',
+              people: 'none',
+              behavior: [],
+            },
+            {
+              kind: 'spawnVehicle',
+              seat: 0,
+              vehicleType: 'ship',
+              point: 'p1',
+              vehicles: 'none',
+              withCaptain: false,
+            },
+            {
+              kind: 'spawnAnimal',
+              seat: 'wild',
+              species: 'bears',
+              age: 'baby',
+              point: 'p1',
+              animals: 'none',
+              behavior: [],
             },
             { kind: 'revealArea', seat: 0, area: 'wholeMap' },
             { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 4000 },
@@ -135,7 +175,9 @@ describe('lowerScript, rules', () => {
     expect(linesOf(document, { subMaps: ['s1', 's2'] })[0]).toEqual({
       goals: [
         { opcode: 'FindPosByHumans', humanId: 200, point: { hx: 120, hy: 88 }, range: 10 },
-        { opcode: 'BuildHumans', player: 0, job: name('soldier'), amount: 4, humanId: 12345 },
+        { opcode: 'BuildHumans', player: 0, job: name('soldier_unarmed'), amount: 4, humanId: 12345 },
+        // A figure that names no tribe is of the people of the line's seat.
+        { opcode: 'JobEnabled', player: 0, tribe: name('viking'), job: name('carrier') },
         // The wild animals' count is the goal of its own.
         { opcode: 'CheckNumberOfWildAnimals', tribe: name('bears'), amount: 2 },
         // Original behavior: the line reads the victim first, under its second player.
@@ -146,12 +188,39 @@ describe('lowerScript, rules', () => {
         {
           opcode: 'SetHumanX',
           player: 3,
-          tribe: name('viking'),
-          job: name('soldier'),
+          tribe: name('frank'),
+          job: name('soldier_sword'),
           point: { hx: 64, hy: 40 },
           humanId: 0,
           behaviour: 0,
           amount: 8,
+        },
+        {
+          opcode: 'SetHuman',
+          player: 0,
+          tribe: name('werewolf'),
+          job: name('soldier_unarmed'),
+          point: { hx: 64, hy: 40 },
+          humanId: 0,
+          behaviour: 0,
+        },
+        {
+          opcode: 'SetVehicle',
+          player: 0,
+          tribe: name('viking'),
+          vehicleType: name('ship'),
+          point: { hx: 64, hy: 40 },
+          vehicleId: 0,
+          withCaptain: false,
+        },
+        {
+          opcode: 'SetAnimal',
+          player: 20,
+          tribe: name('bears'),
+          job: name('baby_animal'),
+          point: { hx: 64, hy: 40 },
+          objectId: 0,
+          behaviour: 0,
         },
         { opcode: 'ExploreArea', player: 0, point: { hx: 0, hy: 0 }, range: 0, wholeMap: true },
         { opcode: 'SetWeather', point: { hx: 8, hy: 9 }, range: 3, flag: true, amount: 40 },
@@ -274,13 +343,15 @@ describe('lowerScript, roster', () => {
         papers: [
           { seat: 0, kind: 'placeHouse', houseType: 'tower' },
           { seat: 0, kind: 'indulgence' },
-          { seat: 2, kind: 'learnPermit', job: 'soldier' },
+          { seat: 2, kind: 'learnPermit', profession: 'soldier', weapon: 'sword_short' },
           { seat: 2, kind: 'producePermit', good: 'wood' },
         ],
         bans: [
-          { seat: 2, tribe: 'frank', kind: 'houseType', houseType: 'tower' },
-          { seat: 0, tribe: 'viking', kind: 'job', job: 'soldier' },
-          { seat: 0, tribe: 'viking', kind: 'good', good: 'wood' },
+          { seat: 2, kind: 'houseType', houseType: 'tower' },
+          { seat: 0, kind: 'profession', profession: 'carrier' },
+          { seat: 0, kind: 'profession', profession: 'soldier' },
+          { seat: 0, tribe: 'frank', kind: 'profession', profession: 'civilian', sex: 'female' },
+          { seat: 0, kind: 'good', good: 'wood' },
         ],
         weather: [{ kind: 'snow', min: { hx: 1, hy: 2 }, max: { hx: 3, hy: 4 }, density: 5000 }],
       },
@@ -319,13 +390,18 @@ describe('lowerScript, roster', () => {
     expect(roster.specialItems).toEqual([
       { player: 0, kind: 3, param: 7 },
       { player: 0, kind: 1, param: 0 },
-      { player: 2, kind: 6, param: 9 },
+      { player: 2, kind: 6, param: SWORDSMAN },
       { player: 2, kind: 7, param: 4 },
     ]);
-    // A ban is the one row the format holds, so every row forbids.
+    // A ban is the one row the format holds, so every row forbids. One that names no tribe is of the
+    // people of its seat, one of the soldier bans the unarmed soldier and every class, and one may name
+    // what its people does not offer.
     expect(roster.permissions).toEqual([
       { player: 2, tribe: 2, kind: 'house', typeId: 7, allowed: false },
-      { player: 0, tribe: 1, kind: 'job', typeId: 9, allowed: false },
+      { player: 0, tribe: 1, kind: 'job', typeId: 3, allowed: false },
+      { player: 0, tribe: 1, kind: 'job', typeId: UNARMED, allowed: false },
+      { player: 0, tribe: 1, kind: 'job', typeId: SWORDSMAN, allowed: false },
+      { player: 0, tribe: 2, kind: 'job', typeId: 2, allowed: false },
       { player: 0, tribe: 1, kind: 'good', typeId: 4, allowed: false },
     ]);
     expect(roster.weather).toEqual([
@@ -440,8 +516,7 @@ describe('lowerScript, computer seats', () => {
               kind: 'spawnPeople',
               weight: 1,
               condition: 'always',
-              tribe: 'bears',
-              job: 'soldier',
+              figure: { species: 'werewolf' },
               point: 'p1',
               into: 'gp200',
               count: 3,
@@ -533,8 +608,8 @@ describe('lowerScript, computer seats', () => {
             kind: 'createCreatures',
             priority: 1,
             condition: 100000,
-            tribe: 11,
-            job: 9,
+            tribe: 6,
+            job: UNARMED,
             x: 64,
             y: 40,
             missionId: 200,
@@ -591,7 +666,6 @@ describe('lowerScript, units', () => {
           hx: 4,
           hy: 4,
           seat: 0,
-          tribe: 'viking',
           vehicleType: 'ship',
           label: 'flagship',
         },
@@ -601,8 +675,7 @@ describe('lowerScript, units', () => {
           hx: 11,
           hy: 13,
           seat: 0,
-          tribe: 'viking',
-          job: 'carrier',
+          profession: 'carrier',
           group: 'gp200',
           behavior: ['idle', 'passive'],
           gathers: 'wood',
@@ -624,14 +697,39 @@ describe('lowerScript, units', () => {
           hx: 12,
           hy: 13,
           seat: 0,
-          tribe: 'viking',
-          job: 'carrier',
+          tribe: 'frank',
+          profession: 'soldier',
           crews: { vehicle: 'u2' },
+          equipment: { weapon: 'sword_short' },
         },
         { id: 'u5', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'bears', behavior: ['fixedPlace'] },
         { id: 'u6', kind: 'signpost', hx: 3, hy: 3, seat: 0 },
         { id: 'u7', kind: 'building', hx: 14, hy: 12, seat: 0, houseType: 'farm', set: 'viking' },
         { id: 'u8', kind: 'person', hx: 13, hy: 13, seat: 0, noPeople: true },
+        {
+          id: 'u9',
+          kind: 'monster',
+          hx: 15,
+          hy: 13,
+          seat: 1,
+          species: 'werewolf',
+          group: 'g1',
+          behavior: ['passive'],
+          hitpoints: 700,
+          scalePct: 120,
+        },
+        {
+          id: 'u10',
+          kind: 'person',
+          hx: 16,
+          hy: 13,
+          seat: 0,
+          tribe: 'viking',
+          profession: 'hero',
+          hero: 'unarmed',
+          equipment: { boots: 'shoes' },
+        },
+        { id: 'u11', kind: 'vehicle', hx: 5, hy: 4, seat: 0, tribe: 'frank', vehicleType: 'ship' },
       ],
       families: [
         { kind: 'couple', woman: 'u3', man: 'u4' },
@@ -654,7 +752,11 @@ describe('lowerScript, units', () => {
         },
         { houseType: 'farm', set: 'viking', stage: 0, player: 0, hx: 14, hy: 12 },
       ],
-      vehicles: [{ tribe: 'viking', type: 'ship', player: 0, hx: 4, hy: 4 }],
+      // A vehicle that names no tribe is of the people of its seat.
+      vehicles: [
+        { tribe: 'viking', type: 'ship', player: 0, hx: 4, hy: 4 },
+        { tribe: 'frank', type: 'ship', player: 0, hx: 5, hy: 4 },
+      ],
       humans: [
         {
           tribe: 'viking',
@@ -679,15 +781,29 @@ describe('lowerScript, units', () => {
           hitpoints: 9999,
           scalePct: 180,
         },
+        // A soldier's weapon is his job, so a row that held it alone holds no equipment.
         {
-          tribe: 'viking',
-          role: 'carrier',
+          tribe: 'frank',
+          role: 'soldier_sword',
           player: 0,
           hx: 12,
           hy: 13,
           boardVehicleAt: { hx: 4, hy: 4, inside: false },
         },
         { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME, player: 0, hx: 13, hy: 13 },
+        // A monster stands among the people, in the order of the units.
+        {
+          tribe: 'werewolf',
+          role: 'soldier_unarmed',
+          player: 1,
+          hx: 15,
+          hy: 13,
+          missionId: 200,
+          behaviourFlags: 4,
+          hitpoints: 700,
+          scalePct: 120,
+        },
+        { tribe: 'viking', role: 'hero_unarmed', player: 0, hx: 16, hy: 13, equipment: { boots: 'shoes' } },
       ],
       animals: [{ species: 'bears', player: 20, hx: 1, hy: 2, behaviour: 1 }],
       guides: [{ player: 0, hx: 3, hy: 3 }],
@@ -751,12 +867,30 @@ describe('lowerScript, refusals', () => {
       'unknownName seats.0.tribe (goths)',
     );
     expect(refusal(script({ places: [PLACES[0], PLACES[0]] }))).toBe('repeatedId places p1');
-    const stranger = { id: 'u2', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' };
+    const stranger = { id: 'u2', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' };
     expect(refusal(script({ units: [{ ...stranger, work: 'u2' }] }))).toBe(
       'danglingReference units.0.work (u2)',
     );
     expect(refusal(script({ units: [{ ...stranger, experience: [{ track: 'flying', amount: 1 }] }] }))).toBe(
       'unknownName units.0.experience.0.track (flying)',
+    );
+  });
+
+  it('refuses a person the content plays as no job, and one of no people on a seat the roster lacks', () => {
+    const person = { id: 'u2', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' };
+    const unit = (fields: Fields) => refusal(script({ units: [{ ...person, ...fields }] }));
+    expect(unit({ profession: 'smith' })).toBe('unknownName units.0 (unknownProfession)');
+    expect(unit({ profession: 'soldier', equipment: { weapon: 'wood' } })).toBe(
+      'unknownName units.0 (unoffered)',
+    );
+    expect(unit({ tribe: 'werewolf' })).toBe('unknownName units.0 (notAPeople)');
+    expect(unit({ seat: 4 })).toBe('danglingReference units.0 (noTribe)');
+    expect(unit({ seat: 4, tribe: 'frank' })).toBe('lowered');
+    const cart = { id: 'u2', kind: 'vehicle', hx: 2, hy: 2, seat: 4, vehicleType: 'ship' };
+    expect(refusal(script({ units: [cart] }))).toBe('danglingReference units.0.seat');
+    const ban = { seat: 4, kind: 'houseType', houseType: 'tower' };
+    expect(refusal(script({ start: { papers: [], bans: [ban], weather: [] } }))).toBe(
+      'danglingReference start.bans.0.seat',
     );
   });
 

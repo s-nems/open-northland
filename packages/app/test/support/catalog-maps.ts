@@ -1,4 +1,4 @@
-import { type CatalogEntry, catalogBrowseEntry, KEEP_GROUP_NUMBER } from '@open-northland/data';
+import { type CatalogEntry, catalogBrowseEntry, KEEP_GROUP_NUMBER, peopleTable } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   type BriefingDocument,
@@ -108,6 +108,7 @@ export const CATALOG_CONTENT_NAMES: MapContentNames = {
   tribes: [],
   species: [],
   jobs: [],
+  people: peopleTable({}),
   goods: [],
   vehicles: [],
   buildings: [],

@@ -33,9 +33,17 @@ export const deRefusedMap = {
         one: 'Die Karte verwendet ein Tier, das diese Spielversion nicht hat: {names}.',
         many: 'Die Karte verwendet Tiere, die diese Spielversion nicht hat: {names}.',
       },
-      job: {
+      profession: {
         one: 'Die Karte verwendet einen Beruf, den diese Spielversion nicht hat: {names}.',
         many: 'Die Karte verwendet Berufe, die diese Spielversion nicht hat: {names}.',
+      },
+      monster: {
+        one: 'Die Karte verwendet ein Monster, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Monster, die diese Spielversion nicht hat: {names}.',
+      },
+      hero: {
+        one: 'Die Karte verwendet einen Helden, den diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Helden, die diese Spielversion nicht hat: {names}.',
       },
       good: {
         one: 'Die Karte verwendet eine Ware, die diese Spielversion nicht hat: {names}.',
@@ -83,11 +91,25 @@ export const deRefusedMap = {
     buildingNotStaged:
       'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“ in Baustufe {stage}, und diese Spielversion hat davon nur eine Baustufe.',
     unfitEquipment:
-      'Eine Person mit dem Beruf „{job}“ trägt „{good}“, das dieser Beruf an dieser Stelle nicht tragen kann.',
+      'Eine Person („{profession}“) trägt „{good}“, das sie an dieser Stelle nicht tragen kann.',
     unfitBody:
-      'Ein Kind („{job}“) hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
+      'Ein Kind hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
     notChest: 'Die Karte nennt einen Kisteninhalt für „{name}“, das keine Kiste ist.',
+    unofferedFigure:
+      'Die Karte verwendet „{who}“ vom Stamm „{tribe}“, was es bei diesem Stamm in dieser Spielversion nicht gibt.',
+    unofferedIdentity: 'Die Karte verwendet „{who}“, was es in dieser Spielversion bei keinem Stamm gibt.',
+    notAPeople:
+      'Die Karte erschafft eine Person vom Stamm „{tribe}“, der ein Stamm von Monstern oder Tieren ist.',
+    noOwnPeople:
+      'Spieler {seat} spielt „{tribe}“, einen Stamm von Monstern oder Tieren, und eine Person dieses Spielers nennt keinen Stamm.',
+    editorNoOwnPeople:
+      'Ein Spieler (im Editor: Spieler {seat}) spielt „{tribe}“, einen Stamm von Monstern oder Tieren, und eine Person dieses Spielers nennt keinen Stamm.',
+    noSeatTribe:
+      'Etwas auf der Karte gehört Spieler {seat}, den es auf der Karte nicht gibt, und nennt keinen Stamm.',
+    editorNoSeatTribe:
+      'Etwas auf der Karte gehört einem Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}), und nennt keinen Stamm.',
+    noPeopleNamed: 'Eine Regel der Karte erschafft eine Person, ohne ihren Stamm zu nennen.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
     unlistedModuleSeat: 'Eine Spielmechanik der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
     pageTextTooLong: 'Der Text einer Einleitungsseite ist zu lang.',

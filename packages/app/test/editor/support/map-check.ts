@@ -2,6 +2,7 @@ import { type CheckContent, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
+import { JOB_OF } from '../../../../editor/test/fixtures/people.js';
 import { createMapProblems, type MapProblems } from '../../../src/editor/check/problems.js';
 import { type CheckLink, createGameStageCheck } from '../../../src/editor/check/worker/link.js';
 import type { CheckResponse } from '../../../src/editor/check/worker/protocol.js';
@@ -23,7 +24,7 @@ export const FIXTURE_EDITOR_CHECKS: CheckContent = {
   houseNation: () => undefined,
   houseType: () => undefined,
   isMonster: () => false,
-  links: { building: () => undefined, person: () => ({ home: false, work: false }) },
+  links: { building: () => undefined, person: () => ({ home: false, work: false }), jobOf: JOB_OF },
 };
 
 /** A check worker served in this thread, its messages cloned as a worker's would be. */

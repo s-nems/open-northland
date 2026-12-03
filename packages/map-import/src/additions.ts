@@ -21,6 +21,7 @@ import {
   PERSON_TRAITS,
   type PeopleGroupId,
   ScriptDocument,
+  seatTribes,
   type UnitId,
 } from '@open-northland/map-format';
 import { errorMessage, MapImportError } from './errors.js';
@@ -30,6 +31,7 @@ import { type MapStringTables, mapTextOf } from './meta.js';
 import type { LiftedScript } from './script/lift.js';
 import type { NameTable, ScriptNames } from './script/names.js';
 import { Unstorable } from './script/report.js';
+import { personFields } from './script/units.js';
 import { textIdOf } from './script/values.js';
 import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
@@ -139,12 +141,12 @@ export function scriptWithModules(
 type Unit = ScriptDocument['units'][number];
 
 /**
- * The lifted script with the file's people placed after its own units, each as a person the document
- * holds, each counted among the report's placements of the source. A named one stands alone in a people
- * group numbered past every people group the script names, since a people group's number is what names
- * a placed person in the game. Throws `decode-failed` for
- * a person off the map, of a seat the roster lacks, of a name its string tables lack, or naming a
- * tribe, job or good the content lacks.
+ * The lifted script with the file's people placed after its own units, each as the person or monster
+ * the document names his tribe and job by, each counted among the report's placements of the source. A
+ * named one stands alone in a people group numbered past every people group the script names, since a
+ * people group's number is what names a placed person in the game. Throws `decode-failed` for a person
+ * off the map, of a seat the roster lacks, of a name its string tables lack, naming a tribe, job or
+ * good the content lacks or a job his tribe does not offer, or a monster that holds equipment.
  */
 export function scriptWithPeople(
   folder: MapFolder,
@@ -158,6 +160,7 @@ export function scriptWithPeople(
   if (people === undefined) return lifted;
   const { document } = lifted;
   const seats = new Set(document.seats.map((row) => row.seat));
+  const seatTribe = seatTribes(document);
   const peopleNumbers = document.groups.flatMap((group) =>
     group.kind === 'people' ? [idNumber(group.id)] : [],
   );
@@ -187,19 +190,32 @@ export function scriptWithPeople(
       groups.push({ id, kind: 'people', name: text });
       texts.add(text);
     }
+    const figure = names.people.named({ tribe: person.tribe, job: person.job }, seatTribe(seat));
+    if ('miss' in figure)
+      throw refusal(folder, `${where}: ${person.tribe} has no ${person.job} (${figure.miss})`);
+    const details = {
+      ...(group === undefined ? {} : { group }),
+      ...(person.behaviour === undefined ? {} : { behavior: maskNames(PERSON_TRAITS, person.behaviour) }),
+      ...(person.hitpoints === undefined ? {} : { hitpoints: person.hitpoints }),
+      ...(person.scalePct === undefined ? {} : { scalePct: person.scalePct }),
+    };
+    if ('species' in figure) {
+      if (person.equipment !== undefined)
+        throw refusal(folder, `${where}.equipment: a ${figure.species} holds none`);
+      units.push({ id: unitId(), kind: 'monster', hx, hy, seat, species: figure.species, ...details });
+      continue;
+    }
+    const { weapon, ...who } = personFields(figure);
+    const equipment = { ...(weapon === undefined ? {} : { weapon }), ...person.equipment };
     units.push({
       id: unitId(),
       kind: 'person',
       hx,
       hy,
       seat,
-      tribe: person.tribe,
-      job: person.job,
-      ...(group === undefined ? {} : { group }),
-      ...(person.behaviour === undefined ? {} : { behavior: maskNames(PERSON_TRAITS, person.behaviour) }),
-      ...(person.equipment === undefined ? {} : { equipment: person.equipment }),
-      ...(person.hitpoints === undefined ? {} : { hitpoints: person.hitpoints }),
-      ...(person.scalePct === undefined ? {} : { scalePct: person.scalePct }),
+      ...who,
+      ...details,
+      ...(Object.keys(equipment).length === 0 ? {} : { equipment }),
     });
   }
   const parsed = ScriptDocument.safeParse({ ...document, units, groups });

@@ -2,33 +2,43 @@ import { describe, expect, it } from 'vitest';
 import { liftIni } from '../support/script.js';
 
 const objects = (...lines: string[]) => `[StaticObjects]\n${lines.join('\n')}\n`;
+const ROSTER =
+  '[playerdata]\n' +
+  'player 0 #PLAYER_TYPE_HUMAN #TRIBE_TYPE_HUMAN_VIKING #PLAYER_COLOR_ID_BLUE\n' +
+  'player 1 #PLAYER_TYPE_AI #TRIBE_TYPE_HUMAN_FRANK #PLAYER_COLOR_ID_RED\n';
 
 describe('units', () => {
   it('places the kinds in order and names buildings, vehicles and people by unit id', () => {
     const { document } = liftIni(
-      objects(
-        'sethuman 0 "viking" "collector" 6 6 30 4',
-        'setproducedgood "wood"',
-        'attachtohouse 4 4 2',
-        'attachtohouse 14 4 1',
-        'attachtovehicle 8 8',
-        'moveintovehicle',
-        'setexpierence 72 5',
-        'setexpierence 3 40',
-        'setexpierence 75 7',
-        'sethuman 0 "viking" "collector" 7 7 0 0',
-        'attachtovehicle 8 8',
-        'marry 6 6 7 7',
-        'sethouse 0 "viking headquarters" 0 1 4 4 12',
-        'addgoods "wood" 20',
-        'addgoods "wood" 5',
-        'addgoods 2 3',
-        'setvehicle 0 "viking" "handcart" 8 8 9',
-        'setanimal 20 "cattle" "adult" 10 10 13 0',
-        'setanimal 20 "butterflies" "adult" 11 11 0 0',
-        'setguide 1 12 12',
-        'sethouse 0 "viking home" 0 1 14 4 0',
-      ),
+      ROSTER +
+        objects(
+          'sethuman 0 "viking" "collector" 6 6 30 4',
+          'setproducedgood "wood"',
+          'attachtohouse 4 4 2',
+          'attachtohouse 14 4 1',
+          'attachtovehicle 8 8',
+          'moveintovehicle',
+          'setexpierence 72 5',
+          'setexpierence 3 40',
+          'setexpierence 75 7',
+          'sethuman 0 "frank" "soldier_sword_short" 7 7 0 0',
+          'attachtovehicle 8 8',
+          'marry 6 6 7 7',
+          'sethuman 1 "dragon" "soldier_unarmed" 9 9 30 4',
+          'sethuman 0 "viking" "hero_sword_bjarni" 9 10 0 0',
+          'sethuman 5 "viking" "woman" 9 11 0 0',
+          'sethouse 0 "viking headquarters" 0 1 4 4 12',
+          'addgoods "wood" 20',
+          'addgoods "wood" 5',
+          'addgoods 2 3',
+          'setvehicle 0 "viking" "handcart" 8 8 9',
+          'setvehicle 0 "frank" "handcart" 8 9 0',
+          'setvehicle 5 "viking" "handcart" 8 10 0',
+          'setanimal 20 "cattle" "adult" 10 10 13 0',
+          'setanimal 20 "butterflies" "adult" 11 11 0 0',
+          'setguide 1 12 12',
+          'sethouse 0 "viking home" 0 1 14 4 0',
+        ),
     );
     expect(document.units).toEqual([
       {
@@ -47,24 +57,18 @@ describe('units', () => {
         ],
       },
       { id: 'u2', kind: 'building', hx: 14, hy: 4, seat: 0, houseType: 'home_level_00', set: 'viking' },
+      // A vehicle names its tribe only where that is not its seat's own; a seat the roster lacks has
+      // none.
+      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 0, vehicleType: 'handcart', group: 'gv9' },
+      { id: 'u4', kind: 'vehicle', hx: 8, hy: 9, seat: 0, tribe: 'frank', vehicleType: 'handcart' },
+      { id: 'u5', kind: 'vehicle', hx: 8, hy: 10, seat: 5, tribe: 'viking', vehicleType: 'handcart' },
       {
-        id: 'u3',
-        kind: 'vehicle',
-        hx: 8,
-        hy: 8,
-        seat: 0,
-        tribe: 'viking',
-        vehicleType: 'handcart',
-        group: 'gv9',
-      },
-      {
-        id: 'u4',
+        id: 'u6',
         kind: 'person',
         hx: 6,
         hy: 6,
         seat: 0,
-        tribe: 'viking',
-        job: 'collector',
+        profession: 'collector',
         group: 'gp30',
         behavior: ['passive'],
         gathers: 'wood',
@@ -78,22 +82,56 @@ describe('units', () => {
           { track: 'collector_wood', amount: 40 },
         ],
       },
-      // A man posted at a vehicle without boarding it holds no flag.
+      // A man posted at a vehicle without boarding it holds no flag. A soldier of another people names
+      // it, and his class is the weapon he holds.
       {
-        id: 'u5',
+        id: 'u7',
         kind: 'person',
         hx: 7,
         hy: 7,
         seat: 0,
-        tribe: 'viking',
-        job: 'collector',
+        tribe: 'frank',
+        profession: 'soldier',
         crews: { vehicle: 'u3' },
+        equipment: { weapon: 'sword_short' },
       },
-      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'ga13' },
-      { id: 'u7', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
-      { id: 'u8', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
+      // A monster stands among the people, in the order of the source.
+      {
+        id: 'u8',
+        kind: 'monster',
+        hx: 9,
+        hy: 9,
+        seat: 1,
+        species: 'dragon',
+        group: 'gp30',
+        behavior: ['passive'],
+      },
+      // A hero names his people, his seat's own too.
+      {
+        id: 'u9',
+        kind: 'person',
+        hx: 9,
+        hy: 10,
+        seat: 0,
+        tribe: 'viking',
+        profession: 'hero',
+        hero: 'bjarni',
+      },
+      {
+        id: 'u10',
+        kind: 'person',
+        hx: 9,
+        hy: 11,
+        seat: 5,
+        tribe: 'viking',
+        profession: 'civilian',
+        sex: 'female',
+      },
+      { id: 'u11', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'ga13' },
+      { id: 'u12', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
+      { id: 'u13', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
     ]);
-    expect(document.families).toEqual([{ kind: 'couple', woman: 'u4', man: 'u5' }]);
+    expect(document.families).toEqual([{ kind: 'couple', woman: 'u6', man: 'u7' }]);
     expect(document.groups).toEqual([
       { id: 'go12', kind: 'buildings' },
       { id: 'gv9', kind: 'vehicles' },
@@ -102,10 +140,40 @@ describe('units', () => {
     ]);
   });
 
-  it('stores a placed unit the content plays as another as that tribe and trade', () => {
+  it('stores a placed unit the content plays as another as what that tribe and trade are', () => {
     const lifted = liftIni(objects('sethuman 2 "byzantine" "soldier_spear_wooden" 4 4 0 0'));
-    expect(lifted.document.units).toMatchObject([{ tribe: 'dragon', job: 'soldier_unarmed' }]);
+    expect(lifted.document.units).toEqual([
+      { id: 'u1', kind: 'monster', hx: 4, hy: 4, seat: 2, species: 'dragon' },
+    ]);
     expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+  });
+
+  it('leaves out a settler no document names, and what only a person holds on a monster', () => {
+    const lifted = liftIni(
+      objects(
+        'sethuman 0 "cattle" "collector" 4 4 0 0',
+        'sethuman 0 "dragon" "collector" 5 5 0 0',
+        'sethuman 0 "viking" "vehicle_cart" 6 6 0 0',
+        'sethuman 0 "viking" "adult_animal" 6 7 0 0',
+        'sethuman 0 "dragon" "soldier_unarmed" 7 7 0 0',
+        'setproducedgood "wood"',
+        'setexpierence 72 5',
+        'sethuman 0 "viking" "woman" 8 8 0 0',
+        'childOfWoman 7 7 8 8',
+      ),
+    );
+    expect(lifted.document.units.map(({ id, kind, hx }) => [id, kind, hx])).toEqual([
+      ['u1', 'monster', 7],
+      ['u2', 'person', 8],
+    ]);
+    expect(lifted.document.families).toEqual([]);
+    expect(lifted.report.dropped).toEqual({
+      unitOfAnimalTribe: 1,
+      unitNotOffered: 1,
+      unitJobNotAPerson: 2,
+      // A gathered good, an experience line and a family line.
+      monsterDetail: 3,
+    });
   });
 
   it('stores a settler of blank tribe and job names as a man of no people, and drops a half-blank one', () => {

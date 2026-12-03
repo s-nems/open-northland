@@ -25,14 +25,19 @@ import { makeTempDir } from '../../support/game-tree.js';
 import { servedScript } from '../../support/served-script.js';
 import { shipBaseMaps } from '../../support/shipped-maps.js';
 
-/** The trades the correction's goals name, which the conversion must know to type them. */
+/** The trades the correction's goals name, which the conversion must know to type them, under the
+ *  numbers the simulation's test content gives them. */
 const BABIES = [
   { typeId: 1, id: 'baby_female' },
   { typeId: 2, id: 'baby_male' },
 ];
+const BABY_NUMBERS = new Set(BABIES.map((job) => job.typeId));
 const TABLES = conversionTables({
   ...CONVERSION_VIEW,
-  joins: { ...CONVERSION_VIEW.joins, jobs: [...(CONVERSION_VIEW.joins.jobs ?? []), ...BABIES] },
+  joins: {
+    ...CONVERSION_VIEW.joins,
+    jobs: [...CONVERSION_VIEW.joins.jobs.filter((job) => !BABY_NUMBERS.has(job.typeId)), ...BABIES],
+  },
 });
 
 /** Synthetic scaffold at the correction's pinned line numbers; no source map is copied into tests. */
@@ -72,14 +77,17 @@ async function correctedScript() {
     const [map] = await shipBaseMaps({ data, corrections }, join(temp.path, 'out'), TABLES);
     corrections.assertApplied();
     if (original === undefined || map === undefined) throw new Error('no map');
-    const resolved = resolveMissionScript((await servedScript(join(temp.path, 'out'), map.id)).missions, {
-      jobs: BABIES,
-    });
+    const resolved = resolveMissionScript(
+      (await servedScript(join(temp.path, 'out'), map.id, TABLES.lowering)).missions,
+      {
+        jobs: BABIES,
+      },
+    );
     expect(resolved.unresolvedNames).toEqual([]);
     return {
       corrected: resolved.script,
       original: resolveMissionScript(
-        (await servedScript(join(temp.path, 'original'), original.id)).missions,
+        (await servedScript(join(temp.path, 'original'), original.id, TABLES.lowering)).missions,
         {},
       ).script,
     };

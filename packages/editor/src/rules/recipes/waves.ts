@@ -1,4 +1,4 @@
-import { MISSION_SPAWN_HUMANS, type Seat, type SubMapId } from '@open-northland/data';
+import { MISSION_SPAWN_HUMANS, type PeopleIndex, type Seat, type SubMapId } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -7,6 +7,7 @@ import {
   type RuleId,
 } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
+import { figureFor } from './figures.js';
 import {
   type FolderChoice,
   type GroupChoice,
@@ -81,6 +82,7 @@ export function attackWaves(
   subMap: SubMapId | null,
   values: AttackWaves,
   names: WaveNames,
+  content: PeopleIndex,
 ): RecipeEdit {
   if (values.waves !== 'endless' && (values.waves < 1 || values.waves > MAX_WAVES))
     throw new RangeError(`rules: attack waves come 1 to ${MAX_WAVES} times, not ${values.waves}`);
@@ -113,8 +115,7 @@ export function attackWaves(
         {
           kind: 'spawnPeople',
           seat: values.attacker,
-          tribe: values.tribe,
-          job,
+          figure: figureFor(writer.script(), values.attacker, values.tribe, job, content),
           point: spawn,
           into: people,
           behavior: [],

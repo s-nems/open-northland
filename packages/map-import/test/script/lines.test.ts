@@ -27,8 +27,8 @@ describe('typed lines', () => {
       {
         kind: 'spawnPeople',
         seat: 3,
-        tribe: 'viking',
-        job: 'soldier_sword_short',
+        // The roster lists no seat 3, so the figure names its people.
+        figure: { tribe: 'viking', profession: 'soldier', weapon: 'sword_short' },
         point: 'p1',
         into: 'gp201',
         behavior: [],
@@ -52,6 +52,7 @@ describe('typed lines', () => {
         'goal "GoodsGlobal" 0 2 50',
         'result "ExploreArea" 0 0 14 6',
         'result "SetAnimal" 20 "cattle" "collector" 5 5 0 0',
+        'result "SetAnimal" 20 "cattle" "baby_animal" 5 5 0 0',
         'result "InfoShowString" 20 1 7',
         'result "SetGuiMarker" 2 0 0',
         'result "ChangeAnimalPlayerIdInArea" 20 "cattle" 5 5 3 0 1',
@@ -59,21 +60,23 @@ describe('typed lines', () => {
         'result "ChangeMissionIdOfVehicles" 40 0',
       ),
     );
+    const calf = {
+      kind: 'spawnAnimal',
+      seat: 'wild',
+      species: 'cattle',
+      point: 'p1',
+      into: 'none',
+      behavior: [],
+    };
     expect(rule?.conditions).toEqual([
-      { kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'keep' },
+      { kind: 'personCount', seat: 0, identity: { profession: 'collector' }, count: 3, into: 'keep' },
       { kind: 'goodsAmount', seat: 0, good: 'stone', amount: 50 },
     ]);
     expect(rule?.actions).toEqual([
       { kind: 'revealArea', seat: 0, area: 'wholeMap' },
-      {
-        kind: 'spawnAnimal',
-        seat: 'wild',
-        species: 'cattle',
-        age: 'adult',
-        point: 'p1',
-        into: 'none',
-        behavior: [],
-      },
+      // An animal is young at the young animal's job and grown at any other.
+      { ...calf, age: 'adult' },
+      { ...calf, age: 'young' },
       { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't7' },
       { kind: 'setScreenMarker', marker: 2, point: 'clear' },
       {
@@ -143,16 +146,21 @@ describe('typed lines', () => {
       ),
     );
     const [rule] = lifted.document.folders[0]?.rules ?? [];
-    expect(
-      rule?.actions.map((line) => (line.kind === 'spawnPeople' ? [line.tribe, line.job] : line)),
-    ).toEqual([
-      ['dragon', 'soldier_unarmed'],
-      ['viking', 'soldier_sword_short'],
-      ['viking', 'soldier_sword_short'],
+    const swordsman = { tribe: 'viking', profession: 'soldier', weapon: 'sword_short' };
+    expect(rule?.actions.map((line) => (line.kind === 'spawnPeople' ? line.figure : line))).toEqual([
+      { species: 'dragon' },
+      swordsman,
+      swordsman,
     ]);
     // Only a spawn moves: a trade named anywhere else keeps meaning that trade.
     expect(rule?.conditions).toEqual([
-      { kind: 'personCount', seat: 1, job: 'soldier_spear_wooden', count: 1, into: 'none' },
+      {
+        kind: 'personCount',
+        seat: 1,
+        identity: { profession: 'soldier', weapon: 'spear_wooden' },
+        count: 1,
+        into: 'none',
+      },
     ]);
     expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
   });
@@ -234,6 +242,59 @@ describe('typed lines', () => {
       { kind: 'never' },
     ]);
     expect(lifted.report.untypedLines).toEqual({ nameUnresolved: 1 });
+  });
+
+  it("names the tribe of a figure and of a vehicle only where it is not its seat's own", () => {
+    const [rule] = rulesOf(
+      '[playerdata]\nplayer 0 #PLAYER_TYPE_HUMAN #TRIBE_TYPE_HUMAN_VIKING #PLAYER_COLOR_ID_BLUE\n' +
+        ruleOf(
+          'goal "JobEnabled" 0 "viking" "collector"',
+          'result "SetHuman" 0 "viking" "collector" 4 4 0 0',
+          'result "SetHuman" 0 "frank" "woman" 4 4 0 0',
+          'result "SetHuman" 0 "viking" "hero_sword_bjarni" 4 4 0 0',
+          'result "SetHuman" 0 "dragon" "soldier_unarmed" 4 4 0 0',
+          'result "SetVehicle" 0 "viking" "handcart" 4 4 0 0',
+          'result "SetVehicle" 0 "frank" "handcart" 4 4 0 0',
+          'result "SetVehicle" 1 "viking" "handcart" 4 4 0 0',
+        ),
+    );
+    expect(rule?.conditions).toEqual([
+      { kind: 'professionDiscovered', seat: 0, figure: { profession: 'collector' } },
+    ]);
+    expect(rule?.actions.map((line) => ('figure' in line ? line.figure : line))).toEqual([
+      { profession: 'collector' },
+      { tribe: 'frank', profession: 'civilian', sex: 'female' },
+      // A hero names his people, his seat's own too.
+      { tribe: 'viking', profession: 'hero', hero: 'bjarni' },
+      { species: 'dragon' },
+      {
+        kind: 'spawnVehicle',
+        seat: 0,
+        vehicleType: 'handcart',
+        point: 'p1',
+        vehicles: 'none',
+        withCaptain: false,
+      },
+      {
+        kind: 'spawnVehicle',
+        seat: 0,
+        tribe: 'frank',
+        vehicleType: 'handcart',
+        point: 'p1',
+        vehicles: 'none',
+        withCaptain: false,
+      },
+      // The roster lists no seat 1.
+      {
+        kind: 'spawnVehicle',
+        seat: 1,
+        tribe: 'viking',
+        vehicleType: 'handcart',
+        point: 'p1',
+        vehicles: 'none',
+        withCaptain: false,
+      },
+    ]);
   });
 
   it('reads missing tokens as 0 and drops surplus ones, as the game decodes the line', () => {
@@ -323,6 +384,19 @@ describe('a line no typed line holds', () => {
       'result "SetHouse" 0 "viking home" 7 1 4 4 0',
       ['SetHouse', '0', 'viking home', '7', '1', '4', '4', '0'],
       'dropped',
+    ],
+    // A pair the tribe does not offer, and a job no person has.
+    [
+      'figureNotPlayed',
+      'result "SetHuman" 0 "dragon" "collector" 4 4 0 0',
+      ['SetHuman', '0', 'dragon', 'collector', '4', '4', '0', '0'],
+      'dropped',
+    ],
+    [
+      'figureNotPlayed',
+      'goal "BuildHumans" 0 "vehicle_cart" 1 0',
+      ['BuildHumans', '0', 'vehicle_cart', '1', '0'],
+      'never',
     ],
     ['playerNotASeat', 'goal "Population" 17 0', ['Population', '17', '0'], 'never'],
     ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
@@ -562,7 +636,7 @@ describe('rules', () => {
         objective: 't4',
         require: 'all',
         conditions: [
-          { kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'gp7' },
+          { kind: 'personCount', seat: 0, identity: { profession: 'collector' }, count: 3, into: 'gp7' },
           { kind: 'never' },
         ],
         actions: [{ kind: 'winMatch', seat: 0 }],

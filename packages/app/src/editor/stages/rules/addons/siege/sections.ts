@@ -32,7 +32,7 @@ import { type Column, idleWithoutLandings, jobColumn, numberColumn, rowButton, t
 export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege>[] {
   return [
     {
-      shape: (siege, on) => shapeOf(on, siege.jobMix.length),
+      shape: (siege, on) => shapeOf(on, siege.soldierMix.length),
       build: (siege) => strongholdSection(ctx, siege),
     },
     {
@@ -90,24 +90,24 @@ function strongholdSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       nameField(ctx, 'tribe', choices.tribes),
     ),
     table(ctx, {
-      key: 'jobMix',
-      table: { table: 'jobMix' },
-      words: words.tables.jobMix,
-      caption: () => words.fields.jobMix,
-      rows: siege.jobMix.length,
+      key: 'soldierMix',
+      table: { table: 'soldierMix' },
+      words: words.tables.soldierMix,
+      caption: () => words.fields.soldierMix,
+      rows: siege.soldierMix.length,
       columns: [
         jobColumn(
           ctx,
-          (shown, row) => shown.jobMix[row]?.job,
-          (row, value) => ({ table: 'jobMix', row, column: 'job', value }),
+          (shown, row) => shown.soldierMix[row],
+          (row, value) => ({ table: 'soldierMix', row, column: 'job', value }),
         ),
         numberColumn(
           ctx,
           siege,
           words.columns.weight,
           'weight',
-          (shown, row) => shown.jobMix[row]?.weight,
-          (row, value) => ({ table: 'jobMix', row, column: 'weight', value }),
+          (shown, row) => shown.soldierMix[row]?.weight,
+          (row, value) => ({ table: 'soldierMix', row, column: 'weight', value }),
         ),
       ],
     }),
@@ -196,7 +196,11 @@ function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore
         texts: typedTexts(ctx.form, 'point'),
         write: (value) =>
           ctx.commit(
-            setSiegeCell(ctx.script(), { table: 'landings', target, row, column: side, value }),
+            setSiegeCell(
+              ctx.script(),
+              { table: 'landings', target, row, column: side, value },
+              ctx.names.people,
+            ),
             note,
           ),
         unset: () => ctx.unset(landingKey(target, row, side)),
@@ -222,7 +226,10 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
       return row?.at;
     },
     (value: MapNode, note: Note) =>
-      ctx.commit(setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }), note),
+      ctx.commit(
+        setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }, ctx.names.people),
+        note,
+      ),
   );
   const landingTable = table(ctx, {
     key: landingsKey(at),
@@ -367,7 +374,7 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
         columns: [
           jobColumn(
             ctx,
-            (shown, row) => shown.towerGarrison?.posts[row]?.job,
+            (shown, row) => shown.towerGarrison?.posts[row],
             (row, value) => ({ table: 'towers', row, column: 'job', value }),
           ),
           numberColumn(

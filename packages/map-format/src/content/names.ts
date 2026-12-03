@@ -5,6 +5,9 @@ import {
   buildingLooks,
   type ContentNameAliases,
   type EquipCategory,
+  type PeopleRows,
+  type PeopleTable,
+  peopleTable,
 } from '@open-northland/data';
 import { materialTable } from '../terrain/materials.js';
 import { CONTENT_NAME_ALIASES } from './aliases.js';
@@ -46,7 +49,11 @@ export interface MapContentNames {
   readonly tribes: readonly string[];
   /** The tribes with an animal record, living or not. */
   readonly species: readonly string[];
+  /** Every job, which the people rules below are keyed by; a map names a person by {@link people}. */
   readonly jobs: readonly string[];
+  /** Who a map may place: each person job with the identity that names it, the soldier class each
+   *  people fights a weapon as, the jobs each people offers and the monster species. */
+  readonly people: PeopleTable;
   readonly goods: readonly string[];
   readonly vehicles: readonly string[];
   /** House types. */
@@ -85,11 +92,12 @@ interface EditName {
 
 /** The content lanes the names are read from. */
 export interface ContentNameRows extends GroundRows, ChestRows {
-  readonly tribes: readonly (Slug & { readonly typeId?: number | undefined })[];
-  readonly animals: readonly { readonly tribeType?: number | undefined }[];
-  readonly jobs: readonly Slug[];
-  readonly goods: readonly Slug[];
-  readonly vehicles: readonly Slug[];
+  readonly tribes: NonNullable<PeopleRows['tribes']>;
+  readonly animals: NonNullable<PeopleRows['animals']>;
+  readonly jobs: NonNullable<PeopleRows['jobs']>;
+  readonly goods: NonNullable<PeopleRows['goods']>;
+  readonly vehicles: readonly (Slug & { readonly jobId?: number | undefined })[];
+  readonly weapons: NonNullable<PeopleRows['weapons']>;
   readonly buildings: NonNullable<BuildingLookRows['buildings']>;
   readonly jobExperience: readonly Slug[];
   readonly humanPalettes: { readonly recipes: readonly { readonly name: string }[] };
@@ -108,6 +116,7 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
     tribes: slugs(ir.tribes),
     species: slugs(ir.tribes.filter((tribe) => animalTribes.has(tribe.typeId))),
     jobs: slugs(ir.jobs),
+    people: peopleTable(ir),
     goods: slugs(ir.goods),
     vehicles: slugs(ir.vehicles),
     buildings: slugs(ir.buildings),

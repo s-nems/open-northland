@@ -368,7 +368,7 @@ describe('refused region edits', () => {
     expect(refusal(model, { ...fits, objects: false })).toBeNull();
 
     const { script } = model.main;
-    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier', hx: 1, hy: 1 } as const;
+    const person = { kind: 'person', seat: 0, profession: 'carrier', hx: 1, hy: 1 } as const;
     const crowd = (count: number, first: number) =>
       Array.from({ length: count }, (_, at) => ({ ...person, id: `u${first + at}` }) as const);
     const withUnits = (units: ScriptDocument['units']) => ScriptDocument.parse({ ...script, units });

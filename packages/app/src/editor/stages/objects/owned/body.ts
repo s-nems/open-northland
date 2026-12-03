@@ -5,7 +5,7 @@ import {
   PLACED_SCALE_MAX_PCT,
   PLACED_SCALE_MIN_PCT,
 } from '@open-northland/data';
-import { type SharedField, setBody, sharedBody } from '@open-northland/editor/objects';
+import { type OwnedUnit, type SharedField, setBody, sharedBody } from '@open-northland/editor/objects';
 import type { PersonBodyField, ScriptDocument } from '@open-northland/map-format';
 import { button, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -14,8 +14,11 @@ import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { createOptionalNumberField } from '../../../controls/number-field.js';
 import type { PlayerChoices } from '../../../units/choices.js';
+import { playedPairs } from '../../../units/played.js';
 import { inspectorLine, inspectorRow } from '../inspector/parts.js';
-import type { Person } from './equipment.js';
+
+/** A unit with a body and a behaviour of its own: a person or a monster. */
+export type Figure = Extract<OwnedUnit, { kind: 'person' | 'monster' }>;
 
 /** The keys of the block's controls, which the keyboard finds again once they are drawn anew. */
 const KEYS = { hitpoints: 'unit.hitpoints', scalePct: 'unit.scale' } as const;
@@ -114,23 +117,29 @@ type BodyWords = EditorMessages['objects']['properties']['body'];
 
 /** Whom a block is for: `people` of `script`, each edit put in place by `commit` as one step. */
 export function peopleBody(
-  people: readonly Person[],
-  choices: Pick<PlayerChoices, 'body'>,
+  people: readonly Figure[],
+  choices: Pick<PlayerChoices, 'body' | 'played' | 'jobOf'>,
   script: () => ScriptDocument,
   commit: (next: ScriptDocument, step: 'hitpoints' | 'scale') => void,
 ): BodyHolder {
   const ids = new Set(people.map((person) => person.id));
+  const pairOf = playedPairs(script(), choices.played);
+  const pairs = people.map((person) => ({ person, pair: pairOf(person) }));
   // A child never holds a body of his own, so he says nothing of what the others hold; a man of no
   // people is a grown man of no trade.
-  const bodied = people.filter((person) => person.job === undefined || choices.body.takes(person.job));
+  const bodied = pairs.filter(({ pair }) => pair === undefined || choices.body.takes(pair.job));
   return {
-    jobs: [...new Set(people.flatMap((person) => (person.job === undefined ? [] : [person.job])))],
-    tribes: [...new Set(bodied.flatMap((person) => (person.tribe === undefined ? [] : [person.tribe])))],
+    jobs: [...new Set(pairs.flatMap(({ pair }) => (pair === undefined ? [] : [pair.job])))],
+    tribes: [...new Set(bodied.flatMap(({ pair }) => (pair === undefined ? [] : [pair.tribe])))],
     placing: false,
-    held: (field) => sharedBody(bodied, field),
+    held: (field) =>
+      sharedBody(
+        bodied.map(({ person }) => person),
+        field,
+      ),
     set: (field, value) =>
       commit(
-        setBody(script(), ids, field, value, choices.body.takes),
+        setBody(script(), ids, field, value, choices.body.takes, choices.jobOf),
         field === 'hitpoints' ? 'hitpoints' : 'scale',
       ),
   };

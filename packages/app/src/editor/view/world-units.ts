@@ -19,8 +19,12 @@ export interface WorldUnits {
   unitOf(world: WorldSnapshot, id: number): Unit | null;
 }
 
+/** The kinds of entity the world places units as: a monster stands as a person does. */
+export type PlacedKind = Exclude<Unit['kind'], 'monster'>;
+export const placedKindOf = (unit: Unit): PlacedKind => (unit.kind === 'monster' ? 'person' : unit.kind);
+
 /** The kind of unit a world entity stands as, or null for an entity no unit places. */
-export function unitKindOfEntity(entity: SnapshotEntity): Unit['kind'] | null {
+export function unitKindOfEntity(entity: SnapshotEntity): PlacedKind | null {
   if (isBuilding(entity)) return 'building';
   if (isVehicle(entity)) return 'vehicle';
   if (isSignpost(entity)) return 'signpost';
@@ -29,12 +33,12 @@ export function unitKindOfEntity(entity: SnapshotEntity): Unit['kind'] | null {
 }
 
 /** The kind of unit the world's spawn pushes off a building's walls onto a free node beside them. */
-const PUSHED_KIND = 'person';
+const PUSHED_KIND: PlacedKind = 'person';
 /** The farthest, in nodes, a pushed person is looked for from its unit. Approximation: the spawn takes
  *  the nearest free node, which lies past the widest building's walls. */
 const PUSH_REACH_NODES = 12;
 
-const keyOf = (kind: Unit['kind'], hx: number, hy: number): string => `${kind}:${hx},${hy}`;
+const keyOf = (kind: PlacedKind, hx: number, hy: number): string => `${kind}:${hx},${hy}`;
 
 /** How many entities of a world stand as units on each node, counted once a world. */
 const unitsOnNodes = new WeakMap<WorldSnapshot, ReadonlyMap<string, number>>();
@@ -73,7 +77,7 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
     if (indexed?.units !== now) {
       const byNode = new Map<string, Unit>();
       for (const unit of now) {
-        const key = keyOf(unit.kind, unit.hx, unit.hy);
+        const key = keyOf(placedKindOf(unit), unit.hx, unit.hy);
         if (!byNode.has(key)) byNode.set(key, unit);
       }
       indexed = { units: now, byNode };
@@ -102,7 +106,7 @@ export function createWorldUnits(units: () => readonly Unit[]): WorldUnits {
       else if (unitKindOfEntity(entity) === PUSHED_KIND && position !== undefined)
         strays.push({ id: entity.id, ...nodeOfPosition(position.x, position.y) });
     }
-    const left = units().filter((unit) => unit.kind === PUSHED_KIND && !met.has(unit));
+    const left = units().filter((unit) => placedKindOf(unit) === PUSHED_KIND && !met.has(unit));
     const found = new Map<number, Unit>();
     for (const stray of strays.sort((a, b) => a.id - b.id)) {
       let nearest: Unit | null = null;

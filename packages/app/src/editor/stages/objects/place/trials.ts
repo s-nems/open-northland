@@ -26,7 +26,7 @@ import type { Tile } from '../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import { type LandscapeEntry, type OwnedEntry, shownLevel, writtenFields } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
-import type { PersonKit } from '../owned/placing-kit.js';
+import { type PersonKit, withKit } from '../owned/placing-kit.js';
 import {
   groundWalks,
   NO_UNITS,
@@ -189,7 +189,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     if (same && tried !== null) return tried;
     const made = deps.owned.unitOf(entry, owner, house);
     const unit =
-      'refusal' in made || made.kind !== 'person' || kit === undefined ? made : { ...made, ...kit };
+      'refusal' in made || (made.kind !== 'person' && made.kind !== 'monster') ? made : withKit(made, kit);
     const node = { hx: at.col, hy: at.row };
     const base = { script, entry, owner, kit, house, at, replace, cleared: NOTHING_CLEARED };
     if ('refusal' in unit) {

@@ -11,7 +11,6 @@ import {
   type MapRelationFlag,
   type MapScript,
   MapWeatherRectangle,
-  PersonEquipment,
   PLACED_SCALE_FULL_PCT,
   PLAYER_COLOR_NAMES,
   PlacedConditionPct,
@@ -46,6 +45,18 @@ import {
 import { Modules } from '../modules/schema.js';
 import { buildingIdentity } from './building.js';
 import { ComputerSeat } from './computer.js';
+import {
+  HERO_HAS_PEOPLE,
+  HERO_NAMED,
+  heroHasPeople,
+  heroIsNamed,
+  identityFields,
+  ONLY_CIVILIAN_GROWS,
+  ONLY_SOLDIER_ARMED,
+  onlyCivilianGrows,
+  onlySoldierIsArmed,
+  PersonKit,
+} from './identity.js';
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 
@@ -223,7 +234,7 @@ const personPlace = {
   ...mapNode,
   seat: Seat,
 };
-/** What a placed person holds beside his people and trade. */
+/** What a placed person holds beside who he is. */
 const personDetails = {
   group: GroupId.optional(),
   behavior: PersonBehavior,
@@ -237,7 +248,7 @@ const personDetails = {
   /** `track` is a `jobExperience` slug or one of {@link ENGINE_TRACKS}. A track without experience has no
    *  row. */
   experience: someOf(z.strictObject({ track: ContentName, amount: Amount })),
-  equipment: PersonEquipment.optional(),
+  equipment: PersonKit.optional(),
   /** His own hit point pool in place of his people's, which he also heals up to; a grown person's
    *  only. Absent keeps his people's. */
   hitpoints: PlacedHitpoints.optional(),
@@ -245,27 +256,42 @@ const personDetails = {
    *  Absent rather than full size. */
   scalePct: PlacedScalePct.refine((pct) => pct !== PLACED_SCALE_FULL_PCT, 'full size is absent').optional(),
 };
-/** A placed person of a people and a trade, or a man of no people (`noPeople`), whom the game places
- *  idle and draws nowhere. Original behavior: a `sethuman` whose names no table holds reads as tribe 0
- *  and job 0, and such a man still counts as an adult man of his seat. */
+/** The fields a man of no people leaves out. */
+const noIdentity = {
+  tribe: z.undefined().optional(),
+  profession: z.undefined().optional(),
+  hero: z.undefined().optional(),
+  stage: z.undefined().optional(),
+  sex: z.undefined().optional(),
+};
+/**
+ * A placed person: one of a people by his identity, of `tribe` or without one of the people of his
+ * seat, a soldier's weapon in his equipment; or a man of no people (`noPeople`), whom the game places
+ * idle and draws nowhere. Original behavior: a `sethuman` whose names no table holds reads as tribe 0
+ * and job 0, and such a man still counts as an adult man of his seat.
+ */
 const Person = z.discriminatedUnion('noPeople', [
-  z.strictObject({
-    ...personPlace,
-    noPeople: z.undefined().optional(),
-    tribe: ContentName,
-    job: ContentName,
-    ...personDetails,
-  }),
-  z.strictObject({
-    ...personPlace,
-    noPeople: z.literal(true),
-    tribe: z.undefined().optional(),
-    job: z.undefined().optional(),
-    ...personDetails,
-  }),
+  z
+    .strictObject({
+      ...personPlace,
+      noPeople: z.undefined().optional(),
+      tribe: ContentName.optional(),
+      ...identityFields,
+      ...personDetails,
+    })
+    .refine(heroIsNamed, HERO_NAMED)
+    .refine(onlyCivilianGrows, ONLY_CIVILIAN_GROWS)
+    .refine(
+      ({ profession, equipment }) => onlySoldierIsArmed(profession, equipment?.weapon),
+      ONLY_SOLDIER_ARMED,
+    )
+    .refine(heroHasPeople, HERO_HAS_PEOPLE),
+  z
+    .strictObject({ ...personPlace, noPeople: z.literal(true), ...noIdentity, ...personDetails })
+    .refine(({ equipment }) => equipment?.weapon === undefined, ONLY_SOLDIER_ARMED),
 ]);
 
-/** A placed building, person, animal, vehicle or signpost, in placement order. */
+/** A placed building, person, monster, animal, vehicle or signpost, in placement order. */
 export const Unit = z.discriminatedUnion('kind', [
   z.strictObject({
     id: UnitId,
@@ -280,6 +306,20 @@ export const Unit = z.discriminatedUnion('kind', [
     conditionPct: PlacedConditionPct.optional(),
   }),
   Person,
+  /** A monster of a species: it joins a `people` group and takes a person's behavior, and has no
+   *  trade, home, family, experience or equipment. */
+  z.strictObject({
+    id: UnitId,
+    kind: z.literal('monster'),
+    label: Label.optional(),
+    ...mapNode,
+    seat: Seat,
+    species: ContentName,
+    group: GroupId.optional(),
+    behavior: PersonBehavior,
+    hitpoints: personDetails.hitpoints,
+    scalePct: personDetails.scalePct,
+  }),
   z.strictObject({
     id: UnitId,
     kind: z.literal('animal'),
@@ -297,7 +337,8 @@ export const Unit = z.discriminatedUnion('kind', [
     label: Label.optional(),
     ...mapNode,
     seat: Seat,
-    tribe: ContentName,
+    /** The people whose vehicle it is; absent for the people of its seat. */
+    tribe: ContentName.optional(),
     vehicleType: ContentName,
     group: GroupId.optional(),
     stock: someOf(Goods),
@@ -311,21 +352,26 @@ export const Unit = z.discriminatedUnion('kind', [
   }),
 ]);
 
-/** What a ban names: a job, a house type or a good, each by its slug in the field of that name. */
-export const BAN_KINDS = ['job', 'houseType', 'good'] as const;
+/** What a ban names: a profession by its identity, or a house type or a good by its slug in the field
+ *  of that name. */
+export const BAN_KINDS = ['profession', 'houseType', 'good'] as const;
 export type BanKind = (typeof BAN_KINDS)[number];
 type MapPermissionKind = NonNullable<MapScript['permissions']>[number]['kind'];
 /** The `[allowedthings]` row kind each ban kind lowers to. */
 export const BAN_ROW_KINDS = {
-  job: 'job',
+  profession: 'job',
   houseType: 'house',
   good: 'good',
 } as const satisfies Readonly<Record<BanKind, MapPermissionKind>>;
-/** Whose ban it is: a seat while it plays a people. */
-const ban = { seat: Seat, tribe: ContentName };
-/** A seat may not learn the job, build the house type or make the good while it plays `tribe`. */
+/** Whose ban it is: a seat while it plays `tribe`, absent for the people the map gives the seat. */
+const ban = { seat: Seat, tribe: ContentName.optional() };
+/** A seat may not learn the profession, build the house type or make the good while it plays the
+ *  people. A ban of `soldier` bans the unarmed soldier and every weapon's class. */
 export const Ban = z.discriminatedUnion('kind', [
-  z.strictObject({ ...ban, kind: z.literal('job'), job: ContentName }),
+  z
+    .strictObject({ ...ban, kind: z.literal('profession'), ...identityFields })
+    .refine(heroIsNamed, HERO_NAMED)
+    .refine(onlyCivilianGrows, ONLY_CIVILIAN_GROWS),
   z.strictObject({ ...ban, kind: z.literal('houseType'), houseType: ContentName }),
   z.strictObject({ ...ban, kind: z.literal('good'), good: ContentName }),
 ]);
@@ -347,7 +393,7 @@ export const PAPER_KIND_CODES = {
   producePermit: 7,
 } as const;
 export type PaperKind = keyof typeof PAPER_KIND_CODES;
-/** A paper of a kind that names nothing, a house type, a job or a good. */
+/** A paper of a kind that names nothing, a house type, a profession or a good. */
 const paper = <Kind extends PaperKind>(kind: Kind) => ({ seat: Seat, kind: z.literal(kind) });
 export const Paper = z.discriminatedUnion('kind', [
   z.strictObject(paper('indulgence')),
@@ -355,7 +401,11 @@ export const Paper = z.discriminatedUnion('kind', [
   z.strictObject({ ...paper('placeHouse'), houseType: ContentName }),
   z.strictObject({ ...paper('placeStockedHouse'), houseType: ContentName }),
   z.strictObject({ ...paper('buildPermit'), houseType: ContentName }),
-  z.strictObject({ ...paper('learnPermit'), job: ContentName }),
+  z
+    .strictObject({ ...paper('learnPermit'), ...identityFields, weapon: ContentName.optional() })
+    .refine(heroIsNamed, HERO_NAMED)
+    .refine(onlyCivilianGrows, ONLY_CIVILIAN_GROWS)
+    .refine(({ profession, weapon }) => onlySoldierIsArmed(profession, weapon), ONLY_SOLDIER_ARMED),
   z.strictObject({ ...paper('producePermit'), good: ContentName }),
 ]);
 export type Paper = z.infer<typeof Paper>;
@@ -457,5 +507,16 @@ export type Place = z.infer<typeof Place>;
 export type Group = z.infer<typeof Group>;
 export type Unit = z.infer<typeof Unit>;
 export type Person = Extract<Unit, { readonly kind: 'person' }>;
+export type Monster = Extract<Unit, { readonly kind: 'monster' }>;
 export type Family = z.infer<typeof Family>;
 export type VictoryRow = z.infer<typeof VictoryRow>;
+
+/** The people the roster gives a seat; undefined for a seat it does not list. */
+export type SeatTribe = (seat: number) => string | undefined;
+
+/** The people of each seat of `script`, which a person, a vehicle or a ban that names none is of. */
+export function seatTribes(script: Pick<ScriptDocument, 'seats'>): SeatTribe {
+  const tribes = new Map<number, string>();
+  for (const { seat, tribe } of script.seats) if (!tribes.has(seat)) tribes.set(seat, tribe);
+  return (seat) => tribes.get(seat);
+}

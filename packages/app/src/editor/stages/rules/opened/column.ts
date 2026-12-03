@@ -200,7 +200,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openThing: deps.openThing,
     toast: deps.toast,
     equipment: {
-      offer: (line) => equipmentOffer(model.meta, line, holds),
+      offer: (line) => equipmentOffer(model.meta, line, holds, reading.names),
       refused: {
         text: words.rules.slots.equipment.convertedMark,
         tip: words.rules.slots.equipment.converted,

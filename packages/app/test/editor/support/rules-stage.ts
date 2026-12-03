@@ -3,6 +3,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { groundTable, type Rule, type ScriptDocument } from '@open-northland/map-format';
 import { vi } from 'vitest';
+import { PEOPLE } from '../../../../editor/test/fixtures/people.js';
 import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import type { NodeRange } from '../../../src/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../../src/editor/marks/layer.js';
@@ -28,11 +29,11 @@ export const STORED_NAMES: ContentNames = {
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: (contents) => (contents === 'empty' ? undefined : contents),
+  people: PEOPLE,
 };
 /** Content that offers the add-on forms nothing. */
 export const NO_CHOICES: ContentChoices = {
   tribes: [],
-  fighters: [],
   soldiers: [],
   buildings: [],
   ships: [],

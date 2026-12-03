@@ -346,6 +346,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
           arrived: said.arrived,
           landing: said.landing,
         },
+        ctx.reading.names.people,
       );
     },
     places: () =>

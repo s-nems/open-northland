@@ -174,17 +174,12 @@ export function equipmentBlock(
   return nodes;
 }
 
-/** Whether `person` may be given goods: a monster fights with what its body has, as the shipped maps
- *  place every one, without goods. */
-export function takesGoods(choices: Pick<PlayerChoices, 'monsters'>, person: Person): boolean {
-  return !choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job);
-}
-
 /** Whom a block equips: `people` of `script`, a man of no people left out as no pick would write him
  *  whole, `empty` said where none may hold anything; each pick is put in place by `commit`. Null where
  *  nobody is left. */
 export function peopleHolder(
   people: readonly Person[],
+  choices: Pick<PlayerChoices, 'jobOf'>,
   empty: string,
   script: () => ScriptDocument,
   commit: (next: ScriptDocument) => void,
@@ -194,7 +189,7 @@ export function peopleHolder(
   const ids = new Set(equipped.map((person) => person.id));
   const held = equipped.map((person) => person.equipment);
   return {
-    jobs: [...new Set(equipped.map((person) => person.job))],
+    jobs: [...new Set(equipped.flatMap((person) => choices.jobOf(person) ?? []))],
     ...(people.length > 1 ? { count: equipped.length } : {}),
     held: (place) => sharedAt(held, place),
     carried: Math.max(...held.map((each) => each?.misc?.length ?? 0)),

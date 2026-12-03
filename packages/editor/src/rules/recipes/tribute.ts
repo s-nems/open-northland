@@ -1,4 +1,4 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import type { PeopleIndex, Seat, SubMapId } from '@open-northland/data';
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
 import type { ActionLine, RuleId, TextId, TributeId } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
@@ -63,11 +63,12 @@ export function tributeOffer(
   offer: TributeOffer,
   paid: RuleId,
   names: { readonly paid: string; readonly tribute: string },
+  people: PeopleIndex,
 ): { readonly opened: readonly ActionLine[]; readonly rule: RecipeRule } | null {
   checkPrice(offer.price);
   const tribute = writer.tribute(names.tribute);
   const text = writer.text(offer.text);
-  const reward = rewardLines(writer, offer.buyer, offer.reward);
+  const reward = rewardLines(writer, offer.buyer, offer.reward, people);
   if (tribute === null || text === null || reward === null) return null;
   const opened: ActionLine[] = [...openingLines(tribute, text, offer), { kind: 'switchOnRule', rule: paid }];
   return {
@@ -91,12 +92,13 @@ export function tributeReward(
   subMap: SubMapId | null,
   values: TributeReward,
   names: TributeNames,
+  people: PeopleIndex,
 ): RecipeEdit {
   checkPrice(values.price);
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const [opening, paid] = writer.ruleIds(2) ?? [];
-    const offer = paid === undefined ? null : tributeOffer(writer, values, paid, names);
+    const offer = paid === undefined ? null : tributeOffer(writer, values, paid, names, people);
     if (conditions === null || offer === null || opening === undefined) return [];
     return [
       { id: opening, label: names.opening, active: true, conditions, actions: offer.opened },

@@ -10,7 +10,7 @@ import {
   setUnitLabel,
   withHouse,
 } from '@open-northland/editor/objects';
-import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/map-format';
+import { MAX_LABEL_CHARS, type ScriptDocument, seatTribes } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -22,7 +22,7 @@ import { noteLine } from '../../../controls/note.js';
 import { writeStored } from '../../../controls/stored-text.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../../units/choices.js';
-import { contentName } from '../../../units/names.js';
+import { contentName, personName } from '../../../units/names.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
@@ -71,10 +71,10 @@ export interface BasicsDeps extends LookRowsDeps {
 }
 
 /**
- * „Podstawy” of a building, person, vehicle or signpost: the author's label of it, which the game does
- * not read; „Właściciel”, the players' chips, and what the change does to a crew; a building's set,
- * look, stage and condition; a person's trade and the good a gatherer is held to; and „Pozycja
- * (hexy)”. A refused move, set, look or stage says why beside its control.
+ * „Podstawy” of a building, person, monster, vehicle or signpost: the author's label of it, which the
+ * game does not read; „Właściciel”, the players' chips, and what the change does to a crew; a building's
+ * set, look, stage and condition; a person's trade and the good a gatherer is held to, a monster's
+ * species; and „Pozycja (hexy)”. A refused move, set, look or stage says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
@@ -198,17 +198,14 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       write(value, own.noPeople);
       return inspectorRow(own.job, [value, noteLine(own.noPeopleNote)]);
     }
-    // A monster is a person of the monster's people in its one trade: another trade would make it none.
-    const monster = deps.choices.monsters.find(({ tribe, job }) => tribe === unit.tribe && job === unit.job);
-    if (monster !== undefined) {
-      const value = element('span', 'editor-objects__fixed');
-      write(value, monster.name);
-      return inspectorRow(own.job, [value]);
-    }
+    const { choices } = deps;
     // A person may become one of his people's heroes, as a placed hero may take up a trade.
-    const jobs = [...deps.choices.people, ...deps.choices.heroesOf(unit.tribe)];
-    const known = jobs.some((job) => job.slug === unit.job);
-    const rules = { holds: deps.choices.equipment.holds, takesBody: deps.choices.body.takes };
+    const tribe = unit.tribe ?? seatTribes(scope.script)(unit.seat);
+    const jobs = [...choices.people, ...(tribe === undefined ? [] : choices.heroesOf(tribe))];
+    // A trade the content has no job for shows by its profession until another is picked.
+    const held = choices.jobOf(unit) ?? unit.profession;
+    const known = jobs.some((job) => job.slug === held);
+    const rules = { holds: choices.equipment.holds, takesBody: choices.body.takes, people: choices.played };
     const pick = dropdownControl<string>({
       label: own.job,
       className: 'on-res-select',
@@ -218,20 +215,28 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
           label: job.name,
           ...(job.detail === undefined ? {} : { detail: job.detail }),
         })),
-        ...(known ? [] : [{ id: unit.job, label: contentName(deps.words, deps.choices, 'job', unit.job) }]),
+        ...(known ? [] : [{ id: held, label: contentName(deps.words, choices, 'job', held) }]),
       ],
-      active: unit.job,
+      active: held,
       onPick: (job) => deps.commit(setJob(scope.script, unit.id, job, rules), 'job', unit),
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.job);
     return inspectorRow(own.job, [pick.root]);
   }
 
+  /** A monster's species, which no pick changes: its people is picked under „Tożsamość”. */
+  function speciesRow(unit: Extract<OwnedUnit, { kind: 'monster' }>): HTMLElement {
+    const value = element('span', 'editor-objects__fixed');
+    write(value, personName(deps.words, deps.choices, unit));
+    return inspectorRow(own.job, [value]);
+  }
+
   /** „Zbiera”: the one good a gatherer is held to, or whatever his trade gathers. Shown for a trade the
    *  game holds to a good, and for a person whose map names a good anyway, which says the game passes it
    *  over. */
   function gathersRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement[] {
-    const goods = unit.job === undefined ? [] : deps.choices.gatherGoods(unit.job);
+    const job = deps.choices.jobOf(unit);
+    const goods = job === undefined ? [] : deps.choices.gatherGoods(job);
     const held = unit.gathers;
     const ignored = held !== undefined && !goods.some((good) => good.slug === held);
     if (goods.length === 0 && held === undefined) return [];
@@ -263,6 +268,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
       ownerRow(unit),
       ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...conditionRow(unit)] : []),
       ...(unit.kind === 'person' ? [jobRow(unit), ...gathersRow(unit)] : []),
+      ...(unit.kind === 'monster' ? [speciesRow(unit)] : []),
       positionRow({
         words: deps.words,
         terrain: scope.terrain,

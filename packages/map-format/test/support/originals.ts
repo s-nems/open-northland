@@ -65,10 +65,7 @@ const coldFjord: CorpusMap = {
         siege: {
           stronghold,
           tribe: 'marshfolk',
-          jobMix: [
-            { job: 'warden', weight: 2 },
-            { job: 'porter', weight: 1 },
-          ],
+          soldierMix: [{ weapon: 'pike', weight: 2 }, { weight: 1 }],
           attacks: {
             launches: [
               {
@@ -95,7 +92,7 @@ const coldFjord: CorpusMap = {
           catapults: { respawnSeconds: CATAPULT_RESPAWN_SECONDS },
           builders: { count: 2 },
           porters: { count: 3, vehicleType: 'barrow', at: { hx: 6, hy: 6 }, rangeNodes: PORTER_RANGE_NODES },
-          towerGarrison: { posts: [{ job: 'warden', count: 2 }] },
+          towerGarrison: { posts: [{ weapon: 'pike', count: 2 }, { count: 1 }] },
         },
       },
     }),
@@ -159,7 +156,7 @@ function plainOriginal(
               siege: {
                 stronghold,
                 tribe: 'marshfolk',
-                jobMix: [{ job: 'warden', weight: 1 }],
+                soldierMix: [{ weapon: 'pike', weight: 1 }],
                 attacks: {
                   launches: [{ landPeople: WAVE_PEOPLE, ships: 0, atSeconds: SIEGE_TIMES.firstLaunch }],
                   repeat: {

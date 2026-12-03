@@ -4,7 +4,9 @@ import {
   MAP_WEATHER_DENSITY_FULL,
   type MapScript,
   type MapSectionLine,
+  type PersonIdentity,
   PLAYER_COLOR_NAMES,
+  SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import {
   type Ban,
@@ -17,6 +19,7 @@ import {
   RELATION_FLAG_ROW_KINDS,
   type ScriptDocument,
   SEAT_LINE_KEYS,
+  type SeatTribe,
   type TextId,
   type VictoryRow,
 } from '@open-northland/map-format';
@@ -34,6 +37,8 @@ export interface RosterContext {
 
 type Roster = Pick<ScriptDocument, 'seats' | 'lobby' | 'victory' | 'relations' | 'relationFlags' | 'start'>;
 type SeatEntry = ScriptDocument['seats'][number];
+/** The seats of a roster by number, each as its first row gives it. */
+export type RosterSeats = ReadonlyMap<number, SeatEntry>;
 type SeatControl = SeatEntry['control'];
 type FlagKind = ScriptDocument['relationFlags'][number]['kind'];
 type PlayerType = MapScript['players'][number]['type'];
@@ -68,15 +73,12 @@ function integers(tokens: readonly string[]): number[] | undefined {
   return numbers.some(Number.isNaN) ? undefined : numbers;
 }
 
-/**
- * The roster half of a script document: its seats with their names and flags, the lobby table, the
- * victory table, the start relations and their flags, the starting papers, bans and weather. A row the
- * typed form cannot hold is left out and counted: as lost where the game reads it, as dropped where
- * the game does nothing with it, a `misc` line no field is made of among them.
- */
-export function liftRoster(context: RosterContext, script: MapScript): Roster {
-  const { names, tally } = context;
-
+/** The seats of the roster, without the names and flags their `misc` lines give. A row the typed form
+ *  cannot hold is left out and counted. */
+export function liftSeats(
+  { names, tally }: Pick<RosterContext, 'names' | 'tally'>,
+  script: MapScript,
+): RosterSeats {
   const seats = new Map<number, SeatEntry>();
   for (const { player, type, tribeId, colorId } of script.players) {
     const tribe = names.placedTribe.typed(tribeId)?.slug;
@@ -87,6 +89,24 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
       seats.set(player, { seat: player, control: SEAT_CONTROLS[type], tribe, color });
     else tally.dropped('repeatedRow');
   }
+  return seats;
+}
+
+/** The tribe each seat of `seats` plays, as the document's own roster says it. */
+export const tribeOfSeats =
+  (seats: RosterSeats): SeatTribe =>
+  (seat) =>
+    seats.get(seat)?.tribe;
+
+/**
+ * The roster half of a script document: the seats of `listed` with their names and flags, the lobby
+ * table, the victory table, the start relations and their flags, the starting papers, bans and
+ * weather. A row the typed form cannot hold is left out and counted: as lost where the game reads it,
+ * as dropped where the game does nothing with it, a `misc` line no field is made of among them.
+ */
+export function liftRoster(context: RosterContext, script: MapScript, listed: RosterSeats): Roster {
+  const { tally } = context;
+  const seats = new Map(listed);
 
   const flags = new Map<string, ScriptDocument['relationFlags'][number]>();
   const flag = (kind: FlagKind, first: number, second: number): void => {
@@ -113,7 +133,7 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   }
 
   const victory = liftVictory(context, script.multiplayerGoals ?? []);
-  const start = liftStart(context, script);
+  const start = liftStart(context, script, tribeOfSeats(listed));
   const lobby = script.multiplayer === undefined ? undefined : liftLobby(context, script.multiplayer);
   return {
     seats: [...seats.values()],
@@ -154,9 +174,26 @@ function liftVictory(
   return victory;
 }
 
-/** What the seats start with: the `[specialItems]` papers, the `[allowedthings]` bans and the
- *  `[misc_weather]` rectangles. */
-function liftStart({ names, tally }: RosterContext, script: MapScript): ScriptDocument['start'] {
+/** A ban of a soldier job, kept until every such ban of its seat and tribe is read. */
+interface SoldierBans {
+  /** Where the one row of the soldier stands: the place of the first of them. */
+  readonly at: number;
+  readonly whose: { readonly seat: number; readonly tribe?: string };
+  readonly jobs: Set<string>;
+  rows: number;
+}
+
+/**
+ * What the seats start with: the `[specialItems]` papers, the `[allowedthings]` bans and the
+ * `[misc_weather]` rectangles. A ban names its tribe only where that is not its seat's own. The bans
+ * of every soldier job of a tribe are one ban of the soldier, at the place of the first; bans of
+ * some of them have no row and are lost.
+ */
+function liftStart(
+  { names, tally }: RosterContext,
+  script: MapScript,
+  seatTribe: SeatTribe,
+): ScriptDocument['start'] {
   const papers: Paper[] = [];
   for (const { player, kind, param } of script.specialItems) {
     const paper = isSeat(player) ? liftPaper(names, player, kind, param) : 'seatPastSeats';
@@ -164,7 +201,8 @@ function liftStart({ names, tally }: RosterContext, script: MapScript): ScriptDo
     else papers.push(paper);
   }
 
-  const bans: Ban[] = [];
+  const rows: (Ban | undefined)[] = [];
+  const soldierBans = new Map<string, SoldierBans>();
   for (const { player, tribe, kind, typeId, allowed } of script.permissions ?? []) {
     const tribeSlug = names.placedTribe.typed(tribe)?.slug;
     const subject = (table: NameTable) => table.typed(typeId)?.slug;
@@ -172,19 +210,38 @@ function liftStart({ names, tally }: RosterContext, script: MapScript): ScriptDo
     else if (allowed) tally.lost('allowRow');
     else if (tribeSlug === undefined) tally.lost('nameWithoutRecord');
     else {
-      const whose = { seat: player, tribe: tribeSlug };
+      const whose = { seat: player, ...(tribeSlug === seatTribe(player) ? {} : { tribe: tribeSlug }) };
       const table = { job: names.job, house: names.houseType, good: names.good }[kind];
       const job = kind === 'job' ? subject(names.job) : undefined;
       const houseType = kind === 'house' ? subject(names.houseType) : undefined;
       const good = kind === 'good' ? subject(names.good) : undefined;
-      if (job !== undefined) bans.push({ ...whose, kind: 'job', job });
-      else if (houseType !== undefined) bans.push({ ...whose, kind: 'houseType', houseType });
-      else if (good !== undefined) bans.push({ ...whose, kind: 'good', good });
+      if (job !== undefined) {
+        if (names.people.soldierJobs(tribeSlug).includes(job)) {
+          const key = `${player}:${tribeSlug}`;
+          const held = soldierBans.get(key) ?? { at: rows.length, whose, jobs: new Set(), rows: 0 };
+          if (held.rows === 0) rows.push(undefined);
+          held.jobs.add(job);
+          held.rows++;
+          soldierBans.set(key, held);
+        } else {
+          const identity = bannedIdentity(names, job, tribeSlug);
+          if (identity === undefined) tally.lost('figureNotPlayed');
+          else rows.push({ ...whose, kind: 'profession', ...identity });
+        }
+      } else if (houseType !== undefined) rows.push({ ...whose, kind: 'houseType', houseType });
+      else if (good !== undefined) rows.push({ ...whose, kind: 'good', good });
       // A record no slug leads back to is still banned in the game, so its ban is a loss.
       else if (table.recorded(typeId)) tally.lost('nameUnfaithful');
       else tally.dropped('banOfNothing');
     }
   }
+  for (const [key, { at, whose, jobs, rows: read }] of soldierBans) {
+    const tribe = key.slice(key.indexOf(':') + 1);
+    if (jobs.size === names.people.soldierJobs(tribe).length)
+      rows[at] = { ...whose, kind: 'profession', profession: SOLDIER_PROFESSION };
+    else tally.lost('partialSoldierBan', read);
+  }
+  const bans = rows.filter((row) => row !== undefined);
 
   const weather: ScriptDocument['start']['weather'] = [];
   for (const { weather: kind, min, max, density } of script.weather) {
@@ -210,7 +267,7 @@ function liftPaper(
   seat: number,
   code: number,
   param: number,
-): Paper | Extract<LostReason, 'nameWithoutRecord' | 'valueOutOfRange'> {
+): Paper | Extract<LostReason, 'nameWithoutRecord' | 'valueOutOfRange' | 'figureNotPlayed'> {
   const kind = PAPER_KINDS.get(code);
   if (kind === undefined) return 'valueOutOfRange';
   const named = kind !== 'indulgence' && kind !== 'placeAny';
@@ -228,7 +285,12 @@ function liftPaper(
     }
     case 'learnPermit': {
       const job = slug(names.job);
-      return job === undefined ? 'nameWithoutRecord' : { seat, kind, job };
+      if (job === undefined) return 'nameWithoutRecord';
+      // A paper names a person of whatever people, so its job is one every people names alike.
+      const identity = names.people.identityOf(job);
+      return identity === undefined || names.people.jobOf(identity) !== job
+        ? 'figureNotPlayed'
+        : { seat, kind, ...identity };
     }
     case 'producePermit': {
       const good = slug(names.good);
@@ -271,6 +333,19 @@ function seatLine(
     if (entry === undefined) tally.dropped('flagOfUnlistedSeat');
     else seats.set(flagged, { ...entry, neverDies: true });
   } else tally.dropped('undecodedLine');
+}
+
+/** Who a ban of `job` for tribe `tribe` bans, where the job is no soldier's; undefined for a job no
+ *  person has. */
+function bannedIdentity(
+  names: ScriptNames,
+  job: string,
+  tribe: string,
+): Omit<PersonIdentity, 'weapon'> | undefined {
+  const identity = names.people.identityOf(job, tribe);
+  if (identity === undefined || identity.profession === SOLDIER_PROFESSION) return undefined;
+  const { weapon: _, ...who } = identity;
+  return who;
 }
 
 /** The `[multiplayer]` table. A row for a seat past 15 is lost; a line nothing reads is left out. */

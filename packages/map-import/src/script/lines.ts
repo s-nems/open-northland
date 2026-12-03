@@ -35,6 +35,8 @@ import {
   RESULT_IMPORTS,
   RESULT_KINDS,
   type RuleId,
+  SEAT_VALUES,
+  type SeatTribe,
   TextId,
   UNTAGGED_GROUPS,
   WEATHER_DENSITY_MAX,
@@ -54,12 +56,9 @@ const MASK_TABLES = {
 
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
-/** The parameters of a decoded line a house's name and level, a spawn's tribe and its trade are read
- *  from. */
+/** The parameters of a decoded line a house's name and level are read from. */
 const HOUSE_NAME_PARAM = 'houseName';
 const HOUSE_LEVEL_PARAM = 'level';
-const TRIBE_PARAM = 'tribe';
-const JOB_PARAM = 'job';
 /** The parameters a decoded line says a whole-map reveal and a cleared marker by. */
 const WHOLE_MAP_PARAM = 'wholeMap';
 const CLEAR_PARAM = 'clear';
@@ -73,6 +72,8 @@ export interface LineContext {
   readonly rules: number;
   /** Called with every text id a typed line names. */
   readonly texts: (id: TextId) => void;
+  /** The tribe each seat of the roster plays. */
+  readonly seatTribe: SeatTribe;
 }
 
 type LineKey = 'goal' | 'result';
@@ -83,6 +84,8 @@ interface LineDraft {
   readonly key: LineKey;
   /** The line as the original's table reads it, once that table knew its name. */
   decoded: Decoded | null;
+  /** The tribe of the seat the line names first; none where it names none or one the roster lacks. */
+  ownTribe: string | undefined;
   readonly texts: TextId[];
   readonly changes: ChangeKind[];
 }
@@ -190,7 +193,6 @@ function houseOf(context: LineContext, decoded: Decoded, name: unknown): Buildin
 /** The names of the content kinds a typed line holds as slugs. */
 const NAME_TABLES = {
   tribe: 'tribe',
-  job: 'job',
   vehicleType: 'vehicleType',
   good: 'good',
   houseType: 'houseType',
@@ -234,12 +236,35 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       return seatOf(numberOf(value), 'wild');
     case 'everySeat':
       return seatOf(numberOf(value), 'every');
-    case 'tribe':
-    case 'job':
+    case 'tribe': {
+      const tribe = slugOf(names.tribe, value);
+      // A tribe a line may leave out is left out where it is its seat's own.
+      return field.optional === true && tribe === draft.ownTribe ? undefined : tribe;
+    }
     case 'vehicleType':
     case 'good':
     case 'houseType':
       return slugOf(names[NAME_TABLES[field.value]], value);
+    case 'figure': {
+      const tribe = names.tribe.resolve(value as MissionNameRef);
+      const job = names.job.resolve(decoded[second] as MissionNameRef);
+      if (tribe === undefined || job === undefined) throw new Unstorable('nameUnresolved');
+      // A spawned settler plays as the tribe and trade an authored placement of the pair does.
+      const authored = { tribe: tribe.slug, job: job.slug };
+      const played = SPAWN_OPCODES.has(String(decoded.opcode)) ? names.unit(tribe, job) : authored;
+      const figure = names.people.named(played, draft.ownTribe);
+      if ('miss' in figure) throw new Unstorable('figureNotPlayed');
+      if (played.tribe !== authored.tribe || played.job !== authored.job) draft.changes.push('legacyUnit');
+      return figure;
+    }
+    case 'identity': {
+      // An identity names a person of whatever people, so its job is one every people names alike.
+      const job = slugOf(names.job, value);
+      const identity = names.people.identityOf(job);
+      if (identity === undefined || names.people.jobOf(identity) !== job)
+        throw new Unstorable('figureNotPlayed');
+      return identity;
+    }
     case 'building':
       return houseOf(context, decoded, value).houseType;
     case 'buildingSet':
@@ -448,21 +473,6 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
 }
 
 /**
- * The tribe and trade a spawn line's settler plays as, where the content plays the authored pair as
- * another; undefined for any other line.
- */
-function spawnedUnit(context: LineContext, draft: LineDraft, op: string, decoded: Decoded) {
-  if (!SPAWN_OPCODES.has(op)) return undefined;
-  const { names } = context;
-  const tribe = names.tribe.resolve(decoded[TRIBE_PARAM] as MissionNameRef);
-  const job = names.job.resolve(decoded[JOB_PARAM] as MissionNameRef);
-  if (tribe === undefined || job === undefined) throw new Unstorable('nameUnresolved');
-  const played = names.unit(tribe, job);
-  if (played.tribe !== tribe.slug || played.job !== job.slug) draft.changes.push('legacyUnit');
-  return played;
-}
-
-/**
  * A `placeObject` line that lays a closed chest at a size the chest table names, as the `placeChest`
  * line it is; any other line as it is. A size the table lacks stays a `placeObject`: such a chest
  * hands out nothing.
@@ -514,6 +524,9 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const pick = imports[opcode];
   // A name the table knows that has no kind is a result the game does not run.
   if (pick === undefined) throw new Unstorable('notRun');
+  const [seatParam] = pick.fields.find((field) => SEAT_VALUES.has(field.value))?.into ?? [];
+  const player = seatParam === undefined ? undefined : decoded[seatParam];
+  draft.ownTribe = typeof player === 'number' && isSeat(player) ? context.seatTribe(player) : undefined;
   const read = ringStored(draft, pick, decoded);
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
   for (const field of pick.fields) {
@@ -521,7 +534,6 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
     // An optional field that holds nothing is left out.
     if (value !== undefined) stored[field.name] = value;
   }
-  Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
   const parsed = (goal ? ConditionLine : ActionLine).safeParse(
     filmlessEnd(draft, chestPlaced(context, stored)),
   );
@@ -550,7 +562,7 @@ export function liftLine(
   line: MapScriptLine,
   rule: number,
 ): ConditionLine | ActionLine | null {
-  const draft: LineDraft = { key, decoded: null, texts: [], changes: [] };
+  const draft: LineDraft = { key, decoded: null, ownTribe: undefined, texts: [], changes: [] };
   try {
     const typed = context.registry.attempt(() => typedLine(context, draft, line));
     for (const id of draft.texts) context.texts(id);

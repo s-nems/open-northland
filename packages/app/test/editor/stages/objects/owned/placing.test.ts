@@ -1,4 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { openMapModel } from '@open-northland/editor/model';
 import {
   GROUND_FACT,
   NO_TAKER,
@@ -8,13 +9,15 @@ import {
   positionOfNode,
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
+import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { HexTaker } from '../../../../../src/editor/layers/hexes.js';
+import type { OwnedEntry } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
 import { ownedNames } from '../../../../../src/editor/stages/objects/owned/names.js';
 import { createOwnedPlacing } from '../../../../../src/editor/stages/objects/owned/placing.js';
 import { worldThings } from '../../../../../src/editor/stages/objects/replacing.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { CHOICES, HQ, WORLD } from '../../../support/players-stage.js';
+import { CHOICES, HQ, MONSTER, WORLD } from '../../../support/players-stage.js';
 
 const SIZE = 40;
 const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
@@ -114,5 +117,66 @@ describe('„Zastępuj” for a unit', () => {
     expect('script' in placed ? placed.script.units.at(-1) : placed).toMatchObject({ ...building, ...at });
     // At the edge nothing taken off helps: the map ends under its margin.
     expect(placing.clearing(building, { hx: 1, hy: 1 }).refusal).not.toBeNull();
+  });
+});
+
+describe('the unit „Postaw” places', () => {
+  const entry = (slug: string, tribe: string, group: OwnedEntry['group'] = null): OwnedEntry => ({
+    thing: 'owned',
+    kind: 'person',
+    slug,
+    group,
+    tribe,
+    house: null,
+    looks: 0,
+    people: tribe,
+    label: slug,
+    search: { name: [], graphic: [], category: [] },
+  });
+
+  it('names a people only where it is not the seat’s, a hero always, and stands a monster by species', async () => {
+    const words = await loadEditorMessages('pol');
+    const model = openMapModel(openedFixture().map);
+    const placing = createOwnedPlacing({
+      words,
+      scope: model.main,
+      language: () => model.meta.language,
+      choices: CHOICES,
+      names: ownedNames({ words, choices: CHOICES, vehicleName: () => null, signpost: 'Drogowskaz' }),
+      sails: () => false,
+      world: () => WORLD,
+      thingOn: () => null,
+    });
+    // Both seats of the fixture are vikings.
+    expect(placing.unitOf(entry('woman', 'viking'), 0)).toEqual({
+      kind: 'person',
+      seat: 0,
+      profession: 'civilian',
+      sex: 'female',
+    });
+    expect(placing.unitOf(entry('soldier_bow_long', 'frank'), 1)).toEqual({
+      kind: 'person',
+      seat: 1,
+      tribe: 'frank',
+      profession: 'soldier',
+      equipment: { weapon: 'bow_long' },
+    });
+    expect(placing.unitOf(entry('hero_sword_bjarni', 'viking', 'hero'), 0)).toEqual({
+      kind: 'person',
+      seat: 0,
+      tribe: 'viking',
+      profession: 'hero',
+      hero: 'bjarni',
+    });
+    expect(placing.unitOf(entry('soldier_unarmed', MONSTER, 'monster'), 0)).toEqual({
+      kind: 'monster',
+      seat: 0,
+      species: MONSTER,
+    });
+    // A trade the content plays nobody as is refused in words.
+    expect(placing.unitOf(entry('juggler', 'viking'), 0)).toEqual({
+      refusal: 'juggler (nie ma w grze)',
+    });
+    expect(placing.unitOf(entry('woman', 'viking'), null)).toHaveProperty('refusal');
   });
 });

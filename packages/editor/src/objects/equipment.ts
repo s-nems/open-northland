@@ -1,6 +1,6 @@
 import type { PersonEquipment, PersonEquipmentSlot } from '@open-northland/data';
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
-import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { PersonKit, ScriptDocument, UnitId } from '@open-northland/map-format';
 
 /** Whether a person of trade `job` may hold `good`, in the slot the good fills, from the start. */
 export type EquipmentHolds = (job: string, good: string) => boolean;
@@ -14,15 +14,17 @@ export function heldAt(equipment: PersonEquipment | undefined, place: EquipmentP
   return equipment?.[place] ?? null;
 }
 
-/** A person's goods by field, every carried good listed. */
+/** A person's goods by field, every carried good listed, and the weapon that makes him the soldier he
+ *  is, which no edit of his goods touches. */
 interface Held {
+  readonly weapon?: string | undefined;
   readonly armor?: string | undefined;
   readonly boots?: string | undefined;
   readonly tool?: string | undefined;
   readonly misc: readonly string[];
 }
 
-const heldOf = (equipment: PersonEquipment | undefined): Held => ({
+const heldOf = (equipment: PersonKit | undefined): Held => ({
   ...equipment,
   misc: equipment?.misc ?? [],
 });
@@ -45,10 +47,10 @@ export function sharedAt(held: readonly (PersonEquipment | undefined)[], place: 
  * put past its end takes the first free place; one past the last place changes nothing.
  */
 export function equipmentWith(
-  equipment: PersonEquipment | undefined,
+  equipment: PersonKit | undefined,
   place: EquipmentPlace,
   good: string | null,
-): PersonEquipment | undefined {
+): PersonKit | undefined {
   if (heldAt(equipment, place) === good) return equipment;
   const held = heldOf(equipment);
   if (typeof place !== 'number') return equipmentOf({ ...held, [place]: good ?? undefined });
@@ -83,15 +85,17 @@ export function setEquipment(
   return changed ? { ...script, units } : script;
 }
 
-/** `equipment` with only the goods trade `job` may hold; undefined once none is left. */
+/** `equipment` with only the goods trade `job` may hold, a soldier's weapon kept; undefined once none
+ *  is left. */
 export function equipmentOfJob(
-  equipment: PersonEquipment | undefined,
+  equipment: PersonKit | undefined,
   job: string,
   holds: EquipmentHolds,
-): PersonEquipment | undefined {
+): PersonKit | undefined {
   if (equipment === undefined) return undefined;
   const kept = (good: string | undefined) => (good !== undefined && holds(job, good) ? good : undefined);
   return equipmentOf({
+    weapon: equipment.weapon,
     armor: kept(equipment.armor),
     boots: kept(equipment.boots),
     tool: kept(equipment.tool),
@@ -100,8 +104,9 @@ export function equipmentOfJob(
 }
 
 /** The format's equipment of `held`, each empty field left out; undefined when it holds nothing. */
-function equipmentOf(held: Held): PersonEquipment | undefined {
-  const equipment: PersonEquipment = {
+function equipmentOf(held: Held): PersonKit | undefined {
+  const equipment: PersonKit = {
+    ...(held.weapon === undefined ? {} : { weapon: held.weapon }),
     ...(held.armor === undefined ? {} : { armor: held.armor }),
     ...(held.boots === undefined ? {} : { boots: held.boots }),
     ...(held.tool === undefined ? {} : { tool: held.tool }),

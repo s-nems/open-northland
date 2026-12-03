@@ -124,7 +124,8 @@ export function sameLine(a: TypedLine, b: ConditionLine | ActionLine, fields: re
   return b.kind === a.kind && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
 }
 
-/** A field holds a number, text, boolean or null, or a separate map's pair of numbers. */
+/** A field holds a number, text, boolean or null, a separate map's pair of numbers, or the parts of a
+ *  figure. */
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;

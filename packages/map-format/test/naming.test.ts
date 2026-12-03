@@ -56,7 +56,7 @@ const ALLOWED = {
   lists: new Set([
     ...['terrain.fish', 'script.start.weather', 'script.units.stock', 'script.units.experience'],
     ...['script.units.behavior', 'script.folders.rules.actions.behavior', 'script.units.equipment.misc'],
-    ...['script.modules.siege.jobMix', 'script.victory', 'script.computer', 'briefing.pages.layout'],
+    ...['script.modules.siege.soldierMix', 'script.victory', 'script.computer', 'briefing.pages.layout'],
     ...['script.lobby.hidden', 'script.lobby.offers.allowed', 'script.computer.switchedOff'],
   ]),
 };

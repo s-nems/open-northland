@@ -21,7 +21,7 @@ export interface ExperienceDeps {
   readonly words: EditorMessages;
   /** The main map or the sub-map the view shows, whose units the section edits. */
   readonly scope: MapScopeModel;
-  readonly choices: Pick<PlayerChoices, 'experienceTracks' | 'isHero'>;
+  readonly choices: Pick<PlayerChoices, 'experienceTracks' | 'isHero' | 'jobOf'>;
   /** Put `next` in place as one undo step of `unit`. */
   readonly commit: (next: ScriptDocument, step: 'experience', unit: OwnedUnit) => void;
 }
@@ -47,7 +47,8 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
   return (unit) => {
     if (unit.kind !== 'person') return null;
     const rows = unit.experience ?? [];
-    if (unit.job !== undefined && deps.choices.isHero(unit.job))
+    const job = deps.choices.jobOf(unit);
+    if (job !== undefined && deps.choices.isHero(job))
       return rows.length === 0 ? null : { id: 'experience', title: own.title, rows: [noteLine(own.hero)] };
     const set = (track: ExperienceTrack, amount: number, at: string, note: string): null => {
       deps.commit(setExperience(scope.script, unit.id, track, amount), 'experience', unit);
@@ -99,7 +100,7 @@ export function experienceSection(deps: ExperienceDeps, notes: InspectorNotes): 
       );
     }
     const held = new Set<ExperienceTrack>(work.map((row) => row.track));
-    const ofOwnJob = (track: ExperienceTrackChoice): number => (track.job === unit.job ? 0 : 1);
+    const ofOwnJob = (track: ExperienceTrackChoice): number => (track.job === job ? 0 : 1);
     const offered = deps.choices.experienceTracks
       .filter((track) => !held.has(track.slug))
       .sort((a, b) => ofOwnJob(a) - ofOwnJob(b));

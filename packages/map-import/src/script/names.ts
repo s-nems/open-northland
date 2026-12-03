@@ -6,6 +6,9 @@ import {
   type ContentJoins,
   contentJoins,
   type MissionNameRef,
+  type PeopleIndex,
+  peopleIndex,
+  peopleTable,
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
@@ -79,6 +82,8 @@ export interface ScriptNames {
   /** The type ids a settler made as tribe `tribe` and trade `job` plays as, a retired trade as its
    *  replacement: what a line kept as numbers holds in their place. */
   playedIds(tribe: number, job: number): { readonly tribe: number; readonly job: number };
+  /** The people of the content: what a document names each tribe and job pair by. */
+  readonly people: PeopleIndex;
 }
 
 /** The names of `rows`, built once for every map a conversion lifts; `chests` are the EditNames of the
@@ -131,6 +136,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
       return { tribe: faithful(tribe.typed(played.tribe)).slug, job: faithful(job.typed(played.job)).slug };
     },
     playedIds: (authoredTribe, authoredJob) => joins.unit(authoredTribe, joins.jobId(authoredJob)),
+    people: peopleIndex(peopleTable(rows)),
   };
 }
 

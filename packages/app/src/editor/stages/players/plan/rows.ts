@@ -8,6 +8,7 @@ import {
   judgedSeldom,
   ON_DEACTIVATION_FIELD,
   type PlanCondition,
+  type PlanPeople,
   type PlanTask,
   patrolPointField,
   planFlag,
@@ -88,6 +89,7 @@ export function usersOf(plan: ComputerSeat, ref: ConditionRef): PlanUser[] {
 export interface PlanReading {
   readonly context: SentenceContext;
   readonly names: PlanNames;
+  readonly people: PlanPeople;
   readonly words: EditorMessages['players']['plan'];
   readonly seldomSeconds: number;
   readonly tag: string;
@@ -277,7 +279,7 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: 
       marks,
       leads: leadsOf(row, plan),
       seat: (field) => seatOf(row, field),
-      stored: (field) => planValue(row, field),
+      stored: (field) => planValue(row, field, reading.people),
     };
   });
 }
@@ -328,7 +330,7 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
             ],
       leads: leadsOf(task, plan),
       seat: (field) => seatOf(task, field),
-      stored: (field) => planValue(task, field),
+      stored: (field) => planValue(task, field, reading.people),
     };
   });
 }

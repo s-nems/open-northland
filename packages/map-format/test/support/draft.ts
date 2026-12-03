@@ -73,8 +73,7 @@ const script = {
           kind: 'spawnPeople',
           weight: 1,
           condition: null,
-          tribe: 'fjordfolk',
-          job: 'porter',
+          figure: { profession: 'porter' },
           point: null,
           into: 'none',
           count: 1,
@@ -125,7 +124,7 @@ const script = {
       set: 'fjord',
       variant: 'longhouse',
     },
-    { id: 'u2', kind: 'vehicle', hx: 6, hy: 2, seat: 0, tribe: 'fjordfolk', vehicleType: 'barrow' },
+    { id: 'u2', kind: 'vehicle', hx: 6, hy: 2, seat: 0, vehicleType: 'barrow' },
     {
       id: 'u3',
       kind: 'person',

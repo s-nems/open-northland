@@ -1,5 +1,6 @@
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
 import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
+import { partSlots, shownInParts, shownSlot } from '../figure-slots.js';
 import { isBuildingPart, readInWords } from '../slots.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
@@ -72,7 +73,7 @@ const EXPECTED: Expected = {
 /** The fields a template may show: a flag or a closed choice is read by the template's reading,
  *  never printed, and a building's set, variant and stage are picked with its house type. */
 export function shownFields(fields: readonly LineField[]): readonly LineField[] {
-  return fields.filter((field) => !readInWords(field) && !isBuildingPart(field));
+  return fields.filter((field) => !readInWords(field) && !isBuildingPart(field) && !shownInParts(field));
 }
 
 /** Each form of an entry by its reading and plural form: `on`, `on/few`, `few`. */
@@ -131,7 +132,11 @@ function lineProblems(
         const field = fields.find((candidate) => candidate.name === token.name);
         const isOptional = row.optional?.[token.name] !== undefined;
         used.add(token.name);
-        if (field === undefined && row.figures?.[token.name] === undefined)
+        if (
+          field === undefined &&
+          row.figures?.[token.name] === undefined &&
+          shownSlot(fields, token.name) === undefined
+        )
           problems.push(`${at}: names ${token.name}`);
         if (field !== undefined && !shown.includes(field)) problems.push(`${at}: shows ${token.name}`);
         if ((token.kind === 'optional') !== isOptional)
@@ -145,8 +150,8 @@ function lineProblems(
       problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  for (const field of shown) {
-    if (!used.has(field.name)) problems.push(`${where}: never shows ${field.name}`);
+  for (const name of [...shown.map((field) => field.name), ...partSlots(fields)]) {
+    if (!used.has(name)) problems.push(`${where}: never shows ${name}`);
   }
   return problems;
 }

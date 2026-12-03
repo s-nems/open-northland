@@ -1,5 +1,10 @@
-import { type MapNode, MILITARY_ROW_SPACING, type Seat } from '@open-northland/data';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type UnitId } from '@open-northland/map-format';
+import { type MapNode, MILITARY_ROW_SPACING, type PeopleIndex, type Seat } from '@open-northland/data';
+import {
+  MAX_LONG_LIST_ENTRIES,
+  type ScriptDocument,
+  seatTribes,
+  type UnitId,
+} from '@open-northland/map-format';
 import { freeId, freeIds, type IdRefusal } from '../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../players/kits.js';
 import { nodesWithin, placeShapes, type StartGround } from '../players/placing.js';
@@ -8,11 +13,13 @@ import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 import { type EquipmentHolds, equipmentOfJob } from './equipment.js';
 import { type BodyTakes, bodyOfJob } from './person-fields.js';
+import { jobOfPerson, personAs, tribeOfUnit, unitOnSeat } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
+type Person = Extract<Unit, { readonly kind: 'person' }>;
 
-/** A unit a seat owns that the Objects stage places one at a time: a building, a person, a vehicle or a
- *  signpost. Animals are placed as herds. */
+/** A unit a seat owns that the Objects stage places one at a time: a building, a person, a monster, a
+ *  vehicle or a signpost. Animals are placed as herds. */
 export type OwnedUnit = Exclude<Unit, { readonly kind: 'animal' }>;
 
 /** An owned unit to place, its id and node not yet given. */
@@ -89,6 +96,8 @@ export function unitsNear(units: readonly Unit[]): UnitsNear {
 
 /** A person to place, its id and node not yet given. */
 export type NewPerson = Extract<NewOwnedUnit, { readonly kind: 'person' }>;
+/** A monster to place, its id and node not yet given. */
+export type NewMonster = Extract<NewOwnedUnit, { readonly kind: 'monster' }>;
 
 /**
  * The nodes of a fill dragged from node `from` to node `to`: ranks across the rectangle between them, a
@@ -117,7 +126,7 @@ export function formationCells(from: MapNode, to: MapNode): MapNode[] {
  */
 export function placePeople(
   script: ScriptDocument,
-  person: NewPerson,
+  person: NewPerson | NewMonster,
   cells: readonly MapNode[],
 ): { readonly script: ScriptDocument; readonly placed: readonly Unit[] } | OwnedRefused {
   if (script.units.length + cells.length > MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };
@@ -261,8 +270,9 @@ function stood(
 /**
  * `script` with the units of `ids` owned by `seat`, their other fields kept, and without the crew ties
  * the change leaves across two owners, which the game would drop at load: it seats a crew only of the
- * vehicle's owner. A vehicle given away with its crew keeps it. Unchanged where no unit of `ids` changes
- * owner. Its cost is a pass over the units.
+ * vehicle's owner. A vehicle given away with its crew keeps it. A person and a vehicle stay of the
+ * people they were: one of its former seat's people names it, and one names none that is of its new
+ * seat's. Unchanged where no unit of `ids` changes owner. Its cost is a pass over the units.
  */
 export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat: Seat): ScriptDocument {
   const given = new Set<UnitId>();
@@ -272,10 +282,16 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
   const seatOf = (unit: Unit): Unit['seat'] => (given.has(unit.id) ? seat : unit.seat);
   const vehicles = new Map<UnitId, Unit['seat']>();
   for (const unit of script.units) if (unit.kind === 'vehicle') vehicles.set(unit.id, seatOf(unit));
+  const tribeOf = seatTribes(script);
+  const handed = (unit: Unit): Unit => {
+    if (unit.kind !== 'person' && unit.kind !== 'vehicle') return { ...unit, seat };
+    const before = typeof unit.seat === 'number' ? tribeOf(unit.seat) : undefined;
+    return unitOnSeat({ ...unit, seat }, before, tribeOf(seat));
+  };
   return {
     ...script,
     units: script.units.map((unit) => {
-      const owned = given.has(unit.id) ? { ...unit, seat } : unit;
+      const owned = given.has(unit.id) ? handed(unit) : unit;
       if (owned.kind !== 'person' || owned.crews === undefined) return owned;
       const vehicle = owned.crews.vehicle;
       const crosses = vehicles.has(vehicle) && vehicles.get(vehicle) !== owned.seat;
@@ -287,21 +303,36 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
 }
 
 /** What a trade lets its person hold and be: the goods he may hold, and whether he takes a body of his
- *  own. */
+ *  own; and the content's people, which name the person of a job. */
 export interface TradeRules {
   readonly holds: EquipmentHolds;
   readonly takesBody: BodyTakes;
+  readonly people: PeopleIndex;
 }
 
-/** `script` with the person of `id` taking up trade `job`, its other fields kept but the goods and the
- *  body of his own the new trade may not take; a man of no people, who has no people, takes none. */
+/**
+ * `script` with the person of `id` taking up the trade the content plays as job `job`, written as the
+ * identity that names it among his people, a soldier's weapon with it; its other fields kept but the
+ * goods and the body of his own the new trade may not take. A man of no people, who has no people, takes
+ * none, and neither does anyone a job no person of his people is named by.
+ */
 export function setJob(script: ScriptDocument, id: UnitId, job: string, rules: TradeRules): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
-  if (unit?.kind !== 'person' || unit.noPeople === true || unit.job === job) return script;
-  const { equipment: _held, noPeople: _none, ...rest } = bodyOfJob(unit, job, rules.takesBody);
-  const equipment = equipmentOfJob(unit.equipment, job, rules.holds);
-  const trade = { tribe: unit.tribe, job };
-  const person = equipment === undefined ? { ...rest, ...trade } : { ...rest, ...trade, equipment };
+  if (unit?.kind !== 'person' || unit.noPeople === true) return script;
+  if (jobOfPerson(rules.people)(unit) === job) return script;
+  const own = seatTribes(script)(unit.seat);
+  const tribe = tribeOfUnit(unit, own);
+  const named = tribe === undefined ? undefined : personAs(unit, { tribe, job }, own, rules.people);
+  if (named === undefined) return script;
+  const person = fittedToJob(named, job, rules);
   return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
+}
+
+/** `person`, whom the content plays as job `job`, without the goods and the body of his own that trade
+ *  may not take. */
+export function fittedToJob(person: Person, job: string, rules: TradeRules): Person {
+  const { equipment: _held, ...rest } = bodyOfJob(person, job, rules.takesBody);
+  const equipment = equipmentOfJob(person.equipment, job, rules.holds);
+  return equipment === undefined ? rest : { ...rest, equipment };
 }

@@ -262,8 +262,7 @@ describe('a member picked on the map', () => {
     hx,
     hy,
     seat: 0,
-    tribe: 'viking',
-    job: 'carrier',
+    profession: 'carrier',
   });
 
   it('is the nearest placement of the group kind within two hexes', () => {

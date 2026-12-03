@@ -19,13 +19,14 @@ import {
 import { START_SURROUNDINGS_HEXES } from '../../src/players/kits.js';
 import type { StartGround } from '../../src/players/placing.js';
 import { startOf } from '../../src/players/start-units.js';
+import { PEOPLE } from '../fixtures/people.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
 const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
-const HOLDS_ANY = { holds: () => true, takesBody: () => true };
+const HOLDS_ANY = { holds: () => true, takesBody: () => true, people: PEOPLE };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: 'hq', set: 'viking' };
@@ -35,8 +36,8 @@ const woman = (id: Unit['id'], hx: number, hy: number, seat = 0): Extract<Unit, 
   hx,
   hy,
   seat,
-  tribe: 'viking',
-  job: 'woman',
+  profession: 'civilian',
+  sex: 'female',
 });
 const scriptOf = (units: readonly Unit[]) =>
   playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red', { tribe: 'frank' })], units });
@@ -77,7 +78,7 @@ describe('placing an owned unit', () => {
   it('makes a person placed for a seat a unit of that seat on the very node, under a new id', () => {
     const script = scriptOf([HQ]);
     const at = { hx: 40, hy: 40 };
-    const person = { kind: 'person', seat: 1, tribe: 'frank', job: 'woman' } as const;
+    const person = { kind: 'person', seat: 1, profession: 'civilian', sex: 'female' } as const;
     const next = done(placeOwned(script, person, at, scopeAt(script, at, 1)));
     expect(next.units).toEqual([HQ, { ...person, id: 'u2', ...at }]);
   });
@@ -86,7 +87,7 @@ describe('placing an owned unit', () => {
     const script = scriptOf([HQ]);
     const inside = { hx: 100, hy: 100 + START_SURROUNDINGS_HEXES - 1 };
     const away = { hx: 100, hy: 100 + START_SURROUNDINGS_HEXES + 2 };
-    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'woman' } as const;
+    const person = { kind: 'person', seat: 0, profession: 'civilian', sex: 'female' } as const;
     const near = done(placeOwned(script, person, inside, scopeAt(script, inside)));
     expect(startOf(near, 0, isHeadquarters, SIZE, SIZE)?.units.map((unit) => unit.id)).toEqual(['u1', 'u2']);
     const far = done(placeOwned(script, person, away, scopeAt(script, away)));
@@ -113,7 +114,7 @@ describe('placing an owned unit', () => {
 
   it('refuses a node the ground does not take, and refuses once the ids or the list run out', () => {
     const shut = testGround(SIZE, SIZE, [{ hx: 10, hy: 10 }]);
-    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'woman' } as const;
+    const person = { kind: 'person', seat: 0, profession: 'civilian', sex: 'female' } as const;
     expect(placeOwned(scriptOf([]), person, { hx: 10, hy: 10 }, outside(scriptOf([]), shut))).toEqual({
       refused: 'noRoom',
     });
@@ -149,9 +150,8 @@ describe('placing an owned unit', () => {
     const soldier = {
       kind: 'person',
       seat: 0,
-      tribe: 'viking',
-      job: 'soldier_sword',
-      equipment: { armor: 'armor_chain' },
+      profession: 'soldier',
+      equipment: { weapon: 'sword_short', armor: 'armor_chain' },
     } as const;
     const cells = formationCells({ hx: 20, hy: 20 }, { hx: 21, hy: 22 });
     // Each node of a squad stands its person beside the ones laid before him, so one trial per node holds.
@@ -173,7 +173,7 @@ describe('placing an owned unit', () => {
   it('sails a ship only on water and drives a cart only on land', () => {
     const water = [{ hx: 50, hy: 50 }];
     const wet = testGround(SIZE, SIZE, [], water);
-    const ship = { kind: 'vehicle', seat: 0, tribe: 'viking', vehicleType: 'ship_small' } as const;
+    const ship = { kind: 'vehicle', seat: 0, vehicleType: 'ship_small' } as const;
     const cart = { ...ship, vehicleType: 'handcart' };
     const sea = { hx: 50, hy: 50 };
     const land = { hx: 52, hy: 50 };
@@ -215,10 +215,25 @@ describe('editing an owned unit', () => {
 
   it('gives a unit another owner and a person another trade, every other field kept', () => {
     const script = scriptOf([home, settler]);
-    expect(setOwner(script, new Set(['u3'] as const), 1).units[1]).toEqual({ ...settler, seat: 1 });
+    // Seat 1 is of another people, so the settler names the one she stays of, and drops it back home.
+    const given = setOwner(script, new Set(['u3'] as const), 1);
+    expect(given.units[1]).toEqual({ ...settler, seat: 1, tribe: 'viking' });
+    expect(setOwner(given, new Set(['u3'] as const), 0).units[1]).toEqual(settler);
     expect(setOwner(script, new Set(['u3'] as const), 0)).toBe(script);
-    expect(setJob(script, 'u3', 'woodcutter', HOLDS_ANY).units[1]).toEqual({ ...settler, job: 'woodcutter' });
+    const { sex: _, ...man } = settler;
+    expect(setJob(script, 'u3', 'woodcutter', HOLDS_ANY).units[1]).toEqual({
+      ...man,
+      profession: 'woodcutter',
+    });
+    expect(setJob(script, 'u3', 'woman', HOLDS_ANY)).toBe(script);
     expect(setJob(script, 'u2', 'woodcutter', HOLDS_ANY)).toBe(script);
+    // A soldier's class is written as the weapon that gives it, and a job nobody is played as is none.
+    expect(setJob(script, 'u3', 'soldier_bow_long', HOLDS_ANY).units[1]).toEqual({
+      ...man,
+      profession: 'soldier',
+      equipment: { weapon: 'bow_long' },
+    });
+    expect(setJob(script, 'u3', 'adult_animal', HOLDS_ANY)).toBe(script);
     // A man of no people takes no trade: he has no people either.
     const noPeople = scriptOf([{ id: 'u3', kind: 'person', hx: 40, hy: 40, seat: 0, noPeople: true }]);
     expect(setJob(noPeople, 'u3', 'woodcutter', HOLDS_ANY)).toBe(noPeople);
@@ -231,7 +246,6 @@ describe('editing an owned unit', () => {
       hx: 10,
       hy: 10,
       seat: 0,
-      tribe: 'viking',
       vehicleType: 'ship_small',
     };
     const sailor = { ...woman('u6', 12, 10), crews: { vehicle: 'u5' as const, inside: true } };
@@ -239,14 +253,22 @@ describe('editing an owned unit', () => {
     const script = scriptOf([ship, sailor, stranger]);
     // Given to player 1, the ship keeps the crewman of player 1 and loses the one of player 0.
     const given = setOwner(script, new Set(['u5'] as const), 1);
-    expect(given.units).toEqual([{ ...ship, seat: 1 }, woman('u6', 12, 10), stranger]);
+    const viking = { tribe: 'viking' };
+    expect(given.units).toEqual([{ ...ship, seat: 1, ...viking }, woman('u6', 12, 10), stranger]);
     // A crewman given to another player than the ship's leaves its place in the crew.
-    expect(setOwner(script, new Set(['u6'] as const), 1).units[1]).toEqual(woman('u6', 12, 10, 1));
-    expect(setOwner(script, new Set(['u7'] as const), 0).units[2]).toEqual({ ...stranger, seat: 0 });
+    expect(setOwner(script, new Set(['u6'] as const), 1).units[1]).toEqual({
+      ...woman('u6', 12, 10, 1),
+      ...viking,
+    });
+    expect(setOwner(script, new Set(['u7'] as const), 0).units[2]).toEqual({
+      ...stranger,
+      seat: 0,
+      tribe: 'frank',
+    });
     // Given to player 1 together, the ship and its crewman of player 0 stay one crew.
     expect(setOwner(script, new Set(['u5', 'u6'] as const), 1).units).toEqual([
-      { ...ship, seat: 1 },
-      { ...sailor, seat: 1 },
+      { ...ship, seat: 1, ...viking },
+      { ...sailor, seat: 1, ...viking },
       stranger,
     ]);
   });

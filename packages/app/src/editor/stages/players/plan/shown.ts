@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { type PlanRefusal, seatPlan } from '@open-northland/editor/players';
+import { type PlanPeople, type PlanRefusal, seatPlan } from '@open-northland/editor/players';
 import type { PlanNames } from '@open-northland/editor/rules';
 import type { ComputerSeat } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
@@ -20,6 +20,8 @@ export interface ShownPlan {
   /** The plan shown, as the script holds it, or blank. */
   plan(): ComputerSeat;
   names(): PlanNames;
+  /** What names the people the plan's tasks make. */
+  people(): PlanPeople;
   planReading(): PlanReading;
   /** The words of a refusal of the plan. */
   refusal(change: PlanRefusal): string;
@@ -31,13 +33,19 @@ export function shownPlan(ctx: PlayersContext, reading: RuleReading, seat: () =>
   const tag = bcp47Tag();
   const plan = (): ComputerSeat => seatPlan(ctx.scope.script, seat() ?? 0);
   const names = (): PlanNames => planNames(ctx.scope.script, plan(), reading.context);
+  const people = (): PlanPeople => ({
+    people: reading.names.people,
+    seatTribe: reading.names.seatTribe(plan().seat),
+  });
   return {
     seat,
     plan,
     names,
+    people,
     planReading: () => ({
       context: reading.context,
       names: names(),
+      people: people(),
       words: own,
       seldomSeconds: SELDOM_SECONDS,
       tag,

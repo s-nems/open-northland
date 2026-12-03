@@ -67,8 +67,7 @@ const person = (id: string, seat: number, hx: number, group?: string) => ({
   hx,
   hy: ROW_NODE,
   seat,
-  tribe: 'viking',
-  job: 'builder',
+  profession: 'builder',
   ...(group === undefined ? {} : { group }),
 });
 
@@ -172,7 +171,13 @@ describe('the rule semantics a map document relies on', () => {
               rule('r1', {
                 conditions: [
                   { kind: 'timePassed', seconds: NEVER_SECONDS },
-                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, into: FILLED_GROUP },
+                  {
+                    kind: 'personCount',
+                    seat: 0,
+                    identity: { profession: 'builder' },
+                    count: 1,
+                    into: FILLED_GROUP,
+                  },
                 ],
               }),
               // Held while r3 is on; r4 switches r3 off after it, so it fires on the next pass.
@@ -219,8 +224,7 @@ describe('the rule semantics a map document relies on', () => {
     const wave = (player: number, people: string) => ({
       kind: 'spawnPeople',
       seat: player,
-      tribe: 'viking',
-      job: 'builder',
+      figure: { profession: 'builder' },
       point: 'p1',
       into: people,
       behavior: [],

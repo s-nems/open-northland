@@ -1,5 +1,5 @@
 import { freeLabel, type MapScopeModel } from '@open-northland/editor/model';
-import { heldAt } from '@open-northland/editor/objects';
+import { heldAt, pairOfFigure } from '@open-northland/editor/objects';
 import {
   type EquipmentEdit,
   equipmentOf,
@@ -75,8 +75,11 @@ export function equipmentParts(
   line: PeopleLine,
   written: () => void,
 ): HTMLElement[] {
-  const { job } = line;
-  if (job === null) return [];
+  const { figure, seat } = line;
+  const { names } = deps.reading;
+  const own = typeof seat === 'number' ? names.seatTribe(seat) : undefined;
+  const job = figure === null ? undefined : pairOfFigure(figure, own, names.people)?.job;
+  if (job === undefined) return [];
   const said = deps.words.rules.slots.equipment;
   const script = () => deps.scope.script;
   const label = equipmentGroupLabel(deps.words, script());

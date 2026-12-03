@@ -1,9 +1,12 @@
 import {
   ATTACH_ROLE,
   CATAPULT_FIGHT_TRACK,
+  type Figure,
   INT32_MAX,
   NAMED_SEAT_PLAYER,
+  type PairMiss,
   PERSONAL_FIGHT_TRACK,
+  type PersonIdentity,
 } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
@@ -15,6 +18,7 @@ import {
   MAX_LONG_LIST_ENTRIES,
   PERSON_TRAITS,
   type Person,
+  type SeatTribe,
   Unit,
   type UnitId,
 } from '@open-northland/map-format';
@@ -34,6 +38,8 @@ export interface UnitContext {
   readonly registry: ScriptRegistry;
   readonly tally: LiftTally;
   readonly lattice: Lattice;
+  /** The tribe each seat of the roster plays. */
+  readonly seatTribe: SeatTribe;
 }
 
 type Stock = NonNullable<Extract<Unit, { kind: 'building' }>['stock']>;
@@ -46,6 +52,34 @@ class Dropped extends Error {
   constructor(readonly reason: DropReason) {
     super(reason);
   }
+}
+
+/** Why a settler of a tribe and job no document names is left out. */
+const PAIR_DROPS = {
+  unknownTribe: 'unitNameUnresolved',
+  animalTribe: 'unitOfAnimalTribe',
+  notAPerson: 'unitJobNotAPerson',
+  unoffered: 'unitNotOffered',
+} as const satisfies Readonly<Record<PairMiss, DropReason>>;
+
+/** The fields a unit names a person by: his weapon stands among what he holds. */
+export function personFields(person: PersonIdentity & { readonly tribe?: string | undefined }): {
+  readonly tribe?: string;
+  readonly profession: string;
+  readonly hero?: string;
+  readonly stage?: NonNullable<PersonIdentity['stage']>;
+  readonly sex?: NonNullable<PersonIdentity['sex']>;
+  readonly weapon?: string;
+} {
+  const { tribe, profession, hero, stage, sex, weapon } = person;
+  return {
+    ...(tribe === undefined ? {} : { tribe }),
+    profession,
+    ...(hero === undefined ? {} : { hero }),
+    ...(stage === undefined ? {} : { stage }),
+    ...(sex === undefined ? {} : { sex }),
+    ...(weapon === undefined ? {} : { weapon }),
+  };
 }
 
 const nodeKey = (hx: number, hy: number): string => `${hx},${hy}`;
@@ -65,21 +99,24 @@ const ENGINE_TRACK_OF: ReadonlyMap<number, string> = new Map([
 ]);
 
 /**
- * A map's authored placements as units, in kind order: buildings, vehicles, people, animals,
- * signposts, each kind in source order. Units name each other by id where the source names a node:
- * a person's home and work and his vehicle, a family's people, each the first unit placed on that
- * node; an attachment is his home or his work by its role column. A placement the world build skips
- * is left out: a name that joins to no record, a node off the map, a second building on a node, a unit
- * other than an animal of no seat. A settler the content plays as another tribe and trade is stored as
- * that one, and one of blank tribe and job names as a man of no people, the one unresolved shape the
- * world build places.
+ * A map's authored placements as units, in kind order: buildings, vehicles, people and monsters,
+ * animals, signposts, each kind in source order. Units name each other by id where the source names a
+ * node: a person's home and work and his vehicle, a family's people, each the first unit placed on
+ * that node; an attachment is his home or his work by its role column. A placement the world build
+ * skips is left out: a name that joins to no record, a node off the map, a second building on a node,
+ * a unit other than an animal of no seat, a settler of a job his tribe does not offer. A settler the
+ * content plays as another tribe and trade is stored as that one: a person, of his seat's people where
+ * he names no tribe, or a monster by its species. One of blank tribe and job names is a man of no
+ * people, the one unresolved shape the world build places. A vehicle names its tribe only where that
+ * is not its seat's own.
  */
 export function liftUnits(
   context: UnitContext,
   entities: MapStaticObjects | undefined,
 ): { readonly units: Unit[]; readonly families: Family[] } {
-  const { names, registry, tally, lattice } = context;
+  const { names, registry, tally, lattice, seatTribe } = context;
   const units: Unit[] = [];
+  const monsters = new Set<UnitId>();
   const buildingAt = new Map<string, UnitId>();
   const vehicleAt = new Map<string, UnitId>();
   const personAt = new Map<string, UnitId>();
@@ -104,18 +141,21 @@ export function liftUnits(
     if (name === undefined) throw new Dropped('unitNameUnresolved');
     return name;
   };
-  /** The tribe and trade a settler of names `tribe` and `job` is stored as, or the man of no people's
-   *  mark. */
+  /** Who a settler of names `tribe` and `job` on a seat of `ownTribe` is stored as, or the man of no
+   *  people's mark. */
   const playedAs = (
     tribe: string,
     job: string,
-  ): { readonly tribe: string; readonly job: string } | { readonly noPeople: true } => {
+    ownTribe: string | undefined,
+  ): Figure | { readonly noPeople: true } => {
     if (isBlankName(tribe) && isBlankName(job)) return { noPeople: true };
     const authoredJob = named(names.job.named(job));
     const authoredTribe = named(names.placedTribe.named(tribe));
     const played = names.unit(authoredTribe, authoredJob);
+    const figure = names.people.named(played, ownTribe);
+    if ('miss' in figure) throw new Dropped(PAIR_DROPS[figure.miss]);
     if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
-    return played;
+    return figure;
   };
   const group = (kind: GroupKind, number: number | undefined): { readonly group?: GroupId } => {
     if (number === undefined || number === 0) return {};
@@ -238,22 +278,48 @@ export function liftUnits(
     return rows;
   };
   for (const v of entities?.vehicles ?? []) {
-    const id = place('vehicle', () => ({
-      kind: 'vehicle',
-      ...placed(v.hx, v.hy),
-      seat: seat(v.player),
-      vehicleType: named(names.vehicleType.named(v.type)).slug,
-      tribe: named(names.placedTribe.named(v.tribe)).slug,
-      ...group('vehicles', v.missionId),
-      ...stock(v.goods),
-    }));
+    const id = place('vehicle', () => {
+      const node = placed(v.hx, v.hy);
+      const owned = seat(v.player);
+      const vehicleType = named(names.vehicleType.named(v.type)).slug;
+      const tribe = named(names.placedTribe.named(v.tribe)).slug;
+      return {
+        kind: 'vehicle',
+        ...node,
+        seat: owned,
+        vehicleType,
+        ...(tribe === seatTribe(owned) ? {} : { tribe }),
+        ...group('vehicles', v.missionId),
+        ...stock(v.goods),
+      };
+    });
     remember(vehicleAt, v.hx, v.hy, id);
   }
   for (const h of entities?.humans ?? []) {
+    let monster = false;
     const id = place('person', () => {
       const node = placed(h.hx, h.hy);
       const owned = seat(h.player);
-      const played = playedAs(h.tribe, h.role);
+      const played = playedAs(h.tribe, h.role, seatTribe(owned));
+      const behavior =
+        h.behaviourFlags === undefined || h.behaviourFlags === 0
+          ? {}
+          : { behavior: namesOfMask(PERSON_TRAITS, h.behaviourFlags) };
+      if ('species' in played) {
+        monster = true;
+        const details = [h.producedGood, h.boardVehicleAt, ...(h.attach ?? []), ...(h.experience ?? [])];
+        tally.dropped('monsterDetail', details.filter((detail) => detail !== undefined).length);
+        return {
+          kind: 'monster',
+          ...node,
+          seat: owned,
+          species: played.species,
+          ...group('people', h.missionId),
+          ...behavior,
+        };
+      }
+      const { weapon, ...who } =
+        'noPeople' in played ? { ...played, weapon: undefined } : personFields(played);
       const gathers = h.producedGood === undefined ? undefined : names.good.named(h.producedGood)?.slug;
       if (h.producedGood !== undefined && gathers === undefined) tally.dropped('unitDetailUnresolved');
       const boarded = h.boardVehicleAt;
@@ -264,20 +330,20 @@ export function liftUnits(
         kind: 'person',
         ...node,
         seat: owned,
-        ...played,
+        ...who,
         ...group('people', h.missionId),
-        ...(h.behaviourFlags === undefined || h.behaviourFlags === 0
-          ? {}
-          : { behavior: namesOfMask(PERSON_TRAITS, h.behaviourFlags) }),
+        ...behavior,
         ...(gathers === undefined ? {} : { gathers }),
         ...rolesOf(h.attach ?? []),
         ...(boarded === undefined || vehicle === undefined
           ? {}
           : { crews: { vehicle, ...(boarded.inside ? { inside: true } : {}) } }),
         ...(experience.length === 0 ? {} : { experience }),
+        ...(weapon === undefined ? {} : { equipment: { weapon } }),
       };
     });
     remember(personAt, h.hx, h.hy, id);
+    if (id !== undefined && monster) monsters.add(id);
   }
   for (const a of entities?.animals ?? []) {
     place('animal', () => ({
@@ -301,6 +367,7 @@ export function liftUnits(
     const other = link.kind === 'marry' ? link.man : link.child;
     const second = personAt.get(nodeKey(other.hx, other.hy));
     if (woman === undefined || second === undefined) tally.dropped('linkToNothing');
+    else if (monsters.has(woman) || monsters.has(second)) tally.dropped('monsterDetail');
     else if (link.kind === 'marry') families.push({ kind: 'couple', woman, man: second });
     else families.push({ kind: 'child', child: second, mother: woman });
   }

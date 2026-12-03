@@ -71,8 +71,7 @@ describe('references stage', () => {
           kind: 'spawnPeople',
           weight: 1,
           condition: 'always',
-          tribe: 'viking',
-          job: 'soldier',
+          figure: { profession: 'soldier' },
           point: null,
           into: 'none',
           count: 1,
@@ -165,7 +164,6 @@ describe('references stage', () => {
       hx: 2,
       hy: 1,
       seat: 0,
-      tribe: 'viking',
       vehicleType: 'handcart',
     };
     const units = [

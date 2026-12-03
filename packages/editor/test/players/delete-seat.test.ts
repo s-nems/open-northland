@@ -54,8 +54,8 @@ describe('deleteSeat', () => {
   it('drops its attitudes, locks, lobby rows, papers, bans, name and every link other units hold to its units', () => {
     const units: Unit[] = [
       { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'home', set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'woman' },
-      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 1, tribe: 'viking', vehicleType: 'handcart' },
+      { id: 'u2', kind: 'person', hx: 6, hy: 6, seat: 1, profession: 'civilian', sex: 'female' },
+      { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 1, vehicleType: 'handcart' },
       { id: 'u4', kind: 'signpost', hx: 10, hy: 10, seat: 1 },
       {
         id: 'u5',
@@ -63,8 +63,7 @@ describe('deleteSeat', () => {
         hx: 2,
         hy: 2,
         seat: 0,
-        tribe: 'viking',
-        job: 'carrier',
+        profession: 'carrier',
         home: 'u1',
         crews: { vehicle: 'u3' },
       },
@@ -83,7 +82,7 @@ describe('deleteSeat', () => {
       groups: [],
       start: {
         papers: [{ seat: 1, kind: 'indulgence' }],
-        bans: [{ seat: 1, tribe: 'viking', kind: 'houseType', houseType: 'barracks' }],
+        bans: [{ seat: 1, kind: 'houseType', houseType: 'barracks' }],
         weather: [],
       },
       folders: [{ id: 'f1', rules: [] }],
@@ -104,9 +103,7 @@ describe('deleteSeat', () => {
     expect(next).toMatchObject({ relations: [], relationFlags: [], families: [] });
     expect(next.lobby).toEqual({ offers: [] });
     expect(next.start).toMatchObject({ papers: [], bans: [] });
-    expect(next.units).toEqual([
-      { id: 'u5', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' },
-    ]);
+    expect(next.units).toEqual([{ id: 'u5', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' }]);
     // The fixture's briefing page still names the seat's name, so the text stays.
     expect(model.main.texts.texts.t1).toEqual(named);
     expect(canonicalScript(next)).toEqual(next);

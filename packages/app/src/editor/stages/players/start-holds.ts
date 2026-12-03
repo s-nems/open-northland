@@ -1,4 +1,5 @@
 import type { Seat } from '@open-northland/data';
+import { isFigure } from '@open-northland/editor/objects';
 import { playerStep, setStock, startEdit, unitsStart } from '@open-northland/editor/players';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
@@ -6,7 +7,7 @@ import { formatMessage } from '../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { countedLabel, listHead } from '../../units/list.js';
-import { buildingName, contentName } from '../../units/names.js';
+import { buildingName, contentName, personName } from '../../units/names.js';
 import { stockList } from '../../units/stock.js';
 import type { PlayersContext } from './context.js';
 import type { PlayersView } from './view.js';
@@ -89,15 +90,7 @@ function stockEdit(
 function summary(ctx: PlayersContext, units: readonly Unit[], opened: UnitId, note: string): HTMLElement[] {
   const own = ctx.words.players.start;
   const people = tally(
-    units.flatMap((unit) =>
-      unit.kind !== 'person'
-        ? []
-        : [
-            unit.noPeople === true
-              ? ctx.words.objects.properties.noPeople
-              : contentName(ctx.words, ctx.choices, 'job', unit.job),
-          ],
-    ),
+    units.flatMap((unit) => (isFigure(unit) ? [personName(ctx.words, ctx.choices, unit)] : [])),
   );
   const buildings = tally(
     units.flatMap((unit) => (unit.kind === 'building' ? [buildingName(ctx, unit)] : [])),

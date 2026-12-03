@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { AnimalAge, SubMapId } from '@open-northland/data';
 import type { AnimalTrait } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
@@ -10,7 +10,7 @@ export const LAIR_RANGE = 25;
  *  lair alone decides how many there are. */
 const LAIR_TRAITS: readonly AnimalTrait[] = ['fixedPlace', 'neverBreeds', 'staysClose'];
 /** A lair's animal comes grown. */
-const GROWN = 'adult';
+const GROWN: AnimalAge = 'adult';
 
 /** What „Legowisko zwierząt” asks. */
 interface AnimalLair {

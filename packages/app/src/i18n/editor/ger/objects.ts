@@ -1354,6 +1354,7 @@ export const objects = {
       'Die eine Ware, die diese Person bei ihrer Flagge sucht, statt allem, was ihr Beruf sammelt. Das Spiel beachtet das bei einem Sammler ohne Arbeitsplatz.',
     gathersIgnored: 'Sein Beruf sammelt diese Ware nicht von der Karte, daher übergeht das Spiel diese Wahl.',
     noPeople: 'Mann ohne Volk',
+    monsterForm: '{people} ({form})',
     noPeopleNote:
       'Das Spiel setzt ihn untätig und zeichnet ihn nirgends, und er zählt als erwachsener Mann seines Spielers. Sein Beruf lässt sich nicht ändern: Du kannst ihn verschieben, einem anderen Spieler geben oder löschen.',
     position: 'Position (Hexfelder)',

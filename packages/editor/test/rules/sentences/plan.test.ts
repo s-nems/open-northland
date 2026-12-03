@@ -108,8 +108,7 @@ describe('plan sentences', () => {
       kind: 'spawnPeople',
       weight: 100,
       condition: 'always',
-      tribe: 'viking',
-      job: 'soldier',
+      figure: { profession: 'soldier' },
       point: 'p1',
       into: 'none',
       count: 3,
@@ -123,12 +122,12 @@ describe('plan sentences', () => {
       ['tribe', false],
       ['into', false],
     ]);
-    expect(parts({ ...create, tribe: 'frank', into: 'gp200' })).toEqual([
+    expect(parts({ ...create, figure: { tribe: 'frank', profession: 'soldier' }, into: 'gp200' })).toEqual([
       ['tribe', true],
       ['into', true],
     ]);
     expect(task({ ...create, into: 'gp200' })).toBe(
-      'at once: create count=3 job=job:soldier point="Beach" group="Wave" +once',
+      'at once: create count=3 job=job:soldier_unarmed point="Beach" group="Wave" +once',
     );
   });
 

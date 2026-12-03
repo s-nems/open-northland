@@ -202,7 +202,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const editingOf = (target: SlotTarget, slot: SlotLine): SlotEditing => ({
     target,
     slot,
-    value: slotValue(slot, target.field),
+    value: slotValue(slot, target.field, names),
     put: (values, made) =>
       edit(target, (now) => {
         // A seat the made edit adds is read from the script it made.

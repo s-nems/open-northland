@@ -31,7 +31,7 @@ describe('refusalText', () => {
   });
 
   it('names a few of the first kind and counts the rest of every kind', () => {
-    const refusals = [missing('good', 'miod'), missing('job', 'pszczelarz'), missing('good', 'wosk')];
+    const refusals = [missing('good', 'miod'), missing('profession', 'pszczelarz'), missing('good', 'wosk')];
     expect(refusalText({ refusals: [...refusals, missing('good', 'piwo')], omitted: 6 })).toBe(
       'Mapa używa towarów, których nie ma w tej wersji gry: „miod”, „wosk” i jeszcze 8.',
     );
@@ -103,6 +103,29 @@ describe('refusalText', () => {
       expect(
         refusalText({ refusals: [{ reason, params: { detail: 'Unexpected token' } }], omitted: 0 }),
       ).toBe('Pliki mapy są uszkodzone.');
+  });
+
+  it('says who a people lacks by his hero, weapon or profession, and which player has no people', () => {
+    const text = (reason: ShownRefusal['reason'], params: ShownRefusal['params']) =>
+      refusalText({ refusals: [{ reason, params }], omitted: 0 });
+    expect(
+      text('contentNames.unofferedFigure', { tribe: 'frank', profession: 'soldier', weapon: 'saber' }),
+    ).toBe('Mapa używa postaci „saber” z plemienia „frank”, a w tej wersji gry to plemię takiej nie ma.');
+    expect(text('contentNames.unofferedFigure', { profession: 'hero', hero: 'xena' })).toBe(
+      'Mapa używa postaci „xena”, której w tej wersji gry nie ma żadne plemię.',
+    );
+    expect(text('contentNames.notAPeople', { tribe: 'werewolf' })).toBe(
+      'Mapa tworzy osobę z plemienia „werewolf”, a to plemię potworów albo zwierząt.',
+    );
+    expect(text('contentNames.noOwnPeople', { seat: 2, tribe: 'werewolf' })).toBe(
+      'Gracz 3 gra plemieniem „werewolf”, czyli potworami albo zwierzętami, a jego osoba nie ma podanego plemienia.',
+    );
+    expect(text('references.noSeatTribe', { seat: 4 })).toBe(
+      'Coś na mapie należy do gracza 5, którego na mapie nie ma, i nie ma podanego plemienia.',
+    );
+    expect(text('references.noSeatTribe', { seat: 'every' })).toBe(
+      'Reguła mapy tworzy osobę bez podanego plemienia.',
+    );
   });
 
   it('gives a sentence without a parameter of the wrong type', () => {

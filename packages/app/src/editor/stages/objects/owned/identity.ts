@@ -2,6 +2,7 @@ import type { Language } from '@open-northland/data';
 import type { DocumentSwap } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  isFigure,
   jobAs,
   nameShares,
   type OwnedUnit,
@@ -9,6 +10,7 @@ import {
   type PeopleChange,
   type PeopleTrades,
   type PersonNameEdit,
+  pairOfUnit,
   personName,
   removePersonName,
   setPeople,
@@ -16,7 +18,13 @@ import {
   withoutLostCrews,
   withVehicleType,
 } from '@open-northland/editor/objects';
-import type { GroupId, ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
+import {
+  type GroupId,
+  type ScriptDocument,
+  seatTribes,
+  type TextId,
+  type UnitId,
+} from '@open-northland/map-format';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -41,7 +49,8 @@ import type { OwnedNames } from './names.js';
 import type { OwnedPlacing } from './placing.js';
 
 type Unit = ScriptDocument['units'][number];
-type Person = Extract<OwnedUnit, { kind: 'person' }>;
+/** A person or a monster: what a people group's name names and „Lud” makes one of another people. */
+type Figure = Extract<OwnedUnit, { kind: 'person' | 'monster' }>;
 type Vehicle = Extract<OwnedUnit, { kind: 'vehicle' }>;
 
 /** The keys of the section's controls, which the keyboard finds again once they are drawn anew. */
@@ -82,14 +91,15 @@ export interface IdentityDeps {
 /** The name the game shows at `unit` of `scope`, read in `language` and shown safely; null for a unit
  *  without one. */
 export function givenName(scope: MapScopeModel, unit: OwnedUnit, language: Language): string | null {
-  if (unit.kind !== 'person') return null;
+  if (!isFigure(unit)) return null;
   const name = personName(scope.script, unit.id);
   if (name?.kind !== 'named') return null;
   const text = localizedMapText(scope.texts.texts[name.text], language);
   return text === undefined ? null : shownMapText(text);
 }
 
-/** `names` calling a person of `scope` by the name the game gives him, in `language`, where he has one. */
+/** `names` calling a person or a monster of `scope` by the name the game gives it, in `language`, where
+ *  it has one. */
 export function withGivenNames(
   names: OwnedNames,
   scope: MapScopeModel,
@@ -106,8 +116,8 @@ export function unitCalled(scope: MapScopeModel, names: OwnedNames, language: La
   return givenName(scope, unit, language) ?? names.unitName(unit);
 }
 
-/** „Tożsamość” of a placed person or vehicle: the name in the map's required language, and a person's
- *  „Lud” or a vehicle's „Rodzaj”. Original behavior: the first person of a group's number carries the
+/** „Tożsamość” of a placed person, monster or vehicle: the name in the map's required language, and a
+ *  person's or a monster's „Lud” or a vehicle's „Rodzaj”. Original behavior: the first person of a group's number carries the
  *  group's name, so another of the group shows none. */
 export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const own = deps.words.objects.properties.identity;
@@ -129,7 +139,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
 
   const called = (id: UnitId): string => unitCalled(scope, deps.names, required(), id);
 
-  function nameRow(person: Person): HTMLElement | null {
+  function nameRow(person: Figure): HTMLElement | null {
     const name = personName(scope.script, person.id);
     if (name === null) return null;
     const caption = formatMessage(own.name, { language: bcp47Tag(required()).toUpperCase() });
@@ -177,7 +187,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
 
   /** The languages of the map the name lacks, and the way to them in Teksty i pliki; nothing on a map
    *  of one language. */
-  function translations(person: Person, text: TextId): HTMLElement[] {
+  function translations(person: Figure, text: TextId): HTMLElement[] {
     const others = deps.languages().filter((language) => language !== required());
     if (others.length === 0) return [];
     const record = scope.texts.texts[text] ?? {};
@@ -200,7 +210,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   }
 
   /** The line saying other places show the same text, with the copy of its own. */
-  function shared(person: Person): HTMLElement[] {
+  function shared(person: Figure): HTMLElement[] {
     const places = nameShares(deps.model, scope.subMap, person.id);
     if (places < 2) return [];
     const line = createSharedTextLine(deps.words.rules.opened.shared, () =>
@@ -217,14 +227,14 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
 
   /** The trades „Postaw” places a person of each people in. */
   const trades: PeopleTrades = {
-    monster: (tribe) => choices.monsters.find((each) => each.tribe === tribe)?.job,
+    monster: (tribe) => choices.monsterPeoples.find((each) => each.tribe === tribe)?.job,
     offers(tribe, job) {
       if (choices.lifeStages.some((stage) => stage.slug === job)) return true;
       if (choices.heroesOf(tribe).some((hero) => hero.slug === job)) return true;
       peoplesTrades ??= new Set(
-        choices.tribes.flatMap((each) => choices.bansOf(each.slug).job.map(({ slug }) => slug)),
+        choices.tribes.flatMap((each) => choices.tradesOf(each.slug).map(({ slug }) => slug)),
       );
-      const own = choices.bansOf(tribe).job.some(({ slug }) => slug === job);
+      const own = choices.tradesOf(tribe).some(({ slug }) => slug === job);
       return choices.people.some(({ slug }) => slug === job) && (own || !peoplesTrades.has(job));
     },
     grown: (female) =>
@@ -238,7 +248,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
   /** What a change of people `tribe` from trade `job` took away, in sentences; empty where it took
    *  nothing. A monster is named as „Postaw” names it, not by its trade. */
   function dropsOf(job: string, tribe: string, change: PeopleChange): string {
-    const monster = choices.monsters.find((each) => each.tribe === tribe);
+    const monster = choices.monsterPeoples.find((each) => each.tribe === tribe);
     return joinSentences(deps.words.shell, [
       change.job === null
         ? ''
@@ -254,14 +264,22 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
     ]);
   }
 
-  /** „Lud”: the peoples and the monsters „Postaw” places a person of; a man of no people keeps his. */
-  function peopleRow(person: Person): HTMLElement {
-    if (person.noPeople === true) {
+  /** „Lud”: the peoples and the monsters „Postaw” places a person of; a man of no people keeps his.
+   *  The people shown is the one the person names, else his owner's. */
+  function peopleRow(person: Figure): HTMLElement {
+    if (person.kind === 'person' && person.noPeople === true) {
       const value = element('span', 'editor-objects__fixed');
       write(value, deps.words.objects.properties.noPeople);
       return inspectorRow(own.people, [value]);
     }
-    const monsters = [...new Map(choices.monsters.map((each) => [each.tribe, each])).values()];
+    const seatTribe = seatTribes(scope.script)(person.seat);
+    const pair = pairOfUnit(person, seatTribe, choices.played);
+    // One the content plays as nobody shows what it names: a monster its species, a person his people
+    // and profession.
+    const named = person.kind === 'monster' ? person.species : (person.tribe ?? seatTribe ?? '');
+    const held = pair?.tribe ?? named;
+    const job = pair?.job ?? (person.kind === 'monster' ? person.species : person.profession);
+    const monsters = choices.monsterPeoples;
     const entries: DropdownEntry<string>[] = [
       ...choices.tribes.map(({ slug, name }) => ({ id: slug, label: name })),
       ...(monsters.length === 0
@@ -271,25 +289,25 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
           ]),
     ];
     const known =
-      choices.tribes.some(({ slug }) => slug === person.tribe) ||
-      monsters.some(({ tribe }) => tribe === person.tribe);
-    if (!known)
-      entries.push({ id: person.tribe, label: contentName(deps.words, choices, 'tribe', person.tribe) });
+      choices.tribes.some(({ slug }) => slug === held) || monsters.some(({ tribe }) => tribe === held);
+    if (!known) entries.push({ id: held, label: contentName(deps.words, choices, 'tribe', held) });
     const pick = dropdownControl<string>({
       label: own.people,
       className: 'on-res-select',
       entries,
-      active: person.tribe,
+      active: held,
       onPick(tribe) {
-        const change = setPeople(scope.script, person.id, tribe, jobAs(person.job, tribe, trades), {
-          trade: { holds: choices.equipment.holds, takesBody: choices.body.takes },
+        // The people held again changes nothing, a monster's form least of all.
+        if (tribe === held) return;
+        const change = setPeople(scope.script, person.id, tribe, jobAs(job, tribe, trades), {
+          trade: { holds: choices.equipment.holds, takesBody: choices.body.takes, people: choices.played },
           links: choices.linkRules,
           family: choices.familyRules,
           crew: choices.crewRules,
         });
         if (change.script === scope.script) return;
         deps.commit(change.script, 'people', person);
-        const dropped = dropsOf(person.job, tribe, change);
+        const dropped = dropsOf(job, tribe, change);
         if (dropped !== '') notes.tell(KEYS.people, dropped);
       },
     });
@@ -344,7 +362,7 @@ export function identitySection(deps: IdentityDeps, notes: InspectorNotes): Sect
 
   return (unit) => {
     if (unit.kind === 'vehicle') return { id: 'identity', title: own.title, rows: [vehicleRow(unit)] };
-    if (unit.kind !== 'person') return null;
+    if (!isFigure(unit)) return null;
     const name = nameRow(unit);
     return { id: 'identity', title: own.title, rows: [...(name === null ? [] : [name]), peopleRow(unit)] };
   };

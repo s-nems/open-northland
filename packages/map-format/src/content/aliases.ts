@@ -19,11 +19,13 @@ import type { ContentNameKind, FindingPath } from '../validate/findings.js';
 export const CONTENT_NAME_ALIASES: ContentNameAliases = {};
 
 /** The name space each kind of name a document holds is looked up in; null for a building set, whose
- *  id, like a look's variant, is never renamed. */
+ *  id, like a look's variant, is never renamed, and for a hero, whom the format names itself. */
 export const NAME_SPACE: Readonly<Record<ContentNameKind, ContentNameSpace | null>> = {
   tribe: 'tribes',
   species: 'tribes',
-  job: 'jobs',
+  monster: 'tribes',
+  profession: 'jobs',
+  hero: null,
   good: 'goods',
   vehicle: 'vehicles',
   houseType: 'buildings',

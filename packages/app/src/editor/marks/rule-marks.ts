@@ -205,7 +205,7 @@ export const mapPlaceOf = (place: Place, nodes: NodeGrid): MapPlace => markPlace
 const MARK_REACH_HEXES = 1;
 
 /** The unit kinds a dot marks round; the others are squares. */
-const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
+const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'monster', 'animal']);
 
 /** A place as its mark shows it: its size, and its name or, without one, where it lies. */
 function placeMark(place: Place, label: string, lit: boolean): PlaceMark {

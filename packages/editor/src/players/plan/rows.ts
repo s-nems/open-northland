@@ -21,17 +21,20 @@ import {
   blankTask,
   type ConditionKind,
   combinedIndex,
+  isFigureField,
   isPlanCondition,
   isPlanFlag,
   isSoldierBound,
   NO_SOLDIER_CAP,
   type PlanCondition,
+  type PlanPeople,
   type PlanRef,
   type PlanTask,
   patrolPointIndex,
   type RowDefaults,
   type TaskKind,
   valueDefault,
+  withFigureField,
 } from './fields.js';
 import { refUsers } from './read.js';
 
@@ -165,10 +168,22 @@ export function setConditionField(
   return { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) };
 }
 
-/** `plan` with field `field` of task `index` holding `value`; undefined takes an optional field off. */
-export function setTaskField(plan: ComputerSeat, index: number, field: string, value: unknown): ComputerSeat {
+/** `plan` with field `field` of task `index` holding `value`; undefined takes an optional field off. The
+ *  people and the job of a task that makes people are written into its figure, read with `of`. */
+export function setTaskField(
+  plan: ComputerSeat,
+  index: number,
+  field: string,
+  value: unknown,
+  of: PlanPeople,
+): ComputerSeat {
   const row = at(plan.tasks, index, 'task');
-  const next = withPlanField(row, field, value);
+  const next =
+    row.kind === 'spawnPeople' && isFigureField(row, field)
+      ? typeof value === 'string'
+        ? withFigureField(row, field, value, of)
+        : row
+      : withPlanField(row, field, value);
   return { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) };
 }
 

@@ -220,7 +220,8 @@ export const players = {
   },
   bans: {
     title: 'Kartenverbote',
-    kinds: { job: 'Berufe', houseType: 'Gebäude', good: 'Produkte' },
+    kinds: { profession: 'Berufe', houseType: 'Gebäude', good: 'Produkte' },
+    soldier: 'Soldat (jede Klasse)',
     otherTribe: '{name} [Stamm: {tribe}]',
     remove: 'Verbot aufheben: {name}',
     add: 'Verbot hinzufügen…',

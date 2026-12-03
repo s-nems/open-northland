@@ -119,9 +119,11 @@ export {
   sharedCondition,
 } from './object-edit.js';
 export {
+  fittedToJob,
   formationCells,
   isOwnedUnit,
   joinedStart,
+  type NewMonster,
   type NewOwnedUnit,
   type NewPerson,
   type OwnedChange,
@@ -160,6 +162,18 @@ export {
   removePersonName,
   setPersonName,
 } from './person-name.js';
+export {
+  figureOfPair,
+  figureWith,
+  identityOf,
+  isFigure,
+  type JobOf,
+  jobOfIdentity,
+  jobOfPerson,
+  pairOfFigure,
+  pairOfUnit,
+  placedAs,
+} from './played.js';
 export {
   DENSITY,
   herdSowing,

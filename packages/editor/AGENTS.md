@@ -55,6 +55,9 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - An edit replaces only the objects it changes and names the documents it was made from; its commit
   (`commitDocumentEdit` and the `commit*Edit` family) refuses a stale one.
 - A text a rule, slot or form names goes through `writtenText` (`texts/records.ts`).
+- A document names a person by his identity and a monster by its species; the content's rules know
+  both by tribe and job. `objects/played.ts` is the one seam between them: it reads the job a person
+  is played as and writes the figure of a tribe and a job, a tribe that is the seat's own left out.
 - A building unit's house fields are read and written only in `objects/building-house.ts` and the
   app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
 - The editor offers every look of every building set for any seat. Nothing assumes one set per tribe

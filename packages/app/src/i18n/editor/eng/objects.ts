@@ -1330,6 +1330,7 @@ export const objects = {
       'The one good this person looks for by his flag, instead of everything his trade gathers. The game follows it for a gatherer without a workplace.',
     gathersIgnored: 'His trade does not gather this good off the map, so the game passes this choice over.',
     noPeople: 'Man of no people',
+    monsterForm: '{people} ({form})',
     noPeopleNote:
       'The game places him idle and draws him nowhere, and he counts as an adult man of his player. His trade cannot change: you can move him, give him to another player or delete him.',
     position: 'Position (hexes)',

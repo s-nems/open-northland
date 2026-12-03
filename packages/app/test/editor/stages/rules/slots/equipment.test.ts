@@ -18,14 +18,19 @@ import {
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
 
-const SOLDIER = 'soldier_sword_short';
+const SOLDIER_JOB = 'soldier_sword_short';
+const SOLDIER = { profession: 'soldier', weapon: 'sword_short' } as const;
 const job = (slug: string, name: string) => ({ slug, name });
 const CHOICES: ContentChoices = {
   ...NO_CHOICES,
   peopleJobs: [
     {
       section: 'soldiers',
-      jobs: [job(SOLDIER, 'Miecznik'), job('soldier_bow_short', 'Łucznik'), job('soldier_spear', 'Włócznik')],
+      jobs: [
+        job(SOLDIER_JOB, 'Miecznik'),
+        job('soldier_bow_short', 'Łucznik'),
+        job('soldier_spear', 'Włócznik'),
+      ],
     },
     { section: 'civilians', jobs: [job('farmer', 'Rolnik'), job('smith', 'Kowal'), job('woman', 'Kobieta')] },
     {
@@ -65,8 +70,7 @@ const spawn = (into: string, count = 1): ActionLine =>
   ({
     kind: 'spawnPeople',
     seat: 0,
-    tribe: 'viking',
-    job: SOLDIER,
+    figure: SOLDIER,
     point: 'p1',
     into,
     behavior: [],

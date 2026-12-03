@@ -1,5 +1,12 @@
-import type { Seat } from '@open-northland/data';
-import type { Ban, BanKind, Paper, ScriptDocument } from '@open-northland/map-format';
+import type { PeopleIndex, Seat } from '@open-northland/data';
+import {
+  type Ban,
+  type BanKind,
+  type Paper,
+  type ScriptDocument,
+  seatTribes,
+} from '@open-northland/map-format';
+import { jobOfIdentity } from '../objects/played.js';
 
 export type { BanKind };
 
@@ -53,11 +60,13 @@ export function bansOf(script: ScriptDocument, seat: Seat): readonly Indexed<Ban
   return rowsOf(script.start.bans, seat);
 }
 
-/** The slug of the job, house type or good `ban` names. */
-export function bannedName(ban: Ban): string {
+/** The slug of the house type or good `ban` names, and of a banned profession the job the content
+ *  plays it as, the profession itself where it has none. A ban of soldiers, which bans every class,
+ *  reads as the unarmed one. */
+export function bannedName(ban: Ban, people: PeopleIndex): string {
   switch (ban.kind) {
-    case 'job':
-      return ban.job;
+    case 'profession':
+      return jobOfIdentity(ban, people, ban.tribe) ?? ban.profession;
     case 'houseType':
       return ban.houseType;
     case 'good':
@@ -65,12 +74,30 @@ export function bannedName(ban: Ban): string {
   }
 }
 
-/** A ban of `seat` of `tribe` on the job, house type or good `name`. */
-function banOf(seat: Seat, tribe: string, kind: BanKind, name: string): Ban {
-  const whose = { seat, tribe };
+/** A ban of `whose` on the house type or good `name`, or on the profession of the person the content
+ *  plays as job `name`; undefined for a job no person is played as. A soldier is banned whatever he
+ *  holds. */
+function banOf(
+  whose: { readonly seat: Seat; readonly tribe?: string },
+  tribe: string,
+  kind: BanKind,
+  name: string,
+  people: PeopleIndex,
+): Ban | undefined {
   switch (kind) {
-    case 'job':
-      return { ...whose, kind, job: name };
+    case 'profession': {
+      const identity = people.identityOf(name, tribe) ?? people.identityOf(name);
+      if (identity === undefined) return undefined;
+      const { profession, hero, stage, sex } = identity;
+      return {
+        ...whose,
+        kind,
+        profession,
+        ...(hero === undefined ? {} : { hero }),
+        ...(stage === undefined ? {} : { stage }),
+        ...(sex === undefined ? {} : { sex }),
+      };
+    }
     case 'houseType':
       return { ...whose, kind, houseType: name };
     case 'good':
@@ -78,20 +105,42 @@ function banOf(seat: Seat, tribe: string, kind: BanKind, name: string): Ban {
   }
 }
 
-/** `script` with `seat` of `tribe` banned from the profession, building or product `name`; the same
- *  script where it is banned already. */
+/** What tells two bans of one seat apart: the people, the kind and what is banned. */
+const banKey = (ban: Ban, own: string | undefined): string => {
+  const { seat: _seat, tribe, ...named } = ban;
+  return JSON.stringify([tribe ?? own, Object.entries(named).sort(([a], [b]) => a.localeCompare(b))]);
+};
+
+/** `bans` without the rows that repeat an earlier ban of their seat, `ownOf` naming a seat's people. */
+export function distinctBans(bans: readonly Ban[], ownOf: (seat: Seat) => string | undefined): Ban[] {
+  const held = new Set<string>();
+  return bans.filter((ban) => {
+    const key = `${ban.seat}:${banKey(ban, ownOf(ban.seat))}`;
+    if (held.has(key)) return false;
+    held.add(key);
+    return true;
+  });
+}
+
+/**
+ * `script` with `seat` banned, for its people `tribe`, from the building or product `name`, or from the
+ * profession of the person the content plays as job `name`; the row names the people only where it is
+ * not the seat's own. The same script where it is banned already, and for a job no person is played as.
+ */
 export function addBan(
   script: ScriptDocument,
   seat: Seat,
   tribe: string,
   kind: BanKind,
   name: string,
+  people: PeopleIndex,
 ): ScriptDocument {
-  const held = script.start.bans.some(
-    (row) => row.seat === seat && row.tribe === tribe && row.kind === kind && bannedName(row) === name,
-  );
-  if (held) return script;
-  return withStart(script, { bans: [...script.start.bans, banOf(seat, tribe, kind, name)] });
+  const own = seatTribes(script)(seat);
+  const ban = banOf(tribe === own ? { seat } : { seat, tribe }, tribe, kind, name, people);
+  if (ban === undefined) return script;
+  const key = banKey(ban, own);
+  if (script.start.bans.some((row) => row.seat === seat && banKey(row, own) === key)) return script;
+  return withStart(script, { bans: [...script.start.bans, ban] });
 }
 
 /** `script` without the ban at `index`. */

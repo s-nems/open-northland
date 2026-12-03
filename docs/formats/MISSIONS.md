@@ -297,7 +297,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 35 | `SoldiersDied` | `casualtyCount` (`soldiersLost`) | 1, 7 | at least `amount` soldiers of the player have died | 15 |
 | 36 | `AnimalsDied` | `groupGone` (animals) | 14 | no animal carries the id | 10 |
 | 37 | `PlayerAttackedByPlayer` | `seatAttacked` | 2, 1 | the first player has had a human damaged by the second (the victim's row, one direction) | 5 |
-| 38 | `JobEnabled` | `jobDiscovered` | 1, 3, 4 | the job is enabled for the player's tribe | 34 |
+| 38 | `JobEnabled` | `professionDiscovered` | 1, 3, 4 | the job is enabled for the player's tribe | 34 |
 | 39 | `GoodProduceable` | `goodProducible` | 1, 3, 6 | the good is produceable for the player's tribe | 150 |
 | 40 | `NumberOfHumansDied` | `casualtyCount` (`peopleLost`) | 1, 7 | at least `amount` humans of the player have died | 118 |
 | 41 | `FindAnimals` | `groupRevealed` (animals) | 1, 14 | any animal with the id stands on a point explored by the player | 8 |
@@ -318,7 +318,7 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 56 | `NumberOfGoodsInHousesInArea` | `goodsAmountInBuildingsInArea` | 1, 6, 7, 16, 17, 9 | the own stock of the player's finished houses within `range` reaches `amount` | 8 |
 | 57 | `NumberOfVehiclesInArea` | `vehicleCountInArea` | 1, 5, 7, 16, 17, 9 | the player has at least `amount` vehicles of the type within `range`; 0 holds | 4 |
 | 58 | `NumberOfAnimalsInArea` | `animalCountInArea` | 1, 3, 7, 16, 17, 9 | the player has at least `amount` animals of the species within `range` | 11 |
-| 59 | `CheckHumanJob` | `peopleHaveJob` | 10, 4 | any human with the id has the job | 10 |
+| 59 | `CheckHumanJob` | `peopleHaveProfession` | 10, 4 | any human with the id has the job | 10 |
 | 60 | `NumberOfGoodsInVehiclesInArea` | `goodsAmountInVehiclesInArea` | 1, 5, 6, 7, 16, 17, 9 | goods in the player's vehicles of the type within `range` reach `amount`; 0 holds | 0 |
 | 61 | `IsAnyLandscapeOnPoint` | `objectAtPoint` | 16, 17 | the point is marked as holding a landscape, which a good lying there or a large landscape covering the point also satisfies. Here: a live landscape placement anchored on the point, when the map provides the mutable landscape catalog (approximation) | 0 |
 | 62 | `IsLandscapePlayer10ConstructionSignOnPoint` | `constructionSignAtPoint` | 16, 17 | the landscape anchored exactly on the point is `player10 construction sign`, whoever laid it (byte-level). Construction sites draw their sign without laying it (reading), so only a map or script lays one. Here: a standing placement of it there, given the mutable landscape catalog | 30 |
@@ -372,7 +372,7 @@ of each.
 | 26 | `PlaySound` | `playSound` | 26, 16, 17 | play the sound effect at the point; the id is an `ATOMIC_ANIMATION_EVENT_SOUND_FX_TYPE_*` value (`logicdefines.inc`), the sound bank's `logicSoundType` (reading of the corpus's 56, 58, 60 against the bank). The format names it by the define's tail (`LOGIC_SOUND_NAMES`); a code no define names (195, 254, 5663 in the corpus) is no sound and the line is left out. Here: the `missionSound` event, played by the audio director like an animation's cue | app | 498 |
 | 27 | `CreateTribute` | `openTribute` | 28, 1, 2, 27 | open tribute slot `n` from the first player to the second with the description string, over whatever the slot held; starts paid and empty (reading) | sim | 995 |
 | 28 | `AddTributeGoods` | `addTributeGoods` | 28, 6, 7 | add to the slot's demand for the good or append a new one, up to 5 kinds, and mark the slot unpaid; skipped on a closed slot (reading) | sim | 1135 |
-| 29 | `AllowJob` | `allowJob` | 1, 3, 4 | allow the job for the player's tribe and refresh its humans | sim | 5 |
+| 29 | `AllowJob` | `allowProfession` | 1, 3, 4 | allow the job for the player's tribe and refresh its humans | sim | 5 |
 | 30 | `AllowHouse` | `allowHouseType` | 1, 3, 15 | allow the house type for the player's tribe | sim | 11 |
 | 31 | `AddGoodsToHouses` | `addGoodsToGroup` (buildings) | 14, 6, 7 | add the amount to every house with the id that has a slot for the good, up to the slot's capacity (the original's write is not capped; a refill every pass would show stocks far past the slot) | sim | 459 |
 | 32 | `StartSubMission` | `travelToMap` | 31, 22 | after the pass: resolve campaign/map pair, freeze and embed parent save, load a separate world | both | 46 |
@@ -380,7 +380,7 @@ of each.
 | 34 | `ChangeVehiclesPlayerId` | `transferGroup` (vehicles) | 12, 1 | hand vehicles with the id to the player; the crews keep their owner and their seats | sim | 28 |
 | 35 | `ChangeHousesPlayerId` | `transferGroup` (buildings) | 14, 1 | hand houses with the id to the player | sim | 28 |
 | 36 | `SetImportHumanFlag` | `setPeopleBehavior` (`['imported']`) | 10, 32 | set or clear behaviour bit 7 on humans with the id | sim | 8 |
-| 37 | `EnableJob` | `discoverJob` | 1, 3, 4 | enable the job for the player's tribe | sim | 21 |
+| 37 | `EnableJob` | `discoverProfession` | 1, 3, 4 | enable the job for the player's tribe | sim | 21 |
 | 38 | `EnableHouse` | `discoverHouseType` | 1, 3, 15 | enable the house type and its well, beehive or animal-farm goods; catalog-name bindings | sim | 75 |
 | 39 | `DisableAll` | `switchOffAllRules` | | deactivate every mission | sim | 83 |
 | 40 | `AddGoodsToVehicle` | `addGoodsToGroup` (vehicles) | 12, 6, 7 | on every vehicle with the id that can carry the good: book, stow and ask for the amount, each write clamped to the type's budget; with no carrier attached the stow first sets wanted to the new actual amount ([VEHICLES.md](VEHICLES.md#cargo)) | sim | 14 |
@@ -1222,6 +1222,13 @@ cells, since its placement stands; the seat's own houses and spawns are placed f
 re-tribed seat hands another keeps its giver's choice. Other
 seats keep their people, except a seat handed whole, whose roster row takes the chosen people when
 it was authored as the same people, so what it raises reaches the seat as the chosen people too. This is our rule; the original has no civilization choice for a map.
+
+A map document stores a person, a vehicle or a spawned figure of its seat's own people without a
+tribe and one of another people with it ([MAP-FORMAT.md](MAP-FORMAT.md) "Content names"). Lowering
+writes the seat's tribe back and this pass reads the lowered rows alone, so a thing follows a seat's
+choice when its lowered tribe is the authored tribe of the re-tribed seat it stands on or reaches. A
+named tribe so keeps its people through its own seat's change, and still follows a re-tribed seat the
+script hands it to whose authored tribe it is.
 
 The world build reads every result line of the script, whether or not it can fire, and moves what
 will reach a re-tribed seat before tick 0:

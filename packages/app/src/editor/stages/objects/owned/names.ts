@@ -4,14 +4,14 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { buildingName, personName } from '../../../units/names.js';
 
-/** How the Objects stage names the buildings, people, vehicles and signposts of the map. */
+/** How the Objects stage names the buildings, people, monsters, vehicles and signposts of the map. */
 export interface OwnedNames {
   /** The key the census counts and finds a unit under, one per name the game gives it. */
   readonly kindOf: OwnedKindOf;
   /** The game's name of the units of a key {@link kindOf} gave. */
   label(kind: string): string;
-  /** A unit by the game's name for what it is: a building by its type, a person by trade, a vehicle by
-   *  type; one the content lacks as „<name> (nie ma w grze)”. */
+  /** A unit by the game's name for what it is: a building by its type, a person by trade, a monster by
+   *  species, a vehicle by type; one the content lacks as „<name> (nie ma w grze)”. */
   unitName(unit: OwnedUnit): string;
 }
 
@@ -33,6 +33,7 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
       case 'building':
         return buildingName({ words, choices }, unit);
       case 'person':
+      case 'monster':
         return personName(words, choices, unit);
       case 'vehicle':
         return (
@@ -43,27 +44,29 @@ export function ownedNames({ words, choices, vehicleName, signpost }: OwnedNames
         return signpost;
     }
   };
-  /** A monster by its people and trade, which it counts apart from the men of its trade by, and any
-   *  other person by his trade. */
-  const personKey = (person: Extract<OwnedUnit, { kind: 'person' }>): string => {
-    if (person.noPeople === true) return NO_PEOPLE_KIND;
-    const monster = choices.monsters.some(({ tribe, job }) => tribe === person.tribe && job === person.job);
-    return monster ? `${person.tribe}:${person.job}` : person.job;
+  /** A person by the trade the content plays him as, whatever his people. */
+  const personKey = (person: Extract<OwnedUnit, { kind: 'person' }>): string =>
+    person.noPeople === true ? NO_PEOPLE_KIND : (choices.jobOf(person) ?? person.profession);
+  const whatOf = (unit: OwnedUnit): string => {
+    switch (unit.kind) {
+      case 'building':
+        // By its type, so the records of one type in every tribe count as one kind.
+        return choices.houseType(unit)?.building ?? houseKey(unit);
+      case 'person':
+        return personKey(unit);
+      case 'monster':
+        return unit.species;
+      case 'vehicle':
+        return unit.vehicleType;
+      case 'signpost':
+        return '';
+    }
   };
   /** The name of each key given so far: units under one key share their name. */
   const labels = new Map<string, string>();
   return {
     kindOf(unit) {
-      // A building by its type, so the records of one type in every tribe count as one kind.
-      const what =
-        unit.kind === 'building'
-          ? (choices.houseType(unit)?.building ?? houseKey(unit))
-          : unit.kind === 'person'
-            ? personKey(unit)
-            : unit.kind === 'vehicle'
-              ? unit.vehicleType
-              : '';
-      const key = `${unit.kind}:${what}`;
+      const key = `${unit.kind}:${whatOf(unit)}`;
       if (!labels.has(key)) labels.set(key, unitName(unit));
       return key;
     },

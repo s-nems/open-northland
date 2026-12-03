@@ -7,6 +7,7 @@ import {
   type SiegeTable,
   setSiegeCell,
   siegeColumnBounds,
+  siegeSoldierJob,
   siegeTableState,
 } from '@open-northland/editor/rules';
 import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
@@ -126,7 +127,7 @@ export function numberColumn(
       heading: siegeColumnBounds(siege, column),
       bounds: (shown) => siegeColumnBounds(shown, column),
       read,
-      edit: (row, value) => setSiegeCell(ctx.script(), cell(row, value)),
+      edit: (row, value) => setSiegeCell(ctx.script(), cell(row, value), ctx.names.people),
       ...(column === 'atSeconds'
         ? { retiming: { table: 'launches', times: () => launches().map((launch) => launch.atSeconds) } }
         : {}),
@@ -135,10 +136,12 @@ export function numberColumn(
   };
 }
 
-/** A trade column of the men's mix or the tower garrison. */
+/** A column of the soldiers of the men's mix or the tower garrison, each shown as the class the
+ *  content plays his weapon as under the siege's people and picked among that people's classes; one
+ *  whose weapon makes no soldier of that people shows the weapon. */
 export function jobColumn(
   ctx: SiegeFormContext,
-  read: (siege: Siege, row: number) => string | undefined,
+  read: (siege: Siege, row: number) => { readonly weapon?: string | undefined } | undefined,
   cell: (row: number, job: string) => SiegeCell,
 ): Column {
   const label = ctx.words.columns.job;
@@ -150,10 +153,17 @@ export function jobColumn(
         selectControl<Siege>({
           key,
           label: `${label} ${row + 1}`,
-          read: (siege) => read(siege, row),
-          choices: () => choicesOf(ctx.choices.fighters),
+          read(siege) {
+            const soldier = read(siege, row);
+            if (soldier === undefined) return undefined;
+            return siegeSoldierJob(siege, soldier.weapon, ctx.names.people) ?? soldier.weapon;
+          },
+          choices(siege) {
+            const own = new Set(ctx.names.people.soldierJobs(siege.tribe));
+            return choicesOf(ctx.choices.soldiers.filter(({ slug }) => own.has(slug)));
+          },
           unknown: (name) => formatMessage(ctx.form.missingName, { name }),
-          write: (job) => ctx.commit(setSiegeCell(ctx.script(), cell(row, job)), note),
+          write: (job) => ctx.commit(setSiegeCell(ctx.script(), cell(row, job), ctx.names.people), note),
         }),
       ),
   };

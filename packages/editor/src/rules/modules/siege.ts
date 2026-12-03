@@ -139,10 +139,11 @@ const NEW_KEEP = 'barracks';
 /** The range around the stronghold point a new siege's keep counts in, in hexes, as the content's siege
  *  map has it. Editor design value. */
 const NEW_KEEP_RANGE = 10;
-/** A new siege's trades: swordsmen and archers in equal shares. Editor design value. */
-const NEW_JOB_MIX = [
-  { job: 'soldier_sword_short', weight: 1 },
-  { job: 'soldier_bow_short', weight: 1 },
+/** A new siege's soldiers, by the weapon each holds: swordsmen and archers in equal shares. Editor
+ *  design value. */
+const NEW_SOLDIER_MIX = [
+  { weapon: 'sword_short', weight: 1 },
+  { weapon: 'bow_short', weight: 1 },
 ] as const;
 /** A new siege's schedule: a first attack of 10 men at 30:00, then one of 20 every 20:00, each ended
  *  once 80 % of its men fell or 10:00 after it set out, as the content's siege map opens. Editor
@@ -184,7 +185,7 @@ export function blankSiege(script: ScriptDocument, cells: MapCells): Siege | nul
   return {
     stronghold: { seat: stronghold.seat, houseType: NEW_KEEP, at: middle, range: NEW_KEEP_RANGE },
     tribe: stronghold.tribe,
-    jobMix: NEW_JOB_MIX.map((share) => ({ ...share })),
+    soldierMix: NEW_SOLDIER_MIX.map((share) => ({ ...share })),
     attacks: {
       launches: [{ ...NEW_LAUNCH }],
       repeat: { everySeconds: NEW_REPEAT.everySeconds, waves: NEW_REPEAT.waves.map((wave) => ({ ...wave })) },

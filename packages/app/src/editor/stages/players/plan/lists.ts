@@ -1,3 +1,5 @@
+import { SOLDIER_PROFESSION } from '@open-northland/data';
+import { figureOfPair } from '@open-northland/editor/objects';
 import {
   addCondition,
   addTask,
@@ -141,7 +143,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       const next =
         line.list === 'conditions'
           ? setConditionField(current, line.index, field, !value)
-          : setTaskField(current, line.index, field, !value);
+          : setTaskField(current, line.index, field, !value, shown.people());
       deps.commit(next, step(line.list, 'change'), line.index);
       focus.control(lineKey(line.list, line.index, `flip:${field}`));
     },
@@ -186,14 +188,21 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     const { script } = ctx.scope;
     const seat = shown.seat() ?? 0;
     const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
-    const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
-    const job = deps.choices.soldiers[0]?.slug ?? deps.choices.jobs[0]?.slug ?? '';
+    const { people, seatTribe } = shown.people();
+    // A soldier of the first class the seat's people has, else one without arms.
+    const figure = deps.choices.soldiers
+      .map(({ slug }) =>
+        seatTribe === undefined
+          ? undefined
+          : figureOfPair({ tribe: seatTribe, job: slug }, seatTribe, people),
+      )
+      .find((made) => made !== undefined) ?? { profession: SOLDIER_PROFESSION };
     const good = deps.choices.goods[0]?.slug ?? '';
     const house = deps.choices.buildings[0]?.slug ?? '';
     const counter = script.counters?.[0]?.id ?? null;
     const waited = signalForCondition(script, plan());
     return {
-      row: { seat, other, tribe, job, good, house, signal: waited?.signal ?? null, counter },
+      row: { seat, other, figure, good, house, signal: waited?.signal ?? null, counter },
       made: waited?.script ?? script,
     };
   };

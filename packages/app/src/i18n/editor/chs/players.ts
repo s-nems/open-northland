@@ -195,7 +195,8 @@ export const players = {
   },
   bans: {
     title: '地图禁令',
-    kinds: { job: '职业', houseType: '建筑', good: '产品' },
+    kinds: { profession: '职业', houseType: '建筑', good: '产品' },
+    soldier: '士兵（所有兵种）',
     otherTribe: '{name}（民族：{tribe}）',
     remove: '解除禁令：{name}',
     add: '添加禁令…',

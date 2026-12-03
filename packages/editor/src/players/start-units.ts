@@ -1,6 +1,7 @@
-import type { MapNode, Seat } from '@open-northland/data';
+import type { MapNode, PersonIdentity, Seat } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import type { BuildingHouse } from '../objects/building-house.js';
+import { identityOf } from '../objects/played.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
 import { nodesWithin, placeShapes, type StartGround } from './placing.js';
@@ -83,13 +84,29 @@ export function startOf(
   };
 }
 
-/** The kit's people of `tribe` for a start on `anchor`, each to stand on the free ground nearest it. */
-function kitPeople(kit: Kit, seat: Seat, tribe: string, anchor: MapNode): WantedUnit[] {
-  return kit.people.map(({ job, gathers }) => ({
-    unit: { kind: 'person' as const, seat, tribe, job, ...(gathers === undefined ? {} : { gathers }) },
-    at: anchor,
-  }));
+/** The kit's people for a start of `seat` on `anchor`, of the seat's own people, each to stand on the
+ *  free ground nearest it. */
+function kitPeople(kit: Kit, seat: Seat, anchor: MapNode): WantedUnit[] {
+  return kit.people.map(({ identity, gathers }) => {
+    const { weapon, ...who } = identity;
+    return {
+      unit: {
+        kind: 'person' as const,
+        seat,
+        ...who,
+        ...(gathers === undefined ? {} : { gathers }),
+        ...(weapon === undefined ? {} : { equipment: { weapon } }),
+      },
+      at: anchor,
+    };
+  });
 }
+
+/** What tells the people of a kit apart: who each is, and the good he gathers. */
+const kitKey = (identity: PersonIdentity | undefined, gathers: string | undefined): string => {
+  const { profession, hero, stage, sex, weapon } = identity ?? {};
+  return [profession, hero, stage, sex, weapon, gathers].map((part) => part ?? '').join(':');
+};
 
 const stockField = (stock: readonly KitStock[]): { stock?: Stock } =>
   stock.length === 0 ? {} : { stock: stock.map(({ good, amount }) => ({ good, amount })) };
@@ -115,7 +132,7 @@ export function placeStart(
   if (tribe === undefined || headquarters === undefined) return null;
   const units: WantedUnit[] = [
     { unit: { kind: 'building', seat, ...headquarters, ...stockField(KITS[kit].stock) }, at: anchor },
-    ...kitPeople(KITS[kit], seat, tribe, anchor),
+    ...kitPeople(KITS[kit], seat, anchor),
   ];
   return replaceUnits(script, new Set(), units, ground, { exactFirst: true });
 }
@@ -182,9 +199,14 @@ const replaced = (start: Start): Set<string> =>
   new Set(
     start.units
       .slice(1)
-      .filter((unit) => unit.kind === 'building' || unit.kind === 'person')
+      .filter(isReplaced)
       .map((unit) => unit.id),
   );
+
+/** Whether a start's change of kit, and a copy over it, takes `unit` away: a building, a person or a
+ *  monster. */
+export const isReplaced = (unit: Unit): boolean =>
+  unit.kind === 'building' || unit.kind === 'person' || unit.kind === 'monster';
 
 /**
  * `script` with the people, buildings and stock of `seat`'s start those of `kit`: its headquarters stays
@@ -203,15 +225,9 @@ export function setKit(
   const tribe = tribeOf(script, seat);
   if (start === null || tribe === undefined) return null;
   const stocked = withStock(script, start.headquarters.id, KITS[kit].stock);
-  return replaceUnits(
-    stocked,
-    replaced(start),
-    kitPeople(KITS[kit], seat, tribe, start.headquarters),
-    ground,
-    {
-      start: idsOf(start),
-    },
-  );
+  return replaceUnits(stocked, replaced(start), kitPeople(KITS[kit], seat, start.headquarters), ground, {
+    start: idsOf(start),
+  });
 }
 
 /** The headquarters of `seat`, in the script's order. */
@@ -273,9 +289,11 @@ export function setStock(script: ScriptDocument, id: string, good: string, amoun
  * and the kit's people by trade and gathered good, wherever they stand. Null for a start changed by hand.
  */
 export function kitOf(start: Start): KitId | null {
-  if (start.units.some((unit) => unit.kind === 'building' && unit !== start.headquarters)) return null;
+  const beyondKit = (unit: Unit): boolean =>
+    unit.kind === 'monster' || (unit.kind === 'building' && unit !== start.headquarters);
+  if (start.units.some(beyondKit)) return null;
   const people = start.units.flatMap((unit) =>
-    unit.kind === 'person' ? [`${unit.job}:${unit.gathers ?? ''}`] : [],
+    unit.kind === 'person' ? [kitKey(identityOf(unit), unit.gathers)] : [],
   );
   const stock = (rows: readonly KitStock[]) =>
     rows
@@ -289,7 +307,7 @@ export function kitOf(start: Start): KitId | null {
       (id) =>
         stock(KITS[id].stock) === held &&
         KITS[id].people
-          .map(({ job, gathers }) => `${job}:${gathers ?? ''}`)
+          .map(({ identity, gathers }) => kitKey(identity, gathers))
           .sort()
           .join() === shown,
     ) ?? null

@@ -137,7 +137,10 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
   /** What a paper names, in the game's words: its building, profession or product. */
   function subjectOf(paper: Paper): string {
     if ('houseType' in paper) return contentName(ctx.words, ctx.choices, 'houseType', paper.houseType);
-    if ('job' in paper) return contentName(ctx.words, ctx.choices, 'job', paper.job);
+    if ('profession' in paper) {
+      const job = ctx.choices.played.jobOf(paper) ?? paper.profession;
+      return contentName(ctx.words, ctx.choices, 'job', job);
+    }
     if ('good' in paper) return contentName(ctx.words, ctx.choices, 'good', paper.good);
     return '';
   }

@@ -39,7 +39,8 @@ export function createSquads(deps: SquadsDeps): Squads {
    *  the nodes the planner lets him stand on. */
   const squadOf = (laid: SquadDrag, entry: OwnedEntry, placing: Placing) => {
     const { unit, refusal } = deps.ownedTrial(laid.from, entry, placing);
-    if (unit?.kind !== 'person') return { person: null, cells: [], refusal: refusal ?? words.refusals.taken };
+    if (unit?.kind !== 'person' && unit?.kind !== 'monster')
+      return { person: null, cells: [], refusal: refusal ?? words.refusals.taken };
     const plan = planSquad(unit, nodeOf(laid.from), nodeOf(laid.to));
     return { person: unit, ...plan };
   };

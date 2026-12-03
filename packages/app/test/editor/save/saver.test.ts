@@ -28,6 +28,7 @@ import { createShellMapStores } from '../../../../desktop/src/maps/combined.js';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
 import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../editor/test/fixtures/map.js';
+import { PEOPLE_TABLE } from '../../../../editor/test/fixtures/people.js';
 import type { MapSource } from '../../../src/content/map-source/index.js';
 import * as sources from '../../../src/content/map-source/index.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
@@ -535,10 +536,24 @@ describe('saving the open map into the web library', () => {
     const { storage, commits, open } = watchedStorage();
     await saverOf(copiedModel(), false, () => directLink(open)).save();
     // The pack renamed the tribe and the trade, and merged one object into another the map also holds.
+    const now = (name: string) => (name === 'viking' ? 'norse' : name === 'carrier' ? 'porter' : name);
     const renamed: MapContentNames = {
       ...CONTENT_NAMES,
       tribes: ['norse'],
       jobs: ['porter'],
+      people: {
+        ...PEOPLE_TABLE,
+        jobs: PEOPLE_TABLE.jobs.map((row) => ({
+          ...row,
+          job: now(row.job),
+          profession: now(row.profession),
+        })),
+        classes: PEOPLE_TABLE.classes.map((row) => ({ ...row, tribe: now(row.tribe) })),
+        peoples: PEOPLE_TABLE.peoples.map(({ tribe, offers }) => ({
+          tribe: now(tribe),
+          offers: offers.map(now),
+        })),
+      },
       bodies: ['porter'],
       landscape: ['tree 01', 'wall 01'],
       aliases: {

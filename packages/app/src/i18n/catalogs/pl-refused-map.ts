@@ -31,9 +31,17 @@ export const plRefusedMap = {
         one: 'Mapa używa zwierzęcia, którego nie ma w tej wersji gry: {names}.',
         many: 'Mapa używa zwierząt, których nie ma w tej wersji gry: {names}.',
       },
-      job: {
+      profession: {
         one: 'Mapa używa zawodu, którego nie ma w tej wersji gry: {names}.',
         many: 'Mapa używa zawodów, których nie ma w tej wersji gry: {names}.',
+      },
+      monster: {
+        one: 'Mapa używa potwora, którego nie ma w tej wersji gry: {names}.',
+        many: 'Mapa używa potworów, których nie ma w tej wersji gry: {names}.',
+      },
+      hero: {
+        one: 'Mapa używa bohatera, którego nie ma w tej wersji gry: {names}.',
+        many: 'Mapa używa bohaterów, których nie ma w tej wersji gry: {names}.',
       },
       good: {
         one: 'Mapa używa towaru, którego nie ma w tej wersji gry: {names}.',
@@ -80,12 +88,23 @@ export const plRefusedMap = {
       'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry liczba jego etapów to {stages}.',
     buildingNotStaged:
       'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry ma on tylko jeden etap.',
-    unfitEquipment:
-      'Osoba o zawodzie „{job}” ma przedmiot „{good}”, którego ten zawód nie może nosić w tym miejscu.',
-    unfitBody:
-      'Dziecko („{job}”) ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
+    unfitEquipment: 'Osoba („{profession}”) ma przedmiot „{good}”, którego nie może nosić w tym miejscu.',
+    unfitBody: 'Dziecko ma własne punkty życia albo rozmiar, a dziecko ma takie jak każde w jego wieku.',
     notEquipment: 'Reguła daje ludziom „{good}”, czego nie da się nosić w żadnym miejscu ekwipunku.',
     notChest: 'Mapa podaje zawartość skrzyni dla „{name}”, a to nie jest skrzynia.',
+    unofferedFigure:
+      'Mapa używa postaci „{who}” z plemienia „{tribe}”, a w tej wersji gry to plemię takiej nie ma.',
+    unofferedIdentity: 'Mapa używa postaci „{who}”, której w tej wersji gry nie ma żadne plemię.',
+    notAPeople: 'Mapa tworzy osobę z plemienia „{tribe}”, a to plemię potworów albo zwierząt.',
+    noOwnPeople:
+      'Gracz {seat} gra plemieniem „{tribe}”, czyli potworami albo zwierzętami, a jego osoba nie ma podanego plemienia.',
+    editorNoOwnPeople:
+      'Gracz (w edytorze: gracz {seat}) gra plemieniem „{tribe}”, czyli potworami albo zwierzętami, a jego osoba nie ma podanego plemienia.',
+    noSeatTribe:
+      'Coś na mapie należy do gracza {seat}, którego na mapie nie ma, i nie ma podanego plemienia.',
+    editorNoSeatTribe:
+      'Coś na mapie należy do gracza, którego na mapie nie ma (w edytorze: gracz {seat}), i nie ma podanego plemienia.',
+    noPeopleNamed: 'Reguła mapy tworzy osobę bez podanego plemienia.',
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
     unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',
     pageTextTooLong: 'Tekst strony odprawy jest za długi.',

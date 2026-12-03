@@ -17,7 +17,7 @@ import { liftModules } from './modules.js';
 import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
 import { LiftTally, type ScriptLiftReport, ScriptRefused, Unstorable } from './report.js';
-import { liftRoster } from './roster.js';
+import { liftRoster, liftSeats, tribeOfSeats } from './roster.js';
 import { liftRules } from './rules.js';
 import { type Lattice, liftUnits } from './units.js';
 
@@ -75,14 +75,15 @@ export function liftScript(
   const texts = (text: TextId): void => {
     named.add(text);
   };
-  const context = { names, registry, tally, texts };
+  const seats = liftSeats({ names, tally }, script);
+  const context = { names, registry, tally, texts, seatTribe: tribeOfSeats(seats) };
 
   const { units, families } = liftUnits({ ...context, lattice }, entities);
   liftGroupRows(context, script);
   const folders = liftRules({ ...context, rules: script.missions.length }, script.missions);
   const computer = liftComputer(context, script.ai);
-  const roster = liftRoster(context, script);
-  const modules = liftModules(script.modules, texts);
+  const roster = liftRoster(context, script, seats);
+  const modules = liftModules(script.modules, names, texts);
   const pages = new Map<string, GroupId>();
   for (const group of pageGroups) {
     try {

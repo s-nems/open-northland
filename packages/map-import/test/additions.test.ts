@@ -119,13 +119,22 @@ describe('a map folder with opennorthland.json', () => {
   });
 
   it('places its people after the script’s own, a named one alone in a people group of a new number', async () => {
-    const map = await convert(additions({ people: [PERSON, { ...PERSON, name: undefined, hy: 1 }] }));
+    const beast = { seat: AI_SEAT, tribe: 'dragon', job: 'soldier_unarmed', hx: 1, hy: 1 };
+    const map = await convert(additions({ people: [beast, PERSON, { ...PERSON, name: undefined, hy: 1 }] }));
     const { units, groups } = map.scriptDocument;
-    const { name, behaviour: _, ...rest } = PERSON;
-    // The file's behaviour mask is written as its traits' names, under `behavior`.
-    const placed = { ...rest, behavior: ['uncontrollable', 'glows'] };
-    const [named, plain] = units.slice(-2);
+    const { name, behaviour: _, tribe: __, job: ___, ...rest } = PERSON;
+    // The file's behaviour mask is written as its traits' names, under `behavior`; a soldier of his
+    // seat's people names no tribe, and his class is the weapon he holds.
+    const placed = {
+      ...rest,
+      profession: 'soldier',
+      equipment: { weapon: 'sword_short', misc: ['wood'] },
+      behavior: ['uncontrollable', 'glows'],
+    };
+    const [monster, named, plain] = units.slice(-3);
+    expect(monster).toMatchObject({ kind: 'monster', seat: AI_SEAT, species: 'dragon', hx: 1 });
     expect(named).toMatchObject({ kind: 'person', ...placed });
+    expect(named).not.toHaveProperty('tribe');
     expect(plain).toMatchObject({ kind: 'person', ...placed, hy: 1 });
     expect(plain).not.toHaveProperty('group');
     // The source's placements count the file's people, so every one of them is a unit.
@@ -165,6 +174,14 @@ describe('a map folder with opennorthland.json', () => {
       [convert(additions({ people: [{ ...PERSON, hx: 4000 }] })), 'people.0 at (4000, 0) lies off the map'],
       [convert(additions({ people: [{ ...PERSON, seat: MISSING_SEAT }] })), `seat ${MISSING_SEAT}`],
       [convert(additions({ people: [{ ...PERSON, job: 'pirate' }] })), 'people.0.job'],
+      [
+        convert(additions({ people: [{ ...PERSON, tribe: 'dragon', job: 'collector' }] })),
+        'people.0: dragon has no collector',
+      ],
+      [
+        convert(additions({ people: [{ ...PERSON, tribe: 'dragon', job: 'soldier_unarmed' }] })),
+        'people.0.equipment',
+      ],
       [convert(additions({ people: [{ ...PERSON, equipment: { armor: 'mail' } }] })), 'equipment.armor'],
       [convert(additions({ people: [{ ...PERSON, name: UNKNOWN_STRING }] })), `string ${UNKNOWN_STRING}`],
       [convert(additions({ mode: { of: '--', name: NAME_STRING } })), 'mode.of'],

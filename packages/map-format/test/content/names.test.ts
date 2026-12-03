@@ -9,9 +9,19 @@ const rows = {
     { id: 'butterflies', typeId: 35 },
   ],
   animals: [{ tribeType: 8 }, { tribeType: 35 }],
-  jobs: [{ id: 'vehicle_cart' }, { id: 'carrier' }, { id: 'vehicle_cart' }],
-  goods: [{ id: 'wood' }],
-  vehicles: [{ id: 'handcart' }],
+  jobs: [
+    { id: 'vehicle_cart', typeId: 50 },
+    { id: 'carrier', typeId: 3 },
+    { id: 'vehicle_cart', typeId: 50 },
+    { id: 'soldier_unarmed', typeId: 31 },
+    { id: 'soldier_sword', typeId: 33, baseJob: 31 },
+  ],
+  goods: [
+    { id: 'wood', typeId: 1 },
+    { id: 'sword_short', typeId: 20 },
+  ],
+  vehicles: [{ id: 'handcart', jobId: 50 }],
+  weapons: [{ tribeType: 1, goodType: 20, jobType: 33 }],
   buildings: [
     { id: 'headquarters', typeId: 1 },
     { id: 'home', typeId: 2 },
@@ -57,8 +67,20 @@ describe('content names', () => {
     expect(mapContentNames(rows, { equipment, bodies: ['carrier'] })).toEqual({
       tribes: ['viking', 'bears', 'butterflies'],
       species: ['bears', 'butterflies'],
-      jobs: ['vehicle_cart', 'carrier'],
-      goods: ['wood'],
+      jobs: ['vehicle_cart', 'carrier', 'soldier_unarmed', 'soldier_sword'],
+      // A vehicle's crew is no person, and a soldier's class is named by its weapon.
+      people: {
+        jobs: [
+          { job: 'carrier', profession: 'carrier' },
+          { job: 'soldier_unarmed', profession: 'soldier' },
+          { job: 'soldier_sword', profession: 'soldier', armed: true },
+        ],
+        classes: [{ tribe: 'viking', weapon: 'sword_short', job: 'soldier_sword' }],
+        peoples: [{ tribe: 'viking', offers: ['carrier', 'soldier_unarmed', 'soldier_sword'] }],
+        monsters: [],
+        animals: ['bears', 'butterflies'],
+      },
+      goods: ['wood', 'sword_short'],
       vehicles: ['handcart'],
       buildings: ['headquarters', 'home'],
       experienceTracks: ['smith_general'],

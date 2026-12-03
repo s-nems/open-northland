@@ -84,7 +84,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
   edit.addFish({ hx: 120, hy: 100, count: 9 });
   edit.finish(STEP);
 
-  const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier' } as const;
+  const person = { kind: 'person', seat: 0, profession: 'carrier' } as const;
   const { script } = model.main;
   model.setDocument(
     null,
@@ -102,7 +102,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
           home: 'u3',
           crews: { vehicle: 'u5' },
         },
-        { id: 'u5', kind: 'vehicle', ...INSIDE.cart, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
+        { id: 'u5', kind: 'vehicle', ...INSIDE.cart, seat: 0, vehicleType: 'handcart' },
         { id: 'u6', ...person, ...INSIDE.wife },
         { id: 'u7', ...person, hx: 100, hy: 100 },
         { id: 'u8', kind: 'animal', ...INSIDE.sheep, seat: 'wild', species: 'sheep', group: 'ga7' },

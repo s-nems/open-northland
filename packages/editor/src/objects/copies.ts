@@ -68,6 +68,10 @@ function ungrouped(unit: Unit): Unit {
       const { group: _, ...rest } = unit;
       return rest;
     }
+    case 'monster': {
+      const { group: _, ...rest } = unit;
+      return rest;
+    }
     case 'animal': {
       const { group: _, ...rest } = unit;
       return rest;

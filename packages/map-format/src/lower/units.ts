@@ -12,7 +12,7 @@ import {
   type Family,
   FIGHT_TRACK,
   type Group,
-  type Person,
+  type SeatTribe,
   type Unit,
 } from '../script/document.js';
 import { ANIMAL_TRAITS, namesMask, PERSON_TRAITS } from '../script/masks.js';
@@ -41,26 +41,20 @@ function playerOf(seat: number | 'wild'): number {
   return seat === 'wild' ? NAMED_SEAT_PLAYER : seat;
 }
 
-/** The tribe and role a person's row names him by: his people's and trade's slugs, or the man of no
- *  people's marker. */
-function peopleOf(person: Person): { readonly tribe: string; readonly role: string } {
-  return person.noPeople === true
-    ? { tribe: NO_PEOPLE_NAME, role: NO_PEOPLE_NAME }
-    : { tribe: person.tribe, role: person.job };
-}
-
 /**
  * A document's units and families as the authored placements the world build joins: each kind in
- * stored order, names as stored, a building's stage written out, a unit's group as its mission
- * object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered` for an
- * id that names nothing or a unit of the wrong kind, for a building the content has no look for and
- * for an experience track the content lacks.
+ * stored order, a person and a monster as the tribe and job the content plays each as, a vehicle
+ * without a tribe as one of its seat's people, a building's stage written out, a unit's group as its
+ * mission object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered`
+ * for an id that names nothing or a unit of the wrong kind, for a unit of no people on a seat the
+ * roster lacks, and for a figure, a building's look or an experience track the content lacks.
  */
 export function lowerUnits(
   units: readonly Unit[],
   families: readonly Family[],
   groups: ReadonlyMap<string, Group>,
-  names: Pick<LoweringNames, 'experienceTrack' | 'building'>,
+  names: Pick<LoweringNames, 'experienceTrack' | 'building' | 'figure'>,
+  seatTribe: SeatTribe,
 ): TerrainEntities {
   const placed = byId(units, 'units');
   const node = <Kind extends UnitKind>(id: string, kind: Kind, where: string) => {
@@ -100,9 +94,11 @@ export function lowerUnits(
         });
         break;
       }
-      case 'vehicle':
+      case 'vehicle': {
+        const tribe = unit.tribe ?? seatTribe(unit.seat);
+        if (tribe === undefined) throw new ScriptNotLowered('danglingReference', `${where}.seat`);
         entities.vehicles.push({
-          tribe: unit.tribe,
+          tribe,
           type: unit.vehicleType,
           player: unit.seat,
           hx,
@@ -111,8 +107,41 @@ export function lowerUnits(
           ...goods(unit.stock),
         });
         break;
+      }
+      case 'monster': {
+        const played = names.figure({ species: unit.species }, seatTribe(unit.seat), where);
+        entities.humans.push({
+          tribe: played.tribe,
+          role: played.job,
+          player: unit.seat,
+          hx,
+          hy,
+          ...missionId(unit.group, `${where}.group`),
+          ...(unit.behavior === undefined ? {} : { behaviourFlags: namesMask(PERSON_TRAITS, unit.behavior) }),
+          ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
+          ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
+        });
+        break;
+      }
       case 'person': {
         const { crews } = unit;
+        // A soldier's weapon is his job's, so the row holds the goods of the other slots alone.
+        const { weapon, ...held } = unit.equipment ?? {};
+        const played =
+          unit.noPeople === true
+            ? { tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }
+            : names.figure(
+                {
+                  tribe: unit.tribe,
+                  profession: unit.profession,
+                  hero: unit.hero,
+                  stage: unit.stage,
+                  sex: unit.sex,
+                  weapon,
+                },
+                seatTribe(unit.seat),
+                where,
+              );
         const attach = (['home', 'work'] as const).flatMap((role) => {
           const id = unit[role];
           return id === undefined
@@ -120,7 +149,8 @@ export function lowerUnits(
             : [{ ...node(id, 'building', `${where}.${role}`), role: ATTACH_ROLE[role] }];
         });
         entities.humans.push({
-          ...peopleOf(unit),
+          tribe: played.tribe,
+          role: played.job,
           player: unit.seat,
           hx,
           hy,
@@ -146,7 +176,7 @@ export function lowerUnits(
                   amount,
                 })),
               }),
-          ...(unit.equipment === undefined ? {} : { equipment: unit.equipment }),
+          ...(Object.keys(held).length === 0 ? {} : { equipment: held }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.scalePct === undefined ? {} : { scalePct: unit.scalePct }),
         });

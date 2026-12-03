@@ -5,6 +5,7 @@ import { NO_OBJECT } from '../../../src/model/index.js';
 import { type ChestReward, chestReward, EMPTY_CHEST } from '../../../src/rules/recipes/chest.js';
 import { commitRecipe } from '../../../src/rules/recipes/commit.js';
 import { CHEST_WATCH_RANGE } from '../../../src/rules/script/chests.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 
 const NAMES = { folder: 'Skrzynia', rule: 'Skrzynia otwarta', page: 'Skrzynia', place: 'Skrzynia' };
@@ -26,7 +27,7 @@ describe('„Skrzynia z własną nagrodą”', () => {
     const { model } = openWithScript(rulesScript());
     const before = model.main.script;
     const history = createHistory();
-    commitRecipe(model, history, chestReward(model, null, CHEST, NAMES));
+    commitRecipe(model, history, chestReward(model, null, CHEST, NAMES, PEOPLE));
     const { script, terrain } = model.main;
     const [area, point] = script.places.slice(before.places.length);
     expect(area).toMatchObject({ kind: 'area', hx: 2, hy: 2, range: CHEST_WATCH_RANGE, label: 'Skrzynia' });
@@ -38,7 +39,6 @@ describe('„Skrzynia z własną nagrodą”', () => {
         {
           kind: 'spawnVehicle',
           seat: 0,
-          tribe: 'viking',
           vehicleType: 'catapult',
           point: point?.id,
           into: 'none',
@@ -59,9 +59,9 @@ describe('„Skrzynia z własną nagrodą”', () => {
     const { model } = openWithScript(rulesScript());
     const standing = { name: 'chest wooden', stands: true, full: false };
     const goods = { kind: 'goods', good: 'gold', amount: 50 } as const;
-    const kept = chestReward(model, null, { ...CHEST, chest: standing, reward: goods }, NAMES);
+    const kept = chestReward(model, null, { ...CHEST, chest: standing, reward: goods }, NAMES, PEOPLE);
     expect(kept.objects).toBeUndefined();
-    commitRecipe(model, createHistory(), chestReward(model, null, CHEST, NAMES));
+    commitRecipe(model, createHistory(), chestReward(model, null, CHEST, NAMES, PEOPLE));
     const { terrain } = model.main;
     const node = 2 * terrain.width * 2 + 2;
     // The author gives the standing chest contents of its own; the recipe takes them out in its step.
@@ -71,12 +71,18 @@ describe('„Skrzynia z własną nagrodą”', () => {
     edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
     const history = createHistory();
     const full = { ...standing, full: true };
-    commitRecipe(model, history, chestReward(model, null, { ...CHEST, chest: full, reward: goods }, NAMES));
+    commitRecipe(
+      model,
+      history,
+      chestReward(model, null, { ...CHEST, chest: full, reward: goods }, NAMES, PEOPLE),
+    );
     expect(terrain.lanes.objectChest[node]).toBe(EMPTY_CHEST);
     history.undo();
     expect(terrain.lanes.objectChest[node]).toBe(fullContents);
     // A node another object holds takes no chest.
     const other = { ...CHEST, chest: { name: 'tree', stands: false, full: false } };
-    expect(() => commitRecipe(model, createHistory(), chestReward(model, null, other, NAMES))).toThrow();
+    expect(() =>
+      commitRecipe(model, createHistory(), chestReward(model, null, other, NAMES, PEOPLE)),
+    ).toThrow();
   });
 });

@@ -7,8 +7,9 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
+import type { PlayerChoices } from '../../../units/choices.js';
 import { switchGroups } from '../inspector/parts.js';
-import type { Person } from './equipment.js';
+import type { Figure } from './body.js';
 
 type BehaviourWords = EditorMessages['objects']['properties']['behaviours'];
 type BehaviourId = keyof BehaviourWords['items'];
@@ -153,18 +154,19 @@ export function behavioursOn(holder: BehaviourHolder): number {
 
 /** Whose behaviours the switches set: `people` of `script`, each edit put in place by `commit`. */
 export function peopleBehaviour(
-  people: readonly Person[],
+  people: readonly Figure[],
+  choices: Pick<PlayerChoices, 'isHero' | 'jobOf'>,
   script: () => ScriptDocument,
   commit: (next: ScriptDocument) => void,
-  isHero: (job: string) => boolean,
 ): BehaviourHolder {
   const ids = new Set(people.map((person) => person.id));
+  const hero = (figure: Figure): boolean => {
+    const job = figure.kind === 'person' ? choices.jobOf(figure) : undefined;
+    return job !== undefined && choices.isHero(job);
+  };
   return {
     // Original behavior: every hero is created with these bits beside its map's own.
-    given:
-      people.length > 0 && people.every((person) => person.job !== undefined && isHero(person.job))
-        ? maskNames(PERSON_TRAITS, systems.HERO_BEHAVIOUR)
-        : [],
+    given: people.length > 0 && people.every(hero) ? maskNames(PERSON_TRAITS, systems.HERO_BEHAVIOUR) : [],
     held: (trait) => sharedTrait(people, trait),
     set: (trait, on) => commit(setTrait(script(), ids, trait, on)),
   };

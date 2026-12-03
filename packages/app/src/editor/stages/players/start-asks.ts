@@ -1,4 +1,5 @@
 import type { Seat } from '@open-northland/data';
+import { isFigure } from '@open-northland/editor/objects';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../hud/dom/parts/dom.js';
 import { bcp47Tag, countText } from '../../../i18n/index.js';
@@ -48,7 +49,7 @@ export function startCounts(
   const own = ctx.words.players.start;
   const tag = bcp47Tag();
   const other = start.units.filter((unit) => unit.kind === 'building' && unit !== start.headquarters).length;
-  const people = start.units.filter((unit) => unit.kind === 'person').length;
+  const people = start.units.filter(isFigure).length;
   return {
     buildings: countText(own.buildingsCount, other, tag),
     people: countText(own.peopleCount, people, tag),

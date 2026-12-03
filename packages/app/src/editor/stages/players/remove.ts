@@ -14,13 +14,16 @@ const SHOWN_RULES = 8;
 
 /** The unit kinds in the order the question names them. */
 const UNIT_KINDS = ['building', 'person', 'animal', 'vehicle', 'signpost'] as const;
+/** How many units of `kind` a deletion takes, the monsters counted among the people. */
+const lostOf = (lost: SeatLosses, kind: (typeof UNIT_KINDS)[number]): number =>
+  kind === 'person' ? lost.units.person + lost.units.monster : lost.units[kind];
 
 /** Whether deleting a seat takes more than its roster row and attitudes, which the author is asked
  *  about first. */
 function losesMore(lost: SeatLosses, named: boolean): boolean {
   return (
     named ||
-    UNIT_KINDS.some((kind) => lost.units[kind] > 0) ||
+    UNIT_KINDS.some((kind) => lostOf(lost, kind) > 0) ||
     lost.objects > 0 ||
     lost.rules.length > 0 ||
     lost.planLines > 0 ||
@@ -92,8 +95,8 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   const tag = bcp47Tag();
   const lines: HTMLElement[] = [];
   const units = [
-    ...UNIT_KINDS.filter((kind) => lost.units[kind] > 0).map((kind) =>
-      countText(own.kinds[kind], lost.units[kind], tag),
+    ...UNIT_KINDS.filter((kind) => lostOf(lost, kind) > 0).map((kind) =>
+      countText(own.kinds[kind], lostOf(lost, kind), tag),
     ),
     ...(lost.objects > 0 ? [countText(own.kinds.wall, lost.objects, tag)] : []),
   ];

@@ -213,7 +213,7 @@ describe("the check an editor map's save keeps", () => {
       hy: 1,
       seat: 1,
       tribe: `troll${at}`,
-      job: 'carrier',
+      profession: 'civilian',
     }));
     const check = savedCheck(withUnits(units), CONTENT_NAMES, stamp);
     expect(check.refused.map(({ stage, refusals, omitted }) => [stage, refusals.length, omitted])).toEqual([

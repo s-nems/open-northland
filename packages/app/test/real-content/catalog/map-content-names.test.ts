@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { ContentNameSpace, OriginalNameSpace } from '@open-northland/data';
-import { type AuthoredJoinRows, contentJoins, HumanPalettes } from '@open-northland/data';
+import { type AuthoredJoinRows, contentJoins, HumanPalettes, peopleIndex } from '@open-northland/data';
 import type { MapContentNames } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
@@ -24,13 +24,15 @@ const PINNED_LISTS: readonly PinnedList[] = [
   'palettes',
   'buildingSets',
   'buildingLooks',
+  'people',
   'landscape',
   'patterns',
   'transitions',
   'materials',
 ];
-/** The lists whose names the pack never renames: a building names its set and look by their ids. */
-type UnaliasedList = 'buildingSets' | 'buildingLooks';
+/** The lists whose entries no one alias space renames: a building names its set and look by their ids,
+ *  and a person is named by several names at once. */
+type UnaliasedList = 'buildingSets' | 'buildingLooks' | 'people';
 /** The alias space a list's old names are looked up in, where it has one: a species is a tribe. */
 const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace | null>> = {
   ...(Object.fromEntries(PINNED_LISTS.map((list) => [list, list])) as Record<
@@ -40,11 +42,41 @@ const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace | null>> = {
   species: 'tribes',
   buildingSets: null,
   buildingLooks: null,
+  people: null,
 };
+
+/** The words of one person or monster a map may name: a monster's species, or a people with the
+ *  identity of one job it offers. */
+type PersonWords = readonly string[];
+const PERSON_WORD_SPACES: readonly ContentNameSpace[] = ['tribes', 'jobs', 'goods'];
+
+/** Every monster species, and every person each people offers: its tribe, profession, hero, stage, sex
+ *  and weapon. */
+function personWords(names: MapContentNames): PersonWords[] {
+  const people = peopleIndex(names.people);
+  const offered = names.people.peoples.flatMap(({ tribe, offers }) =>
+    offers.flatMap((job) => {
+      const who = people.identityOf(job, tribe);
+      if (who === undefined) return [];
+      const details = [who.hero, who.stage, who.sex, who.weapon].filter((word) => word !== undefined);
+      return [[tribe, who.profession, ...details]];
+    }),
+  );
+  return [...names.people.monsters.map(({ species }) => ['species', species]), ...offered];
+}
+
+/** `words` as the pack spelled them before each rename of one of them. */
+function oldSpellings(words: PersonWords, aliases: MapContentNames['aliases']): PersonWords[] {
+  return PERSON_WORD_SPACES.flatMap((space) =>
+    Object.entries(aliases[space] ?? {}).flatMap(([old, now]) =>
+      words.includes(now) ? [words.map((word) => (word === now ? old : word))] : [],
+    ),
+  );
+}
 
 /**
  * The pinned names, a short SHA-256 of each per list (a look once per stage as
- * `set/houseType#variant @ stage`), so no decoded name enters the repository. `UPDATE_NAME_PIN=1` writes the names of the content under test.
+ * `set/houseType#variant @ stage`, a person as his words), so no decoded name enters the repository. `UPDATE_NAME_PIN=1` writes the names of the content under test.
  */
 const PIN_FILE = fileURLToPath(new URL('./map-content-names.pin.json', import.meta.url));
 /** Hex digits kept of each name's SHA-256: no two of a few thousand names share them. */
@@ -60,8 +92,10 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   if (names === null) throw new Error('the IR under test has no ground rows');
   const joins = contentJoins(joinRows);
 
-  const entriesOf = (list: PinnedList): readonly string[] =>
-    list === 'buildingLooks'
+  const people = personWords(names);
+  const entriesOf = (list: PinnedList): readonly string[] => {
+    if (list === 'people') return people.map((words) => words.join(' '));
+    return list === 'buildingLooks'
       ? names.buildingLooks.flatMap(({ set, houseType, variant, stages }) =>
           Array.from(
             { length: stages },
@@ -69,6 +103,14 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
           ),
         )
       : names[list];
+  };
+  /** The old names a list's entries were pinned under and the pack renamed since. */
+  const renamedOf = (list: PinnedList): readonly string[] => {
+    if (list === 'people')
+      return people.flatMap((words) => oldSpellings(words, names.aliases).map((old) => old.join(' ')));
+    const space = SPACE_OF[list];
+    return space === null ? [] : Object.keys(names.aliases[space] ?? {});
+  };
   if (process.env.UPDATE_NAME_PIN === '1') {
     const pins = Object.fromEntries(PINNED_LISTS.map((list) => [list, entriesOf(list).map(pinOf).sort()]));
     writeFileSync(PIN_FILE, `${JSON.stringify(pins, null, 2)}\n`);
@@ -80,7 +122,7 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   it.each(PINNED_LISTS)('keeps every pinned %s name, or an alias for it', (list) => {
     const space = SPACE_OF[list];
     const now = new Set(entriesOf(list).map(pinOf));
-    const aliased = new Set(space === null ? [] : Object.keys(names.aliases[space] ?? {}).map(pinOf));
+    const aliased = new Set(renamedOf(list).map(pinOf));
     const gone = pinned[list].filter((pin) => !now.has(pin) && !aliased.has(pin));
     expect(
       gone,

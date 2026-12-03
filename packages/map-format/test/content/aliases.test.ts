@@ -1,4 +1,12 @@
-import type { ContentNameAliases, ContentNameSpace } from '@open-northland/data';
+import {
+  ANIMAL_AGE_JOBS,
+  CIVILIAN_JOBS,
+  type ContentNameAliases,
+  type ContentNameSpace,
+  HERO_JOBS,
+  peopleTable,
+  UNARMED_SOLDIER_JOB,
+} from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { currentScript, currentTerrain } from '../../src/content/aliases.js';
 import type { MapContentNames } from '../../src/content/names.js';
@@ -7,15 +15,29 @@ import { lowerScript } from '../../src/lower/script.js';
 import { type DecodedTerrain, overlayValue, transitionRef } from '../../src/terrain/decoded.js';
 import { mapStageRefusals, validateMap } from '../../src/validate/validate.js';
 import { buildingRows } from '../support/building-rows.js';
-import { COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS, committedMap } from '../support/committed-map.js';
+import {
+  COMMITTED_MAP_NAMES,
+  COMMITTED_PEOPLE_ROWS,
+  COMMITTED_SHARED_SETS,
+  committedMap,
+} from '../support/committed-map.js';
 
 /** The pack's spelling now of each name the committed map holds. */
 const now = (name: string): string => `${name} now`;
 
 const PACK = COMMITTED_MAP_NAMES;
+/** The jobs the format names a civilian, a soldier, a hero and an animal's age by: no map names one,
+ *  so none is renamed by an alias. */
+const FORMAT_JOBS: ReadonlySet<string> = new Set([
+  ...CIVILIAN_JOBS.map((row) => row.job),
+  ...HERO_JOBS.map((row) => row.job),
+  ...Object.values(ANIMAL_AGE_JOBS),
+  UNARMED_SOLDIER_JOB,
+]);
+const jobNow = (job: string): string => (FORMAT_JOBS.has(job) ? job : now(job));
 const SPACES: Readonly<Record<ContentNameSpace, readonly string[]>> = {
   tribes: PACK.tribes,
-  jobs: PACK.jobs,
+  jobs: PACK.jobs.filter((job) => !FORMAT_JOBS.has(job)),
   goods: PACK.goods,
   vehicles: PACK.vehicles,
   buildings: PACK.buildings,
@@ -32,12 +54,29 @@ const ALIASES: ContentNameAliases = Object.fromEntries(
   Object.entries(SPACES).map(([space, names]) => [space, Object.fromEntries(names.map((n) => [n, now(n)]))]),
 );
 
+/** The rows the pack's people are read from, before the rename or after it. */
+const peopleRows = (renamed: boolean) => {
+  const spelled =
+    (rename: (name: string) => string) =>
+    <Row extends { readonly id: string }>(row: Row): Row =>
+      renamed ? { ...row, id: rename(row.id) } : row;
+  const { tribes, jobs, goods, vehicles } = COMMITTED_PEOPLE_ROWS;
+  return {
+    ...COMMITTED_PEOPLE_ROWS,
+    tribes: tribes.map(spelled(now)),
+    jobs: jobs.map(spelled(jobNow)),
+    goods: goods.map(spelled(now)),
+    vehicles: vehicles.map(spelled(now)),
+  };
+};
+
 /** The committed map's pack after the rename, which keeps every old name as an alias. */
 const RENAMED: MapContentNames = {
   ...PACK,
   tribes: PACK.tribes.map(now),
   species: PACK.species.map(now),
-  jobs: PACK.jobs.map(now),
+  jobs: PACK.jobs.map(jobNow),
+  people: peopleTable(peopleRows(true)),
   goods: PACK.goods.map(now),
   vehicles: PACK.vehicles.map(now),
   buildings: PACK.buildings.map(now),
@@ -50,10 +89,10 @@ const RENAMED: MapContentNames = {
   transitions: PACK.transitions.map(now),
   equipment: {
     goods: PACK.equipment.goods.map(({ good, slot }) => ({ good: now(good), slot })),
-    holders: PACK.equipment.holders.map(({ job, goods }) => ({ job: now(job), goods: goods.map(now) })),
+    holders: PACK.equipment.holders.map(({ job, goods }) => ({ job: jobNow(job), goods: goods.map(now) })),
   },
   materials: PACK.materials.map(now),
-  bodies: PACK.bodies.map(now),
+  bodies: PACK.bodies.map(jobNow),
   aliases: ALIASES,
 };
 
@@ -103,13 +142,8 @@ describe('content name aliases', () => {
     if (original.map === null) throw new Error('the committed map does not parse');
     const { main, meta } = original.map;
     const rows = (pack: MapContentNames): LoweringRows => ({
-      tribes: pack.tribes.map((id, at) => ({ typeId: at + 1, id })),
-      animals: pack.tribes.flatMap((id, at) =>
-        pack.species.includes(id) ? [{ tribeType: at + 1, hitpointsAdult: 1 }] : [],
-      ),
-      jobs: pack.jobs.map((id, at) => ({ typeId: at + 1, id })),
-      goods: pack.goods.map((id, at) => ({ typeId: at + 1, id })),
-      vehicles: pack.vehicles.map((id, at) => ({ typeId: at + 1, id })),
+      ...peopleRows(pack === RENAMED),
+      animals: COMMITTED_PEOPLE_ROWS.animals.map((animal) => ({ ...animal, hitpointsAdult: 1 })),
       ...buildingRows(pack, COMMITTED_SHARED_SETS),
       jobExperience: pack.experienceTracks.map((id, at) => ({ typeId: at + 1, id })),
     });
@@ -212,7 +246,14 @@ describe('the name spaces a map names content in', () => {
     // The chests are landscape names, renamed as those.
     type Renamable = Exclude<
       keyof MapContentNames,
-      'species' | 'equipment' | 'bodies' | 'aliases' | 'chests' | 'buildingSets' | 'buildingLooks'
+      | 'species'
+      | 'people'
+      | 'equipment'
+      | 'bodies'
+      | 'aliases'
+      | 'chests'
+      | 'buildingSets'
+      | 'buildingLooks'
     >;
     expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
   });

@@ -201,7 +201,13 @@ const unweightedPriorityOf = (task: { readonly inactive?: true | undefined }): n
 const priorityOf = (task: { readonly weight: number; readonly inactive?: true | undefined }): number =>
   task.inactive === true ? MAP_AI_INACTIVE_PRIORITY : task.weight;
 
-function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: string): MapAiTask {
+function lowerTask(
+  scope: Scope,
+  names: LoweringNames,
+  task: AiTask,
+  ownTribe: string | undefined,
+  where: string,
+): MapAiTask {
   const condition = reference(task.condition, `${where}.condition`);
   if (task.kind === 'disband') return { kind: 'selfDestroyPlayer', condition };
   if (task.kind === 'build') {
@@ -246,12 +252,13 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
     }
     case 'spawnPeople': {
       const point = placeOf(scope, filled(task.point, `${where}.point`), 'point', `${where}.point`);
+      const played = names.figure(task.figure, ownTribe, `${where}.figure`);
       return {
         kind: 'createCreatures',
         priority,
         condition,
-        tribe: names.tribe(task.tribe, `${where}.tribe`),
-        job: names.job(task.job, `${where}.job`),
+        tribe: names.tribe(played.tribe, `${where}.figure`),
+        job: names.job(played.job, `${where}.figure`),
         x: point.hx,
         y: point.hy,
         missionId:
@@ -338,6 +345,7 @@ export function lowerComputerSeat(
   scope: Scope,
   names: LoweringNames,
   seat: ComputerSeat,
+  ownTribe: string | undefined,
   where: string,
 ): MapAiSeat {
   const { idleArea, civilians } = seat;
@@ -352,6 +360,6 @@ export function lowerComputerSeat(
     conditions: seat.conditions.map((condition, at) =>
       lowerCondition(scope, names, condition, `${where}.conditions.${at}`),
     ),
-    tasks: seat.tasks.map((task, at) => lowerTask(scope, names, task, `${where}.tasks.${at}`)),
+    tasks: seat.tasks.map((task, at) => lowerTask(scope, names, task, ownTribe, `${where}.tasks.${at}`)),
   };
 }

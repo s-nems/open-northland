@@ -625,7 +625,7 @@ export const rules = {
       peopleAboard: '群組 {people}的所有人都已登上群組 {vehicles}的載具',
       seatNearPeople: plural('玩家 {seat} 的人或載具與群組 {people}中的某人相距不超過 {range} 格'),
       seatAttacked: '玩家 {attacker} 已傷害過玩家 {victim} 的人',
-      jobDiscovered: '玩家 {seat} 已發現職業：{job}[（民族：{tribe}）]',
+      professionDiscovered: '玩家 {seat} 已發現職業：{job}[（民族：{tribe}）]',
       goodProducible: '玩家 {seat} 能夠生產貨物：{good}[（民族：{tribe}）]',
       casualtyCount: {
         peopleLost: plural('玩家 {seat} 已有至少 {count} 人死亡'),
@@ -656,7 +656,7 @@ export const rules = {
         seat: plural('玩家 {seat} 在區域 {area} 內至少有 {count} 隻{species}'),
         wild: plural('區域 {area} 內至少有 {count} 隻野生的{species}'),
       },
-      peopleHaveJob: '群組 {people}中有人的職業是{job}',
+      peopleHaveProfession: '群組 {people}中有人的職業是{job}',
       goodsAmountInVehiclesInArea:
         '玩家 {seat} 在區域 {area} 內類型為{vehicleType}的載具共載有至少 {amount} × {good}',
       objectAtPoint: '點 {point} 上有物件',
@@ -726,7 +726,7 @@ export const rules = {
       playSound: '在點 {point} 播放音效 {sound}',
       openTribute: '開設貢品 {tribute}，由玩家 {from} 向玩家 {to} 繳納，說明：{text}',
       addTributeGoods: '向貢品 {tribute}加入：{amount} × {good}',
-      allowJob: '為玩家 {seat} 解除地圖禁令，職業：{job}[，民族：{tribe}]',
+      allowProfession: '為玩家 {seat} 解除地圖禁令，職業：{job}[，民族：{tribe}]',
       allowHouseType: '為玩家 {seat} 解除地圖禁令，建築：{houseType}[，民族：{tribe}]',
       addGoodsToGroup: {
         buildings: '向群組 {group}的建築放入：{amount} × {good}',
@@ -737,7 +737,7 @@ export const rules = {
         separate: '前往地圖 {map}',
       },
       returnToMainMap: '返回主地圖',
-      discoverJob: '玩家 {seat} 獲得職業發現：{job}[，民族：{tribe}]',
+      discoverProfession: '玩家 {seat} 獲得職業發現：{job}[，民族：{tribe}]',
       discoverHouseType: '玩家 {seat} 獲得建築發現：{houseType}[，民族：{tribe}]',
       switchOffAllRules: '關閉所有規則',
       addGoodsToStock: '向玩家 {seat} 的倉庫放入：{amount} × {good}',

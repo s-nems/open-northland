@@ -92,8 +92,7 @@ const squad = (people: string): ActionLine =>
   ({
     kind: 'spawnPeople',
     seat: 0,
-    tribe: 'viking',
-    job: 'soldier_sword_short',
+    figure: { profession: 'soldier', weapon: 'sword_short' },
     point: 'p1',
     into: people,
     behavior: [],

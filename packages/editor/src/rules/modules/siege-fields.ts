@@ -292,7 +292,7 @@ const NEW_LANDINGS = { vehicleType: 'ship_small', peoplePerShip: 20, revealNodes
 const NEW_CATAPULTS = { respawnSeconds: 10 * SECONDS_PER_MINUTE } as const;
 const NEW_BUILDERS = { count: 8 } as const;
 const NEW_PORTERS = { count: 3, vehicleType: 'handcart', rangeNodes: 40 } as const;
-const NEW_TOWER_POST = { job: 'soldier_bow_short', count: 2 } as const;
+const NEW_TOWER_POST = { weapon: 'bow_short', count: 2 } as const;
 
 /** Part `part` of a siege as it is first switched on; the porters' flag stands at the keep. */
 export function blankSiegePart<P extends SiegePart>(siege: Siege, part: P): NonNullable<Siege[P]>;

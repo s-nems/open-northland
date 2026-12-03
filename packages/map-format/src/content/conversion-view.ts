@@ -35,8 +35,10 @@ export interface ConversionNamedType {
 /**
  * The content rows a script's names join through (`contentJoins`): the lanes of `AuthoredJoinRows`
  * narrowed to the fields the joins read, each without the rows that lack a name or an id, the
- * building sets with the looks a joined house record is named by (`buildingLooks`), and the
- * experience tracks a placed person's experience names by number.
+ * building sets with the looks a joined house record is named by (`buildingLooks`), the experience
+ * tracks a placed person's experience names by number, and what the people table reads
+ * (`peopleTable`): a tribe's permitted jobs and houses, a job's base, a vehicle's crew job and the
+ * weapon bindings.
  */
 export interface ConversionJoinRows {
   /** Every named `[GfxHouse]` record, in IR order. */
@@ -56,14 +58,26 @@ export interface ConversionJoinRows {
     readonly stageLevels: readonly number[];
   }[];
   readonly buildings: readonly { readonly typeId: number; readonly id: string; readonly kind?: string }[];
-  readonly jobs: readonly ConversionNamedType[];
-  readonly tribes: readonly ConversionNamedType[];
+  readonly jobs: readonly (ConversionNamedType & { readonly baseJob?: number })[];
+  readonly tribes: readonly (ConversionNamedType & { readonly permissions?: ConversionPermissions })[];
   readonly goods: readonly ConversionNamedType[];
-  readonly vehicles: readonly ConversionNamedType[];
+  readonly vehicles: readonly (ConversionNamedType & { readonly jobId?: number })[];
   readonly landscapeGfx: readonly { readonly index: number; readonly editName: string }[];
   /** The tribes with an animal record; one without a living adult is drawn and never simulated. */
   readonly animals: readonly { readonly tribeType: number; readonly hitpointsAdult: number }[];
+  /** The job each tribe fights a weapon good as. */
+  readonly weapons: readonly {
+    readonly tribeType: number;
+    readonly goodType: number;
+    readonly jobType: number;
+  }[];
   readonly jobExperience: readonly { readonly typeId: number; readonly id: string }[];
+}
+
+/** The jobs and house types a tribe may take, by type id. */
+export interface ConversionPermissions {
+  readonly job: readonly number[];
+  readonly house: readonly number[];
 }
 
 /** The content rows a converter lifts an original map with, plain JSON and small enough to hand to a
@@ -114,12 +128,17 @@ export const MapConversionView = z.strictObject({
       }),
     ),
     buildings: z.array(z.strictObject({ typeId: id, id: z.string(), kind: z.string().exactOptional() })),
-    jobs: z.array(namedType),
-    tribes: z.array(namedType),
+    jobs: z.array(namedType.extend({ baseJob: id.exactOptional() })),
+    tribes: z.array(
+      namedType.extend({
+        permissions: z.strictObject({ job: z.array(id), house: z.array(id) }).exactOptional(),
+      }),
+    ),
     goods: z.array(namedType),
-    vehicles: z.array(namedType),
+    vehicles: z.array(namedType.extend({ jobId: id.exactOptional() })),
     landscapeGfx: z.array(z.strictObject({ index: id, editName: z.string() })),
     animals: z.array(z.strictObject({ tribeType: id, hitpointsAdult: id })),
+    weapons: z.array(z.strictObject({ tribeType: id, goodType: id, jobType: id })),
     jobExperience: z.array(z.strictObject({ typeId: id, id: z.string() })),
   }),
 }) satisfies z.ZodType<MapConversionView>;
@@ -183,10 +202,12 @@ export interface ConversionRows extends GroundRows, ChestRows {
     readonly stageLevels: readonly number[];
   }[];
   readonly buildings: readonly (NamedTypeRow & { readonly kind?: string | undefined })[];
-  readonly jobs: readonly NamedTypeRow[];
-  readonly tribes: readonly NamedTypeRow[];
+  readonly jobs: readonly (NamedTypeRow & { readonly baseJob?: number | undefined })[];
+  readonly tribes: readonly (NamedTypeRow & {
+    readonly permissions?: ConversionPermissions | undefined;
+  })[];
   readonly goods: readonly NamedTypeRow[];
-  readonly vehicles: readonly NamedTypeRow[];
+  readonly vehicles: readonly (NamedTypeRow & { readonly jobId?: number | undefined })[];
   readonly landscapeGfx: readonly {
     readonly index: number;
     readonly editName?: string | undefined;
@@ -195,6 +216,11 @@ export interface ConversionRows extends GroundRows, ChestRows {
   readonly animals: readonly {
     readonly tribeType?: number | undefined;
     readonly hitpointsAdult?: number | undefined;
+  }[];
+  readonly weapons: readonly {
+    readonly tribeType?: number | undefined;
+    readonly goodType?: number | undefined;
+    readonly jobType?: number | undefined;
   }[];
   readonly jobExperience: readonly NamedTypeRow[];
 }
@@ -218,13 +244,18 @@ export function groundView(ir: GroundRows): GroundView {
   };
 }
 
-/** The records of `rows` that have a type id and a slug; a display name equal to the slug is left out. */
-function namedTypes(rows: readonly NamedTypeRow[]): ConversionNamedType[] {
-  return rows.flatMap(({ typeId, id: slug, name }) =>
-    typeId === undefined || slug === undefined
-      ? []
-      : [{ typeId, id: slug, ...(name === undefined || name === slug ? {} : { name }) }],
-  );
+/** The records of `rows` that have a type id and a slug, each with what `more` reads of it beside; a
+ *  display name equal to the slug is left out. */
+function namedTypes<Row extends NamedTypeRow, More extends object = Record<never, never>>(
+  rows: readonly Row[],
+  more?: (row: Row) => More,
+): (ConversionNamedType & More)[] {
+  return rows.flatMap((row) => {
+    const { typeId, id: slug, name } = row;
+    if (typeId === undefined || slug === undefined) return [];
+    const named = { typeId, id: slug, ...(name === undefined || name === slug ? {} : { name }) };
+    return [{ ...named, ...(more?.(row) ?? ({} as More)) }];
+  });
 }
 
 /** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
@@ -254,15 +285,24 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
           ? []
           : [{ typeId, id: slug, ...(kind === undefined ? {} : { kind }) }],
       ),
-      jobs: namedTypes(ir.jobs),
-      tribes: namedTypes(ir.tribes),
+      jobs: namedTypes(ir.jobs, ({ baseJob }) => (baseJob === undefined ? {} : { baseJob })),
+      tribes: namedTypes(ir.tribes, ({ permissions }) =>
+        permissions === undefined
+          ? {}
+          : { permissions: { job: [...permissions.job], house: [...permissions.house] } },
+      ),
       goods: namedTypes(ir.goods),
-      vehicles: namedTypes(ir.vehicles),
+      vehicles: namedTypes(ir.vehicles, ({ jobId }) => (jobId === undefined ? {} : { jobId })),
       landscapeGfx: ir.landscapeGfx.flatMap(({ index, editName }) =>
         editName === undefined ? [] : [{ index, editName }],
       ),
       animals: ir.animals.flatMap(({ tribeType, hitpointsAdult }) =>
         tribeType === undefined ? [] : [{ tribeType, hitpointsAdult: hitpointsAdult ?? 0 }],
+      ),
+      weapons: ir.weapons.flatMap(({ tribeType, goodType, jobType }) =>
+        tribeType === undefined || goodType === undefined || jobType === undefined
+          ? []
+          : [{ tribeType, goodType, jobType }],
       ),
       jobExperience: ir.jobExperience.flatMap(({ typeId, id: slug }) =>
         typeId === undefined || slug === undefined ? [] : [{ typeId, id: slug }],

@@ -98,6 +98,9 @@ export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: MapNode):
       return { kind: 'building', ...houseOf(unit) };
     case 'vehicle':
       return { kind: 'vehicle', sails: ground.water(at.hx, at.hy) };
+    case 'monster':
+      // A monster stands on the ground as a person does.
+      return { kind: 'person' };
     default:
       return { kind: unit.kind };
   }

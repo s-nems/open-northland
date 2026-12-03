@@ -1,5 +1,4 @@
 import {
-  ANIMAL_AGE_JOBS,
   CIVILIAN_JOBS,
   CIVILIAN_PROFESSION,
   HERO_JOBS,
@@ -10,6 +9,7 @@ import {
   SOLDIER_PROFESSION,
   UNARMED_SOLDIER_JOB,
 } from './catalog/person-identities.js';
+import { ANIMAL_AGE_JOBS } from './missions/params.js';
 
 /** What a map names a person as. Only a civilian has a stage or a sex, only a hero a hero's name and
  *  only a soldier a weapon. */
@@ -79,7 +79,11 @@ export interface PeopleRows {
     readonly jobType?: number | undefined;
   }[];
   readonly animals?: readonly { readonly tribeType?: number | undefined }[];
-  readonly vehicles?: readonly { readonly jobId?: number | undefined }[];
+  /** A vehicle's record, of which the job of its crew is read. */
+  readonly vehicles?: readonly {
+    readonly typeId?: number | undefined;
+    readonly jobId?: number | undefined;
+  }[];
 }
 
 interface NumberedJob {

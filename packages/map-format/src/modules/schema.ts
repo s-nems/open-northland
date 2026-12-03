@@ -77,9 +77,17 @@ const Siege = z
       at: node,
       range: z.number().int().min(0).max(MAX_MAP_POINT),
     }),
+    /** The people the siege's soldiers are of. */
     tribe: slug,
-    jobMix: z
-      .array(z.strictObject({ job: slug, weight: z.number().int().min(MIN_JOB_WEIGHT).max(MAX_JOB_WEIGHT) }))
+    /** The share of each soldier among those the siege makes, by the weapon good he fights with; one
+     *  without a weapon is unarmed. */
+    soldierMix: z
+      .array(
+        z.strictObject({
+          weapon: slug.optional(),
+          weight: z.number().int().min(MIN_JOB_WEIGHT).max(MAX_JOB_WEIGHT),
+        }),
+      )
       .min(MIN_ENTRIES)
       .max(MAX_LIST),
     attacks: z.strictObject({
@@ -144,7 +152,7 @@ const Siege = z
     towerGarrison: z
       .strictObject({
         posts: z
-          .array(z.strictObject({ job: slug, count: crew.min(MIN_TOWER_POSTS) }))
+          .array(z.strictObject({ weapon: slug.optional(), count: crew.min(MIN_TOWER_POSTS) }))
           .min(MIN_ENTRIES)
           .max(MAX_LIST),
       })

@@ -1,6 +1,7 @@
 import { conditionNames, sentenceText } from '@open-northland/editor/rules';
 import type { ComputerSeat } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
+import { PEOPLE } from '../../../../../../editor/test/fixtures/people.js';
 import { testContext } from '../../../../../../editor/test/support/rule-vocabulary.js';
 import {
   conditionViews,
@@ -52,6 +53,7 @@ async function reading(): Promise<PlanReading> {
       signal: () => undefined,
       orders: (orders) => orders,
     },
+    people: { people: PEOPLE, seatTribe: 'viking' },
     words: words.players.plan,
     seldomSeconds: 50,
     tag: 'pl',
@@ -107,8 +109,7 @@ describe("the plan's lines", () => {
       kind: 'spawnPeople',
       weight: 100,
       condition: 'c3',
-      tribe: 'viking',
-      job: 'soldier',
+      figure: { profession: 'soldier' },
       point: 'p1',
       into: 'none',
       count: 2,

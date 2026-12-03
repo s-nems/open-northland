@@ -52,6 +52,7 @@ import {
 } from '../ids.js';
 import { BuildingStage } from './building.js';
 import type { Group } from './document.js';
+import { Figure, Identity } from './identity.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import {
   ANIMAL_TRAITS,
@@ -163,7 +164,10 @@ export const LINE_VALUES = {
   everySeat: seatOr('every'),
   /** A civilization, monster or animal species. */
   tribe: ContentName,
-  job: ContentName,
+  /** A monster or a person of a people, which the line's seat gives where the figure names none. */
+  figure: Figure,
+  /** A person of whatever people. */
+  identity: Identity,
   vehicleType: ContentName,
   good: ContentName,
   houseType: ContentName,
@@ -395,7 +399,7 @@ type UnnamedKind = 'campaignId' | 'mapId' | 'otherPlayer' | 'houseName';
 const KIND_FIELDS = {
   player: { field: 'seat', value: 'seat' },
   tribeName: { field: 'tribe', value: 'tribe' },
-  jobName: { field: 'job', value: 'job' },
+  jobName: { field: 'identity', value: 'identity' },
   vehicleTypeName: { field: 'vehicleType', value: 'vehicleType' },
   goodName: { field: 'good', value: 'good' },
   houseTypeName: { field: 'houseType', value: 'houseType' },
@@ -427,8 +431,10 @@ const KIND_FIELDS = {
   extra: { field: 'extra', value: 'integer' },
 } as const satisfies Record<Exclude<MissionParamKind, UnnamedKind>, FieldSpec>;
 
-/** Two adjacent parameters that one field stands for, in every opcode. */
+/** Two adjacent parameters that one field stands for, in every opcode that gives the first of them
+ *  no role of its own. */
 const PAIR_FIELDS = {
+  'tribeName+jobName': { field: 'figure', value: 'figure' },
   'point+range': { field: 'area', value: 'area' },
   'campaignId+mapId': { field: 'map', value: 'map' },
 } as const satisfies Record<string, FieldSpec>;
@@ -561,7 +567,11 @@ const LINE_OVERRIDES = {
   NumberOfAnimalsInArea: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
 
   SetHuman: { humanId: INTO_PEOPLE },
-  SetVehicle: { vehicleId: INTO_VEHICLES },
+  SetVehicle: {
+    /** The people whose vehicle it is; absent for the people of the line's seat. */
+    tribeName: { field: 'tribe', value: 'tribe', optional: true },
+    vehicleId: INTO_VEHICLES,
+  },
   SetHouse: { houseName: BUILDING_LOOK, level: BUILDING_STAGE, objectId: INTO_BUILDINGS },
   SetLandscape: {
     level: { field: 'size', value: 'landscapeSize' },
@@ -996,9 +1006,10 @@ interface RowFields {
 
 /**
  * The fields of the opcode `op` of parameters `params` in their order: a pair the opcode's overrides
- * `own` or {@link PAIR_FIELDS} name becomes one field, every other parameter takes its override, one
- * field or several, or its kind's field; an override the game does not read stores none. Throws when
- * a paired parameter stands alone or a second seat or a house's name has no role.
+ * `own` name, or {@link PAIR_FIELDS} for an opcode that does not override the pair's first parameter,
+ * becomes one field, every other parameter takes its override, one field or several, or its kind's
+ * field; an override the game does not read stores none. Throws when a paired parameter stands alone
+ * or a second seat or a house's name has no role.
  */
 function rowFields(
   op: string,
@@ -1015,7 +1026,8 @@ function rowFields(
     const next = params[at + 1];
     if (kind === undefined) break;
     const pair = next === undefined ? undefined : `${kind}+${next}`;
-    const paired = pair === undefined ? undefined : (own[pair] ?? pairs[pair]);
+    const shared = own[kind] === undefined && pair !== undefined ? pairs[pair] : undefined;
+    const paired = pair === undefined ? undefined : (own[pair] ?? shared);
     const spec = paired ?? own[kind] ?? kinds[kind];
     if (spec === undefined) throw new Error(`${op}: ${kind} stands without its pair or its role`);
     const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
@@ -1341,9 +1353,11 @@ type Specs<Own, P extends ParamKinds> = P extends readonly [
 ]
   ? `${A}+${B}` extends keyof Own
     ? [...Listed<Own[`${A}+${B}`]>, ...Specs<Own, Rest>]
-    : `${A}+${B}` extends keyof typeof PAIR_FIELDS
-      ? [(typeof PAIR_FIELDS)[`${A}+${B}`], ...Specs<Own, Rest>]
-      : [...Listed<KindSpec<Own, A>>, ...Specs<Own, readonly [B, ...Rest]>]
+    : A extends keyof Own
+      ? [...Listed<KindSpec<Own, A>>, ...Specs<Own, readonly [B, ...Rest]>]
+      : `${A}+${B}` extends keyof typeof PAIR_FIELDS
+        ? [(typeof PAIR_FIELDS)[`${A}+${B}`], ...Specs<Own, Rest>]
+        : [...Listed<KindSpec<Own, A>>, ...Specs<Own, readonly [B, ...Rest]>]
   : P extends readonly [infer A extends MissionParamKind]
     ? [...Listed<KindSpec<Own, A>>]
     : [];
@@ -1531,7 +1545,7 @@ function withinPercent<Shape extends z.ZodObject>(
   );
 }
 
-/** Whether two stored values are equal: scalars, or the number pair of a separate map. */
+/** Whether two stored values are equal: scalars, or a value of several fields. */
 function sameValue(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }

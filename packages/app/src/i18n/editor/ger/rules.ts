@@ -732,7 +732,7 @@ export const rules = {
         'von jemandem aus Gruppe {people} entfernt',
       ),
       seatAttacked: 'Spieler {attacker} hat bereits jemanden von Spieler {victim} verletzt',
-      jobDiscovered: 'Spieler {seat} hat den Beruf {job} entdeckt[ (Stamm: {tribe})]',
+      professionDiscovered: 'Spieler {seat} hat den Beruf {job} entdeckt[ (Stamm: {tribe})]',
       goodProducible: 'Spieler {seat} kann die Ware {good} herstellen[ (Stamm: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -811,7 +811,7 @@ export const rules = {
           'im Gebiet {area} leben mindestens {count} Tiere der Art {species} in freier Wildbahn',
         ),
       },
-      peopleHaveJob: 'jemand aus Gruppe {people} hat den Beruf {job}',
+      peopleHaveProfession: 'jemand aus Gruppe {people} hat den Beruf {job}',
       goodsAmountInVehiclesInArea:
         'die Fahrzeuge vom Typ {vehicleType} von Spieler {seat} im Gebiet {area} transportieren zusammen mindestens {amount} × {good}',
       objectAtPoint: 'am Punkt {point} steht ein Objekt',
@@ -884,7 +884,7 @@ export const rules = {
       playSound: 'spiele Geräusch {sound} am Punkt {point} ab',
       openTribute: 'fordere Tribut {tribute} von Spieler {from} für Spieler {to}, Beschreibung: {text}',
       addTributeGoods: 'füge dem Tribut {tribute} hinzu: {amount} × {good}',
-      allowJob: 'hebe für Spieler {seat} das Kartenverbot auf, Beruf: {job}[, Stamm: {tribe}]',
+      allowProfession: 'hebe für Spieler {seat} das Kartenverbot auf, Beruf: {job}[, Stamm: {tribe}]',
       allowHouseType: 'hebe für Spieler {seat} das Kartenverbot auf, Gebäude: {houseType}[, Stamm: {tribe}]',
       addGoodsToGroup: {
         buildings: 'bringe in die Gebäude aus Gruppe {group}: {amount} × {good}',
@@ -895,7 +895,7 @@ export const rules = {
         separate: 'wechsle zur Karte {map}',
       },
       returnToMainMap: 'kehre zur Hauptkarte zurück',
-      discoverJob: 'Spieler {seat} erhält die Entdeckung des Berufs: {job}[, Stamm: {tribe}]',
+      discoverProfession: 'Spieler {seat} erhält die Entdeckung des Berufs: {job}[, Stamm: {tribe}]',
       discoverHouseType: 'Spieler {seat} erhält die Entdeckung des Gebäudes: {houseType}[, Stamm: {tribe}]',
       switchOffAllRules: 'schalte alle Regeln aus',
       addGoodsToStock: 'bringe in die Lager von Spieler {seat}: {amount} × {good}',

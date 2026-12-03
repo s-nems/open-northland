@@ -7,6 +7,7 @@ import { scriptIndex } from '../rules/script/used-by.js';
 import { copiedText, newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
 import { groupViewsGone } from '../texts/views.js';
+import { isFigure } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
 type PeopleGroup = Extract<Group, { readonly kind: 'people' }>;
@@ -26,15 +27,15 @@ type PersonName =
   | { readonly kind: 'unnamed'; readonly group: GroupId | null }
   | { readonly kind: 'second'; readonly group: GroupId; readonly first: UnitId };
 
-/** The name of person `id` of `script`; null for a unit that is no person, or one of a group of
+/** The name of person or monster `id` of `script`; null for a unit that is neither, or one of a group of
  *  another kind, which takes no name. Its cost is a pass over the units and the groups. */
 export function personName(script: ScriptDocument, id: UnitId): PersonName | null {
   const unit = script.units.find((each) => each.id === id);
-  if (unit?.kind !== 'person') return null;
+  if (unit === undefined || !isFigure(unit)) return null;
   if (unit.group === undefined) return { kind: 'unnamed', group: null };
   const own = script.groups.find((group) => group.id === unit.group);
   if (own?.kind !== 'people') return null;
-  const first = script.units.find((each) => each.kind === 'person' && each.group === own.id);
+  const first = script.units.find((each) => isFigure(each) && each.group === own.id);
   if (first !== undefined && first.id !== id) return { kind: 'second', group: own.id, first: first.id };
   return own.name === undefined
     ? { kind: 'unnamed', group: own.id }
@@ -49,7 +50,7 @@ export function namedPeople(script: ScriptDocument): ReadonlySet<UnitId> {
     if (group.kind === 'people' && group.name !== undefined) named.add(group.id);
   const people = new Set<UnitId>();
   for (const unit of script.units) {
-    if (unit.kind !== 'person' || unit.group === undefined || !named.has(unit.group)) continue;
+    if (!isFigure(unit) || unit.group === undefined || !named.has(unit.group)) continue;
     named.delete(unit.group);
     people.add(unit.id);
   }
@@ -172,14 +173,14 @@ export function removePersonName(
   );
   if (row === undefined) return NO_EDIT;
   const unit = script.units.find((each) => each.id === id);
-  const own = unit !== undefined && unit.kind === 'person' && unit.group === row.id;
+  const own = unit !== undefined && isFigure(unit) && unit.group === row.id;
   let next: ScriptDocument;
   if (own && made.has(row.id) && onlyNames(map, subMap, row, id)) {
     next = {
       ...script,
       groups: script.groups.filter((group) => group.id !== row.id),
       units: script.units.map((each) => {
-        if (each.id !== id || each.kind !== 'person') return each;
+        if (each.id !== id || !isFigure(each)) return each;
         const { group: _, ...rest } = each;
         return rest;
       }),

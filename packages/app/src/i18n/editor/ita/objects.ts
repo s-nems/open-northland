@@ -1356,6 +1356,7 @@ export const objects = {
     gathersIgnored:
       'La sua professione non raccoglie questa merce dalla mappa, quindi il gioco ignora questa scelta.',
     noPeople: 'Uomo senza popolo',
+    monsterForm: '{people} ({form})',
     noPeopleNote:
       'Il gioco lo posa inattivo e non lo disegna da nessuna parte, e conta come uomo adulto del suo giocatore. Il mestiere non si cambia: puoi spostarlo, darlo a un altro giocatore o eliminarlo.',
     position: 'Posizione (esagoni)',

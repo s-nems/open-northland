@@ -200,6 +200,7 @@ export function createTributeForm(ctx: RecipeContext): RecipeView {
         ctx.scope.subMap,
         { ...offered, buyer: payer, seller: payee, trigger: when },
         { folder: own.names.tribute, opening: said.opening, paid: said.paid, tribute: said.tributeName },
+        ctx.reading.names.people,
       );
     },
     places: () => [...trigger.places(), ...offer.places()],

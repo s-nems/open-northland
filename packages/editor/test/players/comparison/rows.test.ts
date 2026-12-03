@@ -135,8 +135,8 @@ describe('the comparison’s rows', () => {
       seat: 2,
       hx,
       hy: 20,
-      tribe: 'viking',
-      job: 'woman',
+      profession: 'civilian',
+      sex: 'female',
     });
     const rows = compareStarts(
       mapOver(MEADOW, [
@@ -158,8 +158,8 @@ describe('the comparison’s rows', () => {
       seat,
       hx: 70,
       hy: 30,
-      tribe: 'viking',
-      job: 'woman',
+      profession: 'civilian',
+      sex: 'female',
       crews: { vehicle: 'u8', inside: true },
     });
     const rows = compareStarts(
@@ -172,13 +172,12 @@ describe('the comparison’s rows', () => {
             seat: 5,
             hx: 72,
             hy: 32,
-            tribe: 'viking',
             vehicleType: 'ship',
             stock: [{ good: 'wood', amount: 20 }],
           },
           crew('u9', 5),
           { id: 'u10', kind: 'building', seat: 6, houseType: 'well', set: 'viking', hx: 80, hy: 10 },
-          { id: 'u11', kind: 'person', seat: 6, hx: 84, hy: 10, tribe: 'viking', job: 'woman' },
+          { id: 'u11', kind: 'person', seat: 6, hx: 84, hy: 10, profession: 'civilian', sex: 'female' },
         ],
         [seatRow(5, 'cyan'), seatRow(6, 'purple')],
       ),
@@ -202,8 +201,8 @@ describe('the comparison’s rows', () => {
       seat: 5,
       hx,
       hy: 20,
-      tribe: 'viking',
-      job: 'woman',
+      profession: 'civilian',
+      sex: 'female',
     });
     const rows = compareStarts(
       mapOver(MEADOW, [person('u5', 50), person('u6', 110)], [seatRow(5, 'cyan')]),
@@ -215,7 +214,15 @@ describe('the comparison’s rows', () => {
   });
 
   it('take an enemy at its nearest unit, a neutral seat only at its headquarters and a friend never', () => {
-    const person = { id: 'u5', kind: 'person', seat: 5, hx: 50, hy: 20, tribe: 'viking', job: 'woman' };
+    const person = {
+      id: 'u5',
+      kind: 'person',
+      seat: 5,
+      hx: 50,
+      hy: 20,
+      profession: 'civilian',
+      sex: 'female',
+    };
     const rows = compareStarts(
       mapOver(MEADOW, [person], [seatRow(5, 'cyan')], [{ from: 1, to: 5, stance: 'neutral' }]),
       createWalkFlood(),
@@ -228,7 +235,15 @@ describe('the comparison’s rows', () => {
   });
 
   it('take a seat with a headquarters as a rival where the map stores no relation', () => {
-    const person = { id: 'u5', kind: 'person', seat: 5, hx: 50, hy: 20, tribe: 'viking', job: 'woman' };
+    const person = {
+      id: 'u5',
+      kind: 'person',
+      seat: 5,
+      hx: 50,
+      hy: 20,
+      profession: 'civilian',
+      sex: 'female',
+    };
     const rows = compareStarts(
       mapOver(MEADOW, [person], [seatRow(5, 'cyan')], null),
       createWalkFlood(),

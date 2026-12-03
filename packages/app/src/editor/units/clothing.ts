@@ -1,4 +1,5 @@
 import { type ContentSet, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { isFigure } from '@open-northland/editor/objects';
 import type { ScriptDocument, Unit } from '@open-northland/map-format';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { createUnitPictures, type UnitPictures } from '../../hud/dom/knowledge/art.js';
@@ -10,6 +11,7 @@ import { type GridLines, rovingGrid } from '../controls/grid.js';
 import { createPopover, type Popover } from '../controls/popover.js';
 import { seatChipOf } from '../shell/seat-ink.js';
 import type { PlayerChoices } from './choices.js';
+import { playedPairs } from './played.js';
 import './clothing.css';
 
 type ColourName = (typeof PLAYER_COLOR_NAMES)[number];
@@ -59,7 +61,8 @@ export interface Clothing {
   lookOf(recipes: readonly string[]): ClothingLook | null;
   /** Its words: the game's own look, an offered look's, or the map's own mix. */
   nameOf(recipes: readonly string[]): string;
-  /** The figure a group's looks are shown on: its first placed person, else a grown viking man. */
+  /** The figure a group's looks are shown on: its first placed person or monster, else a grown viking
+   *  man. */
   figureOf(members: readonly Unit[], script: ScriptDocument): ClothingFigure;
   /** Paint `figure` dressed in `recipes`, the game's own look with none, `boxPx` square; false where the
    *  content draws no such person. */
@@ -90,10 +93,14 @@ export function createClothing(
     }));
   const tribeSlugs = new Map(content.tribes.map((row) => [row.typeId, row.id]));
   const jobSlugs = new Map(content.jobs.map((row) => [row.typeId, row.id]));
-  /** The name of a hero or a monster of people `tribe` in trade `job`; undefined for anyone else. */
-  const characterName = (tribe: string, job: string): string | undefined =>
-    choices.heroesOf(tribe).find((hero) => hero.slug === job)?.name ??
-    choices.monsters.find((monster) => monster.tribe === tribe && monster.job === job)?.name;
+  /** The name of a hero or a monster of people `tribe` in trade `job`, a monster's other form by the
+   *  form's; undefined for anyone else. */
+  const characterName = (tribe: string, job: string): string | undefined => {
+    const hero = choices.heroesOf(tribe).find((each) => each.slug === job);
+    if (hero !== undefined) return hero.name;
+    const monster = choices.monsters.find((each) => each.tribe === tribe && each.job === job);
+    return monster?.form ?? monster?.name;
+  };
   const found = new Map<string, { readonly name: string; readonly tribe: string }>();
   for (const look of content.jobGraphics) {
     const [recipe, ...more] = look.randomPalettes;
@@ -140,11 +147,12 @@ export function createClothing(
       return lookOf(worn)?.name ?? words.map;
     },
     figureOf(members, script) {
-      const person = members.find((unit) => unit.kind === 'person');
+      const person = members.find(isFigure);
+      const pair = person === undefined ? undefined : playedPairs(script, choices.played)(person);
       // A man of no people is drawn nowhere, so the stand-in wears the look.
-      if (person === undefined || person.noPeople === true) return { ...STAND_IN, colour: undefined };
+      if (person === undefined || pair === undefined) return { ...STAND_IN, colour: undefined };
       const colour = script.seats.find((row) => row.seat === person.seat)?.color;
-      return { job: person.job, tribe: person.tribe, colour };
+      return { ...pair, colour };
     },
     paint(image, figure, worn, boxPx) {
       const job = jobTypes.get(figure.job);

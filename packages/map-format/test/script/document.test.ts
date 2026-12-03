@@ -42,8 +42,7 @@ const rule = {
     {
       kind: 'spawnPeople',
       seat: 3,
-      tribe: 'viking',
-      job: 'soldier',
+      figure: { tribe: 'viking', profession: 'soldier', weapon: 'sword' },
       point: 'p1',
       into: 'gp200',
       behavior: [],
@@ -111,22 +110,22 @@ const script = blank({
       hx: 62,
       hy: 42,
       seat: 0,
-      tribe: 'viking',
-      job: 'woodcutter',
+      profession: 'woodcutter',
       group: 'gp200',
       behavior: ['passive'],
       work: 'u1',
       experience: [{ track: 'fight', amount: 5 }],
     },
     { id: 'u3', kind: 'animal', hx: 90, hy: 90, seat: 'wild', species: 'wolf' },
-    { id: 'u4', kind: 'vehicle', hx: 70, hy: 30, seat: 3, tribe: 'frank', vehicleType: 'ship' },
+    { id: 'u4', kind: 'vehicle', hx: 70, hy: 30, seat: 3, tribe: 'viking', vehicleType: 'ship' },
     { id: 'u5', kind: 'signpost', hx: 66, hy: 44, seat: 0 },
-    { id: 'u6', kind: 'person', hx: 64, hy: 42, seat: 0, tribe: 'viking', job: 'woman' },
+    { id: 'u6', kind: 'person', hx: 64, hy: 42, seat: 0, profession: 'civilian', sex: 'female' },
+    { id: 'u7', kind: 'monster', hx: 91, hy: 90, seat: 3, species: 'werewolf', behavior: ['passive'] },
   ],
   families: [{ kind: 'couple', woman: 'u6', man: 'u2' }],
   start: {
     papers: [{ seat: 0, kind: 'placeHouse', houseType: 'tower' }],
-    bans: [{ seat: 0, tribe: 'viking', kind: 'job', job: 'druid' }],
+    bans: [{ seat: 0, kind: 'profession', profession: 'druid' }],
     weather: [{ kind: 'snow', min: { hx: 0, hy: 0 }, max: { hx: 50, hy: 50 }, density: 10000 }],
   },
   folders: [{ id: 'f1', rules: [rule] }],
@@ -198,7 +197,7 @@ describe('script document', () => {
     expect(accepts(blank({ groups: [{ id: 'gp1', kind: 'people', palettes: [] }] }))).toBe(false);
     expect(accepts(blank({ lobby: { offers: [] } }))).toBe(true);
     expect(accepts(blank({ lobby: { offers: [], hidden: [] } }))).toBe(false);
-    const person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' };
+    const person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, profession: 'carrier' };
     expect(accepts(blank({ units: [{ ...person, behavior: ['needsFrozen'] }] }))).toBe(true);
     expect(accepts(blank({ units: [{ ...person, behavior: [] }] }))).toBe(false);
     const trained = (amount: number) => ({ ...person, experience: [{ track: 'smith_general', amount }] });
@@ -219,13 +218,14 @@ describe('script document', () => {
   });
 
   it('names what a ban forbids in the field of its kind', () => {
-    const banned = (ban: object) =>
-      accepts(blank({ start: { ...emptyStart, bans: [{ seat: 0, tribe: 'viking', ...ban }] } }));
-    expect(banned({ kind: 'job', job: 'druid' })).toBe(true);
+    const banned = (ban: object) => accepts(blank({ start: { ...emptyStart, bans: [{ seat: 0, ...ban }] } }));
+    expect(banned({ kind: 'profession', profession: 'druid' })).toBe(true);
+    expect(banned({ kind: 'profession', profession: 'soldier', tribe: 'frank' })).toBe(true);
     expect(banned({ kind: 'houseType', houseType: 'tower' })).toBe(true);
     expect(banned({ kind: 'good', good: 'sword' })).toBe(true);
-    expect(banned({ kind: 'good', job: 'druid' })).toBe(false);
-    expect(banned({ kind: 'job', job: 'druid', allowed: true })).toBe(false);
+    expect(banned({ kind: 'good', profession: 'druid' })).toBe(false);
+    expect(banned({ kind: 'profession', profession: 'soldier', weapon: 'sword' })).toBe(false);
+    expect(banned({ kind: 'profession', profession: 'druid', allowed: true })).toBe(false);
   });
 
   it('dresses a seat in any color the game draws, and refuses a name it has not', () => {
@@ -245,18 +245,50 @@ describe('script document', () => {
       blank({ units: [{ id: 'u1', kind, hx: 4, hy: 4, seat: 'wild', ...fields }] });
     expect(accepts(unit('animal', { species: 'wolf' }))).toBe(true);
     expect(accepts(unit('building', { houseType: 'headquarters', set: 'viking' }))).toBe(false);
-    expect(accepts(unit('person', { tribe: 'viking', job: 'carrier' }))).toBe(false);
-    expect(accepts(unit('vehicle', { tribe: 'viking', vehicleType: 'cart' }))).toBe(false);
+    expect(accepts(unit('person', { profession: 'carrier' }))).toBe(false);
+    expect(accepts(unit('monster', { species: 'werewolf' }))).toBe(false);
+    expect(accepts(unit('vehicle', { vehicleType: 'cart' }))).toBe(false);
     expect(accepts(unit('signpost', {}))).toBe(false);
   });
 
-  it('names a person by his people and trade, or marks a man of no people without them', () => {
+  it('names a person by his profession, or marks a man of no people without it', () => {
     const person = (fields: object) =>
       blank({ units: [{ id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, ...fields }] });
     expect(accepts(person({ noPeople: true }))).toBe(true);
     expect(accepts(person({ noPeople: true, tribe: 'viking' }))).toBe(false);
-    expect(accepts(person({ noPeople: true, job: 'carrier' }))).toBe(false);
+    expect(accepts(person({ noPeople: true, profession: 'carrier' }))).toBe(false);
+    expect(accepts(person({ noPeople: true, equipment: { weapon: 'sword' } }))).toBe(false);
     expect(accepts(person({ tribe: 'viking' }))).toBe(false);
+    expect(accepts(person({ profession: 'carrier' }))).toBe(true);
+    expect(accepts(person({ tribe: 'frank', profession: 'carrier' }))).toBe(true);
+  });
+
+  it('gives a stage and a sex to a civilian alone, a weapon to a soldier and a name and a people to a hero', () => {
+    const person = (fields: object) =>
+      accepts(blank({ units: [{ id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, ...fields }] }));
+    expect(person({ profession: 'civilian', stage: 'baby', sex: 'female' })).toBe(true);
+    expect(person({ profession: 'civilian', stage: 'grown' })).toBe(false);
+    expect(person({ profession: 'civilian', sex: 'male' })).toBe(false);
+    expect(person({ profession: 'carrier', stage: 'child' })).toBe(false);
+    expect(person({ profession: 'carrier', sex: 'female' })).toBe(false);
+    expect(person({ profession: 'soldier', equipment: { weapon: 'sword' } })).toBe(true);
+    expect(person({ profession: 'soldier' })).toBe(true);
+    expect(person({ profession: 'carrier', equipment: { weapon: 'sword' } })).toBe(false);
+    expect(person({ profession: 'soldier', equipment: {} })).toBe(false);
+    expect(person({ tribe: 'viking', profession: 'hero', hero: 'bjarni' })).toBe(true);
+    expect(person({ profession: 'hero', hero: 'bjarni' })).toBe(false);
+    expect(person({ tribe: 'viking', profession: 'hero' })).toBe(false);
+    expect(person({ profession: 'soldier', hero: 'bjarni' })).toBe(false);
+  });
+
+  it('gives a monster a species, a group and a body, and nothing a person has beside', () => {
+    const monster = (fields: object) =>
+      accepts(blank({ units: [{ id: 'u1', kind: 'monster', hx: 4, hy: 4, seat: 0, ...fields }] }));
+    expect(monster({ species: 'werewolf', behavior: ['idle'], hitpoints: 500, scalePct: 120 })).toBe(true);
+    expect(monster({ species: 'werewolf', tribe: 'viking' })).toBe(false);
+    expect(monster({ species: 'werewolf', profession: 'soldier' })).toBe(false);
+    expect(monster({ species: 'werewolf', equipment: { armor: 'mail' } })).toBe(false);
+    expect(monster({ species: 'werewolf', experience: [{ track: 'fight', amount: 1 }] })).toBe(false);
   });
 
   it('holds its modules without versions, naming texts by text id', () => {

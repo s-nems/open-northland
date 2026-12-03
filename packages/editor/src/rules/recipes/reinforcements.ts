@@ -1,8 +1,9 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import type { PeopleIndex, Seat, SubMapId } from '@open-northland/data';
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type { ActionLine, AreaId, GroupId, PageId, PointId } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_GROUP } from '../catalogue.js';
+import { figureFor, vehicleTribe } from './figures.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import type { Troop } from './waves.js';
 import {
@@ -71,6 +72,7 @@ export function reinforcements(
   subMap: SubMapId | null,
   values: Reinforcements,
   names: ReinforcementNames,
+  people: PeopleIndex,
 ): RecipeEdit {
   const men = values.troops.reduce((sum, troop) => sum + troop.amount, 0);
   const most =
@@ -79,12 +81,17 @@ export function reinforcements(
     throw new RangeError(`rules: reinforcements bring 1 to ${most} men, not ${men}`);
   const { ship } = values;
   return writeRecipe(map, subMap, names.folder, (writer) =>
-    ship === null ? byLand(writer, values, names) : bySea(writer, values, ship, names),
+    ship === null ? byLand(writer, values, names, people) : bySea(writer, values, ship, names, people),
   );
 }
 
 /** One rule: the men at the arrival point, the camera there and the page. */
-function byLand(writer: RecipeWriter, values: Reinforcements, names: ReinforcementNames): RecipeRule[] {
+function byLand(
+  writer: RecipeWriter,
+  values: Reinforcements,
+  names: ReinforcementNames,
+  people: PeopleIndex,
+): RecipeRule[] {
   const conditions = triggerLines(writer, values.trigger);
   const arrival = writer.place(values.arrival);
   const page = values.page === null ? undefined : writer.page(values.page, names.page);
@@ -96,7 +103,7 @@ function byLand(writer: RecipeWriter, values: Reinforcements, names: Reinforceme
       label: names.rule,
       active: true,
       conditions,
-      actions: [...menAt(values, arrival, NO_GROUP), ...arrivedLines(values, arrival, page)],
+      actions: [...menAt(writer, values, arrival, NO_GROUP, people), ...arrivedLines(values, arrival, page)],
     },
   ];
 }
@@ -107,6 +114,7 @@ function bySea(
   values: Reinforcements,
   ship: ReinforcementShip,
   names: ReinforcementNames,
+  content: PeopleIndex,
 ): RecipeRule[] {
   const conditions = triggerLines(writer, values.trigger);
   const arrival = writer.place(values.arrival);
@@ -125,11 +133,11 @@ function bySea(
   if (people === null || vehicles === null || landing === null || page === null) return [];
   if (sail === undefined || ashore === undefined) return [];
   const sailing: ActionLine[] = [
-    ...menAt(values, board, people),
+    ...menAt(writer, values, board, people, content),
     {
       kind: 'spawnVehicle',
       seat: values.player,
-      tribe: values.tribe,
+      ...vehicleTribe(writer.script(), values.player, values.tribe),
       vehicleType: ship.vehicleType,
       point: at,
       into: vehicles,
@@ -169,12 +177,17 @@ const UNSEEN_RULES = 2;
 const SEEN_RULES = 3;
 
 /** The men of each profession at `point`, into group `into`. */
-function menAt(values: Reinforcements, point: PointId, into: GroupId | typeof NO_GROUP): ActionLine[] {
+function menAt(
+  writer: RecipeWriter,
+  values: Reinforcements,
+  point: PointId,
+  into: GroupId | typeof NO_GROUP,
+  content: PeopleIndex,
+): ActionLine[] {
   return values.troops.map(({ job, amount }) => ({
     kind: 'spawnPeople',
     seat: values.player,
-    tribe: values.tribe,
-    job,
+    figure: figureFor(writer.script(), values.player, values.tribe, job, content),
     point,
     into,
     behavior: [],

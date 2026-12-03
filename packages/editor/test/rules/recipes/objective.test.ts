@@ -1,6 +1,7 @@
 import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type Objective, objective } from '../../../src/rules/recipes/objective.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -30,7 +31,7 @@ const withNextGoal = () => {
 describe('„Cel do wykonania”', () => {
   it('lists the objective with its text and gives the reward, then the page, once the goods lie in the area', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, texts } = swapped(model, objective(model, null, GOODS, NAMES));
+    const { script, texts } = swapped(model, objective(model, null, GOODS, NAMES, PEOPLE));
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toEqual({
       id: 'r6',
@@ -51,7 +52,7 @@ describe('„Cel do wykonania”', () => {
   it('asks a building, people or a place reached, rewarding with men, an unlock or a revealed area', () => {
     const { model } = openWithScript(rulesScript());
     const asked = (values: Partial<Objective>) => {
-      const written = objective(model, null, { ...GOODS, after: NOTHING_AFTER, ...values }, NAMES);
+      const written = objective(model, null, { ...GOODS, after: NOTHING_AFTER, ...values }, NAMES, PEOPLE);
       return swapped(model, written).script.folders.at(-1)?.rules[0];
     };
     const built = asked({
@@ -61,21 +62,26 @@ describe('„Cel do wykonania”', () => {
     expect([built?.conditions, built?.actions]).toEqual([
       [{ kind: 'buildingCount', seat: 0, houseType: 'house', count: 2, into: 'keep' }],
       [
-        { kind: 'allowJob', seat: 0, tribe: 'viking', job: 'druid' },
-        { kind: 'discoverJob', seat: 0, tribe: 'viking', job: 'druid' },
+        { kind: 'allowProfession', seat: 0, figure: { profession: 'druid' } },
+        { kind: 'discoverProfession', seat: 0, figure: { profession: 'druid' } },
       ],
     ]);
     const people = asked({
       ask: { kind: 'people', amount: 30 },
       reward: {
         kind: 'units',
-        tribe: 'viking',
-        job: 'soldier',
+        tribe: 'frank',
+        job: 'soldier_bow_short',
         amount: 4,
         point: { place: { kind: 'point', hx: 3, hy: 4 }, label: 'Brama' },
       },
     });
-    expect(people?.actions[0]).toMatchObject({ kind: 'spawnPeople', job: 'soldier', count: 4 });
+    // Men of another people than the player's name it, and their class by its weapon.
+    expect(people?.actions[0]).toMatchObject({
+      kind: 'spawnPeople',
+      figure: { tribe: 'frank', profession: 'soldier', weapon: 'bow_short' },
+      count: 4,
+    });
     const reached = asked({
       ask: { kind: 'reached', who: { group: { held: 'gp200' } }, area: { held: 'a1' } },
       reward: { kind: 'reveal', area: 'wholeMap' },
@@ -95,7 +101,13 @@ describe('„Cel do wykonania”', () => {
       { kind: 'died', people: { held: 'gp200' } },
     ] as const;
     const conditions = asks.map((ask) => {
-      const written = objective(model, null, { ...GOODS, ask, reward: null, after: NOTHING_AFTER }, NAMES);
+      const written = objective(
+        model,
+        null,
+        { ...GOODS, ask, reward: null, after: NOTHING_AFTER },
+        NAMES,
+        PEOPLE,
+      );
       const rule = swapped(model, written).script.folders.at(-1)?.rules[0];
       expect(rule?.actions).toEqual([]);
       return rule?.conditions;
@@ -111,7 +123,7 @@ describe('„Cel do wykonania”', () => {
   it('waits off the start for another rule, out of the list until shown, and switches the next goal on', () => {
     const { model } = openWithScript(withNextGoal());
     const values: Objective = { ...GOODS, active: false, reward: null, after: { next: 'r2', page: null } };
-    const { script, texts } = swapped(model, objective(model, null, values, NAMES));
+    const { script, texts } = swapped(model, objective(model, null, values, NAMES, PEOPLE));
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
       actions: [
@@ -121,12 +133,12 @@ describe('„Cel do wykonania”', () => {
     });
     expect(texts.texts[rule?.objective ?? 't0']).toEqual({ pol: GOODS.text });
     // Without a text the objective stays out of the mission book.
-    const hidden = objective(model, null, { ...values, text: ' ', active: true }, NAMES);
+    const hidden = objective(model, null, { ...values, text: ' ', active: true }, NAMES, PEOPLE);
     const [quiet] = swapped(model, hidden).script.folders.at(-1)?.rules ?? [];
     expect([quiet?.visible, quiet?.objective]).toEqual([undefined, undefined]);
     // A next goal that is on at the start no longer fits.
-    expect(objective(model, null, { ...values, after: { next: 'r1', page: null } }, NAMES).refused).toBe(
-      'unfit',
-    );
+    expect(
+      objective(model, null, { ...values, after: { next: 'r1', page: null } }, NAMES, PEOPLE).refused,
+    ).toBe('unfit');
   });
 });

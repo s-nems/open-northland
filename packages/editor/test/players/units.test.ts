@@ -10,7 +10,7 @@ describe('units of a seat', () => {
   it('a unit that finds no node refuses the whole edit', () => {
     const tiny = testGround(2, 1);
     const wanted = Array.from({ length: 3 }, () => ({
-      unit: { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' },
+      unit: { kind: 'person', seat: 0, profession: 'civilian', sex: 'female' } as const,
       at: { hx: 0, hy: 0 },
     }));
     expect(replaceUnits(oneSeatScript([]), new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
@@ -32,7 +32,7 @@ describe('units of a seat', () => {
       units: [theirs],
     });
     const ground = testGround(40, 40);
-    const woman = { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' };
+    const woman = { kind: 'person', seat: 0, profession: 'civilian', sex: 'female' } as const;
     const change = replaceUnits(script, new Set(), [{ unit: woman, at: { hx: 10, hy: 10 } }], ground);
     if ('refused' in change) throw new Error('the woman finds a node');
     expect(change.placed.map(({ hx, hy }) => [hx, hy])).not.toContainEqual([10, 10]);
@@ -48,7 +48,15 @@ describe('units of a seat', () => {
   it("a building moves a unit of the edited start off its walls, and refuses over any other, the seat's own included", () => {
     const ground = testGround(40, 40);
     const hq = { kind: 'building' as const, seat: 0, houseType: 'hq', set: 'viking' };
-    const mine: Unit = { id: 'u2', kind: 'person', hx: 11, hy: 10, seat: 0, tribe: 'viking', job: 'woman' };
+    const mine: Unit = {
+      id: 'u2',
+      kind: 'person',
+      hx: 11,
+      hy: 10,
+      seat: 0,
+      profession: 'civilian',
+      sex: 'female',
+    };
     const wanted = [{ unit: hq, at: { hx: 10, hy: 10 } }];
     const change = replaceUnits(oneSeatScript([mine]), new Set(), wanted, ground, {
       exactFirst: true,

@@ -37,7 +37,7 @@ const done = (change: ReturnType<typeof placeStart>): ScriptDocument => {
 };
 const startIn = (script: ScriptDocument, seat = 0) => startOf(script, seat, isHeadquarters, SIZE, SIZE);
 const person = (id: Unit['id'], hx: number, hy: number, fields: Readonly<Record<string, unknown>> = {}) =>
-  ({ id, kind: 'person', hx, hy, seat: 0, tribe: 'viking', job: 'woman', ...fields }) as Unit;
+  ({ id, kind: 'person', hx, hy, seat: 0, profession: 'civilian', sex: 'female', ...fields }) as Unit;
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: 'hq', set: 'viking' };
 
 describe('placing a start', () => {

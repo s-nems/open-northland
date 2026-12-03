@@ -540,6 +540,27 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       },
     }),
   ),
+  ...(
+    [
+      ['names a hero exactly when its profession is hero', { profession: 'hero' }],
+      ['gives a stage or a sex to another profession than civilian', { stage: 'child' }],
+      ['gives a weapon to another profession than soldier', { equipment: { weapon: 'pike' } }],
+      ['names a hero without his people', { profession: 'hero', hero: 'unarmed' }],
+    ] as const
+  ).flatMap(([message, fields]) =>
+    [null, message].map(
+      (refusedWith): CheckSample => ({
+        check: message,
+        map: FROST_BAY,
+        document: 'script',
+        refusedWith,
+        edit: (script) => {
+          // The fifth unit is a porter of his seat's people who holds nothing.
+          if (refusedWith !== null) Object.assign(at(script, 'units', 4), fields);
+        },
+      }),
+    ),
+  ),
   ...[
     [EVERY_KIND, 'created', 'is required on a made map'],
     [COLD_FJORD, 'created', 'is not known for a converted original'],

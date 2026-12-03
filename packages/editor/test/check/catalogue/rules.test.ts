@@ -19,7 +19,7 @@ const rule = (id: string, { active = true, ...fields }: Record<string, unknown>)
 const scriptWith = (rules: readonly Record<string, unknown>[], fields: Record<string, unknown> = {}) =>
   playersScript({
     seats: [seatRow(0, 'blue', { control: 'human' })],
-    units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' }],
+    units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' }],
     folders: [{ id: 'f1', rules }],
     ...fields,
   });
@@ -113,7 +113,7 @@ describe('the rule traps', () => {
       { id: 'gp202', kind: 'people' },
     ];
     const units = [
-      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier', group: 'gp200' },
     ];
     const rows = trapRows(
       [
@@ -137,8 +137,7 @@ describe('the rule traps', () => {
             {
               kind: 'spawnPeople',
               seat: 0,
-              tribe: 'viking',
-              job: 'carrier',
+              figure: { profession: 'carrier' },
               point: 'p1',
               into: 'gp202',
               behavior: [],

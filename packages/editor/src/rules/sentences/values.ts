@@ -4,6 +4,7 @@ import {
   type ChestTypeName,
   type LogicSound,
   NAMED_SEAT_PLAYER,
+  type PeopleIndex,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
@@ -48,8 +49,9 @@ type SlotsOf<Line> = Line extends unknown
   : never;
 /** A field a sentence shows as a slot, or as a chip beside it, by name: every field of a typed line
  *  but one a flip switches, a flag or a choice of two, which its template reads, and the parts of a
- *  building its house type's slot picks. */
-export type SlotName = SlotsOf<ConditionLine | ActionLine>;
+ *  building its house type's slot picks. A figure shows as its people and its job, an identity as its
+ *  job. */
+export type SlotName = Exclude<SlotsOf<ConditionLine | ActionLine>, 'figure' | 'identity'> | 'job';
 
 /** A thing of the script with a number of its own beside its optional name. */
 export interface Numbered {
@@ -65,6 +67,8 @@ export interface SentenceNames {
   seatName(seat: number): string | undefined;
   /** The tribe slug the seat plays. */
   seatTribe(seat: number): string | undefined;
+  /** The content's people, which say the job a figure or an identity is played as. */
+  readonly people: PeopleIndex;
   /** A content record's name as the game's catalogue gives it. */
   content(kind: ContentKind, name: string): string;
   stance(stance: 'friend' | 'neutral' | 'enemy'): string;
@@ -300,7 +304,6 @@ export function slotText(
     case 'everySeat':
       return seatText(value, context);
     case 'tribe':
-    case 'job':
     case 'vehicleType':
     case 'good':
     case 'houseType':

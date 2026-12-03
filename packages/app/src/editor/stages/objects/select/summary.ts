@@ -2,6 +2,7 @@ import type { History } from '@open-northland/editor/history';
 import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   CONDITION_PCT,
+  isFigure,
   type LandscapeKind,
   type ObjectSet,
   type OwnedUnit,
@@ -28,8 +29,8 @@ import {
   type SectionView,
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options/options.js';
+import type { Figure } from '../owned/body.js';
 import type { Building } from '../owned/condition.js';
-import type { Person } from '../owned/equipment.js';
 import { animalBehaviourSection } from './animal-behaviour.js';
 import { animalOwnerSection } from './animal-owner.js';
 import type { RuleLinks } from './rule-links.js';
@@ -61,7 +62,7 @@ export interface SelectionSummaryDeps {
   /** The catalogue's animal species by slug. */
   readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
-  readonly people: (people: readonly Person[]) => readonly SectionView[];
+  readonly people: (people: readonly Figure[]) => readonly SectionView[];
   /** The condition of the selected buildings under a caption, an edit of which changes all of them. */
   readonly buildings: (buildings: readonly Building[], caption: string) => HTMLElement | null;
   readonly links: RuleLinks;
@@ -251,7 +252,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       if (count < 2) return;
       const key = focusedKey(root);
       const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
-      const people = units.filter((unit): unit is Person => unit.kind === 'person');
+      const people = units.filter(isFigure);
       const animals = units.filter((unit) => unit.kind === 'animal');
       const common = ownable(scope, set, deps.kinds) ? commonOwner(set) : undefined;
       const owner =

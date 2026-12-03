@@ -14,20 +14,20 @@ const HOME: Unit = {
   set: 'viking',
   group: 'go1',
 };
-const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, tribe: 'viking', vehicleType: 'cart' };
+const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, vehicleType: 'cart' };
 const WOMAN: Unit = {
   id: 'u3',
   kind: 'person',
   hx: 8,
   hy: 4,
   seat: 0,
-  tribe: 'viking',
-  job: 'woman',
+  profession: 'civilian',
+  sex: 'female',
   home: 'u1',
   work: 'u9',
   crews: { vehicle: 'u2' },
 };
-const MAN: Unit = { id: 'u4', kind: 'person', hx: 10, hy: 4, seat: 0, tribe: 'viking', job: 'man' };
+const MAN: Unit = { id: 'u4', kind: 'person', hx: 10, hy: 4, seat: 0, profession: 'civilian' };
 const WOLF: Unit = { id: 'u5', kind: 'animal', hx: 12, hy: 4, seat: 'wild', species: 'wolves' };
 const FAMILIES: ScriptDocument['families'] = [
   { kind: 'couple', woman: 'u3', man: 'u4' },

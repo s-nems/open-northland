@@ -13,18 +13,23 @@ import {
   RULE_CATEGORIES,
   SHORTCUT_ROWS,
 } from '../../src/rules/catalogue.js';
+import { partSlots, shownInParts } from '../../src/rules/figure-slots.js';
 import { shownFields } from '../../src/rules/sentences/check.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
 import type { CountForms, PlanVocabulary, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
+import { PEOPLE } from '../fixtures/people.js';
 
 type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>;
 
 /** `Op field={field} [ field={field}]`, each reading and plural form marked, so a test reads which
  *  template and which parts a line took. */
 function templateOf(kind: string, fields: readonly LineField[], row: RowView): Entry {
-  const parts = shownFields(fields).map(({ name }) =>
-    row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`,
+  const part = (name: string) =>
+    row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`;
+  // A figure or an identity reads as the slots of its parts, where the field stands.
+  const parts = fields.flatMap((field) =>
+    shownInParts(field) ? partSlots(fields).map(part) : shownFields([field]).map(({ name }) => part(name)),
   );
   const figures = Object.keys(row.figures ?? {}).map((name) => ` ${name}={${name}}`);
   const base = `${kind}${parts.join('')}${figures.join('')}`;
@@ -264,6 +269,7 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
   return {
     seatName: (seat) => ({ 2: 'red', 3: 'yellow' })[seat],
     seatTribe: (seat) => ({ 2: 'viking', 3: 'frank' })[seat],
+    people: PEOPLE,
     content: (kind, name) => `${kind}:${name}`,
     stance: (stance) => stance,
     sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),

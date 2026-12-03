@@ -6,6 +6,7 @@ import {
   MAP_SPECIAL_ITEM_NO_PARAM,
   PLAYER_COLOR_NAMES,
   type ScriptRows,
+  SOLDIER_PROFESSION,
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, currentScript } from '../content/aliases.js';
 import { idNumber } from '../ids.js';
@@ -23,6 +24,8 @@ import {
   type ScriptDocument,
   SEAT_LINE_KEYS,
   SEAT_PLAYER_TYPES,
+  type SeatTribe,
+  seatTribes,
   VICTORY_ROW_KINDS,
 } from '../script/document.js';
 import type { TextsDocument } from '../texts/document.js';
@@ -30,7 +33,7 @@ import { lowerComputerSeat } from './computer.js';
 import { type LineScope, lowerGoal, lowerResult } from './lines.js';
 import { lowerModules } from './modules.js';
 import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
-import { byId, named } from './refusal.js';
+import { byId, named, ScriptNotLowered } from './refusal.js';
 import { lowerUnits } from './units.js';
 
 /** What a script document is lowered beside: the map's other documents. */
@@ -60,6 +63,7 @@ function textOf(texts: TextsDocument['texts'] | undefined, id: string): MapText 
 function lowerRoster(
   document: ScriptDocument,
   names: LoweringNames,
+  seatTribe: SeatTribe,
   texts: TextsDocument['texts'] | undefined,
   rows: ScriptRows,
 ): void {
@@ -122,26 +126,37 @@ function lowerRoster(
   }
   for (const [index, ban] of bans.entries()) {
     const where = `start.bans.${index}`;
-    rows.permissions.push({
-      player: ban.seat,
-      tribe: names.seatTribe(ban.tribe, `${where}.tribe`),
-      kind: BAN_ROW_KINDS[ban.kind],
-      typeId: bannedType(names, ban, where),
-      allowed: false,
-    });
+    const tribe = ban.tribe ?? seatTribe(ban.seat);
+    if (tribe === undefined) throw new ScriptNotLowered('danglingReference', `${where}.seat`);
+    for (const typeId of bannedTypes(names, ban, tribe, where)) {
+      rows.permissions.push({
+        player: ban.seat,
+        tribe: names.seatTribe(tribe, `${where}.tribe`),
+        kind: BAN_ROW_KINDS[ban.kind],
+        typeId,
+        allowed: false,
+      });
+    }
   }
   for (const { kind, min, max, density } of weather) rows.weather.push({ weather: kind, min, max, density });
 }
 
-/** The type id of the job, house type or good a ban names. */
-function bannedType(names: LoweringNames, ban: Ban, where: string): number {
+/** The type ids a ban of people `tribe` names: its house type or good, or the job of its profession,
+ *  offered by the people or not, for `soldier` every soldier job of the people. */
+function bannedTypes(names: LoweringNames, ban: Ban, tribe: string, where: string): number[] {
   switch (ban.kind) {
-    case 'job':
-      return names.job(ban.job, `${where}.job`);
+    case 'profession': {
+      const { profession, hero, stage, sex } = ban;
+      const jobs =
+        profession === SOLDIER_PROFESSION
+          ? names.soldierJobs(tribe)
+          : [names.identity({ profession, hero, stage, sex }, where)];
+      return jobs.map((job) => names.job(job, where));
+    }
     case 'houseType':
-      return names.houseType(ban.houseType, `${where}.houseType`);
+      return [names.houseType(ban.houseType, `${where}.houseType`)];
     case 'good':
-      return names.good(ban.good, `${where}.good`);
+      return [names.good(ban.good, `${where}.good`)];
   }
 }
 
@@ -149,7 +164,10 @@ function bannedType(names: LoweringNames, ban: Ban, where: string): number {
  *  code of none. */
 function paperParam(names: LoweringNames, paper: Paper, where: string): number {
   if ('houseType' in paper) return names.houseType(paper.houseType, `${where}.houseType`);
-  if ('job' in paper) return names.job(paper.job, `${where}.job`);
+  if ('profession' in paper) {
+    const { seat: _seat, kind: _kind, ...identity } = paper;
+    return names.job(names.identity(identity, where), where);
+  }
   if ('good' in paper) return names.good(paper.good, `${where}.good`);
   return MAP_SPECIAL_ITEM_NO_PARAM;
 }
@@ -222,8 +240,10 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
  * A script document as the world build reads it: the roster, relations, lobby, victory table, start
  * rows and computer programs with names as type ids, every rule as a `[MissionData]` trigger whose
  * lines are the goals and results the game runs, each field under the parameter it stands for, and the
- * units as authored placements. Throws `ScriptNotLowered` for an empty field, an id that names nothing,
- * a repeated id, a name `content` lacks and a building it has no look for.
+ * units as authored placements. A person, a monster, a figure and an identity lower to the tribe and
+ * job `content` plays each as, one that names no tribe as of the people of its seat. Throws
+ * `ScriptNotLowered` for an empty field, an id that names nothing, a repeated id, a figure of no
+ * people on a seat the roster lacks, a name `content` lacks and a building it has no look for.
  */
 export function lowerScript(
   stored: ScriptDocument,
@@ -234,7 +254,8 @@ export function lowerScript(
   const document = currentScript(stored, aliases);
   const names = loweringNames(content);
   const rows = emptyScriptRows();
-  lowerRoster(document, names, surroundings.texts, rows);
+  const seatTribe = seatTribes(document);
+  lowerRoster(document, names, seatTribe, surroundings.texts, rows);
   lowerGroupRows(document.groups, names, rows);
 
   const rules = document.folders.flatMap((folder) => folder.rules);
@@ -248,13 +269,16 @@ export function lowerScript(
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
     building: names.building,
+    figure: names.figure,
+    identity: names.identity,
+    seatTribe,
   };
   const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
 
   for (const [index, seat] of document.computer.entries())
-    rows.ai.push(lowerComputerSeat(scope, names, seat, `computer.${index}`));
+    rows.ai.push(lowerComputerSeat(scope, names, seat, seatTribe(seat.seat), `computer.${index}`));
 
-  const modules = lowerModules(document.modules);
+  const modules = lowerModules(document.modules, names);
   const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;
   return {
     script: {
@@ -268,6 +292,6 @@ export function lowerScript(
         : { counters: document.counters.map((counter) => counter.start) }),
       ...(modules === undefined ? {} : { modules }),
     },
-    entities: lowerUnits(document.units, document.families, groups, names),
+    entities: lowerUnits(document.units, document.families, groups, names, seatTribe),
   };
 }

@@ -6,13 +6,9 @@ import type { ContentNames } from '../../../src/editor/reading/content-names.js'
 import { mapNames } from '../../../src/editor/reading/names.js';
 import { shownMapText } from '../../../src/editor/shell/map-text.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { STORED_NAMES } from '../support/rules-stage.js';
 
-const CONTENT: ContentNames = {
-  content: (_kind, name) => name,
-  stance: (stance) => stance,
-  sound: () => undefined,
-  chestType: () => undefined,
-};
+const CONTENT: ContentNames = STORED_NAMES;
 
 /** The fixture's rules script, seat 2 named by the text `t1` („Witaj”, Polish only). */
 async function namesOf(language: 'pol' | 'eng') {

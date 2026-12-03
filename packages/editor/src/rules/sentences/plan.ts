@@ -9,14 +9,16 @@ import {
 import {
   actsEachTime,
   combinedField,
+  FIGURE_JOB_FIELD,
+  FIGURE_TRIBE_FIELD,
   isPlanCondition,
   isSeatField,
   lastsWhileHeld,
   patrolPointField,
+  type PlanPeople,
   planValue,
   SIGNAL_FIELD,
 } from '../../players/plan/fields.js';
-import { TRIBE_FIELD } from '../catalogue.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate, type Token } from './template.js';
 import {
@@ -103,7 +105,7 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       : fill(values.quoted, { text: signal.label });
   }
   if (field === 'condition' && !isPlanCondition(row)) return whenText(row, rendering);
-  const value: unknown = planValue(row, field);
+  const value: unknown = planValue(row, field, planPeople(rendering));
   if (value === null) return null;
   if (isSeatField(field)) return seatValue(value as number | 'others', rendering);
   switch (field) {
@@ -134,10 +136,10 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       return value === undefined ? words.values.anyHouse : context.names.content('houseType', String(value));
     case 'vehicleType':
       return value === undefined ? words.values.anyShip : context.names.content('vehicleType', String(value));
-    case 'job':
-      return context.names.content('job', String(value));
-    case TRIBE_FIELD:
-      return context.names.content('tribe', String(value));
+    case FIGURE_JOB_FIELD:
+      return value === undefined ? null : context.names.content('job', String(value));
+    case FIGURE_TRIBE_FIELD:
+      return value === undefined ? null : context.names.content('tribe', String(value));
     case INTO_FIELD:
       return value === NO_GROUP ? null : groupText(String(value), context);
     case 'stance':
@@ -181,11 +183,21 @@ function patrolParts(row: Extract<AiTask, { kind: 'patrol' }>, rendering: PlanRe
   ]);
 }
 
-/** Whether optional part `field` shows: a tribe other than the seat's own, a group the row names, a
+/** What reads the people a task of the row's plan makes. */
+const planPeople = ({ seat, context }: PlanRendering): PlanPeople => ({
+  people: context.names.people,
+  seatTribe: context.names.seatTribe(seat),
+});
+
+/** Whether optional part `field` shows: a people other than the seat's own, a group the row names, a
  *  house type, a pause, a ship. */
-function shownPart(field: string, { row, seat, context }: PlanRendering): boolean {
+function shownPart(field: string, rendering: PlanRendering): boolean {
+  const { row } = rendering;
+  if (field === FIGURE_TRIBE_FIELD && row.kind === 'spawnPeople') {
+    const of = planPeople(rendering);
+    return planValue(row, field, of) !== of.seatTribe;
+  }
   const value: unknown = Reflect.get(row, field);
-  if (field === TRIBE_FIELD) return value !== context.names.seatTribe(seat);
   return value !== undefined && value !== NO_GROUP;
 }
 

@@ -113,7 +113,7 @@ export const addons = {
       keepPoint: 'Punto della fortezza',
       keepRange: "L'edificio sta nel raggio di",
       tribe: 'Tribù della truppa',
-      jobMix: 'Composizione della truppa',
+      soldierMix: 'Composizione della truppa',
       launches: 'Attacchi programmati',
       repeatEvery: 'Poi un altro attacco ogni',
       waves: 'Dimensioni delle ondate successive, in ordine',
@@ -171,7 +171,7 @@ export const addons = {
       count: 'Quanti',
     },
     tables: {
-      jobMix: {
+      soldierMix: {
         add: 'Aggiungi una professione',
         remove: 'Elimina la professione',
         last: 'La truppa ha bisogno di almeno una professione.',

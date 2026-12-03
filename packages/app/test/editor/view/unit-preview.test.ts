@@ -2,6 +2,7 @@ import type { TerrainEntities } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { makeElevationField, type PlacementGhost } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
+import { JOB_OF } from '../../../../editor/test/fixtures/people.js';
 import type { ShownWorld } from '../../../src/editor/view/drawn-world.js';
 import { createUnitPreview } from '../../../src/editor/view/unit-preview.js';
 
@@ -9,7 +10,15 @@ type Unit = ScriptDocument['units'][number];
 
 const SIZE = 10;
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 0, houseType: 'hq', set: 'viking' };
-const WOMAN: Unit = { id: 'u2', kind: 'person', hx: 6, hy: 4, seat: 0, tribe: 'viking', job: 'woman' };
+const WOMAN: Unit = {
+  id: 'u2',
+  kind: 'person',
+  hx: 6,
+  hy: 4,
+  seat: 0,
+  profession: 'civilian',
+  sex: 'female',
+};
 const NONE: TerrainEntities = {
   buildings: [],
   humans: [],
@@ -38,6 +47,7 @@ function previewed(documents: { units: readonly Unit[] }) {
       },
     },
     units: () => documents.units,
+    jobOf: (unit) => (unit.kind === 'person' ? JOB_OF(unit) : undefined),
     cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
     elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
     houseType: ({ houseType }) => ({ typeId: 1, tribe: 1, record: houseType }),

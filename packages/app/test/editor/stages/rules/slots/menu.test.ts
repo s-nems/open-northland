@@ -53,8 +53,7 @@ function spawning() {
   const spawn = {
     kind: 'spawnPeople',
     seat: 0,
-    tribe: 'viking',
-    job: 'carrier',
+    figure: { profession: 'carrier' },
     point: 'p1',
     into: 'none',
     behavior: [] as never[],
@@ -193,7 +192,8 @@ describe('a slot of the opened rule', () => {
       'gracz 2 (żółty)frank · komputer',
     ]);
     click(entry('gracz 2 (żółty)'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, tribe: 'frank' });
+    // The figure names no people, so it is of the seat's: a Frank now.
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, figure: { profession: 'carrier' } });
   });
 
   it('makes a new group of a kind the slot takes, named in a dialog, and sets it in one undo step', async () => {

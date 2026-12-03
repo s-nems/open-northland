@@ -2,12 +2,14 @@ import type {
   AnimalAge,
   BuildingIdentity,
   ChestTypeName,
+  Figure,
   LogicSound,
   MissionGoal,
   MissionLookRef,
   MissionNameRef,
   MissionPoint,
   MissionResult,
+  PersonIdentity,
 } from '@open-northland/data';
 import {
   ANIMAL_AGE_JOBS,
@@ -20,7 +22,7 @@ import {
 } from '@open-northland/data';
 import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
-import type { Group, Place } from '../script/document.js';
+import type { Group, Place, SeatTribe } from '../script/document.js';
 import {
   type ActionLine,
   type ConditionLine,
@@ -33,6 +35,7 @@ import {
   NAMED_FORMS,
   RESULT_FIELDS,
   RESULT_PICKS,
+  SEAT_VALUES,
   storedIn,
   untaggedKind,
   WEATHER_DENSITY_STEP,
@@ -64,6 +67,10 @@ export interface LineScope {
   readonly subMaps: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
+  /** The tribe and job a line's figure, and the job its identity, is played as. */
+  readonly figure: LoweringNames['figure'];
+  readonly identity: LoweringNames['identity'];
+  readonly seatTribe: SeatTribe;
 }
 
 type PlaceKind = Place['kind'];
@@ -106,17 +113,38 @@ const MASK_TABLES = {
   chestContents: CHEST_CONTENTS,
 } as const satisfies Readonly<Record<string, MaskTable>>;
 
-/** Writes what `field` holds into the parameters it stands for. */
+/** Writes what `field` holds into the parameters it stands for; `ownTribe` is the people of the line's
+ *  seat, which a figure and a vehicle that name none are of. */
 function lowerField(
   scope: LineScope,
   field: LineField,
   stored: unknown,
   where: string,
   params: Params,
+  ownTribe: () => string | undefined,
 ): void {
   const value = filled(stored, where);
   const [first = field.name, second = first] = field.into;
   switch (field.value) {
+    case 'figure': {
+      const played = scope.figure(value as Figure, ownTribe(), where);
+      params[first] = nameRef(played.tribe);
+      params[second] = nameRef(played.job);
+      return;
+    }
+    case 'identity':
+      params[first] = nameRef(scope.identity(value as PersonIdentity, where));
+      return;
+    case 'animalAge':
+      params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);
+      return;
+    case 'tribe': {
+      // Only a tribe a line may leave out is absent here: it is the people of the line's seat.
+      const tribe = value ?? ownTribe();
+      if (tribe === undefined) throw new ScriptNotLowered('danglingReference', where);
+      params[first] = nameRef(tribe);
+      return;
+    }
     case 'seat':
     case 'wildSeat':
     case 'everySeat':
@@ -212,8 +240,6 @@ function lowerField(
       params[second] = pair.mission;
       return;
     }
-    case 'tribe':
-    case 'job':
     case 'vehicleType':
     case 'good':
     case 'houseType':
@@ -333,8 +359,13 @@ export function lowerFields(
   where: string,
 ): Params {
   const params: Params = {};
+  const seatField = fields.find((field) => SEAT_VALUES.has(field.value));
+  const ownTribe = (): string | undefined => {
+    const seat = seatField === undefined ? undefined : storedIn(line, seatField);
+    return typeof seat === 'number' ? scope.seatTribe(seat) : undefined;
+  };
   for (const field of fields)
-    lowerField(scope, field, storedIn(line, field), `${where}.${field.name}`, params);
+    lowerField(scope, field, storedIn(line, field), `${where}.${field.name}`, params, ownTribe);
   lowerBuilding(scope, fields, line, where, params);
   return params;
 }

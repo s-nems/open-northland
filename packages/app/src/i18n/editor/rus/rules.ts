@@ -769,7 +769,7 @@ export const rules = {
         'от кого-нибудь из группы {people}',
       ),
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
-      jobDiscovered: 'у игрока {seat} открыта профессия {job}[ (племя: {tribe})]',
+      professionDiscovered: 'у игрока {seat} открыта профессия {job}[ (племя: {tribe})]',
       goodProducible: 'игрок {seat} может производить товар {good}[ (племя: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -856,7 +856,7 @@ export const rules = {
         ),
         wild: wildAnimals('в области {area}'),
       },
-      peopleHaveJob: 'у кого-нибудь из группы {people} профессия {job}',
+      peopleHaveProfession: 'у кого-нибудь из группы {people} профессия {job}',
       goodsAmountInVehiclesInArea:
         'машины типа {vehicleType} игрока {seat} в области {area} везут в сумме не менее {amount} × {good}',
       objectAtPoint: 'в точке {point} стоит какой-то объект',
@@ -927,7 +927,7 @@ export const rules = {
       playSound: 'воспроизведи звук {sound} в точке {point}',
       openTribute: 'назначь игроку {from} дань {tribute} в пользу игрока {to}, описание: {text}',
       addTributeGoods: 'добавь в дань {tribute}: {amount} × {good}',
-      allowJob: 'сними для игрока {seat} запрет карты, профессия: {job}[, племя: {tribe}]',
+      allowProfession: 'сними для игрока {seat} запрет карты, профессия: {job}[, племя: {tribe}]',
       allowHouseType: 'сними для игрока {seat} запрет карты, здание: {houseType}[, племя: {tribe}]',
       addGoodsToGroup: {
         buildings: 'положи в здания из группы {group}: {amount} × {good}',
@@ -938,7 +938,7 @@ export const rules = {
         separate: 'перейди на карту {map}',
       },
       returnToMainMap: 'вернись на главную карту',
-      discoverJob: 'игрок {seat} получает открытие профессии: {job}[, племя: {tribe}]',
+      discoverProfession: 'игрок {seat} получает открытие профессии: {job}[, племя: {tribe}]',
       discoverHouseType: 'игрок {seat} получает открытие здания: {houseType}[, племя: {tribe}]',
       switchOffAllRules: 'выключи все правила',
       addGoodsToStock: 'положи на склады игрока {seat}: {amount} × {good}',

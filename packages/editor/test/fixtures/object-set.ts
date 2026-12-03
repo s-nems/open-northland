@@ -69,7 +69,6 @@ export const CART: Unit = {
   hx: 4,
   hy: 12,
   seat: 1,
-  tribe: 'viking',
   vehicleType: 'cart',
 };
 export const CARRIER: Unit = {
@@ -78,8 +77,7 @@ export const CARRIER: Unit = {
   hx: 6,
   hy: 14,
   seat: 1,
-  tribe: 'viking',
-  job: 'carrier',
+  profession: 'carrier',
   group: 'gp1',
   work: 'u5',
   crews: { vehicle: 'u6', inside: true },

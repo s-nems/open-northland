@@ -1,5 +1,5 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
-import type { OwnedUnit } from '@open-northland/editor/objects';
+import { isFigure, type OwnedUnit } from '@open-northland/editor/objects';
 import { groupOf } from '@open-northland/editor/players';
 import { type GroupId, idNumber } from '@open-northland/map-format';
 import { button, write } from '../../../../hud/dom/parts/dom.js';
@@ -24,14 +24,14 @@ export interface ClothingDeps {
 }
 
 /**
- * „Strój” of a placed person: his picture in the look the game dresses him in and its name, with the link
+ * „Strój” of a placed person or monster: his picture in the look the game dresses him in and its name, with the link
  * into the group that sets it, or, out of any people group, where a look is set. The look belongs to the
  * group, so it is chosen there.
  */
 export function clothingSection(deps: ClothingDeps): Section<OwnedUnit> {
   const own = deps.words.objects.clothing;
   return (unit) => {
-    if (unit.kind !== 'person') return null;
+    if (!isFigure(unit)) return null;
     const { script } = deps.scope;
     const id = groupOf(unit);
     const group = script.groups.find((each) => each.id === id && each.kind === 'people');

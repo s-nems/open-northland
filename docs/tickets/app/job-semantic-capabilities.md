@@ -9,8 +9,13 @@ set whose job table is renamed or localized resolves an empty set for one of the
 silence: the load succeeds, no diagnostic fires, and the symptom is behavioural (an army that never
 auto-engages, a store nobody hauls for, a settlement that never marries).
 
-`packages/app/test/real-content/catalog/job-roles.test.ts` catches a rename in our own pipeline output, but not a
-third-party content set at runtime. Reporting the miss would expose the failure but leave sim systems
+The map format names a person by the same distinctions and joins them over the same slugs a second
+time: `packages/data/src/catalog/person-identities.ts` lists the civilian jobs by stage and sex, the
+hero jobs and the unarmed soldier, and `peopleTable` reads a soldier's class off `baseJob` and the
+weapon rows.
+
+`packages/app/test/real-content/catalog/job-roles.test.ts` catches a rename in our own pipeline output and holds
+that table to the sim's classifiers, but not a third-party content set at runtime. Reporting the miss would expose the failure but leave sim systems
 parsing source identifiers for mechanics, contrary to the content boundary: the clean-room meaning
 must be materialized once in validated content and consumed semantically.
 
@@ -23,6 +28,8 @@ must be materialized once in validated content and consumed semantically.
   the app/content boundary from the source slugs and name that join as an approximation where no
   readable flag exists; sim systems must not inspect those slugs.
 - Allow third-party content to supply the bindings without adopting the current English identifiers.
+- Read the map format's identity table from the same capabilities, so the committed slug lists of
+  `person-identities.ts` and their agreement test go.
 - Surface an empty-but-expected capability as a `RealContentMerge` gap alongside the existing ones and
   report it through `logRealContentGaps`. Keep it diagnostic rather than a load failure because content
   with no soldiers, carrier, or sea jobs can be legal.

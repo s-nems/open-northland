@@ -1,18 +1,14 @@
-import { parseContentSet } from '@open-northland/data';
+import { parseContentSet, peopleIndex, peopleTable } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { contentChoices, type HouseWords } from '../../../src/editor/reading/choices.js';
 import type { ContentNames } from '../../../src/editor/reading/content-names.js';
+import { STORED_NAMES } from '../support/rules-stage.js';
 
 /** A logic sound code past the last the game names. */
 const UNNAMED_SOUND = 195;
 
-const NAMES: ContentNames = {
-  content: (_kind, name) => name,
-  stance: (stance) => stance,
-  sound: () => undefined,
-  chestType: () => undefined,
-};
+const NAMES: ContentNames = { ...STORED_NAMES, people: peopleIndex(peopleTable(testContent())) };
 const HOUSE_WORDS: HouseWords = {
   setName: (set) => `set ${set}`,
   stageName: (wonder, stages, stage) => `${wonder ? 'wonder ' : ''}${stage + 1}/${stages}`,
@@ -22,10 +18,10 @@ const slugs = (list: readonly { readonly slug: string }[]) => list.map((choice) 
 const HOUSE_BODY = { tribeId: 1, typeId: 1, bmd: 'a', paletteName: 'house01' };
 
 describe('content choices of the add-on forms', () => {
-  it('offers the playable tribes, the trades that fight, the ships and the carts, each by name', () => {
+  it('offers the playable tribes, the soldiers, the ships and the carts, each by name', () => {
     const choices = contentChoices(testContent(), NAMES, HOUSE_WORDS);
     expect(slugs(choices.tribes)).toEqual(['viking']);
-    expect(slugs(choices.fighters)).toEqual(['hero_saber_hatschi', 'soldier_unarmed']);
+    expect(slugs(choices.soldiers)).toEqual(['soldier_unarmed']);
     expect(slugs(choices.ships)).toEqual(['ship_small']);
     expect(slugs(choices.carts)).toEqual(['cart_no_ox', 'handcart', 'oxcart']);
   });

@@ -76,13 +76,86 @@ describe('seat settings', () => {
     expect(setColor(script, 1, 'lavender').seats.map((entry) => entry.color)).toEqual(['blue', 'lavender']);
   });
 
-  it('a new tribe takes the seat bans written for its former tribe and leaves the others', () => {
-    const ban = (tribe: string, houseType: string) => ({ seat: 0, tribe, kind: 'houseType', houseType });
+  it('a new tribe takes what follows the seat, keeps what names another people, and drops a name that became its own', () => {
+    const at = { hx: 2, hy: 2, seat: 0 } as const;
+    const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
+    const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;
+    const spawn = (figure: object) => ({ seat: 0, figure, point: 'p1', people: 'none', behavior: [] });
+    const ban = (fields: object) => ({ seat: 0, ...fields, kind: 'houseType', houseType: 'tower' });
     const script = playersScript({
-      seats: [seatRow(0, 'blue')],
-      start: { papers: [], bans: [ban('viking', 'barracks'), ban('frank', 'tower')], weather: [] },
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
+      places: [{ id: 'p1', kind: 'point', hx: 4, hy: 4 }],
+      units: [
+        { id: 'u1', ...carrier },
+        { id: 'u2', ...carrier, tribe: 'saracen' },
+        { id: 'u3', ...carrier, tribe: 'frank' },
+        { id: 'u4', ...hero, tribe: 'viking' },
+        { id: 'u5', ...hero, tribe: 'saracen' },
+        { id: 'u6', kind: 'vehicle', ...at, tribe: 'saracen', vehicleType: 'cart' },
+        { id: 'u7', ...carrier, seat: 1, tribe: 'saracen' },
+      ],
+      start: { papers: [], bans: [ban({}), ban({ tribe: 'saracen' }), ban({ tribe: 'frank' })], weather: [] },
+      folders: [
+        {
+          id: 'f1',
+          rules: [
+            {
+              id: 'r1',
+              require: 'all',
+              conditions: [{ kind: 'always' }],
+              actions: [
+                { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }) },
+                { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }), seat: 1 },
+                {
+                  kind: 'spawnVehicle',
+                  seat: 0,
+                  tribe: 'saracen',
+                  vehicleType: 'cart',
+                  point: 'p1',
+                  vehicles: 'none',
+                  withCaptain: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      computer: [
+        {
+          seat: 0,
+          conditions: [],
+          tasks: [
+            {
+              kind: 'spawnPeople',
+              weight: 1,
+              condition: 'always',
+              figure: { tribe: 'saracen', profession: 'carrier' },
+              point: 'p1',
+              count: 2,
+            },
+          ],
+        },
+      ],
     });
-    expect(setTribe(script, 0, 'saracen').start.bans.map((row) => row.tribe)).toEqual(['saracen', 'frank']);
+    const next = setTribe(script, 0, 'saracen');
+    expect(next.units.map((unit) => ('tribe' in unit ? unit.tribe : undefined))).toEqual([
+      undefined,
+      undefined,
+      'frank',
+      'viking',
+      'saracen',
+      undefined,
+      'saracen',
+    ]);
+    // The ban that named the new people is now the ban the seat held for its own.
+    expect(next.start.bans).toEqual([ban({}), ban({ tribe: 'frank' })]);
+    const actions = next.folders[0]?.rules[0]?.actions ?? [];
+    expect(actions[0]).toMatchObject({ figure: { profession: 'carrier' } });
+    expect(actions[0]).not.toHaveProperty('figure.tribe');
+    expect(actions[1]).toMatchObject({ figure: { tribe: 'saracen' } });
+    expect(actions[2]).not.toHaveProperty('tribe');
+    expect(next.computer[0]?.tasks[0]).toMatchObject({ figure: { profession: 'carrier' } });
+    expect(next.computer[0]?.tasks[0]).not.toHaveProperty('figure.tribe');
   });
 
   it("hides a seat among the lobby table's hidden seats, and leaves a map without the table as it is", () => {

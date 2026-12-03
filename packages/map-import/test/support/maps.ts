@@ -97,6 +97,15 @@ const NO_OBJECT = 0xffff;
 const NO_BYTE = 0xff;
 const LAND = 2;
 
+/** The type ids of the test content's soldier jobs, of the weapons its peoples fight them with, and of
+ *  the job of a cart's crew. */
+const UNARMED = 30;
+const SPEARMAN = 31;
+const SWORDSMAN = 33;
+const SPEAR = 20;
+const SWORD = 21;
+const CART_CREW = 60;
+
 /** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land;
  *  and a handful of records a test script names. */
 export const CONVERSION_VIEW: MapConversionView = {
@@ -139,34 +148,44 @@ export const CONVERSION_VIEW: MapConversionView = {
       { set: 'viking', typeId: 19, record: { tribeId: 1, editName: 'viking tailor' }, stageLevels: [1] },
     ],
     jobs: [
+      { typeId: 2, id: 'woman' },
       { typeId: 8, id: 'collector' },
-      { typeId: 31, id: 'soldier_spear_wooden' },
-      { typeId: 33, id: 'soldier_sword_short' },
-      { typeId: 30, id: 'soldier_unarmed' },
+      { typeId: SPEARMAN, id: 'soldier_spear_wooden', baseJob: UNARMED },
+      { typeId: SWORDSMAN, id: 'soldier_sword_short', baseJob: UNARMED },
+      { typeId: UNARMED, id: 'soldier_unarmed' },
+      { typeId: 42, id: 'hero_sword_bjarni' },
       // Two trades share one slug, so the second has no slug of its own.
       { typeId: 50, id: 'trader' },
       { typeId: 51, id: 'trader', name: 'sea trader' },
-      { typeId: 60, id: 'baby_animal' },
+      { typeId: CART_CREW, id: 'vehicle_cart' },
       { typeId: 61, id: 'adult_animal' },
+      { typeId: 62, id: 'baby_animal' },
     ],
+    // Three peoples that offer every job, a monster with its one form, and two animals.
     tribes: [
       { typeId: 1, id: 'viking' },
       { typeId: 2, id: 'frank' },
       { typeId: 3, id: 'byzantine' },
-      { typeId: 42, id: 'dragon' },
+      { typeId: 42, id: 'dragon', permissions: { job: [UNARMED], house: [] } },
       { typeId: 10, id: 'cattle' },
       { typeId: 35, id: 'butterflies' },
     ],
     goods: [
       { typeId: 1, id: 'wood' },
       { typeId: 2, id: 'stone' },
+      { typeId: SPEAR, id: 'spear_wooden' },
+      { typeId: SWORD, id: 'sword_short' },
     ],
     // Two records share the ox cart's slug, as in the shipped catalog.
     vehicles: [
-      { typeId: 1, id: 'handcart' },
+      { typeId: 1, id: 'handcart', jobId: CART_CREW },
       { typeId: 6, id: 'oxcart' },
       { typeId: 2, id: 'oxcart' },
     ],
+    weapons: [1, 2, 3].flatMap((tribeType) => [
+      { tribeType, goodType: SPEAR, jobType: SPEARMAN },
+      { tribeType, goodType: SWORD, jobType: SWORDSMAN },
+    ]),
     landscapeGfx: [
       { index: 0, editName: 'tree pine' },
       { index: 1, editName: 'chest wooden' },

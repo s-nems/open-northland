@@ -30,8 +30,7 @@ describe('rule lines', () => {
     expect(blankResult('spawnPeople')).toEqual({
       kind: 'spawnPeople',
       seat: null,
-      tribe: null,
-      job: null,
+      figure: null,
       point: null,
       into: 'none',
       behavior: [],

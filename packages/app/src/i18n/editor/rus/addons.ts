@@ -107,7 +107,7 @@ export const addons = {
       keepPoint: 'Точка крепости',
       keepRange: 'Здание стоит в радиусе',
       tribe: 'Племя отряда',
-      jobMix: 'Состав отряда',
+      soldierMix: 'Состав отряда',
       launches: 'Запланированные атаки',
       repeatEvery: 'Потом ещё одна атака каждые',
       waves: 'Размеры следующих волн, по очереди',
@@ -164,7 +164,7 @@ export const addons = {
       count: 'Сколько',
     },
     tables: {
-      jobMix: {
+      soldierMix: {
         add: 'Добавить профессию',
         remove: 'Удалить профессию',
         last: 'Отряду нужна хотя бы одна профессия.',

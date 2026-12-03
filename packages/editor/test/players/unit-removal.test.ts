@@ -9,24 +9,21 @@ describe('units taken off the map', () => {
   it('a unit leaves with the family links, homes, workplaces and crews that name it', () => {
     const units: Unit[] = [
       { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, houseType: 'home', set: 'viking' },
-      { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicleType: 'ship_small' },
-      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', home: 'u1' },
+      { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, vehicleType: 'ship_small' },
+      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, profession: 'civilian', sex: 'female', home: 'u1' },
       {
         id: 'u4',
         kind: 'person',
         hx: 7,
         hy: 7,
         seat: 0,
-        tribe: 'viking',
-        job: 'civilian',
+        profession: 'civilian',
         crews: { vehicle: 'u2', inside: true },
       },
     ];
     const script = oneSeatScript(units, { families: [{ kind: 'couple', woman: 'u3', man: 'u4' }] });
     const left = withoutUnits(script, new Set(['u1', 'u2', 'u3']));
-    expect(left.units).toEqual([
-      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilian' },
-    ]);
+    expect(left.units).toEqual([{ id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, profession: 'civilian' }]);
     expect(left.families).toEqual([]);
   });
 
@@ -41,8 +38,8 @@ describe('units taken off the map', () => {
         hx: 6,
         hy: 6,
         seat: 0,
-        tribe: 'viking',
-        job: 'woman',
+        profession: 'civilian',
+        sex: 'female',
         home: 'u1',
         work: 'u2',
       },

@@ -274,14 +274,14 @@ describe('a fill of a selection', () => {
     const [outside] = cells((cell) => !inBox(cell) && materials[cell] === 'mud 2x2');
     if (first === undefined || second === undefined || wet === undefined || outside === undefined)
       throw new Error('the patchwork lacks the cells the test stands units on');
-    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier' } as const;
+    const person = { kind: 'person', seat: 0, profession: 'carrier' } as const;
     // Two people on mud inside, one in the water inside and one on mud outside; a ship inside.
     const units = [
       { id: 'u1', ...person, ...nodeOf(first) },
       { id: 'u2', ...person, ...nodeOf(second) },
       { id: 'u3', ...person, ...nodeOf(wet) },
       { id: 'u4', ...person, ...nodeOf(outside) },
-      { id: 'u5', kind: 'vehicle', seat: 0, tribe: 'viking', vehicleType: 'ship', ...nodeOf(first) },
+      { id: 'u5', kind: 'vehicle', seat: 0, vehicleType: 'ship', ...nodeOf(first) },
     ];
     const scope = {
       terrain,

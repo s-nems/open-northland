@@ -25,8 +25,7 @@ import { testContext } from '../../support/rule-vocabulary.js';
 const one = {
   kind: 'spawnPeople',
   seat: 0,
-  tribe: 'viking',
-  job: 'soldier_sword_short',
+  figure: { profession: 'soldier', weapon: 'sword_short' },
   point: 'p1',
   into: 'none',
   behavior: [],
@@ -220,10 +219,12 @@ describe('the equipment of a line that gives people', () => {
 
   it('is refused on a map that says it is a converted original, and absent for a job that holds nothing', () => {
     const holds = (job: string) => job.startsWith('soldier');
-    expect(equipmentOffer({ origin: { kind: 'editor' } }, one, holds)).toBe('offered');
-    expect(equipmentOffer({ origin: { kind: 'original' } }, one, holds)).toBe('refused');
-    expect(equipmentOffer({ origin: { kind: 'editor' } }, { ...one, job: 'child_male' }, holds)).toBe('none');
-    expect(equipmentOffer({ origin: { kind: 'editor' } }, { ...one, job: null }, holds)).toBe('none');
+    const editor = { origin: { kind: 'editor' } } as const;
+    const child = { profession: 'civilian', stage: 'child' } as const;
+    expect(equipmentOffer(editor, one, holds, seatTribe)).toBe('offered');
+    expect(equipmentOffer({ origin: { kind: 'original' } }, one, holds, seatTribe)).toBe('refused');
+    expect(equipmentOffer(editor, { ...one, figure: child }, holds, seatTribe)).toBe('none');
+    expect(equipmentOffer(editor, { ...one, figure: null }, holds, seatTribe)).toBe('none');
   });
 
   it('reads its goods as a placed person holds them, a later good of a slot taking the slot', () => {

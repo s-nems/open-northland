@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { peopleTable } from '@open-northland/data';
 import type { MapContentNames } from '../../src/content/names.js';
 import {
   assetOfSuffix,
@@ -11,6 +12,7 @@ import {
 } from '../../src/files.js';
 import type { MapDocumentKind } from '../../src/header.js';
 import { FIRST_MAP_FORMAT, MAP_FORMAT_VERSION } from '../../src/version.js';
+import { peopleRows } from './people-rows.js';
 
 /** Where the corpus of every format version is kept, `v<N>/` each. */
 const CORPORA = new URL('../fixtures/', import.meta.url);
@@ -29,14 +31,47 @@ export const COMMITTED_MAP_ID = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 /** The building sets of {@link COMMITTED_MAP_NAMES} that hold no nation's buildings. */
 export const COMMITTED_SHARED_SETS: readonly string[] = ['ramparts'];
 
+const TRIBES = ['fjordfolk', 'marshfolk', 'elk', 'hare', 'bogwight'];
+const SPECIES = ['elk', 'hare'];
+/** Two invented trades, then the jobs the format names a person, a soldier, a hero and an animal's age
+ *  by, and one soldier class. */
+const JOBS = [
+  'porter',
+  'warden',
+  'adult_animal',
+  'baby_animal',
+  'civilian',
+  'woman',
+  'child_female',
+  'soldier_unarmed',
+  'pikeman',
+  'hero_unarmed',
+  'baby_female',
+];
+const GOODS = ['timber', 'flint', 'mead', 'axe', 'mail', 'shoes', 'pike'];
+const VEHICLES = ['barrow', 'skiff'];
+
+/** The rows the invented pack's people are read from: both peoples offer every job, a pikeman is a
+ *  soldier's class, and a bogwight has no form but its unarmed one. */
+export const COMMITTED_PEOPLE_ROWS = peopleRows({
+  tribes: TRIBES,
+  animals: SPECIES,
+  monsters: ['bogwight'],
+  jobs: JOBS,
+  goods: GOODS,
+  vehicles: VEHICLES,
+  classes: { pike: 'pikeman' },
+});
+
 /** The data pack the committed map names, every name of it invented: of its buildings, a hall of two
  *  looks, one of them staged, a lodge of one unnamed look, and a keep in a set every nation shares. */
 export const COMMITTED_MAP_NAMES: MapContentNames = {
-  tribes: ['fjordfolk', 'marshfolk', 'elk', 'hare'],
-  species: ['elk', 'hare'],
-  jobs: ['porter', 'warden', 'grown'],
-  goods: ['timber', 'flint', 'mead', 'axe', 'mail', 'shoes'],
-  vehicles: ['barrow', 'skiff'],
+  tribes: TRIBES,
+  species: SPECIES,
+  jobs: JOBS,
+  people: peopleTable(COMMITTED_PEOPLE_ROWS),
+  goods: GOODS,
+  vehicles: VEHICLES,
   buildings: ['hall', 'lodge', 'keep'],
   experienceTracks: ['hauling'],
   palettes: ['cloak_grey', 'cloak_red'],
@@ -59,9 +94,12 @@ export const COMMITTED_MAP_NAMES: MapContentNames = {
       { good: 'mail', slot: 'armor' },
       { good: 'shoes', slot: 'boots' },
     ],
-    holders: [{ job: 'warden', goods: ['axe', 'mead', 'mail', 'shoes'] }],
+    holders: [
+      { job: 'warden', goods: ['axe', 'mead', 'mail', 'shoes'] },
+      { job: 'pikeman', goods: ['mail', 'shoes'] },
+    ],
   },
-  bodies: ['porter', 'warden'],
+  bodies: ['porter', 'warden', 'civilian', 'woman', 'soldier_unarmed', 'pikeman', 'hero_unarmed'],
   aliases: {},
 };
 

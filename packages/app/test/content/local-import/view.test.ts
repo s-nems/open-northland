@@ -19,6 +19,7 @@ const VIEW = {
     tribes: [{ typeId: 1, id: 'viking' }],
     goods: [{ typeId: 1, id: 'wood' }],
     vehicles: [{ typeId: 1, id: 'handcart' }],
+    weapons: [],
     landscapeGfx: [{ index: 0, editName: 'tree pine' }],
     animals: [{ tribeType: 10, hitpointsAdult: 100 }],
     jobExperience: [{ typeId: 3, id: 'collector_wood' }],

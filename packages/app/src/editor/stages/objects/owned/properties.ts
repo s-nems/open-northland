@@ -1,6 +1,6 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import type { OwnedUnit } from '@open-northland/editor/objects';
+import { isFigure, type OwnedUnit } from '@open-northland/editor/objects';
 import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setHidden, setTip } from '../../../../hud/dom/parts/dom.js';
@@ -28,7 +28,7 @@ import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from 
 import { bodyBlock, peopleBody } from './body.js';
 import { clothingSection } from './clothing.js';
 import type { Crew } from './crew.js';
-import { equipmentBlock, peopleHolder, takesGoods } from './equipment.js';
+import { equipmentBlock, peopleHolder } from './equipment.js';
 import { experienceSection } from './experience.js';
 import { familySection } from './family.js';
 import { givenName, type IdentityDeps, identitySection } from './identity.js';
@@ -120,8 +120,7 @@ export interface OwnedProperties {
 function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
     // „Zachowanie” edits the traits it offers; the others stay the map's.
-    behaviour:
-      unit.kind === 'person' && unit.behavior?.some((trait) => !OFFERED_BEHAVIOUR.has(trait)) === true,
+    behaviour: isFigure(unit) && unit.behavior?.some((trait) => !OFFERED_BEHAVIOUR.has(trait)) === true,
   };
   return KEPT_FIELDS.filter((field) => held[field]);
 }
@@ -167,7 +166,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   };
 
   const traits: Section<OwnedUnit> = (unit) => {
-    if (unit.kind !== 'person') return null;
+    if (!isFigure(unit)) return null;
     const holder = peopleBody(
       [unit],
       deps.choices,
@@ -177,21 +176,20 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return { id: 'traits', title: own.traits, rows: bodyBlock(deps, holder) };
   };
   const behaviour: Section<OwnedUnit> = (unit) => {
-    if (unit.kind !== 'person') return null;
+    if (!isFigure(unit)) return null;
     const holder = peopleBehaviour(
       [unit],
+      deps.choices,
       () => scope.script,
       (next) => deps.commit(next, 'behaviour', unit),
-      deps.choices.isHero,
     );
     return behaviourView(own.behaviours.title, behavioursOn(holder), behaviourRows(deps.words, holder));
   };
   const equipment: Section<OwnedUnit> = (unit) => {
     if (unit.kind !== 'person') return null;
-    // What a map already gives a monster stays in view, so the author can take it off.
-    if (!takesGoods(deps.choices, unit) && unit.equipment === undefined) return null;
     const holder = peopleHolder(
       [unit],
+      deps.choices,
       own.equipment.nothing,
       () => scope.script,
       (next) => deps.commit(next, 'equipment', unit),
@@ -226,12 +224,11 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const kind = deps.names.unitName(unit);
     // A person the game names stands under his name, his trade beside what he is.
     const given = givenName(scope, unit, deps.model.meta.language);
+    // A monster reads as a person does: it is one of the people of its species.
+    const kindWord = own.kinds[unit.kind === 'monster' ? 'person' : unit.kind];
     return inspectorHeader({
       title: given ?? kind,
-      kind:
-        given === null
-          ? own.kinds[unit.kind]
-          : formatMessage(own.kindAndTrade, { kind: own.kinds[unit.kind], trade: kind }),
+      kind: given === null ? kindWord : formatMessage(own.kindAndTrade, { kind: kindWord, trade: kind }),
       owner,
       paint: (image) => deps.picture(image, unit),
     });

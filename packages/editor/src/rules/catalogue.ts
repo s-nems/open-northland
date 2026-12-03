@@ -1,4 +1,5 @@
 import {
+  type AnimalAge,
   MISSION_REMOVED_VEHICLES,
   MISSION_TELEPORT_HUMANS,
   MISSION_TELEPORT_VEHICLES,
@@ -42,6 +43,8 @@ export type ActionKind = ActionLine['kind'];
 type GoalOf<Op extends ConditionKind> = Extract<ConditionLine, { readonly kind: Op }>;
 type ResultOf<Op extends ActionKind> = Extract<ActionLine, { readonly kind: Op }>;
 type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
+/** The slot a line shows the people of its figure in, beside its fields' own. */
+type ShownOf<Line> = Line extends { readonly figure: unknown } ? typeof TRIBE_FIELD : never;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
 export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
@@ -81,7 +84,7 @@ interface Row<Line> {
   /** The field or count figure whose number picks the template's plural form. */
   readonly counted?: string;
   /** Fields the sentence shows only while they hold another value than their neutral one. */
-  readonly optional?: { readonly [F in FieldOf<Line>]?: Neutral };
+  readonly optional?: { readonly [F in FieldOf<Line> | ShownOf<Line>]?: Neutral };
   readonly readings?: Readings<Line>;
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
@@ -174,7 +177,7 @@ export const TRIBE_FIELD = 'tribe';
  *  hide at rest. */
 const SPAWN_PARTS = { tribe: SEAT_TRIBE, into: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
-const ADULT_ANIMAL = 'adult';
+const ADULT_ANIMAL: AnimalAge = 'adult';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
 const SINGLE_SIZE = 1;
 const CLEARING_SIZE = 0;
@@ -269,7 +272,7 @@ export const GOAL_ROWS = {
     counted: 'count',
     aliases: ['job', 'workplace', 'worker'],
   },
-  peopleHaveJob: { category: 'people', aliases: ['job', 'profession'] },
+  peopleHaveProfession: { category: 'people', aliases: ['job', 'profession'] },
   groupGone: {
     category: 'people',
     readings: byGroup('group', EVERY_GROUP),
@@ -365,7 +368,11 @@ export const GOAL_ROWS = {
   },
   tradedGoodsAmount: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
   goodProducible: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['produce', 'technology'] },
-  jobDiscovered: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['job', 'technology'] },
+  professionDiscovered: {
+    category: 'goods',
+    optional: { tribe: SEAT_TRIBE },
+    aliases: ['job', 'technology'],
+  },
   chestInArea: { category: 'goods', aliases: ['chest', 'treasure'] },
 
   objectAtPoint: { category: 'map', aliases: ['landscape', 'object'] },
@@ -618,8 +625,12 @@ export const RESULT_ROWS = {
     optional: { tribe: SEAT_TRIBE },
     aliases: [...UNLOCK, 'house', 'ban'],
   },
-  discoverJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
-  allowJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job', 'ban'] },
+  discoverProfession: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
+  allowProfession: {
+    category: 'goods',
+    optional: { tribe: SEAT_TRIBE },
+    aliases: [...UNLOCK, 'job', 'ban'],
+  },
   discoverGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good'] },
   allowGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good', 'ban'] },
   dropChest: {
@@ -852,7 +863,7 @@ export const SHORTCUT_ROWS = {
   /** A toward B, then B toward A, on by default. */
   bothWays: { first: 'setStance', second: 'setStance', onByDefault: true },
   unlockHouse: { first: 'allowHouseType', second: 'discoverHouseType', onByDefault: false },
-  unlockJob: { first: 'allowJob', second: 'discoverJob', onByDefault: false },
+  unlockJob: { first: 'allowProfession', second: 'discoverProfession', onByDefault: false },
   unlockGood: { first: 'allowGood', second: 'discoverGood', onByDefault: false },
 } as const satisfies Readonly<
   Record<string, { readonly first: ActionKind; readonly second: ActionKind; readonly onByDefault: boolean }>

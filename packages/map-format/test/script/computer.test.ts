@@ -41,8 +41,7 @@ describe('computer seats', () => {
       kind: 'spawnPeople',
       weight: 1,
       condition: 'c5',
-      tribe: 'frank',
-      job: 'soldier',
+      figure: { profession: 'soldier' },
       into: 'none',
     };
     expect(

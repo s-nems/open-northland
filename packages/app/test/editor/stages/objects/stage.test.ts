@@ -15,6 +15,7 @@ import {
 import { halfCellToScreen } from '@open-northland/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { JOB_OF } from '../../../../../editor/test/fixtures/people.js';
 import { openGround, uniformGround } from '../../../../../editor/test/support/ground.js';
 import { CLICK_TOLERANCE_PX } from '../../../../src/editor/controls/pointer-buttons.js';
 import type { NodeRange } from '../../../../src/editor/layers/range.js';
@@ -34,7 +35,7 @@ import { createObjectsStage } from '../../../../src/editor/stages/objects/stage.
 import type { PlayerChoices } from '../../../../src/editor/units/choices.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { stubClothing } from '../../support/clothing.js';
-import { CHOICES, HQ, WORLD } from '../../support/players-stage.js';
+import { CHOICES, HQ, MONSTER, WORLD } from '../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
@@ -360,16 +361,19 @@ async function placingStage() {
   return { ...opened, pick };
 }
 
+/** The soldier class of the fixture's long sword, the weapon a soldier placed as it holds. */
+const SWORDSMAN = 'soldier_sword_long';
+const SWORD = 'sword_long';
 /** A soldier who may wear one armour, beside the woman, who holds nothing. */
 const ARMED_CHOICES: PlayerChoices = {
   ...CHOICES,
-  people: [...CHOICES.people, { slug: 'soldier_sword', name: 'Miecznik' }],
+  people: [...CHOICES.people, { slug: SWORDSMAN, name: 'Miecznik' }],
   goods: [...CHOICES.goods, { slug: 'armor_chain', name: 'Kolczuga' }],
   equipment: {
     held: (job, slot) =>
-      job === 'soldier_sword' && slot === 'armor' ? [{ slug: 'armor_chain', name: 'Kolczuga' }] : [],
-    holds: (job, good) => job === 'soldier_sword' && good === 'armor_chain',
-    wearer: (job) => (job === 'soldier_sword' ? 'fighter' : 'civilian'),
+      job === SWORDSMAN && slot === 'armor' ? [{ slug: 'armor_chain', name: 'Kolczuga' }] : [],
+    holds: (job, good) => job === SWORDSMAN && good === 'armor_chain',
+    wearer: (job) => (job === SWORDSMAN ? 'fighter' : 'civilian'),
     classWeapon: () => undefined,
   },
 };
@@ -649,7 +653,8 @@ describe('the Objects stage', () => {
     expect(model.main.script.units.at(-1)).toMatchObject({
       kind: 'person',
       seat: 0,
-      job: 'woman',
+      profession: 'civilian',
+      sex: 'female',
       hx: 5,
       hy: 5,
     });
@@ -681,8 +686,14 @@ describe('the Objects stage', () => {
     chooseTile(stage.element, 'Miecznik');
     pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
     for (const at of ARMED_AT) pick.picked(at, 1, PRESS);
+    // A soldier holds his class's weapon beside the goods chosen.
     expect(ARMED_AT.map((at) => armour(at))).toEqual(
-      ARMED_AT.map(() => expect.objectContaining({ equipment: { armor: 'armor_chain' } })),
+      ARMED_AT.map(() =>
+        expect.objectContaining({
+          profession: 'soldier',
+          equipment: { weapon: SWORD, armor: 'armor_chain' },
+        }),
+      ),
     );
     // A kind that holds nothing shows no goods to choose and places nobody armed.
     chooseTile(stage.element, 'Kobieta');
@@ -693,7 +704,7 @@ describe('the Objects stage', () => {
     chooseTile(stage.element, 'Miecznik');
     pickIn(kit(), 'unit.equipment.armor', 'brak');
     pick.picked(BARE_AT, 1, PRESS);
-    expect(armour(BARE_AT)).not.toHaveProperty('equipment');
+    expect(armour(BARE_AT)).toMatchObject({ equipment: { weapon: SWORD } });
     const [first] = ARMED_AT;
     if (first === undefined) throw new Error('no node');
     pick.picked(first, 1, { ...PRESS, alt: true });
@@ -716,11 +727,11 @@ describe('the Objects stage', () => {
     expect(block()?.querySelector('[data-key="unit.equipment.armor"]')?.textContent).toContain('różne');
     pickIn(block(), 'unit.equipment.armor', 'Kolczuga');
     expect(soldiers.map((at) => armour(at))).toEqual(
-      soldiers.map(() => expect.objectContaining({ equipment: { armor: 'armor_chain' } })),
+      soldiers.map(() => expect.objectContaining({ equipment: { weapon: SWORD, armor: 'armor_chain' } })),
     );
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.equipment', params: { count: 3 } });
     history.undo();
-    expect(armour(BARE_AT)).not.toHaveProperty('equipment');
+    expect(armour(BARE_AT)).toMatchObject({ equipment: { weapon: SWORD } });
     stage.dispose();
   });
 
@@ -2327,10 +2338,10 @@ describe('„Zaznacz” of the Objects stage', () => {
   it('names a man of no people and offers him no trade, which would leave his tribe of no people alone', async () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
-    const units = script.units.map((unit) => {
+    const units = script.units.map((unit): ScriptDocument['units'][number] => {
       if (unit.id !== 'u1' || unit.kind !== 'person') return unit;
-      const { tribe: _tribe, job: _job, ...placed } = unit;
-      return { ...placed, noPeople: true as const };
+      const { id, kind, hx, hy, seat } = unit;
+      return { id, kind, hx, hy, seat, noPeople: true as const };
     });
     model.setDocument(null, 'script', { ...script, units }, ['units']);
     const { stage, canvas } = await openedStage(model);
@@ -2452,7 +2463,7 @@ describe('a building’s workers and a person’s home and work', () => {
     buttonNamed(props(), 'Dodaj pracownika')?.click();
     const added = model.main.script.units.at(-1);
     expect(model.main.script.units).toHaveLength(before + 1);
-    expect(added).toMatchObject({ kind: 'person', seat: 0, job: 'carrier', work: 'u9' });
+    expect(added).toMatchObject({ kind: 'person', seat: 0, profession: 'carrier', work: 'u9' });
     expect(history.nextUndo?.name.key).toBe('objects.properties.steps.addWorker');
     history.undo();
     expect(model.main.script.units).toHaveLength(before);
@@ -2474,7 +2485,7 @@ describe('the inspector of the kinds a map rarely holds', () => {
   const CART_AT = { col: 7, row: 7 };
   const BEAR_AT = { col: 8, row: 5 };
   /** The fixture's content with a cart of twenty units and one carrier's seat, a carrier who gathers wood,
-   *  the headquarters read as a wonder and the carrier's trade as a monster's where a test asks. */
+   *  and the headquarters read as a wonder where a test asks. */
   const choicesWith = (extra: Partial<PlayerChoices> = {}): PlayerChoices => ({
     ...CHOICES,
     goods: [...CHOICES.goods, { slug: 'stone', name: 'Kamień' }],
@@ -2483,13 +2494,19 @@ describe('the inspector of the kinds a map rarely holds', () => {
     crewRules: {
       vehicle: (vehicle) =>
         vehicle === 'cart' ? { seats: 1, admits: (job) => job === 'carrier', boarded: false } : undefined,
+      jobOf: JOB_OF,
     },
     ...extra,
   });
-  const modelWith = (units: readonly ScriptDocument['units'][number][]) => {
+  const modelWith = (
+    units: readonly ScriptDocument['units'][number][],
+    placed: (unit: ScriptDocument['units'][number]) => ScriptDocument['units'][number] = (unit) => unit,
+  ) => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
-    model.setDocument(null, 'script', { ...script, units: [...script.units, ...units] }, ['units']);
+    model.setDocument(null, 'script', { ...script, units: [...script.units.map(placed), ...units] }, [
+      'units',
+    ]);
     return model;
   };
   const inspector = (stage: { readonly element: HTMLElement }) =>
@@ -2506,12 +2523,13 @@ describe('the inspector of the kinds a map rarely holds', () => {
     );
 
   it('shows a wonder without stock or offers and a monster without goods or a trade to pick', async () => {
-    const model = modelWith([
-      { id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, houseType: 'hq', set: 'viking' },
-    ]);
+    const model = modelWith(
+      [{ id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, houseType: 'hq', set: 'viking' }],
+      (unit) =>
+        unit.id === 'u1' ? { id: unit.id, kind: 'monster', hx: 1, hy: 1, seat: 0, species: MONSTER } : unit,
+    );
     const choices = choicesWith({
       wonders: [{ slug: 'headquarters', name: 'Piramida', tribe: 'viking' }],
-      monsters: [{ tribe: 'viking', job: 'carrier', name: 'Wężołak' }],
     });
     const { stage, canvas } = await openedStage(model, undefined, undefined, null, choices);
     click(canvas, 3, 3);
@@ -2521,6 +2539,27 @@ describe('the inspector of the kinds a map rarely holds', () => {
     expect(inspector(stage)?.querySelector('.editor-objects__title')?.textContent).toBe('Wężołak');
     expect(sections(stage)).not.toContain('equipment');
     expect(inspector(stage)?.querySelector('[data-key="unit.job"]')).toBeNull();
+    stage.dispose();
+  });
+
+  it('writes a person’s people only where it is not his seat’s, and turns him into a monster and back', async () => {
+    const model = modelWith([]);
+    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());
+    const first = () => model.main.script.units.find((unit) => unit.id === 'u1');
+    click(canvas, 1, 1);
+    pickIn(inspector(stage), 'unit.people', 'Frank');
+    expect(first()).toMatchObject({ kind: 'person', tribe: 'frank', profession: 'carrier' });
+    // The seat is a viking's, so a viking of it names no people.
+    pickIn(inspector(stage), 'unit.people', 'Wiking');
+    expect(first()).toEqual({ id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier' });
+    pickIn(inspector(stage), 'unit.people', 'Wężołak');
+    expect(first()).toEqual({ id: 'u1', kind: 'monster', hx: 1, hy: 1, seat: 0, species: MONSTER });
+    expect(inspector(stage)?.querySelector('.editor-objects__title')?.textContent).toBe('Wężołak');
+    pickIn(inspector(stage), 'unit.people', 'Wiking');
+    expect(first()).toMatchObject({ kind: 'person', seat: 0 });
+    expect(first()).not.toHaveProperty('tribe');
+    for (let step = 0; step < 4; step++) history.undo();
+    expect(first()).toEqual({ id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier' });
     stage.dispose();
   });
 

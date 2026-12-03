@@ -112,7 +112,7 @@ export const addons = {
       keepPoint: 'Keep point',
       keepRange: 'Keep stands within',
       tribe: 'Tribe of the men',
-      jobMix: 'Trades of the men',
+      soldierMix: 'Trades of the men',
       launches: 'Scheduled attacks',
       repeatEvery: 'Then one more attack every',
       waves: 'Sizes of the repeats, in turn',
@@ -169,7 +169,11 @@ export const addons = {
       count: 'How many',
     },
     tables: {
-      jobMix: { add: 'Add a trade', remove: 'Delete the trade', last: 'The men need one trade at least.' },
+      soldierMix: {
+        add: 'Add a trade',
+        remove: 'Delete the trade',
+        last: 'The men need one trade at least.',
+      },
       launches: {
         add: 'Add an attack',
         remove: 'Delete the attack',

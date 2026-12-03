@@ -32,9 +32,17 @@ export const itRefusedMap = {
         one: 'La mappa usa un animale che questa versione del gioco non ha: {names}.',
         many: 'La mappa usa animali che questa versione del gioco non ha: {names}.',
       },
-      job: {
+      profession: {
         one: 'La mappa usa una professione che questa versione del gioco non ha: {names}.',
         many: 'La mappa usa professioni che questa versione del gioco non ha: {names}.',
+      },
+      monster: {
+        one: 'La mappa usa un mostro che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa mostri che questa versione del gioco non ha: {names}.',
+      },
+      hero: {
+        one: 'La mappa usa un eroe che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa eroi che questa versione del gioco non ha: {names}.',
       },
       good: {
         one: 'La mappa usa una merce che questa versione del gioco non ha: {names}.',
@@ -82,11 +90,24 @@ export const itRefusedMap = {
     buildingNotStaged:
       "La mappa usa l'edificio «{houseType}» dell'insieme «{set}» alla fase {stage}, e questa versione del gioco ne ha una sola fase.",
     unfitEquipment:
-      "Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto dell'equipaggiamento.",
+      "Una persona («{profession}») ha «{good}», che non può portare in quel posto dell'equipaggiamento.",
     unfitBody:
-      'Un bambino («{job}») ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
+      'Un bambino ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
     notChest: 'La mappa indica il contenuto di una cassa per «{name}», che non è una cassa.',
+    unofferedFigure:
+      'La mappa usa «{who}» della tribù «{tribe}», che in questa versione del gioco quella tribù non ha.',
+    unofferedIdentity: 'La mappa usa «{who}», che in questa versione del gioco nessuna tribù ha.',
+    notAPeople: 'La mappa crea una persona della tribù «{tribe}», che è una tribù di mostri o di animali.',
+    noOwnPeople:
+      'Il giocatore {seat} gioca con «{tribe}», una tribù di mostri o di animali, e una sua persona non indica la propria tribù.',
+    editorNoOwnPeople:
+      "Un giocatore (nell'editor: giocatore {seat}) gioca con «{tribe}», una tribù di mostri o di animali, e una sua persona non indica la propria tribù.",
+    noSeatTribe:
+      "Qualcosa sulla mappa appartiene al giocatore {seat}, che sulla mappa non c'è, e non indica la propria tribù.",
+    editorNoSeatTribe:
+      "Qualcosa sulla mappa appartiene a un giocatore che sulla mappa non c'è (nell'editor: giocatore {seat}) e non indica la propria tribù.",
+    noPeopleNamed: 'Una regola della mappa crea una persona senza indicarne la tribù.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: "Un'aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c'è.",
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',

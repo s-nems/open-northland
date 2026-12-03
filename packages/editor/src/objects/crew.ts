@@ -1,10 +1,12 @@
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { JobOf } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /** What the crews read of the content. */
 export interface CrewRules {
+  readonly jobOf: JobOf;
   /** What vehicle type `vehicle` seats: how many people in all, its commander among them, whether it
    *  takes a person of trade `job`, and whether its crew starts aboard as a ship's does. Undefined for a
    *  type that seats nobody or that the content lacks. */
@@ -39,7 +41,8 @@ function refusalOf(
   const type = rules.vehicle(vehicle.vehicleType);
   if (type === undefined) return 'noSeats';
   if (person.seat !== vehicle.seat) return 'otherOwner';
-  if (person.job === undefined || !type.admits(person.job)) return 'job';
+  const job = rules.jobOf(person);
+  if (job === undefined || !type.admits(job)) return 'job';
   return seated >= type.seats ? 'full' : null;
 }
 

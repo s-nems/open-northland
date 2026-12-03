@@ -1,3 +1,4 @@
+import { SOLDIER_PROFESSION } from '@open-northland/data';
 import {
   addBan,
   bannedName,
@@ -11,6 +12,7 @@ import {
   BAN_KINDS,
   type Ban,
   type BanKind,
+  Figure,
   type RuleId,
   type ScriptDocument,
   storedIn,
@@ -20,6 +22,7 @@ import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, countText, formatMessage } from '../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
+import type { NamedKind } from '../../units/choices.js';
 import { listHead } from '../../units/list.js';
 import { contentName } from '../../units/names.js';
 import { type PlayersContext, ruleLink } from './context.js';
@@ -29,21 +32,30 @@ type SeatEntry = ScriptDocument['seats'][number];
 
 export const ADD_BAN_KEY = 'bans.add';
 /** What each action that lifts a map ban lifts („zdejmij zakaz mapy”): the kind
- *  of ban and the field that names the thing. */
+ *  of ban and the field that names the thing, a profession by the figure of who takes it up. */
 const LIFTS: ReadonlyMap<ConditionKind | ActionKind, { readonly kind: BanKind; readonly field: string }> =
   new Map<ActionKind, { readonly kind: BanKind; readonly field: string }>([
-    ['allowJob', { kind: 'job', field: 'job' }],
+    ['allowProfession', { kind: 'profession', field: 'figure' }],
     ['allowHouseType', { kind: 'houseType', field: 'houseType' }],
     ['allowGood', { kind: 'good', field: 'good' }],
   ]);
 /** The field of a lifting action that names the player. */
 const SEAT_FIELD = 'seat';
+const TRIBE_FIELD = 'tribe';
+/** The words of each kind of ban's thing among the content's names. */
+const NAMED: Readonly<Record<BanKind, NamedKind>> = {
+  profession: 'job',
+  houseType: 'houseType',
+  good: 'good',
+};
 
 /** One lift of a map ban a rule the game plays makes for a seat: of one thing, for one tribe. */
 export interface Lift {
   readonly rule: RuleId;
   readonly kind: BanKind;
+  /** The people the line names; undefined where its figure leaves them to the seat. */
   readonly tribe: unknown;
+  /** The house type or good, or the figure of a profession. */
   readonly name: unknown;
 }
 
@@ -55,13 +67,32 @@ export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
     const line = index.rule(use.rule)?.rule.actions[use.index];
     if (lift === undefined || line === undefined) return [];
     const { kind, field } = lift;
-    return [{ rule: use.rule, kind, tribe: storedIn(line, 'tribe'), name: storedIn(line, field) }];
+    const name = storedIn(line, field);
+    if (kind !== 'profession') return [{ rule: use.rule, kind, tribe: storedIn(line, TRIBE_FIELD), name }];
+    const figure = Figure.safeParse(name);
+    if (!figure.success || 'species' in figure.data) return [];
+    return [{ rule: use.rule, kind, tribe: figure.data.tribe, name: figure.data }];
   });
 }
 
-/** Whether `lift` lifts the ban `row`: the same kind, tribe and thing, as the game matches them. */
-export const lifts = (lift: Lift, ban: Ban) =>
-  lift.kind === ban.kind && lift.tribe === ban.tribe && lift.name === bannedName(ban);
+/** Whether `lift` lifts the ban `ban` of a seat of people `own`: the same kind, people and thing, as
+ *  the game matches them. A soldier's lift counts whatever weapon it names, since the ban holds every
+ *  class. */
+export function lifts(lift: Lift, ban: Ban, own: string | undefined): boolean {
+  if (lift.kind !== ban.kind || (lift.tribe ?? own) !== (ban.tribe ?? own)) return false;
+  switch (ban.kind) {
+    case 'houseType':
+      return lift.name === ban.houseType;
+    case 'good':
+      return lift.name === ban.good;
+    case 'profession': {
+      const figure = Figure.safeParse(lift.name);
+      if (!figure.success || 'species' in figure.data) return false;
+      const { profession, hero, stage, sex } = figure.data;
+      return profession === ban.profession && hero === ban.hero && stage === ban.stage && sex === ban.sex;
+    }
+  }
+}
 
 /** The lifting rules the note links to by name; the rest it counts. Editor design value. */
 const SHOWN_RULES = 8;
@@ -89,7 +120,12 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
   function draw(view: PlayersView, entry: SeatEntry): void {
     const { seat, tribe } = entry;
     const bans = bansOf(view.script, seat);
-    const name = (kind: BanKind, slug: string) => contentName(ctx.words, ctx.choices, kind, slug);
+    const people = ctx.choices.played;
+    /** A banned thing in the game's words: the soldier as every class of his, anything else by name. */
+    const name = (kind: BanKind, slug: string) =>
+      kind === 'profession' && people.identityOf(slug)?.profession === SOLDIER_PROFESSION
+        ? own.soldier
+        : contentName(ctx.words, ctx.choices, NAMED[kind], slug);
     const tribeName = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
 
     const title = element('h4', 'editor-players__label');
@@ -106,13 +142,11 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       write(caption, own.kinds[kind]);
       line.append(caption);
       for (const [at, { row, index: place }] of ofKind.entries()) {
+        const banned = name(kind, bannedName(row, people));
         const label =
-          row.tribe === tribe
-            ? name(kind, bannedName(row))
-            : formatMessage(own.otherTribe, {
-                name: name(kind, bannedName(row)),
-                tribe: tribeName(row.tribe),
-              });
+          row.tribe === undefined
+            ? banned
+            : formatMessage(own.otherTribe, { name: banned, tribe: tribeName(row.tribe) });
         const chip = button('editor-players__ban', GLYPH.close);
         chip.prepend(label);
         chip.setAttribute(KEY_ATTRIBUTE, `bans.${kind}.${at}`);
@@ -128,8 +162,8 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const offered = ctx.choices.bansOf(tribe);
     const banned = new Set(
       bans
-        .filter(({ row }) => row.tribe === tribe)
-        .map(({ row }) => `${row.kind}${SEPARATOR}${bannedName(row)}`),
+        .filter(({ row }) => row.tribe === undefined)
+        .map(({ row }) => `${row.kind}${SEPARATOR}${bannedName(row, people)}`),
     );
     const entries: DropdownEntry<string>[] = [
       { id: '', label: own.add, disabled: true },
@@ -139,7 +173,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
           .filter((choice) => !banned.has(`${kind}${SEPARATOR}${choice.slug}`))
           .map((choice) => ({
             id: `${kind}${SEPARATOR}${choice.slug}`,
-            label: choice.name,
+            label: name(kind, choice.slug),
             ...(choice.detail === undefined ? {} : { detail: choice.detail }),
           })),
       })),
@@ -153,7 +187,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
         const at = id.indexOf(SEPARATOR);
         const kind = BAN_KINDS.find((each) => each === id.slice(0, at));
         if (kind !== undefined)
-          commit(seat, 'ban', (script) => addBan(script, seat, tribe, kind, id.slice(at + 1)));
+          commit(seat, 'ban', (script) => addBan(script, seat, tribe, kind, id.slice(at + 1), people));
         add.setActive('');
       },
     });
@@ -161,17 +195,17 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     setTip(add.button, own.note);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
-    if (bans.length > 0) nodes.push(liftingNote(seat, bans));
+    if (bans.length > 0) nodes.push(liftingNote(entry, bans));
     root.replaceChildren(listHead(title, addField), ...nodes);
   }
 
   /** The rules the game plays that lift one of `bans`, by number and name, each a link to the rule. */
-  function liftingNote(seat: number, bans: readonly { readonly row: Ban }[]): HTMLElement {
+  function liftingNote({ seat, tribe }: SeatEntry, bans: readonly { readonly row: Ban }[]): HTMLElement {
     const line = element('p', 'editor-note editor-players__lifting');
     const rules = [
       ...new Set(
         liftsOf(index, seat)
-          .filter((lift) => bans.some(({ row }) => lifts(lift, row)))
+          .filter((lift) => bans.some(({ row }) => lifts(lift, row, tribe)))
           .map((lift) => lift.rule),
       ),
     ];

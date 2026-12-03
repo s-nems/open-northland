@@ -49,8 +49,8 @@ function scriptDocument(): ScriptDocument {
     signals: [],
     tributes: [{ id: 'tr1' }],
     units: [
-      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
-      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
+      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier', group: 'gp200' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, profession: 'carrier' },
     ],
     families: [],
     start: { papers: [], bans: [], weather: [] },

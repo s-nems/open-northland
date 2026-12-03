@@ -4,6 +4,7 @@ import { createProblemChecker } from '../../src/check/checker.js';
 import { subjectKey } from '../../src/check/subject.js';
 import type { MapModel } from '../../src/model/index.js';
 import type { LinkRules } from '../../src/objects/links.js';
+import { JOB_OF } from '../fixtures/people.js';
 import { openWithScript } from '../fixtures/rules.js';
 
 /** The house type of a headquarters. */
@@ -19,6 +20,7 @@ export const MONSTER = 'weresnake';
 
 /** Links that know no building: the checks of a fixture without content read none of them. */
 export const UNKNOWN_LINKS: LinkRules = {
+  jobOf: JOB_OF,
   building: () => undefined,
   person: () => ({ home: false, work: false }),
 };

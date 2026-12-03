@@ -97,7 +97,7 @@ export const addons = {
       keepPoint: '要塞點',
       keepRange: '建築所在半徑',
       tribe: '部隊的民族',
-      jobMix: '部隊的職業組成',
+      soldierMix: '部隊的職業組成',
       launches: '預定的進攻',
       repeatEvery: '之後再次進攻的間隔',
       waves: '後續各波的規模（依次）',
@@ -154,7 +154,7 @@ export const addons = {
       count: '人數',
     },
     tables: {
-      jobMix: { add: '新增職業', remove: '刪除職業', last: '部隊至少需要一種職業。' },
+      soldierMix: { add: '新增職業', remove: '刪除職業', last: '部隊至少需要一種職業。' },
       launches: { add: '新增進攻', remove: '刪除進攻', last: '圍城至少需要一次進攻。' },
       waves: { add: '新增攻擊波', remove: '刪除攻擊波', last: '重複的進攻至少需要一個攻擊波。' },
       targets: { add: '新增進攻目標', remove: '刪除進攻目標', last: '圍城至少需要一個進攻目標。' },

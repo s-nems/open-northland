@@ -13,6 +13,7 @@ export {
   type Shortcut,
   TRAIT_PRESETS,
 } from './catalogue.js';
+export { JOB_SLOT, type LinePeople } from './figure-slots.js';
 export {
   addFollowing,
   derivedLink,
@@ -129,6 +130,7 @@ export {
   type SiegeTable,
   setSiegeCell,
   siegeColumnBounds,
+  siegeSoldierJob,
   siegeTableState,
 } from './modules/siege-rows.js';
 export { attitudeChange } from './recipes/attitude.js';

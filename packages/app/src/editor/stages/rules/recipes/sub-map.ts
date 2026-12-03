@@ -1,4 +1,5 @@
 import { hexDistanceBetween, type Seat, type SubMapId } from '@open-northland/data';
+import { isFigure } from '@open-northland/editor/objects';
 import { type PlaceChoice, subMapTrip } from '@open-northland/editor/rules';
 import type { AreaId, Place } from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -54,7 +55,7 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
       area.kind === 'area' &&
       units.some(
         (unit) =>
-          (unit.kind === 'person' || unit.kind === 'vehicle') &&
+          (isFigure(unit) || unit.kind === 'vehicle') &&
           unit.seat === seat &&
           hexDistanceBetween(unit.hx, unit.hy, area.hx, area.hy) <= area.range,
       )

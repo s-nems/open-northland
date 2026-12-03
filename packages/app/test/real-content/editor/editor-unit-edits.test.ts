@@ -67,8 +67,12 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
           meta: model.meta,
         });
       const before = model.main.script.units;
+      const documentsOf = (units: readonly Unit[]) => ({
+        units: [...units],
+        seats: model.main.script.seats,
+      });
       const opened = build({ terrain: { kind: 'whole', terrain: model.main.terrain }, ...lowered(before) });
-      const join = joinUnits(opened.snapshot, before);
+      const join = joinUnits(opened.snapshot, documentsOf(before));
 
       // Of each kind, units the world placed: some moved, one deleted, one copied a few nodes on.
       const placed = (kind: Unit['kind']) =>
@@ -92,10 +96,10 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
         ...before.filter((unit) => !deleted.has(unit.id)).map((unit) => moved.get(unit.id) ?? unit),
         ...copies,
       ];
-      const drawn = drawUnitEdits(join, after);
+      const drawn = drawUnitEdits(join, documentsOf(after));
       const rebuilt = build({ terrain: null, ...lowered(after) });
-      const drawnJoin = joinUnits(drawn.snapshot, after);
-      const rebuiltJoin = joinUnits(rebuilt.snapshot, after);
+      const drawnJoin = joinUnits(drawn.snapshot, documentsOf(after));
+      const rebuiltJoin = joinUnits(rebuilt.snapshot, documentsOf(after));
 
       let compared = 0;
       for (const unit of after) {
@@ -112,7 +116,7 @@ describe.skipIf(!hasRealIr())('the unit edits drawn before the editor world is r
           unitEntitiesAt(rebuilt.snapshot, unit.hx, unit.hy),
         );
       // Once the rebuilt world is shown, nothing it refused is drawn.
-      expect(drawUnitEdits(rebuiltJoin, after).snapshot).toBe(rebuilt.snapshot);
+      expect(drawUnitEdits(rebuiltJoin, documentsOf(after)).snapshot).toBe(rebuilt.snapshot);
     },
     TIMEOUT_MS,
   );

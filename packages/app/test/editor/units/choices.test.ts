@@ -2,7 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { VIKING } from '../../../src/catalog/buildings.js';
 import { BYZANTINE, FRANK } from '../../../src/catalog/civilizations.js';
-import { JOB_HERO_SWORD, JOB_HEROINE_BOW } from '../../../src/catalog/jobs.js';
+import { JOB_HERO_SWORD, JOB_HEROINE_BOW, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
 import { playerChoices } from '../../../src/editor/units/choices.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 
@@ -17,11 +17,11 @@ const names = {
 describe('playerChoices', () => {
   it('offers a ban only what it acts on, and tells two records of one name apart by their slugs', () => {
     const offered = playerChoices(sandboxContent(), names).bansOf('viking');
-    const jobs = offered.job.map((choice) => choice.slug);
-    expect(jobs).toEqual(
-      expect.arrayContaining(['builder', 'collector', 'trader', 'soldier_unarmed', 'soldier_bow']),
-    );
+    const jobs = offered.profession.map((choice) => choice.slug);
+    expect(jobs).toEqual(expect.arrayContaining(['builder', 'collector', 'trader', 'soldier_unarmed']));
+    // A ban of the soldier bans every class, so no class is offered beside it.
     for (const untaken of [
+      'soldier_bow',
       'baby_male',
       'child_female',
       'woman',
@@ -48,7 +48,18 @@ describe('playerChoices', () => {
   });
 
   it('offers the life stages youngest first, babies too, and each monster as its people’s unarmed fighter', () => {
-    const choices = playerChoices(sandboxContent(), names);
+    const base = sandboxContent();
+    // A monster people is one the pack permits jobs and no house; the sandbox permits nothing.
+    const monsterPeoples = new Set(['weresnake', 'werewolf', 'dragon']);
+    const content: ContentSet = {
+      ...base,
+      tribes: base.tribes.map((tribe) =>
+        monsterPeoples.has(tribe.id)
+          ? { ...tribe, permissions: { job: [JOB_SOLDIER_UNARMED], house: [], good: [] } }
+          : tribe,
+      ),
+    };
+    const choices = playerChoices(content, names);
     expect(choices.lifeStages.map((choice) => choice.slug)).toEqual([
       'baby_female',
       'baby_male',
@@ -57,11 +68,12 @@ describe('playerChoices', () => {
       'woman',
       'civilian',
     ]);
-    expect(choices.monsters.map(({ tribe, job }) => [tribe, job])).toEqual([
-      ['weresnake', 'soldier_unarmed'],
-      ['werewolf', 'soldier_unarmed'],
-      ['dragon', 'soldier_unarmed'],
+    expect(choices.monsters.map(({ species, tribe, job }) => [species, tribe, job])).toEqual([
+      ['weresnake', 'weresnake', 'soldier_unarmed'],
+      ['werewolf', 'werewolf', 'soldier_unarmed'],
+      ['dragon', 'dragon', 'soldier_unarmed'],
     ]);
+    expect(choices.monsterPeoples).toEqual(choices.monsters);
   });
 
   it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa, and names a figure by its look', () => {

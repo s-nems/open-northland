@@ -24,8 +24,8 @@ relative path and mirror `src/`.
   bounds, a map's files, assets and picture reading, the meta document, rules fingerprint, version.
 - `content/`: the pack names a map may hold, the alias rewrite, the conversion view.
 - `terrain/`: the terrain document, its lanes decoded and encoded, the lane codec, ground materials.
-- `script/`: the script document, a building's identity, typed lines and their kinds, masks,
-  computer seats.
+- `script/`: the script document, a building's and a person's identity, typed lines and their kinds,
+  masks, computer seats.
 - `modules/`: the script's modules, their fit paths and their texts.
 - `texts/`: the texts and briefing documents, and the documents read in the format's own shape.
 - `derive/` computed lanes, `validate/` the loader's check, `lower/` to the world build, `migrate/`
@@ -51,6 +51,8 @@ The rule is MAP-FORMAT.md "Content names".
   return current names (`currentNames`, `currentScript`, `currentTerrain`), so it needs no step.
 - Spellings of the original fixed before 0.9.0 live in `packages/map-import` alone.
 - The alias rewrite walks the places `forEachScriptName` (`validate/content.ts`) lists.
+- A person or monster is read through `forEachScriptFigure` (`validate/figures.ts`) wherever a document
+  names one, and lowered through `peopleIndex().played`; nothing else joins an identity to a job.
 
 ## Map format migration
 

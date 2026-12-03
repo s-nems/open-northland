@@ -40,12 +40,13 @@ export const OBJECT_CATEGORIES = [
 ] as const;
 export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
-/** The category each kind of unit counts under: animals by herd, a seat's buildings, people, vehicles and
- *  signposts each under their own. */
+/** The category each kind of unit counts under: animals by herd, a seat's buildings, people with its
+ *  monsters, vehicles and signposts each under their own. */
 const UNIT_CATEGORY = {
   animal: 'animals',
   building: 'buildings',
   person: 'people',
+  monster: 'people',
   vehicle: 'vehicles',
   signpost: 'signposts',
 } as const satisfies Readonly<Record<ScriptDocument['units'][number]['kind'], ObjectCategory>>;

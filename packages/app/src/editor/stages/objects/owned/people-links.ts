@@ -7,9 +7,9 @@ import {
   linkIndex,
   linkRolesOf,
   linkTo,
-  type NewOwnedUnit,
   type OwnedUnit,
   onLattice,
+  placedAs,
   storedLinks,
   unlink,
 } from '@open-northland/editor/objects';
@@ -319,7 +319,9 @@ export function createPeopleLinks(deps: PeopleLinksDeps): PeopleLinks {
     const tribe = scope.script.seats.find((row) => row.seat === seat)?.tribe;
     if (tribe === undefined) return;
     const door = choices.footprint(building, building)?.door ?? building;
-    const worker: NewOwnedUnit = { kind: 'person', seat, tribe, job, work: building.id };
+    const placed = placedAs({ tribe, job }, seat, tribe, choices.played);
+    if (placed?.kind !== 'person') return;
+    const worker = { ...placed, work: building.id };
     for (let ring = 1; ring <= WORKER_RINGS; ring++)
       for (let dy = -ring; dy <= ring; dy++)
         for (let dx = -ring; dx <= ring; dx++) {

@@ -185,16 +185,17 @@ export function createIdentity(
   }
 
   /** The tribe changes as one undo step; beside it the form says which map bans moved with it and how
-   *  many rules no longer lift them, since a rule lifts a ban for the tribe it names, and that a monster
-   *  people's player went to the map's plan. */
+   *  many rules no longer lift them, since a rule that names a tribe lifts a ban for that tribe, and
+   *  that a monster people's player went to the map's plan. */
   function changeTribe(seat: Seat, next: string): void {
     const view = ctx.read();
     const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
     if (held === undefined || held === next) return;
-    const moved = view.script.start.bans.filter((row) => row.seat === seat && row.tribe === held);
+    // A ban that names no people is of the seat's own, and so is a lift that names none.
+    const moved = view.script.start.bans.filter((row) => row.seat === seat && row.tribe === undefined);
     const stale = new Set(
       liftsOf(ctx.rules, seat)
-        .filter((lift) => moved.some((row) => lifts(lift, row)))
+        .filter((lift) => lift.tribe !== undefined && moved.some((row) => lifts(lift, row, held)))
         .map((lift) => lift.rule),
     ).size;
     const at = rowKey(seat, 'tribe');
@@ -325,7 +326,7 @@ export function createIdentity(
       // The monster peoples follow the civilizations, each saying that only the map's plan plays it.
       const peoples = [
         ...ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name })),
-        ...ctx.choices.monsters
+        ...ctx.choices.monsterPeoples
           .filter((choice) => ctx.choices.isMonster(choice.tribe))
           .map((choice) => ({ id: choice.tribe, label: choice.name, detail: own.monster.detail })),
       ];

@@ -8,6 +8,7 @@ import {
   type LandscapeKind,
   type OwnedKindOf,
 } from '../../src/objects/index.js';
+import { JOB_OF } from '../fixtures/people.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 8;
@@ -28,7 +29,7 @@ const kind = (name: string, category: LandscapeKind['category']): LandscapeKind 
 });
 const KINDS = new Map([['tree', kind('tree', 'plants')]]);
 /** A unit a seat owns counts under its kind and its trade. */
-const OWNED: OwnedKindOf = (unit) => (unit.kind === 'person' ? `person:${unit.job}` : unit.kind);
+const OWNED: OwnedKindOf = (unit) => (unit.kind === 'person' ? `person:${JOB_OF(unit)}` : unit.kind);
 
 /** Two trees, a decor the content lacks, a shoal, three deer, a person of the open seat 0 and one of the
  *  closed seat 1. */

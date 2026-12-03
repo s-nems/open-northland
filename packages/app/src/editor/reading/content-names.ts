@@ -1,5 +1,12 @@
 import { staticGroupsByLogicSoundType } from '@open-northland/audio';
-import { CHEST_TYPES, type ChestKind, type ContentSet, logicSoundCode } from '@open-northland/data';
+import {
+  CHEST_TYPES,
+  type ChestKind,
+  type ContentSet,
+  logicSoundCode,
+  peopleIndex,
+  peopleTable,
+} from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { localizedBuildingName } from '../../catalog/building-i18n.js';
 import type { UiString } from '../../content/gui/gfx.js';
@@ -10,8 +17,9 @@ import { goodName, messages } from '../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
 
-/** What a rule's sentence names from the data pack and the game's catalogues, the same on every map. */
-export type ContentNames = Pick<SentenceNames, 'content' | 'stance' | 'sound' | 'chestType'>;
+/** What a rule's sentence names from the data pack and the game's catalogues, the same on every map,
+ *  with the content's people, which say the job a line's figure is played as. */
+export type ContentNames = Pick<SentenceNames, 'content' | 'stance' | 'sound' | 'chestType' | 'people'>;
 
 /** The game's string tables, in the singular: the tribes names the animal species the app's catalogue
  *  leaves out, the jobs every job, soldier classes, heroes and animal ages among them. */
@@ -99,6 +107,7 @@ export function contentNames(
       const kind = (object === null ? undefined : chestKinds.get(object)) ?? 'wooden';
       return chestRewardLabel(chestNaming, kind, CHEST_TYPES[contents]) ?? undefined;
     },
+    people: peopleIndex(peopleTable(content)),
   };
 }
 

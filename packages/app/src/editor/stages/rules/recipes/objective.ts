@@ -275,6 +275,7 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
           after: { next: outcome.next, page: outcome.page },
         },
         { folder: own.names.objective, rule: said.rule, page: said.pageLabel },
+        ctx.reading.names.people,
       );
     },
     places: () => [

@@ -69,9 +69,12 @@ export function createRuleDialogs(deps: RuleDialogsDeps): RuleDialogs {
         context: reading.context,
         scale: deps.scale(),
         count: (from, to) =>
-          countText(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
+          countText(
+            list.bulk.willReplace,
+            replaceInRules(script(), ids, from, to, reading.names.people).replaced,
+          ),
         replace(from, to) {
-          const edit = replaceInRules(script(), ids, from, to);
+          const edit = replaceInRules(script(), ids, from, to, reading.names.people);
           deps.commitBulk(edit);
           deps.toast(countText(list.bulk.replaced, edit.replaced));
         },

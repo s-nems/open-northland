@@ -1,3 +1,4 @@
+import { peopleTable } from '@open-northland/data';
 import { assetIdOf } from '../../src/assets.js';
 import type { MapContentNames } from '../../src/content/names.js';
 import type { MapAssetFile, MapFiles } from '../../src/files.js';
@@ -5,6 +6,7 @@ import { encodeIndexSet, encodeLane } from '../../src/terrain/lanes.js';
 import type { FindingPlace } from '../../src/validate/findings.js';
 import { validateMap } from '../../src/validate/validate.js';
 import { MAP_FORMAT_VERSION } from '../../src/version.js';
+import { peopleRows } from '../support/people-rows.js';
 
 export const MAP = '0b8f6a52-3c1d-4e7a-9f2b-6d5c4e3a2b1c';
 export const PACK = 'c0ffee'.padEnd(64, '0');
@@ -15,13 +17,30 @@ const SIDE = 2;
 const CELLS = SIDE * SIDE;
 const cells = (value: number) => encodeLane(new Array<number>(CELLS).fill(value));
 
-/** The names of a small data pack: what the valid map names, and nothing else. */
+const TRIBES = ['viking', 'saracen', 'bears', 'werewolf'];
+const JOBS = ['carrier', 'civilian', 'child_male', 'soldier_unarmed', 'soldier_sword', 'hero_unarmed'];
+const GOODS = ['wood', 'stone', 'shoes', 'mead', 'armor_leather', 'sword_short'];
+const VEHICLES = ['handcart'];
+
+/** The names of a small data pack: two peoples that fight a short sword as swordsmen, an animal and a
+ *  monster. */
 export const NAMES: MapContentNames = {
-  tribes: ['viking', 'bears'],
+  tribes: TRIBES,
   species: ['bears'],
-  jobs: ['carrier', 'soldier', 'child_male'],
-  goods: ['wood', 'stone', 'shoes', 'mead', 'armor_leather'],
-  vehicles: ['handcart'],
+  jobs: JOBS,
+  people: peopleTable(
+    peopleRows({
+      tribes: TRIBES,
+      animals: ['bears'],
+      monsters: ['werewolf'],
+      jobs: JOBS,
+      goods: GOODS,
+      vehicles: VEHICLES,
+      classes: { sword_short: 'soldier_sword' },
+    }),
+  ),
+  goods: GOODS,
+  vehicles: VEHICLES,
   buildings: ['headquarters', 'home'],
   experienceTracks: ['smith_general'],
   palettes: ['vik_man_base'],
@@ -45,10 +64,10 @@ export const NAMES: MapContentNames = {
     ],
     holders: [
       { job: 'carrier', goods: ['shoes', 'mead'] },
-      { job: 'soldier', goods: ['shoes', 'mead', 'armor_leather'] },
+      { job: 'soldier_sword', goods: ['shoes', 'mead', 'armor_leather'] },
     ],
   },
-  bodies: ['carrier', 'soldier'],
+  bodies: ['carrier', 'civilian', 'soldier_unarmed', 'soldier_sword', 'hero_unarmed'],
   aliases: {},
 };
 
@@ -94,7 +113,9 @@ export function terrain(fields: Fields = {}, subMap?: string) {
 }
 
 export const SEAT = { seat: 0, control: 'human', tribe: 'viking', color: 'blue' };
-export const PERSON = { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier' };
+export const PERSON = { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier' };
+/** A swordsman of the seat's people. */
+export const SWORDSMAN = { ...PERSON, profession: 'soldier', equipment: { weapon: 'sword_short' } };
 
 /** One person seat with one carrier and an empty folder. */
 export function script(fields: Fields = {}, subMap?: string) {

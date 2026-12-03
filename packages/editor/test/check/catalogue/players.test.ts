@@ -6,7 +6,7 @@ import { playersScript, seatRow } from '../../fixtures/players.js';
 import { checked, findingsOf, MONSTER, mapOf } from '../../support/check-findings.js';
 
 const person = (id: string, seat: number) =>
-  ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;
+  ({ id, kind: 'person', hx: 2, hy: 2, seat, profession: 'carrier' }) as const;
 const hq = (id: string, seat: number) =>
   ({ id, kind: 'building', hx: 4, hy: 4, seat, houseType: 'viking hq', set: 'viking' }) as const;
 

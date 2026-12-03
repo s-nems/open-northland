@@ -89,13 +89,14 @@ describe('roster', () => {
       papers: [
         { seat: 0, kind: 'placeAny' },
         { seat: 1, kind: 'placeHouse', houseType: 'home_level_01' },
-        { seat: 1, kind: 'learnPermit', job: 'collector' },
+        { seat: 1, kind: 'learnPermit', profession: 'collector' },
         { seat: 1, kind: 'producePermit', good: 'stone' },
       ],
       bans: [
-        { seat: 0, tribe: 'viking', kind: 'job', job: 'collector' },
-        { seat: 1, tribe: 'frank', kind: 'houseType', houseType: 'home_level_01' },
-        { seat: 0, tribe: 'viking', kind: 'good', good: 'stone' },
+        // A ban names its tribe only where that is not its seat's own.
+        { seat: 0, kind: 'profession', profession: 'collector' },
+        { seat: 1, kind: 'houseType', houseType: 'home_level_01' },
+        { seat: 0, kind: 'good', good: 'stone' },
       ],
       weather: [{ kind: 'snow', min: { hx: 4, hy: 6 }, max: { hx: 10, hy: 12 }, density: 5000 }],
     });
@@ -142,6 +143,26 @@ describe('roster', () => {
     // The game still bans trade 51, so the author hears of it; trade 99 is no trade at all.
     expect(report.lost).toEqual({ nameUnfaithful: 1 });
     expect(report.dropped).toEqual({ banOfNothing: 1 });
+  });
+
+  it('stores the bans of every soldier job of a tribe as one of the soldier, and loses some of them', () => {
+    const { document, report } = liftIni(
+      `${ROSTER}[allowedthings]\nforbidjob 0 1 30\nforbidgood 0 1 2\nforbidjob 0 1 31\nforbidjob 0 1 33\n` +
+        'forbidjob 1 2 30\nforbidjob 1 2 33\nforbidjob 1 1 42\nforbidjob 0 1 60\n' +
+        '[specialItems]\nadd 0 6 33\nadd 0 6 60\n',
+    );
+    expect(document.start.bans).toEqual([
+      // The one row stands where the first of its bans stood.
+      { seat: 0, kind: 'profession', profession: 'soldier' },
+      { seat: 0, kind: 'good', good: 'stone' },
+      { seat: 1, tribe: 'viking', kind: 'profession', profession: 'hero', hero: 'bjarni' },
+    ]);
+    // A paper names a soldier's class by his weapon.
+    expect(document.start.papers).toEqual([
+      { seat: 0, kind: 'learnPermit', profession: 'soldier', weapon: 'sword_short' },
+    ]);
+    // Two of the frank's three soldier jobs, and a ban and a paper of a cart's crew, which is no person.
+    expect(report.lost).toEqual({ partialSoldierBan: 2, figureNotPlayed: 2 });
   });
 
   it('lifts a table without hidden seats or fixed colors to one without the fields', () => {

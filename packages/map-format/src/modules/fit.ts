@@ -50,21 +50,30 @@ export function moduleSeats(modules: Modules): { readonly path: ModulePath; read
   ];
 }
 
+/** The kinds of content the modules name: no job, since a soldier is named by his weapon good. */
+export type ModuleSlugKind = Exclude<ModuleContentKind, 'jobs'>;
+
 /** Every content slug the modules name, with the kind of content it names. */
 export function moduleSlugs(
   modules: Modules,
-): { readonly path: ModulePath; readonly kind: ModuleContentKind; readonly slug: string }[] {
+): { readonly path: ModulePath; readonly kind: ModuleSlugKind; readonly slug: string }[] {
   const { siege, gearSchedule } = modules;
-  const one = (kind: ModuleContentKind, slug: string, ...path: ModulePath) => ({ path, kind, slug });
+  const one = (kind: ModuleSlugKind, slug: string, ...path: ModulePath) => ({ path, kind, slug });
   return [
     ...(siege === undefined
       ? []
       : [
           one('buildings', siege.stronghold.houseType, 'siege', 'stronghold', 'houseType'),
           one('tribes', siege.tribe, 'siege', 'tribe'),
-          ...siege.jobMix.map((share, at) => one('jobs', share.job, 'siege', 'jobMix', at, 'job')),
-          ...(siege.towerGarrison?.posts ?? []).map((post, at) =>
-            one('jobs', post.job, 'siege', 'towerGarrison', 'posts', at, 'job'),
+          ...siege.soldierMix.flatMap((share, at) =>
+            share.weapon === undefined
+              ? []
+              : [one('goods', share.weapon, 'siege', 'soldierMix', at, 'weapon')],
+          ),
+          ...(siege.towerGarrison?.posts ?? []).flatMap((post, at) =>
+            post.weapon === undefined
+              ? []
+              : [one('goods', post.weapon, 'siege', 'towerGarrison', 'posts', at, 'weapon')],
           ),
           ...(siege.landings === undefined
             ? []

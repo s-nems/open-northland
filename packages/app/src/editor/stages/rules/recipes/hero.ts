@@ -1,3 +1,4 @@
+import { isFigure } from '@open-northland/editor/objects';
 import { type GroupChoice, groupMembers } from '@open-northland/editor/rules';
 import { type Group, type GroupId, idNumber, type Unit, type UnitId } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
@@ -7,6 +8,7 @@ import { createNote } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import { unitAt } from '../../../rule-lines/map-picks.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
+import { playedPairs } from '../../../units/played.js';
 import { field, selectControl } from '../form/fields.js';
 import type { FormControl, RecipeContext } from './fields/form.js';
 
@@ -48,9 +50,15 @@ export function heroField(
     shownLabel(group.label) ??
     formatMessage(ctx.words.rules.slots.groupNumber, { number: idNumber(group.id) });
   const unitOf = (id: UnitId): Unit | undefined => script().units.find((each) => each.id === id);
+  /** A person or a monster by the trade the content plays it as, anything else by its kind. */
+  const tradeOf = (unit: Unit): string => {
+    const { names } = ctx.reading;
+    const pair = isFigure(unit) ? playedPairs(script(), names.people)(unit) : undefined;
+    return pair === undefined ? unit.kind : names.content('job', pair.job);
+  };
   const unitName = (unit: Unit): string =>
     formatMessage(said.picked, {
-      job: 'job' in unit && unit.job !== undefined ? ctx.reading.names.content('job', unit.job) : unit.kind,
+      job: tradeOf(unit),
       seat: unit.seat === 'wild' ? '' : unit.seat,
       x: unit.hx,
       y: unit.hy,
@@ -108,7 +116,7 @@ export function heroField(
       drag: null,
       stays: true,
       picked: (at) => {
-        const found = unitAt(script().units, (unit) => unit.kind === 'person', at);
+        const found = unitAt(script().units, isFigure, at);
         const unit = found === null ? undefined : unitOf(found);
         if (unit === undefined) {
           ctx.toast(said.noPerson);

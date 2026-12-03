@@ -1,4 +1,4 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import type { PeopleIndex, Seat, SubMapId } from '@open-northland/data';
 import type { ConditionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { KEEP_GROUPS } from '../catalogue.js';
@@ -93,10 +93,11 @@ export function objective(
   subMap: SubMapId | null,
   values: Objective,
   names: ObjectiveNames,
+  people: PeopleIndex,
 ): RecipeEdit {
   return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = askLines(writer, values.player, values.ask);
-    const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward);
+    const reward = values.reward === null ? [] : rewardLines(writer, values.player, values.reward, people);
     const after = outcomeLines(writer, { ...values.after, reveal: null }, names.page);
     const listed = !blankText(values.text, writer.language);
     const goal = listed ? writer.text(values.text) : undefined;

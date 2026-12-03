@@ -90,7 +90,7 @@ function bridged(beforeBinding: (model: MapModel) => void = () => undefined) {
   };
 }
 
-const UNIT = { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' } as const;
+const UNIT = { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier' } as const;
 
 /** The script of `model` with a rule added to its first folder, holding `actions`. */
 function withRule(model: MapModel, actions: ActionLine[]) {

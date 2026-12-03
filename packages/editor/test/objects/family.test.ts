@@ -11,20 +11,19 @@ import {
   removeChild,
   unmarry,
 } from '../../src/objects/family.js';
+import { JOB_OF, playedAs } from '../fixtures/people.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 
 type Unit = ScriptDocument['units'][number];
 
 /** Women and men of a trade wed; a soldier never does; babies and children are the young. */
 const RULES: FamilyRules = {
-  person(job) {
-    if (job === 'unknown') return undefined;
-    return {
-      female: job === 'woman' || job === 'child_female',
-      grown: !job.startsWith('child_'),
-      fighter: job === 'soldier',
-    };
-  },
+  jobOf: JOB_OF,
+  person: (job) => ({
+    female: job === 'woman' || job === 'child_female',
+    grown: !job.startsWith('child_'),
+    fighter: job === 'soldier_unarmed',
+  }),
 };
 const person = (id: Unit['id'], job: string, seat = 0): Unit => ({
   id,
@@ -32,8 +31,7 @@ const person = (id: Unit['id'], job: string, seat = 0): Unit => ({
   hx: 2,
   hy: 2,
   seat,
-  tribe: 'viking',
-  job,
+  ...playedAs(job),
 });
 /** Two women (u1, u2), two farmers (u3, u4), a soldier (u5), a girl (u6), a boy (u7) and a man of no
  *  people (u8). */
@@ -42,10 +40,10 @@ const UNITS = [
   person('u2', 'woman'),
   person('u3', 'farmer'),
   person('u4', 'farmer', 1),
-  person('u5', 'soldier'),
+  person('u5', 'soldier_unarmed'),
   person('u6', 'child_female'),
   person('u7', 'child_male'),
-  { ...person('u8', 'none'), tribe: 'none' },
+  { id: 'u8', kind: 'person', hx: 2, hy: 2, seat: 0, noPeople: true },
 ];
 const scriptOf = (families: ScriptDocument['families'] = []) =>
   playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: UNITS, families });

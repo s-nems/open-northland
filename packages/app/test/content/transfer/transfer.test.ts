@@ -149,7 +149,7 @@ describe('verified map documents and bounded transfer', () => {
     const siege = {
       stronghold: { seat: 0, houseType: 'keep', at: { hx: 2, hy: 2 }, range: 3 },
       tribe: 'viking',
-      jobMix: [{ job: 'soldier', weight: 1 }],
+      soldierMix: [{ weight: 1 }],
       attacks: {
         launches: [{ landPeople: 4, ships: 0, atSeconds: 600 }],
         repeat: { everySeconds: 900, waves: [{ landPeople: 5, ships: 0 }] },

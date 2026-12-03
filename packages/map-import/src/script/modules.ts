@@ -1,5 +1,7 @@
-import type { MapModules, MapNotice } from '@open-northland/data';
+import { type MapModules, type MapNotice, SOLDIER_PROFESSION } from '@open-northland/data';
 import type { ScriptDocument, TextId } from '@open-northland/map-format';
+import type { ScriptNames } from './names.js';
+import { ScriptRefused } from './report.js';
 import { textIdOf } from './values.js';
 
 type Modules = ScriptDocument['modules'];
@@ -7,10 +9,15 @@ type Notice = { readonly title: TextId; readonly description?: TextId };
 
 /**
  * The folder's modules as the document holds them: without their revisions, under the format's field
- * names, an empty list left out, and naming each notice line by text id. `texts` is called with every
- * text id they name.
+ * names, an empty list left out, a siege's soldier by his weapon, and naming each notice line by text
+ * id. `texts` is called with every text id they name. Throws `ScriptRefused` for a siege job that is
+ * no soldier of the siege's tribe.
  */
-export function liftModules(modules: MapModules | undefined, texts: (id: TextId) => void): Modules {
+export function liftModules(
+  modules: MapModules | undefined,
+  names: Pick<ScriptNames, 'people'>,
+  texts: (id: TextId) => void,
+): Modules {
   if (modules === undefined) return {};
   const text = (stringId: number): TextId => {
     const id = textIdOf(stringId);
@@ -30,7 +37,7 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
         };
   const { siege, gearSchedule, deathDrops } = modules;
   return {
-    ...(siege === undefined ? {} : { siege: liftSiege(siege, notice) }),
+    ...(siege === undefined ? {} : { siege: liftSiege(siege, names, notice) }),
     ...(gearSchedule === undefined
       ? {}
       : {
@@ -50,13 +57,22 @@ export function liftModules(modules: MapModules | undefined, texts: (id: TextId)
 
 function liftSiege(
   siege: NonNullable<MapModules['siege']>,
+  names: Pick<ScriptNames, 'people'>,
   notice: (value: MapNotice | undefined) => { readonly notice?: Notice },
 ): NonNullable<Modules['siege']> {
-  const { version: _, stronghold, attacks, guard, landings, porters, towerGarrison, ...rest } = siege;
+  const { version: _, stronghold, attacks, guard, landings, porters, towerGarrison, jobMix, ...rest } = siege;
+  /** The weapon the siege's soldier of job `job` fights with; none for the unarmed one. */
+  const armed = (job: string): { readonly weapon?: string } => {
+    const soldier = names.people.named({ tribe: siege.tribe, job }, undefined);
+    if ('miss' in soldier || 'species' in soldier || soldier.profession !== SOLDIER_PROFESSION)
+      throw new ScriptRefused(`the siege names ${job}, which is no soldier of ${siege.tribe}`);
+    return soldier.weapon === undefined ? {} : { weapon: soldier.weapon };
+  };
   const { notice: attackNotice, launches, repeat, targets, ...schedule } = attacks;
   const { baseMen, stepMen, maxMen, ...pulse } = guard.refill;
   return {
     ...rest,
+    soldierMix: jobMix.map(({ job, weight }) => ({ ...armed(job), weight })),
     stronghold: {
       seat: stronghold.seat,
       houseType: stronghold.building,
@@ -110,6 +126,12 @@ function liftSiege(
             rangeNodes: porters.radius,
           },
         }),
-    ...(towerGarrison === undefined ? {} : { towerGarrison: { posts: towerGarrison.slots } }),
+    ...(towerGarrison === undefined
+      ? {}
+      : {
+          towerGarrison: {
+            posts: towerGarrison.slots.map(({ job, count }) => ({ ...armed(job), count })),
+          },
+        }),
   };
 }

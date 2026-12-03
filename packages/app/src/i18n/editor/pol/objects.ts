@@ -1332,6 +1332,7 @@ export const objects = {
       'Jeden towar, którego ten człowiek ma szukać przy swojej fladze, zamiast wszystkiego, co zbiera jego zawód. Gra słucha tego u zbieracza bez miejsca pracy.',
     gathersIgnored: 'Jego zawód nie zbiera tego towaru z mapy, więc gra pominie ten wybór.',
     noPeople: 'Człowiek bez ludu',
+    monsterForm: '{people} ({form})',
     noPeopleNote:
       'Gra stawia go bez pracy i nigdzie go nie rysuje, a liczy się jako dorosły mężczyzna gracza. Zawodu nie zmienisz: możesz go przenieść, oddać innemu graczowi albo usunąć.',
     position: 'Pozycja (hexy)',

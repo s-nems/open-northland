@@ -1,10 +1,21 @@
 import { PLAYER_COLOR_NAMES, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_FIELDS,
+  type LineField,
+  RESULT_FIELDS,
+  type ScriptDocument,
+} from '@open-northland/map-format';
 import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
+import { figureOfSeat, unitOnSeat } from '../objects/played.js';
+import { SEAT_FIELD } from '../rules/catalogue.js';
+import { ofOwnSeat } from '../rules/figure-slots.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { type MapKind, planOf, seatControl, setControl } from './control.js';
 import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { bothWays, DEFAULT_STANCE, rosterSeats, withStances } from './relations.js';
+import { distinctBans } from './start.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type SeatColor = SeatEntry['color'];
@@ -73,16 +84,52 @@ export function setColor(script: ScriptDocument, seat: Seat, color: SeatColor): 
   return { ...script, seats };
 }
 
-/** `script` with `seat` of `tribe`; the seat's map bans written for its former tribe move with it, since
- *  a ban holds for one seat and tribe. */
+/**
+ * `script` with `seat` of `tribe`. What is the seat's and names no people follows it: its people and
+ * vehicles, its map bans, the people its rule lines and its plan make. What named `tribe` beside the
+ * seat leaves it out, since nothing names its seat's own people but a hero.
+ */
 export function setTribe(script: ScriptDocument, seat: Seat, tribe: string): ScriptDocument {
   const entry = seatEntry(script, seat);
   if (entry === undefined || entry.tribe === tribe) return script;
   const seats = script.seats.map((row) => (row.seat === seat ? { ...row, tribe } : row));
-  const bans = script.start.bans.map((row) =>
-    row.seat === seat && row.tribe === entry.tribe ? { ...row, tribe } : row,
+  const own = (of: Seat): string | undefined => seats.find((row) => row.seat === of)?.tribe;
+  const units = script.units.map((unit) =>
+    unit.seat === seat && (unit.kind === 'person' || unit.kind === 'vehicle')
+      ? unitOnSeat(unit, undefined, tribe)
+      : unit,
   );
-  return { ...script, seats, start: { ...script.start, bans } };
+  const bans = distinctBans(
+    script.start.bans.map((row) => {
+      if (row.seat !== seat || row.tribe !== tribe) return row;
+      const { tribe: _own, ...rest } = row;
+      return rest;
+    }),
+    own,
+  );
+  const names = { seatTribe: own };
+  const ofSeat = <Line extends ConditionLine | ActionLine>(line: Line, fields: readonly LineField[]): Line =>
+    // Only the people a line of the seat names change, so it stays a line of its kind.
+    Reflect.get(line, SEAT_FIELD) === seat ? (ofOwnSeat(line, fields, names) as Line) : line;
+  const folders = script.folders.map((folder) => ({
+    ...folder,
+    rules: folder.rules.map((rule) => ({
+      ...rule,
+      conditions: rule.conditions.map((line) => ofSeat(line, GOAL_FIELDS[line.kind])),
+      actions: rule.actions.map((line) => ofSeat(line, RESULT_FIELDS[line.kind])),
+    })),
+  }));
+  const computer = script.computer.map((plan) =>
+    plan.seat !== seat
+      ? plan
+      : {
+          ...plan,
+          tasks: plan.tasks.map((task) =>
+            task.kind === 'spawnPeople' ? { ...task, figure: figureOfSeat(task.figure, tribe) } : task,
+          ),
+        },
+  );
+  return { ...script, seats, units, folders, computer, start: { ...script.start, bans } };
 }
 
 /** `entry` with the flag `key` set, or without it. */

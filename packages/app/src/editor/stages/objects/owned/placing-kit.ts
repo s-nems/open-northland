@@ -1,5 +1,12 @@
 import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
-import { equipmentOfJob, equipmentWith, heldAt, type NewPerson } from '@open-northland/editor/objects';
+import {
+  equipmentOfJob,
+  equipmentWith,
+  heldAt,
+  type NewMonster,
+  type NewPerson,
+} from '@open-northland/editor/objects';
+import type { Monster, Person } from '@open-northland/map-format';
 import { element, setChildren, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
 import { type CatalogueEntry, isPersonEntry, type OwnedEntry } from '../catalogue/entries.js';
@@ -7,9 +14,38 @@ import { behaviourRows, IGNORES_ORDERS } from './behaviour.js';
 import { type BodyBlockDeps, type BodyHolder, bodyBlock } from './body.js';
 import { type EquipmentBlockDeps, type EquipmentHolder, equipmentBlock } from './equipment.js';
 
-/** What „Postaw” gives each person it places of his own: his goods, hit points and size, and the
- *  trait of „Nie słucha rozkazów”, as the format writes them on a person. */
+/** What „Postaw” gives each person it places of his own: his goods but the weapon of his class, his hit
+ *  points and size, and the trait of „Nie słucha rozkazów”, as the format writes them on a person. */
 export type PersonKit = Pick<NewPerson, 'equipment' | 'hitpoints' | 'scalePct' | 'behavior'>;
+
+/** `equipment` without the weapon, which a soldier's class gives him; undefined once nothing is left. */
+function goodsOf(equipment: PersonKit['equipment']): PersonKit['equipment'] {
+  if (equipment === undefined) return undefined;
+  const { weapon: _class, ...goods } = equipment;
+  return Object.keys(goods).length === 0 ? undefined : goods;
+}
+
+/** The kit Alt + click takes off `unit`: a monster holds no goods. */
+export function takenKit(unit: Person | Monster): PersonKit {
+  return {
+    equipment: unit.kind === 'person' ? goodsOf(unit.equipment) : undefined,
+    hitpoints: unit.hitpoints,
+    scalePct: unit.scalePct,
+    behavior: unit.behavior?.filter((trait) => trait === IGNORES_ORDERS),
+  };
+}
+
+/** `unit` placed with `kit`: a soldier keeps the weapon of his class beside the kit's goods, and a
+ *  monster takes none. */
+export function withKit(unit: NewPerson | NewMonster, kit: PersonKit | undefined): NewPerson | NewMonster {
+  if (kit === undefined) return unit;
+  const { equipment, ...body } = kit;
+  if (unit.kind === 'monster') return { ...unit, ...body };
+  const weapon = unit.equipment?.weapon;
+  const held = { ...(weapon === undefined ? {} : { weapon }), ...goodsOf(equipment) };
+  const { equipment: _own, ...rest } = unit;
+  return { ...rest, ...body, ...(Object.keys(held).length === 0 ? {} : { equipment: held }) };
+}
 
 /** What „Postaw” gives the people it places, chosen per kind for as long as the stage is open. */
 export interface PlacingKit {
@@ -116,7 +152,7 @@ export function createPlacingKit(deps: EquipmentBlockDeps & BodyBlockDeps): Plac
         entry,
         kitOf({
           equipment: armed(entry)
-            ? equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds)
+            ? goodsOf(equipmentOfJob(kit?.equipment, entry.slug, deps.choices.equipment.holds))
             : undefined,
           ...(body ? { hitpoints: kit?.hitpoints, scalePct: kit?.scalePct } : {}),
           behavior,

@@ -1,8 +1,11 @@
 import type { MapNode } from '@open-northland/data';
-import { formationCells, type NewPerson } from '@open-northland/editor/objects';
+import { formationCells, type NewMonster, type NewPerson } from '@open-northland/editor/objects';
 
 import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import type { OwnedPlacing } from './placing.js';
+
+/** Whom a drag of „Postaw” lays in ranks: a person or a monster. */
+type Laid = NewPerson | NewMonster;
 
 /** What a drag of „Postaw” with a person lays: the nodes a person stands on, in ranks, and why none does
  *  or why the map takes none of them, null where they stand. */
@@ -12,7 +15,7 @@ export interface SquadPlan {
 }
 
 /** Plans the people a drag lays from one node to another. */
-export type SquadPlanner = (person: NewPerson, from: MapNode, to: MapNode) => SquadPlan;
+export type SquadPlanner = (person: Laid, from: MapNode, to: MapNode) => SquadPlan;
 
 /**
  * The planner of a squad: each node of {@link formationCells} where `placing` lets the person stand, the
@@ -27,7 +30,7 @@ export function squadPlanner(
 ): SquadPlanner {
   let kept: {
     readonly script: object;
-    readonly person: NewPerson;
+    readonly person: Laid;
     readonly answers: Map<string, string | null>;
   } | null = null;
   return (person, from, to) => {

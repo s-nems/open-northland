@@ -34,10 +34,14 @@ describe.runIf(hasRealIr() && CORRECTED.every((id) => existsSync(realMapPath(id)
       const banned = servedScript(RANSOM)
         .document.start.bans.filter((row) => row.seat === 0)
         .map((row) =>
-          row.kind === 'job' ? `job ${row.job}` : row.kind === 'good' ? `good ${row.good}` : row.kind,
+          row.kind === 'profession'
+            ? `profession ${row.profession}`
+            : row.kind === 'good'
+              ? `good ${row.good}`
+              : row.kind,
         );
       expect(banned).toContain('good bow_short');
-      expect(banned).not.toContain('job armorer');
+      expect(banned).not.toContain('profession armorer');
     });
 
     it('give the tribute and Byzantium-attack pages a text in every language', () => {

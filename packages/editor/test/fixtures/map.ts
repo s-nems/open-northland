@@ -23,6 +23,7 @@ import {
   editableMeta,
 } from '../../src/model/index.js';
 import { STORED_STAMP } from '../support/save-stamps.js';
+import { PEOPLE_TABLE } from './people.js';
 
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
@@ -121,8 +122,8 @@ function scriptDocument(subMap?: string) {
     signals: [],
     tributes: [],
     units: [
-      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier' },
-      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
+      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, profession: 'carrier' },
     ],
     families: [],
     start: { papers: [], bans: [], weather: [] },
@@ -174,6 +175,7 @@ export const CONTENT_NAMES: MapContentNames = {
   tribes: ['viking'],
   species: [],
   jobs: ['carrier'],
+  people: PEOPLE_TABLE,
   goods: [],
   vehicles: [],
   buildings: [],

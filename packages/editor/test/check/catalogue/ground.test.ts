@@ -54,11 +54,11 @@ const found = (model: ReturnType<typeof mapWith>) =>
 describe('the checks of the ground', () => {
   it('names a fish shoal off the water and a unit off the land, a ship and its crew not', () => {
     const units = [
-      { id: 'u1', kind: 'person', hx: 19, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
-      { id: 'u2', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
-      { id: 'u3', kind: 'vehicle', hx: 20, hy: 6, seat: 0, tribe: 'viking', vehicleType: 'ship' },
+      { id: 'u1', kind: 'person', hx: 19, hy: 4, seat: 0, profession: 'carrier' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 4, seat: 0, profession: 'carrier' },
+      { id: 'u3', kind: 'vehicle', hx: 20, hy: 6, seat: 0, vehicleType: 'ship' },
       {
-        ...{ id: 'u4', kind: 'person', hx: 20, hy: 6, seat: 0, tribe: 'viking', job: 'carrier' },
+        ...{ id: 'u4', kind: 'person', hx: 20, hy: 6, seat: 0, profession: 'carrier' },
         crews: { vehicle: 'u3', inside: true },
       },
     ];

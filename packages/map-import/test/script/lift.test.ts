@@ -1,4 +1,4 @@
-import { buildingLooks, MapScript } from '@open-northland/data';
+import { buildingLooks, MapScript, peopleTable } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   decodeTerrain,
@@ -22,6 +22,7 @@ const NO_NAMES: MapContentNames = {
   tribes: [],
   species: [],
   jobs: [],
+  people: peopleTable({}),
   goods: [],
   vehicles: [],
   buildings: [],
@@ -115,7 +116,10 @@ describe('liftScript in a conversion', () => {
       '',
       OPTIONS,
     );
-    expect(map.scriptDocument.units).toMatchObject([{ id: 'u1', kind: 'person', job: 'collector' }]);
+    // No roster says whose people the seat plays, so the person names his own.
+    expect(map.scriptDocument.units).toMatchObject([
+      { id: 'u1', kind: 'person', tribe: 'viking', profession: 'collector' },
+    ]);
     expect(map.scriptDocument.seats).toEqual([]);
     expect(refusalsOf(map)).toEqual([]);
   });

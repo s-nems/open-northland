@@ -2,7 +2,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 
 /** The kinds of unit that stand on land: a vehicle may be a ship. */
-const ON_LAND: ReadonlySet<string> = new Set(['person', 'animal', 'building', 'signpost']);
+const ON_LAND: ReadonlySet<string> = new Set(['person', 'monster', 'animal', 'building', 'signpost']);
 
 /** Whether `unit` needs land under it: a crew rides its vehicle, and a vehicle may be a ship. */
 export function standsOnLand(unit: ScriptDocument['units'][number]): boolean {

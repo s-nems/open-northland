@@ -50,8 +50,7 @@ function opened(): MapModel {
     hx: 11,
     hy: 10,
     seat: 0,
-    tribe: 'viking',
-    job: 'carrier',
+    profession: 'carrier',
   } as const;
   model.setDocument(null, 'script', { ...script, units: [...script.units, deer, person] }, ['units']);
   return model;
@@ -165,8 +164,7 @@ describe('the eraser', () => {
       hx: 2,
       hy: 2,
       seat: 0,
-      tribe: 'viking',
-      job: 'carrier',
+      profession: 'carrier',
       home: 'u11' as const,
     };
     const hidden = {
@@ -175,8 +173,7 @@ describe('the eraser', () => {
       hx: 5,
       hy: 4,
       seat: 1,
-      tribe: 'viking',
-      job: 'carrier',
+      profession: 'carrier',
     } as const;
     const offer = { give: { good: 'wood', amount: 1 }, take: { good: 'iron', amount: 1 } };
     model.setDocument(

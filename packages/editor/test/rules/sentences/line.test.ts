@@ -18,8 +18,7 @@ const result = (line: ActionLine) => sentenceText(resultSentence(line, context))
 const spawn = {
   kind: 'spawnPeople',
   seat: 2,
-  tribe: 'viking',
-  job: 'smith',
+  figure: { profession: 'smith' },
   point: 'p1',
   into: 'none',
   behavior: [] as never[],
@@ -49,7 +48,7 @@ describe('line sentences', () => {
       ['behavior', false],
     ]);
     const changed = resultSentence(
-      { ...spawn, tribe: 'frank', into: 'gp200', behavior: ['walksSlowly'] },
+      { ...spawn, figure: { tribe: 'frank', profession: 'smith' }, into: 'gp200', behavior: ['walksSlowly'] },
       context,
     );
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
@@ -74,7 +73,7 @@ describe('line sentences', () => {
   });
 
   it('hides a tribe beside a seat that is not filled yet', () => {
-    const blank = { ...spawn, seat: null, tribe: null };
+    const blank = { ...spawn, seat: null };
     expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);
   });
 

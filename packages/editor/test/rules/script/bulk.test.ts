@@ -9,6 +9,7 @@ import {
   shiftTimes,
 } from '../../../src/rules/script/bulk.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -57,22 +58,21 @@ describe('bulk edits', () => {
   });
 
   it('changes a seat in every field of the selected rules only', () => {
-    const edit = replaceInRules(rulesScript(), ['r1', 'r2'], 0, 2);
+    const edit = replaceInRules(rulesScript(), ['r1', 'r2'], 0, 2, PEOPLE);
     expect(ruleOf(edit.script, 'r1').actions[1]).toEqual({ kind: 'revealArea', seat: 2, area: 'wholeMap' });
     expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ from: 2, to: 1 });
     expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ kind: 'winMatch', seat: 0 });
     expect(edit.step).toEqual({ key: 'rules.steps.replaceSeat', params: { count: 2 } });
     expect(edit.replaced).toBe(2);
-    expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16)).toThrow('no seat');
+    expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16, PEOPLE)).toThrow('no seat');
   });
 
-  it("gives a tribe left out beside a swapped seat the new seat's tribe, and keeps one the author chose", () => {
-    const spawn = (tribe: string) =>
+  it("keeps a person beside a swapped seat of the new seat's people where he names none, and of the one the author chose", () => {
+    const spawn = (tribe?: string) =>
       ({
         kind: 'spawnPeople',
         seat: 1,
-        tribe,
-        job: 'carrier',
+        figure: { ...(tribe === undefined ? {} : { tribe }), profession: 'carrier' },
         point: 'p1',
         into: 'none',
         behavior: [] as never[],
@@ -80,29 +80,30 @@ describe('bulk edits', () => {
       }) as const;
     const script = withRule(rulesScript(), 'r4', (rule) => ({
       ...rule,
-      actions: [...rule.actions, spawn('viking'), spawn('saracen')],
+      actions: [...rule.actions, spawn(), spawn('saracen'), spawn('frank')],
     }));
-    // Seat 1 plays the vikings, seat 2 the franks.
-    const edit = replaceInRules(script, ['r4'], 1, 2);
+    // Seat 1 plays the vikings, seat 2 the franks, whose own people a line of theirs leaves out.
+    const edit = replaceInRules(script, ['r4'], 1, 2, PEOPLE);
     expect(ruleOf(edit.script, 'r4').actions.slice(1)).toEqual([
-      { ...spawn('frank'), seat: 2 },
+      { ...spawn(), seat: 2 },
       { ...spawn('saracen'), seat: 2 },
+      { ...spawn(), seat: 2 },
     ]);
   });
 
   it('replaces a place or a group by one of its kind and refuses another kind', () => {
     const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
-    const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2');
+    const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2', PEOPLE);
     expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'gp200', point: 'p2' });
     expect(point.script.computer).toEqual(rulesScript().computer);
     expect(point.step.key).toBe('rules.steps.replacePlace');
-    const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2');
+    const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2', PEOPLE);
     expect(ruleOf(area.script, 'r2').conditions[0]).toMatchObject({ area: 'a2' });
-    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'p1')).toThrow('not of one kind');
-    expect(() => replaceInRules(rulesScript(), ['r2'], 'gp200', 'go300')).toThrow('not of one kind');
-    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'a9')).toThrow('no place or group a9');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'p1', PEOPLE)).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'gp200', 'go300', PEOPLE)).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'a9', PEOPLE)).toThrow('no place or group a9');
     const base = rulesScript();
-    expect(replaceInRules(base, ['r2'], 'a1', 'a1').script).toBe(base);
+    expect(replaceInRules(base, ['r2'], 'a1', 'a1', PEOPLE).script).toBe(base);
   });
 
   it('shifts every time of the selected rules, leaving the pause, and names the rules it repaces', () => {

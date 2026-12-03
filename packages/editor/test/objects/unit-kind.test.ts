@@ -11,28 +11,34 @@ import {
   setSpecies,
   withVehicleType,
 } from '../../src/objects/unit-kind.js';
+import { JOB_OF, PEOPLE } from '../fixtures/people.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
+
+const SOLDIER = 'soldier_unarmed';
 
 type Unit = ScriptDocument['units'][number];
 
 /** A farm employs farmers; a soldier never weds; a civilian holds no armour and takes no body. */
 const LINKS: LinkRules = {
+  jobOf: JOB_OF,
   building: () => ({ kind: 'work', posts: new Map([['farmer', 2]]) }),
   person: (job) => ({ home: true, work: job === 'farmer' }),
 };
 const FAMILY: FamilyRules = {
-  person: (job) => ({ female: job === 'woman', grown: true, fighter: job === 'soldier' }),
+  jobOf: JOB_OF,
+  person: (job) => ({ female: job === 'woman', grown: true, fighter: job === SOLDIER }),
 };
 /** A cart seats two farmers or carriers, a ship one farmer, a boat nobody. */
 const CREW: CrewRules = {
+  jobOf: JOB_OF,
   vehicle(vehicle) {
-    if (vehicle === 'cart') return { seats: 2, admits: (job) => job !== 'soldier', boarded: false };
+    if (vehicle === 'cart') return { seats: 2, admits: (job) => job !== SOLDIER, boarded: false };
     if (vehicle === 'ship') return { seats: 1, admits: (job) => job === 'farmer', boarded: true };
     return undefined;
   },
 };
 const RULES: PeopleRules = {
-  trade: { holds: (job) => job === 'soldier', takesBody: (job) => job === 'soldier' },
+  trade: { holds: (job) => job === SOLDIER, takesBody: (job) => job === SOLDIER, people: PEOPLE },
   links: LINKS,
   family: FAMILY,
   crew: CREW,
@@ -43,7 +49,6 @@ const CART: Extract<Unit, { kind: 'vehicle' }> = {
   hx: 8,
   hy: 8,
   seat: 0,
-  tribe: 'viking',
   vehicleType: 'cart',
   stock: [
     { good: 'wood', amount: 5 },
@@ -59,8 +64,7 @@ const CREWMEN: Unit[] = [
     hx: 9,
     hy: 8,
     seat: 0,
-    tribe: 'viking',
-    job: 'carrier',
+    profession: 'carrier',
     crews: { vehicle: 'u5' },
   },
   {
@@ -69,8 +73,7 @@ const CREWMEN: Unit[] = [
     hx: 9,
     hy: 9,
     seat: 0,
-    tribe: 'viking',
-    job: 'farmer',
+    profession: 'farmer',
     crews: { vehicle: 'u5' },
   },
 ];
@@ -82,13 +85,12 @@ const UNITS: Unit[] = [
     hx: 2,
     hy: 2,
     seat: 0,
-    tribe: 'viking',
-    job: 'farmer',
+    profession: 'farmer',
     group: 'gp1',
     behavior: ['needsFrozen'],
     work: 'u1',
   },
-  { id: 'u3', kind: 'person', hx: 4, hy: 2, seat: 0, tribe: 'viking', job: 'woman' },
+  { id: 'u3', kind: 'person', hx: 4, hy: 2, seat: 0, profession: 'civilian', sex: 'female' },
   { id: 'u4', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'deer', behavior: ['neverBreeds'] },
 ];
 const scriptOf = () =>
@@ -127,16 +129,45 @@ describe('what a placed unit is', () => {
   });
 
   it('says what a new trade takes away: the workplace and the marriage the game would no longer take', () => {
-    const change = setPeople(scriptOf(), 'u2', 'saracen', 'soldier', RULES);
+    const change = setPeople(scriptOf(), 'u2', 'saracen', SOLDIER, RULES);
     const { work: _, ...rest } = UNITS[1] as Extract<Unit, { kind: 'person' }>;
-    expect(change.script.units[1]).toEqual({ ...rest, tribe: 'saracen', job: 'soldier' });
-    expect(change).toMatchObject({ job: 'soldier', links: ['work'], family: 1 });
+    expect(change.script.units[1]).toEqual({ ...rest, tribe: 'saracen', profession: 'soldier' });
+    expect(change).toMatchObject({ job: SOLDIER, links: ['work'], family: 1 });
     expect(change.script.families).toEqual([]);
+  });
+
+  it('makes a person a monster of the species the pair names, with what a monster holds, and back', () => {
+    const boss = { ...(UNITS[1] as Extract<Unit, { kind: 'person' }>), hitpoints: 900 };
+    const script = { ...scriptOf(), units: UNITS.map((unit) => (unit.id === 'u2' ? boss : unit)) };
+    const change = setPeople(script, 'u2', 'weresnake', 'soldier_sword_long', RULES);
+    const monster = {
+      id: 'u2',
+      kind: 'monster',
+      hx: 2,
+      hy: 2,
+      seat: 0,
+      species: 'weresnake_bear',
+      group: 'g1',
+      behavior: ['needsFrozen'],
+      hitpoints: 900,
+    };
+    expect(change.script.units[1]).toEqual(monster);
+    expect(change).toMatchObject({ job: 'soldier_sword_long', links: ['work'], family: 1 });
+    expect(change.script.families).toEqual([]);
+    // A monster tribe without the form stands as its own species.
+    const own = setPeople(change.script, 'u2', 'weresnake', 'farmer', RULES);
+    expect(own.script.units[1]).toEqual({ ...monster, species: 'weresnake' });
+    const back = setPeople(own.script, 'u2', 'frank', 'farmer', RULES);
+    // A farmer takes no body of his own, as the trade rules of the test have it.
+    const { species: _, hitpoints: _pool, ...held } = monster;
+    expect(back.script.units[1]).toEqual({ ...held, kind: 'person', tribe: 'frank', profession: 'farmer' });
+    expect(back).toMatchObject({ job: 'farmer', body: true });
+    expect(setPeople(own.script, 'u2', 'wolves', 'adult_animal', RULES).script).toBe(own.script);
   });
 
   it('takes a person off a crew his new trade the vehicle does not take', () => {
     const script = { ...scriptOf(), units: [...UNITS, CART, ...CREWMEN] };
-    const change = setPeople(script, 'u7', 'viking', 'soldier', RULES);
+    const change = setPeople(script, 'u7', 'viking', SOLDIER, RULES);
     expect(change.crew).toBe(true);
     expect(change.script.units.find((unit) => unit.id === 'u7')).not.toHaveProperty('crews');
   });

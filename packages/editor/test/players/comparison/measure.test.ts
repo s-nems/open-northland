@@ -127,8 +127,8 @@ describe('what a start holds', () => {
         ],
       },
       { id: 'u2', kind: 'building', hx: 106, hy: 100, seat: 0, houseType: 'well', set: 'viking' },
-      { id: 'u3', kind: 'person', hx: 102, hy: 102, seat: 0, tribe: 'viking', job: 'woman' },
-      { id: 'u4', kind: 'person', hx: 98, hy: 102, seat: 0, tribe: 'viking', job: 'scout' },
+      { id: 'u3', kind: 'person', hx: 102, hy: 102, seat: 0, profession: 'civilian', sex: 'female' },
+      { id: 'u4', kind: 'person', hx: 98, hy: 102, seat: 0, profession: 'scout' },
       { id: 'u5', kind: 'animal', hx: 96, hy: 100, seat: 0, species: 'cow' },
     ] as Unit[];
     const script = playersScript({ seats: [seatRow(0, 'blue')], units });

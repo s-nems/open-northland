@@ -68,6 +68,7 @@ import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { outOfPlay, type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { modulesScript } from '../../fixtures/modules.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
 import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
@@ -136,7 +137,7 @@ const SIEGE_NUMBERS: readonly SiegeNumber[] = [
   'keepRange',
 ];
 const SIEGE_TABLES: readonly SiegeTable[] = [
-  { table: 'jobMix' },
+  { table: 'soldierMix' },
   { table: 'launches' },
   { table: 'waves' },
   { table: 'targets' },
@@ -157,7 +158,7 @@ function randomSiegeEdit(
     const blank = blankSiege(script, SIEGE_CELLS);
     return blank === null ? undefined : switchSiege(script, blank);
   }
-  const table = pick(SIEGE_TABLES) ?? { table: 'jobMix' };
+  const table = pick(SIEGE_TABLES) ?? { table: 'soldierMix' };
   switch (draw(7)) {
     case 0:
       return switchSiege(script, null);
@@ -186,12 +187,16 @@ function randomSiegeEdit(
       const where = pick(SIEGE_NOTICES) ?? { at: 'attacks' };
       const titled = siegeNotice(siege, where) !== undefined;
       if (draw(2) === 0)
-        return setSiegeCell(script, {
-          table: 'launches',
-          row: 0,
-          column: 'atSeconds',
-          value: 60 * draw(120),
-        });
+        return setSiegeCell(
+          script,
+          {
+            table: 'launches',
+            row: 0,
+            column: 'atSeconds',
+            value: 60 * draw(120),
+          },
+          PEOPLE,
+        );
       return setSiegeNotice(
         script,
         strings,
@@ -386,11 +391,11 @@ function randomEdit(
         value: draw(2) === 0,
       });
     case 16:
-      return replaceInRules(script, selection, draw(3), draw(3));
+      return replaceInRules(script, selection, draw(3), draw(3), PEOPLE);
     case 17:
       return script.places.some((place) => place.id === 'a2') &&
         script.places.some((place) => place.id === 'a1')
-        ? replaceInRules(script, selection, 'a1', 'a2')
+        ? replaceInRules(script, selection, 'a1', 'a2', PEOPLE)
         : undefined;
     case 18:
       return shiftTimes(script, selection, pick([-120, 60, 600]) ?? 0);

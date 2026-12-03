@@ -25,6 +25,7 @@ import {
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { lowerModules } from '../../src/lower/modules.js';
+import type { LoweringNames } from '../../src/lower/names.js';
 import { Modules } from '../../src/modules/schema.js';
 
 const LAST_SEAT = MAP_PLAYER_SLOTS - 1;
@@ -46,7 +47,7 @@ const LARGEST = {
   siege: {
     stronghold: { seat: 0, houseType: SLUG, at: FAR, range: MAX_MAP_POINT },
     tribe: SLUG,
-    jobMix: many(MAX_MODULE_LIST, () => ({ job: SLUG, weight: MAX_JOB_WEIGHT })),
+    soldierMix: many(MAX_MODULE_LIST, () => ({ weapon: SLUG, weight: MAX_JOB_WEIGHT })),
     attacks: {
       launches: times(MAX_LAUNCHES, MAX_SCHEDULE_SECONDS).map((atSeconds) => ({
         landPeople: Math.floor(MAX_LAUNCH_MEN / MOST_TARGETS),
@@ -93,7 +94,7 @@ const LARGEST = {
     catapults: { respawnSeconds: MAX_SCHEDULE_SECONDS },
     builders: { count: MAX_CREW },
     porters: { count: MAX_CREW, vehicleType: SLUG, at: FAR, rangeNodes: MAX_MAP_POINT },
-    towerGarrison: { posts: many(MAX_MODULE_LIST, () => ({ job: SLUG, count: MAX_CREW })) },
+    towerGarrison: { posts: many(MAX_MODULE_LIST, () => ({ weapon: SLUG, count: MAX_CREW })) },
   },
   gearSchedule: {
     seats: many(MAP_PLAYER_SLOTS, (seat) => seat),
@@ -116,7 +117,7 @@ const LEAST = {
   siege: {
     stronghold: { seat: LAST_SEAT, houseType: 'k', at: ORIGIN, range: 0 },
     tribe: 't',
-    jobMix: [{ job: 'j', weight: MIN_JOB_WEIGHT }],
+    soldierMix: [{ weight: MIN_JOB_WEIGHT }],
     attacks: {
       launches: [{ landPeople: 0, ships: 0, atSeconds: 0 }],
       repeat: { everySeconds: MIN_REPEAT_SECONDS, waves: [{ landPeople: 0, ships: 0 }] },
@@ -141,7 +142,7 @@ const LEAST = {
     catapults: { respawnSeconds: MIN_INTERVAL },
     builders: { count: 0 },
     porters: { count: 0, vehicleType: 'v', at: ORIGIN, rangeNodes: 0 },
-    towerGarrison: { posts: [{ job: 'j', count: MIN_TOWER_POSTS }] },
+    towerGarrison: { posts: [{ count: MIN_TOWER_POSTS }] },
   },
   gearSchedule: {
     seats: [0],
@@ -150,12 +151,20 @@ const LEAST = {
   deathDrops: { withheldSeats: [0] },
 };
 
+/** A pack whose every people fights a weapon as the soldier of the weapon's name. */
+const NAMES: Pick<LoweringNames, 'figure'> = {
+  figure: (figure) => {
+    if ('species' in figure || figure.tribe === undefined) throw new Error('a siege names its people');
+    return { tribe: figure.tribe, job: figure.weapon ?? 'soldier' };
+  },
+};
+
 describe("the format's modules", () => {
   it.each([
     ['largest', LARGEST],
     ['least', LEAST],
   ])("lower at their %s values to rows the game's module schema takes", (_, modules) => {
-    const lowered = lowerModules(Modules.parse(modules));
+    const lowered = lowerModules(Modules.parse(modules), NAMES);
     const read = MapModules.safeParse(lowered);
     expect(read.error?.issues ?? []).toEqual([]);
   });
@@ -164,7 +173,7 @@ describe("the format's modules", () => {
     const siege = {
       stronghold: { seat: 3, houseType: 'keep', at: { hx: 10, hy: 11 }, range: 4 },
       tribe: 'viking',
-      jobMix: [{ job: 'soldier', weight: 2 }],
+      soldierMix: [{ weight: 2 }, { weapon: 'bow', weight: 1 }],
       attacks: {
         launches: [{ landPeople: 6, ships: 1, atSeconds: 600, notice: NOTICE }],
         repeat: { everySeconds: 900, waves: [{ landPeople: 7, ships: 2 }] },
@@ -189,7 +198,7 @@ describe("the format's modules", () => {
       },
       landings: { vehicleType: 'skiff', peoplePerShip: 6, revealNodes: 9 },
       porters: { count: 2, vehicleType: 'cart', at: { hx: 5, hy: 6 }, rangeNodes: 12 },
-      towerGarrison: { posts: [{ job: 'archer', count: 2 }] },
+      towerGarrison: { posts: [{ weapon: 'bow', count: 2 }] },
     };
     const gearSchedule = {
       seats: [3],
@@ -198,12 +207,15 @@ describe("the format's modules", () => {
         { atSeconds: 90, weaponUpgrades: [{ from: 'axe', to: 'sword' }] },
       ],
     };
-    expect(lowerModules(Modules.parse({ siege, gearSchedule }))).toEqual({
+    expect(lowerModules(Modules.parse({ siege, gearSchedule }), NAMES)).toEqual({
       siege: {
         version: 1,
         stronghold: { seat: 3, building: 'keep', x: 10, y: 11, range: 4 },
         tribe: 'viking',
-        jobMix: [{ job: 'soldier', weight: 2 }],
+        jobMix: [
+          { job: 'soldier', weight: 2 },
+          { job: 'bow', weight: 1 },
+        ],
         attacks: {
           launches: [{ landMen: 6, ships: 1, atSeconds: 600, notice: { title: 1, detail: 2 } }],
           repeat: { everySeconds: 900, waves: [{ landMen: 7, ships: 2 }] },
@@ -223,7 +235,7 @@ describe("the format's modules", () => {
         },
         landings: { vehicle: 'skiff', menPerShip: 6, revealNodes: 9 },
         porters: { count: 2, vehicle: 'cart', x: 5, y: 6, radius: 12 },
-        towerGarrison: { slots: [{ job: 'archer', count: 2 }] },
+        towerGarrison: { slots: [{ job: 'bow', count: 2 }] },
       },
       gearSchedule: {
         version: 1,

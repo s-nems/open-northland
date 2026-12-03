@@ -20,7 +20,9 @@ import {
   SEAT_TRIBE,
   SHORTCUT_ROWS,
   type Shortcut,
+  TRIBE_FIELD,
 } from '../catalogue.js';
+import { shownSlot, shownValue } from '../figure-slots.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { negatedCondition } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
@@ -95,8 +97,20 @@ function hides(neutral: Neutral | undefined, value: unknown, { line, context }: 
   return typeof seat === 'number' && context.names.seatTribe(seat) === value;
 }
 
+/** What slot `name` of the line holds: a field's own value, or what the line shows beside its fields. */
+function heldIn(name: string, { line, fields, context }: Rendering): unknown {
+  const shown = shownSlot(fields, name);
+  return shown === undefined ? storedIn(line, name) : shownValue(line, shown, context.names);
+}
+
 function slotPart(name: string, rendering: Rendering): SentencePart {
   const { line, fields, row, context } = rendering;
+  const shown = shownSlot(fields, name);
+  if (shown !== undefined) {
+    const value = shownValue(line, shown, context.names);
+    const kind = name === TRIBE_FIELD ? 'tribe' : 'job';
+    return { kind: 'slot', field: name, text: value === null ? null : context.names.content(kind, value) };
+  }
   const field = fields.find((candidate) => candidate.name === name);
   if (field !== undefined) {
     const value = storedIn(line, name);
@@ -125,7 +139,7 @@ function partOf(token: Token, rendering: Rendering): SentencePart {
       return slotPart(token.name, rendering);
     case 'optional': {
       const neutral = rendering.row.optional?.[token.name];
-      const shown = !hides(neutral, storedIn(rendering.line, token.name), rendering);
+      const shown = !hides(neutral, heldIn(token.name, rendering), rendering);
       const parts = token.tokens.map((inner) => partOf(inner, rendering));
       return { kind: 'optional', field: token.name, shown, parts };
     }

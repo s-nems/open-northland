@@ -81,7 +81,7 @@ height 0, no overlay.
 "computer":[],
 "modules":{},
 "units":[
-{"id":"u1","kind":"person","hx":1,"hy":1,"seat":0,"tribe":"viking","job":"carrier"}],
+{"id":"u1","kind":"person","hx":1,"hy":1,"seat":0,"profession":"carrier"}],
 "families":[]
 }
 // <mapId>.texts.json
@@ -213,10 +213,11 @@ A seat missing from `seats` warns (`script.unlistedSeat`).
 
 A map names pack records by name, never by type id. Each space (`mapContentNames`, `content/names.ts`;
 `contentNameSpaces` in `contract.json`) is format API from release 0.9.0: `tribes` (an animal's
-species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in `houseType`),
-`experienceTracks` (`jobExperience` slugs), `palettes` (`randompalette.ini` recipes), `landscape`
-(`[GfxLandscape]` EditNames), `patterns` (`GfxPattern` EditNames, `ground.names`), `transitions`
-(`GfxPatternTransition` EditNames) and `materials` (a pattern's smallest `GfxPattern` edit group).
+species and a monster's tribe too), `jobs` (a trade's slug is its job's), `goods`, `vehicles`,
+`buildings` (house types, in `houseType`), `experienceTracks` (`jobExperience` slugs), `palettes`
+(`randompalette.ini` recipes), `landscape` (`[GfxLandscape]` EditNames), `patterns` (`GfxPattern`
+EditNames, `ground.names`), `transitions` (`GfxPatternTransition` EditNames) and `materials` (a
+pattern's smallest `GfxPattern` edit group).
 
 - **A building** is named by four fields, on a unit and on a `spawnBuilding` line alike
   (`buildingIdentity`, `script/building.ts`): `houseType`, a `buildings` slug; `set`, the id of the
@@ -227,6 +228,24 @@ species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in `houseTy
   its stage count (`buildingLooks`). Set and variant ids take no alias: the pack never renames them.
   Any seat may hold a look of any set, a look only maps place (`mapOnly`) included; the look's record
   draws it whatever the seat's tribe.
+- **A person** is named by who he is, never by a job (`script/identity.ts`). The pack's answers are
+  the names view's `people` table (`peopleTable`, `packages/data/src/people-table.ts`): each person job
+  with the identity that names it, the soldier class each people fights a weapon good as, the jobs
+  each people offers and the monster species.
+
+  | Field | Holds |
+  | --- | --- |
+  | `profession` | `civilian`, `soldier`, `hero`, or a trade: the slug of a job that is none of those, no animal's age and no vehicle's crew |
+  | `hero` | the hero's name (`unarmed`, `siegfried`, `bjarni`, `hatschi`, `xena`); held exactly when the profession is `hero` |
+  | `stage`, `sex` | a civilian's alone: `baby` or `child`, absent for a grown one; `female`, absent for a man |
+  | `weapon` | a soldier's alone: the weapon good his people fights his class with, absent for the unarmed soldier. A unit holds it in `equipment.weapon` |
+  | `tribe` | his people. Absent: the people of the seat he is made for, by the seat's `seats` row. A hero always names it |
+
+  An **identity** is these fields without `tribe`, a person of whatever people; a **figure** is an
+  identity with the optional `tribe`, or `{ species }` for a monster. The format's own words stand in
+  `packages/data/src/catalog/person-identities.ts`. A people is a tribe that builds; a tribe with job
+  permissions and no house is a monster, named by `species`: the tribe's slug for its unarmed form, a
+  committed name for another form (`MONSTER_FORMS`). A tribe with an animal record is an animal.
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.
@@ -257,6 +276,10 @@ lane width.
   `equipment.misc`, a siege target's `landings`, a gear step's `grants` and `weaponUpgrades`.
 - Value defaults ("Defaults") are left out, as is an empty `civilians`. Exception: parsing writes out
   the module defaults `chancePct`, `extraChancePct` and `revealNodes`.
+- A person, vehicle, ban or figure of its seat's own people holds no `tribe`: one equal to the seat's
+  is refused (`references.ownTribeNamed`), but a hero's. A grown civilian holds no `stage`, a man no
+  `sex`, an unarmed soldier no weapon. A monster is a `monster` unit or a `{ species }` figure, never
+  a person.
 - Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden`, a gear schedule's
   `seats` and `withheldSeats` ascending; a seat's `allowed`, `switchedOff`, `listing.types` and a `setParts` task's `parts` in schema
   order; `relations` by `from`, `to`; `relationFlags` by `kind`,
@@ -281,6 +304,7 @@ every optional field one meaning:
 | --- | --- | --- |
 | a value (`civilians.target` 80, a grant's `chancePct` 100, a building's `stage` 0) | that value; written out is accepted too | the value |
 | none | nothing: no name, label, cap, flag, entry, place or module part | the game's form of nothing |
+| own people | the people of the seat it stands on or is made for (`tribe` of a person, vehicle, ban or figure) | that seat's tribe |
 | standard | the game's standard rules or the room (absent module, seat without idle post, room setting, a person's own hit points); only for fields that configure nothing, free to change in any release | |
 
 - A default belongs to the format version. Changing one is a format change whose step writes the old
@@ -517,7 +541,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
 | `trades` | `buildings` only: `{ give: Goods, take: Goods }[]`, agreements its houses offer |
 
-A unit has `id`, `kind` (`building`, `person`, `animal`, `vehicle`, `signpost`), `hx`, `hy` (on the
+A unit has `id`, `kind` (`building`, `person`, `monster`, `animal`, `vehicle`, `signpost`), `hx`, `hy` (on the
 map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{ good, amount }`, amount
 1..2147483647; a `stock` holds one entry per good.
 
@@ -527,23 +551,27 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `variant` | building | none | the look's variant id; held exactly when the look has one |
 | `stage` | building | 0 | the look's stage; above 0 only on a look with several stages |
 | `conditionPct` | building | none: full | 1..99: starts at `floor(pool × conditionPct / 100)` hit points (at least 1), marked damaged, smoking and burning by that share; ignored by a finished vehicle house |
-| `noPeople` | person | none | `true`: no `tribe`, `job`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |
-| `behavior` | person, animal | none | trait names ("Masks") |
+| `profession`, `hero`, `stage`, `sex` | person | `profession` required | who he is ("Content names") |
+| `tribe` | person, vehicle | own people | the people of another tribe than the seat's; a hero always holds it. A vehicle's is the tribe whose look it is drawn in |
+| `noPeople` | person | none | `true`: no identity, `tribe`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |
+| `species` | monster | required | a monster species ("Content names"). A monster joins a `people` group and holds only `behavior`, `hitpoints` and `scalePct` beside it: no home, work, vehicle, experience, equipment or family |
+| `behavior` | person, monster, animal | none | trait names ("Masks") |
 | `home`, `work` | person | none | building units. Original behavior: a home takes him only with room for his family, a workplace only if it employs his trade and has a free post; a misfit attaches nothing |
 | `crews` | person | none | `{ vehicle, inside?: true }`: his vehicle, aboard with `inside` |
 | `experience` | person | none | `{ track, amount 1..2147483647 }[]`; `track` a `jobExperience` slug, `fight` (his one fight counter) or `catapult` (a commander's aim) |
 | `gathers` | person | none: every good his trade may harvest | a good, the original's `setproducedgood`: a flag gatherer not posted to a workplace harvests only it. Approximation: ignored otherwise, also where the original names a workshop's product (`shoes`, `sword_short`) |
-| `equipment` | person | none | `{ armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods; no weapon slot. His `job` must allow each (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
-| `hitpoints` | person | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
-| `scalePct` | person | none: full | 50..200, never 100; changes only look and picking box about his feet |
+| `equipment` | person | none | `{ weapon?, armor?, boots?, tool?, misc? }`, `misc` 1..4 carried goods. `weapon` is a soldier's alone and names his class: it lowers to his job, not to a held good. The job he is played as must allow each other slot (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown non-hero man what his trade may wear, a hero only carried goods that work without needs, women and children nothing |
+| `hitpoints` | person, monster | standard: his people's | 1..1000000, his own pool; he starts full and heals to it |
+| `scalePct` | person, monster | none: full | 50..200, never 100; changes only look and picking box about his feet |
 | `seat` | animal | required | a seat, or `'wild'` |
 | `species` | animal | required | animal tribe slug; also a tribe without a living record (butterflies), drawn and never simulated |
 
-- `hitpoints` and `scalePct` on a baby's or child's job (`mayTakeOwnBody`) refuse the map
+- `hitpoints` and `scalePct` on a baby or a child (`mayTakeOwnBody`) refuse the map
   (`contentNames.unfitBody`). Bounds are shared with `opennorthland.json` `people`
   (`packages/data/src/schema/actors/body.ts`).
-- **Order.** The world build creates units kind by kind (buildings, vehicles, persons, animals,
-  signposts), each in `units` order; entity ids and spawn random draws follow it.
+- **Order.** The world build creates units kind by kind (buildings, vehicles, persons and monsters
+  as one kind, animals, signposts), each in `units` order; entity ids and spawn random draws follow
+  it.
 - **A seat's start** is its first `building` whose house record is the headquarters (building id
   `headquarters` in the IR), else its first unit; without units, none. The camera opens on the seat's
   people (`mapStartFocus`, `packages/app/src/game/map/start.ts`).
@@ -569,12 +597,15 @@ the original's bits.
   | `indulgence` | | 1 |
   | `placeAny` | | 2 |
   | `placeHouse`, `placeStockedHouse`, `buildPermit` | `houseType` | 3, 4, 5 |
-  | `learnPermit` | `job` | 6 |
+  | `learnPermit` | an identity: `profession`, `hero`, `stage`, `sex`, `weapon` ("Content names") | 6 |
   | `producePermit` | `good` | 7 |
 
-- `bans`: `{ seat, tribe, kind }`, `kind` `job`, `houseType` or `good`, the slug in the field of that
-  name. While the seat plays `tribe` it may not learn, build or make it. No row allows; rules lift bans
-  (`allowJob`, `allowHouseType`, `allowGood`).
+- `bans`: `{ seat, tribe?, kind }`, `kind` `profession`, `houseType` or `good`. A house type or a good
+  is the slug in the field of that name; a profession is an identity without a weapon. While the seat
+  plays `tribe`, its own people where the row names none, it may not learn, build or make it. A ban
+  may name a profession its tribe does not offer. A ban of the `soldier` bans the unarmed soldier and
+  every class of the tribe. No row allows; rules lift
+  bans (`allowProfession`, `allowHouseType`, `allowGood`), a soldier's one class at a time.
 - `weather`: `{ kind: 'rain' | 'snow' | 'sand', min, max, density }`, corner nodes as 32-bit integers,
   `density` 0..10000 = full (`MAP_WEATHER_DENSITY_FULL`).
 
@@ -611,8 +642,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 "Goals", "Results").
 
 - Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`), but a field with a
-  default, left out while it holds it (`stage: buildingStage = 0`), and `spawnBuilding`'s `variant`,
-  the one field a line holds or leaves out and never `null` (`variant?: buildingVariant`).
+  default, left out while it holds it (`stage: buildingStage = 0`), and the two fields a line holds
+  or leaves out and never `null`: `spawnBuilding`'s `variant` (`variant?: buildingVariant`) and
+  `spawnVehicle`'s `tribe`, absent for the people of the line's seat.
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
   (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal or counter
   nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
@@ -653,7 +685,9 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | Type | Holds | Lowered |
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
-| `tribe`, `job`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
+| `tribe`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
+| `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job it is played as |
+| `identity` | an identity ("Content names"), a person of whatever people | the one job every people plays it as |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
 | `landscape` | `[GfxLandscape]` EditName | |
 | `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
@@ -724,6 +758,8 @@ Fields with a meaning their name does not give:
 | `showNotice` | `title`, `description` | the notice's first line; its second line, or `'none'` |
 | `showInfoCountdown` | `seconds` | the time `%t` counts down from, from when the action ran |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
+| `allowProfession`, `discoverProfession`, `professionDiscovered` | `figure` | one job of one tribe: a soldier's one class, by its weapon |
+| `personCount`, `workerCount`, `peopleHaveProfession` | `identity` | one exact job: a soldier without a weapon is the unarmed soldier alone |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
 | `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
 | `tintArea` | `landOnly` | tint the land cells alone |
@@ -923,7 +959,7 @@ has a `weight` 1..2147483647 (its share); every kind except `disband` has `inact
 | `attackSeat` | gathers soldiers at `rally` and strikes `target`'s building nearest `rally` on `rally`'s land, the next once it falls, then `target`'s people there; `orders` as for `attack`. Takes nobody while the seat does not stand as an enemy to `target` or `target` has nothing left on that land |
 | `patrol` | walks soldiers through `points` (2..16) in order and from the last back to the first, standing `pauseSeconds` (absent 0) at each; `orders` as for `attack` |
 | `landing` | gathers soldiers at `rally`, sails them on one of the seat's ships moored empty on `rally`'s land (of `vehicleType`; absent, any that carries people) to the shore of its water nearest `landAt`, sets them ashore and attacks `area`; `orders` as for `attack` |
-| `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
+| `spawnPeople` | places `count` of `figure` (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace. A figure without a tribe is of the computer seat's people |
 | `build` | keeps `count` (1..20, absent 1) buildings of `houseType`'s upgrade line standing or going up inside `area`: orders a site for each one missing, which the seat's builders raise and its stores pay for, and one again for one razed |
 | `setStance`, `disband` | once |
 | `setParts` | each time its condition turns on: turns `parts` (a set of the switches above, at least one) of the seat's computer player on with `on: true`, else off |
@@ -1010,14 +1046,14 @@ target and raider appears once; no raider is the stronghold or a target.
 | Field | Rule |
 | --- | --- |
 | `stronghold` | `{ seat, houseType, at, range }`: a finished `houseType` building within `range` hexes (0..4096) of `at` |
-| `jobMix` | `{ job, weight 1..100 }[]`, the raiders' trades (`tribe` their tribe) |
+| `soldierMix` | `{ weapon?, weight 1..100 }[]`, the raiders: soldiers of `tribe`, each of the class of its weapon good, unarmed without one |
 | `attacks.launches` | `{ landPeople 0..500, ships 0..5, atSeconds, notice? }[]`, 1..200, ascending |
 | `attacks.repeat` | `{ everySeconds 60..360000, waves: { landPeople, ships }[] }` |
 | `attacks.endDeadPct`, `endAfterSeconds` | 1..100, share of an attack's men whose death ends it; 1..360000 |
 | `attacks.targets` | `{ seat, raider, at, landings? }[]`, 1..16; `landings` 1..5 `{ spawn, at }`, where each ship appears and lands |
 | `guard` | `{ base 0..2000, perSeatStep 0..500, stepSeconds 1..360000, perSeatMax 0..500, refill: { everySeconds 10..360000, basePeople, stepPeople, stepSeconds, maxPeople } }`, `basePeople` ≤ `maxPeople` |
 | `landings` | `{ vehicleType, peoplePerShip 0..500, notice?, revealNodes 0..50 (default 0) }` |
-| `catapults`; `builders`; `towerGarrison` | `{ respawnSeconds 1..360000 }`; `{ count 0..50 }`; `{ posts: { job, count 1..50 }[] }` |
+| `catapults`; `builders`; `towerGarrison` | `{ respawnSeconds 1..360000 }`; `{ count 0..50 }`; `{ posts: { weapon?, count 1..50 }[] }`, soldiers as in `soldierMix` |
 | `porters` | `{ count 0..50, vehicleType, at, rangeNodes 0..4096 }`: their flag, whose work area reaches `rangeNodes` along lattice rows and columns |
 
 ## Meta document
@@ -1202,12 +1238,18 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    rows. A building row keeps its four identity fields, `stage` explicit; the world build resolves
    them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
    simulation the look's house type, its record and tribe, and the record level of the stage. A
-   `spawnBuilding` line lowers to the same look and level.
+   `spawnBuilding` line lowers to the same look and level. A person lowers to the tribe and the job
+   his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, a soldier's
+   job by his weapon, and his `equipment` without it. A monster lowers among the persons, in unit
+   order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
+   `figure` or `identity` field of a line, a task or a paper lowers the same way.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
-   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. Absent flags become false, absent lists empty,
-   value defaults explicit: the game never interprets absence.
+   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. A ban of the
+   `soldier` becomes one row per soldier job of its tribe, in job number order, at the row's place. A
+   siege's `soldierMix` and tower posts become the jobs of its tribe's classes. Absent flags become
+   false, absent lists empty, value defaults explicit: the game never interprets absence.
 5. **Terrain**: decode lanes; compute continents, brightness, roughness; apply exceptions; place fish;
    lay walkable `roads` nodes into the road network before the first tick.
 6. **Texts, pages, modules**: `t<n>` to string id `n`, `pg<n>` to cutscene `n`; modules to this
@@ -1224,9 +1266,10 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    | view: node, person, portrait, `empty` | user icon `[1, hx, hy, 0]`, `[2, n, 0, 0]`, `[0, n, 0, 0]`, `[36, 25, 0, 0]` |
 
 Lowering refuses (`ScriptNotLowered`) with a reason and path: an empty field, an id naming nothing, an
-id used twice, a name without content record, a building that names no look of the pack
-(`unknownBuilding`, with what it misses). The game then does not start the map and says its script
-could not be read.
+id used twice, a name without content record, a person or monster the pack plays as no job (the same
+reason, with what it misses), a person, vehicle or ban of its seat's people on a seat the roster lacks
+(as an id naming nothing), a building that names no look of the pack (`unknownBuilding`, with what it
+misses). The game then does not start the map and says its script could not be read.
 
 ## Validation
 
@@ -1239,8 +1282,8 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
-| 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
-| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
+| 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. A person, vehicle, ban or figure that names no `tribe` stands on a seat `seats` lists (`references.noSeatTribe`), and one that names a tribe names another than its seat's, a hero excepted (`references.ownTribeNamed`). A family, a home, a work place and a crew name persons, never a monster. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
+| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). A person or figure whose names exist is checked as one: a tribe that is a monster's or an animal's (`contentNames.notAPeople`), none named on a seat whose tribe is no people (`contentNames.noOwnPeople`), an identity his people has no job for or a weapon it fights as no class, and an identity or a banned profession no job plays (`contentNames.unofferedFigure`, once per identity). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
@@ -1310,6 +1353,16 @@ the import makes of each file and line. Format facts:
   and `stage`; only the import joins a house by name. A name no record bears leaves the unit out
   (`unitNameUnresolved`), and so does a record no set holds (`houseInNoSet`); either leaves a
   `SetHouse` line out as a line naming no content.
+- **People**: a `sethuman` row, a `SetHuman` or `SetHumanX` line and a `createCreatures` task name a
+  tribe and a job. After `LEGACY_UNITS` the pair is stored as the figure that names it
+  (`peopleIndex().named`): a monster by its species, a person by his identity, without `tribe` where it
+  is his seat's and he is no hero. A pair no figure names leaves the unit out (`unitNotOffered`,
+  `unitOfAnimalTribe`, `unitJobNotAPerson`), resolves the line (`figureNotPlayed`) or loses the task.
+  What only a person holds is dropped from a monster (`monsterDetail`). A vehicle keeps its tribe only
+  where it is not its seat's. The bans of every soldier job of one seat and tribe become one ban of
+  the `soldier` at the place of the first, and bans of some of them are lost (`partialSoldierBan`).
+  Original behavior: `SetAnimal` makes the animal young at the young animal's job and grown at any
+  other, so its job is stored as `baby` or `adult`.
 - **Objective**: a rule without a `description` line gets `objective: 't0'`. Original behavior,
   unconfirmed against the running original: rule fields start at zero, so it shows string 0, the
   map's main goal.

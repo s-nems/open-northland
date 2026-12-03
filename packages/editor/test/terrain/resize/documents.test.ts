@@ -19,7 +19,7 @@ function everyNode(): ScriptDocument {
   const base = siegeScript();
   const siege = base.modules.siege;
   if (siege === undefined) throw new Error('the siege fixture holds a siege');
-  const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier' } as const;
+  const person = { kind: 'person', seat: 0, profession: 'carrier' } as const;
   return ScriptDocument.parse({
     ...base,
     units: [
@@ -36,7 +36,7 @@ function everyNode(): ScriptDocument {
       { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'viking hq', set: 'viking', group: 'go300' },
       { id: 'u3', ...person, hx: 150, hy: 6 },
       { id: 'u4', kind: 'animal', hx: 10, hy: 130, seat: 'wild', species: 'sheep' },
-      { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
+      { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, vehicleType: 'handcart' },
       { id: 'u6', kind: 'building', hx: 100, hy: 125, seat: 0, houseType: 'viking home', set: 'viking' },
       { id: 'u7', kind: 'signpost', hx: 50, hy: 60, seat: 0 },
     ],

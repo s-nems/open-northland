@@ -25,9 +25,9 @@ export function siegeScript(): ScriptDocument {
       siege: {
         stronghold: { seat: 5, houseType: 'barracks', at: { hx: 4, hy: 2 }, range: 10 },
         tribe: 'frank',
-        jobMix: [
-          { job: 'soldier_sword_long', weight: 2 },
-          { job: 'soldier_bow_long', weight: 1 },
+        soldierMix: [
+          { weapon: 'sword_long', weight: 2 },
+          { weapon: 'bow_long', weight: 1 },
         ],
         attacks: {
           launches: [
@@ -65,7 +65,7 @@ export function siegeScript(): ScriptDocument {
         catapults: { respawnSeconds: 600 },
         builders: { count: 8 },
         porters: { count: 3, vehicleType: 'handcart', at: { hx: 4, hy: 2 }, rangeNodes: 40 },
-        towerGarrison: { posts: [{ job: 'soldier_bow_short', count: 4 }] },
+        towerGarrison: { posts: [{ weapon: 'bow_short', count: 4 }] },
       },
     },
   });

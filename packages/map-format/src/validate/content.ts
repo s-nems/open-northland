@@ -3,16 +3,40 @@ import type {
   BuildingLookMiss,
   EquipCategory,
   MapModulesContentNames,
-  ModuleContentKind,
 } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '@open-northland/data';
+import {
+  CIVILIAN_PROFESSION,
+  HALF_CELLS_PER_CELL,
+  HERO_PROFESSION,
+  PERSON_EQUIPMENT_SLOTS,
+  type PeopleIndex,
+  type PersonEquipment,
+  peopleIndex,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
 import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
 import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import type { MapDocuments } from '../files.js';
-import { moduleSlugs } from '../modules/fit.js';
-import { ENGINE_TRACKS, PERSON_BODY_FIELDS, type Person, type ScriptDocument } from '../script/document.js';
+import { type ModuleSlugKind, moduleSlugs } from '../modules/fit.js';
+import {
+  ENGINE_TRACKS,
+  PERSON_BODY_FIELDS,
+  type Person,
+  type ScriptDocument,
+  type SeatTribe,
+  seatTribes,
+} from '../script/document.js';
 import { type LineField, type LineValue, storedIn } from '../script/lines.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
+import {
+  banFigure,
+  computerFigures,
+  forEachScriptFigure,
+  lineFigures,
+  paperFigure,
+  type ScriptFigure,
+  unitFigure,
+} from './figures.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -27,6 +51,13 @@ import type { ValidatedScope } from './scope.js';
 /** The names of a data pack, ready to look a name up in. */
 export interface ContentNameIndex extends MapModulesContentNames {
   readonly species: ReadonlySet<string>;
+  /** The monster species. */
+  readonly monsters: ReadonlySet<string>;
+  /** The trades: every profession but the format's own words. */
+  readonly professions: ReadonlySet<string>;
+  readonly heroes: ReadonlySet<string>;
+  /** Who a figure is played as. */
+  readonly people: PeopleIndex;
   readonly experienceTracks: ReadonlySet<string>;
   readonly palettes: ReadonlySet<string>;
   readonly landscape: ReadonlySet<string>;
@@ -47,9 +78,14 @@ export interface ContentNameIndex extends MapModulesContentNames {
 }
 
 export function contentNameIndex(names: MapContentNames): ContentNameIndex {
+  const people = peopleIndex(names.people);
   return {
     tribes: new Set(names.tribes),
     species: new Set(names.species),
+    monsters: new Set(people.species),
+    professions: new Set(people.professions.filter((profession) => !FORMAT_PROFESSIONS.has(profession))),
+    heroes: new Set(people.heroes),
+    people,
     jobs: new Set(names.jobs),
     goods: new Set(names.goods),
     vehicles: new Set(names.vehicles),
@@ -69,7 +105,15 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
   };
 }
 
-/** Each good of a person's equipment with the slot it stands in and its path under the unit. */
+/** The professions the format names itself, which are no content names. */
+const FORMAT_PROFESSIONS: ReadonlySet<string> = new Set([
+  CIVILIAN_PROFESSION,
+  SOLDIER_PROFESSION,
+  HERO_PROFESSION,
+]);
+
+/** Each good of a person's equipment but a soldier's weapon, with the slot it stands in and its path
+ *  under the unit. */
 function heldGoods(equipment: PersonEquipment): { slot: EquipCategory; good: string; path: FindingPath }[] {
   const held: { slot: EquipCategory; good: string; path: FindingPath }[] = [];
   for (const slot of PERSON_EQUIPMENT_SLOTS) {
@@ -85,7 +129,9 @@ function heldGoods(equipment: PersonEquipment): { slot: EquipCategory; good: str
 const NAME_SETS = {
   tribe: 'tribes',
   species: 'species',
-  job: 'jobs',
+  monster: 'monsters',
+  profession: 'professions',
+  hero: 'heroes',
   good: 'goods',
   vehicle: 'vehicles',
   houseType: 'buildings',
@@ -109,7 +155,6 @@ function indexedNames(
 
 const LINE_NAMES: Readonly<Partial<Record<LineValue, ContentNameKind>>> = {
   tribe: 'tribe',
-  job: 'job',
   vehicleType: 'vehicle',
   good: 'good',
   houseType: 'houseType',
@@ -117,8 +162,7 @@ const LINE_NAMES: Readonly<Partial<Record<LineValue, ContentNameKind>>> = {
   buildingSet: 'buildingSet',
   landscape: 'landscape',
 };
-const MODULE_NAMES: Readonly<Record<ModuleContentKind, ContentNameKind>> = {
-  jobs: 'job',
+const MODULE_NAMES: Readonly<Record<ModuleSlugKind, ContentNameKind>> = {
   tribes: 'tribe',
   buildings: 'houseType',
   goods: 'good',
@@ -133,29 +177,38 @@ export const LAID_OBJECT = 'object';
 /**
  * A placed person's own goods and body, at `path`: each good the pack has fills its slot and is one
  * his job may hold, and his hit points and size are a grown person's. A good the pack lacks is refused
- * by its name, not here.
+ * by its name, and a person the pack has no job for as that, not here.
  */
 function ownFieldRefusals(
   unit: Person,
   path: FindingPath,
   at: FindingDocument,
   index: ContentNameIndex,
+  seatTribe: SeatTribe,
   refusals: Findings<MapRefusal>,
 ): void {
+  const figure = unitFigure(unit, path);
+  const played = figure === undefined ? undefined : index.people.played(figure.figure, seatTribe(unit.seat));
+  if (played !== undefined && 'miss' in played) return;
   // A man of no people has no trade: he holds nothing a trade may hold, and he is a grown man.
-  const job = unit.noPeople === true ? '' : unit.job;
+  const job = played?.job;
+  const { stage, sex } = unit;
+  const named = {
+    profession: unit.profession ?? '',
+    ...(stage === undefined ? {} : { stage }),
+    ...(sex === undefined ? {} : { sex }),
+  };
   for (const held of heldGoods(unit.equipment ?? {})) {
     if (!index.goods.has(held.good)) continue;
     const where = [...path, ...held.path];
     const fits = index.equipSlots.get(held.good) === held.slot;
-    if (!fits || index.holders.get(job)?.has(held.good) !== true)
-      refusals.push(refusal('contentNames.unfitEquipment', at, where, { job, good: held.good }));
+    if (!fits || job === undefined || index.holders.get(job)?.has(held.good) !== true)
+      refusals.push(refusal('contentNames.unfitEquipment', at, where, { ...named, good: held.good }));
   }
-  // A job the pack lacks is refused by its name already.
-  const keepsStage = index.jobs.has(job) && !index.bodies.has(job);
+  const keepsStage = job !== undefined && !index.bodies.has(job);
   for (const field of PERSON_BODY_FIELDS) {
     if (keepsStage && unit[field] !== undefined)
-      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], { job }));
+      refusals.push(refusal('contentNames.unfitBody', at, [...path, field], named));
   }
 }
 
@@ -190,6 +243,7 @@ export function ownFieldContentRefusals(
   const refusals = new Findings<MapRefusal>();
   for (const { subMap, documents } of scopes) {
     const at: FindingDocument = { document: 'script', subMap };
+    const seatTribe = seatTribes(documents.script);
     for (const [row, unit] of documents.script.units.entries()) {
       if (unit.kind !== 'person') continue;
       const path = ['units', row];
@@ -199,7 +253,7 @@ export function ownFieldContentRefusals(
             refusal('contentNames.missing', at, [...path, ...held.path], { kind: 'good', name: held.good }),
           );
       }
-      ownFieldRefusals(unit, path, at, index, refusals);
+      ownFieldRefusals(unit, path, at, index, seatTribe, refusals);
     }
   }
   return refusals;
@@ -276,11 +330,24 @@ function forEachScriptBuilding(script: ScriptDocument, visit: (building: ScriptB
   });
 }
 
-/** Every content name `script` holds, in document order; an engine-owned experience track and a
- *  house type of `any` are no names. */
+/** Every content name `script` holds, in document order; an engine-owned experience track, a house
+ *  type of `any` and a profession the format names itself are no names. */
 export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptName) => void): void {
   const name = (path: FindingPath, kind: ContentNameKind, value: string | undefined) => {
     if (value !== undefined) visit({ kind, name: value, path });
+  };
+  const figureNames = (named: ScriptFigure | undefined) => {
+    if (named === undefined) return;
+    const { figure, path, tribePath, weaponPath } = named;
+    if ('species' in figure) {
+      name([...path, 'species'], 'monster', figure.species);
+      return;
+    }
+    name(tribePath, 'tribe', figure.tribe);
+    if (!FORMAT_PROFESSIONS.has(figure.profession))
+      name([...path, 'profession'], 'profession', figure.profession);
+    name([...path, 'hero'], 'hero', figure.hero);
+    name(weaponPath, 'good', figure.weapon);
   };
   for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
   for (const [row, victory] of script.victory.entries()) {
@@ -307,7 +374,8 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
       name([...path, 'houseType'], 'houseType', unit.houseType);
       name([...path, 'set'], 'buildingSet', unit.set);
     }
-    if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
+    if (unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
+    figureNames(unitFigure(unit, path));
     if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
     if (unit.kind === 'vehicle') name([...path, 'vehicleType'], 'vehicle', unit.vehicleType);
     if (unit.kind === 'building' || unit.kind === 'vehicle') {
@@ -316,7 +384,6 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
       }
     }
     if (unit.kind !== 'person') continue;
-    name([...path, 'job'], 'job', unit.job);
     name([...path, 'gathers'], 'good', unit.gathers);
     for (const held of heldGoods(unit.equipment ?? {})) name([...path, ...held.path], 'good', held.good);
     for (const [entry, { track }] of (unit.experience ?? []).entries()) {
@@ -326,13 +393,13 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
   for (const [row, paper] of script.start.papers.entries()) {
     const path = ['start', 'papers', row];
     if ('houseType' in paper) name([...path, 'houseType'], 'houseType', paper.houseType);
-    if ('job' in paper) name([...path, 'job'], 'job', paper.job);
+    figureNames(paperFigure(paper, path));
     if ('good' in paper) name([...path, 'good'], 'good', paper.good);
   }
   for (const [row, ban] of script.start.bans.entries()) {
     const path = ['start', 'bans', row];
     name([...path, 'tribe'], 'tribe', ban.tribe);
-    if (ban.kind === 'job') name([...path, 'job'], 'job', ban.job);
+    if (ban.kind === 'profession') figureNames(banFigure(ban, path));
     else if (ban.kind === 'houseType') name([...path, 'houseType'], 'houseType', ban.houseType);
     else name([...path, 'good'], 'good', ban.good);
   }
@@ -343,6 +410,7 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
       const kind = LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);
     }
+    lineFigures(line, fields, path).forEach(figureNames);
   });
   for (const [seat, computer] of script.computer.entries()) {
     for (const [row, condition] of computer.conditions.entries()) {
@@ -356,10 +424,8 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
         name(['computer', seat, 'tasks', row, 'houseType'], 'houseType', task.houseType);
       if (task.kind === 'landing')
         name(['computer', seat, 'tasks', row, 'vehicleType'], 'vehicle', task.vehicleType);
-      if (task.kind !== 'spawnPeople') continue;
-      name(['computer', seat, 'tasks', row, 'tribe'], 'tribe', task.tribe);
-      name(['computer', seat, 'tasks', row, 'job'], 'job', task.job);
     }
+    computerFigures(computer, ['computer', seat]).forEach(figureNames);
   }
   for (const { path, kind, slug } of moduleSlugs(script.modules)) {
     name(['modules', ...path], MODULE_NAMES[kind], slug);
@@ -367,11 +433,12 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
 }
 
 /**
- * Stage 7: every content name the documents hold is one the running data pack has, and every building
- * names one look of its set at a stage the look has. Each missing name and each building that names no
- * look is refused once, at the first place that holds it. A placed person's goods each fill their slot
- * and are ones his job may hold, his own hit points and size are a grown person's, a line that gives
- * people a good gives one a slot takes, and the terrain and the rules name contents for chests alone.
+ * Stage 7: every content name the documents hold is one the running data pack has, every building
+ * names one look of its set at a stage the look has, and every person is one his people has. Each
+ * missing name, each building that names no look and each person no people has is refused once, at the
+ * first place that holds it. A placed person's goods each fill their slot and are ones his job may
+ * hold, his own hit points and size are a grown person's, a line that gives people a good gives one a
+ * slot takes, and the terrain and the rules name contents for chests alone.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -464,8 +531,49 @@ export function contentNameRefusals(
     chestRefusals(terrain, ground, index, refusals);
     forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
     forEachScriptBuilding(script, building);
+    const seatTribe = seatTribes(script);
+    forEachScriptFigure(script, ({ figure, path, tribePath, seat, ofAnyPeople }) => {
+      if ('species' in figure) return;
+      const { profession, hero, stage, sex, weapon } = figure;
+      // A weapon the pack lacks is refused by its name already.
+      if (weapon !== undefined && !index.goods.has(weapon)) return;
+      const named = {
+        profession,
+        ...(weapon === undefined ? {} : { weapon }),
+        ...(hero === undefined ? {} : { hero }),
+        ...(stage === undefined ? {} : { stage }),
+        ...(sex === undefined ? {} : { sex }),
+      };
+      const unoffered = (tribe: string | undefined) => {
+        const of = tribe === undefined ? {} : { tribe };
+        if (once(`figure\n${JSON.stringify({ ...of, ...named })}`))
+          refusals.push(refusal('contentNames.unofferedFigure', at, path, { ...of, ...named, ...checked }));
+      };
+      if (ofAnyPeople) {
+        const known = FORMAT_PROFESSIONS.has(profession) || index.professions.has(profession);
+        if (
+          known &&
+          (hero === undefined || index.heroes.has(hero)) &&
+          index.people.jobOf(figure) === undefined
+        )
+          unoffered(undefined);
+        return;
+      }
+      const own = typeof seat === 'number' ? seatTribe(seat) : undefined;
+      const played = index.people.played(figure, own);
+      if (!('miss' in played)) return;
+      // A seat without a people is refused where it stands, and a name the pack lacks by its name.
+      if (played.miss === 'unoffered') unoffered(played.tribe);
+      else if (played.miss === 'notAPeople') {
+        if (figure.tribe !== undefined) {
+          if (once(`notAPeople\n${played.tribe}`))
+            refusals.push(refusal('contentNames.notAPeople', at, tribePath, { tribe: played.tribe }));
+        } else if (typeof seat === 'number' && once(`noOwnPeople\n${seat}`))
+          refusals.push(refusal('contentNames.noOwnPeople', at, path, { seat, tribe: played.tribe }));
+      }
+    });
     for (const [row, unit] of script.units.entries()) {
-      if (unit.kind === 'person') ownFieldRefusals(unit, ['units', row], at, index, refusals);
+      if (unit.kind === 'person') ownFieldRefusals(unit, ['units', row], at, index, seatTribe, refusals);
     }
     forEachRuleLine(script, ({ path, line }) => {
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;

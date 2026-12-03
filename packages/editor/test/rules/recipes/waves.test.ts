@@ -8,6 +8,7 @@ import {
 } from '../../../src/rules/recipes/waves.js';
 import { ownGroups } from '../../../src/rules/script/people.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
+import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -24,8 +25,8 @@ const WAVES: AttackWaves = {
   attacker: 1,
   tribe: 'viking',
   troops: [
-    { job: 'swordsman', amount: 8 },
-    { job: 'archer', amount: 4 },
+    { job: 'soldier_sword_long', amount: 8 },
+    { job: 'soldier_bow_long', amount: 4 },
   ],
   spawn: { place: { kind: 'point', hx: 50, hy: 60 }, label: 'Przystań' },
   target: { held: 'p1' },
@@ -39,7 +40,7 @@ const WAVES: AttackWaves = {
 describe('„Fale ataków”', () => {
   it('writes endless waves as one repeating rule that gives the men and sends their group', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, attackWaves(model, null, WAVES, NAMES));
+    const { script } = swapped(model, attackWaves(model, null, WAVES, NAMES, PEOPLE));
     const spawn = script.places.at(-1);
     const group = script.groups.at(-1);
     expect(spawn).toMatchObject({ kind: 'point', hx: 50, hy: 60, label: 'Przystań' });
@@ -47,7 +48,6 @@ describe('„Fale ataków”', () => {
     const spawned = {
       kind: 'spawnPeople',
       seat: 1,
-      tribe: 'viking',
       point: spawn?.id,
       into: group?.id,
       behavior: [],
@@ -61,8 +61,8 @@ describe('„Fale ataków”', () => {
         repeat: true,
         conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
         actions: [
-          { ...spawned, job: 'swordsman', count: 8 },
-          { ...spawned, job: 'archer', count: 4 },
+          { ...spawned, figure: { profession: 'soldier', weapon: 'sword_long' }, count: 8 },
+          { ...spawned, figure: { profession: 'soldier', weapon: 'bow_long' }, count: 4 },
           { kind: 'sendGroup', group: group?.id, point: 'p1' },
         ],
       },
@@ -72,12 +72,16 @@ describe('„Fale ataków”', () => {
   it("arms a troop's men in a group of their own, right after they come, and marches it with the wave", () => {
     const { model } = openWithScript(rulesScript());
     const troops = [
-      { job: 'swordsman', amount: 8, arming: ['armor_chain', 'potion_heal_small', 'potion_heal_small'] },
-      { job: 'archer', amount: 4 },
+      {
+        job: 'soldier_sword_long',
+        amount: 8,
+        arming: ['armor_chain', 'potion_heal_small', 'potion_heal_small'],
+      },
+      { job: 'soldier_bow_long', amount: 4 },
     ];
-    const { script } = swapped(model, attackWaves(model, null, { ...WAVES, troops }, NAMES));
+    const { script } = swapped(model, attackWaves(model, null, { ...WAVES, troops }, NAMES, PEOPLE));
     const [wave, armed] = script.groups.slice(-2);
-    expect([wave?.label, armed?.label]).toEqual(['Fala', 'Fala: swordsman']);
+    expect([wave?.label, armed?.label]).toEqual(['Fala', 'Fala: soldier_sword_long']);
     const actions = script.folders.at(-1)?.rules[0]?.actions ?? [];
     // Read back: the goods follow their troop's spawn line, each line naming the troop's own group.
     const arming = (people: string | undefined) =>
@@ -108,7 +112,10 @@ describe('„Fale ataków”', () => {
 
   it('leads endless waves with a first wave of its own time, which switches the repeating rule on', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES }, NAMES));
+    const { script } = swapped(
+      model,
+      attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES }, NAMES, PEOPLE),
+    );
     const [first, wave] = script.folders.at(-1)?.rules ?? [];
     expect(first).toMatchObject({
       label: 'Pierwsza fala',
@@ -127,7 +134,7 @@ describe('„Fale ataków”', () => {
     const { model } = openWithScript(rulesScript());
     const { script } = swapped(
       model,
-      attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES, waves: 3 }, NAMES),
+      attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES, waves: 3 }, NAMES, PEOPLE),
     );
     const rules = script.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.label, rule.active, rule.repeat, rule.conditions])).toEqual([
@@ -140,26 +147,30 @@ describe('„Fale ataków”', () => {
       { kind: 'switchOnRule', rule: rules[2]?.id },
       { kind: 'sendGroup', group: script.groups.at(-1)?.id, point: 'p1' },
     ]);
-    expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
+    expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES, PEOPLE)).toThrow(
+      RangeError,
+    );
   });
 
   it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {
     const { model } = openWithScript(rulesScript());
     const crowd = [
-      { job: 'swordsman', amount: MISSION_SPAWN_HUMANS },
-      { job: 'archer', amount: 1 },
+      { job: 'soldier_sword_long', amount: MISSION_SPAWN_HUMANS },
+      { job: 'soldier_bow_long', amount: 1 },
     ];
-    expect(() => attackWaves(model, null, { ...WAVES, troops: crowd }, NAMES)).toThrow(RangeError);
-    expect(() => attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES)).toThrow(
-      RangeError,
-    );
-    expect(attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES).refused).toBeNull();
+    expect(() => attackWaves(model, null, { ...WAVES, troops: crowd }, NAMES, PEOPLE)).toThrow(RangeError);
+    expect(() =>
+      attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES, PEOPLE),
+    ).toThrow(RangeError);
+    expect(
+      attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES, PEOPLE).refused,
+    ).toBeNull();
   });
 
   it('leaves a wave without a target where it appears, and sends the next once nobody of the last lives', () => {
     const { model } = openWithScript(rulesScript());
     const values = { ...WAVES, target: null, pace: 'died' } as const;
-    const { script } = swapped(model, attackWaves(model, null, values, NAMES));
+    const { script } = swapped(model, attackWaves(model, null, values, NAMES, PEOPLE));
     const group = script.groups.at(-1)?.id;
     const [first, wave] = script.folders.at(-1)?.rules ?? [];
     expect(first?.actions.map((line) => line.kind)).toEqual(['spawnPeople', 'spawnPeople', 'switchOnRule']);
@@ -172,7 +183,7 @@ describe('„Fale ataków”', () => {
         { kind: 'timePassed', seconds: 60 },
       ],
     });
-    const counted = swapped(model, attackWaves(model, null, { ...values, waves: 2 }, NAMES)).script;
+    const counted = swapped(model, attackWaves(model, null, { ...values, waves: 2 }, NAMES, PEOPLE)).script;
     const rules = counted.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.kind])).toEqual([
       [true, undefined, 'timePassed'],

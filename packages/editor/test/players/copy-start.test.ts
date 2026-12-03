@@ -54,7 +54,7 @@ describe('copying a start', () => {
       start: {
         ...placed.start,
         papers: [{ seat: 0, kind: 'placeAny' }],
-        bans: [{ seat: 0, tribe: 'viking', kind: 'job', job: 'scout' }],
+        bans: [{ seat: 0, kind: 'profession', profession: 'scout' }],
       },
     };
     const change = copyStart(script, 0, houses, () => ground, isHeadquarters);
@@ -64,7 +64,8 @@ describe('copying a start', () => {
     expect(change.skipped).toBe(1);
     const frank = change.script.units.filter((unit) => unit.seat === 1);
     expect(frank.filter((unit) => unit.kind === 'person')).toHaveLength(KITS.modest.people.length);
-    expect(frank.every((unit) => unit.kind !== 'person' || unit.tribe === 'frank')).toBe(true);
+    // Each copy is of its own seat's people, which it leaves out.
+    expect(frank.every((unit) => unit.kind !== 'person' || unit.tribe === undefined)).toBe(true);
     const headquarters = frank.find((unit) => unit.id === 'u500');
     expect(headquarters?.kind === 'building' && headquarters.stock).toEqual(KITS.modest.stock);
     expect(change.script.start.papers).toEqual([
@@ -72,11 +73,9 @@ describe('copying a start', () => {
       { seat: 1, kind: 'placeAny' },
       { seat: 2, kind: 'placeAny' },
     ]);
-    expect(change.script.start.bans.map((row) => [row.seat, row.tribe])).toEqual([
-      [0, 'viking'],
-      [1, 'frank'],
-      [2, 'viking'],
-    ]);
+    expect(change.script.start.bans).toEqual(
+      [0, 1, 2].map((seat) => ({ seat, kind: 'profession', profession: 'scout' })),
+    );
   });
 
   it("each seat's copy takes its ground before the next seat's is placed", () => {
@@ -116,8 +115,7 @@ describe('copying a start', () => {
         hx: 42,
         hy: 40,
         seat: 0,
-        tribe: 'viking',
-        job: 'carrier',
+        profession: 'carrier',
         home: 'u1',
         behavior: ['passive'],
         gathers: 'wood',

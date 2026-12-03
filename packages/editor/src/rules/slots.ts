@@ -43,12 +43,12 @@ import {
   SEAT_TRIBE,
   TRIBE_FIELD,
 } from './catalogue.js';
+import { type LinePeople, partSlots, shownSlot, shownValue, withShownSlots } from './figure-slots.js';
 import type { Bounds } from './modules/module.js';
 import { blankGoal, blankResult } from './script/blank.js';
 import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
-import type { SentenceNames } from './sentences/values.js';
 
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */
@@ -197,9 +197,11 @@ function countsPercent(slot: SlotLine, name: string): boolean {
   return unit !== undefined && storedIn(slot.line, unit.name) === PERCENT;
 }
 
-/** What field `name` of `slot` holds. */
-export function slotValue(slot: SlotLine, name: string): unknown {
-  return storedIn(slot.line, name);
+/** What slot `name` of `slot` holds; the people and the job of a figure read as the content plays it,
+ *  by their slugs. */
+export function slotValue(slot: SlotLine, name: string, names: LinePeople): unknown {
+  const shown = shownSlot(fieldsOf(slot), name);
+  return shown === undefined ? storedIn(slot.line, name) : shownValue(slot.line, shown, names);
 }
 
 /** What field `name` of `slot` takes. Throws for a field the line has not, or one a flip switches,
@@ -208,6 +210,9 @@ export function slotValue(slot: SlotLine, name: string): unknown {
 export function slotPick(slot: SlotLine, name: string): SlotPick {
   if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
   if (countsPercent(slot, name)) return number(HITPOINT_PERCENT_MIN, HEALTH_SHARE_MAX_PCT);
+  const shown = shownSlot(fieldsOf(slot), name);
+  if (shown?.as === 'figureTribe') return { kind: 'tribe' };
+  if (shown?.as === 'figureJob' || shown?.as === 'identityJob') return { kind: 'content', content: 'job' };
   const field = fieldsOf(slot).find((each) => each.name === name);
   if (field === undefined) throw new Error(`rules: ${slot.line.kind} has no field ${name}`);
   const row = rowOf(slot);
@@ -220,12 +225,13 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'seat', form: 'every' };
     case 'tribe':
       return { kind: row.optional?.[name] === SEAT_TRIBE ? 'tribe' : 'species' };
-    case 'job':
-      return { kind: 'content', content: 'job' };
     case 'animalAge':
       return { kind: 'age' };
     case 'sound':
       return { kind: 'sound' };
+    case 'figure':
+    case 'identity':
+      throw new Error(`rules: ${slot.line.kind} shows its ${field.value} as other slots`);
     case 'good':
       return slot.line.kind === EQUIP_FIELD.kind && name === EQUIP_FIELD.field
         ? { kind: 'content', content: 'equipment' }
@@ -347,33 +353,38 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
   }
 }
 
-/** The names a slot edit reads: the tribe a seat plays. */
-type SeatTribes = Pick<SentenceNames, 'seatTribe'>;
-
-/** Whether the tribe beside the seat of `slot` is left out: unfilled while the seat is, or the seat's
- *  own. */
-function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
+/** Whether the tribe a line of `slot` always stores beside its seat is left out: unfilled while the
+ *  seat is, or the seat's own. */
+function tribeAtRest(slot: SlotLine, names: LinePeople): boolean {
   if (rowOf(slot).optional?.[TRIBE_FIELD] !== SEAT_TRIBE) return false;
+  const stored = fieldsOf(slot).find((field) => field.name === TRIBE_FIELD);
+  if (stored === undefined || stored.optional === true) return false;
   const tribe = storedIn(slot.line, TRIBE_FIELD);
   const seat = storedIn(slot.line, SEAT_FIELD);
   return tribe === null || (typeof seat === 'number' && names.seatTribe(seat) === tribe);
 }
 
 /**
- * `slot` with its line's fields holding `values`. A tribe beside the seat that was left out stays so
- * when another seat is picked: it takes the new seat's tribe (MAP-FORMAT.md "Typed lines" stores it null
- * only while the seat is unfilled).
+ * `slot` with its line's slots holding `values`. A tribe beside the seat that was left out stays so
+ * when another seat is picked: one the line always stores takes the new seat's tribe (MAP-FORMAT.md
+ * "Typed lines" stores it null only while the seat is unfilled), and a figure or a vehicle's people
+ * that names none is of the new seat. The people and the job of a figure, and the job of an identity,
+ * are written into what holds them.
  */
 export function filledSlot<Slot extends SlotLine>(
   slot: Slot,
   values: Readonly<Record<string, unknown>>,
-  names: SeatTribes,
+  names: LinePeople,
 ): Slot {
-  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
+  const fields = fieldsOf(slot);
+  const parts = new Set(partSlots(fields));
+  const own = Object.fromEntries(Object.entries(values).filter(([name]) => !parts.has(name)));
+  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...own };
   const seat = values[SEAT_FIELD];
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
-  const line = asWritten(slot.list, tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe });
+  const stored = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
+  const line = asWritten(slot.list, withShownSlots(stored, fields, values, names));
   // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
   // over the list's whole table.
   return { ...slot, line } as Slot;
@@ -406,6 +417,13 @@ export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDoc
     if (field.name === COUNT_FIELD && pick.kind === 'number') values[field.name] = FIRST_COUNT;
   }
   return filledSlot(slot, values, seatTribesOf(script));
+}
+
+/** `slot` with field `name`, one that names no seat and no people, holding `value`: nothing of the line
+ *  follows it. */
+export function withStoredField<Slot extends SlotLine>(slot: Slot, name: string, value: unknown): Slot {
+  // Only a field of the line's own opcode changes, so it stays a line of its list.
+  return { ...slot, line: asWritten(slot.list, { ...slot.line, [name]: value }) } as Slot;
 }
 
 /** `line` of `list` as a document writes it: without an optional field that holds nothing and without
@@ -518,7 +536,7 @@ export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, sc
  * lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled. Throws for
  * a field no optional part of the line holds.
  */
-export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
+export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: LinePeople): Slot {
   const neutral = rowOf(slot).optional?.[name];
   if (neutral === undefined) throw new Error(`rules: ${slot.line.kind} has no optional ${name}`);
   if (neutral !== SEAT_TRIBE) return filledSlot(slot, { [name]: neutral }, names);

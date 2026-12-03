@@ -750,7 +750,7 @@ export const rules = {
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
-      jobDiscovered: 'gracz {seat} ma odkryty zawód {job}[ (plemię: {tribe})]',
+      professionDiscovered: 'gracz {seat} ma odkryty zawód {job}[ (plemię: {tribe})]',
       goodProducible: 'gracz {seat} może wytwarzać towar {good}[ (plemię: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -836,7 +836,7 @@ export const rules = {
         ),
         wild: wildAnimals('w obszarze {area}'),
       },
-      peopleHaveJob: 'ktoś z grupy {people} ma zawód {job}',
+      peopleHaveProfession: 'ktoś z grupy {people} ma zawód {job}',
       goodsAmountInVehiclesInArea:
         'wehikuły typu {vehicleType} gracza {seat} w obszarze {area} wiozą razem co najmniej {amount} × {good}',
       objectAtPoint: 'w punkcie {point} stoi jakiś obiekt',
@@ -907,7 +907,7 @@ export const rules = {
       playSound: 'odtwórz dźwięk {sound} w punkcie {point}',
       openTribute: 'otwórz trybut {tribute} od gracza {from} dla gracza {to}, opis: {text}',
       addTributeGoods: 'dodaj do trybutu {tribute}: {amount} × {good}',
-      allowJob: 'zdejmij graczowi {seat} zakaz mapy, zawód: {job}[, plemię: {tribe}]',
+      allowProfession: 'zdejmij graczowi {seat} zakaz mapy, zawód: {job}[, plemię: {tribe}]',
       allowHouseType: 'zdejmij graczowi {seat} zakaz mapy, budynek: {houseType}[, plemię: {tribe}]',
       addGoodsToGroup: {
         buildings: 'włóż do budynków z grupy {group}: {amount} × {good}',
@@ -918,7 +918,7 @@ export const rules = {
         separate: 'przejdź na mapę {map}',
       },
       returnToMainMap: 'wróć na mapę główną',
-      discoverJob: 'gracz {seat} dostaje odkrycie zawodu: {job}[, plemię: {tribe}]',
+      discoverProfession: 'gracz {seat} dostaje odkrycie zawodu: {job}[, plemię: {tribe}]',
       discoverHouseType: 'gracz {seat} dostaje odkrycie budynku: {houseType}[, plemię: {tribe}]',
       switchOffAllRules: 'wyłącz wszystkie reguły',
       addGoodsToStock: 'włóż do magazynów gracza {seat}: {amount} × {good}',

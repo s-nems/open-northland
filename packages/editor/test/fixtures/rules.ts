@@ -44,9 +44,9 @@ export function rulesScript(): ScriptDocument {
     signals: [{ id: 'sg1', label: 'Atak' }],
     tributes: [{ id: 'tr1' }],
     units: [
-      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, profession: 'carrier', group: 'gp200' },
       { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'viking hq', set: 'viking', group: 'go300' },
-      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'carrier' },
+      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 1, profession: 'carrier' },
     ],
     folders: [
       {
@@ -128,8 +128,7 @@ export function rulesScript(): ScriptDocument {
             kind: 'spawnPeople',
             weight: 1,
             condition: 'always',
-            tribe: 'viking',
-            job: 'carrier',
+            figure: { profession: 'carrier' },
             point: 'p1',
             into: 'gp200',
             count: 4,
@@ -240,8 +239,7 @@ export function largeScript(): ScriptDocument {
         return {
           kind: 'spawnPeople',
           seat: k % SEATS,
-          tribe: 'viking',
-          job: 'carrier',
+          figure: { profession: 'carrier' },
           point: place(k),
           into: group(k),
           behavior: [],
@@ -284,8 +282,7 @@ export function largeScript(): ScriptDocument {
       hx: n % UNITS_PER_ROW,
       hy: Math.floor(n / UNITS_PER_ROW),
       seat: n % SEATS,
-      tribe: 'viking',
-      job: 'carrier',
+      profession: 'carrier',
       group: group(n),
     })),
     folders: [{ id: 'f1', rules: ruleList }],

@@ -27,7 +27,6 @@ export { click } from './rules-stage.js';
 const choice = (slug: string) => ({ slug, name: slug });
 const CHOICES: ContentChoices = {
   tribes: ['viking', 'frank'].map(choice),
-  fighters: ['soldier_sword_long', 'soldier_bow_long'].map(choice),
   soldiers: ['soldier_sword_long', 'soldier_bow_long'].map(choice),
   buildings: [],
   ships: [],
