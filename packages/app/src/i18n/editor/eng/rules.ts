@@ -800,7 +800,7 @@ export const rules = {
       },
       transferEverything: 'player {to} takes over everything of player {from}',
       sendGroup: {
-        people: 'send group {group} to point {point}',
+        people: 'send group {group} to point {point} (its fighters attack what they meet on the way)',
         vehicles: 'send the vehicles of group {group} to point {point}',
       },
       dockVehicles: 'the ships of group {vehicles} moor at the shore at point {point}',
@@ -874,8 +874,14 @@ export const rules = {
         on: 'take away from area {area}: {amount} × {good}, off the ground and from the stock of the buildings of player {seat}',
         off: 'take away from the ground in area {area}: {amount} × {good}',
       },
-      groupPeopleInArea: 'the people of player {seat} in area {area} join group {into}',
-      groupPeopleOfSeat: 'every person of player {seat} joins group {into}',
+      groupPeopleInArea: {
+        join: 'the people of player {seat} in area {area} join group {into}',
+        leave: 'the people of player {seat} in area {area} leave their groups',
+      },
+      groupPeopleOfSeat: {
+        join: 'every person of player {seat} joins group {into}',
+        leave: 'every person of player {seat} leaves their group',
+      },
       tintArea: {
         all: 'tint the ground in area {area}, tint: {tint}',
         land: 'tint only the land (no water) in area {area}, tint: {tint}',
@@ -956,7 +962,10 @@ export const rules = {
         otherOn: 'the buildings of group {buildings} get unknown trait no. {trait}',
         otherOff: 'the buildings of group {buildings} lose unknown trait no. {trait}',
       },
-      groupVehiclesInArea: 'the vehicles of player {seat} in area {area} join group {into}',
+      groupVehiclesInArea: {
+        join: 'the vehicles of player {seat} in area {area} join group {into}',
+        leave: 'the vehicles of player {seat} in area {area} leave their groups',
+      },
       removeVehiclesCapped: {
         on: plural(
           'remove up to {most} vehicle of group {vehicles} with its crew',
@@ -971,8 +980,10 @@ export const rules = {
         on: 'put a story sign at point {point}',
         off: 'remove the story signs from point {point}',
       },
-      groupVehiclesOnLand:
-        'the vehicles of player {seat} on the same land as point {point} join group {into}',
+      groupVehiclesOnLand: {
+        join: 'the vehicles of player {seat} on the same land as point {point} join group {into}',
+        leave: 'the vehicles of player {seat} on the same land as point {point} leave their groups',
+      },
       regroupVehicles: {
         group: 'the vehicles of group {vehicles} move to group {into}',
         leave: 'the vehicles of group {vehicles} leave their group',

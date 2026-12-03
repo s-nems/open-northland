@@ -857,7 +857,7 @@ export const rules = {
       },
       transferEverything: 'игрок {to} забирает себе всё, что есть у игрока {from}',
       sendGroup: {
-        people: 'отправь группу {group} в точку {point}',
+        people: 'отправь группу {group} в точку {point} (её бойцы атакуют всё, что встретят по пути)',
         vehicles: 'отправь машины из группы {group} в точку {point}',
       },
       dockVehicles: 'корабли из группы {vehicles} причаливают к берегу в точке {point}',
@@ -931,8 +931,14 @@ export const rules = {
         on: 'забери из области {area}: {amount} × {good}, с земли и из запасов зданий игрока {seat}',
         off: 'забери с земли в области {area}: {amount} × {good}',
       },
-      groupPeopleInArea: 'люди игрока {seat} в области {area} попадают в группу {into}',
-      groupPeopleOfSeat: 'все люди игрока {seat} попадают в группу {into}',
+      groupPeopleInArea: {
+        join: 'люди игрока {seat} в области {area} попадают в группу {into}',
+        leave: 'люди игрока {seat} в области {area} выходят из своих групп',
+      },
+      groupPeopleOfSeat: {
+        join: 'все люди игрока {seat} попадают в группу {into}',
+        leave: 'все люди игрока {seat} выходят из своих групп',
+      },
       tintArea: {
         all: 'окрась землю в области {area}, оттенок: {tint}',
         land: 'окрась только сушу (без воды) в области {area}, оттенок: {tint}',
@@ -1010,7 +1016,10 @@ export const rules = {
         otherOn: 'здания из группы {buildings} получают неизвестное свойство №{trait}',
         otherOff: 'здания из группы {buildings} теряют неизвестное свойство №{trait}',
       },
-      groupVehiclesInArea: 'машины игрока {seat} в области {area} попадают в группу {into}',
+      groupVehiclesInArea: {
+        join: 'машины игрока {seat} в области {area} попадают в группу {into}',
+        leave: 'машины игрока {seat} в области {area} выходят из своих групп',
+      },
       removeVehiclesCapped: {
         on: plural(
           'убери не более {most} машины из группы {vehicles} вместе с экипажем',
@@ -1027,8 +1036,10 @@ export const rules = {
         on: 'поставь сюжетный знак в точке {point}',
         off: 'убери сюжетные знаки из точки {point}',
       },
-      groupVehiclesOnLand:
-        'машины игрока {seat} на одном участке суши с точкой {point} попадают в группу {into}',
+      groupVehiclesOnLand: {
+        join: 'машины игрока {seat} на одном участке суши с точкой {point} попадают в группу {into}',
+        leave: 'машины игрока {seat} на одном участке суши с точкой {point} выходят из своих групп',
+      },
       regroupVehicles: {
         group: 'машины из группы {vehicles} переходят в группу {into}',
         leave: 'машины из группы {vehicles} выходят из своей группы',

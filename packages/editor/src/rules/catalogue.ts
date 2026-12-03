@@ -159,6 +159,10 @@ const COUNTED_GROUP = {
     line.into === NO_GROUP ? 'leave' : 'join',
   ),
 } as const;
+/** A line that puts what it finds into a group reads whether they join one or leave theirs. */
+const GROUPED = reads(['join', 'leave'] as const, (line: { readonly into: string | null }) =>
+  line.into === NO_GROUP ? 'leave' : 'join',
+);
 /** A line's seat field. */
 export const SEAT_FIELD = 'seat';
 /** A line's tribe field, which beside a seat may take the seat's own tribe. */
@@ -374,8 +378,8 @@ export const RESULT_ROWS = {
     ),
     aliases: ['animal', 'owner', 'tame'],
   },
-  groupPeopleInArea: { category: 'people', aliases: ['tag', 'group'] },
-  groupPeopleOfSeat: { category: 'people', aliases: ['tag', 'group'] },
+  groupPeopleInArea: { category: 'people', readings: GROUPED, aliases: ['tag', 'group'] },
+  groupPeopleOfSeat: { category: 'people', readings: GROUPED, aliases: ['tag', 'group'] },
   setPeopleBehavior: {
     category: 'people',
     readings: reads(['on', 'off', 'marked', 'unmarked'], (line: ResultOf<'setPeopleBehavior'>) => {
@@ -443,9 +447,10 @@ export const RESULT_ROWS = {
     ),
     aliases: ['vehicle', 'tag', 'group'],
   },
-  groupVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'tag', 'group'] },
+  groupVehiclesInArea: { category: 'vehicles', readings: GROUPED, aliases: ['vehicle', 'tag', 'group'] },
   groupVehiclesOnLand: {
     category: 'vehicles',
+    readings: GROUPED,
     aliases: ['vehicle', 'tag', 'continent'],
   },
 

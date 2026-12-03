@@ -232,7 +232,7 @@ describe('„Gotowe reguły”', () => {
     expect(map.marks()?.places.map((place) => place.label)).toEqual(['Wejście fal', 'Cel fal']);
     expect(model.main.script.places).toHaveLength(places);
     expect(preview()).toEqual([
-      'FalaCo 10 min: gracz 1 (czerwony) dostaje: 8 × soldier_bow_long w punkcie „Wejście fal”, grupa: „Fala”; potem wyślij grupę „Fala” do punktu „Cel fal”. Powtarzaj.',
+      'FalaCo 10 min: gracz 1 (czerwony) dostaje: 8 × soldier_bow_long w punkcie „Wejście fal”, grupa: „Fala”; potem wyślij grupę „Fala” do punktu „Cel fal” (jej wojownicy atakują po drodze wszystko, na co trafią). Powtarzaj.',
     ]);
     click(buttonNamed('Utwórz reguły'));
     expect(model.main.script.places.slice(places).map((place) => place.label)).toEqual([

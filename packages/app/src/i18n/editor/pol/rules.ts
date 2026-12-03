@@ -836,7 +836,8 @@ export const rules = {
       },
       transferEverything: 'gracz {to} przejmuje wszystko, co ma gracz {from}',
       sendGroup: {
-        people: 'wyślij grupę {group} do punktu {point}',
+        people:
+          'wyślij grupę {group} do punktu {point} (jej wojownicy atakują po drodze wszystko, na co trafią)',
         vehicles: 'wyślij wehikuły z grupy {group} do punktu {point}',
       },
       dockVehicles: 'statki z grupy {vehicles} przybijają do brzegu w punkcie {point}',
@@ -910,8 +911,14 @@ export const rules = {
         on: 'zabierz z obszaru {area}: {amount} × {good}, z ziemi i z zapasów budynków gracza {seat}',
         off: 'zabierz z ziemi w obszarze {area}: {amount} × {good}',
       },
-      groupPeopleInArea: 'ludzie gracza {seat} w obszarze {area} trafiają do grupy {into}',
-      groupPeopleOfSeat: 'wszyscy ludzie gracza {seat} trafiają do grupy {into}',
+      groupPeopleInArea: {
+        join: 'ludzie gracza {seat} w obszarze {area} trafiają do grupy {into}',
+        leave: 'ludzie gracza {seat} w obszarze {area} wychodzą ze swoich grup',
+      },
+      groupPeopleOfSeat: {
+        join: 'wszyscy ludzie gracza {seat} trafiają do grupy {into}',
+        leave: 'wszyscy ludzie gracza {seat} wychodzą ze swoich grup',
+      },
       tintArea: {
         all: 'zabarw ziemię w obszarze {area}, barwa: {tint}',
         land: 'zabarw sam ląd (bez wody) w obszarze {area}, barwa: {tint}',
@@ -989,7 +996,10 @@ export const rules = {
         otherOn: 'budynki z grupy {buildings} dostają nieznaną cechę nr {trait}',
         otherOff: 'budynki z grupy {buildings} tracą nieznaną cechę nr {trait}',
       },
-      groupVehiclesInArea: 'wehikuły gracza {seat} w obszarze {area} trafiają do grupy {into}',
+      groupVehiclesInArea: {
+        join: 'wehikuły gracza {seat} w obszarze {area} trafiają do grupy {into}',
+        leave: 'wehikuły gracza {seat} w obszarze {area} wychodzą ze swoich grup',
+      },
       removeVehiclesCapped: {
         on: plural(
           'usuń najwyżej {most} wehikuł z grupy {vehicles} razem z załogą',
@@ -1006,8 +1016,10 @@ export const rules = {
         on: 'postaw znak fabularny w punkcie {point}',
         off: 'usuń znaki fabularne z punktu {point}',
       },
-      groupVehiclesOnLand:
-        'wehikuły gracza {seat} na tym samym lądzie co punkt {point} trafiają do grupy {into}',
+      groupVehiclesOnLand: {
+        join: 'wehikuły gracza {seat} na tym samym lądzie co punkt {point} trafiają do grupy {into}',
+        leave: 'wehikuły gracza {seat} na tym samym lądzie co punkt {point} wychodzą ze swoich grup',
+      },
       regroupVehicles: {
         group: 'wehikuły z grupy {vehicles} przechodzą do grupy {into}',
         leave: 'wehikuły z grupy {vehicles} wychodzą ze swojej grupy',

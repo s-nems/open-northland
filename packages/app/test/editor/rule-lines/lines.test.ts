@@ -94,6 +94,19 @@ describe('the lines of the opened rule', () => {
     expect(lines.map((line) => line.follows)).toEqual([false, true, true, false]);
   });
 
+  it('reads a line that puts people in no group as their leaving it, the group a chip to pick', () => {
+    const [leaving] = actionLines(
+      rule({ actions: [{ kind: 'groupPeopleOfSeat', seat: 2, into: 'none' }] }),
+      ONCE,
+      context,
+      UNEQUIPPED,
+    );
+    expect(sentenceText(leaving?.sentence ?? [])).toBe(
+      'wszyscy ludzie gracza 2 (red) wychodzą ze swoich grup',
+    );
+    expect(leaving?.unshown).toEqual(['into']);
+  });
+
   it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
     const empty = emptySlots(
       actionLines(

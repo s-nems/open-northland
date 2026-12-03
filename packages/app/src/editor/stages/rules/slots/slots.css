@@ -181,14 +181,13 @@
   margin: 4px 0 12px;
   color: var(--text);
 }
-/* A flag the line's words read: a quiet chip that flips it, named by what it switches to and cut at a
-   width, an editor design value; its tip reads the whole line. */
+/* A flag the line's words read: a quiet chip that flips it, named by what it switches to, its words
+   wrapping where long; its tip reads the whole line. */
 .on-hud button.editor-option--flip {
-  max-width: 18em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .on-hud button.editor-option.editor-option--flip::before {
   content: "⇄ ";

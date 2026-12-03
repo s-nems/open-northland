@@ -137,12 +137,17 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     skip: (skip) => commitBulk(setRules(script(), [...picked], { setting: 'skip', value: skip })),
     move: (folder) => {
       folded.delete(folder);
-      const moved = pickedInRunOrder();
-      const before = folders.numbers(moved);
-      commitBulk(moveRules(script(), moved, folder));
-      folders.moved(moved, before);
-      const [first] = moved;
-      reveal(first);
+      movePicked(script(), folder);
+    },
+    newFolder: {
+      label: list.newFolder,
+      move: () => {
+        const current = script();
+        const added = namedFolderAtEnd(current);
+        if (added === null) return;
+        movePicked(added.script, added.folder, current);
+        ruleList.rename(added.folder);
+      },
     },
     duplicate: () => duplicate(pickedInRunOrder()),
     switchAtStart: (active) =>
@@ -459,18 +464,33 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
   function runNumber(id: RuleId): string {
     return formatMessage(list.number, { number: (index.rule(id)?.run ?? 0) + 1 });
   }
-  /** A new folder at the end, named „Folder n” after the count of folders it makes, its name in a field. */
-  function addNewFolder(): void {
-    const current = script();
+  /** `current` with a new folder at the end, named „Folder n” after the count of folders it makes;
+   *  null, with a toast, once the folder ids ran out. */
+  function namedFolderAtEnd(current: ScriptDocument): (ScriptEdit & { readonly folder: FolderId }) | null {
     const added = addFolder(current, current.folders.length);
     if (added.folder === null) {
       deps.toast(words.shell.noFreeId);
-      return;
+      return null;
     }
     const label = formatMessage(list.folderName, { number: current.folders.length + 1 });
     const named = setFolderLabel(added.script, added.folder, label);
+    return { ...named, base: added.base, step: added.step, folder: added.folder };
+  }
+  /** The selection moved, in run order, to the end of `folder` of `into`, one step from `base`. */
+  function movePicked(into: ScriptDocument, folder: FolderId, base: ScriptDocument = into): void {
+    const moved = pickedInRunOrder();
+    const before = folders.numbers(moved);
+    commitBulk({ ...moveRules(into, moved, folder), base });
+    folders.moved(moved, before);
+    const [first] = moved;
+    reveal(first);
+  }
+  /** A new folder at the end, its name in a field. */
+  function addNewFolder(): void {
+    const added = namedFolderAtEnd(script());
+    if (added === null) return;
     clearQuery();
-    commit({ ...named, base: added.base, step: added.step });
+    commit(added);
     // The new folder's name takes the keyboard, typed over.
     ruleList.rename(added.folder);
   }

@@ -65,6 +65,8 @@ export const slots = {
   sizes: 'Größe 0 bis {largest}',
   soundSilent: 'Dieses Geräusch ist im Spiel stumm: Die Daten geben ihm keine Aufnahme.',
   textNote: 'Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
+  infoLineNote:
+    'Fünf kurze Zeilen oben rechts auf dem Bildschirm des Spielers. Eine geleerte Zeile hinterlässt keine Lücke: Die Zeilen darunter rücken nach oben.',
   presets: 'Vorlagen',
   timeNote:
     'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch. 0 heißt sofort, bei der nächsten Prüfung der Regeln.',

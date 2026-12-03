@@ -71,13 +71,20 @@ export function createRowParts(
     for (const piece of pieces) node.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
     return node;
   };
-  const shortView = ({ lead, action }: ShortForm): HTMLElement => {
+  /** „+2”: the lines a segment stands for besides the one it reads; nothing for none. */
+  const moreLines = (count: number): HTMLElement[] => {
+    if (count === 0) return [];
+    const more = element('small', 'editor-rules__more editor-rules__moreLines');
+    write(more, formatMessage(words.more, { count }));
+    return [more];
+  };
+  const shortView = ({ lead, moreConditions, action, moreActions }: ShortForm): HTMLElement => {
     const node = element('span', 'editor-rules__short');
-    node.append(segment('editor-rules__cause', lead));
+    node.append(segment('editor-rules__cause', lead), ...moreLines(moreConditions));
     if (action === null) return node;
     const arrow = element('span', 'editor-rules__arrow');
     write(arrow, words.arrow);
-    node.append(arrow, segment('editor-rules__effect', action));
+    node.append(arrow, segment('editor-rules__effect', action), ...moreLines(moreActions));
     return node;
   };
   const kindGlyph = (kind: RuleCategory): HTMLElement => {
@@ -159,7 +166,11 @@ export function createRowParts(
       if (hit?.field === 'label') name.append(hit.before, marked(hit.match), hit.after);
       else write(name, view.label ?? '');
       title.append(name);
-    } else if (inside === null) title.append(shortView(view.short));
+    } else {
+      // The short form cuts the rule's lines; its whole sentence is a hover away.
+      setTip(title, view.sentence);
+      if (inside === null) title.append(shortView(view.short));
+    }
     // A rule without a name is found by the words around the phrase, which stand for its short form.
     if (inside !== null) title.append(hitView(inside));
     const tags = element('span', 'editor-rules__tags');

@@ -21,7 +21,8 @@ const WIDE_PX = 700;
 const ROW: RuleRowView = {
   number: 1,
   label: undefined,
-  short: { lead: [], action: null },
+  short: { lead: [], moreConditions: 0, action: null, moreActions: 0 },
+  sentence: '',
   kinds: { trigger: 'flow', results: [] },
   hit: null,
   repeat: null,
@@ -113,12 +114,21 @@ describe("a rule's row", () => {
     list.dispose();
   });
 
-  it("shows a rule without a name by its short form in the name's place", async () => {
+  it("shows a rule without a name by its short form in the name's place, the lines it cuts counted", async () => {
+    const sentence = 'After 10 min, when player 2 is out: you win; then show a message. Once.';
     const { list } = await listOf({
       ...ROW,
-      short: { lead: [{ kind: 'text', text: 'After 10 min' }], action: [{ kind: 'text', text: 'you win' }] },
+      sentence,
+      short: {
+        lead: [{ kind: 'text', text: 'After 10 min' }],
+        moreConditions: 1,
+        action: [{ kind: 'text', text: 'you win' }],
+        moreActions: 1,
+      },
     });
-    expect(rowParts()).toMatchObject({ name: null, short: 'After 10 min→you win' });
+    const parts = rowParts();
+    expect(parts).toMatchObject({ name: null, short: 'After 10 min+1→you win+1' });
+    expect(parts.row.querySelector('.editor-rules__title')?.getAttribute('aria-description')).toBe(sentence);
     list.dispose();
   });
 

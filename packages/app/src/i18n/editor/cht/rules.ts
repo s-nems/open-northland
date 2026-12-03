@@ -668,7 +668,7 @@ export const rules = {
       },
       transferEverything: '玩家 {to} 接管玩家 {from} 的一切',
       sendGroup: {
-        people: '派群組 {group}前往點 {point}',
+        people: '派群組 {group}前往點 {point}（其戰士會攻擊沿途遇到的一切）',
         vehicles: '派群組 {group}的載具前往點 {point}',
       },
       dockVehicles: '群組 {vehicles}的船隻在點 {point} 靠岸',
@@ -742,8 +742,14 @@ export const rules = {
         on: '從區域 {area} 取走：{amount} × {good}，從地上和玩家 {seat} 建築的庫存中取',
         off: '從區域 {area} 的地上取走：{amount} × {good}',
       },
-      groupPeopleInArea: '玩家 {seat} 在區域 {area} 內的人加入群組 {into}',
-      groupPeopleOfSeat: '玩家 {seat} 的所有人加入群組 {into}',
+      groupPeopleInArea: {
+        join: '玩家 {seat} 在區域 {area} 內的人加入群組 {into}',
+        leave: '玩家 {seat} 在區域 {area} 內的人離開所在群組',
+      },
+      groupPeopleOfSeat: {
+        join: '玩家 {seat} 的所有人加入群組 {into}',
+        leave: '玩家 {seat} 的所有人離開所在群組',
+      },
       tintArea: {
         all: '為區域 {area} 的地面染色，色調：{tint}',
         land: '只為區域 {area} 的陸地染色（不含水面），色調：{tint}',
@@ -814,7 +820,10 @@ export const rules = {
         otherOn: '群組 {buildings}的建築獲得第 {trait} 號未知特性',
         otherOff: '群組 {buildings}的建築失去第 {trait} 號未知特性',
       },
-      groupVehiclesInArea: '玩家 {seat} 在區域 {area} 內的載具加入群組 {into}',
+      groupVehiclesInArea: {
+        join: '玩家 {seat} 在區域 {area} 內的載具加入群組 {into}',
+        leave: '玩家 {seat} 在區域 {area} 內的載具離開所在群組',
+      },
       removeVehiclesCapped: {
         on: plural('移除群組 {vehicles}中的至多 {most} 輛載具及其乘員'),
         off: plural('移除群組 {vehicles}中的至多 {most} 輛載具'),
@@ -823,7 +832,10 @@ export const rules = {
         on: '在點 {point} 放置劇情標誌',
         off: '移除點 {point} 上的劇情標誌',
       },
-      groupVehiclesOnLand: '玩家 {seat} 在與點 {point} 同一片陸地上的載具加入群組 {into}',
+      groupVehiclesOnLand: {
+        join: '玩家 {seat} 在與點 {point} 同一片陸地上的載具加入群組 {into}',
+        leave: '玩家 {seat} 在與點 {point} 同一片陸地上的載具離開所在群組',
+      },
       regroupVehicles: {
         group: '群組 {vehicles}的載具轉入群組 {into}',
         leave: '群組 {vehicles}的載具離開所在群組',

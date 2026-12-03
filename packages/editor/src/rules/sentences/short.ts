@@ -26,8 +26,12 @@ export type ShortPiece =
  */
 export interface ShortForm {
   readonly lead: readonly ShortPiece[];
+  /** The conditions the sentence lists besides the one the lead reads. */
+  readonly moreConditions: number;
   /** Null for a rule without an action, whose lead is its whole sentence. */
   readonly action: readonly ShortPiece[] | null;
+  /** The actions besides the first. */
+  readonly moreActions: number;
 }
 
 /** What closes a sentence's opening before its actions: a colon, a full-width colon, spaces. */
@@ -99,7 +103,13 @@ export function shortForm(
 ): ShortForm {
   const firstAction = sentence.find((part) => isLine(part, 'actions'));
   if (firstAction === undefined)
-    return { lead: piecesOf(sentence, undefined, 'conditions', gap), action: null };
+    return {
+      lead: piecesOf(sentence, undefined, 'conditions', gap),
+      moreConditions: 0,
+      action: null,
+      moreActions: 0,
+    };
+  const moreActions = sentence.filter((part) => isLine(part, 'actions')).length - 1;
   const opening = sentence.slice(0, sentence.indexOf(firstAction));
   const action = piecesOf(firstAction.parts, rule.actions[firstAction.index], 'actions', gap);
   const listed = opening.filter((part) => isLine(part, 'conditions'));
@@ -109,13 +119,18 @@ export function shortForm(
       .map((piece) => (piece.kind === 'text' ? piece.text : ''))
       .join('')
       .replace(OPENING_END, '');
-    return { lead: [{ kind: 'text', text }], action };
+    return { lead: [{ kind: 'text', text }], moreConditions: 0, action, moreActions };
   }
   const line = rule.conditions[first.index];
   if (line === undefined) throw new Error(`rule ${rule.id} has no condition ${first.index}`);
   const reading = timeReadings(rule, situation)[first.index];
   const lead = leadOf(rule, line, listed.length, context, reading);
-  return { lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag), action };
+  return {
+    lead: capitalized(piecesOf(lead, line, 'conditions', gap), localeTag),
+    moreConditions: listed.length - 1,
+    action,
+    moreActions,
+  };
 }
 
 /** The first of `listed` conditions as a short form reads it. */

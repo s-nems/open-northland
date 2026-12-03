@@ -564,6 +564,21 @@ describe('the rule list of the Reguły tab', () => {
     expect(scroller.scrollTop).toBeGreaterThan(0);
   });
 
+  it('moves the selection into a new folder at the end as one step', async () => {
+    const { model, history, words } = await open();
+    click(row(1), { ctrlKey: true });
+    click(buttonNamed(words.rules.list.bulk.move));
+    click(buttonNamed(words.rules.list.newFolder));
+    const { folders } = model.main.script;
+    expect(folders.map((folder) => [folder.label, folder.rules.map((rule) => rule.id)])).toEqual([
+      ['Start', ['r2', 'r3']],
+      ['Koniec', ['r4', 'r5']],
+      ['Folder 3', ['r1']],
+    ]);
+    history.undo();
+    expect(model.main.script.folders).toHaveLength(2);
+  });
+
   it('drags a rule onto a heading and the selection between two rows, a step each, and Esc takes a drag back', async () => {
     const { model, history, toasts } = await open();
     const order = () => model.main.script.folders.map((folder) => folder.rules.map((rule) => rule.id));

@@ -17,6 +17,8 @@ export interface BulkBarDeps {
   /** The editor's frame, which the bar's popovers keep inside. */
   readonly frame: () => HTMLElement;
   readonly folders: () => readonly FolderChoice[];
+  /** The last choice of „Przenieś do folderu”: a new folder the selection moves into. */
+  readonly newFolder: { readonly label: string; readonly move: () => void };
   /** Whether every rule of the selection is left out of the game. */
   readonly allSkipped: () => boolean;
   readonly skip: (skip: boolean) => void;
@@ -100,10 +102,10 @@ export function createBulkBar(deps: BulkBarDeps): BulkBar {
   move.addEventListener('click', () => {
     moveTo = made(moveTo, move, words.move);
     moreOf?.close();
-    choices(
-      moveTo.body,
-      deps.folders().map((folder) => ({ label: folder.name, run: () => deps.move(folder.id) })),
-    );
+    choices(moveTo.body, [
+      ...deps.folders().map((folder) => ({ label: folder.name, run: () => deps.move(folder.id) })),
+      { label: deps.newFolder.label, run: deps.newFolder.move },
+    ]);
     moveTo.toggle();
   });
   more.addEventListener('click', () => {

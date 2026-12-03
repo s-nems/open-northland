@@ -409,6 +409,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
             })),
             target.noun,
           ),
+          noteLine(slots.infoLineNote),
         );
         break;
       case 'traits':

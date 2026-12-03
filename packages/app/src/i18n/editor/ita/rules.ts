@@ -820,7 +820,8 @@ export const rules = {
       },
       transferEverything: 'il giocatore {to} prende il controllo di tutto ciò che ha il giocatore {from}',
       sendGroup: {
-        people: 'manda il gruppo {group} al punto {point}',
+        people:
+          'manda il gruppo {group} al punto {point} (i suoi combattenti attaccano tutto ciò che incontrano lungo la strada)',
         vehicles: 'manda i veicoli del gruppo {group} al punto {point}',
       },
       dockVehicles: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
@@ -897,8 +898,14 @@ export const rules = {
         on: "togli dall'area {area}: {amount} × {good}, da terra e dalle scorte degli edifici del giocatore {seat}",
         off: "togli da terra nell'area {area}: {amount} × {good}",
       },
-      groupPeopleInArea: "le persone del giocatore {seat} nell'area {area} entrano nel gruppo {into}",
-      groupPeopleOfSeat: 'tutte le persone del giocatore {seat} entrano nel gruppo {into}',
+      groupPeopleInArea: {
+        join: "le persone del giocatore {seat} nell'area {area} entrano nel gruppo {into}",
+        leave: "le persone del giocatore {seat} nell'area {area} lasciano i loro gruppi",
+      },
+      groupPeopleOfSeat: {
+        join: 'tutte le persone del giocatore {seat} entrano nel gruppo {into}',
+        leave: 'tutte le persone del giocatore {seat} lasciano i loro gruppi',
+      },
       tintArea: {
         all: "tingi il terreno nell'area {area}, tinta: {tint}",
         land: "tingi solo la terraferma (acqua esclusa) nell'area {area}, tinta: {tint}",
@@ -975,7 +982,10 @@ export const rules = {
         otherOn: 'gli edifici del gruppo {buildings} ricevono la caratteristica sconosciuta n. {trait}',
         otherOff: 'gli edifici del gruppo {buildings} perdono la caratteristica sconosciuta n. {trait}',
       },
-      groupVehiclesInArea: "i veicoli del giocatore {seat} nell'area {area} entrano nel gruppo {into}",
+      groupVehiclesInArea: {
+        join: "i veicoli del giocatore {seat} nell'area {area} entrano nel gruppo {into}",
+        leave: "i veicoli del giocatore {seat} nell'area {area} lasciano i loro gruppi",
+      },
       removeVehiclesCapped: {
         on: plural(
           'togli fino a {most} veicolo del gruppo {vehicles} con il suo equipaggio',
@@ -990,8 +1000,11 @@ export const rules = {
         on: 'metti un segno narrativo nel punto {point}',
         off: 'togli i segni narrativi dal punto {point}',
       },
-      groupVehiclesOnLand:
-        'i veicoli del giocatore {seat} sulla stessa terraferma del punto {point} entrano nel gruppo {into}',
+      groupVehiclesOnLand: {
+        join: 'i veicoli del giocatore {seat} sulla stessa terraferma del punto {point} entrano nel gruppo {into}',
+        leave:
+          'i veicoli del giocatore {seat} sulla stessa terraferma del punto {point} lasciano i loro gruppi',
+      },
       regroupVehicles: {
         group: 'i veicoli del gruppo {vehicles} passano al gruppo {into}',
         leave: 'i veicoli del gruppo {vehicles} lasciano il loro gruppo',

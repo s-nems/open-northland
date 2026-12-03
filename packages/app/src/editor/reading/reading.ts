@@ -41,6 +41,8 @@ export interface RuleRowView {
   readonly label: string | undefined;
   /** What a rule without a name shows in its name's place; null for a named rule. */
   readonly short: ShortForm | null;
+  /** The rule's whole sentence. */
+  readonly sentence: string;
   readonly kinds: RuleKinds;
   /** Where the search found the rule: marked in its name, or shown beside it as the words around the
    *  phrase; null while the search has no phrase or found the rule by its number. */
@@ -213,6 +215,7 @@ export function ruleReading(
           rule.label === undefined
             ? shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag)
             : null,
+        sentence: text.plain,
         kinds: ruleKinds(rule),
         hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),

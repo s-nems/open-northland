@@ -487,6 +487,12 @@
 .on-hud .editor-rules__short .editor-rules__arrow {
   padding: 0 5px;
 }
+/* The count of the lines a cut cause or effect leaves out stays in view beside it. */
+.on-hud .editor-rules__moreLines {
+  flex: none;
+  padding-left: 4px;
+  font-style: normal;
+}
 /* Where the search found a rule inside it: the words around the phrase, the phrase marked. */
 .on-hud .editor-rules__found {
   flex: 1 0 9em;

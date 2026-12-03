@@ -667,7 +667,7 @@ export const rules = {
       },
       transferEverything: '玩家 {to} 接管玩家 {from} 的一切',
       sendGroup: {
-        people: '派群组 {group}前往点 {point}',
+        people: '派群组 {group}前往点 {point}（其战士会攻击沿途遇到的一切）',
         vehicles: '派群组 {group}的载具前往点 {point}',
       },
       dockVehicles: '群组 {vehicles}的船只在点 {point} 靠岸',
@@ -741,8 +741,14 @@ export const rules = {
         on: '从区域 {area} 取走：{amount} × {good}，从地上和玩家 {seat} 建筑的库存中取',
         off: '从区域 {area} 的地上取走：{amount} × {good}',
       },
-      groupPeopleInArea: '玩家 {seat} 在区域 {area} 内的人加入群组 {into}',
-      groupPeopleOfSeat: '玩家 {seat} 的所有人加入群组 {into}',
+      groupPeopleInArea: {
+        join: '玩家 {seat} 在区域 {area} 内的人加入群组 {into}',
+        leave: '玩家 {seat} 在区域 {area} 内的人离开所在群组',
+      },
+      groupPeopleOfSeat: {
+        join: '玩家 {seat} 的所有人加入群组 {into}',
+        leave: '玩家 {seat} 的所有人离开所在群组',
+      },
       tintArea: {
         all: '为区域 {area} 的地面染色，色调：{tint}',
         land: '只为区域 {area} 的陆地染色（不含水面），色调：{tint}',
@@ -813,7 +819,10 @@ export const rules = {
         otherOn: '群组 {buildings}的建筑获得第 {trait} 号未知特性',
         otherOff: '群组 {buildings}的建筑失去第 {trait} 号未知特性',
       },
-      groupVehiclesInArea: '玩家 {seat} 在区域 {area} 内的载具加入群组 {into}',
+      groupVehiclesInArea: {
+        join: '玩家 {seat} 在区域 {area} 内的载具加入群组 {into}',
+        leave: '玩家 {seat} 在区域 {area} 内的载具离开所在群组',
+      },
       removeVehiclesCapped: {
         on: plural('移除群组 {vehicles}中的至多 {most} 辆载具及其乘员'),
         off: plural('移除群组 {vehicles}中的至多 {most} 辆载具'),
@@ -822,7 +831,10 @@ export const rules = {
         on: '在点 {point} 放置剧情标志',
         off: '移除点 {point} 上的剧情标志',
       },
-      groupVehiclesOnLand: '玩家 {seat} 在与点 {point} 同一片陆地上的载具加入群组 {into}',
+      groupVehiclesOnLand: {
+        join: '玩家 {seat} 在与点 {point} 同一片陆地上的载具加入群组 {into}',
+        leave: '玩家 {seat} 在与点 {point} 同一片陆地上的载具离开所在群组',
+      },
       regroupVehicles: {
         group: '群组 {vehicles}的载具转入群组 {into}',
         leave: '群组 {vehicles}的载具离开所在群组',

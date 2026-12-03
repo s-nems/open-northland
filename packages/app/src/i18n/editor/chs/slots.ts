@@ -64,6 +64,7 @@ export const slots = {
   sizes: '大小 0 到 {largest}',
   soundSilent: '游戏中这个音效没有声音：游戏数据里没有它的录音。',
   textNote: '翻译在“文本和文件”阶段中添加。',
+  infoLineNote: '玩家屏幕右上角的五行简短文字。清除某一行不会留下空行：下面的行会向上移。',
   presets: '现成组合',
   timeNote: '分钟和秒，例如 10:00。只写秒数（600）也可以。0 表示立即，即下一次检查规则时。',
   rangeNote: '以格为单位，与规则和“位置”的计法相同。从 0 到 {max}。',

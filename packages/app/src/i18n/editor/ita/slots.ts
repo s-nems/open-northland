@@ -65,6 +65,8 @@ export const slots = {
   sizes: 'dimensione da 0 a {largest}',
   soundSilent: 'Nel gioco questo suono è muto: i dati non gli danno una registrazione.',
   textNote: 'Le traduzioni si aggiungono nella fase «Testi e file».',
+  infoLineNote:
+    'Cinque righe brevi in alto a destra sullo schermo del giocatore. Una riga svuotata non lascia spazi: quelle sotto salgono.',
   presets: 'Modelli pronti',
   timeNote:
     'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',

@@ -38,6 +38,7 @@ describe("a rule row's short form", () => {
       }),
     );
     expect(read(form)).toEqual({ lead: 'SeatDefeated seat=[2]', action: 'winMatch seat=[3]' });
+    expect([form.moreConditions, form.moreActions]).toEqual([1, 2]);
   });
 
   it('reads the first condition of a rule that requires none as failing', () => {
@@ -47,9 +48,9 @@ describe("a rule row's short form", () => {
     expect(text(short(rule({ require: 'none', conditions: [met] })).lead)).toBe(
       'Not so: seatMet seer=[2] seen=[3]',
     );
-    expect(text(short(rule({ require: 'none', conditions: [dead, met] })).lead)).toBe(
-      'None of: seatDefeated seat=[2]',
-    );
+    const both = short(rule({ require: 'none', conditions: [dead, met] }));
+    expect(text(both.lead)).toBe('None of: seatDefeated seat=[2]');
+    expect(both.moreConditions).toBe(1);
   });
 
   it('opens a rule without a condition as its sentence opens it', () => {

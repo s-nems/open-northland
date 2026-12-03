@@ -64,6 +64,8 @@ export const slots = {
   sizes: 'size 0 to {largest}',
   soundSilent: 'This sound is silent in the game: the data gives it no recording.',
   textNote: 'Translations are added in the Texts and files stage.',
+  infoLineNote:
+    "Five short lines in the top right corner of the player's screen. A cleared line leaves no gap: the lines below it move up.",
   presets: 'Ready sets',
   timeNote:
     'Minutes and seconds, for example 10:00. Plain seconds (600) work too. 0 is at once, at the next check of the rules.',

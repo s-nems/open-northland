@@ -85,11 +85,13 @@ export function attachTipLayer(surface: HTMLElement, chip: TipChip, delayMs = TI
     if (to instanceof Node && control.contains(to)) return;
     hide();
   };
-  // Only a keyboard focus: a click focuses its button too, and the press hides the tip.
+  // Only a keyboard focus: a click focuses its button too, and the press hides the tip. A text field
+  // counts as keyboard-focused even when clicked, and its tip would cover what lies below while typing.
   const onFocusIn = (event: FocusEvent): void => {
     const next = controlAt(event.target);
-    if (next === null || !(event.target instanceof Element) || !event.target.matches(':focus-visible'))
-      return;
+    const { target } = event;
+    if (next === null || !(target instanceof Element) || !target.matches(':focus-visible')) return;
+    if (target.matches(':read-write')) return;
     hide();
     control = next;
     // As if the cursor rested on the control's centre.
