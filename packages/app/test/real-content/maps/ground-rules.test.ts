@@ -9,11 +9,11 @@ import {
 } from '../helpers.js';
 
 describe.runIf(hasRealIr())('ground rules of the content', () => {
-  it('give „Podłoże” 23 land materials and void, „Woda” four waters, and no tool the house and road grounds', () => {
+  it('give „Podłoże” 31 land materials and void, „Woda” four waters, and no tool the house and road grounds', () => {
     const { materials } = groundRules(conversionViewUnderTest(), transitionRecordsUnderTest());
     const paintedBy = (tool: string | null) =>
       materials.filter((material) => material.tool === tool).map(({ name }) => name);
-    expect(paintedBy('ground')).toHaveLength(24);
+    expect(paintedBy('ground')).toHaveLength(32);
     expect(paintedBy('ground')).toEqual(expect.arrayContaining(['mountain all', 'sand']));
     expect(materials.at(-1)).toEqual({ name: 'misc', tool: 'ground' });
     expect(paintedBy('water').sort()).toEqual(['water 2x2', 'water all', 'water bright', 'water shallow']);
