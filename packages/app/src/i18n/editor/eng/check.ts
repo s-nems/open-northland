@@ -179,9 +179,24 @@ export const check = {
         many: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
       },
       emptyGroupDied: {
-        one: '{count} condition "nobody is alive" looks at a group nothing gets into: it holds from the start of the match.',
-        few: '{count} conditions "nobody is alive" look at groups nothing gets into: they hold from the start of the match.',
-        many: '{count} conditions "nobody is alive" look at groups nothing gets into: they hold from the start of the match.',
+        one: '{count} condition waits for a group to be gone that nothing ever gets into: it holds from the start of the match.',
+        few: '{count} conditions wait for groups to be gone that nothing ever gets into: they hold from the start of the match.',
+        many: '{count} conditions wait for groups to be gone that nothing ever gets into: they hold from the start of the match.',
+      },
+      tributeWithoutGoods: {
+        one: '{count} tribute opens without goods: its rule asks for none after opening it, so it counts as paid at once.',
+        few: '{count} tributes open without goods: their rules ask for none after opening them, so they count as paid at once.',
+        many: '{count} tributes open without goods: their rules ask for none after opening them, so they count as paid at once.',
+      },
+      signalUnheard: {
+        one: '{count} signal goes to a player whose computer plan does not wait for it: the game drops it.',
+        few: '{count} signals go to players whose computer plans do not wait for them: the game drops them.',
+        many: '{count} signals go to players whose computer plans do not wait for them: the game drops them.',
+      },
+      countUngroups: {
+        one: '{count} count takes what it counts out of every group, while the player has placed such units in groups: they leave them when the count is checked. "Just count them" keeps the groups.',
+        few: '{count} counts take what they count out of every group, while the players have placed such units in groups: they leave them when the counts are checked. "Just count them" keeps the groups.',
+        many: '{count} counts take what they count out of every group, while the players have placed such units in groups: they leave them when the counts are checked. "Just count them" keeps the groups.',
       },
       unusedPlace: {
         one: '{count} place is used by no rule and no computer plan: it may be left over from a deleted rule.',

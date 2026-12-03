@@ -189,9 +189,24 @@ export const check = {
         many: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
       },
       emptyGroupDied: {
-        one: '{count} Bedingung „niemand lebt mehr“ schaut auf eine Gruppe, in die nichts kommt: Sie gilt vom Spielbeginn an.',
-        few: '{count} Bedingungen „niemand lebt mehr“ schauen auf Gruppen, in die nichts kommt: Sie gelten vom Spielbeginn an.',
-        many: '{count} Bedingungen „niemand lebt mehr“ schauen auf Gruppen, in die nichts kommt: Sie gelten vom Spielbeginn an.',
+        one: '{count} Bedingung wartet darauf, dass eine Gruppe verschwindet, in die nie etwas kommt: Sie gilt vom Spielbeginn an.',
+        few: '{count} Bedingungen warten darauf, dass Gruppen verschwinden, in die nie etwas kommt: Sie gelten vom Spielbeginn an.',
+        many: '{count} Bedingungen warten darauf, dass Gruppen verschwinden, in die nie etwas kommt: Sie gelten vom Spielbeginn an.',
+      },
+      tributeWithoutGoods: {
+        one: '{count} Tribut wird ohne Waren eröffnet: Seine Regel verlangt danach keine, also gilt er sofort als bezahlt.',
+        few: '{count} Tribute werden ohne Waren eröffnet: Ihre Regeln verlangen danach keine, also gelten sie sofort als bezahlt.',
+        many: '{count} Tribute werden ohne Waren eröffnet: Ihre Regeln verlangen danach keine, also gelten sie sofort als bezahlt.',
+      },
+      signalUnheard: {
+        one: '{count} Signal geht an einen Spieler, dessen Computerplan nicht darauf wartet: Das Spiel verwirft es.',
+        few: '{count} Signale gehen an Spieler, deren Computerpläne nicht darauf warten: Das Spiel verwirft sie.',
+        many: '{count} Signale gehen an Spieler, deren Computerpläne nicht darauf warten: Das Spiel verwirft sie.',
+      },
+      countUngroups: {
+        one: '{count} Zählung nimmt das Gezählte aus jeder Gruppe, während der Spieler solche Einheiten in Gruppen gesetzt hat: Sie verlassen ihre Gruppen, sobald die Bedingung geprüft wird. „Nur zählen“ lässt die Gruppen.',
+        few: '{count} Zählungen nehmen das Gezählte aus jeder Gruppe, während die Spieler solche Einheiten in Gruppen gesetzt haben: Sie verlassen ihre Gruppen, sobald die Bedingungen geprüft werden. „Nur zählen“ lässt die Gruppen.',
+        many: '{count} Zählungen nehmen das Gezählte aus jeder Gruppe, während die Spieler solche Einheiten in Gruppen gesetzt haben: Sie verlassen ihre Gruppen, sobald die Bedingungen geprüft werden. „Nur zählen“ lässt die Gruppen.',
       },
       unusedPlace: {
         one: '{count} Ort wird von keiner Regel und keinem Computerplan genutzt: Vielleicht blieb er von einer gelöschten Regel übrig.',

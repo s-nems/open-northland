@@ -145,6 +145,7 @@ interface Content {
   readonly houseWater: HouseWaterOf;
   readonly links: LinkRules;
   readonly houseTribe: (house: string, level: number) => string | undefined;
+  readonly houseType: (house: string, level: number) => string | undefined;
   readonly isMonster: MonsterTest;
 }
 
@@ -152,14 +153,14 @@ interface Content {
  *  editor's own checks. */
 function findingsOf(
   model: MapModel,
-  { names, ground, isHeadquarters, houseWater, links, houseTribe, isMonster }: Content,
+  { names, ground, isHeadquarters, houseWater, links, houseTribe, houseType, isMonster }: Content,
 ): Finding[] {
   const game = gameStageFindings(model, names, ({ terrain }) => decodedTerrainOf(terrain));
   const { width, height, names: terrainNames, lanes } = model.main.terrain;
   const groundLanes = { names: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
   const lattice = groundLatticeOf(width, height, groundLanes, ground);
   const own = createProblemChecker(
-    mapChecks(model, { isHeadquarters, links, houseTribe, isMonster }),
+    mapChecks(model, { isHeadquarters, links, houseTribe, houseType, isMonster }),
   ).refresh(model);
   const onGround = groundFindings(model, mapGround(lattice, width, height), { isHeadquarters, houseWater });
   return [...game.findings, ...onGround, ...own];
@@ -191,6 +192,7 @@ async function readEveryMap(): Promise<Corpus> {
     houseWater,
     links: linkRules,
     houseTribe,
+    houseType: (house, level) => houseType(house, level)?.building,
     isMonster,
   };
   const journeyContent = {

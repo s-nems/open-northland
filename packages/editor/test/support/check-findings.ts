@@ -29,6 +29,7 @@ export const findingsOf = (model: MapModel, links: LinkRules = UNKNOWN_LINKS) =>
       isHeadquarters: (house) => house === HQ,
       links,
       houseTribe: (house) => HOUSE_TRIBES[house],
+      houseType: (house, level) => `${house} ${level}`,
       isMonster: (tribe) => tribe === MONSTER,
     }),
   ).refresh(model);

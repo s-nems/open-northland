@@ -182,9 +182,24 @@ export const check = {
         many: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
       },
       emptyGroupDied: {
-        one: "{count} condizione «non c'è nessuno in vita» guarda un gruppo in cui non entra nulla: vale dall'inizio della partita.",
-        few: "{count} condizioni «non c'è nessuno in vita» guardano gruppi in cui non entra nulla: valgono dall'inizio della partita.",
-        many: "{count} condizioni «non c'è nessuno in vita» guardano gruppi in cui non entra nulla: valgono dall'inizio della partita.",
+        one: "{count} condizione aspetta che sparisca un gruppo in cui non entra mai nulla: vale dall'inizio della partita.",
+        few: "{count} condizioni aspettano che spariscano gruppi in cui non entra mai nulla: valgono dall'inizio della partita.",
+        many: "{count} condizioni aspettano che spariscano gruppi in cui non entra mai nulla: valgono dall'inizio della partita.",
+      },
+      tributeWithoutGoods: {
+        one: '{count} tributo si apre senza merci: la sua regola non ne chiede dopo averlo aperto, quindi conta subito come pagato.',
+        few: '{count} tributi si aprono senza merci: le loro regole non ne chiedono dopo averli aperti, quindi contano subito come pagati.',
+        many: '{count} tributi si aprono senza merci: le loro regole non ne chiedono dopo averli aperti, quindi contano subito come pagati.',
+      },
+      signalUnheard: {
+        one: '{count} segnale va a un giocatore il cui piano del computer non lo aspetta: il gioco lo scarta.',
+        few: '{count} segnali vanno a giocatori i cui piani del computer non li aspettano: il gioco li scarta.',
+        many: '{count} segnali vanno a giocatori i cui piani del computer non li aspettano: il gioco li scarta.',
+      },
+      countUngroups: {
+        one: '{count} conteggio toglie ciò che conta da ogni gruppo, mentre il giocatore ha piazzato unità di quel tipo in gruppi: le lasciano quando la condizione viene verificata. «Contali soltanto» mantiene i gruppi.',
+        few: '{count} conteggi tolgono ciò che contano da ogni gruppo, mentre i giocatori hanno piazzato unità di quel tipo in gruppi: le lasciano quando le condizioni vengono verificate. «Contali soltanto» mantiene i gruppi.',
+        many: '{count} conteggi tolgono ciò che contano da ogni gruppo, mentre i giocatori hanno piazzato unità di quel tipo in gruppi: le lasciano quando le condizioni vengono verificate. «Contali soltanto» mantiene i gruppi.',
       },
       unusedPlace: {
         one: '{count} luogo non è usato da nessuna regola né da nessun piano del computer: forse è rimasto da una regola cancellata.',

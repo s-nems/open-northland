@@ -1,6 +1,15 @@
 import type { SubMapId } from '@open-northland/data';
-import { type LineValue, type Rule, type ScriptDocument, storedIn } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  type LineValue,
+  type Rule,
+  type ScriptDocument,
+  storedIn,
+  type Unit,
+} from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
+import { NO_GROUP } from '../../rules/catalogue.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
@@ -11,11 +20,22 @@ import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 /** The value a group field holds for everyone never given a group, of every player. */
 const UNTAGGED = 'untagged';
 /** The condition that holds while nothing of a group is left, a group nothing filled included. */
-const NOBODY_ALIVE = 'groupGone';
-const PEOPLE = 'people';
-/** The fields through which a line puts the people it makes, counts or renumbers into a group. */
-const PEOPLE_GIVEN: ReadonlySet<LineValue> = new Set(['newPeople', 'newPeopleOrKeep']);
+const NOTHING_LEFT = 'groupGone';
+/** The fields through which a line puts what it makes, counts or renumbers into a group. */
+const GROUP_GIVEN: ReadonlySet<LineValue> = new Set([
+  'newPeople',
+  'newPeopleOrKeep',
+  'newVehicles',
+  'newVehiclesOrKeep',
+  'newBuildings',
+  'newBuildingsOrKeep',
+  'newAnimals',
+]);
 const WINS = 'winMatch';
+
+/** The building slug a count of buildings names house record `house` at `level` by; undefined for a
+ *  record the content lacks. */
+export type HouseTypeOf = (house: string, level: number) => string | undefined;
 
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
 const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
@@ -24,11 +44,16 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
 /**
  * The traps in the rules the game plays, of the main map and of each sub-map: a
  * rule off at the start that nothing brings into play, one waiting for any of no conditions, a
- * repeating rule whose last time paces nothing, a line acting on everyone without a group, and a wait
- * for nobody of a people group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
- * is no trap.
+ * repeating rule whose last time paces nothing, a line acting on everyone without a group, a wait
+ * for a group to be gone that nothing fills, a tribute opened without a price after it, which counts
+ * as paid at once, a signal for a seat whose computer plan does not wait for it, which the game drops,
+ * and a count that takes what it counts out of the groups the seat's placed units of that kind are in.
+ * A rule „Pomiń w grze” plays as nothing and is no trap.
  */
-export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
+export function ruleTraps(
+  indexOf: (scope: MapScopeModel) => ScriptIndex,
+  houseType: HouseTypeOf,
+): Check<MapModel> {
   return {
     ids: [
       'rules.neverSwitchedOn',
@@ -36,19 +61,32 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
       'rules.pauseUnpaced',
       'rules.untaggedGroup',
       'rules.emptyGroupDied',
+      'rules.tributeWithoutGoods',
+      'rules.signalUnheard',
+      'rules.countUngroups',
     ],
     run(model) {
-      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope)));
+      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope), houseType));
     },
   };
 }
 
+type LineCheck =
+  | 'rules.untaggedGroup'
+  | 'rules.emptyGroupDied'
+  | 'rules.tributeWithoutGoods'
+  | 'rules.signalUnheard'
+  | 'rules.countUngroups';
+
 /** What {@link ruleTraps} finds in the rules of `scope`. */
-function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
+function trapsIn(
+  model: MapModel,
+  { subMap, script }: MapScopeModel,
+  index: ScriptIndex,
+  houseType: HouseTypeOf,
+): Finding[] {
   const filled = filledGroups(script);
-  const people: ReadonlySet<string> = new Set(
-    script.groups.filter((group) => group.kind === PEOPLE).map((group) => group.id),
-  );
+  const ungroups = (line: ConditionLine | ActionLine) => takesFromGroups(line, script.units, houseType);
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
@@ -60,7 +98,7 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
     if (rule.require === 'any' && rule.conditions.length === 0) atRule('rules.anyWithoutConditions');
     if (rule.require !== 'all' && repeatTimes(rule).pause !== undefined) atRule('rules.pauseUnpaced');
     forEachTypedLine(rule, ({ list, index: at, line, fields }) => {
-      const atLine = (check: 'rules.untaggedGroup' | 'rules.emptyGroupDied') =>
+      const atLine = (check: LineCheck) =>
         findings.push(
           finding(
             model,
@@ -72,28 +110,84 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
         );
       // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
       if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
-      const gone = line.kind === NOBODY_ALIVE ? line.group : null;
-      if (gone !== null && people.has(gone) && !filled.has(gone)) atLine('rules.emptyGroupDied');
+      const gone = line.kind === NOTHING_LEFT ? line.group : null;
+      if (gone !== null && !filled.has(gone)) atLine('rules.emptyGroupDied');
+      if (line.kind === 'openTribute' && line.tribute !== null && !pricedAfter(rule, at, line.tribute))
+        atLine('rules.tributeWithoutGoods');
+      if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
+      if (ungroups(line)) atLine('rules.countUngroups');
     });
   }
   return findings;
 }
 
-/** The groups of people a placed person is in or a line of a rule the game plays fills. */
+/** The groups a placed unit is in or a line of a rule the game plays fills. */
 function filledGroups(script: ScriptDocument): ReadonlySet<string> {
   const filled = new Set<string>();
-  for (const unit of script.units)
-    if (unit.kind === 'person' && unit.group !== undefined) filled.add(unit.group);
+  for (const unit of script.units) if ('group' in unit && unit.group !== undefined) filled.add(unit.group);
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
     forEachTypedLine(rule, ({ line, fields }) => {
       for (const field of fields) {
-        const people = PEOPLE_GIVEN.has(field.value) ? storedIn(line, field) : null;
-        if (typeof people === 'string') filled.add(people);
+        const group = GROUP_GIVEN.has(field.value) ? storedIn(line, field) : null;
+        if (typeof group === 'string') filled.add(group);
       }
     });
   }
   return filled;
+}
+
+/** Whether an action of `rule` after action `at` sets a price of `tribute`: the game opens a tribute
+ *  paid, and only a price makes it owed. */
+function pricedAfter(rule: Rule, at: number, tribute: string): boolean {
+  return rule.actions
+    .slice(at + 1)
+    .some((line) => line.kind === 'addTributeGoods' && line.tribute === tribute);
+}
+
+/** Whether the computer plan of `seat` waits for `signal`, which the game requires before it takes the
+ *  signal; an unfilled seat or signal is the format's empty field, not this trap. */
+function heard(script: ScriptDocument, seat: number | null, signal: string | null): boolean {
+  if (seat === null || signal === null) return true;
+  const plan = script.computer.find((each) => each.seat === seat);
+  return plan?.conditions.some((row) => row.kind === 'signalRaised' && row.signal === signal) === true;
+}
+
+/** Whether `line` counts and takes out of every group what a placed unit of its seat in a group is. */
+function takesFromGroups(
+  line: ConditionLine | ActionLine,
+  units: readonly Unit[],
+  houseType: HouseTypeOf,
+): boolean {
+  const grouped = (match: (unit: Unit) => boolean) =>
+    units.some((unit) => 'group' in unit && unit.group !== undefined && match(unit));
+  switch (line.kind) {
+    case 'personCount':
+      return (
+        line.into === NO_GROUP &&
+        grouped((unit) => unit.kind === 'person' && unit.seat === line.seat && unit.job === line.job)
+      );
+    case 'vehicleCount':
+      return (
+        line.into === NO_GROUP &&
+        grouped(
+          (unit) =>
+            unit.kind === 'vehicle' && unit.seat === line.seat && unit.vehicleType === line.vehicleType,
+        )
+      );
+    case 'buildingCount':
+      return (
+        line.into === NO_GROUP &&
+        grouped(
+          (unit) =>
+            unit.kind === 'building' &&
+            unit.seat === line.seat &&
+            houseType(unit.house, unit.level) === line.houseType,
+        )
+      );
+    default:
+      return false;
+  }
 }
 
 /**

@@ -138,6 +138,106 @@ describe('the rule traps', () => {
     ]);
   });
 
+  it('names a wait for any kind of group to be gone where nothing fills the group', () => {
+    const groups = [
+      { id: 'go300', kind: 'buildings' },
+      { id: 'go301', kind: 'buildings' },
+      { id: 'gv60', kind: 'vehicles' },
+    ];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'farm', level: 0, group: 'go300' },
+    ];
+    const gone = (group: string) => ({ kind: 'groupGone', group });
+    const rows = trapRows([rule('r1', { conditions: [gone('go300'), gone('go301'), gone('gv60')] })], {
+      groups,
+      units,
+    }).filter((row) => row.check === 'rules.emptyGroupDied');
+    expect(rows.map((row) => row.to)).toEqual([
+      { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 1 } },
+      { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 2 } },
+    ]);
+  });
+
+  it('names a tribute opened without a price after it, which counts as paid at once', () => {
+    const open = (tribute: string) => ({ kind: 'openTribute', tribute, from: 0, to: 0, text: null });
+    const price = (tribute: string) => ({ kind: 'addTributeGoods', tribute, good: 'wood', amount: 5 });
+    const rows = trapRows(
+      [
+        rule('r1', { actions: [open('tr1'), price('tr1')] }),
+        rule('r2', { actions: [price('tr2'), open('tr2')] }),
+        rule('r3', { actions: [open('tr3')] }),
+      ],
+      { tributes: [{ id: 'tr1' }, { id: 'tr2' }, { id: 'tr3' }] },
+    ).filter((row) => row.check === 'rules.tributeWithoutGoods');
+    expect(rows.map((row) => row.to)).toEqual([
+      { kind: 'rule', rule: 'r2', line: { list: 'actions', index: 1 } },
+      { kind: 'rule', rule: 'r3', line: { list: 'actions', index: 0 } },
+    ]);
+  });
+
+  it('names a signal for a seat whose computer plan does not wait for it, which the game drops', () => {
+    const signal = (seat: number, id: string) => ({ kind: 'setSignal', seat, signal: id, raised: true });
+    const plan = {
+      seat: 1,
+      conditions: [{ kind: 'signalRaised', signal: 'sg1' }],
+      tasks: [],
+    };
+    const rows = trapRows([rule('r1', { actions: [signal(1, 'sg1'), signal(1, 'sg2'), signal(0, 'sg1')] })], {
+      seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { control: 'computer' })],
+      signals: [{ id: 'sg1' }, { id: 'sg2' }],
+      computer: [plan],
+    }).filter((row) => row.check === 'rules.signalUnheard');
+    expect(rows.map((row) => row.to)).toEqual([
+      { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 1 } },
+      { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 2 } },
+    ]);
+  });
+
+  it('names a count that takes out of every group what the seat placed in groups', () => {
+    const groups = [
+      { id: 'go300', kind: 'buildings' },
+      { id: 'gv60', kind: 'vehicles' },
+      { id: 'gp200', kind: 'people' },
+    ];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'farm', level: 0, group: 'go300' },
+      {
+        id: 'u2',
+        kind: 'vehicle',
+        hx: 4,
+        hy: 2,
+        seat: 0,
+        tribe: 'viking',
+        vehicleType: 'cart',
+        group: 'gv60',
+      },
+      { id: 'u3', kind: 'person', hx: 6, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
+    ];
+    const buildings = (houseType: string, into: string) => ({
+      kind: 'buildingCount',
+      seat: 0,
+      houseType,
+      count: 1,
+      into,
+    });
+    const rows = trapRows(
+      [
+        rule('r1', {
+          conditions: [
+            buildings('farm 0', 'none'),
+            buildings('farm 0', 'keep'),
+            buildings('mill 0', 'none'),
+            { kind: 'vehicleCount', seat: 0, vehicleType: 'cart', count: 1, into: 'none' },
+            { kind: 'personCount', seat: 0, job: 'carrier', count: 1, into: 'none' },
+            { kind: 'personCount', seat: 1, job: 'carrier', count: 1, into: 'none' },
+          ],
+        }),
+      ],
+      { groups, units },
+    ).filter((row) => row.check === 'rules.countUngroups');
+    expect(rows.map((row) => row.to?.kind === 'rule' && row.to.line?.index)).toEqual([0, 3, 4]);
+  });
+
   it('names places and groups nothing uses, a computer plan counting, and a group of placed units not', () => {
     const script = rulesScript();
     expect(checked(mapOf(script)).filter((row) => row.check.startsWith('rules.unused'))).toEqual([]);
@@ -172,6 +272,7 @@ describe('a check run again', () => {
         isHeadquarters: () => false,
         links: UNKNOWN_LINKS,
         houseTribe: () => undefined,
+        houseType: () => undefined,
         isMonster: () => false,
       }),
     );

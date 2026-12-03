@@ -7,7 +7,7 @@ import { scopeIndexes } from './finding.js';
 import { ignoredLinks } from './links.js';
 import { staleMarks } from './marks.js';
 import { firstSteps, foreignBuildings, planTraps, seatChecks } from './players.js';
-import { endingFolderGone, matchEnding, ruleTraps, unusedThings } from './rules.js';
+import { endingFolderGone, type HouseTypeOf, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
 
 /** What the editor's own checks read of the content. */
@@ -17,6 +17,7 @@ export interface CheckContent {
   readonly links: LinkRules;
   /** The people slug house record `house` at `level` is of; undefined for a record the content lacks. */
   readonly houseTribe: (house: string, level: number) => string | undefined;
+  readonly houseType: HouseTypeOf;
   readonly isMonster: MonsterTest;
 }
 
@@ -32,7 +33,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
     planTraps,
     matchEnding,
     endingFolderGone,
-    ruleTraps(indexOf),
+    ruleTraps(indexOf, content.houseType),
     unusedThings(indexOf),
     ignoredLinks(content.links),
     description,

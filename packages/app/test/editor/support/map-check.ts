@@ -38,6 +38,7 @@ export function fixtureProblems(model: MapModel, history: History = createHistor
     checks: mapChecks(model, {
       isHeadquarters: () => false,
       houseTribe: () => undefined,
+      houseType: () => undefined,
       isMonster: () => false,
       links: { building: () => undefined, person: () => ({ home: false, work: false }) },
     }),

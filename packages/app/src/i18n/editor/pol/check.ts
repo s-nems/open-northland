@@ -178,9 +178,24 @@ export const check = {
         many: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
       },
       emptyGroupDied: {
-        one: '{count} warunek „nie ma nikogo żywego” patrzy na grupę, do której nic nie trafia: jest spełniony od początku gry.',
-        few: '{count} warunki „nie ma nikogo żywego” patrzą na grupy, do których nic nie trafia: są spełnione od początku gry.',
-        many: '{count} warunków „nie ma nikogo żywego” patrzy na grupy, do których nic nie trafia: są spełnione od początku gry.',
+        one: '{count} warunek czeka, aż zniknie grupa, do której nic nie trafia: jest spełniony od początku gry.',
+        few: '{count} warunki czekają, aż znikną grupy, do których nic nie trafia: są spełnione od początku gry.',
+        many: '{count} warunków czeka, aż znikną grupy, do których nic nie trafia: są spełnione od początku gry.',
+      },
+      tributeWithoutGoods: {
+        one: '{count} trybut otwiera się bez towarów: jego reguła nie żąda żadnych po otwarciu, więc od razu liczy się jako zapłacony.',
+        few: '{count} trybuty otwierają się bez towarów: ich reguły nie żądają żadnych po otwarciu, więc od razu liczą się jako zapłacone.',
+        many: '{count} trybutów otwiera się bez towarów: ich reguły nie żądają żadnych po otwarciu, więc od razu liczą się jako zapłacone.',
+      },
+      signalUnheard: {
+        one: '{count} sygnał trafia do gracza, którego plan komputera na niego nie czeka: gra go pomija.',
+        few: '{count} sygnały trafiają do graczy, których plany komputera na nie nie czekają: gra je pomija.',
+        many: '{count} sygnałów trafia do graczy, których plany komputera na nie nie czekają: gra je pomija.',
+      },
+      countUngroups: {
+        one: '{count} liczenie wyjmuje policzone ze wszystkich grup, a gracz ma takie jednostki postawione w grupach: wypadną z nich przy sprawdzeniu warunku. „Tylko policz” zostawia grupy.',
+        few: '{count} liczenia wyjmują policzone ze wszystkich grup, a gracze mają takie jednostki postawione w grupach: wypadną z nich przy sprawdzeniu warunków. „Tylko policz” zostawia grupy.',
+        many: '{count} liczeń wyjmuje policzone ze wszystkich grup, a gracze mają takie jednostki postawione w grupach: wypadną z nich przy sprawdzeniu warunków. „Tylko policz” zostawia grupy.',
       },
       unusedPlace: {
         one: '{count} miejsce nie jest używane przez żadną regułę ani plan komputera: może zostało po usuniętej regule.',
