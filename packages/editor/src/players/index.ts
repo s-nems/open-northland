@@ -14,7 +14,13 @@ export {
   unitsStart,
   withRadius,
 } from './comparison/rows.js';
-export { createWalkFlood } from './comparison/walk.js';
+export {
+  createWalkFlood,
+  UNREACHED,
+  type WalkFlood,
+  type WalkGoal,
+  type WalkingGround,
+} from './comparison/walk.js';
 export {
   isBlankPlan,
   type MapKind,

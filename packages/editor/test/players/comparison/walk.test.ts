@@ -9,7 +9,7 @@ import {
   hexEdgeNeighbourY,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { createWalkFlood, type WalkingGround } from '../../../src/players/comparison/walk.js';
+import { createWalkFlood, UNREACHED, type WalkingGround } from '../../../src/players/comparison/walk.js';
 
 /** Ground of `width x height` nodes whose every edge to a neighbour is open. */
 function openEdges(width: number, height: number): Uint8Array {
@@ -51,6 +51,28 @@ describe('the walking route to the nearest rival', () => {
     // A released walk takes its scratch anew.
     flood.release();
     expect(flood.nearest(ground, { hx: 0, hy: 0 }, [{ seat: 1, hx: 10, hy: 0 }])?.hexes).toBe(12);
+  });
+
+  it('gives the steps to every node as the nearest walk to it counts them, none past a wall', () => {
+    const width = 12;
+    const height = 3;
+    // Column 5 takes no step on any row: a walk comes to it but never past it.
+    const ground: WalkingGround = {
+      width,
+      height,
+      edges: openEdges(width, height),
+      enters: (node) => node % width !== 5,
+    };
+    const flood = createWalkFlood();
+    const steps = flood.steps(ground, { hx: 0, hy: 0 });
+    for (let node = 0; node < width * height; node++) {
+      const hx = node % width;
+      const hy = (node - hx) / width;
+      const route = flood.nearest(ground, { hx: 0, hy: 0 }, [{ seat: 1, hx, hy }]);
+      expect(steps[node]).toBe(route?.hexes ?? UNREACHED);
+    }
+    expect(steps[5]).toBe(5);
+    expect(steps[6]).toBe(UNREACHED);
   });
 
   it('finds the rival nearest by the route, not by the straight line', () => {
