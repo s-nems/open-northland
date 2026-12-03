@@ -1,3 +1,4 @@
+import type { BuildingIdentity } from '../building-looks.js';
 import type { MapDiplomacy } from '../schema/maps/script.js';
 
 /** The script player every named seat form stands for. */
@@ -33,6 +34,15 @@ export type MissionNameRef =
   | { readonly ref: 'name'; readonly name: string }
   | { readonly ref: 'id'; readonly id: number };
 
+/** A house as a lowered line names it: the building identity a map document holds. */
+export type MissionLookRef = BuildingIdentity & { readonly ref: 'look' };
+
+/**
+ * The house a line stands. An original's line spells a `[GfxHouse]` EditName, which only its conversion
+ * joins to a record; a lowered line names the look, and the world build resolves nothing else.
+ */
+export type MissionHouseName = string | MissionLookRef;
+
 /** A script point: a half-cell node of the `2W x 2H` lattice, the unit `staticobjects.inc` writes. */
 export interface MissionPoint {
   readonly hx: number;
@@ -63,6 +73,10 @@ function textAt(tokens: MissionTokens): string {
 function nameAt(tokens: MissionTokens): MissionNameRef {
   const raw = textAt(tokens);
   return /^-?\d+$/.test(raw) ? { ref: 'id', id: Number.parseInt(raw, 10) } : { ref: 'name', name: raw };
+}
+
+function houseNameAt(tokens: MissionTokens): MissionHouseName {
+  return textAt(tokens);
 }
 
 function pointAt(tokens: MissionTokens): MissionPoint {
@@ -110,7 +124,7 @@ export const MISSION_PARAMS = {
   houseTypeName: { field: 'houseType', tokens: 1, decode: nameAt },
   point: { field: 'point', tokens: 2, decode: pointAt },
   landscapeName: { field: 'landscape', tokens: 1, decode: textAt },
-  houseName: { field: 'houseName', tokens: 1, decode: textAt },
+  houseName: { field: 'houseName', tokens: 1, decode: houseNameAt },
   builtFlag: { field: 'built', tokens: 1, decode: flagAt },
   missionIndex: { field: 'missionIndex', tokens: 1, decode: intAt },
   mapId: { field: 'mapId', tokens: 1, decode: intAt },

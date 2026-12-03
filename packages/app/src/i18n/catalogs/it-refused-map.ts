@@ -64,11 +64,23 @@ export const itRefusedMap = {
         one: 'La mappa usa un aspetto dei coloni che questa versione del gioco non ha: {names}.',
         many: 'La mappa usa aspetti dei coloni che questa versione del gioco non ha: {names}.',
       },
+      buildingSet: {
+        one: 'La mappa usa un insieme di edifici che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa insiemi di edifici che questa versione del gioco non ha: {names}.',
+      },
     },
     name: '«{name}»',
     moreNames: '{names} e altri {count}',
-    missingHouseLevel:
-      "La mappa usa l'edificio «{name}» al livello {level}, che questa versione del gioco non ha.",
+    buildingNotInSet:
+      "La mappa usa l'edificio «{houseType}» dell'insieme «{set}», che in questa versione del gioco non ha un edificio simile.",
+    buildingVariantRequired:
+      "La mappa usa l'edificio «{houseType}» dell'insieme «{set}» senza dire quale dei suoi aspetti intende.",
+    unknownBuildingVariant:
+      "La mappa usa l'aspetto «{variant}» dell'edificio «{houseType}» dell'insieme «{set}», che questa versione del gioco non ha.",
+    buildingStageOutOfRange:
+      "La mappa usa l'edificio «{houseType}» dell'insieme «{set}» alla fase {stage}, e questa versione del gioco ne ha solo {stages} fasi.",
+    buildingNotStaged:
+      "La mappa usa l'edificio «{houseType}» dell'insieme «{set}» alla fase {stage}, e questa versione del gioco ne ha una sola fase.",
     unfitEquipment:
       "Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto dell'equipaggiamento.",
     unfitBody:

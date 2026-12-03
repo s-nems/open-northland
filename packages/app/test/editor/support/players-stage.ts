@@ -49,26 +49,27 @@ export const CHOICES: PlayerChoices = {
   isMonster: (tribe) => tribe === MONSTER,
   bansOf: () => ({ job: [], houseType: [], good: [] }),
   buildingsOf: () => [],
-  isHeadquarters: ({ house }) => house === HQ || house === FRANK_HQ,
-  isVehicleHouse: ({ house }) => house === CART_HOUSE,
+  isHeadquarters: ({ houseType }) => houseType === HQ || houseType === FRANK_HQ,
+  isVehicleHouse: ({ houseType }) => houseType === CART_HOUSE,
   houses: {
-    headquarters: () => ({ house: HQ, level: 0 }),
-    forTribe: ({ house, level }) => ({ house, level }),
+    headquarters: () => ({ houseType: HQ, set: 'viking' }),
+    forTribe: (house) => house,
   },
-  houseType: ({ house }) =>
-    house === HQ || house === FRANK_HQ
-      ? { building: 'headquarters', typeId: 1, tribe: house === HQ ? 1 : 2, record: house }
+  houseType: ({ houseType }) =>
+    houseType === HQ || houseType === FRANK_HQ
+      ? { building: 'headquarters', typeId: 1, tribe: houseType === HQ ? 1 : 2, record: houseType }
       : undefined,
-  houseTribe: ({ house }) => (house === HQ ? 'viking' : house === FRANK_HQ ? 'frank' : undefined),
+  houseTribe: ({ houseType }) => (houseType === HQ ? 'viking' : houseType === FRANK_HQ ? 'frank' : undefined),
   houseOfType: () => undefined,
-  houseLevels: () => [],
-  stockSlots: ({ house }) => (house === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
+  houseStages: () => [],
+  stockSlots: ({ houseType }) => (houseType === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   hitpoints: () => undefined,
   footprint: (_house, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
   // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.
   linkRules: {
-    building: ({ house }) => (house === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined),
+    building: ({ houseType }) =>
+      houseType === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined,
     person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
   },
   familyRules: {

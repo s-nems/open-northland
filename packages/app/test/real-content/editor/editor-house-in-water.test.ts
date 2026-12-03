@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { groundFindings, mapGround } from '@open-northland/editor/check';
 import { openMapModel } from '@open-northland/editor/model';
+import { houseText } from '@open-northland/editor/objects';
 import { groundLatticeOf } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -33,9 +34,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('the editor’s check of a 
         if (finding.check !== 'objects.houseInWater') continue;
         const { thing } = finding.subject;
         const unit = model.main.script.units.find((each) => thing.kind === 'id' && each.id === thing.id);
-        found.push(`${id} ${unit?.kind === 'building' ? unit.house : '?'}`);
+        found.push(`${id} ${unit?.kind === 'building' ? houseText(unit) : '?'}`);
       }
     }
-    expect(found).toEqual(['wielka_inwazja saracen well', 'niezwykla_wyprawa viking brewery']);
+    expect(found).toEqual(['wielka_inwazja saracen/work_well_00', 'niezwykla_wyprawa viking/work_brewery']);
   });
 });

@@ -458,7 +458,6 @@ export const rules = {
       destination: '目的地',
       film: '影片',
       good: '物资',
-      house: '建筑',
       houseType: '建筑类型',
       job: '职业',
       object: '地貌物体',
@@ -670,8 +669,8 @@ export const rules = {
         off: '玩家 {seat} 在点 {point} 获得：{vehicleType}[，民族：{tribe}][，群组：{into}]',
       },
       spawnBuilding: {
-        on: '玩家 {seat} 在点 {point} 附近获得：{house}[，群组：{into}]',
-        off: '玩家 {seat} 在点 {point} 附近获得：{house}，作为工地[，群组：{into}]',
+        on: '玩家 {seat} 在点 {point} 附近获得：{houseType}[，群组：{into}]',
+        off: '玩家 {seat} 在点 {point} 附近获得：{houseType}，作为工地[，群组：{into}]',
       },
       placeObject: {
         place: '在点 {point} 放置物体：{object}[，大小 {size}]',

@@ -1,8 +1,10 @@
 import type {
   AnimalAge,
+  BuildingIdentity,
   ChestTypeName,
   LogicSound,
   MissionGoal,
+  MissionLookRef,
   MissionNameRef,
   MissionPoint,
   MissionResult,
@@ -16,6 +18,7 @@ import {
   NAMED_SEAT_PLAYER,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
+import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import type { Group, Place } from '../script/document.js';
 import {
@@ -26,6 +29,7 @@ import {
   type LineField,
   type LinePick,
   linePick,
+  type LineValue,
   NAMED_FORMS,
   RESULT_FIELDS,
   RESULT_PICKS,
@@ -42,6 +46,7 @@ import {
   namesMask,
   PERSON_TRAITS,
 } from '../script/masks.js';
+import type { LoweringNames } from './names.js';
 import { filled, named, ScriptNotLowered } from './refusal.js';
 
 /** What the lines of a script name by id. */
@@ -57,6 +62,8 @@ export interface LineScope {
   readonly tributes: ReadonlyMap<string, { readonly id: string }>;
   /** The map's sub-maps, in the order the lowered pairs number them from 1. */
   readonly subMaps: readonly string[];
+  /** The look a line's building names in the content. */
+  readonly building: LoweringNames['building'];
 }
 
 type PlaceKind = Place['kind'];
@@ -238,7 +245,12 @@ function lowerField(
     case 'chestType':
       params[first] = CHEST_TYPES[value as ChestTypeName];
       return;
-    case 'house':
+    case 'building':
+    case 'buildingSet':
+    case 'buildingVariant':
+    case 'buildingStage':
+      // A building's fields, each filled by now, lower together in `lowerBuilding`.
+      return;
     case 'landscape':
     case 'stance':
     case 'flag':
@@ -276,9 +288,43 @@ function lowerField(
 }
 
 /**
+ * Writes the building a line stands: the house's name parameter as the look its type, set, variant
+ * and stage fields name, and the stage's parameter as the record level that draws that stage.
+ */
+function lowerBuilding(
+  scope: LineScope,
+  fields: readonly LineField[],
+  line: ConditionLine | ActionLine,
+  where: string,
+  params: Params,
+): void {
+  const type = fields.find((field) => field.value === 'building');
+  if (type === undefined) return;
+  const field = (value: LineValue) => fields.find((each) => each.value === value);
+  const stored = (value: LineValue): unknown => {
+    const held = field(value);
+    return held === undefined ? undefined : storedIn(line, held);
+  };
+  const variant = stored('buildingVariant');
+  const stage = stored('buildingStage');
+  const identity: BuildingIdentity = {
+    houseType: String(storedIn(line, type)),
+    set: String(stored('buildingSet')),
+    ...(typeof variant === 'string' ? { variant } : {}),
+    ...(typeof stage === 'number' && stage !== FIRST_BUILDING_STAGE ? { stage } : {}),
+  };
+  const look = scope.building(identity, `${where}.${type.name}`);
+  const [name = type.name] = type.into;
+  const ref: MissionLookRef = { ref: 'look', ...identity };
+  params[name] = ref;
+  const [level] = field('buildingStage')?.into ?? [];
+  if (level !== undefined) params[level] = look.level;
+}
+
+/**
  * The parameters the game reads of a line of `fields`, each field written under the names it stands
- * for; a field the line leaves out reads as its default. Throws `ScriptNotLowered` for an empty field
- * or an id that names nothing.
+ * for; a field the line leaves out reads as its default. Throws `ScriptNotLowered` for an empty field,
+ * an id that names nothing or a building the content has no look for.
  */
 export function lowerFields(
   scope: LineScope,
@@ -289,6 +335,7 @@ export function lowerFields(
   const params: Params = {};
   for (const field of fields)
     lowerField(scope, field, storedIn(line, field), `${where}.${field.name}`, params);
+  lowerBuilding(scope, fields, line, where, params);
   return params;
 }
 

@@ -8,7 +8,7 @@ export interface WorkerCheckContent {
   readonly names: MapContentNames;
   /** The rows of the ground table the checks of the ground read the map's patterns through. */
   readonly ground: Parameters<typeof groundTable>[0];
-  /** Each house record that is a headquarters, as `house` and `level` joined by a NUL. */
+  /** Each house that is a headquarters, as its key (`houseKey`). */
   readonly headquarters: readonly string[];
   /** What the game's load tests against water of each house record but a ship house, keyed as
    *  `headquarters`. */

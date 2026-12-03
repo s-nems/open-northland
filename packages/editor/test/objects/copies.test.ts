@@ -10,8 +10,8 @@ const HOME: Unit = {
   hx: 4,
   hy: 4,
   seat: 0,
-  house: 'home',
-  level: 0,
+  houseType: 'home',
+  set: 'viking',
   group: 'go1',
 };
 const CART: Unit = { id: 'u2', kind: 'vehicle', hx: 6, hy: 4, seat: 1, tribe: 'viking', vehicleType: 'cart' };

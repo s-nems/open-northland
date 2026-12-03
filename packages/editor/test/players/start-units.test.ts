@@ -18,10 +18,10 @@ import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
-const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq' || house === 'frank hq';
+const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
 const houses: HouseOf = {
-  headquarters: (tribe) => ({ house: tribe === 'frank' ? 'frank hq' : 'hq', level: 0 }),
-  forTribe: ({ house, level }, tribe) => ({ house: tribe === 'frank' ? `frank ${house}` : house, level }),
+  headquarters: (tribe) => ({ houseType: 'hq', set: tribe }),
+  forTribe: (house, tribe) => ({ ...house, set: tribe }),
 };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
@@ -38,13 +38,19 @@ const done = (change: ReturnType<typeof placeStart>): ScriptDocument => {
 const startIn = (script: ScriptDocument, seat = 0) => startOf(script, seat, isHeadquarters, SIZE, SIZE);
 const person = (id: Unit['id'], hx: number, hy: number, fields: Readonly<Record<string, unknown>> = {}) =>
   ({ id, kind: 'person', hx, hy, seat: 0, tribe: 'viking', job: 'woman', ...fields }) as Unit;
-const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };
+const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: 'hq', set: 'viking' };
 
 describe('placing a start', () => {
   it("puts the kit's headquarters on the anchor with the kit's stock and its people in rings round it", () => {
     const script = done(placeStart(scriptOf([]), 0, 'rich', houses, ANCHOR, ground));
     const [headquarters, ...people] = script.units;
-    expect(headquarters).toMatchObject({ kind: 'building', house: 'hq', seat: 0, ...ANCHOR });
+    expect(headquarters).toMatchObject({
+      kind: 'building',
+      houseType: 'hq',
+      set: 'viking',
+      seat: 0,
+      ...ANCHOR,
+    });
     expect(headquarters?.kind === 'building' && headquarters.stock).toEqual(KITS.rich.stock);
     expect(people).toHaveLength(KITS.rich.people.length);
     const near = nodesWithin(ANCHOR, KIT_RINGS, SIZE, SIZE);
@@ -124,7 +130,9 @@ describe("a start's reach", () => {
 
   it('„Sama kwatera” leaves the headquarters alone, without people or stock, and reads back as itself', () => {
     const placed = done(placeStart(scriptOf([]), 0, 'bare', houses, ANCHOR, ground));
-    expect(placed.units).toEqual([{ id: 'u1', kind: 'building', seat: 0, house: 'hq', level: 0, ...ANCHOR }]);
+    expect(placed.units).toEqual([
+      { id: 'u1', kind: 'building', seat: 0, houseType: 'hq', set: 'viking', ...ANCHOR },
+    ]);
     const bared = done(
       setKit(
         done(placeStart(scriptOf([]), 0, 'rich', houses, ANCHOR, ground)),

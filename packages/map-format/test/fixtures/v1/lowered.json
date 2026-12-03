@@ -7,8 +7,8 @@
           "hare": 4
         },
         "buildings": {
-          "Hall 1": 1,
-          "Lodge 0": 2
+          "fjord/hall#longhouse @ 1": [1, "fjord hall longhouse", 2],
+          "fjord/lodge @ 0": [2, "fjord lodge", 0]
         },
         "objects": {
           "birch": 0,
@@ -251,19 +251,22 @@
                   "name": "flint"
                 }
               ],
+              "houseType": "hall",
               "hx": 4,
               "hy": 4,
-              "level": 1,
               "missionId": 31,
-              "name": "Hall",
-              "player": 0
+              "player": 0,
+              "set": "fjord",
+              "stage": 1,
+              "variant": "longhouse"
             },
             {
+              "houseType": "lodge",
               "hx": 12,
               "hy": 4,
-              "level": 0,
-              "name": "Lodge",
-              "player": 1
+              "player": 1,
+              "set": "fjord",
+              "stage": 0
             }
           ],
           "familyLinks": [
@@ -772,7 +775,12 @@
                 },
                 {
                   "built": true,
-                  "houseName": "Hall",
+                  "houseName": {
+                    "houseType": "hall",
+                    "ref": "look",
+                    "set": "fjord",
+                    "variant": "roundhouse"
+                  },
                   "level": 0,
                   "objectId": 31,
                   "opcode": "SetHouse",
@@ -1644,7 +1652,7 @@
           "elk": 3
         },
         "buildings": {
-          "Hall 0": 1
+          "fjord/hall#longhouse @ 0": [1, "fjord hall longhouse", 0]
         },
         "objects": {
           "birch": 0
@@ -1771,11 +1779,13 @@
           ],
           "buildings": [
             {
+              "houseType": "hall",
               "hx": 6,
               "hy": 2,
-              "level": 0,
-              "name": "Hall",
-              "player": 0
+              "player": 0,
+              "set": "fjord",
+              "stage": 0,
+              "variant": "longhouse"
             }
           ],
           "familyLinks": [],
@@ -3578,8 +3588,14 @@
               "results": [
                 {
                   "built": true,
-                  "houseName": "Hall",
-                  "level": 1,
+                  "houseName": {
+                    "houseType": "hall",
+                    "ref": "look",
+                    "set": "fjord",
+                    "stage": 1,
+                    "variant": "longhouse"
+                  },
+                  "level": 2,
                   "objectId": 2,
                   "opcode": "SetHouse",
                   "player": 0,

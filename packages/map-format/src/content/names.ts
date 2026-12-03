@@ -1,12 +1,22 @@
-import type { ContentNameAliases, EquipCategory } from '@open-northland/data';
+import {
+  type BuildingIdentity,
+  type BuildingLookMiss,
+  type BuildingLookRows,
+  buildingLooks,
+  type ContentNameAliases,
+  type EquipCategory,
+} from '@open-northland/data';
 import { materialTable } from '../terrain/materials.js';
 import { CONTENT_NAME_ALIASES } from './aliases.js';
 import { type ChestRows, chestGraphicNames, type GroundRows, groundView } from './conversion-view.js';
 
-/** A `[GfxHouse]` EditName and the levels its chain has. */
-export interface HouseName {
-  readonly name: string;
-  readonly levels: readonly number[];
+/** One look of a building set: its set, house type, variant where it has one, and how many stages it
+ *  has. */
+export interface BuildingLookName {
+  readonly set: string;
+  readonly houseType: string;
+  readonly variant?: string;
+  readonly stages: number;
 }
 
 /**
@@ -45,7 +55,10 @@ export interface MapContentNames {
   readonly experienceTracks: readonly string[];
   /** `randompalette.ini` recipes. */
   readonly palettes: readonly string[];
-  readonly houses: readonly HouseName[];
+  /** Building set ids, which the pack never renames. */
+  readonly buildingSets: readonly string[];
+  /** Every look a building may name with its set, house type, variant and stage. */
+  readonly buildingLooks: readonly BuildingLookName[];
   /** `[GfxLandscape]` EditNames. */
   readonly landscape: readonly string[];
   /** The landscape EditNames a closed chest stands as. */
@@ -77,10 +90,11 @@ export interface ContentNameRows extends GroundRows, ChestRows {
   readonly jobs: readonly Slug[];
   readonly goods: readonly Slug[];
   readonly vehicles: readonly Slug[];
-  readonly buildings: readonly Slug[];
+  readonly buildings: NonNullable<BuildingLookRows['buildings']>;
   readonly jobExperience: readonly Slug[];
   readonly humanPalettes: { readonly recipes: readonly { readonly name: string }[] };
-  readonly buildingBobs: readonly (EditName & { readonly level?: number | undefined })[];
+  readonly buildingSets: NonNullable<BuildingLookRows['buildingSets']>;
+  readonly buildingLooks: NonNullable<BuildingLookRows['buildingLooks']>;
   readonly landscapeGfx: readonly (EditName & { readonly logicType: number })[];
   readonly gfxPatternTransitions: readonly EditName[];
 }
@@ -89,12 +103,7 @@ export interface ContentNameRows extends GroundRows, ChestRows {
 export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): MapContentNames {
   const animalTribes = new Set<number | undefined>();
   for (const { tribeType } of ir.animals) if (tribeType !== undefined) animalTribes.add(tribeType);
-  const levelsByHouse = new Map<string, Set<number>>();
-  for (const { editName, level } of ir.buildingBobs) {
-    if (editName === undefined) continue;
-    const levels = levelsByHouse.get(editName) ?? new Set();
-    levelsByHouse.set(editName, levels.add(level ?? 0));
-  }
+  const looks = buildingLooks(ir);
   return {
     tribes: slugs(ir.tribes),
     species: slugs(ir.tribes.filter((tribe) => animalTribes.has(tribe.typeId))),
@@ -104,7 +113,15 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
     buildings: slugs(ir.buildings),
     experienceTracks: slugs(ir.jobExperience),
     palettes: unique(ir.humanPalettes.recipes.map((recipe) => recipe.name)),
-    houses: [...levelsByHouse].map(([name, levels]) => ({ name, levels: [...levels].sort((a, b) => a - b) })),
+    buildingSets: looks.sets.map((set) => set.id),
+    buildingLooks: looks.sets.flatMap((set) =>
+      looks.looksOf(set.id).map(({ houseType, variant, stageLevels }) => ({
+        set: set.id,
+        houseType,
+        ...(variant === undefined ? {} : { variant }),
+        stages: stageLevels.length,
+      })),
+    ),
     landscape: editNames(ir.landscapeGfx),
     chests: chestGraphicNames(ir),
     patterns: editNames(ir.gfxPatterns),
@@ -121,3 +138,30 @@ const unique = (names: readonly (string | undefined)[]): string[] => [
 ];
 const slugs = (rows: readonly Slug[]): string[] => unique(rows.map((row) => row.id));
 const editNames = (rows: readonly EditName[]): string[] => unique(rows.map((row) => row.editName));
+
+/** The record a look of the names view stands for: the view names looks, not the records behind them. */
+const UNNAMED_RECORD = { tribeId: 0, editName: '' } as const;
+
+/**
+ * What a building's identity names among the looks of `names`: how many stages its look has, or why it
+ * names none. The pack's own resolver decides, over the looks as the view lists them.
+ */
+export function namedBuildingLooks(
+  names: Pick<MapContentNames, 'buildings' | 'buildingSets' | 'buildingLooks'>,
+): (identity: BuildingIdentity) => { readonly stages: number } | BuildingLookMiss {
+  const typeIds = new Map(names.buildings.map((id, typeId) => [id, typeId]));
+  const looks = buildingLooks({
+    buildings: names.buildings.map((id, typeId) => ({ id, typeId })),
+    buildingSets: names.buildingSets.map((id) => ({ id })),
+    buildingLooks: names.buildingLooks.flatMap(({ set, houseType, variant, stages }) => {
+      const typeId = typeIds.get(houseType);
+      if (typeId === undefined) return [];
+      const stageLevels = Array.from({ length: stages }, (_, stage) => stage);
+      return [{ set, typeId, variant, record: UNNAMED_RECORD, stageLevels }];
+    }),
+  });
+  return (identity) => {
+    const look = looks.resolve(identity);
+    return 'miss' in look ? look : { stages: look.stages };
+  };
+}

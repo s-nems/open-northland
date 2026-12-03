@@ -155,8 +155,8 @@ describe('the eraser', () => {
       hx: 4,
       hy: 4,
       seat: 0,
-      house: 'home',
-      level: 0,
+      houseType: 'home',
+      set: 'viking',
       group: 'go1',
     } as const;
     const lodger = {

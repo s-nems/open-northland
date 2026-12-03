@@ -9,9 +9,9 @@ type Unit = ScriptDocument['units'][number];
 
 /** A hut houses one family; a farm employs two farmers and a carrier. */
 const RULES: LinkRules = {
-  building({ house }) {
-    if (house === 'hut') return { kind: 'home', families: 1 };
-    if (house === 'farm')
+  building({ houseType }) {
+    if (houseType === 'hut') return { kind: 'home', families: 1 };
+    if (houseType === 'farm')
       return {
         kind: 'work',
         posts: new Map([
@@ -29,8 +29,8 @@ const building = (id: Unit['id'], house: string, seat = 0): Unit => ({
   hx: 10,
   hy: 10,
   seat,
-  house,
-  level: 0,
+  houseType: house,
+  set: 'viking',
 });
 type Links = { readonly home?: Unit['id']; readonly work?: Unit['id'] };
 const person = (id: Unit['id'], job: string, links: Links = {}, seat = 0): Unit => ({

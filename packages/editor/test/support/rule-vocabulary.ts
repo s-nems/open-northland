@@ -265,7 +265,6 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     seatName: (seat) => ({ 2: 'red', 3: 'yellow' })[seat],
     seatTribe: (seat) => ({ 2: 'viking', 3: 'frank' })[seat],
     content: (kind, name) => `${kind}:${name}`,
-    building: (house, level) => `${house} L${level ?? '?'}`,
     stance: (stance) => stance,
     sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),
     chestType: (contents, object) =>

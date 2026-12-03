@@ -1,12 +1,13 @@
 import {
   type AuthoredBuildingGraphics,
   type AuthoredJoinRows,
-  contentJoins,
-  type TerrainEntities,
+  type BuildingIdentity,
+  type BuildingLookRows,
+  buildingLooks,
 } from '@open-northland/data';
 
-/** A house as a map names it, on a placed building row and on a scripted house line alike. */
-export type AuthoredHouseRef = Pick<TerrainEntities['buildings'][number], 'name' | 'level'>;
+/** The content rows a world is built from: the name joins and the building sets with their looks. */
+export type AuthoredWorldRows = AuthoredJoinRows & Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'>;
 
 /** What an authored house stands as in the sim. */
 export interface AuthoredHouse {
@@ -21,23 +22,24 @@ export interface AuthoredHouse {
   readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
 
-/** The house `ref` names; undefined for one the content lacks. */
-export type AuthoredHouses = (ref: AuthoredHouseRef) => AuthoredHouse | undefined;
+/** The house `identity` names; undefined for one the content has no look for. */
+export type AuthoredHouses = (identity: BuildingIdentity) => AuthoredHouse | undefined;
 
 /** The one join from an authored house to what the sim places: the world build, the mission script and
  *  the art a world loads all resolve a house through it, so they never disagree. */
-export function authoredHouses(rows: AuthoredJoinRows): AuthoredHouses {
-  const joins = contentJoins(rows);
-  return ({ name, level }) => {
-    const hit = joins.buildingBob(name, level);
-    if (hit === undefined) return undefined;
-    const record = hit.graphics?.[0]?.editName;
+export function authoredHouses(rows: BuildingLookRows): AuthoredHouses {
+  const looks = buildingLooks(rows);
+  return (identity) => {
+    const look = looks.resolve(identity);
+    if ('miss' in look) return undefined;
+    const { typeId, tribeId, level, graphics } = look;
+    const record = graphics?.[0]?.editName;
     return {
-      typeId: hit.typeId,
-      tribe: hit.tribeId,
+      typeId,
+      tribe: tribeId,
       level,
       ...(record === undefined ? {} : { record }),
-      ...(hit.graphics === undefined ? {} : { graphics: hit.graphics }),
+      ...(graphics === undefined ? {} : { graphics }),
     };
   };
 }

@@ -5,7 +5,7 @@ import { offsetNode, placeShapes } from '../../src/players/placing.js';
 import { testGround } from '../fixtures/start-ground.js';
 
 const PERSON = { kind: 'person' } as const;
-const HQ = { kind: 'building', house: 'hq', level: 0 } as const;
+const HQ = { kind: 'building', houseType: 'hq', set: 'viking' } as const;
 
 describe('placeShapes', () => {
   it('a unit stands on its node where it is free, else on the nearest free one, ring by ring', () => {
@@ -92,14 +92,18 @@ describe('placeShapes', () => {
     }));
     const ground: StartGround = {
       ...open,
-      footprint: ({ house }, at) =>
-        house === 'hut'
+      footprint: ({ houseType }, at) =>
+        houseType === 'hut'
           ? { kept: [at], walls: [at], grass: [], door: offsetNode(at, { dx: 1, dy: 0 }) }
           : { kept: ring, walls: ring, grass: [] },
     };
     const standing = [
-      { shape: { kind: 'building', house: 'hut', level: 0 } as const, at: { hx: 5, hy: 4 }, pushable: false },
-      { shape: { kind: 'building', house: 'ring', level: 0 } as const, at: nook, pushable: false },
+      {
+        shape: { kind: 'building', houseType: 'hut', set: 'viking' } as const,
+        at: { hx: 5, hy: 4 },
+        pushable: false,
+      },
+      { shape: { kind: 'building', houseType: 'ring', set: 'viking' } as const, at: nook, pushable: false },
     ];
     const at = (node: { hx: number; hy: number }) =>
       placeShapes(ground, [{ shape: PERSON, at: node }], standing, true);
@@ -122,7 +126,7 @@ describe('placeShapes', () => {
       footprint: (_house, at) =>
         at.hx === anchor.hx && at.hy === anchor.hy ? { kept: ring, walls: ring, grass: [] } : null,
     };
-    const request = [{ shape: { kind: 'building', house: 'ring', level: 0 } as const, at: anchor }];
+    const request = [{ shape: { kind: 'building', houseType: 'ring', set: 'viking' } as const, at: anchor }];
     const settler = { shape: PERSON, at: nook };
     expect(placeShapes(ground, request, [{ ...settler, pushable: false }], true)).toEqual({
       unplaced: 0,
@@ -166,14 +170,19 @@ describe("the game's placement rule beside the footprint", () => {
   const grassAt = { hx: 10, hy: 10 };
   const ground: StartGround = {
     ...open,
-    footprint: ({ house }, at) =>
-      house === 'well'
+    footprint: ({ houseType }, at) =>
+      houseType === 'well'
         ? { kept: [at], walls: [at], grass: [at, offsetNode(at, { dx: 1, dy: 0 })] }
         : { kept: [], walls: [], grass: [], anchor: at },
     plants: (hx, hy) => hx === grassAt.hx && hy === grassAt.hy,
   };
   const at = (house: string, node: { hx: number; hy: number }) =>
-    placeShapes(ground, [{ shape: { kind: 'building', house, level: 0 }, at: node }], [], true);
+    placeShapes(
+      ground,
+      [{ shape: { kind: 'building', houseType: house, set: 'viking' }, at: node }],
+      [],
+      true,
+    );
 
   it('a well stands where one node under its walls is grass, and a building without a footprint on its anchor', () => {
     expect(at('well', { hx: 9, hy: 10 })).toMatchObject({ nodes: [{ hx: 9, hy: 10 }] });

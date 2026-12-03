@@ -1,16 +1,26 @@
-import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
+import {
+  type AuthoredJoinRows,
+  type BuildingIdentity,
+  type BuildingLookRows,
+  buildingLooks,
+  contentJoins,
+  type ResolvedBuilding,
+} from '@open-northland/data';
 import { ScriptNotLowered } from './refusal.js';
 
 /** The content rows a script document's names are lowered through: the rows the content joins read,
- *  and the experience tracks. */
-export type LoweringRows = AuthoredJoinRows & {
-  readonly jobExperience?: readonly { readonly typeId?: number; readonly id?: string }[];
-};
+ *  the building sets with their looks, and the experience tracks. */
+export type LoweringRows = AuthoredJoinRows &
+  Pick<BuildingLookRows, 'buildingSets' | 'buildingLooks'> & {
+    readonly jobExperience?: readonly { readonly typeId?: number; readonly id?: string }[];
+  };
 
 /** Every table the lowering reads, so a table it gains is a compile error here. */
 const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   buildingBobs: true,
   buildingFlagPoints: true,
+  buildingSets: true,
+  buildingLooks: true,
   buildings: true,
   jobs: true,
   tribes: true,
@@ -42,12 +52,15 @@ export interface LoweringNames {
   good(name: string, where: string): number;
   houseType(name: string, where: string): number;
   vehicleType(name: string, where: string): number;
+  /** The look a building's identity names exactly, with the record level of its stage. */
+  building(identity: BuildingIdentity, where: string): ResolvedBuilding;
   experienceTrack(name: string, where: string): number;
 }
 
 /** The names of `rows`, joined as the importer joined them when it wrote the slugs. */
 export function loweringNames(rows: LoweringRows): LoweringNames {
   const joins = contentJoins(rows);
+  const looks = buildingLooks(rows);
   const tracks = new Map<string, number>();
   for (const { typeId, id } of rows.jobExperience ?? []) {
     if (typeId !== undefined && id !== undefined && !tracks.has(id)) tracks.set(id, typeId);
@@ -66,6 +79,11 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     good: known((name) => joins.good(name)),
     houseType: known((name) => joins.buildingType(name)),
     vehicleType: known((name) => joins.vehicleType(name)),
+    building(identity, where) {
+      const look = looks.resolve(identity);
+      if ('miss' in look) throw new ScriptNotLowered('unknownBuilding', `${where} (${look.miss})`);
+      return look;
+    },
     experienceTrack: known((name) => tracks.get(name)),
   };
 }

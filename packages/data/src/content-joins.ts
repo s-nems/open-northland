@@ -10,7 +10,6 @@ export type ContentNameSpace =
   | 'buildings'
   | 'experienceTracks'
   | 'palettes'
-  | 'houses'
   | 'landscape'
   | 'patterns'
   | 'transitions'
@@ -19,8 +18,19 @@ export type ContentNameSpace =
 /** Names a map may hold that the pack spells otherwise now, by name space, each to its spelling now. */
 export type ContentNameAliases = { readonly [Space in ContentNameSpace]?: Readonly<Record<string, string>> };
 
+/** The spaces an original map spells content in: a map's own, and the `[GfxHouse]` EditNames, which
+ *  only an original's script names a house by. */
+export type OriginalNameSpace = ContentNameSpace | 'houses';
+
+/** Names an original map spells that the pack spells otherwise, by space, each to the pack's spelling. */
+export type OriginalSpellings = { readonly [Space in OriginalNameSpace]?: Readonly<Record<string, string>> };
+
 /** `name` of `space` as the pack spells it now. */
-export function currentName(aliases: ContentNameAliases, space: ContentNameSpace, name: string): string {
+export function currentName<Space extends string>(
+  aliases: { readonly [Key in Space]?: Readonly<Record<string, string>> },
+  space: Space,
+  name: string,
+): string {
   return aliases[space]?.[name] ?? name;
 }
 
@@ -101,8 +111,8 @@ function houseKey(editName: string, level: number): string {
 /** Each old spelling of `space` in `spellings`, with the spelling the pack gives it now: a later table
  *  renames what an earlier one leads to, so an original's spelling follows a later rename too. */
 function renamings(
-  spellings: readonly ContentNameAliases[],
-  space: ContentNameSpace,
+  spellings: readonly OriginalSpellings[],
+  space: OriginalNameSpace,
 ): [old: string, now: string][] {
   return spellings.flatMap((table, at) =>
     Object.entries(table[space] ?? {}).map(([old, next]): [string, string] => [
@@ -207,9 +217,9 @@ export interface AuthoredUnit {
  *  a conversion of an original asks for: a map of the format holds the pack's spellings. */
 export function contentJoins(
   rows: AuthoredJoinRows,
-  ...spellings: readonly ContentNameAliases[]
+  ...spellings: readonly OriginalSpellings[]
 ): ContentJoins {
-  const renamed = (space: ContentNameSpace) => renamings(spellings, space);
+  const renamed = (space: OriginalNameSpace) => renamings(spellings, space);
   const bobByNameLevel = new Map<string, AuthoredBuildingMatch>();
   const buildingByName = new Map<string, number>();
   const flagPoints = new Map(

@@ -1,10 +1,17 @@
-import type { EquipCategory, MapModulesContentNames, ModuleContentKind } from '@open-northland/data';
+import type {
+  BuildingIdentity,
+  BuildingLookMiss,
+  EquipCategory,
+  MapModulesContentNames,
+  ModuleContentKind,
+} from '@open-northland/data';
 import { HALF_CELLS_PER_CELL, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '@open-northland/data';
-import type { MapContentNames } from '../content/names.js';
+import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
+import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import type { MapDocuments } from '../files.js';
 import { moduleSlugs } from '../modules/fit.js';
 import { ENGINE_TRACKS, PERSON_BODY_FIELDS, type Person, type ScriptDocument } from '../script/document.js';
-import { type LineValue, storedIn } from '../script/lines.js';
+import { type LineField, type LineValue, storedIn } from '../script/lines.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import {
   type ContentNameKind,
@@ -28,8 +35,9 @@ export interface ContentNameIndex extends MapModulesContentNames {
   readonly patterns: ReadonlySet<string>;
   readonly transitions: ReadonlySet<string>;
   readonly materials: ReadonlySet<string>;
-  /** The levels of each `[GfxHouse]` EditName. */
-  readonly houses: ReadonlyMap<string, ReadonlySet<number>>;
+  readonly buildingSets: ReadonlySet<string>;
+  /** How many stages the look a building names has, or why it names none. */
+  readonly buildingLook: (identity: BuildingIdentity) => { readonly stages: number } | BuildingLookMiss;
   /** The slot each equippable good fills. */
   readonly equipSlots: ReadonlyMap<string, EquipCategory>;
   /** The goods a person of each job may hold from the start. */
@@ -53,7 +61,8 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
     patterns: new Set(names.patterns),
     transitions: new Set(names.transitions),
     materials: new Set(names.materials),
-    houses: new Map(names.houses.map((house) => [house.name, new Set(house.levels)])),
+    buildingSets: new Set(names.buildingSets),
+    buildingLook: namedBuildingLooks(names),
     equipSlots: new Map(names.equipment.goods.map(({ good, slot }) => [good, slot])),
     holders: new Map(names.equipment.holders.map(({ job, goods }) => [job, new Set(goods)])),
     bodies: new Set(names.bodies),
@@ -72,7 +81,7 @@ function heldGoods(equipment: PersonEquipment): { slot: EquipCategory; good: str
   return held;
 }
 
-/** Where the index holds the names of each kind; a house is looked up with its level. */
+/** Where the index holds the names of each kind. */
 const NAME_SETS = {
   tribe: 'tribes',
   species: 'species',
@@ -80,12 +89,12 @@ const NAME_SETS = {
   good: 'goods',
   vehicle: 'vehicles',
   houseType: 'buildings',
+  buildingSet: 'buildingSets',
   landscape: 'landscape',
   pattern: 'patterns',
   experienceTrack: 'experienceTracks',
   palette: 'palettes',
-} as const satisfies Record<Exclude<ContentNameKind, 'house'>, keyof ContentNameIndex>;
-type PlainKind = keyof typeof NAME_SETS;
+} as const satisfies Record<ContentNameKind, keyof ContentNameIndex>;
 
 /** The entries of a terrain dictionary that one of `lanes` indexes, each with its place: a name no
  *  lane draws or places plays no part in the map. */
@@ -98,23 +107,23 @@ function indexedNames(
   return names.flatMap((name, at) => (used[at] === 1 ? [[at, name] as const] : []));
 }
 
-const LINE_NAMES: Readonly<Partial<Record<LineValue, PlainKind>>> = {
+const LINE_NAMES: Readonly<Partial<Record<LineValue, ContentNameKind>>> = {
   tribe: 'tribe',
   job: 'job',
   vehicleType: 'vehicle',
   good: 'good',
   houseType: 'houseType',
+  building: 'houseType',
+  buildingSet: 'buildingSet',
   landscape: 'landscape',
 };
-const MODULE_NAMES: Readonly<Record<ModuleContentKind, PlainKind>> = {
+const MODULE_NAMES: Readonly<Record<ModuleContentKind, ContentNameKind>> = {
   jobs: 'job',
   tribes: 'tribe',
   buildings: 'houseType',
   goods: 'good',
   vehicles: 'vehicle',
 };
-/** The field of a line that picks the building on a `house` field's chain. */
-const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
 /** The field of the graphic a line lays: a closed chest's on the line that names its contents, any
@@ -196,19 +205,81 @@ export function ownFieldContentRefusals(
   return refusals;
 }
 
-/** One content name a script document holds, where it stands, and for a house the level that picks
- *  the building on its chain, when the line holding it gives one. */
+/** One content name a script document holds, and where it stands. */
 export interface ScriptName {
   readonly kind: ContentNameKind;
   readonly name: string;
   readonly path: FindingPath;
-  readonly level?: number;
+}
+
+/** A building a script document stands, on a unit or a line: its identity, the path of the unit or
+ *  line, and the name of the field holding each part. */
+interface ScriptBuilding {
+  readonly identity: BuildingIdentity;
+  readonly path: FindingPath;
+  readonly fields: Readonly<Record<keyof BuildingIdentity, string>>;
+}
+
+/** The fields a building unit holds its identity in. */
+const UNIT_BUILDING_FIELDS = { houseType: 'houseType', set: 'set', variant: 'variant', stage: 'stage' };
+
+/** The building a line of `fields` stands, once its house type and set are filled. */
+function lineBuilding(
+  line: Parameters<typeof storedIn>[0],
+  fields: readonly LineField[],
+  path: FindingPath,
+): ScriptBuilding | undefined {
+  const field = (value: LineValue) => fields.find((each) => each.value === value);
+  const [type, set, variant, stage] = [
+    field('building'),
+    field('buildingSet'),
+    field('buildingVariant'),
+    field('buildingStage'),
+  ];
+  if (type === undefined || set === undefined || variant === undefined || stage === undefined)
+    return undefined;
+  const [houseType, inSet, ofVariant, atStage] = [type, set, variant, stage].map((each) =>
+    storedIn(line, each),
+  );
+  if (typeof houseType !== 'string' || typeof inSet !== 'string') return undefined;
+  return {
+    identity: {
+      houseType,
+      set: inSet,
+      ...(typeof ofVariant === 'string' ? { variant: ofVariant } : {}),
+      ...(typeof atStage === 'number' ? { stage: atStage } : {}),
+    },
+    path,
+    fields: { houseType: type.name, set: set.name, variant: variant.name, stage: stage.name },
+  };
+}
+
+/** Every building `script` stands, placed or by a line, in document order. */
+function forEachScriptBuilding(script: ScriptDocument, visit: (building: ScriptBuilding) => void): void {
+  for (const [row, unit] of script.units.entries()) {
+    if (unit.kind !== 'building') continue;
+    const { houseType, set, variant, stage } = unit;
+    visit({
+      identity: {
+        houseType,
+        set,
+        ...(variant === undefined ? {} : { variant }),
+        ...(stage === undefined ? {} : { stage }),
+      },
+      path: ['units', row],
+      fields: UNIT_BUILDING_FIELDS,
+    });
+  }
+  forEachRuleLine(script, ({ path, line, fields }) => {
+    const building = lineBuilding(line, fields, path);
+    if (building !== undefined) visit(building);
+  });
 }
 
 /** Every content name `script` holds, in document order; an engine-owned experience track and a
  *  house type of `any` are no names. */
 export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptName) => void): void {
-  const name = (path: FindingPath, kind: Exclude<ContentNameKind, 'house'>, value: string | undefined) => {
+  const name = (path: FindingPath, kind: ContentNameKind, value: string | undefined) => {
     if (value !== undefined) visit({ kind, name: value, path });
   };
   for (const [row, seat] of script.seats.entries()) name(['seats', row, 'tribe'], 'tribe', seat.tribe);
@@ -232,8 +303,10 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
   }
   for (const [row, unit] of script.units.entries()) {
     const path = ['units', row];
-    if (unit.kind === 'building')
-      visit({ kind: 'house', name: unit.house, path: [...path, 'house'], level: unit.level });
+    if (unit.kind === 'building') {
+      name([...path, 'houseType'], 'houseType', unit.houseType);
+      name([...path, 'set'], 'buildingSet', unit.set);
+    }
     if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
     if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
     if (unit.kind === 'vehicle') name([...path, 'vehicleType'], 'vehicle', unit.vehicleType);
@@ -264,20 +337,11 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     else name([...path, 'good'], 'good', ban.good);
   }
   forEachRuleLine(script, ({ path, line, fields }) => {
-    const level = fields.find((field) => field.name === HOUSE_LEVEL_FIELD);
     for (const field of fields) {
       const value = storedIn(line, field);
       if (typeof value !== 'string') continue;
       const kind = LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);
-      if (field.value !== 'house') continue;
-      const built = level === undefined ? undefined : storedIn(line, level);
-      visit({
-        kind: 'house',
-        name: value,
-        path: [...path, field.name],
-        ...(typeof built === 'number' ? { level: built } : {}),
-      });
     }
   });
   for (const [seat, computer] of script.computer.entries()) {
@@ -303,9 +367,10 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
 }
 
 /**
- * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
- * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
- * are ones his job may hold, his own hit points and size are a grown person's, a line that gives
+ * Stage 7: every content name the documents hold is one the running data pack has, and every building
+ * names one look of its set at a stage the look has. Each missing name and each building that names no
+ * look is refused once, at the first place that holds it. A placed person's goods each fill their slot
+ * and are ones his job may hold, his own hit points and size are a grown person's, a line that gives
  * people a good gives one a slot takes, and the terrain and the rules name contents for chests alone.
  */
 export function contentNameRefusals(
@@ -326,22 +391,63 @@ export function contentNameRefusals(
     const { script, terrain } = documents;
     const at: FindingDocument = { document: 'script', subMap };
     const ground: FindingDocument = { document: 'terrain', subMap };
-    const name = (path: FindingPath, kind: PlainKind, value: string | undefined, where = at) => {
+    const name = (path: FindingPath, kind: ContentNameKind, value: string | undefined, where = at) => {
       if (value === undefined || index[NAME_SETS[kind]].has(value) || !once(`${kind}\n${value}`)) return;
       refusals.push(refusal('contentNames.missing', where, path, { kind, name: value, ...checked }));
     };
-    const house = (path: FindingPath, value: string, level: number) => {
-      const levels = index.houses.get(value);
-      if (levels === undefined) {
-        if (once(`house\n${value}`)) {
+    const building = ({ identity, path, fields }: ScriptBuilding) => {
+      const look = index.buildingLook(identity);
+      if (!('miss' in look)) return;
+      const { houseType, set, variant, stage = FIRST_BUILDING_STAGE } = identity;
+      const pair = { houseType, set };
+      const named = { ...pair, ...(variant === undefined ? {} : { variant }) };
+      const field = (field: keyof BuildingIdentity): FindingPath => [...path, fields[field]];
+      switch (look.miss) {
+        case 'unknownHouseType':
+        case 'unknownSet':
+          // Refused by its name already.
+          return;
+        case 'typeNotInSet':
+          if (once(`notInSet\n${houseType}\n${set}`))
+            refusals.push(
+              refusal('contentNames.buildingNotInSet', at, field('set'), { ...pair, ...checked }),
+            );
+          return;
+        case 'variantRequired':
+          if (once(`variantRequired\n${houseType}\n${set}`))
+            refusals.push(
+              refusal('contentNames.buildingVariantRequired', at, field('houseType'), {
+                ...pair,
+                ...checked,
+              }),
+            );
+          return;
+        case 'unknownVariant':
+          if (variant !== undefined && once(`variant\n${houseType}\n${set}\n${variant}`))
+            refusals.push(
+              refusal('contentNames.unknownBuildingVariant', at, field('variant'), {
+                ...pair,
+                variant,
+                ...checked,
+              }),
+            );
+          return;
+        case 'stageOutOfRange':
+        case 'stageOnUnstagedLook': {
+          if (!once(`stage\n${houseType}\n${set}\n${variant ?? ''}\n${stage}`)) return;
+          const stages = index.buildingLook({ ...named });
           refusals.push(
-            refusal('contentNames.missing', at, path, { kind: 'house', name: value, ...checked }),
+            look.miss === 'stageOnUnstagedLook' || 'miss' in stages
+              ? refusal('contentNames.buildingNotStaged', at, field('stage'), { ...named, stage, ...checked })
+              : refusal('contentNames.buildingStageOutOfRange', at, field('stage'), {
+                  ...named,
+                  stage,
+                  stages: stages.stages,
+                  ...checked,
+                }),
           );
+          return;
         }
-      } else if (!levels.has(level) && once(`house\n${value}\n${level}`)) {
-        refusals.push(
-          refusal('contentNames.missingHouseLevel', at, path, { name: value, level, ...checked }),
-        );
       }
     };
 
@@ -355,10 +461,8 @@ export function contentNameRefusals(
       for (const [kind, value] of indexedNames(roadKinds.names, roadKinds.values))
         name(['roads', 'kinds', 'names', kind], 'pattern', value, ground);
     chestRefusals(terrain, ground, index, refusals);
-    forEachScriptName(script, ({ kind, name: value, path, level }) => {
-      if (kind !== 'house') name(path, kind, value);
-      else if (level !== undefined) house(path, value, level);
-    });
+    forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
+    forEachScriptBuilding(script, building);
     for (const [row, unit] of script.units.entries()) {
       if (unit.kind === 'person') ownFieldRefusals(unit, ['units', row], at, index, refusals);
     }

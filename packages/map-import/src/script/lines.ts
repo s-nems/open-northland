@@ -1,5 +1,6 @@
 import {
   ANIMAL_AGE_JOBS,
+  type BuildingIdentity,
   CAMPAIGN_FILM_SLOTS,
   decodeOriginalGoal,
   decodeOriginalResult,
@@ -18,6 +19,7 @@ import {
   BUILDING_TRAITS,
   CHEST_CONTENTS,
   ConditionLine,
+  FIRST_BUILDING_STAGE,
   GOAL_IMPORTS,
   GOAL_KINDS,
   LANDSCAPE_SIZE_MAX,
@@ -52,7 +54,9 @@ const MASK_TABLES = {
 
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
-/** The parameters of a decoded line a house's level, a spawn's tribe and its trade are read from. */
+/** The parameters of a decoded line a house's name and level, a spawn's tribe and its trade are read
+ *  from. */
+const HOUSE_NAME_PARAM = 'houseName';
 const HOUSE_LEVEL_PARAM = 'level';
 const TRIBE_PARAM = 'tribe';
 const JOB_PARAM = 'job';
@@ -174,6 +178,15 @@ function clamped(draft: LineDraft, value: number, min: number, max: number): num
   return held;
 }
 
+/** The building a line names by `name` and its level parameter; throws {@link Unstorable} where the
+ *  game joins the name to no record or to one no building set holds. */
+function houseOf(context: LineContext, decoded: Decoded, name: unknown): BuildingIdentity {
+  const level = decoded[HOUSE_LEVEL_PARAM];
+  const house = context.names.house(String(name), typeof level === 'number' ? level : 0);
+  if (typeof house === 'string') throw new Unstorable('nameUnresolved');
+  return house;
+}
+
 /** The names of the content kinds a typed line holds as slugs. */
 const NAME_TABLES = {
   tribe: 'tribe',
@@ -227,12 +240,15 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'good':
     case 'houseType':
       return slugOf(names[NAME_TABLES[field.value]], value);
-    case 'house': {
-      const level = decoded[HOUSE_LEVEL_PARAM];
-      const house = names.house(String(value), typeof level === 'number' ? level : 0);
-      if (house === undefined) throw new Unstorable('nameUnresolved');
-      return house;
-    }
+    case 'building':
+      return houseOf(context, decoded, value).houseType;
+    case 'buildingSet':
+      return houseOf(context, decoded, value).set;
+    case 'buildingVariant':
+      return houseOf(context, decoded, value).variant;
+    case 'buildingStage':
+      // The line's level picked its record; the stage of that record's look says the same.
+      return houseOf(context, decoded, decoded[HOUSE_NAME_PARAM]).stage ?? FIRST_BUILDING_STAGE;
     case 'landscape': {
       const landscape = names.landscape(String(value));
       if (landscape === undefined) throw new Unstorable('nameUnresolved');
@@ -500,7 +516,11 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   if (pick === undefined) throw new Unstorable('notRun');
   const read = ringStored(draft, pick, decoded);
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
-  for (const field of pick.fields) stored[field.name] = storedValue(context, draft, field, read);
+  for (const field of pick.fields) {
+    const value = storedValue(context, draft, field, read);
+    // An optional field that holds nothing is left out.
+    if (value !== undefined) stored[field.name] = value;
+  }
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
   const parsed = (goal ? ConditionLine : ActionLine).safeParse(
     filmlessEnd(draft, chestPlaced(context, stored)),

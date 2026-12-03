@@ -2,12 +2,12 @@ export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } 
 export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
 export { setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
-  atHouseLevel,
+  atHouseStage,
   type BuildingHouse,
   contentHouses,
   houseKey,
-  houseLevel,
   houseOf,
+  houseStage,
   houseText,
   loweredHouse,
   withHouse,

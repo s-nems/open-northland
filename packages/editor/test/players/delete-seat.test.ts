@@ -53,7 +53,7 @@ describe('deleteSeat', () => {
 
   it('drops its attitudes, locks, lobby rows, papers, bans, name and every link other units hold to its units', () => {
     const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'home', level: 0 },
+      { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'home', set: 'viking' },
       { id: 'u2', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'woman' },
       { id: 'u3', kind: 'vehicle', hx: 8, hy: 8, seat: 1, tribe: 'viking', vehicleType: 'handcart' },
       { id: 'u4', kind: 'signpost', hx: 10, hy: 10, seat: 1 },
@@ -144,8 +144,8 @@ describe('deleteSeat', () => {
       hx: 4,
       hy: 4,
       seat,
-      house: 'warehouse',
-      level: 0,
+      houseType: 'warehouse',
+      set: 'viking',
       group,
     });
     const trade = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };

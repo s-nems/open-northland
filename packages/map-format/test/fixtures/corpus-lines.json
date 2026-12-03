@@ -51,7 +51,7 @@
     {"id":"r63","label":"never","require":"all","conditions":[{"kind":"never"}],"actions":[]},
     {"id":"r64","label":"nothing","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"nothing"}]},
     {"id":"r66","label":"spawnVehicle","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"spawnVehicle","seat":0,"tribe":"fjordfolk","vehicleType":"barrow","point":"p1","into":"gv3","withCaptain":true},{"kind":"spawnVehicle","seat":0,"tribe":"fjordfolk","vehicleType":"barrow","point":"p1","into":"gv3","withCaptain":false}]},
-    {"id":"r67","label":"spawnBuilding","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"spawnBuilding","seat":0,"house":"Hall","level":1,"built":true,"point":"p1","into":"go2"}]},
+    {"id":"r67","label":"spawnBuilding","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"spawnBuilding","seat":0,"houseType":"hall","set":"fjord","variant":"longhouse","stage":1,"built":true,"point":"p1","into":"go2"}]},
     {"id":"r68","label":"placeObject","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"placeObject","point":"p1","object":"birch","size":1,"force":true}]},
     {"id":"r69","label":"removeGroup","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"removeGroup","group":"gp1"},{"kind":"removeGroup","group":"untaggedPeople"},{"kind":"removeGroup","group":"untaggedVehicles"},{"kind":"removeGroup","group":"untaggedBuildings"},{"kind":"removeGroup","group":"untaggedAnimals"},{"kind":"removeGroup","group":"gv3"},{"kind":"removeGroup","group":"go2"},{"kind":"removeGroup","group":"ga4"}]},
     {"id":"r72","label":"removeObject","require":"all","conditions":[{"kind":"always"}],"actions":[{"kind":"removeObject","point":"p1"}]},
@@ -211,7 +211,7 @@
     "actions": [
       {"kind":"nothing"},
       {"kind":"spawnVehicle","seat":null,"tribe":null,"vehicleType":null,"point":null,"into":null,"withCaptain":null},
-      {"kind":"spawnBuilding","seat":null,"house":null,"level":null,"built":null,"point":null,"into":null},
+      {"kind":"spawnBuilding","seat":null,"houseType":null,"set":null,"stage":null,"built":null,"point":null,"into":null},
       {"kind":"placeObject","point":null,"object":null,"size":null,"force":null},
       {"kind":"placeChest","point":null,"object":null,"contents":null,"force":null},
       {"kind":"removeGroup","group":null},

@@ -36,7 +36,8 @@ export type LostReason =
   | 'goalOfNoGoods';
 
 /** Why a source row is left out of the document. Each is without effect on play, for the reason its
- *  line gives, but a builder's attachment, which the format does not hold. */
+ *  line gives, but a builder's attachment and a house in no building set, which the format does not
+ *  hold. */
 export type DropReason =
   /** A line no reader of the game decodes, of a script section or of a rule. */
   | 'undecodedLine'
@@ -58,6 +59,9 @@ export type DropReason =
   | 'repeatedConditionSlot'
   /** A placement whose name the game joins to no record: the world build skips it. */
   | 'unitNameUnresolved'
+  /** A building whose name the game joins to a house record no building set holds, which no document
+   *  names. None in the shipped maps. */
+  | 'houseInNoSet'
   /** A placement outside the map: the world build skips it. */
   | 'unitOffMap'
   /** A building on a node an earlier building stands on: the world build skips it. */

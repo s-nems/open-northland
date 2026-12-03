@@ -18,15 +18,16 @@ import type { ContentNameKind, FindingPath } from '../validate/findings.js';
  */
 export const CONTENT_NAME_ALIASES: ContentNameAliases = {};
 
-/** The name space each kind of name a document holds is looked up in. */
-export const NAME_SPACE: Readonly<Record<ContentNameKind, ContentNameSpace>> = {
+/** The name space each kind of name a document holds is looked up in; null for a building set, whose
+ *  id, like a look's variant, is never renamed. */
+export const NAME_SPACE: Readonly<Record<ContentNameKind, ContentNameSpace | null>> = {
   tribe: 'tribes',
   species: 'tribes',
   job: 'jobs',
   good: 'goods',
   vehicle: 'vehicles',
   houseType: 'buildings',
-  house: 'houses',
+  buildingSet: null,
   landscape: 'landscape',
   pattern: 'patterns',
   experienceTrack: 'experienceTracks',
@@ -45,7 +46,8 @@ export function currentScript(
   if (!holdsAny(aliases)) return script;
   let renamed: unknown;
   forEachScriptName(script, ({ kind, name, path }) => {
-    const now = currentName(aliases, NAME_SPACE[kind], name);
+    const space = NAME_SPACE[kind];
+    const now = space === null ? name : currentName(aliases, space, name);
     if (now === name) return;
     // A script document is plain JSON, so a copy through JSON is whole.
     renamed ??= JSON.parse(JSON.stringify(script));

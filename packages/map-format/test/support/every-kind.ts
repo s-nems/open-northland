@@ -283,7 +283,16 @@ const script = {
       ],
       equipment: { armor: 'mail', boots: 'shoes' },
     },
-    { id: 'u2', kind: 'building', hx: 6, hy: 2, seat: 0, house: 'Hall', level: 0 },
+    {
+      id: 'u2',
+      kind: 'building',
+      hx: 6,
+      hy: 2,
+      seat: 0,
+      houseType: 'hall',
+      set: 'fjord',
+      variant: 'longhouse',
+    },
     {
       id: 'u3',
       kind: 'animal',

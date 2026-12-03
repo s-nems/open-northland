@@ -25,7 +25,6 @@ import { testSoundPlayer } from './game-sounds.js';
 /** Content names as stored, which the Rules stage's tests read back. */
 export const STORED_NAMES: ContentNames = {
   content: (_kind, name) => name,
-  building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: (contents) => (contents === 'empty' ? undefined : contents),

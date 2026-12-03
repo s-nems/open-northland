@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { ContentNameSpace } from '@open-northland/data';
+import type { ContentNameSpace, OriginalNameSpace } from '@open-northland/data';
 import { type AuthoredJoinRows, contentJoins, HumanPalettes } from '@open-northland/data';
 import type { MapContentNames } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '@open-northland/map-import';
@@ -22,21 +22,29 @@ const PINNED_LISTS: readonly PinnedList[] = [
   'buildings',
   'experienceTracks',
   'palettes',
-  'houses',
+  'buildingSets',
+  'buildingLooks',
   'landscape',
   'patterns',
   'transitions',
   'materials',
 ];
-/** The alias space a list's old names are looked up in: a species is a tribe. */
-const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace>> = {
-  ...(Object.fromEntries(PINNED_LISTS.map((list) => [list, list])) as Record<PinnedList, ContentNameSpace>),
+/** The lists whose names the pack never renames: a building names its set and look by their ids. */
+type UnaliasedList = 'buildingSets' | 'buildingLooks';
+/** The alias space a list's old names are looked up in, where it has one: a species is a tribe. */
+const SPACE_OF: Readonly<Record<PinnedList, ContentNameSpace | null>> = {
+  ...(Object.fromEntries(PINNED_LISTS.map((list) => [list, list])) as Record<
+    Exclude<PinnedList, UnaliasedList>,
+    ContentNameSpace
+  >),
   species: 'tribes',
+  buildingSets: null,
+  buildingLooks: null,
 };
 
 /**
- * The pinned names, a short SHA-256 of each per list (a house once per level as `name @ level`), so no
- * decoded name enters the repository. `UPDATE_NAME_PIN=1` writes the names of the content under test.
+ * The pinned names, a short SHA-256 of each per list (a look once per stage as
+ * `set/houseType#variant @ stage`), so no decoded name enters the repository. `UPDATE_NAME_PIN=1` writes the names of the content under test.
  */
 const PIN_FILE = fileURLToPath(new URL('./map-content-names.pin.json', import.meta.url));
 /** Hex digits kept of each name's SHA-256: no two of a few thousand names share them. */
@@ -53,8 +61,13 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   const joins = contentJoins(joinRows);
 
   const entriesOf = (list: PinnedList): readonly string[] =>
-    list === 'houses'
-      ? names.houses.flatMap((house) => house.levels.map((level) => `${house.name} @ ${level}`))
+    list === 'buildingLooks'
+      ? names.buildingLooks.flatMap(({ set, houseType, variant, stages }) =>
+          Array.from(
+            { length: stages },
+            (_, stage) => `${set}/${houseType}${variant === undefined ? '' : `#${variant}`} @ ${stage}`,
+          ),
+        )
       : names[list];
   if (process.env.UPDATE_NAME_PIN === '1') {
     const pins = Object.fromEntries(PINNED_LISTS.map((list) => [list, entriesOf(list).map(pinOf).sort()]));
@@ -67,20 +80,12 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   it.each(PINNED_LISTS)('keeps every pinned %s name, or an alias for it', (list) => {
     const space = SPACE_OF[list];
     const now = new Set(entriesOf(list).map(pinOf));
-    const aliased = new Set(
-      Object.entries(names.aliases[space] ?? {}).flatMap(([old, target]) =>
-        list === 'houses'
-          ? (names.houses.find((house) => house.name === target)?.levels ?? []).map((level) =>
-              pinOf(`${old} @ ${level}`),
-            )
-          : [pinOf(old)],
-      ),
-    );
+    const aliased = new Set(space === null ? [] : Object.keys(names.aliases[space] ?? {}).map(pinOf));
     const gone = pinned[list].filter((pin) => !now.has(pin) && !aliased.has(pin));
     expect(
       gone,
       `${list}: the pack no longer has ${gone.length} pinned name(s), which a stored map may hold. ` +
-        `Restore each in the pack, or add it to CONTENT_NAME_ALIASES.${space} with the name it has now, ` +
+        `Restore each in the pack, ${space === null ? '' : `or add it to CONTENT_NAME_ALIASES.${space} with the name it has now, `}` +
         'or drop it in a MAP_FORMAT_VERSION step; then re-pin with UPDATE_NAME_PIN=1',
     ).toEqual([]);
     const unpinned = [...now].filter((pin) => !pinned[list].includes(pin));
@@ -93,7 +98,7 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   it('renames only names the pack no longer has, each to one it has', () => {
     const misaliased: string[] = [];
     for (const space of Object.keys(names.aliases) as ContentNameSpace[]) {
-      const listed = new Set(space === 'houses' ? names.houses.map((house) => house.name) : names[space]);
+      const listed = new Set(names[space]);
       for (const [old, target] of Object.entries(names.aliases[space] ?? {})) {
         if (listed.has(old)) misaliased.push(`${space}: ${old} is still in the pack`);
         if (!listed.has(target)) misaliased.push(`${space}: ${target} is not in the pack`);
@@ -150,12 +155,14 @@ describe.runIf(hasRealIr())('the map-facing names of the content under test', ()
   });
 
   it("joins each of the original's old spellings as the record the pack names now, in a conversion only", () => {
-    const listed: Readonly<Record<ContentNameSpace, readonly string[]>> = {
+    const listed: Readonly<Record<OriginalNameSpace, readonly string[]>> = {
       ...names,
-      houses: names.houses.map((house) => house.name),
+      houses: (joinRows.buildingBobs ?? []).flatMap(({ editName }) =>
+        editName === undefined ? [] : [editName],
+      ),
     };
     for (const [space, table] of Object.entries(LEGACY_SPELLINGS) as [
-      ContentNameSpace,
+      OriginalNameSpace,
       Record<string, string>,
     ][]) {
       for (const [old, now] of Object.entries(table)) {

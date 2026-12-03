@@ -10,6 +10,10 @@ const VIEW = {
   chests: ['chest wooden'],
   joins: {
     buildingBobs: [{ editName: 'viking home', level: 0, typeId: 2, tribeId: 1 }],
+    buildingSets: [{ id: 'viking', nation: 1 }],
+    buildingLooks: [
+      { set: 'viking', typeId: 2, record: { tribeId: 1, editName: 'viking home' }, stageLevels: [0] },
+    ],
     buildings: [{ typeId: 2, id: 'home_level_00', kind: 'home' }],
     jobs: [{ typeId: 8, id: 'collector' }],
     tribes: [{ typeId: 1, id: 'viking' }],

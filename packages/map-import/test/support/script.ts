@@ -1,5 +1,10 @@
-import { MapScript, type TerrainEntities } from '@open-northland/data';
-import { extractMapScript, extractStaticObjects, parseIniSections } from '@open-northland/formats/ini';
+import { MapScript } from '@open-northland/data';
+import {
+  extractMapScript,
+  extractStaticObjects,
+  type MapStaticObjects,
+  parseIniSections,
+} from '@open-northland/formats/ini';
 import { type LiftedScript, liftScript } from '../../src/script/lift.js';
 import { TABLES } from './maps.js';
 
@@ -7,7 +12,7 @@ import { TABLES } from './maps.js';
 export const LATTICE = { width: 40, height: 40 };
 
 /** The script of the plaintext sections `ini`, and the units its `[StaticObjects]` places. */
-export function scriptOf(ini: string): { script: MapScript; entities: TerrainEntities | undefined } {
+export function scriptOf(ini: string): { script: MapScript; entities: MapStaticObjects | undefined } {
   const sections = parseIniSections(ini);
   return {
     script: extractMapScript(sections, { file: 'map.ini' }) ?? MapScript.parse({}),

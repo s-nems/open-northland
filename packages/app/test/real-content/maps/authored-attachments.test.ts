@@ -7,10 +7,10 @@ import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 const { Building, JobAssignment, Residence, Settler } = components;
 
 const MAP_CELLS = 40;
-/** Real `[GfxHouse]` EditNames and `[jobtype]` slugs - the join keys a decoded map authors. */
-const HOME = 'viking home';
-const SMITHY = 'viking smithy';
-const TOWER = 'viking tower';
+/** Real house types of the viking set and `[jobtype]` slugs - the names a lowered map holds. */
+const HOME = 'home_level_00';
+const SMITHY = 'work_smithy_00';
+const TOWER = 'tower_00';
 const SMITH = 'smith';
 const ARCHER = 'soldier_bow_short';
 const VIKING = 'viking';
@@ -26,6 +26,8 @@ function joinRows(merge: Merged) {
         : [{ editName: b.editName, level: b.level, typeId: b.typeId, tribeId: b.tribeId }],
     ),
     buildings: merge.content.buildings.map((b) => ({ typeId: b.typeId, id: b.id, kind: b.kind })),
+    buildingSets: merge.content.buildingSets,
+    buildingLooks: merge.content.buildingLooks,
     jobs: merge.content.jobs.map((j) => ({ typeId: j.typeId, id: j.id, name: j.id })),
     tribes: merge.content.tribes.map((t) => ({ typeId: t.typeId, id: t.id })),
     goods: merge.content.goods.map((g) => ({ typeId: g.typeId, id: g.id, name: g.id })),
@@ -38,12 +40,16 @@ function jobTypeOf(merge: Merged, id: string): number {
   return job.typeId;
 }
 
-/** The number of `jobType` posts the building drawn by `editName` at level 0 offers. */
-function slotCount(merge: Merged, editName: string, jobType: number): number {
-  const bob = merge.content.buildingBobs.find((b) => b.editName === editName && b.level === 0);
-  const type = merge.content.buildings.find((b) => b.typeId === bob?.typeId);
+/** A building of the viking set at its look's first stage, as a lowered map holds one. */
+function house(houseType: string, at: { readonly hx: number; readonly hy: number }) {
+  return { houseType, set: VIKING, stage: 0, player: HUMAN_PLAYER, ...at };
+}
+
+/** The number of `jobType` posts the house type `id` offers. */
+function slotCount(merge: Merged, id: string, jobType: number): number {
+  const type = merge.content.buildings.find((b) => b.id === id);
   const slot = type?.workers.find((w) => w.jobType === jobType);
-  if (slot === undefined) throw new Error(`the real \`${editName}\` offers no job ${jobType}`);
+  if (slot === undefined) throw new Error(`the real \`${id}\` offers no job ${jobType}`);
   return slot.count;
 }
 
@@ -56,19 +62,14 @@ function slotCount(merge: Merged, editName: string, jobType: number): number {
 describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse targets', () => {
   it("attaches in each row's role, and a role the building cannot take attaches nothing", async () => {
     const { merge } = await loadContentUnderTest();
-    // A home of its own per settler and a smithy per smith: `viking home` level 0 holds one family and
-    // `viking smithy` one smith, so shared targets would refuse on capacity and hide what is being tested.
+    // A home of its own per settler and a smithy per smith: the first home level holds one family and
+    // the first smithy one smith, so shared targets would refuse on capacity and hide what is being tested.
     const homeA = { hx: 8, hy: 8 };
     const homeB = { hx: 20, hy: 8 };
     const smithyA = { hx: 30, hy: 30 };
     const smithyB = { hx: 34, hy: 34 };
     const entities = {
-      buildings: [
-        { name: HOME, level: 0, player: HUMAN_PLAYER, ...homeA },
-        { name: HOME, level: 0, player: HUMAN_PLAYER, ...homeB },
-        { name: SMITHY, level: 0, player: HUMAN_PLAYER, ...smithyA },
-        { name: SMITHY, level: 0, player: HUMAN_PLAYER, ...smithyB },
-      ],
+      buildings: [house(HOME, homeA), house(HOME, homeB), house(SMITHY, smithyA), house(SMITHY, smithyB)],
       humans: [
         // The corpus pair: role 1 the home, role 2 the workplace.
         {
@@ -127,7 +128,7 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
     const slots = slotCount(merge, TOWER, archerJob);
     const towerAt = { hx: 30, hy: 30 };
     const entities = {
-      buildings: [{ name: TOWER, level: 0, player: HUMAN_PLAYER, ...towerAt }],
+      buildings: [house(TOWER, towerAt)],
       // One more archer than the tower has short-bow posts, so the cap is proven rather than assumed.
       humans: Array.from({ length: slots + 1 }, (_, i) => ({
         role: ARCHER,

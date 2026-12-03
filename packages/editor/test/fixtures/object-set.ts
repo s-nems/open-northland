@@ -54,7 +54,15 @@ export const node = (hx: number, hy: number) => hy * NODE_WIDTH + hx;
 export const TREE = { hx: 4, hy: 4 };
 export const WALL = { hx: 6, hy: 4 };
 export const WATER = { hx: 28, hy: 8 };
-export const HOUSE: Unit = { id: 'u5', kind: 'building', hx: 8, hy: 10, seat: 1, house: 'hq', level: 0 };
+export const HOUSE: Unit = {
+  id: 'u5',
+  kind: 'building',
+  hx: 8,
+  hy: 10,
+  seat: 1,
+  houseType: 'hq',
+  set: 'viking',
+};
 export const CART: Unit = {
   id: 'u6',
   kind: 'vehicle',

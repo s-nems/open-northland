@@ -6,10 +6,10 @@ import type { MapModel } from '../../src/model/index.js';
 import type { LinkRules } from '../../src/objects/links.js';
 import { openWithScript } from '../fixtures/rules.js';
 
-/** A building of `house` at level 0 is a headquarters. */
+/** The house type of a headquarters. */
 const HQ = 'viking hq';
-/** The people each house record of the fixture is of. */
-const HOUSE_TRIBES: Readonly<Record<string, string>> = { [HQ]: 'viking', 'frank home': 'frank' };
+/** The people whose buildings each set of the fixture holds. */
+const SET_TRIBES: Readonly<Record<string, string>> = { viking: 'viking', frank: 'frank' };
 /** The monster people of the fixture. */
 export const MONSTER = 'weresnake';
 
@@ -24,9 +24,9 @@ export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script
 
 /** What the checks read of the fixture's content, its links `links`. */
 export const checkContent = (links: LinkRules = UNKNOWN_LINKS): CheckContent => ({
-  isHeadquarters: ({ house }) => house === HQ,
+  isHeadquarters: ({ houseType }) => houseType === HQ,
   links,
-  houseTribe: ({ house }) => HOUSE_TRIBES[house],
+  houseTribe: ({ set }) => SET_TRIBES[set],
   houseType: (house, level) => `${house} ${level}`,
   isMonster: (tribe) => tribe === MONSTER,
 });

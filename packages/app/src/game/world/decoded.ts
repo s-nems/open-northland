@@ -1,9 +1,9 @@
-import type { AuthoredJoinRows } from '@open-northland/data';
 import type { Simulation, TerrainGraph, TerrainMap } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
 import { authoredCatalogExtras } from './authored-catalog.js';
+import type { AuthoredWorldRows } from './authored-houses.js';
 import { type AuthoredEntities, resolveAuthoredPlacements } from './authored-placements.js';
 import { enqueueFamilyLinks, enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';
 
@@ -33,7 +33,7 @@ export function runAuthoredMap(
   ticks: number,
   map: TerrainMap,
   entities: AuthoredEntities,
-  rows: AuthoredJoinRows,
+  rows: AuthoredWorldRows,
   options: WorldContentOptions = {},
   script: MapScriptWorld = {},
   absentSeats: readonly number[] = [],

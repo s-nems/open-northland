@@ -63,10 +63,21 @@ export const chtRefusedMap = {
         one: '地圖使用了此版本遊戲中沒有的居民外觀：{names}。',
         many: '地圖使用了此版本遊戲中沒有的居民外觀：{names}。',
       },
+      buildingSet: {
+        one: '地圖使用了此版本遊戲中沒有的建築套組：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的建築套組：{names}。',
+      },
     },
     name: '「{name}」',
     moreNames: '{names}，另外還有 {count} 項',
-    missingHouseLevel: '地圖使用了 {level} 級的建築「{name}」，而此版本遊戲中沒有該等級。',
+    buildingNotInSet: '地圖使用了套組「{set}」中的建築「{houseType}」，而此版本遊戲的該套組中沒有這種建築。',
+    buildingVariantRequired: '地圖使用了套組「{set}」中的建築「{houseType}」，卻沒有說明是它的哪一種外觀。',
+    unknownBuildingVariant:
+      '地圖使用了套組「{set}」中建築「{houseType}」的外觀「{variant}」，而此版本遊戲中沒有這種外觀。',
+    buildingStageOutOfRange:
+      '地圖使用了套組「{set}」中處於第 {stage} 階段的建築「{houseType}」，而此版本遊戲中它只有 {stages} 個階段。',
+    buildingNotStaged:
+      '地圖使用了套組「{set}」中處於第 {stage} 階段的建築「{houseType}」，而此版本遊戲中它只有一個階段。',
     unfitEquipment: '職業為「{job}」的人持有「{good}」，而該職業不能在這個裝備欄攜帶它。',
     unfitBody: '兒童（「{job}」）有自己的生命值或大小，但兒童的生命值和大小取決於其年齡。',
     notEquipment: '某條規則給人員「{good}」，但他們的任何裝備欄都放不下它。',

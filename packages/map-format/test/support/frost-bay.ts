@@ -99,8 +99,10 @@ const mainScript = {
       hx: 4,
       hy: 4,
       seat: 0,
-      house: 'Hall',
-      level: 1,
+      houseType: 'hall',
+      set: 'fjord',
+      variant: 'longhouse',
+      stage: 1,
       group: 'go31',
       stock: [
         { good: 'timber', amount: 10 },
@@ -108,7 +110,7 @@ const mainScript = {
       ],
       conditionPct: 40,
     },
-    { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 1, house: 'Lodge', level: 0 },
+    { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 1, houseType: 'lodge', set: 'fjord' },
     {
       id: 'u3',
       kind: 'person',
@@ -231,8 +233,9 @@ const mainScript = {
             {
               kind: 'spawnBuilding',
               seat: 0,
-              house: 'Hall',
-              level: 0,
+              houseType: 'hall',
+              set: 'fjord',
+              variant: 'roundhouse',
               built: true,
               point: 'p2',
               into: 'go31',

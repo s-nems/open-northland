@@ -9,7 +9,6 @@ import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 
 const CONTENT: ContentNames = {
   content: (_kind, name) => name,
-  building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: () => undefined,

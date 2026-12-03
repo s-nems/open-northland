@@ -128,7 +128,17 @@ describe('identity stage', () => {
       { good: 'wood', amount: 3 },
       { good: 'wood', amount: 5 },
     ];
-    const house = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0, stock };
+    const house = {
+      id: 'u2',
+      kind: 'building',
+      hx: 2,
+      hy: 2,
+      seat: 0,
+      houseType: 'headquarters',
+      set: 'viking',
+      variant: 'ship',
+      stock,
+    };
     expect(refused({ units: [PERSON, house] })).toEqual([
       'identity.repeatedGood @ script units.1.stock.1.good',
     ]);

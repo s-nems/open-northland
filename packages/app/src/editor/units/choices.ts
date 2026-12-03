@@ -1,7 +1,9 @@
 import {
   BUILDING_KIND,
+  type BuildingLookEntry,
   buildingFootprintFor,
   buildingHitpointsFor,
+  buildingLooks,
   type ContentSet,
   type EquipCategory,
   type EquipClass,
@@ -15,8 +17,8 @@ import {
   type CrewRules,
   type EquipmentHolds,
   type FamilyRules,
-  houseKey,
-  houseLevel,
+  houseOf,
+  houseStage,
   type LinkRules,
 } from '@open-northland/editor/objects';
 import {
@@ -75,11 +77,12 @@ export interface PlayerChoices {
   houseType(house: BuildingHouse): HouseType | undefined;
   /** The people a building of `house` is of; undefined for a house the content lacks. */
   houseTribe(house: BuildingHouse): string | undefined;
-  /** The house `tribe` puts building `slug` up as, at the building's first level; a wonder at its last,
-   *  the finished wonder, whose lower levels are its ruin and building stages. */
+  /** The house `tribe` puts building `slug` up as: the look its building set builds the type as, else
+   *  the look of a set every nation shares, at the look's first stage; a wonder at its last, the
+   *  finished wonder, whose earlier stages are its ruin and building stages. */
   houseOfType(slug: string, tribe: string): BuildingHouse | undefined;
-  /** The levels of the chain `house` stands in, from the lowest; none for a house the content lacks. */
-  houseLevels(house: BuildingHouse): readonly number[];
+  /** The stages of the look `house` stands as, from the first; none for a house the content lacks. */
+  houseStages(house: BuildingHouse): readonly number[];
   /** The goods a building of `house` stores, each with what its slot holds as the game reads it before a
    *  lobby's storage rule multiplies a store's; undefined for a house the content lacks. */
   stockSlots(house: BuildingHouse): ReadonlyMap<string, number> | undefined;
@@ -289,37 +292,51 @@ export function playerChoices(
 
   const buildings = new Map(content.buildings.map((row) => [row.typeId, row]));
   const buildingBySlug = new Map(content.buildings.map((row) => [row.id, row]));
-  /** Each house's building and tribe, each tribe's first house of a building at a level, and each house
-   *  record's levels: where a unit's house joins the content. */
-  const types = new Map<string, HouseType>();
-  const records = new Map<string, BuildingHouse>();
-  const levelsOf = new Map<string, Set<number>>();
-  for (const { editName, level, typeId, tribeId } of content.buildingBobs) {
-    if (editName !== undefined) levelsOf.set(editName, (levelsOf.get(editName) ?? new Set()).add(level));
-    const building = buildings.get(typeId);
-    if (editName === undefined || building === undefined) continue;
-    const house = { house: editName, level };
-    const key = houseKey(house);
-    if (!types.has(key)) types.set(key, { building: building.id, typeId, tribe: tribeId, record: editName });
-    const placed = `${tribeId}\u0000${typeId}\u0000${level}`;
-    if (!records.has(placed)) records.set(placed, house);
-  }
-  const recordOf = (typeId: number, tribe: string, level: number): BuildingHouse | undefined => {
+  const looks = buildingLooks(content);
+  const sharedSets = looks.sets.filter((set) => set.nation === undefined).map((set) => set.id);
+  const setOf = (tribe: string): string | undefined => {
     const tribeId = tribes.get(tribe)?.typeId;
-    return tribeId === undefined ? undefined : records.get(`${tribeId}\u0000${typeId}\u0000${level}`);
+    return tribeId === undefined ? undefined : looks.setOfTribe(tribeId);
   };
+  const houseType = (house: BuildingHouse): HouseType | undefined => {
+    const look = looks.resolve(house);
+    return 'miss' in look
+      ? undefined
+      : { building: house.houseType, typeId: look.typeId, tribe: look.tribeId, record: look.editName };
+  };
+  /** `look` at `stage`, as a unit names it. */
+  const lookHouse = (look: BuildingLookEntry, stage: number): BuildingHouse =>
+    houseOf({ houseType: look.houseType, set: look.set, variant: look.variant, stage });
   const houseOfType = (slug: string, tribe: string): BuildingHouse | undefined => {
     const building = buildingBySlug.get(slug);
     if (building === undefined) return undefined;
-    const tribeId = tribes.get(tribe)?.typeId;
-    const levels = content.buildingBobs
-      .filter((row) => row.typeId === building.typeId && row.tribeId === tribeId)
-      .map((row) => row.level);
-    if (levels.length === 0) return undefined;
+    const own = setOf(tribe);
+    const look = [...(own === undefined ? [] : [own]), ...sharedSets]
+      .map((set) => looks.buildDefault(set, building.typeId))
+      .find((found) => found !== undefined);
+    if (look === undefined) return undefined;
     const wonder = building.kind === BUILDING_KIND.wonder;
-    return recordOf(building.typeId, tribe, wonder ? Math.max(...levels) : Math.min(...levels));
+    return lookHouse(look, wonder ? look.stageLevels.length - 1 : 0);
   };
-  const houseType = (house: BuildingHouse) => types.get(houseKey(house));
+  /**
+   * The house `tribe` raises the building of `house` as. A house of a set every nation shares stays as
+   * it is. Any other becomes the look of its type in the tribe's set: the one of the same variant where
+   * the set has it, else the one the set builds the type as, at the same stage; undefined where the
+   * set has no look of the type or the look lacks the stage.
+   */
+  const forTribe = (house: BuildingHouse, tribe: string): BuildingHouse | undefined => {
+    const from = looks.resolve(house);
+    if ('miss' in from) return undefined;
+    if (from.nation === undefined) return houseOf(house);
+    const set = setOf(tribe);
+    if (set === undefined) return undefined;
+    const sameVariant = looks
+      .looksOf(set)
+      .find((look) => look.typeId === from.typeId && look.variant === house.variant);
+    const look = sameVariant ?? looks.buildDefault(set, from.typeId);
+    const stage = houseStage(house);
+    return look === undefined || stage >= look.stageLevels.length ? undefined : lookHouse(look, stage);
+  };
   const goodSlugs = new Map(content.goods.map((good) => [good.typeId, good.id]));
   const slotsByType = new Map<number, ReadonlyMap<string, number>>();
   const stockSlots = (house: BuildingHouse): ReadonlyMap<string, number> | undefined => {
@@ -352,10 +369,7 @@ export function playerChoices(
     isVehicleHouse,
     houses: {
       headquarters: (tribe) => houseOfType(systems.HEADQUARTERS_BUILDING_ID, tribe),
-      forTribe(house, tribe) {
-        const type = houseType(house);
-        return type === undefined ? undefined : recordOf(type.typeId, tribe, houseLevel(house));
-      },
+      forTribe,
     },
     houseType,
     houseTribe(house) {
@@ -363,9 +377,9 @@ export function playerChoices(
       return tribe === undefined ? undefined : tribeSlugs.get(tribe);
     },
     houseOfType,
-    houseLevels(house) {
-      const levels = levelsOf.get(house.house);
-      return levels === undefined ? [] : [...levels].sort((a, b) => a - b);
+    houseStages(house) {
+      const look = looks.resolve(houseOf({ ...house, stage: 0 }));
+      return 'miss' in look ? [] : Array.from({ length: look.stages }, (_, stage) => stage);
     },
     stockSlots,
     hitpoints(house) {
@@ -477,8 +491,8 @@ function monstersOf(content: ContentSet): Monster[] {
     .map((tribe) => ({ tribe: tribe.id, job, name: tribeName(tribe.typeId) }));
 }
 
-/** The wonders of `content` that a house record draws, each with the record's people: the game stands a
- *  map's wonder as a building of that people, whatever people its owner is. */
+/** The wonders of `content` that a look draws, each with the people of the look's house record: the game
+ *  stands a map's wonder as a building of that people, whatever people its owner is. */
 function wondersOf(
   content: ContentSet,
   names: Pick<SentenceNames, 'content'>,
@@ -486,10 +500,8 @@ function wondersOf(
   const slugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   return content.buildings.flatMap((building) => {
     if (building.kind !== BUILDING_KIND.wonder) return [];
-    const record = content.buildingBobs.find(
-      (row) => row.typeId === building.typeId && row.editName !== undefined,
-    );
-    const tribe = record === undefined ? undefined : slugs.get(record.tribeId);
+    const look = content.buildingLooks.find((row) => row.typeId === building.typeId);
+    const tribe = look === undefined ? undefined : slugs.get(look.record.tribeId);
     return tribe === undefined
       ? []
       : [{ slug: building.id, name: names.content('houseType', building.id), tribe }];

@@ -15,6 +15,7 @@ import {
   writeEditorDocument,
 } from '@open-northland/editor/model';
 import {
+  houseOf,
   joinedStart,
   type LandscapeKind,
   landscapeKinds,
@@ -771,7 +772,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
             );
             const shape =
               unit.kind === 'building'
-                ? ({ kind: 'building', house: unit.house, level: unit.level } as const)
+                ? ({ kind: 'building', ...houseOf(unit) } as const)
                 : ({ kind: 'person' } as const);
             if (
               startRefusal(ground, { hexes: world.hexes, snapshot: world.snapshot }, shape, at, []) !== null

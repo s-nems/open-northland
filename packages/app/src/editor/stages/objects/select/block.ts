@@ -64,7 +64,7 @@ export interface SelectBlockDeps {
   readonly openGroup: (id: GroupId) => void;
   readonly openRule: (id: RuleId) => void;
   readonly toast: (text: string) => void;
-  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  /** Whether a building of `house` is a headquarters, which a removal asks about. */
   readonly isHeadquarters: HeadquartersTest;
   /** Whether the stage is open with „Zaznacz” chosen and nothing else holds the keys. */
   readonly selects: () => boolean;

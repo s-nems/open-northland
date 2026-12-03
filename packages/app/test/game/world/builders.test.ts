@@ -2,7 +2,7 @@ import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { GRASS } from '../../../src/catalog/buildings.js';
 import { runAuthoredMap, runBareMap, terrainSceneFor } from '../../../src/game/world/index.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
 import { authoredMap, meadowMap, mixedGrid } from '../../support/world-maps.js';
 
 /**
@@ -91,7 +91,7 @@ describe('runAuthoredMap (map.cif StaticObjects to sim commands)', () => {
 
   it('returns null when nothing resolves (caller falls back to the demo slice)', () => {
     const unresolvable = {
-      buildings: [{ name: 'unknown house', level: 0, player: 1, hx: 2, hy: 2 }],
+      buildings: [{ ...UNKNOWN_HOUSE, player: 1, hx: 2, hy: 2 }],
       humans: [],
       animals: [],
     };

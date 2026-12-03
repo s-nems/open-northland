@@ -135,7 +135,7 @@ const CAMEL_CASE = /^[a-z][A-Za-z0-9]*$/;
 export const GLOSSARY_NUMBERS: ReadonlySet<string> = new Set([
   ...['seat', 'a', 'b', 'from', 'to', 'attacker', 'victim', 'seer', 'seen', 'partner', 'raider'],
   ...['slot', 'condition', 'of', 'marker', 'infoLine', 'overlay', 'tint', 'sound', 'film', 'music', 'step'],
-  ...['number', 'campaign', 'mission', 'revision', 'format', 'cell', 'level', 'size'],
+  ...['number', 'campaign', 'mission', 'revision', 'format', 'cell', 'level', 'stage', 'size'],
   ...['hx', 'hy', 'range', 'width', 'height', 'bytes', 'lines', 'ships', 'hitpoints', 'seconds'],
   ...['count', 'amount', 'min', 'max', 'cap', 'target', 'limit', 'weight', 'secondNumber', 'peoplePerShip'],
 ]);

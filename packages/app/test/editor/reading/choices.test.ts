@@ -9,12 +9,13 @@ const UNNAMED_SOUND = 195;
 
 const NAMES: ContentNames = {
   content: (_kind, name) => name,
-  building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
   chestType: () => undefined,
 };
 const slugs = (list: readonly { readonly slug: string }[]) => list.map((choice) => choice.slug);
+/** A body of the headquarters of the test content, less its record, level and frame. */
+const HOUSE_BODY = { tribeId: 1, typeId: 1, bmd: 'a', paletteName: 'house01' };
 
 describe('content choices of the add-on forms', () => {
   it('offers the playable tribes, the trades that fight, the ships and the carts, each by name', () => {
@@ -47,24 +48,20 @@ describe('content choices of the add-on forms', () => {
       ...testContent(),
       jobs: [...testContent().jobs, { typeId: 48, id: 'baby_animal' }, { typeId: 49, id: 'adult_animal' }],
       buildingBobs: [
+        { ...HOUSE_BODY, editName: 'viking hq', level: 0, bobId: 1 },
+        { ...HOUSE_BODY, editName: 'viking hq', level: 1, bobId: 2 },
+        { ...HOUSE_BODY, editName: 'keep', level: 0, bobId: 3 },
+      ],
+      buildingSets: [{ id: 'viking', nation: 1 }, { id: 'ramparts' }],
+      buildingLooks: [
         {
-          tribeId: 1,
+          set: 'viking',
           typeId: 1,
-          level: 1,
-          bmd: 'a',
-          paletteName: 'house01',
-          editName: 'viking hq',
-          bobId: 2,
+          variant: 'hall',
+          record: { tribeId: 1, editName: 'viking hq' },
+          stageLevels: [0, 1],
         },
-        {
-          tribeId: 1,
-          typeId: 1,
-          level: 0,
-          bmd: 'a',
-          paletteName: 'house01',
-          editName: 'viking hq',
-          bobId: 1,
-        },
+        { set: 'ramparts', typeId: 1, record: { tribeId: 1, editName: 'keep' }, stageLevels: [0] },
       ],
       landscapeGfx: [
         { index: 0, editName: 'tree 01', logicType: 2, maxValency: 3 },
@@ -99,9 +96,13 @@ describe('content choices of the add-on forms', () => {
     expect(slugs(choices.ages)).toEqual(['adult', 'young']);
     expect(slugs(choices.jobs)).not.toContain('adult_animal');
     expect(choices.jobs.filter((job) => job.slug === 'carrier')).toHaveLength(1);
-    expect(choices.houses.map(({ level, tribe }) => [level, tribe])).toEqual([
-      [1, 'viking'],
-      [0, 'viking'],
+    // A look at each of its stages, under its set's people; a set every nation shares has none.
+    expect(
+      choices.houses.map(({ slug, set, variant, stage, tribe }) => [slug, set, variant, stage, tribe]),
+    ).toEqual([
+      ['headquarters', 'viking', 'hall', 0, 'viking'],
+      ['headquarters', 'viking', 'hall', 1, 'viking'],
+      ['headquarters', 'ramparts', undefined, 0, undefined],
     ]);
     expect(choices.landscapes.map(({ slug, largest }) => [slug, largest])).toEqual([
       ['stone 01', 2],

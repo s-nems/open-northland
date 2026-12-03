@@ -30,6 +30,23 @@ const sheet: SpriteSheet = {
   bindings: { settler: 0, resource: 0, building: { default: 10, byType: { 1: 10, 2: 30 } } },
 };
 const rows = {
+  buildings: [
+    { typeId: 1, id: 'hall' },
+    { typeId: 2, id: 'wall' },
+  ],
+  buildingSets: [{ id: 'viking', nation: 1 }],
+  // Two looks of one house type, each with a body of its own, and another type of one look.
+  buildingLooks: [
+    { set: 'viking', typeId: 1, variant: 'base', record: { tribeId: 1, editName: 'base' }, stageLevels: [0] },
+    {
+      set: 'viking',
+      typeId: 1,
+      variant: 'longhouse',
+      record: { tribeId: 1, editName: 'longhouse' },
+      stageLevels: [0],
+    },
+    { set: 'viking', typeId: 2, record: { tribeId: 1, editName: 'wall vertical' }, stageLevels: [0] },
+  ],
   buildingFlagPoints: [
     { editName: 'base', level: 0, typeId: 1, tribeId: 1, x: 10, y: 11 },
     { editName: 'longhouse', level: 0, typeId: 1, tribeId: 1, x: 20, y: 21 },
@@ -76,9 +93,9 @@ const rows = {
 const { placements } = resolveAuthoredPlacements(
   {
     buildings: [
-      { name: 'base', level: 0, hx: 2, hy: 3, player: 0 },
-      { name: 'longhouse', level: 0, hx: 6, hy: 3, player: 0 },
-      { name: 'wall vertical', level: 0, hx: 8, hy: 7, player: 0 },
+      { houseType: 'hall', set: 'viking', variant: 'base', stage: 0, hx: 2, hy: 3, player: 0 },
+      { houseType: 'hall', set: 'viking', variant: 'longhouse', stage: 0, hx: 6, hy: 3, player: 0 },
+      { houseType: 'wall', set: 'viking', stage: 0, hx: 8, hy: 7, player: 0 },
     ],
     humans: [],
     animals: [],

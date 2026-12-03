@@ -3,7 +3,9 @@ import type {
   BuildingFootprint,
   BuildingHolyFirePoint,
   BuildingLandscapeOverlay,
+  BuildingLook,
   BuildingRecordFootprint,
+  BuildingSet,
   EquipClass,
   GfxInHouseProgram,
   GfxPattern,
@@ -234,6 +236,10 @@ export interface ContentIr {
   readonly gfxInHousePrograms?: readonly GfxInHouseProgram[];
   readonly goods?: readonly IrGoodRow[];
   readonly buildingBobs?: readonly BuildingBobRow[];
+  /** The building sets a map names a building's look by, in pack order. */
+  readonly buildingSets?: readonly BuildingSet[];
+  /** Each look of a set: its house record and the record levels of its stages. */
+  readonly buildingLooks?: readonly BuildingLook[];
   readonly constructionLayers?: readonly ConstructionLayerRow[];
   readonly buildingLandscapeOverlays?: readonly BuildingLandscapeOverlay[];
   readonly buildingOverlays?: readonly BuildingOverlayRow[];
@@ -293,6 +299,7 @@ export interface ContentIr {
     typeId?: number;
     id?: string;
     name?: string;
+    buildingSet?: string;
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
   }[];
   /** The experience tracks, narrowed to the slug a placed settler's experience names one by. */

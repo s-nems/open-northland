@@ -34,9 +34,12 @@ import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
 type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType' | 'landscape';
 
+/** The fields a building's set, variant and stage stand in, which its house type's slot picks. */
+type BuildingPart = 'set' | 'variant' | 'stage';
+
 type SlotsOf<Line> = Line extends unknown
   ? {
-      [Field in keyof Line]-?: Field extends 'kind'
+      [Field in keyof Line]-?: Field extends 'kind' | BuildingPart
         ? never
         : NonNullable<Line[Field]> extends boolean | LineWeather | MarkerStyle
           ? never
@@ -44,7 +47,8 @@ type SlotsOf<Line> = Line extends unknown
     }[keyof Line]
   : never;
 /** A field a sentence shows as a slot, or as a chip beside it, by name: every field of a typed line
- *  but one a flip switches, a flag or a choice of two, which its template reads. */
+ *  but one a flip switches, a flag or a choice of two, which its template reads, and the parts of a
+ *  building its house type's slot picks. */
 export type SlotName = SlotsOf<ConditionLine | ActionLine>;
 
 /** A thing of the script with a number of its own beside its optional name. */
@@ -63,8 +67,6 @@ export interface SentenceNames {
   seatTribe(seat: number): string | undefined;
   /** A content record's name as the game's catalogue gives it. */
   content(kind: ContentKind, name: string): string;
-  /** A `[GfxHouse]` record on its chain, named with its level as the game names it. */
-  building(house: string, level: number | null): string;
   stance(stance: 'friend' | 'neutral' | 'enemy'): string;
   /** The sound bank's own name of the group a script sound plays. */
   sound(sound: LogicSound): string | undefined;
@@ -239,18 +241,16 @@ function soundText(sound: LogicSound, context: SentenceContext): string {
   return name === undefined ? sound : quoted(name, context);
 }
 
-/** The fields of its line a slot reads beside its own: the level a building stands at, and the graphic
- *  of the chest whose contents it names. */
+/** The fields of its line a slot reads beside its own: the graphic of the chest whose contents it
+ *  names. */
 export interface SlotBeside {
-  readonly level: number | null;
   readonly object: string | null;
 }
-
 /** How a filled field reads in a sentence. */
 export function slotText(
   { name, value: kind }: LineField,
   value: string | number | boolean | object,
-  { level, object }: SlotBeside,
+  { object }: SlotBeside,
   style: SlotStyle,
   context: SentenceContext,
 ): string {
@@ -306,8 +306,9 @@ export function slotText(
     case 'houseType':
     case 'landscape':
       return names.content(kind, value);
-    case 'house':
-      return names.building(value, level);
+    case 'building':
+      // A building a line stands reads as its house type, whatever look of it the line names.
+      return names.content('houseType', value);
     case 'point':
     case 'pointOrClear':
     case 'pointOrAnywhere':

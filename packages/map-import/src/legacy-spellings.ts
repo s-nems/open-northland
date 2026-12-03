@@ -1,4 +1,4 @@
-import { type ContentNameAliases, type ContentNameSpace, currentName } from '@open-northland/data';
+import { type ContentNameSpace, currentName, type OriginalSpellings } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES } from '@open-northland/map-format';
 
 /**
@@ -7,7 +7,7 @@ import { CONTENT_NAME_ALIASES } from '@open-northland/map-format';
  * offensive palette name, fixed before the map format froze. Only the conversion of an original reads
  * them; it writes the pack's spelling, the only one a map of the format holds.
  */
-export const LEGACY_SPELLINGS: ContentNameAliases = {
+export const LEGACY_SPELLINGS: OriginalSpellings = {
   tribes: { deers: 'deer' },
   // A crew name the original repeats joins the first record that bears it.
   jobs: { civilist: 'civilian', vehicle_cart: 'vehicle_handcart', vehicle_ship: 'vehicle_ship_small' },

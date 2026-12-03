@@ -40,7 +40,7 @@ export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   /** The seats whose start a placement replaces in the same step with a headquarters of their own: they
    *  lose no start, only the goods of the store that goes. */
   readonly keeps?: ReadonlySet<Seat>;
-  /** Whether a building of `house` at `level` is a headquarters, a seat's start. */
+  /** Whether a building of `house` is a headquarters, a seat's start. */
   readonly isHeadquarters: HeadquartersTest;
   /** The interface scale of the editor's plane. */
   readonly scale: number;

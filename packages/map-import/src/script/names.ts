@@ -1,4 +1,12 @@
-import { BUILDING_KIND, type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
+import {
+  BUILDING_KIND,
+  type BuildingIdentity,
+  type BuildingLookResolver,
+  buildingLooks,
+  type ContentJoins,
+  contentJoins,
+  type MissionNameRef,
+} from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, type ConversionJoinRows } from '@open-northland/map-format';
 import { LEGACY_SPELLINGS } from '../legacy-spellings.js';
 import { Unstorable } from './report.js';
@@ -26,6 +34,10 @@ export interface NameTable {
   resolve(ref: MissionNameRef): NamedRecord | undefined;
 }
 
+/** Why a house a script names is none a document names: the game joins its name to no record, or to
+ *  a record no building set holds. */
+export type HouseMiss = 'nameUnresolved' | 'houseInNoSet';
+
 /** A placed or spawned settler's tribe and trade. */
 export interface UnitNames {
   readonly tribe: string;
@@ -47,8 +59,10 @@ export interface ScriptNames {
   readonly good: NameTable;
   readonly vehicleType: NameTable;
   readonly houseType: NameTable;
-  /** The `[GfxHouse]` EditName of the house `name` at `level`. */
-  house(name: string, level: number): string | undefined;
+  /** The house `name` at `level` as a document names it: the look and stage of the `[GfxHouse]` record
+   *  the original's first-match join gives. Throws {@link Unstorable} where that identity names another
+   *  record. */
+  house(name: string, level: number): BuildingIdentity | HouseMiss;
   /** Whether the house `name` at `level` is a home, which houses the settlers attached to it. */
   isHome(name: string, level: number): boolean;
   /** The `[GfxLandscape]` EditName `name` names. */
@@ -73,6 +87,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
   const chestNames = new Set(chests);
   // An original spells a record as the original or as an older pack did.
   const joins = contentJoins(rows, LEGACY_SPELLINGS, CONTENT_NAME_ALIASES);
+  const looks = buildingLooks(rows);
   const tribe = nameTable(rows.tribes, (name) => joins.tribe(name) ?? joins.species(name));
   const job = nameTable(
     rows.jobs,
@@ -91,7 +106,7 @@ export function scriptNames(rows: ConversionJoinRows, chests: readonly string[])
     good: nameTable(rows.goods, (name) => joins.good(name)),
     vehicleType: nameTable(rows.vehicles, (name) => joins.vehicleType(name)),
     houseType: nameTable(rows.buildings, (name) => joins.buildingType(name)),
-    house: (name, level) => houseName(joins, name, level),
+    house: (name, level) => houseIdentity(joins, looks, name, level),
     isHome: (name, level) => {
       const typeId = joins.buildingBob(name, level)?.typeId;
       return typeId !== undefined && joins.buildingKind(typeId) === BUILDING_KIND.home;
@@ -148,11 +163,24 @@ function nameTable(
   };
 }
 
-function houseName(joins: ContentJoins, name: string, level: number): string | undefined {
+function houseIdentity(
+  joins: ContentJoins,
+  looks: BuildingLookResolver,
+  name: string,
+  level: number,
+): BuildingIdentity | HouseMiss {
   const hit = joins.buildingBob(name, level);
-  if (hit === undefined) return undefined;
-  const back = joins.buildingBob(hit.editName, level);
-  return faithful(back?.typeId === hit.typeId && back.tribeId === hit.tribeId ? hit.editName : undefined);
+  if (hit === undefined) return 'nameUnresolved';
+  const identity = looks.ofRecord(hit.tribeId, hit.editName, level);
+  if (identity === undefined) return 'houseInNoSet';
+  const back = looks.resolve(identity);
+  const same =
+    !('miss' in back) &&
+    back.typeId === hit.typeId &&
+    back.tribeId === hit.tribeId &&
+    back.editName === hit.editName &&
+    back.level === level;
+  return faithful(same ? identity : undefined);
 }
 
 /** `name`, a record the game joined, as a document names it; throws where no slug leads back to it. */

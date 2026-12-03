@@ -1,19 +1,24 @@
-import type { AuthoredJoinRows } from '@open-northland/data';
 import { NO_PEOPLE_NAME } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { resolveAuthoredPlacements } from '../../../src/game/world/index.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS, WILD_ANIMAL_PLAYER } from '../../support/authored-entities.js';
+import { type AuthoredWorldRows, resolveAuthoredPlacements } from '../../../src/game/world/index.js';
+import {
+  AUTHORED_ENTITIES,
+  AUTHORED_ROWS,
+  BARRACKS,
+  UNKNOWN_HOUSE,
+  WILD_ANIMAL_PLAYER,
+} from '../../support/authored-entities.js';
 import { authoredMap } from '../../support/world-maps.js';
 
 /** The pure authored-entity join: a decoded map's `map.cif` StaticObjects → sim placements. */
 
 describe('resolveAuthoredPlacements', () => {
   it('keeps the first resolved house at an anchor without importing a duplicate owner or stock, and its condition', () => {
-    const first = { name: 'viking barracks', level: 0, player: 1, hx: 8, hy: 4, missionId: 70 };
+    const first = { ...BARRACKS, player: 1, hx: 8, hy: 4, missionId: 70 };
     const { placements, skipped } = resolveAuthoredPlacements(
       {
         buildings: [
-          { ...first, name: 'missing house' },
+          { ...first, ...UNKNOWN_HOUSE },
           { ...first, goods: [{ name: 'wheat', count: 3 }] },
           { ...first, player: 2, missionId: 71, goods: [{ name: 'wheat', count: 99 }] },
           { ...first, player: 2, hx: 2, hy: 2, conditionPct: 40 },
@@ -51,7 +56,7 @@ describe('resolveAuthoredPlacements', () => {
     ]);
   });
 
-  it('joins by name, passes half-cells verbatim, and stamps the 0-based players as owners', () => {
+  it('resolves a building by its look and a person by name, passes half-cells verbatim, and stamps the 0-based players as owners', () => {
     const { placements, skipped, droppedGoods, skippedAnimals } = resolveAuthoredPlacements(
       AUTHORED_ENTITIES,
       AUTHORED_ROWS,
@@ -153,7 +158,7 @@ describe('resolveAuthoredPlacements', () => {
   it('resolves the freehand role spellings the decoded maps really author via the normalized key', () => {
     // `Child_Male`-style casing, `coin maker`-style spacing and `hero_axe_???` suffixes all mean the
     // `jobtypes.ini` slug; an exact-string join dropped them (observed across content/maps/*.json).
-    const freehandRows: AuthoredJoinRows = {
+    const freehandRows: AuthoredWorldRows = {
       ...AUTHORED_ROWS,
       jobs: [
         { typeId: 7, id: 'builder', name: 'builder' },
@@ -176,7 +181,7 @@ describe('resolveAuthoredPlacements', () => {
   });
 
   it('joins setanimal species to animal tribes (id OR name, animals row required), one placement each', () => {
-    const rows: AuthoredJoinRows = {
+    const rows: AuthoredWorldRows = {
       ...AUTHORED_ROWS,
       tribes: [
         { typeId: 1, id: 'viking' }, // civilization - no animals row, never a species key
@@ -269,7 +274,7 @@ describe('resolveAuthoredPlacements', () => {
   });
 
   it('attaches by each attachtohouse role, a later row of a role in place of the one before', () => {
-    const rows: AuthoredJoinRows = {
+    const rows: AuthoredWorldRows = {
       ...AUTHORED_ROWS,
       buildings: [
         { typeId: 30, id: 'barracks', kind: 'workplace' },
@@ -278,8 +283,8 @@ describe('resolveAuthoredPlacements', () => {
     };
     const entities = {
       buildings: [
-        { name: 'viking barracks', level: 0, player: 0, hx: 8, hy: 4 }, // workplace kind
-        { name: 'viking barracks', level: 1, player: 0, hx: 2, hy: 2 }, // home kind
+        { ...BARRACKS, player: 0, hx: 8, hy: 4 }, // workplace kind
+        { ...BARRACKS, houseType: 'home', player: 0, hx: 2, hy: 2 }, // home kind
       ],
       humans: [
         // The corpus pair: role 1 names the home, role 2 the workplace.
@@ -339,9 +344,7 @@ describe('resolveAuthoredPlacements', () => {
     // Tribe and good names are `.ini` ids, and maps vary only their case (`Byzantine`, `Leather`,
     // the upper-case `logicdefines.inc` macro tails); the join folds case for both.
     const entities = {
-      buildings: [
-        { name: 'viking barracks', level: 0, player: 0, hx: 8, hy: 4, goods: [{ name: 'WHEAT', count: 5 }] },
-      ],
+      buildings: [{ ...BARRACKS, player: 0, hx: 8, hy: 4, goods: [{ name: 'WHEAT', count: 5 }] }],
       humans: [{ tribe: 'Viking', role: 'builder', player: 0, hx: 3, hy: 5 }],
       animals: [],
     };
@@ -362,58 +365,67 @@ describe('resolveAuthoredPlacements', () => {
     ]);
   });
 
-  it('joins a house name in any case, but not one with a stray trailing space', () => {
-    const at = (name: string, hx: number) => ({ name, level: 0, player: 0, hx, hy: 4 });
-    const { placements, skipped } = resolveAuthoredPlacements(
-      { buildings: [at('VIKING Barracks', 2), at('viking barracks ', 6)], humans: [], animals: [] },
-      AUTHORED_ROWS,
-      authoredMap(),
-    );
-    expect(skipped).toBe(1);
-    expect(placements).toEqual([{ kind: 'building', level: 0, typeId: 30, tribe: 1, x: 2, y: 4, owner: 0 }]);
-  });
-
-  it('places a legacy house name as the defined house it stands for, at its own level', () => {
-    const house = (editName: string, level: number, typeId: number) => ({
-      editName,
-      level,
-      typeId,
-      tribeId: 3,
-    });
-    const rows: AuthoredJoinRows = {
-      buildingBobs: [
-        house('byzantine cathedral', 0, 1),
-        house('byzantine harbour01', 2, 40),
-        house('byzantine stock', 0, 41),
-      ],
-    };
-    const at = (name: string, level: number, hx: number) => ({ name, level, player: 6, hx, hy: 4 });
+  it('places a building only by the ids its look is written with, never by another case or a house name', () => {
+    const at = (house: object, hx: number) => ({ ...BARRACKS, ...house, player: 0, hx, hy: 4 });
     const { placements, skipped } = resolveAuthoredPlacements(
       {
         buildings: [
-          at('Byzantine headquarters house', 0, 0),
-          at('byzantine stock', 2, 3),
-          at('byzantine armory', 0, 6),
-          // A table that defines the name itself wins over the legacy mapping.
-          at('byzantine stock', 0, 9),
+          at({}, 2),
+          at({ houseType: 'Barracks' }, 4),
+          at({ houseType: 'viking barracks' }, 6),
+          at({ set: 'Viking' }, 8),
+          at({ variant: 'stone' }, 10),
+          at({ stage: 1 }, 1),
         ],
+        humans: [],
+        animals: [],
+      },
+      AUTHORED_ROWS,
+      authoredMap(),
+    );
+    expect(skipped).toBe(5);
+    expect(placements).toEqual([{ kind: 'building', level: 0, typeId: 30, tribe: 1, x: 2, y: 4, owner: 0 }]);
+  });
+
+  it("stands a building at the record level of its look's stage, as the tribe of the look's house record", () => {
+    const FRANK = 2;
+    const WONDER = 60;
+    const rows: AuthoredWorldRows = {
+      buildings: [{ typeId: WONDER, id: 'wonder' }],
+      buildingSets: [{ id: 'frank', nation: FRANK }],
+      buildingLooks: [
+        {
+          set: 'frank',
+          typeId: WONDER,
+          variant: 'lighthouse',
+          // A look another people's house record draws stands as that record's tribe.
+          record: { tribeId: 1, editName: 'pharos' },
+          stageLevels: [0, 3, 7],
+        },
+      ],
+    };
+    const wonder = { houseType: 'wonder', set: 'frank', variant: 'lighthouse', player: 0, hy: 4 };
+    const { placements } = resolveAuthoredPlacements(
+      {
+        buildings: [0, 1, 2].map((stage) => ({ ...wonder, stage, hx: 2 + 2 * stage })),
         humans: [],
         animals: [],
       },
       rows,
       authoredMap(),
     );
-    expect(skipped).toBe(1); // `byzantine mansion`, the armory's house, is absent from these rows
-    expect(placements.map((p) => (p.kind === 'building' ? [p.typeId, p.x] : p.kind))).toEqual([
-      [1, 0],
-      [40, 3],
-      [41, 9],
+    expect(
+      placements.map((p) => (p.kind === 'building' ? [p.typeId, p.tribe, p.level, p.x] : p.kind)),
+    ).toEqual([
+      [WONDER, 1, 0, 2],
+      [WONDER, 1, 3, 4],
+      [WONDER, 1, 7, 6],
     ]);
   });
 
   it('carries the mission ids and the behaviour mask through to the placements', () => {
     const entities = {
-      buildings: [{ name: 'viking barracks', level: 0, player: 0, hx: 8, hy: 4, missionId: 1000 }],
+      buildings: [{ ...BARRACKS, player: 0, hx: 8, hy: 4, missionId: 1000 }],
       humans: [
         { tribe: 'viking', role: 'builder', player: 0, hx: 3, hy: 5, missionId: 200, behaviourFlags: 8 },
         // No id and no mask: a placement no mission addresses carries neither field.
@@ -460,7 +472,7 @@ describe('resolveAuthoredPlacements', () => {
   it('drops an attachment whose anchor carries no placed building', () => {
     const entities = {
       // Unresolvable name → skipped, so nothing stands on (2,2) for the attachment to find.
-      buildings: [{ name: 'unknown house', level: 0, player: 0, hx: 2, hy: 2 }],
+      buildings: [{ ...UNKNOWN_HOUSE, player: 0, hx: 2, hy: 2 }],
       humans: [
         {
           tribe: 'viking',
@@ -487,7 +499,7 @@ describe('resolveAuthoredPlacements', () => {
   });
 
   it('places setvehicle rows for occupied seats with their cargo, and routes a crew seat by the placed anchor', () => {
-    const rows: AuthoredJoinRows = {
+    const rows: AuthoredWorldRows = {
       ...AUTHORED_ROWS,
       // The shipped table lists the ox-less cart (6) before the ox cart (2) under one name; the join
       // takes the lower id, the way the original's name lookup walks its type array.

@@ -19,8 +19,8 @@ const building = (id: `u${number}`, seat: number, group?: `go${number}`): Unit =
   hx: 4,
   hy: 4,
   seat,
-  house: 'warehouse',
-  level: 0,
+  houseType: 'warehouse',
+  set: 'viking',
   ...(group === undefined ? {} : { group }),
 });
 const iron = { give: { good: 'iron', amount: 5 }, take: { good: 'gold', amount: 1 } };

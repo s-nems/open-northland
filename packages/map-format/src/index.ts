@@ -28,8 +28,13 @@ export {
   mapConversionView,
   mapConversionViewPath,
 } from './content/conversion-view.js';
-export { type MapContentNames, type MapEquipmentNames, mapContentNames } from './content/names.js';
-export { FORMAT_AI_UNIT_LIMIT } from './defaults.js';
+export {
+  type BuildingLookName,
+  type MapContentNames,
+  type MapEquipmentNames,
+  mapContentNames,
+} from './content/names.js';
+export { FIRST_BUILDING_STAGE, FORMAT_AI_UNIT_LIMIT } from './defaults.js';
 export {
   continentLabels,
   derivedLanes,

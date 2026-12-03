@@ -12,6 +12,9 @@ import { CONDITION_MODIFIERS, GOAL_FIELDS, type LineField, RESULT_FIELDS } from 
  */
 export type FormatDefault = { readonly value: unknown } | 'none' | 'standard';
 
+/** The stage an absent `stage` of a building stands for: its look's first. */
+export const FIRST_BUILDING_STAGE = 0;
+
 /** The civilian men a computer seat's plan breeds towards when its `civilians.target` is absent. */
 export const FORMAT_AI_UNIT_LIMIT = 80;
 
@@ -114,6 +117,8 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...addedFields('folders.rules.actions', RESULT_FIELDS),
   'folders.rules.repeat': 'none',
   'folders.rules.skip': 'none',
+  'folders.rules.actions[kind=spawnBuilding].variant': 'none',
+  'folders.rules.actions[kind=spawnBuilding].stage': { value: FIRST_BUILDING_STAGE },
   'computer.disabled': 'none',
   'computer.planOnly': 'none',
   'computer.switchedOff': 'none',
@@ -161,6 +166,8 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...absent('units', UNIT_KINDS, 'label'),
   ...absent('units', ['building', 'person', 'animal', 'vehicle'], 'group'),
   ...absent('units', ['building', 'vehicle'], 'stock'),
+  'units[kind=building].variant': 'none',
+  'units[kind=building].stage': { value: FIRST_BUILDING_STAGE },
   'units[kind=building].conditionPct': 'none',
   ...absent('units', ['person', 'animal'], 'behavior'),
   'units[kind=person].gathers': 'none',

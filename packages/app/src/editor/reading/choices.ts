@@ -2,6 +2,7 @@ import { buildSoundIndex } from '@open-northland/audio';
 import {
   ANIMAL_AGE_JOBS,
   ANIMAL_AGES,
+  buildingLooks,
   CHEST_KINDS,
   CHEST_LANDSCAPE_SLUG,
   type ContentSet,
@@ -19,9 +20,13 @@ export interface ContentChoice {
   readonly name: string;
 }
 
-/** A `[GfxHouse]` record at one level, of the tribe whose slug it names. */
+/** A look of a building set at one of its stages, named as its house type: `slug` is the house type's.
+ *  `tribe` is the slug of the nation whose buildings the set holds, undefined for a set every nation
+ *  shares. */
 export interface HouseChoice extends ContentChoice {
-  readonly level: number;
+  readonly set: string;
+  readonly variant?: string;
+  readonly stage: number;
   readonly tribe: string | undefined;
 }
 
@@ -102,7 +107,7 @@ export interface ContentChoices {
   readonly goods: readonly ContentChoice[];
   /** The goods a payer can pay a tribute with: some building stocks the good, or a food of its class. */
   readonly tributeGoods: readonly TributeGoodChoice[];
-  /** Every `[GfxHouse]` record at each of its levels, ordered by name. */
+  /** Every look of every building set at each of its stages, ordered by name. */
   readonly houses: readonly HouseChoice[];
   readonly landscapes: readonly LandscapeChoice[];
   /** The `[GfxLandscape]` names of the closed chests, the wooden one first. */
@@ -183,6 +188,7 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     content.animals.filter((animal) => animal.catchable).map((animal) => animal.tribeType),
   );
   const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  const looks = buildingLooks(content);
   const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
   // The clips each logic sound plays, as the game's sound bank binds them.
   const sounds = buildSoundIndex(content.sounds, [], []).groupsByLogicSoundType;
@@ -271,17 +277,17 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     ),
     tributeGoods: tributeGoods(content, names),
     houses: byName(
-      content.buildingBobs.flatMap(({ editName, level, tribeId }) =>
-        editName === undefined
-          ? []
-          : [
-              {
-                slug: editName,
-                level,
-                tribe: tribeSlugs.get(tribeId),
-                name: names.building(editName, level),
-              },
-            ],
+      looks.sets.flatMap((set) =>
+        looks.looksOf(set.id).flatMap(({ houseType, variant, stageLevels }) =>
+          stageLevels.map((_, stage) => ({
+            slug: houseType,
+            set: set.id,
+            ...(variant === undefined ? {} : { variant }),
+            stage,
+            tribe: set.nation === undefined ? undefined : tribeSlugs.get(set.nation),
+            name: names.content('houseType', houseType),
+          })),
+        ),
       ),
     ),
     landscapes: byName(

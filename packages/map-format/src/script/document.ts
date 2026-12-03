@@ -44,12 +44,11 @@ import {
   VehicleGroupId,
 } from '../ids.js';
 import { Modules } from '../modules/schema.js';
+import { buildingIdentity } from './building.js';
 import { ComputerSeat } from './computer.js';
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 
-/** A placed building's place on its chain, counted from 0. */
-const MAX_BUILDING_LEVEL = 255;
 /** The `experience` tracks the engine owns, which no `jobExperience` slug takes: the one fight counter,
  *  and a catapult commander's aim. */
 export const FIGHT_TRACK = 'fight';
@@ -274,8 +273,7 @@ export const Unit = z.discriminatedUnion('kind', [
     label: Label.optional(),
     ...mapNode,
     seat: Seat,
-    house: ContentName,
-    level: z.number().int().min(0).max(MAX_BUILDING_LEVEL),
+    ...buildingIdentity,
     group: GroupId.optional(),
     stock: someOf(Goods),
     /** The share of its hit points it starts with, in percent; absent for full. */

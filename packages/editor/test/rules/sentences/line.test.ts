@@ -163,17 +163,18 @@ describe('line sentences', () => {
     expect(result({ ...chest, chestContents: [] })).toContain('chestContents=none');
   });
 
-  it("takes a building's level, a sound's name and a separate map's numbers", () => {
+  it("reads a building as its house type, and takes a sound's name and a separate map's numbers", () => {
     const house = {
       kind: 'spawnBuilding',
       seat: 2,
-      house: 'smithy',
-      level: 1,
+      houseType: 'smithy',
+      set: 'viking',
+      stage: 1,
       built: true,
       point: 'p1',
     } as const;
     expect(result({ ...house, into: 'none' })).toBe(
-      'spawnBuilding seat=2 (red) house=smithy L1 point="Beach" (on)',
+      'spawnBuilding seat=2 (red) houseType=houseType:smithy point="Beach" (on)',
     );
     expect(result({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' })).toContain(
       'sound="Magic Horn"',

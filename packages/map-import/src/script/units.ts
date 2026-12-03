@@ -4,8 +4,8 @@ import {
   INT32_MAX,
   NAMED_SEAT_PLAYER,
   PERSONAL_FIGHT_TRACK,
-  type TerrainEntities,
 } from '@open-northland/data';
+import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   ANIMAL_TRAITS,
   CATAPULT_TRACK,
@@ -76,7 +76,7 @@ const ENGINE_TRACK_OF: ReadonlyMap<number, string> = new Map([
  */
 export function liftUnits(
   context: UnitContext,
-  entities: TerrainEntities | undefined,
+  entities: MapStaticObjects | undefined,
 ): { readonly units: Unit[]; readonly families: Family[] } {
   const { names, registry, tally, lattice } = context;
   const units: Unit[] = [];
@@ -171,13 +171,14 @@ export function liftUnits(
     const id = place('building', () => {
       const node = placed(b.hx, b.hy);
       if (buildingAt.has(nodeKey(b.hx, b.hy))) throw new Dropped('buildingOnTakenNode');
-      const house = named(names.house(b.name, b.level));
+      const house = names.house(b.name, b.level);
+      if (house === 'nameUnresolved') throw new Dropped('unitNameUnresolved');
+      if (house === 'houseInNoSet') throw new Dropped('houseInNoSet');
       return {
         kind: 'building',
         ...node,
         seat: seat(b.player),
-        house,
-        level: b.level,
+        ...house,
         ...group('buildings', b.missionId),
         ...stock(b.goods),
       };

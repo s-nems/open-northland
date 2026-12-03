@@ -26,7 +26,8 @@ type Stock = NonNullable<Building['stock']>;
 export interface HouseOf {
   /** The headquarters a start of `tribe` stands as; undefined for a tribe with none. */
   headquarters(tribe: string): BuildingHouse | undefined;
-  /** The house `tribe` raises the building of `house` as; undefined for one it has not. */
+  /** The house `tribe` raises the building of `house` as, the house itself where every nation shares
+   *  it; undefined for one the tribe has not. */
   forTribe(house: BuildingHouse, tribe: string): BuildingHouse | undefined;
 }
 

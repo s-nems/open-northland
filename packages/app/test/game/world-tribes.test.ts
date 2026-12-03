@@ -1,5 +1,6 @@
-import type { AuthoredJoinRows, TerrainEntities } from '@open-northland/data';
+import type { TerrainEntities } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import type { AuthoredWorldRows } from '../../src/game/world/index.js';
 import { worldTribes } from '../../src/game/world-tribes.js';
 import { loweredScript } from '../support/lowered-script.js';
 
@@ -14,7 +15,7 @@ const FRANK = 2;
 const SARACEN = 4;
 const EGYPT = 7;
 
-const rows: AuthoredJoinRows = {
+const rows: AuthoredWorldRows = {
   tribes: [
     { typeId: VIKING, id: 'viking' },
     { typeId: FRANK, id: 'frank' },
@@ -24,9 +25,14 @@ const rows: AuthoredJoinRows = {
     { typeId: 20, id: 'wolves' },
   ],
   animals: [{ tribeType: 20, hitpointsAdult: 3000 }],
-  buildingBobs: [
-    { editName: 'viking home', level: 0, typeId: 6, tribeId: VIKING },
-    { editName: 'Egypt Tower', level: 0, typeId: 40, tribeId: EGYPT },
+  buildings: [
+    { typeId: 6, id: 'home' },
+    { typeId: 40, id: 'tower' },
+  ],
+  buildingSets: [{ id: 'viking', nation: VIKING }, { id: 'egypt' }],
+  buildingLooks: [
+    { set: 'viking', typeId: 6, record: { tribeId: VIKING, editName: 'viking home' }, stageLevels: [0] },
+    { set: 'egypt', typeId: 40, record: { tribeId: EGYPT, editName: 'Egypt Tower' }, stageLevels: [0] },
   ],
 };
 
@@ -56,18 +62,18 @@ describe('worldTribes', () => {
   it('collects the tribes of the authored settlers and houses', () => {
     const map = entities({
       humans: [{ tribe: 'frank', role: 'civilian', player: 0, hx: 2, hy: 2 }],
-      buildings: [{ name: 'Egypt Tower', level: 0, player: 0, hx: 4, hy: 4 }],
+      buildings: [{ houseType: 'tower', set: 'egypt', stage: 0, player: 0, hx: 4, hy: 4 }],
     });
     expect(worldTribes(null, map, rows)).toEqual([VIKING, FRANK, EGYPT]);
   });
 
-  it('ignores animal species and an unresolvable name, which draw through no civilization', () => {
+  it('ignores animal species, an unresolvable name and a building of no look, which draw through no civilization', () => {
     const map = entities({
       humans: [
         { tribe: 'wolves', role: 'civilian', player: 0, hx: 2, hy: 2 },
         { tribe: 'not a tribe', role: 'civilian', player: 0, hx: 3, hy: 3 },
       ],
-      buildings: [{ name: 'no such house', level: 0, player: 0, hx: 4, hy: 4 }],
+      buildings: [{ houseType: 'tower', set: 'viking', stage: 0, player: 0, hx: 4, hy: 4 }],
     });
     expect(worldTribes(null, map, rows)).toEqual([VIKING]);
   });
@@ -94,7 +100,7 @@ describe('worldTribes', () => {
 
   it('loads the tribe of a settler a map places, and of one its AI raises', () => {
     const DRAGON = 42;
-    const dragonRows: AuthoredJoinRows = {
+    const dragonRows: AuthoredWorldRows = {
       ...rows,
       tribes: [...(rows.tribes ?? []), { typeId: DRAGON, id: 'dragon' }],
       jobs: [{ typeId: 31, id: 'soldier_unarmed' }],

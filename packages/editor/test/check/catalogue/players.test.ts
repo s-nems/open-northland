@@ -8,7 +8,7 @@ import { checked, findingsOf, MONSTER, mapOf } from '../../support/check-finding
 const person = (id: string, seat: number) =>
   ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;
 const hq = (id: string, seat: number) =>
-  ({ id, kind: 'building', hx: 4, hy: 4, seat, house: 'viking hq', level: 0 }) as const;
+  ({ id, kind: 'building', hx: 4, hy: 4, seat, houseType: 'viking hq', set: 'viking' }) as const;
 
 describe('the seat checks', () => {
   it('lists the first steps while the map has no player, and none once it has one', () => {
@@ -162,7 +162,7 @@ describe('the seat checks', () => {
   });
 
   it("names a seat's buildings of another people, counted, and none of its own people's", () => {
-    const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, house: 'frank home' });
+    const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, houseType: 'home', set: 'frank' });
     const model = mapOf(
       playersScript({
         seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { tribe: MONSTER })],

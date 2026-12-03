@@ -1,7 +1,12 @@
-import { type AuthoredJoinRows, decodeOriginalGoal, type LoweredRule } from '@open-northland/data';
+import {
+  type BuildingIdentity,
+  decodeOriginalGoal,
+  type LoweredRule,
+  type MissionResult,
+} from '@open-northland/data';
 import { SUCCESSFUL_IF } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { resolveMissionScript } from '../../../src/game/world/index.js';
+import { type AuthoredWorldRows, resolveMissionScript } from '../../../src/game/world/index.js';
 import { runResult } from '../../support/lowered-script.js';
 
 /**
@@ -10,14 +15,26 @@ import { runResult } from '../../support/lowered-script.js';
  * as an original script writes them, which reads the same goals and results.
  */
 
-const ROWS: AuthoredJoinRows = {
+const ROWS: AuthoredWorldRows = {
   // The same typeId under two civilizations and two levels, the shape the shipped house table has.
   buildingBobs: [
     { editName: 'viking home', level: 0, typeId: 12, tribeId: 1 },
     { editName: 'viking home', level: 1, typeId: 13, tribeId: 1 },
     { editName: 'frank home', level: 0, typeId: 12, tribeId: 2 },
   ],
-  buildings: [{ typeId: 12, id: 'home', kind: 'home' }],
+  buildings: [
+    { typeId: 12, id: 'home', kind: 'home' },
+    { typeId: 13, id: 'home_large', kind: 'home' },
+  ],
+  buildingSets: [
+    { id: 'viking', nation: 1 },
+    { id: 'frank', nation: 2 },
+  ],
+  buildingLooks: [
+    { set: 'viking', typeId: 12, record: { tribeId: 1, editName: 'viking home' }, stageLevels: [0] },
+    { set: 'viking', typeId: 13, record: { tribeId: 1, editName: 'viking home' }, stageLevels: [1] },
+    { set: 'frank', typeId: 12, record: { tribeId: 2, editName: 'frank home' }, stageLevels: [0] },
+  ],
   jobs: [{ typeId: 7, id: 'builder', name: 'builder' }],
   tribes: [
     { typeId: 1, id: 'viking' },
@@ -28,6 +45,19 @@ const ROWS: AuthoredJoinRows = {
   vehicles: [{ typeId: 3, id: 'oxcart', name: 'ox cart' }],
   landscapeGfx: [{ index: 72, editName: 'mist effect' }],
 };
+
+/** A `SetHouse` line as lowering leaves it: the look, and the record level its stage stands at. */
+function setHouse(player: number, look: BuildingIdentity, level: number): MissionResult {
+  return {
+    opcode: 'SetHouse',
+    player,
+    houseName: { ref: 'look', ...look },
+    level,
+    built: false,
+    point: { hx: 30, hy: 40 },
+    objectId: 9,
+  };
+}
 
 function mission(lines: Partial<LoweredRule>): LoweredRule {
   return { goals: [], results: [], other: [], ...lines };
@@ -103,45 +133,37 @@ describe('resolveMissionScript', () => {
     ]);
   });
 
-  it('resolves a house-instance name with the line`s own level, tribe and all', () => {
+  it('resolves the look a lowered line names to its house type and the tribe of its record', () => {
     const { script, unresolvedNames } = resolveMissionScript(
-      resultsOf(
-        ['SetHouse', '1', 'viking home', '1', '0', '30', '40', '9'],
-        ['SetHouse', '2', 'frank home', '0', '0', '31', '41', '9'],
-      ),
+      [
+        mission({
+          results: [
+            setHouse(1, { houseType: 'home_large', set: 'viking' }, 1),
+            setHouse(2, { houseType: 'home', set: 'frank' }, 0),
+          ],
+        }),
+      ],
       ROWS,
     );
     expect(unresolvedNames).toEqual([]);
-    // The second line takes the same name's other civilization: one typeId belongs to both.
+    // The second line takes the same type's other civilization: one typeId belongs to both.
     expect(script.missions[0]?.results).toEqual([
-      {
-        opcode: 'SetHouse',
-        player: 1,
-        houseName: { typeId: 13, tribe: 1 },
-        level: 1,
-        built: false,
-        point: { hx: 30, hy: 40 },
-        objectId: 9,
-      },
-      {
-        opcode: 'SetHouse',
-        player: 2,
-        houseName: { typeId: 12, tribe: 2 },
-        level: 0,
-        built: false,
-        point: { hx: 31, hy: 41 },
-        objectId: 9,
-      },
+      { ...setHouse(1, { houseType: 'home_large', set: 'viking' }, 1), houseName: { typeId: 13, tribe: 1 } },
+      { ...setHouse(2, { houseType: 'home', set: 'frank' }, 0), houseName: { typeId: 12, tribe: 2 } },
     ]);
   });
 
-  it('counts a house name no level of the catalog carries', () => {
+  it('counts a look the content lacks, and a house name, which no lowered line holds', () => {
     const { script, unresolvedNames } = resolveMissionScript(
-      resultsOf(['SetHouse', '1', 'viking home', '4', '0', '30', '40', '9']),
+      [
+        mission({ results: [setHouse(1, { houseType: 'home', set: 'viking', stage: 4 }, 4)] }),
+        ...resultsOf(['SetHouse', '1', 'viking home', '0', '0', '30', '40', '9']),
+      ],
       ROWS,
     );
-    expect(unresolvedNames).toEqual(['viking home']);
-    expect(script.missions[0]?.results[0]).toMatchObject({ houseName: { typeId: -1, tribe: -1 } });
+    expect(unresolvedNames).toEqual(['viking home', 'viking/home @ 4']);
+    for (const rule of script.missions)
+      expect(rule.results[0]).toMatchObject({ houseName: { typeId: -1, tribe: -1 } });
   });
 
   it('reads an animal species through the same tribe field', () => {

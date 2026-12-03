@@ -104,7 +104,11 @@ export function referenceRefusals(
       ofKind(path, id, ids.groups, (found) => found === kind, kind),
     );
     forEachRuleLine(script, ({ path, line, fields }) => {
+      const building = fields.find((field) => field.value === 'building');
+      const unnamed = building !== undefined && storedIn(line, building) === null;
       for (const field of fields) {
+        // A building's set is filled with its house type: while both are empty, the type's field says so.
+        if (unnamed && field.value === 'buildingSet' && storedIn(line, field) === null) continue;
         const target = LINE_TARGETS[field.value];
         filled([...path, field.name], storedIn(line, field), (value) => {
           if (target !== undefined && Array.isArray(value)) {

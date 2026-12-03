@@ -267,7 +267,15 @@ describe('a member picked on the map', () => {
   });
 
   it('is the nearest placement of the group kind within two hexes', () => {
-    const building: Unit = { id: 'u9', kind: 'building', hx: 10, hy: 10, seat: 0, house: 'hq', level: 0 };
+    const building: Unit = {
+      id: 'u9',
+      kind: 'building',
+      hx: 10,
+      hy: 10,
+      seat: 0,
+      houseType: 'hq',
+      set: 'viking',
+    };
     const units = [person('u1', 13, 10), person('u2', 11, 10), building];
     expect(memberAt(units, group, { col: 10, row: 10 })).toBe('u2');
     expect(memberAt(units, group, { col: 20, row: 20 })).toBeNull();

@@ -24,7 +24,6 @@ export const SHOWN_REFUSALS = 3;
 type Reasons = Messages['refusedMap']['reasons'];
 type NameKind = keyof Reasons['missingNames'];
 
-/** A house type and a house's graphics chain are both a building to a player. */
 const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
   tribe: 'tribe',
   species: 'species',
@@ -32,7 +31,7 @@ const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
   good: 'good',
   vehicle: 'vehicle',
   houseType: 'building',
-  house: 'building',
+  buildingSet: 'buildingSet',
   landscape: 'landscape',
   pattern: 'ground',
   experienceTrack: 'experienceTrack',
@@ -162,13 +161,17 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
       return reasons.subMapCycle;
     case 'contentNames.missing':
       return missingNamesText(stage, reasons);
-    case 'contentNames.missingHouseLevel': {
-      const name = stringParam(params, 'name');
-      const level = numberParam(params, 'level');
-      return name === undefined || level === undefined
-        ? reasons.damaged
-        : formatMessage(reasons.missingHouseLevel, { name, level });
-    }
+    case 'contentNames.buildingNotInSet':
+      return withTexts(reasons.buildingNotInSet, params, ['houseType', 'set']) ?? reasons.damaged;
+    case 'contentNames.buildingVariantRequired':
+      return withTexts(reasons.buildingVariantRequired, params, ['houseType', 'set']) ?? reasons.damaged;
+    case 'contentNames.unknownBuildingVariant':
+      return (
+        withTexts(reasons.unknownBuildingVariant, params, ['houseType', 'set', 'variant']) ?? reasons.damaged
+      );
+    case 'contentNames.buildingStageOutOfRange':
+    case 'contentNames.buildingNotStaged':
+      return buildingStageText(first.reason, params, reasons);
     case 'contentNames.unfitEquipment': {
       const job = stringParam(params, 'job');
       const good = stringParam(params, 'good');
@@ -284,6 +287,44 @@ function withNumbers(
     values[name] = value;
   }
   return formatMessage(template, values);
+}
+
+/** `template` with the named text parameters, or undefined when one is not a text. */
+function withTexts(
+  template: string,
+  params: ShownRefusal['params'],
+  names: readonly string[],
+): string | undefined {
+  const values: Record<string, string> = {};
+  for (const name of names) {
+    const value = stringParam(params, name);
+    if (value === undefined) return undefined;
+    values[name] = value;
+  }
+  return formatMessage(template, values);
+}
+
+/** A stage as a reason counts it, from one. */
+const FIRST_SHOWN_STAGE = 1;
+
+/** A building at a stage its look lacks: the stage counted from one, beside how many the look has where
+ *  it has several. */
+function buildingStageText(
+  reason: 'contentNames.buildingStageOutOfRange' | 'contentNames.buildingNotStaged',
+  params: ShownRefusal['params'],
+  reasons: Reasons,
+): string {
+  const houseType = stringParam(params, 'houseType');
+  const set = stringParam(params, 'set');
+  const at = numberParam(params, 'stage');
+  if (houseType === undefined || set === undefined || at === undefined) return reasons.damaged;
+  const stage = at + FIRST_SHOWN_STAGE;
+  if (reason === 'contentNames.buildingNotStaged')
+    return formatMessage(reasons.buildingNotStaged, { houseType, set, stage });
+  const stages = numberParam(params, 'stages');
+  return stages === undefined
+    ? reasons.damaged
+    : formatMessage(reasons.buildingStageOutOfRange, { houseType, set, stage, stages });
 }
 
 function stringParam(params: ShownRefusal['params'], name: string): string | undefined {

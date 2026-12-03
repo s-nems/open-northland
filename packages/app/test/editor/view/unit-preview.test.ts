@@ -8,7 +8,7 @@ import { createUnitPreview } from '../../../src/editor/view/unit-preview.js';
 type Unit = ScriptDocument['units'][number];
 
 const SIZE = 10;
-const HQ: Unit = { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 0, house: 'hq', level: 0 };
+const HQ: Unit = { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 0, houseType: 'hq', set: 'viking' };
 const WOMAN: Unit = { id: 'u2', kind: 'person', hx: 6, hy: 4, seat: 0, tribe: 'viking', job: 'woman' };
 const NONE: TerrainEntities = {
   buildings: [],
@@ -18,7 +18,10 @@ const NONE: TerrainEntities = {
   guides: [],
   familyLinks: [],
 };
-const WITH_HQ: TerrainEntities = { ...NONE, buildings: [{ name: 'hq', level: 0, player: 0, hx: 4, hy: 4 }] };
+const WITH_HQ: TerrainEntities = {
+  ...NONE,
+  buildings: [{ houseType: 'hq', set: 'viking', stage: 0, player: 0, hx: 4, hy: 4 }],
+};
 
 /** A preview whose renderer keeps the ghost it was given and whose world shows what the test says. */
 function previewed(documents: { units: readonly Unit[] }) {
@@ -37,7 +40,7 @@ function previewed(documents: { units: readonly Unit[] }) {
     units: () => documents.units,
     cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
     elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
-    houseType: ({ house }) => ({ typeId: 1, tribe: 1, record: house }),
+    houseType: ({ houseType }) => ({ typeId: 1, tribe: 1, record: houseType }),
     plotAt: () => undefined,
     ownerColour: () => 0xff0000,
   });

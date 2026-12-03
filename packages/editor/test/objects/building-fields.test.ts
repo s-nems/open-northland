@@ -7,7 +7,15 @@ import { playersScript } from '../fixtures/players.js';
 type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;
 
-const HOME: Building = { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 0, house: 'viking home', level: 0 };
+const HOME: Building = {
+  id: 'u1',
+  kind: 'building',
+  hx: 4,
+  hy: 4,
+  seat: 0,
+  houseType: 'viking home',
+  set: 'viking',
+};
 const HURT = 35;
 
 describe("a building's condition", () => {

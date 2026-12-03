@@ -37,8 +37,8 @@ describe('units', () => {
         hx: 4,
         hy: 4,
         seat: 0,
-        house: 'viking headquarters',
-        level: 0,
+        houseType: 'headquarters',
+        set: 'viking',
         group: 'go12',
         // One entry per good: a good stocked twice adds up, and a numeric name is its good.
         stock: [
@@ -46,7 +46,7 @@ describe('units', () => {
           { good: 'stone', amount: 3 },
         ],
       },
-      { id: 'u2', kind: 'building', hx: 14, hy: 4, seat: 0, house: 'viking home', level: 0 },
+      { id: 'u2', kind: 'building', hx: 14, hy: 4, seat: 0, houseType: 'home_level_00', set: 'viking' },
       {
         id: 'u3',
         kind: 'vehicle',
@@ -146,6 +146,7 @@ describe('units', () => {
         'sethouse 0 "viking home" 0 1 4 4 0',
         'sethouse 0 "viking home" 1 1 4 4 0',
         'sethouse 0 "no such house" 0 1 6 6 0',
+        'sethouse 0 "viking ruin" 0 1 12 12 0',
         'sethouse 0 "viking home" 0 1 400 4 0',
         'setvehicle 20 "viking" "handcart" 8 8 0',
         'setguide 16 9 9',
@@ -165,6 +166,7 @@ describe('units', () => {
     expect(lifted.report.dropped).toEqual({
       buildingOnTakenNode: 1,
       unitNameUnresolved: 2,
+      houseInNoSet: 1,
       unitOffMap: 1,
       unitOfNoSeat: 2,
       unitDetailUnresolved: 1,

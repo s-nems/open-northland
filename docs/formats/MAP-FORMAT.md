@@ -213,12 +213,18 @@ A seat missing from `seats` warns (`script.unlistedSeat`).
 
 A map names pack records by name, never by type id. Each space (`mapContentNames`, `content/names.ts`;
 `contentNameSpaces` in `contract.json`) is format API from release 0.9.0: `tribes` (an animal's
-species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in
-`houseType`), `houses` (`[GfxHouse]` EditNames at their chain's levels, in `house` with `level`),
+species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in `houseType`),
 `experienceTracks` (`jobExperience` slugs), `palettes` (`randompalette.ini` recipes), `landscape`
 (`[GfxLandscape]` EditNames), `patterns` (`GfxPattern` EditNames, `ground.names`), `transitions`
 (`GfxPatternTransition` EditNames) and `materials` (a pattern's smallest `GfxPattern` edit group).
 
+- **A building** is named by four fields, on a unit and on a `spawnBuilding` line alike
+  (`buildingIdentity`, `script/building.ts`): `houseType`, a `buildings` slug; `set`, the id of the
+  pack's building set its look comes from (`buildingSets`: one per nation, and sets no nation owns);
+  `variant`, the look's own id among the set's looks of the type, held exactly when the look has one
+  (a set with several looks of a type names each); `stage`, the look's stage 0..255, counted from 0
+  over the record levels that draw the look in ascending order. The names view lists every look with
+  its stage count (`buildingLooks`). Set and variant ids take no alias: the pack never renames them.
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.
@@ -226,8 +232,8 @@ species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in
   (`content/aliases.ts`) and needs no format version: readers get current names (`validateMap` returns
   them), lowering writes them, the editor's next save writes every document, and a terrain dictionary
   then holding a name twice keeps it once, its lanes following.
-- The real-content tier pins a hash of every name per space and fails when one disappears without an
-  alias.
+- The real-content tier pins a hash of every name per space, of every set and of every look at each
+  stage, and fails when one disappears without an alias.
 - "Validation" stage 7 checks names against the running pack.
 
 ### Canonical form
@@ -271,7 +277,7 @@ every optional field one meaning:
 
 | Meaning | Absence stands for | Lowering writes |
 | --- | --- | --- |
-| a value (`civilians.target` 80, a grant's `chancePct` 100) | that value; written out is accepted too | the value |
+| a value (`civilians.target` 80, a grant's `chancePct` 100, a building's `stage` 0) | that value; written out is accepted too | the value |
 | none | nothing: no name, label, cap, flag, entry, place or module part | the game's form of nothing |
 | standard | the game's standard rules or the room (absent module, seat without idle post, room setting, a person's own hit points); only for fields that configure nothing, free to change in any release | |
 
@@ -515,7 +521,9 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 
 | Field | Kind | Absent | Rule |
 | --- | --- | --- | --- |
-| `house`, `level` | building | required | `[GfxHouse]` EditName and its chain position 0..255: the identity whose pack record gives look, house type and people |
+| `houseType`, `set` | building | required | the house type and the building set of its look ("Content names"): the look's pack record gives graphics, level and the people the house belongs to |
+| `variant` | building | none | the look's variant id; held exactly when the look has one |
+| `stage` | building | 0 | the look's stage; above 0 only on a look with several stages |
 | `conditionPct` | building | none: full | 1..99: starts at `floor(pool × conditionPct / 100)` hit points (at least 1), marked damaged, smoking and burning by that share; ignored by a finished vehicle house |
 | `noPeople` | person | none | `true`: no `tribe`, `job`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |
 | `behavior` | person, animal | none | trait names ("Masks") |
@@ -600,7 +608,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 `script/line-kinds.ts` maps each kind to the original goal or result ([MISSIONS.md](MISSIONS.md)
 "Goals", "Results").
 
-- Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`).
+- Every field of a kind is written, neutral values too (`[]`, `'none'`, `false`), but a field with a
+  default, left out while it holds it (`stage: buildingStage = 0`), and `spawnBuilding`'s `variant`,
+  the one field a line holds or leaves out and never `null` (`variant?: buildingVariant`).
 - An unfilled field holds `null`: the editor saves it, the loader refuses it at "References"
   (`references.emptyField`). Deleting a seat, place, group, page, text, tribute, signal or counter
   nulls the fields naming it, and a deleted counter leaves no `objectiveCounter`. A deleted rule leaves
@@ -642,7 +652,8 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | --- | --- | --- |
 | `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `job`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
-| `house`; `landscape` | `[GfxHouse]` EditName with the line's `level`; `[GfxLandscape]` EditName | |
+| `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |
+| `landscape` | `[GfxLandscape]` EditName | |
 | `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
@@ -1186,7 +1197,10 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    mission }` lowers to its pair.
 3. **Units** split by kind in stored order. References become anchor nodes and `home`/`work`
    attachment rows (role 1 home, 2 work). Groups become mission object ids plus name, palette and trade
-   rows.
+   rows. A building row keeps its four identity fields, `stage` explicit; the world build resolves
+   them to one look of the pack (`buildingLooks`, `packages/data/src/building-looks.ts`) and hands the
+   simulation the look's house type, its record and tribe, and the record level of the stage. A
+   `spawnBuilding` line lowers to the same look and level.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
@@ -1208,8 +1222,9 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    | view: node, person, portrait, `empty` | user icon `[1, hx, hy, 0]`, `[2, n, 0, 0]`, `[0, n, 0, 0]`, `[36, 25, 0, 0]` |
 
 Lowering refuses (`ScriptNotLowered`) with a reason and path: an empty field, an id naming nothing, an
-id used twice, a name without content record. The game then does not start the map and says its
-script could not be read.
+id used twice, a name without content record, a building that names no look of the pack
+(`unknownBuilding`, with what it misses). The game then does not start the map and says its script
+could not be read.
 
 ## Validation
 
@@ -1223,7 +1238,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff`, a `setParts` task's `parts`, a list of rules and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
-| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
+| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. A building whose type and set exist is checked as one look: a type its set lacks (`contentNames.buildingNotInSet`), no variant where every look of the type in the set has one (`contentNames.buildingVariantRequired`), a variant the pair lacks (`contentNames.unknownBuildingVariant`), a stage past the look's last (`contentNames.buildingStageOutOfRange`) or above 0 on a look of one stage (`contentNames.buildingNotStaged`). Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry or a `placeChest` line on an object the pack draws as no chest (`contentNames.notChest`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit, never dies (`neverDies`), or is made a unit or handed one by an action of a rule the game plays (`spawn*`, `transfer*`) |
@@ -1283,10 +1298,16 @@ the import makes of each file and line. Format facts:
 | `lmlv` of a closed chest | its `objects.chests` entry, by the chest table's name of the number; the level becomes 1. A number the table lacks stays the level, with a warning, and the chest gets no entry |
 | a text, page or seat name the script names and the folder lacks | an empty record or page, so references resolve and lowered numbers stay |
 
-- **Names** come from the world build's joins (`contentJoins`, `packages/data/src/content-joins.ts`)
+- **Names** come from the content's joins (`contentJoins`, `packages/data/src/content-joins.ts`)
   through `LEGACY_SPELLINGS` (`packages/map-import/src/legacy-spellings.ts`). `LEGACY_HOUSE_NAMES`,
   `LEGACY_JOBS` and `LEGACY_UNITS` apply once, at import. A format map with an old spelling is refused
   like any missing name.
+- **Houses**: a `sethouse` row and a `SetHouse` line name a `[GfxHouse]` EditName and a level.
+  Original behavior: the name, ASCII case folded, joins the first record that bears it at that level.
+  The import stores that record's look (`buildingLooks().ofRecord`) as `houseType`, `set`, `variant`
+  and `stage`; only the import joins a house by name. A name no record bears leaves the unit out
+  (`unitNameUnresolved`), and so does a record no set holds (`houseInNoSet`); either leaves a
+  `SetHouse` line out as a line naming no content.
 - **Objective**: a rule without a `description` line gets `objective: 't0'`. Original behavior,
   unconfirmed against the running original: rule fields start at zero, so it shows string 0, the
   map's main goal.
@@ -1318,7 +1339,9 @@ the import makes of each file and line. Format facts:
   lowers as its kind's first pick (above), a `RemoveLandscapesInArea` of range 0 as range 1, a row
   stored in another form as that form, and a line no typed line holds as left out, `always` or
   `never` ([MAP-FOLDER.md](MAP-FOLDER.md) "Typed rows" and "Resolved lines"). Trades lower group by group, so their order may change; a house reads only its
-  own agreements.
+  own agreements. The pipeline tier holds every house to it at each build: a placed or scripted house
+  of a converted map resolves to the record its original's name and level join
+  (`packages/app/test/real-content/maps/house-conversion.test.ts`).
 
 ## Migration
 

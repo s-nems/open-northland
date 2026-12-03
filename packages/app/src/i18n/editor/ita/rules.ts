@@ -529,7 +529,6 @@ export const rules = {
       destination: 'destinazione',
       film: 'filmato',
       good: 'merce',
-      house: 'edificio',
       houseType: 'tipo di edificio',
       job: 'professione',
       object: 'oggetto del paesaggio',
@@ -831,8 +830,8 @@ export const rules = {
         off: 'il giocatore {seat} riceve: {vehicleType} nel punto {point}[, tribù: {tribe}][, gruppo: {into}]',
       },
       spawnBuilding: {
-        on: 'il giocatore {seat} riceve: {house} vicino al punto {point}[, gruppo: {into}]',
-        off: 'il giocatore {seat} riceve: {house} vicino al punto {point}, come cantiere[, gruppo: {into}]',
+        on: 'il giocatore {seat} riceve: {houseType} vicino al punto {point}[, gruppo: {into}]',
+        off: 'il giocatore {seat} riceve: {houseType} vicino al punto {point}, come cantiere[, gruppo: {into}]',
       },
       placeObject: {
         place: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}]",

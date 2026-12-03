@@ -18,7 +18,15 @@ describe('units of a seat', () => {
 
   it("every unit of the map that stays takes its ground, another seat's too, which the drawn world may not show", () => {
     // Seat 1 is closed, so the world holds none of its units: only the documents do.
-    const theirs: Unit = { id: 'u7', kind: 'building', hx: 10, hy: 10, seat: 1, house: 'hq', level: 0 };
+    const theirs: Unit = {
+      id: 'u7',
+      kind: 'building',
+      hx: 10,
+      hy: 10,
+      seat: 1,
+      houseType: 'hq',
+      set: 'viking',
+    };
     const script = playersScript({
       seats: [seatRow(0, 'blue'), seatRow(1, 'red', { control: 'none' })],
       units: [theirs],
@@ -28,7 +36,7 @@ describe('units of a seat', () => {
     const change = replaceUnits(script, new Set(), [{ unit: woman, at: { hx: 10, hy: 10 } }], ground);
     if ('refused' in change) throw new Error('the woman finds a node');
     expect(change.placed.map(({ hx, hy }) => [hx, hy])).not.toContainEqual([10, 10]);
-    const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
+    const hq = { kind: 'building' as const, seat: 0, houseType: 'hq', set: 'viking' };
     expect(
       replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 11, hy: 10 } }], ground, { exactFirst: true }),
     ).toEqual({
@@ -39,7 +47,7 @@ describe('units of a seat', () => {
 
   it("a building moves a unit of the edited start off its walls, and refuses over any other, the seat's own included", () => {
     const ground = testGround(40, 40);
-    const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
+    const hq = { kind: 'building' as const, seat: 0, houseType: 'hq', set: 'viking' };
     const mine: Unit = { id: 'u2', kind: 'person', hx: 11, hy: 10, seat: 0, tribe: 'viking', job: 'woman' };
     const wanted = [{ unit: hq, at: { hx: 10, hy: 10 } }];
     const change = replaceUnits(oneSeatScript([mine]), new Set(), wanted, ground, {

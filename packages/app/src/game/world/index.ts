@@ -1,4 +1,5 @@
 export { authoredCatalogExtras } from './authored-catalog.js';
+export type { AuthoredWorldRows } from './authored-houses.js';
 export {
   type AuthoredEntities,
   type AuthoredPlacement,

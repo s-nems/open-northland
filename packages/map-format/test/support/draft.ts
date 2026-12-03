@@ -115,7 +115,16 @@ const script = {
   ],
   modules: {},
   units: [
-    { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Hall', level: 0 },
+    {
+      id: 'u1',
+      kind: 'building',
+      hx: 2,
+      hy: 2,
+      seat: 0,
+      houseType: 'hall',
+      set: 'fjord',
+      variant: 'longhouse',
+    },
     { id: 'u2', kind: 'vehicle', hx: 6, hy: 2, seat: 0, tribe: 'fjordfolk', vehicleType: 'barrow' },
     {
       id: 'u3',

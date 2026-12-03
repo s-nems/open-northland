@@ -1,8 +1,8 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
-  atHouseLevel,
-  houseLevel,
+  atHouseStage,
+  houseStage,
   type OwnedUnit,
   setGathers,
   setJob,
@@ -138,31 +138,30 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [note];
   }
 
-  /** A wonder's level by the stage it shows, counted from one as the rules count it: its ruin or the start
-   *  of its building, its building stages and the finished wonder. */
-  function wonderStage(levels: readonly number[], level: number): string {
-    const stages = own.wonderStages;
-    const at = levels.indexOf(level);
-    const stage = at === 0 ? stages.first : at === levels.length - 1 ? stages.finished : stages.building;
-    return formatMessage(stages.line, { level: level + 1, stage });
+  /** A wonder's stage as it shows, counted from one as the rules count it: its ruin or the start of its
+   *  building, its building stages and the finished wonder. */
+  function wonderStage(stages: readonly number[], stage: number): string {
+    const words = own.wonderStages;
+    const shown = stage === 0 ? words.first : stage === stages.length - 1 ? words.finished : words.building;
+    return formatMessage(words.line, { level: stage + 1, stage: shown });
   }
 
   function levelRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
-    const levels = deps.choices.houseLevels(unit);
-    if (levels.length <= 1) return [];
+    const stages = deps.choices.houseStages(unit);
+    if (stages.length <= 1) return [];
     const type = deps.choices.houseType(unit);
-    // A wonder keeps its name at every level, which shows its ruin, its building stages or the wonder.
+    // A wonder keeps its name at every stage, which shows its ruin, its building stages or the wonder.
     const wonder = type !== undefined && deps.choices.wonders.some(({ slug }) => slug === type.building);
     const pick = dropdownControl<string>({
       label: own.level,
       className: 'on-res-select',
-      entries: levels.map((level) => ({
-        id: String(level),
-        label: wonder ? wonderStage(levels, level) : buildingName(deps, atHouseLevel(unit, level)),
+      entries: stages.map((stage) => ({
+        id: String(stage),
+        label: wonder ? wonderStage(stages, stage) : buildingName(deps, atHouseStage(unit, stage)),
       })),
-      active: String(houseLevel(unit)),
+      active: String(houseStage(unit)),
       onPick(id) {
-        const next = withHouse(unit, atHouseLevel(unit, Number(id)));
+        const next = withHouse(unit, atHouseStage(unit, Number(id)));
         const trial = deps.placing.restand(next);
         if ('refusal' in trial) notes.tell(KEYS.level, formatMessage(own.refused, { reason: trial.refusal }));
         else deps.commit(trial.script, 'level', next, trial.placed);

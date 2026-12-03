@@ -1,10 +1,10 @@
 import {
-  type AuthoredJoinRows,
   type ContentJoins,
   contentJoins,
   type LoweredMapScript,
   type LoweredRule,
   type MissionGoal,
+  type MissionLookRef,
   type MissionNameRef,
   type MissionResult,
 } from '@open-northland/data';
@@ -12,7 +12,7 @@ import type { MissionHouseRef, MissionScript, ResolvedOp } from '@open-northland
 import { MISSION_HOUSE_NAME_FIELD, MISSION_LANDSCAPE_NAME_FIELD } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { multiplayerMatchGoals, neverDiesSeats, scriptMatchParticipants } from '../match/participants.js';
-import { type AuthoredHouses, authoredHouses } from './authored-houses.js';
+import { type AuthoredHouses, type AuthoredWorldRows, authoredHouses } from './authored-houses.js';
 import type { MapScriptWorld } from './build.js';
 
 /**
@@ -45,7 +45,7 @@ const NAME_JOINS: Record<MissionNameField, (joins: ContentJoins, name: string) =
 };
 
 /** Every field a content name resolves in, for a caller counting how much of a script resolved. The
- *  house-instance kind (19) is not in {@link NAME_JOINS}: it joins by name and level at once. */
+ *  house-instance kind (19) is not in {@link NAME_JOINS}: it names a look, not a record by its name. */
 export const MISSION_NAME_FIELDS: readonly (
   | MissionNameField
   | typeof MISSION_HOUSE_NAME_FIELD
@@ -56,7 +56,7 @@ export const MISSION_NAME_FIELDS: readonly (
   MISSION_LANDSCAPE_NAME_FIELD,
 ];
 
-/** What an unresolvable house name loads as - both halves miss, like {@link UNRESOLVED_NAME}. */
+/** What a house the content has no look for loads as: both halves miss, like {@link UNRESOLVED_NAME}. */
 const UNRESOLVED_HOUSE: MissionHouseRef = { typeId: UNRESOLVED_NAME, tribe: UNRESOLVED_NAME };
 
 /** What a map's script cost on the way into the simulation, for one summary line in the log. */
@@ -73,7 +73,7 @@ export interface MissionScriptJoin {
  */
 export function resolveMissionScript(
   missions: readonly LoweredRule[],
-  rows: AuthoredJoinRows,
+  rows: AuthoredWorldRows,
   counters: readonly number[] = [],
 ): MissionScriptJoin {
   const joins = contentJoins(rows);
@@ -118,9 +118,9 @@ function resolveNames<T extends object>(
 ): ResolvedOp<T> {
   const out: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(op)) {
-    if (isNameRef(value)) out[field] = resolveRef(field, value, joins, dropped);
-    else if (field === MISSION_HOUSE_NAME_FIELD && typeof value === 'string')
-      out[field] = resolveHouseName(value, op, houses, dropped);
+    // A house is told from a name reference by its field: its look carries a `ref` key too.
+    if (field === MISSION_HOUSE_NAME_FIELD) out[field] = resolveHouse(value, houses, dropped);
+    else if (isNameRef(value)) out[field] = resolveRef(field, value, joins, dropped);
     else if (field === MISSION_LANDSCAPE_NAME_FIELD && typeof value === 'string') {
       const typeId = joins.landscape(value);
       if (typeId === undefined) dropped(value);
@@ -131,24 +131,27 @@ function resolveNames<T extends object>(
 }
 
 /**
- * A house-instance name resolves the way an authored `sethouse` does, with the line's level, since one
- * name spans a chain and each level is its own building type. The house's tribe travels with the type,
- * because one typeId belongs to five civilizations at once.
+ * A scripted house resolves the way a placed building does, by the look a lowered line names. The
+ * house's tribe travels with the type, because one typeId belongs to several civilizations at once. A
+ * house the content has no look for, and the bare name only an original's line spells, stand nothing.
  */
-function resolveHouseName(
-  name: string,
-  op: object,
-  houses: AuthoredHouses,
-  dropped: DropName,
-): MissionHouseRef {
-  const level = 'level' in op && typeof op.level === 'number' ? op.level : 0;
-  const house = houses({ name, level });
+function resolveHouse(value: unknown, houses: AuthoredHouses, dropped: DropName): MissionHouseRef {
+  const house = isLookRef(value) ? houses(value) : undefined;
   if (house !== undefined) {
     const { typeId, tribe, record } = house;
     return { typeId, tribe, ...(record !== undefined ? { record } : {}) };
   }
-  dropped(name);
+  dropped(isLookRef(value) ? lookName(value) : String(value));
   return UNRESOLVED_HOUSE;
+}
+
+function isLookRef(value: unknown): value is MissionLookRef {
+  return typeof value === 'object' && value !== null && 'ref' in value && value.ref === 'look';
+}
+
+/** A look as the log names one the content lacks. */
+function lookName({ set, houseType, variant, stage }: MissionLookRef): string {
+  return `${set}/${houseType}${variant === undefined ? '' : `#${variant}`}${stage === undefined ? '' : ` @ ${stage}`}`;
 }
 
 function isNameField(field: string): field is MissionNameField {
@@ -170,7 +173,7 @@ function resolveRef(field: string, ref: MissionNameRef, joins: ContentJoins, dro
 /** Script roster and diplomacy survive missing catalog data; mission names require the served IR. */
 export function mapScriptWorld(
   script: LoweredMapScript | null,
-  rows: AuthoredJoinRows | null,
+  rows: AuthoredWorldRows | null,
 ): MapScriptWorld {
   const permissions = script?.permissions;
   const permissionRows = permissions !== undefined ? { permissions } : {};

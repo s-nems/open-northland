@@ -75,7 +75,7 @@ const CREWMEN: Unit[] = [
   },
 ];
 const UNITS: Unit[] = [
-  { id: 'u1', kind: 'building', hx: 10, hy: 10, seat: 0, house: 'farm', level: 0 },
+  { id: 'u1', kind: 'building', hx: 10, hy: 10, seat: 0, houseType: 'farm', set: 'viking' },
   {
     id: 'u2',
     kind: 'person',

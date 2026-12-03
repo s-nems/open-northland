@@ -894,7 +894,7 @@ describe('the Objects stage', () => {
                 }
               : unit,
           ),
-          { id: 'u9', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0 },
+          { id: 'u9', kind: 'building', hx: 9, hy: 9, seat: 0, houseType: 'hq', set: 'viking' },
         ],
       },
       ['units'],
@@ -1845,8 +1845,8 @@ describe('placing singly and brushing with „Postaw”', () => {
       id: 'u7',
       kind: 'building',
       seat: 0,
-      house: HQ,
-      level: 0,
+      houseType: HQ,
+      set: 'viking',
       ...{ hx: 6, hy: 6 },
     } as const;
     model.setDocument(
@@ -2394,7 +2394,7 @@ describe('a building’s workers and a person’s home and work', () => {
         ...script,
         units: [
           ...script.units,
-          { id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, house: 'hq', level: 0 },
+          { id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, houseType: 'hq', set: 'viking' },
         ],
       },
       ['units'],
@@ -2505,7 +2505,9 @@ describe('the inspector of the kinds a map rarely holds', () => {
     );
 
   it('shows a wonder without stock or offers and a monster without goods or a trade to pick', async () => {
-    const model = modelWith([{ id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, house: 'hq', level: 0 }]);
+    const model = modelWith([
+      { id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, houseType: 'hq', set: 'viking' },
+    ]);
     const choices = choicesWith({
       wonders: [{ slug: 'headquarters', name: 'Piramida', tribe: 'viking' }],
       monsters: [{ tribe: 'viking', job: 'carrier', name: 'Wężołak' }],

@@ -45,7 +45,7 @@ export function rulesScript(): ScriptDocument {
     tributes: [{ id: 'tr1' }],
     units: [
       { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
-      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'go300' },
+      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'viking hq', set: 'viking', group: 'go300' },
       { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 1, tribe: 'viking', job: 'carrier' },
     ],
     folders: [

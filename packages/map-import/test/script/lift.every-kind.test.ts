@@ -1,5 +1,7 @@
 import {
   ANIMAL_AGE_JOBS,
+  buildingLooks,
+  contentJoins,
   decodeOriginalGoal,
   decodeOriginalResult,
   MISSION_GOALS,
@@ -67,6 +69,8 @@ const TOKENS: Readonly<Record<MissionParamKind, readonly string[]>> = {
 const ROW_TOKENS: Readonly<Record<string, Partial<Record<MissionParamKind, readonly string[]>>>> = {
   SetAnimal: { jobName: [ANIMAL_AGE_JOBS.adult] },
 };
+/** What the house of {@link TOKENS} at their level reaches the game as: the look of its record. */
+const HOUSE_LOOK = { ref: 'look', houseType: 'home_level_01', set: 'viking' };
 
 /** The original's line of `row`: its name, then a token for each parameter. */
 const lineOf = (row: readonly string[]): string[] => [
@@ -111,7 +115,21 @@ describe('every kind of the original, lifted and lowered', () => {
       if (notRun.includes(decoded.opcode)) continue;
       const opcode = LOWERED_AS[decoded.opcode] ?? decoded.opcode;
       const unread = imports[decoded.opcode]?.unreadParams;
-      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, ...unread, opcode }]);
+      const house = 'houseName' in decoded ? { houseName: HOUSE_LOOK } : {};
+      expect(throughTheFormat(line)?.results, line).toEqual([{ ...decoded, ...unread, opcode, ...house }]);
     }
+  });
+
+  it("names a house by the look of the record the original's name and level join", () => {
+    const [name = ''] = TOKENS.houseName;
+    const level = Number(TOKENS.level[0]);
+    const joined = contentJoins(CONVERSION_VIEW.joins).buildingBob(name, level);
+    expect(joined).toBeDefined();
+    expect(buildingLooks(CONVERSION_VIEW.joins).resolve(HOUSE_LOOK)).toMatchObject({
+      typeId: joined?.typeId,
+      tribeId: joined?.tribeId,
+      editName: joined?.editName,
+      level,
+    });
   });
 });

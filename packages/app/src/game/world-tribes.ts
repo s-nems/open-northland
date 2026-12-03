@@ -1,13 +1,8 @@
-import {
-  type AuthoredJoinRows,
-  contentJoins,
-  type LoweredMapScript,
-  type TerrainEntities,
-} from '@open-northland/data';
+import { contentJoins, type LoweredMapScript, type TerrainEntities } from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatTribeRemap } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
-import { authoredHouses } from './world/authored-houses.js';
+import { type AuthoredWorldRows, authoredHouses } from './world/authored-houses.js';
 
 /**
  * The civilizations one world draws, the first of which is the base: it backs a building type or a
@@ -25,7 +20,7 @@ export type WorldTribes = readonly [number, ...number[]];
 export function worldTribes(
   script: (Pick<LoweredMapScript, 'players'> & Partial<Pick<LoweredMapScript, 'missions' | 'ai'>>) | null,
   entities: TerrainEntities | undefined,
-  rows: AuthoredJoinRows,
+  rows: AuthoredWorldRows,
   seatTribes: SeatTribeRemap = MAP_TRIBES,
 ): WorldTribes {
   // The base is pinned even on a map that fields no viking: it backs every building type and character

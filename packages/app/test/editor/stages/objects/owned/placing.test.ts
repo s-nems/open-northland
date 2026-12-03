@@ -100,7 +100,7 @@ describe('„Zastępuj” for a unit', () => {
         reach: 1,
       }),
     });
-    const building = { kind: 'building', seat: 0, house: HQ, level: 0 } as const;
+    const building = { kind: 'building', seat: 0, houseType: HQ, set: 'viking' } as const;
     const at = { hx: 10, hy: 10 };
     expect(placing.refusalAt(building, at)).toBe('zajęte: Buk');
     const { cleared, refusal } = placing.clearing(building, at);

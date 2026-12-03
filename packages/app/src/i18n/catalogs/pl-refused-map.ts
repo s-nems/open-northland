@@ -63,10 +63,23 @@ export const plRefusedMap = {
         one: 'Mapa używa wyglądu osadników, którego nie ma w tej wersji gry: {names}.',
         many: 'Mapa używa wyglądów osadników, których nie ma w tej wersji gry: {names}.',
       },
+      buildingSet: {
+        one: 'Mapa używa zestawu budynków, którego nie ma w tej wersji gry: {names}.',
+        many: 'Mapa używa zestawów budynków, których nie ma w tej wersji gry: {names}.',
+      },
     },
     name: '„{name}”',
     moreNames: '{names} i jeszcze {count}',
-    missingHouseLevel: 'Mapa używa budynku „{name}” na poziomie {level}, którego nie ma w tej wersji gry.',
+    buildingNotInSet:
+      'Mapa używa budynku „{houseType}” z zestawu „{set}”, a w tej wersji gry ten zestaw takiego budynku nie ma.',
+    buildingVariantRequired:
+      'Mapa używa budynku „{houseType}” z zestawu „{set}” i nie mówi, o który jego wygląd chodzi.',
+    unknownBuildingVariant:
+      'Mapa używa wyglądu „{variant}” budynku „{houseType}” z zestawu „{set}”, którego nie ma w tej wersji gry.',
+    buildingStageOutOfRange:
+      'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry liczba jego etapów to {stages}.',
+    buildingNotStaged:
+      'Mapa używa budynku „{houseType}” z zestawu „{set}” w etapie {stage}, a w tej wersji gry ma on tylko jeden etap.',
     unfitEquipment:
       'Osoba o zawodzie „{job}” ma przedmiot „{good}”, którego ten zawód nie może nosić w tym miejscu.',
     unfitBody:

@@ -35,10 +35,10 @@ const FIELDS = {
     seatRow(3, 'grey', { control: 'none' }),
   ],
   units: [
-    { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+    { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
     person('u2', 0, 102),
     person('u3', 0, 104),
-    { id: 'u4', kind: 'building', hx: 160, hy: 100, seat: 1, house: HQ, level: 0 },
+    { id: 'u4', kind: 'building', hx: 160, hy: 100, seat: 1, houseType: HQ, set: 'viking' },
     person('u5', 1, 162),
   ],
 };
@@ -109,7 +109,7 @@ describe('„Porównanie startów”', () => {
         ],
         units: [
           ...FIELDS.units,
-          { id: 'u6', kind: 'building', hx: 130, hy: 140, seat: 4, house: HQ, level: 0 },
+          { id: 'u6', kind: 'building', hx: 130, hy: 140, seat: 4, houseType: HQ, set: 'viking' },
           ...['u7', 'u8', 'u9', 'u10'].map((id, at) => person(id, 4, 132 + at)),
         ],
       },

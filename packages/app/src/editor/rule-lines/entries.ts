@@ -28,7 +28,7 @@ import { askWords, tributeAsks } from '../reading/tribute-asks.js';
 import { shownMapText } from '../shell/map-text.js';
 
 /** An entry of a slot's list: its words, the value it writes and the further fields it writes with
- *  it, a building's level, and the heading of the section it stands under. */
+ *  it, a building's set, variant and stage, and the heading of the section it stands under. */
 export interface SlotChoice {
   readonly label: string;
   readonly section?: string;
@@ -60,7 +60,8 @@ const SENTENCE_START = 56;
 const ELLIPSIS = '…';
 /** The field that names the graphic of the chest whose contents a line names. */
 const CHEST_OBJECT_FIELD = 'object';
-const LEVEL_FIELD = 'level';
+/** What stands between the parts of an entry's detail. */
+const DETAIL_GAP = ' · ';
 
 /** The start of `sentence`: all of it within {@link SENTENCE_START} characters, else the whole words that
  *  fit, or the characters where it has no space, and an ellipsis. */
@@ -113,7 +114,7 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
     const chip = reading.names.seatChip(seat);
     return {
       label: reading.names.seatText(seat),
-      detail: `${reading.names.content('tribe', tribe)} · ${words.slots.controls[control]}`,
+      detail: [reading.names.content('tribe', tribe), words.slots.controls[control]].join(DETAIL_GAP),
       ...(chip === undefined ? {} : { swatch: chip.fill }),
       value: seat,
     };
@@ -194,18 +195,26 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup, untagged }
   return [...listed, ...unnumbered, ...none, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }
 
-/** The `[GfxHouse]` records of the tribe `seat` plays, every record without one. */
+/** The looks of the building set of the tribe `seat` plays and of the sets every nation shares, every
+ *  look without a seat; each writes the set, variant and stage beside its house type. */
 function houses(source: ChoiceSource, seat: unknown): SlotChoice[] {
   const tribe = typeof seat === 'number' ? source.reading.names.seatTribe(seat) : undefined;
-  const own = source.choices.houses.filter((house) => tribe === undefined || house.tribe === tribe);
-  return own.map((house) => ({
-    label: house.name,
-    ...(tribe === undefined && house.tribe !== undefined
-      ? { detail: source.reading.names.content('tribe', house.tribe) }
-      : {}),
-    value: house.slug,
-    with: { [LEVEL_FIELD]: house.level },
-  }));
+  const own = source.choices.houses.filter(
+    (house) => tribe === undefined || house.tribe === undefined || house.tribe === tribe,
+  );
+  return own.map((house) => {
+    const nation =
+      tribe === undefined && house.tribe !== undefined
+        ? [source.reading.names.content('tribe', house.tribe)]
+        : [];
+    const detail = [...nation, ...(house.variant === undefined ? [] : [house.variant])].join(DETAIL_GAP);
+    return {
+      label: house.name,
+      ...(detail === '' ? {} : { detail }),
+      value: house.slug,
+      with: { set: house.set, variant: house.variant, stage: house.stage },
+    };
+  });
 }
 
 /** The sub-maps by title, two of one title told apart as their names say them, one a start of would

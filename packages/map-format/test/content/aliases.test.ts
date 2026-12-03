@@ -6,7 +6,8 @@ import type { LoweringRows } from '../../src/lower/names.js';
 import { lowerScript } from '../../src/lower/script.js';
 import { type DecodedTerrain, overlayValue, transitionRef } from '../../src/terrain/decoded.js';
 import { mapStageRefusals, validateMap } from '../../src/validate/validate.js';
-import { COMMITTED_MAP_NAMES, committedMap } from '../support/committed-map.js';
+import { buildingRows } from '../support/building-rows.js';
+import { COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS, committedMap } from '../support/committed-map.js';
 
 /** The pack's spelling now of each name the committed map holds. */
 const now = (name: string): string => `${name} now`;
@@ -18,7 +19,6 @@ const SPACES: Readonly<Record<ContentNameSpace, readonly string[]>> = {
   goods: PACK.goods,
   vehicles: PACK.vehicles,
   buildings: PACK.buildings,
-  houses: PACK.houses.map((house) => house.name),
   experienceTracks: PACK.experienceTracks,
   palettes: PACK.palettes,
   landscape: PACK.landscape,
@@ -43,7 +43,7 @@ const RENAMED: MapContentNames = {
   buildings: PACK.buildings.map(now),
   experienceTracks: PACK.experienceTracks.map(now),
   palettes: PACK.palettes.map(now),
-  houses: PACK.houses.map((house) => ({ ...house, name: now(house.name) })),
+  buildingLooks: PACK.buildingLooks.map((look) => ({ ...look, houseType: now(look.houseType) })),
   landscape: PACK.landscape.map(now),
   chests: PACK.chests.map(now),
   patterns: PACK.patterns.map(now),
@@ -110,7 +110,7 @@ describe('content name aliases', () => {
       jobs: pack.jobs.map((id, at) => ({ typeId: at + 1, id })),
       goods: pack.goods.map((id, at) => ({ typeId: at + 1, id })),
       vehicles: pack.vehicles.map((id, at) => ({ typeId: at + 1, id })),
-      buildings: pack.buildings.map((id, at) => ({ typeId: at + 1, id })),
+      ...buildingRows(pack, COMMITTED_SHARED_SETS),
       jobExperience: pack.experienceTracks.map((id, at) => ({ typeId: at + 1, id })),
     });
     const surroundings = { texts: main.texts.texts, subMaps: meta.subMaps.map((subMap) => subMap.id) };
@@ -212,7 +212,7 @@ describe('the name spaces a map names content in', () => {
     // The chests are landscape names, renamed as those.
     type Renamable = Exclude<
       keyof MapContentNames,
-      'species' | 'equipment' | 'bodies' | 'aliases' | 'chests'
+      'species' | 'equipment' | 'bodies' | 'aliases' | 'chests' | 'buildingSets' | 'buildingLooks'
     >;
     expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
   });

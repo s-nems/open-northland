@@ -217,17 +217,16 @@ const ENVELOPE = {
   required: ['header'],
 };
 
-/** Each kind's fields in the order a line writes them: the value each holds, and what it reads as when
- *  left out. */
+/** Each kind's fields in the order a line writes them: the value each holds, what it reads as when
+ *  left out, and a `?` after the name of one a line may leave out to hold nothing. */
 const lineKinds = (fields: Readonly<Record<string, readonly LineField[]>>) =>
   Object.fromEntries(
     Object.entries(fields).map(([kind, list]) => [
       kind,
-      list.map((field) =>
-        'default' in field
-          ? `${field.name}: ${field.value} = ${JSON.stringify(field.default)}`
-          : `${field.name}: ${field.value}`,
-      ),
+      list.map((field) => {
+        const held = `${field.name}${field.optional === true ? '?' : ''}: ${field.value}`;
+        return 'default' in field ? `${held} = ${JSON.stringify(field.default)}` : held;
+      }),
     ]),
   );
 

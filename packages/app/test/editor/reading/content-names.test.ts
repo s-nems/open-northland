@@ -57,14 +57,8 @@ describe("the content's names in a rule's sentence", () => {
     expect(names.content('job', 'soldier_unarmed')).toBe('Żołnierz');
   });
 
-  it('names a building record with the level the line asks for, its lowest without one', () => {
-    expect(names.building('viking smithy', 1)).toBe('Kuźnia (poziom 2)');
-    expect(names.building('viking smithy', null)).toBe('Kuźnia (poziom 1)');
-  });
-
   it('keeps a name the content lacks, and the data names no catalogue translates, as stored', () => {
     expect(names.content('good', 'no_such_good')).toBe('no_such_good');
-    expect(names.building('egypt smithy', 0)).toBe('egypt smithy');
     expect(names.content('landscape', 'tree 01')).toBe('tree 01');
     // A landscape graphic reads as the Obiekty catalogue labels it.
     expect(names.content('landscape', 'beech 01')).toBe('Buk 1');

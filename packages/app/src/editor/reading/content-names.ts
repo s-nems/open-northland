@@ -11,7 +11,7 @@ import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map. */
-export type ContentNames = Pick<SentenceNames, 'content' | 'building' | 'stance' | 'sound' | 'chestType'>;
+export type ContentNames = Pick<SentenceNames, 'content' | 'stance' | 'sound' | 'chestType'>;
 
 /** The game's string tables, in the singular: the tribes names the animal species the app's catalogue
  *  leaves out, the jobs every job, soldier classes, heroes and animal ages among them. */
@@ -29,10 +29,9 @@ const byId = <Row extends Typed>(rows: readonly Row[]): ReadonlyMap<string, Row>
 
 /**
  * The names of `content` in the shown language: a tribe, good or building as the game's catalogues
- * name it, a species, age or job as the game's string tables do, a building record with its level as
- * the catalogue names that level, a landscape graphic as the Obiekty catalogue labels it
- * (`landscapeLabel`). A sound keeps the data's own name, which no catalogue translates, of the group
- * the game plays for it. A name the content lacks reads as it is stored.
+ * name it, a species, age or job as the game's string tables do, a landscape graphic as the Obiekty
+ * catalogue labels it (`landscapeLabel`). A sound keeps the data's own name, which no catalogue
+ * translates, of the group the game plays for it. A name the content lacks reads as it is stored.
  */
 export function contentNames(
   content: ContentSet,
@@ -43,15 +42,7 @@ export function contentNames(
   const jobs = byId(content.jobs);
   const vehicles = byId(content.vehicles);
   const buildings = byId(content.buildings);
-  const buildingTypes = new Map(content.buildings.map((row) => [row.typeId, row]));
   const goods = byId(content.goods);
-  /** A `[GfxHouse]` record's building type per level. */
-  const houses = new Map<string, Map<number, number>>();
-  for (const { editName, level, typeId } of content.buildingBobs) {
-    if (editName === undefined) continue;
-    const levels = houses.get(editName) ?? new Map<number, number>();
-    houses.set(editName, levels.set(level, typeId));
-  }
   const sounds = staticGroupsByLogicSoundType(content.sounds);
   const chestKinds = chestKindsByGraphic(content);
   const buildingLabels = buildingLabelsFromContent(content);
@@ -101,13 +92,6 @@ export function contentNames(
         case 'landscape':
           return landscapeLabel(name) ?? name;
       }
-    },
-    building(house, level) {
-      const levels = houses.get(house);
-      if (levels === undefined) return house;
-      const type = levels.get(level ?? Math.min(...levels.keys()));
-      const row = type === undefined ? undefined : buildingTypes.get(type);
-      return row === undefined ? house : buildingName(row);
     },
     stance: (stance) => diplomacyStanceText(uiString, stance),
     sound: (sound) => sounds.get(logicSoundCode(sound))?.name,

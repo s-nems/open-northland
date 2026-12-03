@@ -26,7 +26,11 @@ const NO_MAP: ReadonlySet<string> = new Set([SUMS_FILE, CONTRACT_FILE, SCHEMA_DI
  *  shapes and assets. */
 export const COMMITTED_MAP_ID = '3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40';
 
-/** The data pack the committed map names, every name of it invented. */
+/** The building sets of {@link COMMITTED_MAP_NAMES} that hold no nation's buildings. */
+export const COMMITTED_SHARED_SETS: readonly string[] = ['ramparts'];
+
+/** The data pack the committed map names, every name of it invented: of its buildings, a hall of two
+ *  looks, one of them staged, a lodge of one unnamed look, and a keep in a set every nation shares. */
 export const COMMITTED_MAP_NAMES: MapContentNames = {
   tribes: ['fjordfolk', 'marshfolk', 'elk', 'hare'],
   species: ['elk', 'hare'],
@@ -36,9 +40,12 @@ export const COMMITTED_MAP_NAMES: MapContentNames = {
   buildings: ['hall', 'lodge', 'keep'],
   experienceTracks: ['hauling'],
   palettes: ['cloak_grey', 'cloak_red'],
-  houses: [
-    { name: 'Hall', levels: [0, 1] },
-    { name: 'Lodge', levels: [0] },
+  buildingSets: ['fjord', 'ramparts'],
+  buildingLooks: [
+    { set: 'fjord', houseType: 'hall', variant: 'longhouse', stages: 2 },
+    { set: 'fjord', houseType: 'hall', variant: 'roundhouse', stages: 1 },
+    { set: 'fjord', houseType: 'lodge', stages: 1 },
+    { set: 'ramparts', houseType: 'keep', stages: 1 },
   ],
   landscape: ['birch', 'boulder', 'palisade', 'coffer'],
   chests: ['coffer'],

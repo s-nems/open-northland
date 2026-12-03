@@ -24,7 +24,16 @@ const refusedRule = (conditions: Line[], actions: Line[], fields: Record<string,
 const group = (id: string, kind: string) => ({ id, kind });
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
-const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
+const HOUSE = {
+  id: 'u2',
+  kind: 'building',
+  hx: 2,
+  hy: 2,
+  seat: 0,
+  houseType: 'headquarters',
+  set: 'viking',
+  variant: 'ship',
+};
 
 describe('references stage', () => {
   it('refuses a typed line with a field the author has not filled', () => {

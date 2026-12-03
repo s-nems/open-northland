@@ -1,4 +1,5 @@
-import { MapScript, type TerrainEntities } from '@open-northland/data';
+import { MapScript } from '@open-northland/data';
+import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   CONTENT_NAME_ALIASES,
   currentScript,
@@ -26,7 +27,7 @@ export interface ScriptSource {
   /** The folder's script with its modules; undefined for a folder without one. */
   readonly script: MapScript | undefined;
   /** The folder's authored units, when it carries them. */
-  readonly entities?: TerrainEntities | undefined;
+  readonly entities?: MapStaticObjects | undefined;
   /** The size of the map's lattice in nodes, which every unit must lie on. */
   readonly lattice: Lattice;
   /** The groups the map's briefing pages look at or show by number. */

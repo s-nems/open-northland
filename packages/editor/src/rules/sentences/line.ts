@@ -30,8 +30,6 @@ import { duration, type SentenceContext, type SentenceNames, slotText } from './
 import type { CountForms } from './vocabulary.js';
 
 type TypedLine = ConditionLine | ActionLine;
-/** The field of the level beside a building. */
-const HOUSE_LEVEL_FIELD = 'level';
 /** The field that names the graphic of a chest whose contents a line names. */
 const CHEST_OBJECT_FIELD = 'object';
 
@@ -103,15 +101,11 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   if (field !== undefined) {
     const value = storedIn(line, name);
     if (value === null || value === undefined) return { kind: 'slot', field: name, text: null };
-    const level = storedIn(line, HOUSE_LEVEL_FIELD);
     const object = storedIn(line, CHEST_OBJECT_FIELD);
     const style = { fromOne: row.fromOne?.includes(name) === true };
     // A schema-checked field holds a value of its kind.
     const filled = value as string | number | object;
-    const beside = {
-      level: typeof level === 'number' ? level : null,
-      object: typeof object === 'string' ? object : null,
-    };
+    const beside = { object: typeof object === 'string' ? object : null };
     const text = slotText(field, filled, beside, style, context);
     return { kind: 'slot', field: name, text };
   }

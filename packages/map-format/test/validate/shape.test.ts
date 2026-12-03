@@ -59,7 +59,17 @@ describe('shape stage', () => {
       draft({
         script: script({
           units: [
-            { id: 'u1', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0, ...condition },
+            {
+              id: 'u1',
+              kind: 'building',
+              hx: 2,
+              hy: 2,
+              seat: 0,
+              houseType: 'headquarters',
+              set: 'viking',
+              variant: 'ship',
+              ...condition,
+            },
           ],
         }),
       });

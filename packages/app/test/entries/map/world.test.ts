@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../src/content/map/ground.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { AUTHORED_ENTITIES, AUTHORED_ROWS, UNKNOWN_HOUSE } from '../../support/authored-entities.js';
 import {
   AUTHORED_MAP_SIDE,
   authoredMapFile,
@@ -182,7 +182,7 @@ describe('buildMapWorld', () => {
 
   it('falls back to a bare world when no authored entity resolves', () => {
     const unresolvable = {
-      buildings: [{ name: 'unknown house', level: 0, player: 1, hx: 2, hy: 2 }],
+      buildings: [{ ...UNKNOWN_HOUSE, player: 1, hx: 2, hy: 2 }],
       humans: [],
       animals: [],
     };

@@ -14,8 +14,9 @@ import { ScriptDocument, ScriptShape } from '../src/script/document.js';
 import { TerrainShape } from '../src/terrain/document.js';
 import { BriefingShape } from '../src/texts/briefing.js';
 import { TextsShape } from '../src/texts/document.js';
+import { buildingRows } from './support/building-rows.js';
 import { optionalFields } from './support/optional-fields.js';
-import { script } from './validate/fixture.js';
+import { NAMES, PERSON, rule, script } from './validate/fixture.js';
 
 /** What becomes of a default field: written out where absent, or left out where it holds the
  *  default. */
@@ -89,9 +90,9 @@ describe('format defaults', () => {
 
   it('lowers a script with its defaults left out as it lowers it with them written out', () => {
     const rows: LoweringRows = {
+      ...buildingRows(NAMES),
       tribes: [{ typeId: 1, id: 'viking' }],
       jobs: [{ typeId: 9, id: 'soldier' }],
-      buildings: [{ typeId: 3, id: 'hall' }],
       goods: [
         { typeId: 4, id: 'axe' },
         { typeId: 5, id: 'sword' },
@@ -134,7 +135,7 @@ describe('format defaults', () => {
       points: ['p1', 'p1'],
       orders: 'attack',
     };
-    const build = { kind: 'build', condition: 'always', houseType: 'hall', area: 'a1' };
+    const build = { kind: 'build', condition: 'always', houseType: 'home', area: 'a1' };
     const computer = [
       { seat: 1, conditions: [], tasks: [patrol, build] },
       { seat: 2, civilians: { cap: 50 }, conditions: [], tasks: [] },
@@ -146,12 +147,16 @@ describe('format defaults', () => {
       conditions: [{ kind: 'casualtyCount', seat: 0, count: 1, tally: 'peopleLost' }],
       actions: [{ kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 100, except: 'none' }],
     };
-    const folders = [{ id: 'f1', rules: [casualties] }];
+    // A building and a line that puts one up, each at the first stage of its look.
+    const home = { houseType: 'home', set: 'frank' };
+    const units = [PERSON, { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, ...home }];
+    const spawn = { kind: 'spawnBuilding', seat: 0, ...home, built: true, point: 'p1', buildings: 'none' };
+    const folders = [{ id: 'f1', rules: [casualties, rule('r2', [], [spawn])] }];
     const places = [
       { id: 'a1', kind: 'area', hx: 2, hy: 2, range: 3 },
       { id: 'p1', kind: 'point', hx: 4, hy: 4 },
     ];
-    const base = script({ computer, places, folders, modules: { siege, gearSchedule } });
+    const base = script({ computer, modules: { siege, gearSchedule }, units, places, folders });
     let absent: unknown = base;
     let written: unknown = base;
     for (const [path, named] of Object.entries(SCRIPT_DEFAULTS)) {

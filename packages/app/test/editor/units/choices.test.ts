@@ -105,7 +105,7 @@ describe('playerChoices', () => {
     expect(heroes('martian')).toEqual([]);
   });
 
-  it("reads a building's stock slots by its record and level, as the game's own table holds them", () => {
+  it("reads a building's stock slots by its look, as the game's own table holds them", () => {
     const base = sandboxContent();
     const home = (level: number) => {
       const building = base.buildings.find((row) => row.id === `home_level_0${level}`);
@@ -121,16 +121,31 @@ describe('playerChoices', () => {
       editName: 'viking house',
       bobId: level,
     });
-    const choices = playerChoices({ ...base, buildingBobs: [record(0), record(1)] }, names);
+    // Each level of a home is a house type of its own, at a look of one stage.
+    const look = (level: number) => ({
+      set: 'viking',
+      typeId: home(level).typeId,
+      record: { tribeId: VIKING, editName: 'viking house' },
+      stageLevels: [level],
+    });
+    const choices = playerChoices(
+      {
+        ...base,
+        buildingBobs: [record(0), record(1)],
+        buildingSets: [{ id: 'viking', nation: VIKING }],
+        buildingLooks: [look(0), look(1)],
+      },
+      names,
+    );
     const slugOf = new Map(base.goods.map((good) => [good.typeId, good.id]));
     for (const level of [0, 1]) {
       const declared = home(level).stock.map((slot) => [slugOf.get(slot.goodType), slot.capacity]);
-      expect([...(choices.stockSlots({ house: 'viking house', level }) ?? [])]).toEqual(declared);
+      expect([...(choices.stockSlots({ houseType: home(level).id, set: 'viking' }) ?? [])]).toEqual(declared);
     }
-    expect(choices.stockSlots({ house: 'martian house', level: 0 })).toBeUndefined();
+    expect(choices.stockSlots({ houseType: 'martian house', set: 'viking' })).toBeUndefined();
   });
 
-  it('puts a building up at its first level and a wonder finished, at its last', () => {
+  it('puts a building up at its first stage and a wonder finished, at its last', () => {
     const base = sandboxContent();
     const home = base.buildings.find((row) => row.id === 'home_level_00');
     const tribe = base.tribes.find((row) => row.typeId === VIKING)?.id;
@@ -149,10 +164,26 @@ describe('playerChoices', () => {
       record(home.typeId, 'viking house', level),
       record(WONDER_TYPE, 'wonder lighthouse', level),
     ]);
-    const choices = playerChoices({ ...base, buildings: [...base.buildings, wonder], buildingBobs }, names);
+    const look = (typeId: number, editName: string) => ({
+      set: 'viking',
+      typeId,
+      record: { tribeId: VIKING, editName },
+      stageLevels: [0, 1, 2],
+    });
+    const choices = playerChoices(
+      {
+        ...base,
+        tribes: base.tribes.map((row) => (row.typeId === VIKING ? { ...row, buildingSet: 'viking' } : row)),
+        buildings: [...base.buildings, wonder],
+        buildingBobs,
+        buildingSets: [{ id: 'viking', nation: VIKING }],
+        buildingLooks: [look(home.typeId, 'viking house'), look(WONDER_TYPE, 'wonder lighthouse')],
+      },
+      names,
+    );
     expect([choices.houseOfType(home.id, tribe), choices.houseOfType(wonder.id, tribe)]).toEqual([
-      { house: 'viking house', level: 0 },
-      { house: 'wonder lighthouse', level: 2 },
+      { houseType: home.id, set: 'viking' },
+      { houseType: wonder.id, set: 'viking', stage: 2 },
     ]);
   });
 

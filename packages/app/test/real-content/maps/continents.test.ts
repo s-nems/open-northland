@@ -1,5 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   GROUND_LAND,
   GROUND_WATER,
@@ -9,7 +8,6 @@ import {
   hexDistanceBetween,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
-  MapsIndex,
 } from '@open-northland/data';
 import {
   decodeFishSwarms,
@@ -19,24 +17,19 @@ import {
   type MapDatFishSwarm,
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
-import { MetaDocument, mapIdOfStem } from '@open-northland/map-format';
 import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr, mapIds, mapsDir, servedStem, servedTerrain } from '../helpers.js';
+import { hasRealIr, mapIds, mapsDir, servedTerrain } from '../helpers.js';
+import { packRoot, sourceFile, sourceFolders } from './source-files.js';
 
 /**
  * The continents the loader computes against the `lmco` lane and the fish table of each map's
  * original `map.dat` in the data pack. Only the partition matters: no reader needs the original's
- * numbers. `npm run test:pipeline` names the pack in `ON_DATA_ROOT`; without it this file skips.
+ * numbers. Skips without the pack (`packRoot`).
  */
 
-const dataRoot = process.env.ON_DATA_ROOT;
-/** The data pack's trees, as docs/DATA-PACK.md lays them out. */
-const BASE_DIR = 'base';
-const CAMPAIGNS_DIR = 'campaigns';
-const CAMPAIGN_FILE = 'campaign.json';
-const CAMPAIGN_MAPS_DIR = 'maps';
+const dataRoot = packRoot();
 
 /** Lowering every map and reading its source; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -75,54 +68,17 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   magiczny_las: 0,
 };
 
-interface CampaignFiles {
-  readonly maps: readonly { readonly id: string; readonly shared: Readonly<Record<string, string>> }[];
-}
-
-/** The pack's `map.dat` that the map recorded as converted from `folder` came from. */
-function sourceMapDat(root: string, folder: string): string {
-  const [namespace, campaign = '', map = ''] = folder.split('/');
-  if (namespace === CAMPAIGNS_DIR) {
-    const dir = join(root, CAMPAIGNS_DIR, campaign);
-    const files = JSON.parse(readFileSync(join(dir, CAMPAIGN_FILE), 'utf8')) as CampaignFiles;
-    const shared = files.maps.find(({ id }) => id === map)?.shared[MAP_DAT_FILE];
-    if (shared === undefined) throw new Error(`${folder}: ${CAMPAIGN_FILE} lists no ${MAP_DAT_FILE}`);
-    return join(dir, CAMPAIGN_MAPS_DIR, map, shared);
-  }
-  const dir = join(root, BASE_DIR, folder);
-  const file = readdirSync(dir).find((name) => name.toLowerCase() === MAP_DAT_FILE);
-  if (file === undefined) throw new Error(`${folder}: no ${MAP_DAT_FILE}`);
-  return join(dir, file);
-}
-
 /** The original's continent per node and its fish table. */
 interface StoredContinents {
   readonly continents: Uint8Array;
   readonly fish: readonly MapDatFishSwarm[];
 }
 
-/** The source folder of each served map and sub-map: a map's meta records its own, and the listing
- *  row of a map that joined sub-maps records theirs. */
-function sourceFolders(stems: readonly string[]): ReadonlyMap<string, string> {
-  const index = MapsIndex.parse(JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')));
-  const folders = new Map(
-    index.flatMap((entry) =>
-      (entry.joined?.subMaps ?? []).map(({ id, folder }) => [servedStem(entry.id, id), folder] as const),
-    ),
-  );
-  for (const stem of stems) {
-    if (mapIdOfStem(stem) !== stem) continue;
-    const { origin } = MetaDocument.parse(
-      JSON.parse(readFileSync(resolve(mapsDir(), `${stem}.meta.json`), 'utf8')),
-    );
-    if (origin.kind === 'original' && origin.folder !== undefined) folders.set(stem, origin.folder);
-  }
-  return folders;
-}
-
 function storedContinents(root: string, id: string, folder: string | undefined): StoredContinents {
   if (folder === undefined) throw new Error(`${id}: no source folder recorded`);
-  const map = decodeMapDat(readFileSync(sourceMapDat(root, folder)));
+  const file = sourceFile(root, folder, MAP_DAT_FILE);
+  if (file === undefined) throw new Error(`${id}: ${folder} has no ${MAP_DAT_FILE}`);
+  const map = decodeMapDat(readFileSync(file));
   const size = decodeMapSize(map);
   const lane = findChunk(map, 'lmco');
   if (lane === undefined) throw new Error(`${id}: ${folder} stores no continents`);
@@ -240,7 +196,7 @@ function mapContinents(root: string, id: string, folder: string | undefined): Ma
   };
 }
 
-describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined && existsSync(dataRoot))(
+describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined)(
   "continents of the content maps against the original's",
   () => {
     let maps: readonly MapContinents[] = [];

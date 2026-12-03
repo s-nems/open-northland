@@ -5,6 +5,7 @@ import {
   PERSONAL_FIGHT_TRACK,
   type TerrainEntities,
 } from '@open-northland/data';
+import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import { idNumber } from '../ids.js';
 import {
   CATAPULT_TRACK,
@@ -50,15 +51,16 @@ function peopleOf(person: Person): { readonly tribe: string; readonly role: stri
 
 /**
  * A document's units and families as the authored placements the world build joins: each kind in
- * stored order, names as stored, a unit's group as its mission object id, and every unit another
- * names as the node it stands on. Throws `ScriptNotLowered` for an id that names nothing or a unit of
- * the wrong kind, and for an experience track the content lacks.
+ * stored order, names as stored, a building's stage written out, a unit's group as its mission
+ * object id, and every unit another names as the node it stands on. Throws `ScriptNotLowered` for an
+ * id that names nothing or a unit of the wrong kind, for a building the content has no look for and
+ * for an experience track the content lacks.
  */
 export function lowerUnits(
   units: readonly Unit[],
   families: readonly Family[],
   groups: ReadonlyMap<string, Group>,
-  names: Pick<LoweringNames, 'experienceTrack'>,
+  names: Pick<LoweringNames, 'experienceTrack' | 'building'>,
 ): TerrainEntities {
   const placed = byId(units, 'units');
   const node = <Kind extends UnitKind>(id: string, kind: Kind, where: string) => {
@@ -83,10 +85,12 @@ export function lowerUnits(
     const where = `units.${index}`;
     const { hx, hy } = unit;
     switch (unit.kind) {
-      case 'building':
+      case 'building': {
+        const { houseType, set, variant, stage = FIRST_BUILDING_STAGE } = unit;
+        const identity = { houseType, set, ...(variant === undefined ? {} : { variant }), stage };
+        names.building(identity, where);
         entities.buildings.push({
-          name: unit.house,
-          level: unit.level,
+          ...identity,
           player: unit.seat,
           hx,
           hy,
@@ -95,6 +99,7 @@ export function lowerUnits(
           ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
         });
         break;
+      }
       case 'vehicle':
         entities.vehicles.push({
           tribe: unit.tribe,

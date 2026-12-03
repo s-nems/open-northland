@@ -54,6 +54,9 @@ const NOTHING: LineScope = {
   signals: new Map(),
   tributes: new Map(),
   subMaps: [],
+  building: () => {
+    throw new Error('no line of this scope names a building');
+  },
 };
 
 describe('typed-line table', () => {
@@ -669,8 +672,11 @@ describe('lowering a typed line', () => {
     signals: new Map([['sg7', { id: 'sg7' }]]),
     tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
+    building: () => ({ typeId: 7, tribeId: 7, editName: TOKEN, level: 7, stages: 8, mapOnly: false }),
   };
   const NUMBER = 7;
+  /** The look a line of sevens names: what the game reads where the original's line holds a house name. */
+  const LOOK = { ref: 'look', houseType: TOKEN, set: TOKEN, variant: TOKEN, stage: NUMBER };
   const VALUES: Readonly<Record<string, unknown>> = {
     seat: 7,
     wildSeat: 7,
@@ -680,7 +686,9 @@ describe('lowering a typed line', () => {
     vehicleType: TOKEN,
     good: TOKEN,
     houseType: TOKEN,
-    house: TOKEN,
+    building: TOKEN,
+    buildingSet: TOKEN,
+    buildingVariant: TOKEN,
     landscape: TOKEN,
     point: 'p1',
     pointOrClear: 'p1',
@@ -770,9 +778,8 @@ describe('lowering a typed line', () => {
       const pick = RESULT_IMPORTS[row[0] as keyof typeof RESULT_IMPORTS];
       const lowered = lowerResult(SCOPE, importedOf(kind, pick) as ActionLine, kind);
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
-      expect(lowered, row[0]).toEqual(
-        named({ ...decodedOf(decoded, pick), opcode: LOWERED_AS[row[0]] ?? row[0] }),
-      );
+      const expected = named({ ...decodedOf(decoded, pick), opcode: LOWERED_AS[row[0]] ?? row[0] });
+      expect(lowered, row[0]).toEqual('houseName' in expected ? { ...expected, houseName: LOOK } : expected);
     }
   });
 

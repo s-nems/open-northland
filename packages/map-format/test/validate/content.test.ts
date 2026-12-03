@@ -21,7 +21,11 @@ import {
 const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
 /** The cells of the fixture's 2 x 2 terrain. */
 const CELLS = 4;
-const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
+/** A line that puts up a building, less the building. */
+const SPAWN = { kind: 'spawnBuilding', seat: 0, built: true, point: 'p1', into: 'none' };
+/** A placed building, less its id and the building. */
+const PLACED = { kind: 'building', hx: 2, hy: 2, seat: 0 };
+const HOUSE = { ...PLACED, id: 'u2', houseType: 'headquarters', set: 'viking', variant: 'ship' };
 
 describe('content name stage', () => {
   it('names a missing name with its kind and the pack the map was checked against', () => {
@@ -55,8 +59,8 @@ describe('content name stage', () => {
             { track: 'fight', amount: 3 },
           ],
         },
-        { ...HOUSE, house: 'Castle' },
-        { ...HOUSE, id: 'u3', level: 2, stock: [{ good: 'silk', amount: 1 }] },
+        { ...HOUSE, houseType: 'castle', set: 'goth' },
+        { ...HOUSE, id: 'u3', stock: [{ good: 'silk', amount: 1 }] },
         { id: 'u4', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'viking' },
         { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicleType: 'ship' },
       ],
@@ -103,8 +107,8 @@ describe('content name stage', () => {
       'contentNames.missing @ script units.0.job',
       'contentNames.missing @ script units.0.gathers',
       'contentNames.missing @ script units.0.experience.0.track',
-      'contentNames.missing @ script units.1.house',
-      'contentNames.missingHouseLevel @ script units.2.house',
+      'contentNames.missing @ script units.1.houseType',
+      'contentNames.missing @ script units.1.set',
       'contentNames.missing @ script units.2.stock.0.good',
       'contentNames.missing @ script units.3.species',
       'contentNames.missing @ script units.4.tribe',
@@ -119,30 +123,74 @@ describe('content name stage', () => {
     ]);
   });
 
-  it('checks the names a typed line holds, and a house with the level beside it', () => {
+  it('checks the names a typed line holds', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
-    const house = (name: string, level: number) => ({
-      kind: 'spawnBuilding',
-      seat: 0,
-      house: name,
-      level,
-      built: true,
-      point: 'p1',
-      into: 'none',
-    });
     const actions = [
       { kind: 'placeObject', point: 'p1', object: 'palm 03', size: 0, force: false },
-      house('Viking HQ', 1),
-      house('Viking HQ', 4),
-      house('Igloo', 0),
+      { ...SPAWN, houseType: 'igloo', set: 'goth', variant: 'ice' },
     ];
     const conditions = [{ kind: 'buildingCount', seat: 0, houseType: 'bakery', count: 1, into: 'none' }];
     const rules = scriptWithRules([rule('r1', conditions, actions)], { places: [point] });
     expect(refusalsOf(draft({ script: rules }))).toEqual([
       'contentNames.missing @ script folders.0.rules.0.conditions.0.houseType',
       'contentNames.missing @ script folders.0.rules.0.actions.0.object',
-      'contentNames.missingHouseLevel @ script folders.0.rules.0.actions.2.house',
-      'contentNames.missing @ script folders.0.rules.0.actions.3.house',
+      'contentNames.missing @ script folders.0.rules.0.actions.1.houseType',
+      'contentNames.missing @ script folders.0.rules.0.actions.1.set',
+    ]);
+  });
+
+  it('refuses a building whose type, set, variant and stage name no look, once each, on a unit and a line', () => {
+    const looks = [
+      { houseType: 'headquarters', set: 'viking', variant: 'ship', stage: 1 },
+      { houseType: 'headquarters', set: 'viking', variant: 'hall' },
+      { houseType: 'home', set: 'viking' },
+      { houseType: 'home', set: 'frank', stage: 2 },
+      { houseType: 'headquarters', set: 'frank' },
+      { houseType: 'headquarters', set: 'viking' },
+      { houseType: 'headquarters', set: 'viking', variant: 'tent' },
+      { houseType: 'home', set: 'viking', variant: 'tent' },
+      { houseType: 'headquarters', set: 'viking', variant: 'ship', stage: 2 },
+      { houseType: 'home', set: 'viking', stage: 1 },
+    ];
+    const found = [
+      ['contentNames.buildingNotInSet', 'set'],
+      ['contentNames.buildingVariantRequired', 'houseType'],
+      ['contentNames.unknownBuildingVariant', 'variant'],
+      ['contentNames.unknownBuildingVariant', 'variant'],
+      ['contentNames.buildingStageOutOfRange', 'stage'],
+      ['contentNames.buildingNotStaged', 'stage'],
+    ];
+    /** The looks before the first that names none. */
+    const sound = looks.length - found.length;
+    const units = looks.map((look, index) => ({ ...PLACED, id: `u${index + 1}`, ...look }));
+    expect(refused({ units })).toEqual(
+      found.map(([reason, field], index) => `${reason} @ script units.${sound + index}.${field}`),
+    );
+    const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
+    const actions = looks.map((look) => ({ ...SPAWN, ...look }));
+    const rules = scriptWithRules([rule('r1', [], actions)], { places: [point] });
+    expect(refusalsOf(draft({ script: rules }))).toEqual(
+      found.map(
+        ([reason, field], index) => `${reason} @ script folders.0.rules.0.actions.${sound + index}.${field}`,
+      ),
+    );
+  });
+
+  it('tells of a refused building its type and set, its stage and how many stages its look has', () => {
+    const house = { ...HOUSE, stage: 5 };
+    const result = validateMap(filesOf(draft({ script: script({ units: [PERSON, house] }) })), NAMES);
+    expect(result.ok ? [] : result.refusals).toMatchObject([
+      {
+        reason: 'contentNames.buildingStageOutOfRange',
+        params: {
+          houseType: 'headquarters',
+          set: 'viking',
+          variant: 'ship',
+          stage: 5,
+          stages: 2,
+          pack: PACK,
+        },
+      },
     ]);
   });
 

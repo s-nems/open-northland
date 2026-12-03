@@ -45,7 +45,7 @@ export interface EraseToolDeps {
   /** A right click without a drag under „Postaw”: the tool goes down for the pointer. */
   readonly putDown: () => void;
   readonly toast: (text: string) => void;
-  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  /** Whether a building of `house` is a headquarters, which a removal asks about. */
   readonly isHeadquarters: HeadquartersTest;
   /** The question about groups closed: the keyboard goes back to the panel, never the page. */
   readonly keyboardBack: () => void;

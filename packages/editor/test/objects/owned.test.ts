@@ -24,11 +24,11 @@ import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
-const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq';
+const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
 const HOLDS_ANY = { holds: () => true, takesBody: () => true };
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
-const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };
+const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: 'hq', set: 'viking' };
 const woman = (id: Unit['id'], hx: number, hy: number, seat = 0): Extract<Unit, { kind: 'person' }> => ({
   id,
   kind: 'person',
@@ -66,7 +66,12 @@ const outside = (script: ScriptDocument, on: StartGround = ground): OwnedScope =
 });
 /** A building of the test ground placed for `seat` on `at`, from the start it joins there. */
 const placeHouse = (script: ScriptDocument, at: Node, seat = 0) =>
-  placeOwned(script, { kind: 'building', seat, house: 'hq', level: 0 }, at, scopeAt(script, at, seat));
+  placeOwned(
+    script,
+    { kind: 'building', seat, houseType: 'hq', set: 'viking' },
+    at,
+    scopeAt(script, at, seat),
+  );
 
 describe('placing an owned unit', () => {
   it('makes a person placed for a seat a unit of that seat on the very node, under a new id', () => {
@@ -182,7 +187,7 @@ describe('placing an owned unit', () => {
 });
 
 describe('editing an owned unit', () => {
-  const home: Unit = { id: 'u2', kind: 'building', hx: 60, hy: 60, seat: 0, house: 'hq', level: 0 };
+  const home: Unit = { id: 'u2', kind: 'building', hx: 60, hy: 60, seat: 0, houseType: 'hq', set: 'viking' };
   const settler: Unit = {
     ...woman('u3', 40, 40),
     home: 'u2',
@@ -254,12 +259,25 @@ describe('the units near a node', () => {
     const script = scriptOf([near, far]);
     const units = unitsNear(script.units);
     expect(units({ hx: 40, hy: 40 }).map((unit) => unit.id)).toEqual(['u2']);
-    const house = { id: 'u0', kind: 'building', seat: 0, house: 'hq', level: 0, hx: 40, hy: 40 } as const;
+    const house = {
+      id: 'u0',
+      kind: 'building',
+      seat: 0,
+      houseType: 'hq',
+      set: 'viking',
+      hx: 40,
+      hy: 40,
+    } as const;
     expect(ownedRefusal(house, null, outside(script))).toEqual({ refused: 'taken', by: near });
     // The unit that moves leaves its own node.
     expect(ownedRefusal({ ...near, hx: 42 }, 'u2', outside(script))).toBeNull();
     expect(
-      placeOwned(script, { kind: 'building', seat: 0, house: 'hq', level: 0 }, house, outside(script)),
+      placeOwned(
+        script,
+        { kind: 'building', seat: 0, houseType: 'hq', set: 'viking' },
+        house,
+        outside(script),
+      ),
     ).toEqual({
       refused: 'taken',
       by: near,

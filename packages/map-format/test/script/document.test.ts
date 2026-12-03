@@ -99,8 +99,10 @@ const script = blank({
       hx: 60,
       hy: 40,
       seat: 0,
-      house: 'HQ viking',
-      level: 0,
+      houseType: 'headquarters',
+      set: 'viking',
+      variant: 'ship',
+      stage: 1,
       stock: [{ good: 'wood', amount: 30 }],
     },
     {
@@ -242,7 +244,7 @@ describe('script document', () => {
     const unit = (kind: string, fields: object) =>
       blank({ units: [{ id: 'u1', kind, hx: 4, hy: 4, seat: 'wild', ...fields }] });
     expect(accepts(unit('animal', { species: 'wolf' }))).toBe(true);
-    expect(accepts(unit('building', { house: 'HQ viking', level: 0 }))).toBe(false);
+    expect(accepts(unit('building', { houseType: 'headquarters', set: 'viking' }))).toBe(false);
     expect(accepts(unit('person', { tribe: 'viking', job: 'carrier' }))).toBe(false);
     expect(accepts(unit('vehicle', { tribe: 'viking', vehicleType: 'cart' }))).toBe(false);
     expect(accepts(unit('signpost', {}))).toBe(false);

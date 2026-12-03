@@ -36,20 +36,20 @@ describe('vocabulary problems', () => {
     ).toContain('results.withdrawTribute: tribute is not optional');
   });
 
-  it('refuses a flag or a level beside its building in the text', () => {
+  it("refuses a flag or a part of a building's look in the text", () => {
     const shown = problemsWith((words) => ({
       ...words,
       results: {
         ...words.results,
         setRuleVisible: { on: '{rule} {visible}', off: '{rule}' },
         spawnBuilding: {
-          on: '{seat} {house} {level} {point}[ {buildings}]',
-          off: '{seat} {house} {point}[ {buildings}]',
+          on: '{seat} {houseType} {stage} {point}[ {buildings}]',
+          off: '{seat} {houseType} {point}[ {buildings}]',
         },
       },
     }));
     expect(shown).toContain('results.setRuleVisible (on): shows visible');
-    expect(shown).toContain('results.spawnBuilding (on): shows level');
+    expect(shown).toContain('results.spawnBuilding (on): shows stage');
   });
 
   it('names a template that does not parse, and a rule frame naming other parts', () => {

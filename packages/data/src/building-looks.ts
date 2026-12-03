@@ -1,11 +1,11 @@
-import type { AuthoredBuildingGraphics, AuthoredJoinRows } from './content-joins.js';
+import type { AuthoredBuildingGraphics } from './content-joins.js';
 
 /** A building as a map names it: a type, a set, a variant where the pair has several looks, a stage. */
 export interface BuildingIdentity {
   readonly houseType: string;
   readonly set: string;
-  readonly variant?: string;
-  readonly stage?: number;
+  readonly variant?: string | undefined;
+  readonly stage?: number | undefined;
 }
 
 /** Why an identity names no look. */
@@ -52,8 +52,27 @@ export interface ResolvedBuilding {
   readonly graphics?: readonly AuthoredBuildingGraphics[];
 }
 
-/** The IR rows the resolver reads, as structural picks so raw fetched JSON qualifies. */
-export type BuildingLookRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'buildingFlagPoints' | 'buildings'> & {
+/** The IR rows the resolver reads, as structural picks so the raw fetched JSON, a parsed content set
+ *  and a conversion view all qualify. */
+export interface BuildingLookRows {
+  readonly buildingBobs?: readonly {
+    readonly editName?: string | undefined;
+    readonly level?: number | undefined;
+    readonly typeId?: number | undefined;
+    readonly tribeId?: number | undefined;
+    readonly bmd?: string | undefined;
+    readonly paletteName?: string | undefined;
+    readonly bobId?: number | undefined;
+  }[];
+  readonly buildingFlagPoints?: readonly {
+    readonly editName?: string | undefined;
+    readonly tribeId: number;
+    readonly typeId: number;
+    readonly level: number;
+    readonly x: number;
+    readonly y: number;
+  }[];
+  readonly buildings?: readonly { readonly typeId?: number | undefined; readonly id?: string | undefined }[];
   readonly buildingSets?: readonly { readonly id: string; readonly nation?: number | undefined }[];
   readonly buildingLooks?: readonly {
     readonly set: string;
@@ -67,7 +86,7 @@ export type BuildingLookRows = Pick<AuthoredJoinRows, 'buildingBobs' | 'building
     readonly typeId?: number | undefined;
     readonly buildingSet?: string | undefined;
   }[];
-};
+}
 
 export interface BuildingLookResolver {
   /** The sets, in pack order. */

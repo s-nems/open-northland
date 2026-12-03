@@ -1,7 +1,6 @@
 import {
   ATTACH_ROLE,
   type AuthoredBuildingGraphics,
-  type AuthoredJoinRows,
   contentJoins,
   type MapHumanName,
   type MapHumanPalette,
@@ -11,7 +10,7 @@ import {
 import { ofNoPeople } from '@open-northland/map-format';
 import { components, type SettlerEquipment, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
-import { authoredHouses } from './authored-houses.js';
+import { type AuthoredWorldRows, authoredHouses } from './authored-houses.js';
 
 function anchorKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
@@ -125,7 +124,7 @@ export type AuthoredPlacement =
  */
 export function resolveAuthoredPlacements(
   entities: AuthoredEntities,
-  rows: AuthoredJoinRows,
+  rows: AuthoredWorldRows,
   map: Pick<TerrainMap, 'width' | 'height'>,
   looks: {
     readonly humanNames?: readonly MapHumanName[];

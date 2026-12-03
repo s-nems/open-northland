@@ -118,6 +118,8 @@ export const CONVERSION_VIEW: MapConversionView = {
       { editName: 'viking home', level: 1, typeId: 3, tribeId: 1 },
       { editName: 'viking tailor', level: 0, typeId: 18, tribeId: 1 },
       { editName: 'viking tailor', level: 1, typeId: 19, tribeId: 1 },
+      // A house record no building set holds.
+      { editName: 'viking ruin', level: 0, typeId: 20, tribeId: 1 },
     ],
     buildings: [
       { typeId: 1, id: 'headquarters', kind: 'storage' },
@@ -125,6 +127,16 @@ export const CONVERSION_VIEW: MapConversionView = {
       { typeId: 3, id: 'home_level_01', kind: 'home' },
       { typeId: 18, id: 'work_tailor_00', kind: 'workplace' },
       { typeId: 19, id: 'work_tailor_01', kind: 'workplace' },
+      { typeId: 20, id: 'ruin', kind: 'storage' },
+    ],
+    buildingSets: [{ id: 'viking', nation: 1 }],
+    // Each level of a home or a workshop is a house type of its own, at a look of one stage.
+    buildingLooks: [
+      { set: 'viking', typeId: 1, record: { tribeId: 1, editName: 'viking headquarters' }, stageLevels: [0] },
+      { set: 'viking', typeId: 2, record: { tribeId: 1, editName: 'viking home' }, stageLevels: [0] },
+      { set: 'viking', typeId: 3, record: { tribeId: 1, editName: 'viking home' }, stageLevels: [1] },
+      { set: 'viking', typeId: 18, record: { tribeId: 1, editName: 'viking tailor' }, stageLevels: [0] },
+      { set: 'viking', typeId: 19, record: { tribeId: 1, editName: 'viking tailor' }, stageLevels: [1] },
     ],
     jobs: [
       { typeId: 8, id: 'collector' },

@@ -24,7 +24,7 @@ function lattice() {
 }
 
 const hq = (id: string, seat: number, hx: number) =>
-  ({ id, kind: 'building', hx, hy: 10, seat, house: HQ, level: 0 }) as const;
+  ({ id, kind: 'building', hx, hy: 10, seat, houseType: HQ, set: 'viking' }) as const;
 
 function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number; count: number }[] = []) {
   const { map } = openedFixture();
@@ -36,12 +36,12 @@ function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number
  *  the other houses have no door. */
 const WELL = 'viking well';
 const SHIPYARD = 'viking shipyard';
-const houseWater = ({ house }: { readonly house: string }) =>
-  house === SHIPYARD ? null : { door: house === WELL ? { dx: 1, dy: 0 } : null };
+const houseWater = ({ houseType }: { readonly houseType: string }) =>
+  houseType === SHIPYARD ? null : { door: houseType === WELL ? { dx: 1, dy: 0 } : null };
 
 const found = (model: ReturnType<typeof mapWith>) =>
   groundFindings(model, mapGround(lattice(), SIZE.width, SIZE.height), {
-    isHeadquarters: ({ house }) => house === HQ,
+    isHeadquarters: ({ houseType }) => houseType === HQ,
     houseWater,
   }).map((finding) => ({
     check: finding.check,
@@ -86,7 +86,7 @@ describe('the checks of the ground', () => {
 
   it('names a house the game leaves out for its door or anchor in water, a ship house as a unit off land', () => {
     const house = (id: string, name: string, hx: number) =>
-      ({ id, kind: 'building', hx, hy: 4, seat: 0, house: name, level: 0 }) as const;
+      ({ id, kind: 'building', hx, hy: 4, seat: 0, houseType: name, set: 'viking' }) as const;
     const model = mapWith({
       seats: [seatRow(0, 'blue', { control: 'human' })],
       units: [

@@ -81,7 +81,7 @@ export interface SelectToolDeps {
   /** The name of the one unit of a removal, for its step. */
   readonly unitName: (id: string) => string | null;
   readonly toast: (text: string) => void;
-  /** Whether a building of `house` at `level` is a headquarters, which a removal asks about. */
+  /** Whether a building of `house` is a headquarters, which a removal asks about. */
   readonly isHeadquarters: HeadquartersTest;
   /** A question closed: the keyboard goes back to the panel. */
   readonly keyboardBack: () => void;

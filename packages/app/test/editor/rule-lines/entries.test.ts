@@ -10,9 +10,10 @@ import { NO_CHOICES, STORED_NAMES } from '../support/rules-stage.js';
 /** The characters of a rule's sentence its entry keeps. */
 const SENTENCE_START = 56;
 const HOUSES = [
-  { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },
-  { slug: 'frank hq', level: 0, tribe: 'frank', name: 'Zamek' },
-  { slug: 'frank hq', level: 1, tribe: 'frank', name: 'Zamek (poziom 2)' },
+  { slug: 'headquarters', set: 'viking', stage: 0, tribe: 'viking', name: 'Siedziba' },
+  { slug: 'headquarters', set: 'frank', variant: 'castle', stage: 0, tribe: 'frank', name: 'Zamek' },
+  { slug: 'headquarters', set: 'frank', variant: 'castle', stage: 1, tribe: 'frank', name: 'Zamek' },
+  { slug: 'gate', set: 'ramparts', stage: 0, tribe: undefined, name: 'Brama' },
 ];
 
 async function source(script = rulesScript()) {
@@ -88,18 +89,25 @@ describe('the entries of a slot list', () => {
     ]);
   });
 
-  it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
+  it("offers the looks of the seat's people and of the sets every nation shares, and every look without a seat", async () => {
     const from = await source();
     const house = (seat: number | null) =>
       slotChoices({ kind: 'house' }, from, {
         list: 'actions',
         line: { ...blankResult('spawnBuilding'), seat } as ActionLine,
       });
+    const castle = { label: 'Zamek', detail: 'castle', value: 'headquarters' };
     expect(house(2)).toEqual([
-      { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
-      { label: 'Zamek (poziom 2)', value: 'frank hq', with: { level: 1 } },
+      { ...castle, with: { set: 'frank', variant: 'castle', stage: 0 } },
+      { ...castle, with: { set: 'frank', variant: 'castle', stage: 1 } },
+      { label: 'Brama', value: 'gate', with: { set: 'ramparts', variant: undefined, stage: 0 } },
     ]);
-    expect(house(null)?.map((entry) => entry.detail)).toEqual(['viking', 'frank', 'frank']);
+    expect(house(null)?.map((entry) => entry.detail)).toEqual([
+      'viking',
+      'frank · castle',
+      'frank · castle',
+      undefined,
+    ]);
   });
 
   it('lists the closed chests apart from the other objects, and names what each contents type hands out', async () => {

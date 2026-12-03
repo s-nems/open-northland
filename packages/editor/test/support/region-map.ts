@@ -26,8 +26,8 @@ export const HEADQUARTERS = { hx: 40, hy: 36 } as const;
 
 /** The house record the tests take for a headquarters. */
 export const HEADQUARTERS_HOUSE = 'viking hq';
-export const isHeadquarters = ({ house }: { readonly house: string }): boolean =>
-  house === HEADQUARTERS_HOUSE;
+export const isHeadquarters = ({ houseType }: { readonly houseType: string }): boolean =>
+  houseType === HEADQUARTERS_HOUSE;
 
 /** The road kind of the road's middle node. */
 export const EARTH_ROAD = 'overlay road earth';
@@ -94,7 +94,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
       groups: [{ id: 'ga7', kind: 'animals', label: 'Stado' }],
       units: [
         ...script.units,
-        { id: 'u3', kind: 'building', ...INSIDE.house, seat: 0, house: 'viking home', level: 0 },
+        { id: 'u3', kind: 'building', ...INSIDE.house, seat: 0, houseType: 'viking home', set: 'viking' },
         {
           id: 'u4',
           ...person,
@@ -108,7 +108,14 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
         { id: 'u8', kind: 'animal', ...INSIDE.sheep, seat: 'wild', species: 'sheep', group: 'ga7' },
         { id: 'u9', kind: 'signpost', ...INSIDE.post, seat: 0 },
         { id: 'u10', ...person, ...BELOW_REGION },
-        { id: 'u11', kind: 'building', ...HEADQUARTERS, seat: 1, house: HEADQUARTERS_HOUSE, level: 0 },
+        {
+          id: 'u11',
+          kind: 'building',
+          ...HEADQUARTERS,
+          seat: 1,
+          houseType: HEADQUARTERS_HOUSE,
+          set: 'viking',
+        },
       ],
       families: [
         { kind: 'couple', woman: 'u6', man: 'u4' },

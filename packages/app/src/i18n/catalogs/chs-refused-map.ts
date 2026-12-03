@@ -63,10 +63,21 @@ export const chsRefusedMap = {
         one: '地图使用了此版本游戏中没有的居民外观：{names}。',
         many: '地图使用了此版本游戏中没有的居民外观：{names}。',
       },
+      buildingSet: {
+        one: '地图使用了此版本游戏中没有的建筑套组：{names}。',
+        many: '地图使用了此版本游戏中没有的建筑套组：{names}。',
+      },
     },
     name: '“{name}”',
     moreNames: '{names}，另外还有 {count} 项',
-    missingHouseLevel: '地图使用了 {level} 级的建筑“{name}”，而此版本游戏中没有该等级。',
+    buildingNotInSet: '地图使用了套组“{set}”中的建筑“{houseType}”，而此版本游戏的该套组中没有这种建筑。',
+    buildingVariantRequired: '地图使用了套组“{set}”中的建筑“{houseType}”，却没有说明是它的哪一种外观。',
+    unknownBuildingVariant:
+      '地图使用了套组“{set}”中建筑“{houseType}”的外观“{variant}”，而此版本游戏中没有这种外观。',
+    buildingStageOutOfRange:
+      '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有 {stages} 个阶段。',
+    buildingNotStaged:
+      '地图使用了套组“{set}”中处于第 {stage} 阶段的建筑“{houseType}”，而此版本游戏中它只有一个阶段。',
     unfitEquipment: '职业为“{job}”的人持有“{good}”，而该职业不能在这个装备栏携带它。',
     unfitBody: '儿童（“{job}”）有自己的生命值或大小，但儿童的生命值和大小取决于其年龄。',
     notEquipment: '某条规则给人员“{good}”，但他们的任何装备栏都放不下它。',

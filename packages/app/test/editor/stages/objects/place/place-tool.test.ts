@@ -296,7 +296,7 @@ function buildingOver(
   cleared: ErasedObjects,
   script: () => ScriptDocument | undefined,
 ): { readonly owned: OwnedPlacing; readonly entry: CatalogueEntry } {
-  const building = { kind: 'building', seat: 0, house: 'hq', level: 0 } as const;
+  const building = { kind: 'building', seat: 0, houseType: 'hq', set: 'viking' } as const;
   return {
     owned: {
       ...NO_OWNED,
@@ -408,8 +408,8 @@ describe('the place tool', () => {
       id: 'u5',
       kind: 'building',
       seat: 1,
-      house: 'barracks',
-      level: 0,
+      houseType: 'barracks',
+      set: 'viking',
       hx: 4,
       hy: 0,
     } as const;

@@ -38,8 +38,8 @@ const headquarters = (id: string, seat: number, at: MapNode) => ({
   id,
   kind: 'building',
   seat,
-  house: HQ,
-  level: 0,
+  houseType: HQ,
+  set: 'viking',
   ...at,
 });
 
@@ -91,7 +91,7 @@ function mapOver(
     script,
     terrain,
     ground,
-    isHeadquarters: ({ house }: { readonly house: string }) => house === HQ,
+    isHeadquarters: ({ houseType }: { readonly houseType: string }) => houseType === HQ,
     measure: () => undefined,
   };
 }
@@ -143,7 +143,7 @@ describe('the comparison’s rows', () => {
         person('u5', 102),
         // 32 hexes west of the headquarters, past the start's surroundings.
         person('u6', 68),
-        { id: 'u7', kind: 'building', seat: 2, house: 'well', level: 0, hx: 110, hy: 36 },
+        { id: 'u7', kind: 'building', seat: 2, houseType: 'well', set: 'viking', hx: 110, hy: 36 },
       ]),
       createWalkFlood(),
       RADIUS,
@@ -177,7 +177,7 @@ describe('the comparison’s rows', () => {
             stock: [{ good: 'wood', amount: 20 }],
           },
           crew('u9', 5),
-          { id: 'u10', kind: 'building', seat: 6, house: 'well', level: 0, hx: 80, hy: 10 },
+          { id: 'u10', kind: 'building', seat: 6, houseType: 'well', set: 'viking', hx: 80, hy: 10 },
           { id: 'u11', kind: 'person', seat: 6, hx: 84, hy: 10, tribe: 'viking', job: 'woman' },
         ],
         [seatRow(5, 'cyan'), seatRow(6, 'purple')],

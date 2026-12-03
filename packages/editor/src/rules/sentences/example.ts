@@ -45,7 +45,10 @@ const EXAMPLE_VALUES = {
   vehicleType: 'ship_small',
   good: 'wood',
   houseType: 'barracks',
-  house: 'viking barracks',
+  building: 'barracks',
+  buildingSet: 'viking',
+  buildingVariant: undefined,
+  buildingStage: 0,
   landscape: 'pine 01',
   point: POINT,
   pointOrClear: POINT,
@@ -135,6 +138,8 @@ function exampleLine<Line extends TypedLine>(blank: Line, fields: readonly LineF
   const filled: Record<string, unknown> = { ...blank };
   let seated = false;
   for (const field of fields) {
+    // A field the line may leave out stays out.
+    if (field.optional === true || 'default' in field) continue;
     const neutral = row.optional?.[field.name];
     if (neutral === undefined) {
       const seat = SEAT_VALUES.has(field.value);
@@ -164,10 +169,9 @@ function exampleNames(context: SentenceContext): SentenceNames {
       ? undefined
       : { ...numberedGroup(kind, idNumber(GROUPS[kind])), label: labels[kind] };
   };
-  const { content, building, stance, sound, chestType } = context.names;
+  const { content, stance, sound, chestType } = context.names;
   return {
     content,
-    building,
     stance,
     sound,
     chestType,

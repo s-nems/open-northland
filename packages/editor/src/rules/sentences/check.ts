@@ -1,6 +1,6 @@
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
 import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
-import { readInWords } from '../slots.js';
+import { isBuildingPart, readInWords } from '../slots.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
 import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
@@ -70,10 +70,9 @@ const EXPECTED: Expected = {
 };
 
 /** The fields a template may show: a flag or a closed choice is read by the template's reading,
- *  never printed, and a building's level is part of the building's name. */
+ *  never printed, and a building's set, variant and stage are picked with its house type. */
 export function shownFields(fields: readonly LineField[]): readonly LineField[] {
-  const absorbed = fields.some((field) => field.value === 'house') ? 'level' : undefined;
-  return fields.filter((field) => !readInWords(field) && field.name !== absorbed);
+  return fields.filter((field) => !readInWords(field) && !isBuildingPart(field));
 }
 
 /** Each form of an entry by its reading and plural form: `on`, `on/few`, `few`. */

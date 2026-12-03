@@ -119,20 +119,20 @@ describe('what a start holds', () => {
         hx: 100,
         hy: 100,
         seat: 0,
-        house: 'hq',
-        level: 0,
+        houseType: 'hq',
+        set: 'viking',
         stock: [
           { good: 'wood', amount: 10 },
           { good: 'stone', amount: 5 },
         ],
       },
-      { id: 'u2', kind: 'building', hx: 106, hy: 100, seat: 0, house: 'well', level: 0 },
+      { id: 'u2', kind: 'building', hx: 106, hy: 100, seat: 0, houseType: 'well', set: 'viking' },
       { id: 'u3', kind: 'person', hx: 102, hy: 102, seat: 0, tribe: 'viking', job: 'woman' },
       { id: 'u4', kind: 'person', hx: 98, hy: 102, seat: 0, tribe: 'viking', job: 'scout' },
       { id: 'u5', kind: 'animal', hx: 96, hy: 100, seat: 0, species: 'cow' },
     ] as Unit[];
     const script = playersScript({ seats: [seatRow(0, 'blue')], units });
-    const start = startOf(script, 0, ({ house }) => house === 'hq', 200, 200);
+    const start = startOf(script, 0, ({ houseType }) => houseType === 'hq', 200, 200);
     if (start === null) throw new Error('the seat has a headquarters');
     expect(goodsIn(start.units)).toBe(15);
   });

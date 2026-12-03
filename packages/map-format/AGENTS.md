@@ -24,7 +24,8 @@ relative path and mirror `src/`.
   bounds, a map's files, assets and picture reading, the meta document, rules fingerprint, version.
 - `content/`: the pack names a map may hold, the alias rewrite, the conversion view.
 - `terrain/`: the terrain document, its lanes decoded and encoded, the lane codec, ground materials.
-- `script/`: the script document, typed lines and their kinds, masks, computer seats.
+- `script/`: the script document, a building's identity, typed lines and their kinds, masks,
+  computer seats.
 - `modules/`: the script's modules, their fit paths and their texts.
 - `texts/`: the texts and briefing documents, and the documents read in the format's own shape.
 - `derive/` computed lanes, `validate/` the loader's check, `lower/` to the world build, `migrate/`

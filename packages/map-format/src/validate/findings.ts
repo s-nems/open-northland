@@ -23,7 +23,7 @@ export const CONTENT_NAME_KINDS = [
   'good',
   'vehicle',
   'houseType',
-  'house',
+  'buildingSet',
   'landscape',
   'pattern',
   'experienceTrack',
@@ -49,6 +49,14 @@ type Mismatch = {
   readonly expected: string;
   readonly found: string;
 };
+/** A building by its house type and set, checked against data pack `pack` when the map was saved. */
+type OfBuilding = {
+  readonly houseType: string;
+  readonly set: string;
+  readonly pack?: string;
+};
+/** A building's look; `variant` is absent for the one look of its type that has none. */
+type OfLook = OfBuilding & { readonly variant?: string };
 
 /**
  * Why the game refuses a map, `<stage>.<camelCase>`, with what each reason tells its reader. Ids are
@@ -105,7 +113,16 @@ export interface RefusalParams {
   /** `pack` is the data pack the map's names were checked against when it was saved, absent for a
    *  converted original, which was never checked. */
   'contentNames.missing': { readonly kind: ContentNameKind; readonly name: string; readonly pack?: string };
-  'contentNames.missingHouseLevel': { readonly name: string; readonly level: number; readonly pack?: string };
+  /** A building's set has no look of its house type. */
+  'contentNames.buildingNotInSet': OfBuilding;
+  /** A building names no variant, and every look of its type in its set has one. */
+  'contentNames.buildingVariantRequired': OfBuilding;
+  /** A building names a variant its type has no look of in its set. */
+  'contentNames.unknownBuildingVariant': OfBuilding & { readonly variant: string };
+  /** A building stands at a stage past the `stages` its look has. */
+  'contentNames.buildingStageOutOfRange': OfLook & { readonly stage: number; readonly stages: number };
+  /** A building of a look with one stage stands at a later one. */
+  'contentNames.buildingNotStaged': OfLook & { readonly stage: number };
   /** A placed person holds a good in a slot it does not fill, or one his job may not hold. */
   'contentNames.unfitEquipment': { readonly job: string; readonly good: string };
   /** A placed person whose job keeps his stage's body, a baby's or a child's, has hit points or a size
@@ -173,7 +190,11 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'references.subMapStartsItself': true,
   'references.subMapCycle': true,
   'contentNames.missing': true,
-  'contentNames.missingHouseLevel': true,
+  'contentNames.buildingNotInSet': true,
+  'contentNames.buildingVariantRequired': true,
+  'contentNames.unknownBuildingVariant': true,
+  'contentNames.buildingStageOutOfRange': true,
+  'contentNames.buildingNotStaged': true,
   'contentNames.unfitEquipment': true,
   'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,

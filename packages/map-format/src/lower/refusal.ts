@@ -7,7 +7,9 @@ export type LowerRefusal =
   /** Two things of one scope share an id. */
   | 'repeatedId'
   /** A content name the running content has no record for. */
-  | 'unknownName';
+  | 'unknownName'
+  /** A building whose set, type, variant and stage name no look of the running content. */
+  | 'unknownBuilding';
 
 /** A script document the game cannot build a world from; `where` is the path of the value. */
 export class ScriptNotLowered extends Error {

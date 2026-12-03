@@ -9,8 +9,16 @@ type Entity = WorldSnapshot['entities'][number];
 
 const HOME = 5;
 const HUT = 7;
-const HOUSE: Unit = { id: 'u1', kind: 'building', hx: 10, hy: 10, seat: 0, house: 'home', level: 0 };
-const HUT_UNIT: Unit = { id: 'u2', kind: 'building', hx: 20, hy: 12, seat: 1, house: 'hut', level: 0 };
+const HOUSE: Unit = { id: 'u1', kind: 'building', hx: 10, hy: 10, seat: 0, houseType: 'home', set: 'viking' };
+const HUT_UNIT: Unit = {
+  id: 'u2',
+  kind: 'building',
+  hx: 20,
+  hy: 12,
+  seat: 1,
+  houseType: 'hut',
+  set: 'viking',
+};
 const WOMAN: Unit = { id: 'u3', kind: 'person', hx: 14, hy: 11, seat: 0, tribe: 'viking', job: 'woman' };
 const BOAR: Unit = { id: 'u4', kind: 'animal', hx: 30, hy: 30, seat: 'wild', species: 'boars' };
 /** How far a walker went in the world's first tick, in fixed-point tile units: a sixteenth of a tile. */
@@ -139,8 +147,8 @@ describe('the unit edits drawn over a built world', () => {
 
   it('draws no added unit whose look the world holds none of, and keeps a changed one’s look where it moved', () => {
     const join = joinUnits(BUILT, UNITS);
-    const stranger: Unit = { ...HOUSE, id: 'u9', house: 'tower' };
-    const upgraded: Unit = { ...HOUSE, level: 1, hx: 16 };
+    const stranger: Unit = { ...HOUSE, id: 'u9', houseType: 'tower' };
+    const upgraded: Unit = { ...HOUSE, stage: 1, hx: 16 };
     const { snapshot, edited } = drawUnitEdits(join, [upgraded, HUT_UNIT, WOMAN, BOAR, stranger]);
     expect(ids(snapshot)).toEqual(ids(BUILT));
     expect(snapshot.entities[0]?.components.Building).toEqual(BUILT.entities[0]?.components.Building);
@@ -150,7 +158,7 @@ describe('the unit edits drawn over a built world', () => {
 
   it('gives a unit whose look changed to one the world holds that look, under its own id', () => {
     const join = joinUnits(BUILT, UNITS);
-    const rebuilt: Unit = { ...HUT_UNIT, house: 'home', seat: 0 };
+    const rebuilt: Unit = { ...HUT_UNIT, houseType: 'home', seat: 0 };
     const { snapshot } = drawUnitEdits(join, [HOUSE, rebuilt, WOMAN, BOAR]);
     expect(snapshot.entities[1]).toMatchObject({ id: 2, components: { Building: { buildingType: HOME } } });
     expect(nodes(snapshot)[2]).toEqual({ hx: 20, hy: 12 });

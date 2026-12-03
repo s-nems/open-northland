@@ -67,11 +67,23 @@ export const enRefusedMap = {
         one: 'The map uses a settler look this version of the game does not have: {names}.',
         many: 'The map uses settler looks this version of the game does not have: {names}.',
       },
+      buildingSet: {
+        one: 'The map uses a set of buildings this version of the game does not have: {names}.',
+        many: 'The map uses sets of buildings this version of the game does not have: {names}.',
+      },
     },
     name: '“{name}”',
     moreNames: '{names} and {count} more',
-    missingHouseLevel:
-      'The map uses the building “{name}” at level {level}, which this version of the game does not have.',
+    buildingNotInSet:
+      'The map uses the building “{houseType}” from the set “{set}”, which has no such building in this version of the game.',
+    buildingVariantRequired:
+      'The map uses the building “{houseType}” from the set “{set}” without saying which of its looks it means.',
+    unknownBuildingVariant:
+      'The map uses the look “{variant}” of the building “{houseType}” from the set “{set}”, which this version of the game does not have.',
+    buildingStageOutOfRange:
+      'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has only {stages} stages of it.',
+    buildingNotStaged:
+      'The map uses the building “{houseType}” from the set “{set}” at stage {stage}, and this version of the game has it at one stage only.',
     unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
     unfitBody: 'A child (“{job}”) has hit points or a size of its own, but a child has those of its age.',
     notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',

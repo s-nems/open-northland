@@ -7,6 +7,10 @@ import { NO_PEOPLE_NAME } from '../../src/lower/units.js';
 import { ScriptDocument } from '../../src/script/document.js';
 import { rule, script, scriptWithRules } from '../validate/fixture.js';
 
+const VIKING_HALL = { tribeId: 1, editName: 'viking hall' };
+/** The record level each stage of the hall stands at. */
+const HALL_LEVELS = [0, 2, 5];
+
 const ROWS: LoweringRows = {
   tribes: [
     { typeId: 1, id: 'viking' },
@@ -22,7 +26,24 @@ const ROWS: LoweringRows = {
     { typeId: 4, id: 'wood' },
     { typeId: 5, id: 'stone' },
   ],
-  buildings: [{ typeId: 7, id: 'tower', kind: 'military' }],
+  buildings: [
+    { typeId: 7, id: 'tower', kind: 'military' },
+    { typeId: 3, id: 'home' },
+    { typeId: 4, id: 'farm' },
+  ],
+  buildingSets: [{ id: 'viking', nation: 1 }],
+  // A home of two looks, one of them of three stages at the record levels a pack may leave gaps between.
+  buildingLooks: [
+    { set: 'viking', typeId: 3, variant: 'hall', record: VIKING_HALL, stageLevels: HALL_LEVELS },
+    {
+      set: 'viking',
+      typeId: 3,
+      variant: 'hut',
+      record: { tribeId: 1, editName: 'viking hut' },
+      stageLevels: [0],
+    },
+    { set: 'viking', typeId: 4, record: { tribeId: 1, editName: 'viking farm' }, stageLevels: [0] },
+  ],
   jobExperience: [{ typeId: 30, id: 'carrying' }],
 };
 
@@ -55,6 +76,18 @@ const GROUPS = [
   { id: 'gp200', kind: 'people' },
   { id: 'go31', kind: 'buildings' },
 ];
+
+/** A line that puts up the hall at its first stage. */
+const SPAWN_HALL = {
+  kind: 'spawnBuilding',
+  seat: 1,
+  houseType: 'home',
+  set: 'viking',
+  variant: 'hall',
+  built: true,
+  point: 'p1',
+  into: 'go31',
+};
 
 describe('lowerScript, rules', () => {
   it('lowers a typed line to the goal or result the game runs, each field under its parameter', () => {
@@ -90,6 +123,8 @@ describe('lowerScript, rules', () => {
             { kind: 'travelToMap', map: { campaign: 0, mission: 52190 } },
             { kind: 'setGateOpen', seat: 1, point: 'p1', open: true },
             { kind: 'equipPeople', people: 'gp200', good: 'mead' },
+            { ...SPAWN_HALL, stage: 2 },
+            { ...SPAWN_HALL, houseType: 'farm', variant: undefined },
           ],
         ),
         rule('r1', [], []),
@@ -128,6 +163,25 @@ describe('lowerScript, rules', () => {
         { opcode: 'StartSubMission', campaignId: 0, mapId: 52190 },
         { opcode: '1 Open/0 CloseWallGate', player: 1, point: { hx: 64, hy: 40 }, flag: true },
         { opcode: 'EquipHumans', humanId: 200, good: name('mead') },
+        // A building reaches the game as its look, and its stage as the record level the stage stands at.
+        {
+          opcode: 'SetHouse',
+          player: 1,
+          houseName: { ref: 'look', houseType: 'home', set: 'viking', variant: 'hall', stage: 2 },
+          level: HALL_LEVELS[2],
+          built: true,
+          point: { hx: 64, hy: 40 },
+          objectId: 31,
+        },
+        {
+          opcode: 'SetHouse',
+          player: 1,
+          houseName: { ref: 'look', houseType: 'farm', set: 'viking' },
+          level: 0,
+          built: true,
+          point: { hx: 64, hy: 40 },
+          objectId: 31,
+        },
       ],
     });
   });
@@ -523,8 +577,10 @@ describe('lowerScript, units', () => {
           hx: 10,
           hy: 12,
           seat: 1,
-          house: 'viking home',
-          level: 2,
+          houseType: 'home',
+          set: 'viking',
+          variant: 'hall',
+          stage: 2,
           group: 'go31',
           stock: [{ good: 'wood', amount: 30 }],
           conditionPct: 40,
@@ -574,7 +630,7 @@ describe('lowerScript, units', () => {
         },
         { id: 'u5', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'bears', behavior: ['fixedPlace'] },
         { id: 'u6', kind: 'signpost', hx: 3, hy: 3, seat: 0 },
-        { id: 'u7', kind: 'building', hx: 14, hy: 12, seat: 0, house: 'viking farm', level: 0 },
+        { id: 'u7', kind: 'building', hx: 14, hy: 12, seat: 0, houseType: 'farm', set: 'viking' },
         { id: 'u8', kind: 'person', hx: 13, hy: 13, seat: 0, noPeople: true },
       ],
       families: [
@@ -585,8 +641,10 @@ describe('lowerScript, units', () => {
     expect(lowered(document).entities).toEqual({
       buildings: [
         {
-          name: 'viking home',
-          level: 2,
+          houseType: 'home',
+          set: 'viking',
+          variant: 'hall',
+          stage: 2,
           player: 1,
           hx: 10,
           hy: 12,
@@ -594,7 +652,7 @@ describe('lowerScript, units', () => {
           goods: [{ name: 'wood', count: 30 }],
           conditionPct: 40,
         },
-        { name: 'viking farm', level: 0, player: 0, hx: 14, hy: 12 },
+        { houseType: 'farm', set: 'viking', stage: 0, player: 0, hx: 14, hy: 12 },
       ],
       vehicles: [{ tribe: 'viking', type: 'ship', player: 0, hx: 4, hy: 4 }],
       humans: [
@@ -700,5 +758,17 @@ describe('lowerScript, refusals', () => {
     expect(refusal(script({ units: [{ ...stranger, experience: [{ track: 'flying', amount: 1 }] }] }))).toBe(
       'unknownName units.0.experience.0.track (flying)',
     );
+  });
+
+  it('refuses a building that names no look, on a unit and on a line, with what it misses', () => {
+    const placed = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0 };
+    const unit = (house: Fields) => refusal(script({ units: [{ ...placed, ...house }] }));
+    expect(unit({ houseType: 'home', set: 'viking' })).toBe('unknownBuilding units.0 (variantRequired)');
+    expect(unit({ houseType: 'tower', set: 'viking' })).toBe('unknownBuilding units.0 (typeNotInSet)');
+    expect(unit({ houseType: 'farm', set: 'viking', stage: 1 })).toBe(
+      'unknownBuilding units.0 (stageOnUnstagedLook)',
+    );
+    const line = withAction({ ...SPAWN_HALL, stage: HALL_LEVELS.length }, { places: PLACES, groups: GROUPS });
+    expect(refusal(line)).toBe('unknownBuilding rules.r0.actions.0.houseType (stageOutOfRange)');
   });
 });

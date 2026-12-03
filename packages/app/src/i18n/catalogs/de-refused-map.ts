@@ -65,11 +65,23 @@ export const deRefusedMap = {
         one: 'Die Karte verwendet ein Siedleraussehen, das diese Spielversion nicht hat: {names}.',
         many: 'Die Karte verwendet Siedleraussehen, die diese Spielversion nicht hat: {names}.',
       },
+      buildingSet: {
+        one: 'Die Karte verwendet einen Gebäudesatz, den diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Gebäudesätze, die diese Spielversion nicht hat: {names}.',
+      },
     },
     name: '„{name}“',
     moreNames: '{names} und {count} weitere',
-    missingHouseLevel:
-      'Die Karte verwendet das Gebäude „{name}“ auf Stufe {level}, die diese Spielversion nicht hat.',
+    buildingNotInSet:
+      'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“, der in dieser Spielversion kein solches Gebäude hat.',
+    buildingVariantRequired:
+      'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“, ohne zu sagen, welches seiner Aussehen gemeint ist.',
+    unknownBuildingVariant:
+      'Die Karte verwendet das Aussehen „{variant}“ des Gebäudes „{houseType}“ aus dem Satz „{set}“, das diese Spielversion nicht hat.',
+    buildingStageOutOfRange:
+      'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“ in Baustufe {stage}, und diese Spielversion hat davon nur {stages} Baustufen.',
+    buildingNotStaged:
+      'Die Karte verwendet das Gebäude „{houseType}“ aus dem Satz „{set}“ in Baustufe {stage}, und diese Spielversion hat davon nur eine Baustufe.',
     unfitEquipment:
       'Eine Person mit dem Beruf „{job}“ trägt „{good}“, das dieser Beruf an dieser Stelle nicht tragen kann.',
     unfitBody:

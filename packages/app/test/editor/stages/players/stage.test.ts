@@ -308,7 +308,7 @@ describe('the Players stage', () => {
 
   it('deleting a player that holds units asks first with their counts and the rules it empties, as one undo step', async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
       { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
     ];
@@ -366,7 +366,7 @@ describe('the Players stage', () => {
   });
 
   it("an offer in a building of no group makes the building's own group, one undo step, and says a person's seat does not trade", async () => {
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' }];
     const { model, history, stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue', { control: 'human' })], units },
       'scenario',
@@ -405,8 +405,8 @@ describe('the Players stage', () => {
 
   it('offers no trade at a vehicle’s house, which the game stands on the map as its vehicle', async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
-      { id: 'u2', kind: 'building', hx: 110, hy: 100, seat: 0, house: CART_HOUSE, level: 0 },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
+      { id: 'u2', kind: 'building', hx: 110, hy: 100, seat: 0, houseType: CART_HOUSE, set: 'viking' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -422,8 +422,8 @@ describe('the Players stage', () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
-      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, house: HQ, level: 0, group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
+      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, houseType: HQ, set: 'viking', group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -437,7 +437,7 @@ describe('the Players stage', () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [{ id: 'go1', kind: 'buildings', trades: [offer] }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
     ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -452,7 +452,7 @@ describe('the Players stage', () => {
     const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
     const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 59 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -469,7 +469,7 @@ describe('the Players stage', () => {
     const offer = { give: { good: 'wood', amount: 5000 }, take: { good: 'iron', amount: 1 } };
     const groups = [{ id: 'go1', kind: 'buildings', trades: Array.from({ length: 61 }, () => offer) }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'go1' },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'go1' },
     ];
     await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
@@ -497,7 +497,7 @@ describe('the Players stage', () => {
   });
 
   it('an undo under the delete question closes it and deletes nothing', async () => {
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 }];
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, houseType: HQ, set: 'viking' }];
     const seats = [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')];
     const { model, history } = await openPlayersStage({ seats, units }, 'scenario');
     selectSeat(0);
@@ -651,7 +651,7 @@ describe('the Players stage', () => {
     expect(parts).toContain('units');
     expect(model.main.script.units[0]).toMatchObject({
       kind: 'building',
-      house: HQ,
+      houseType: HQ,
       hx: 50,
       hy: 50,
       seat: 0,
@@ -690,7 +690,9 @@ describe('the Players stage', () => {
 
   it('the arrows step a count and walk the kits, never the map', async () => {
     const stock = [{ good: 'wood', amount: 10 }];
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock }];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', stock },
+    ];
     const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     selectSeat(0);
     openDetailTab(DETAIL_TAB.start);
@@ -777,8 +779,8 @@ describe('the Players stage', () => {
 
   it("a copy over another player's start asks first with its counts, and the toast counts kits and papers apart", async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
-      { id: 'u2', kind: 'building', hx: 150, hy: 150, seat: 1, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
+      { id: 'u2', kind: 'building', hx: 150, hy: 150, seat: 1, houseType: HQ, set: 'viking' },
       { id: 'u3', kind: 'person', hx: 152, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
       { id: 'u4', kind: 'person', hx: 154, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
     ];
@@ -802,7 +804,7 @@ describe('the Players stage', () => {
 
   it('shows what the start holds read only, with no add control, and its link selects the headquarters in Obiekty', async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
       { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
@@ -826,7 +828,7 @@ describe('the Players stage', () => {
   });
 
   it('the rules that count the start are linked beside the kit', async () => {
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' }];
     const counting = { kind: 'buildingCount', seat: 0, houseType: 'house', count: 3, into: 'none' };
     const rule = {
       id: 'r1',
@@ -848,7 +850,7 @@ describe('the Players stage', () => {
 
   it("„Przestaw” moves a start's units together by its headquarters' offset as one step, which an undo shows", async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
     ];
     const { model, history, armed, stage, revealed, placesShown } = await openPlayersStage(
@@ -882,7 +884,7 @@ describe('the Players stage', () => {
 
   it('the stock steps by count, a typed count past the top takes the top and says so, and a kit replaces it', async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
       { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
@@ -936,10 +938,10 @@ describe('the Players stage', () => {
     const woman = (id: string, hx: number, seat: number) =>
       ({ id, kind: 'person', hx, hy: 100, seat, tribe: 'viking', job: 'woman' }) as const;
     const units = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 1, house: HQ, level: 0 },
-      { id: 'u2', kind: 'building', hx: 100, hy: 100, seat: 2, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 1, houseType: HQ, set: 'viking' },
+      { id: 'u2', kind: 'building', hx: 100, hy: 100, seat: 2, houseType: HQ, set: 'viking' },
       woman('u3', 102, 2),
-      { id: 'u4', kind: 'building', hx: 160, hy: 160, seat: 3, house: FRANK_HQ, level: 0 },
+      { id: 'u4', kind: 'building', hx: 160, hy: 160, seat: 3, houseType: FRANK_HQ, set: 'viking' },
     ];
     const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green'), seatRow(3, 'yellow')];
     const { model } = await openPlayersStage({ seats, units: [...units, woman('u5', 20, 0)] }, 'skirmish');
@@ -963,7 +965,7 @@ describe('the Players stage', () => {
     click(control('start.kit.modest') as Element);
     await drawn();
     expect(pressed()).toBe('Skromny');
-    expect(model.main.script.units.find((unit) => unit.id === 'u4')).toMatchObject({ house: FRANK_HQ });
+    expect(model.main.script.units.find((unit) => unit.id === 'u4')).toMatchObject({ houseType: FRANK_HQ });
   });
 
   it('„Sama kwatera” empties a kit’s start to its headquarters, and places one alone for a player without', async () => {
@@ -983,7 +985,7 @@ describe('the Players stage', () => {
     await drawn();
     expect(document.querySelector('.editor-dialog')).toBeNull();
     expect(own()).toEqual([
-      { id: expect.any(String), kind: 'building', seat: 0, house: HQ, level: 0, hx: 50, hy: 50 },
+      { id: expect.any(String), kind: 'building', seat: 0, houseType: HQ, set: 'viking', hx: 50, hy: 50 },
     ]);
     expect(history.nextUndo?.name).toEqual({ key: 'players.steps.kit', params: { seat: 0 } });
     selectSeat(1);
@@ -991,14 +993,14 @@ describe('the Players stage', () => {
     armed.current?.picked({ col: 150, row: 150 }, 0, PRESS);
     await drawn();
     expect(model.main.script.units.filter((unit) => unit.seat === 1)).toEqual([
-      { id: expect.any(String), kind: 'building', seat: 1, house: HQ, level: 0, hx: 150, hy: 150 },
+      { id: expect.any(String), kind: 'building', seat: 1, houseType: HQ, set: 'viking', hx: 150, hy: 150 },
     ]);
   });
 
   it('„Brak” asks what goes, takes the headquarters with its stock, keeps the people, and an undo brings it back', async () => {
     const stock = [{ good: 'wood', amount: 10 }];
     const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock },
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', stock },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
     const { model, history, stage } = await openPlayersStage(
@@ -1035,7 +1037,7 @@ describe('the Players stage', () => {
 
   it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
     const units = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
       { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'gp1' },
       { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, tribe: 'viking', job: 'woman' },
       { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },

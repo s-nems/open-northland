@@ -66,7 +66,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
 
 /** The fixture's headquarters: house `hq` at any level. */
 const HEADQUARTERS_HOUSE = 'hq';
-const isHeadquarters = ({ house }: { readonly house: string }) => house === HEADQUARTERS_HOUSE;
+const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === HEADQUARTERS_HOUSE;
 
 const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
 
@@ -173,7 +173,7 @@ describe('the question before erasing animals of a group', () => {
         groups: [{ id: 'go3', kind: 'buildings', trades: [offer, offer] }],
         units: [
           ...script.units.map((unit) => (unit.kind === 'person' ? { ...unit, home: 'u9' as const } : unit)),
-          { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, house: 'home', level: 0, group: 'go3' },
+          { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, houseType: 'home', set: 'viking', group: 'go3' },
         ],
       },
       ['units'],
@@ -237,7 +237,7 @@ describe('the question before removing a headquarters', () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
     const building = (id: `u${number}`, house: string) =>
-      ({ id, kind: 'building', hx: 6, hy: 6, seat: 0, house, level: 0 }) as const;
+      ({ id, kind: 'building', hx: 6, hy: 6, seat: 0, houseType: house, set: 'viking' }) as const;
     model.setDocument(
       null,
       'script',

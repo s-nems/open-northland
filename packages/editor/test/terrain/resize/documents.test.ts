@@ -33,11 +33,11 @@ function everyNode(): ScriptDocument {
         work: 'u2',
         crews: { vehicle: 'u5' },
       },
-      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'go300' },
+      { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, houseType: 'viking hq', set: 'viking', group: 'go300' },
       { id: 'u3', ...person, hx: 150, hy: 6 },
       { id: 'u4', kind: 'animal', hx: 10, hy: 130, seat: 'wild', species: 'sheep' },
       { id: 'u5', kind: 'vehicle', hx: 140, hy: 130, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
-      { id: 'u6', kind: 'building', hx: 100, hy: 125, seat: 0, house: 'viking home', level: 0 },
+      { id: 'u6', kind: 'building', hx: 100, hy: 125, seat: 0, houseType: 'viking home', set: 'viking' },
       { id: 'u7', kind: 'signpost', hx: 50, hy: 60, seat: 0 },
     ],
     families: [

@@ -8,13 +8,11 @@ import { testGround } from '../fixtures/start-ground.js';
 
 type Unit = ScriptDocument['units'][number];
 
-const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq' || house === 'frank hq';
+const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
 const houses: HouseOf = {
-  headquarters: (tribe) => ({ house: tribe === 'frank' ? 'frank hq' : 'hq', level: 0 }),
-  forTribe: ({ house, level }, tribe) =>
-    house === 'barracks' && tribe === 'frank'
-      ? undefined
-      : { house: tribe === 'frank' ? `frank ${house}` : house, level },
+  headquarters: (tribe) => ({ houseType: 'hq', set: tribe }),
+  forTribe: (house, tribe) =>
+    house.houseType === 'barracks' && tribe === 'frank' ? undefined : { ...house, set: tribe },
 };
 const ground = testGround(200, 200);
 const ANCHOR = { hx: 100, hy: 100 };
@@ -37,8 +35,8 @@ describe('copying a start', () => {
       hx: 40,
       hy: 40,
       seat: 1,
-      house: 'frank hq',
-      level: 0,
+      houseType: 'hq',
+      set: 'frank',
     };
     const barracks: Unit = {
       id: 'u501',
@@ -46,8 +44,8 @@ describe('copying a start', () => {
       hx: 110,
       hy: 100,
       seat: 0,
-      house: 'barracks',
-      level: 0,
+      houseType: 'barracks',
+      set: 'viking',
     };
     const script: ScriptDocument = {
       ...placed,
@@ -88,8 +86,8 @@ describe('copying a start', () => {
       hx,
       hy,
       seat,
-      house: 'hq',
-      level: 0,
+      houseType: 'hq',
+      set: 'viking',
     });
     // Two seats whose starts lie two nodes apart: the second building copied for each would stand on
     // ground the other's keeps.
@@ -111,7 +109,7 @@ describe('copying a start', () => {
 
   it("a copied person keeps the fields it carries, and a home in the source's headquarters becomes one in the target's", () => {
     const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: 'hq', level: 0 },
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: 'hq', set: 'viking' },
       {
         id: 'u2',
         kind: 'person',
@@ -125,7 +123,7 @@ describe('copying a start', () => {
         gathers: 'wood',
         experience: [{ track: 'fight', amount: 30 }],
       },
-      { id: 'u3', kind: 'building', hx: 120, hy: 120, seat: 1, house: 'hq', level: 0 },
+      { id: 'u3', kind: 'building', hx: 120, hy: 120, seat: 1, houseType: 'hq', set: 'viking' },
     ];
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units });
     const change = copyStart(script, 0, houses, () => ground, isHeadquarters);

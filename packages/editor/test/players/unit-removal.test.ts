@@ -8,7 +8,7 @@ type Unit = ScriptDocument['units'][number];
 describe('units taken off the map', () => {
   it('a unit leaves with the family links, homes, workplaces and crews that name it', () => {
     const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'home', level: 0 },
+      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, houseType: 'home', set: 'viking' },
       { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicleType: 'ship_small' },
       { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', home: 'u1' },
       {
@@ -32,9 +32,9 @@ describe('units taken off the map', () => {
 
   it('says which groups a removal leaves empty and how many lines name what goes', () => {
     const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'hq', level: 0, group: 'go1' },
-      { id: 'u2', kind: 'building', hx: 9, hy: 5, seat: 0, house: 'hq', level: 0, group: 'go2' },
-      { id: 'u3', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0, group: 'go2' },
+      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, houseType: 'hq', set: 'viking', group: 'go1' },
+      { id: 'u2', kind: 'building', hx: 9, hy: 5, seat: 0, houseType: 'hq', set: 'viking', group: 'go2' },
+      { id: 'u3', kind: 'building', hx: 9, hy: 9, seat: 0, houseType: 'hq', set: 'viking', group: 'go2' },
       {
         id: 'u4',
         kind: 'person',
@@ -62,15 +62,15 @@ describe('units taken off the map', () => {
       hx: 5,
       hy: 5,
       seat,
-      house: 'hq',
-      level: 0,
+      houseType: 'hq',
+      set: 'viking',
       stock: [{ good: 'wood', amount }],
     });
     const script = playersScript({
       seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
       units: [hq('u1', 1, 4), hq('u2', 0, 2), hq('u3', 0, 3)],
     });
-    const isHeadquarters = ({ house }: { readonly house: string }) => house === 'hq';
+    const isHeadquarters = ({ houseType }: { readonly houseType: string }) => houseType === 'hq';
     // Seat 0 keeps its other headquarters; seat 1 loses its only one.
     expect(startsLost(script, new Set(['u1', 'u2']), isHeadquarters)).toEqual([{ seat: 1, goods: 4 }]);
     expect(startsLost(script, new Set(['u1', 'u2', 'u3']), isHeadquarters)).toEqual([

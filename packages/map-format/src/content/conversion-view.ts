@@ -34,7 +34,8 @@ export interface ConversionNamedType {
 
 /**
  * The content rows a script's names join through (`contentJoins`): the lanes of `AuthoredJoinRows`
- * narrowed to the fields the joins read, each without the rows that lack a name or an id, and the
+ * narrowed to the fields the joins read, each without the rows that lack a name or an id, the
+ * building sets with the looks a joined house record is named by (`buildingLooks`), and the
  * experience tracks a placed person's experience names by number.
  */
 export interface ConversionJoinRows {
@@ -44,6 +45,15 @@ export interface ConversionJoinRows {
     readonly level: number;
     readonly typeId: number;
     readonly tribeId: number;
+  }[];
+  readonly buildingSets: readonly { readonly id: string; readonly nation?: number }[];
+  /** Every look, in IR order, with the house record and the record levels it names. */
+  readonly buildingLooks: readonly {
+    readonly set: string;
+    readonly typeId: number;
+    readonly variant?: string;
+    readonly record: { readonly tribeId: number; readonly editName: string };
+    readonly stageLevels: readonly number[];
   }[];
   readonly buildings: readonly { readonly typeId: number; readonly id: string; readonly kind?: string }[];
   readonly jobs: readonly ConversionNamedType[];
@@ -93,6 +103,16 @@ export const MapConversionView = z.strictObject({
   chests: z.array(z.string()),
   joins: z.strictObject({
     buildingBobs: z.array(z.strictObject({ editName: z.string(), level: id, typeId: id, tribeId: id })),
+    buildingSets: z.array(z.strictObject({ id: z.string(), nation: id.exactOptional() })),
+    buildingLooks: z.array(
+      z.strictObject({
+        set: z.string(),
+        typeId: id,
+        variant: z.string().exactOptional(),
+        record: z.strictObject({ tribeId: id, editName: z.string() }),
+        stageLevels: z.array(id),
+      }),
+    ),
     buildings: z.array(z.strictObject({ typeId: id, id: z.string(), kind: z.string().exactOptional() })),
     jobs: z.array(namedType),
     tribes: z.array(namedType),
@@ -154,6 +174,14 @@ export interface ConversionRows extends GroundRows, ChestRows {
     readonly typeId?: number | undefined;
     readonly tribeId?: number | undefined;
   }[];
+  readonly buildingSets: readonly { readonly id: string; readonly nation?: number | undefined }[];
+  readonly buildingLooks: readonly {
+    readonly set: string;
+    readonly typeId: number;
+    readonly variant?: string | undefined;
+    readonly record: { readonly tribeId: number; readonly editName: string };
+    readonly stageLevels: readonly number[];
+  }[];
   readonly buildings: readonly (NamedTypeRow & { readonly kind?: string | undefined })[];
   readonly jobs: readonly NamedTypeRow[];
   readonly tribes: readonly NamedTypeRow[];
@@ -210,6 +238,17 @@ export function mapConversionView(ir: ConversionRows): MapConversionView {
           ? []
           : [{ editName, level: level ?? 0, typeId, tribeId: tribeId ?? 0 }],
       ),
+      buildingSets: ir.buildingSets.map(({ id: set, nation }) => ({
+        id: set,
+        ...(nation === undefined ? {} : { nation }),
+      })),
+      buildingLooks: ir.buildingLooks.map(({ set, typeId, variant, record, stageLevels }) => ({
+        set,
+        typeId,
+        ...(variant === undefined ? {} : { variant }),
+        record: { tribeId: record.tribeId, editName: record.editName },
+        stageLevels: [...stageLevels],
+      })),
       buildings: ir.buildings.flatMap(({ typeId, id: slug, kind }) =>
         typeId === undefined || slug === undefined
           ? []

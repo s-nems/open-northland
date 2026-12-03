@@ -68,6 +68,11 @@ const FIRST_COUNT = 1;
 export const choicesOf = (field: LineField): readonly string[] | undefined =>
   (LINE_CHOICES as Readonly<Partial<Record<string, readonly string[]>>>)[field.value];
 
+/** The set, variant and stage of a building a line stands, which its house type's slot picks with the
+ *  type and no slot of their own shows. */
+export const isBuildingPart = (field: LineField): boolean =>
+  field.value === 'buildingSet' || field.value === 'buildingVariant' || field.value === 'buildingStage';
+
 /** Whether a sentence reads a field in its words instead of showing a slot: a flag, or a closed
  *  choice, whose catalogue row reads each value. */
 export const readInWords = (field: LineField): boolean =>
@@ -228,7 +233,10 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'vehicleType':
     case 'houseType':
       return { kind: 'content', content: field.value };
-    case 'house':
+    case 'building':
+    case 'buildingSet':
+    case 'buildingVariant':
+    case 'buildingStage':
       return { kind: 'house' };
     case 'landscape':
       return {
@@ -365,7 +373,7 @@ export function filledSlot<Slot extends SlotLine>(
   const seat = values[SEAT_FIELD];
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
-  const line = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
+  const line = asWritten(slot.list, tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe });
   // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
   // over the list's whole table.
   return { ...slot, line } as Slot;
@@ -398,6 +406,27 @@ export function startedSlot<Slot extends SlotLine>(slot: Slot, script: ScriptDoc
     if (field.name === COUNT_FIELD && pick.kind === 'number') values[field.name] = FIRST_COUNT;
   }
   return filledSlot(slot, values, seatTribesOf(script));
+}
+
+/** `line` of `list` as a document writes it: without an optional field that holds nothing and without
+ *  a field that holds its default. */
+function asWritten(
+  list: SlotLine['list'],
+  line: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const table: Readonly<Record<string, readonly LineField[] | undefined>> =
+    list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
+  const left = new Set(
+    (table[String(line.kind)] ?? []).flatMap((field) => {
+      const value = line[field.name];
+      if (field.optional === true) return value === undefined ? [field.name] : [];
+      if (!('default' in field)) return [];
+      return value === undefined || value === field.default ? [field.name] : [];
+    }),
+  );
+  return left.size === 0
+    ? line
+    : Object.fromEntries(Object.entries(line).filter(([name]) => !left.has(name)));
 }
 
 /** `slot` with field `name`, one a flip switches, flipped, and a number the flip narrowed the bounds

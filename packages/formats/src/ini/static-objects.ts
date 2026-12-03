@@ -3,6 +3,12 @@ import { BARE_QUOTE, type RuleSection } from './grammar.js';
 
 /** The decoded `StaticObjects` placements of one map - the on-disk `entities` layer's shape. */
 export interface MapStaticObjects {
+  /**
+   * `sethouse` placements: `[GfxHouse]` EditName + level pick the building type. `player` is the
+   * verb's first column, 0-based like `sethuman`'s (observation: its per-value position centroids
+   * coincide with the matching `sethuman` clusters). The fourth column is a constant flag, not an
+   * owner: `1` on 96 of 98 house-placing maps and `0` on the rest.
+   */
   buildings: {
     name: string;
     level: number;

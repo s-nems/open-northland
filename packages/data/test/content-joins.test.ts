@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ContentNameAliases } from '../src/content-joins.js';
+import type { OriginalSpellings } from '../src/content-joins.js';
 import { type AuthoredJoinRows, contentJoins } from '../src/content-joins.js';
 
 const BYZANTINE = 3;
@@ -82,7 +82,7 @@ const MANSION = 27;
 const OLD_SPELLING_GOOD = 99;
 
 /** Old spellings a conversion of an original passes the joins. */
-const OLD_SPELLINGS: ContentNameAliases = {
+const OLD_SPELLINGS: OriginalSpellings = {
   goods: { sword_shord: 'sword_short' },
   jobs: { vehicle_cart: 'vehicle_handcart' },
   tribes: { deers: 'deer' },
@@ -141,5 +141,40 @@ describe('contentJoins old spellings', () => {
       OLD_SPELLINGS,
     );
     expect(joins.good('sword_shord')).toBe(OLD_SPELLING_GOOD);
+  });
+});
+
+describe('contentJoins house names', () => {
+  const CATHEDRAL = 1;
+  const HARBOUR = 40;
+  const STOCK = 41;
+  const house = (editName: string, level: number, typeId: number) => ({
+    editName,
+    level,
+    typeId,
+    tribeId: BYZANTINE,
+  });
+
+  it('joins a house name in any case at its level, but not one with a stray trailing space', () => {
+    const joins = contentJoins({ buildingBobs: [house('byzantine stock', 0, STOCK)] });
+    expect(joins.buildingBob('BYZANTINE Stock', 0)?.typeId).toBe(STOCK);
+    expect(joins.buildingBob('byzantine stock ', 0)).toBeUndefined();
+    expect(joins.buildingBob('byzantine stock', 1)).toBeUndefined();
+  });
+
+  it('joins a legacy house name as the defined house it stands for, at its own level', () => {
+    const joins = contentJoins({
+      buildingBobs: [
+        house('byzantine cathedral', 0, CATHEDRAL),
+        house('byzantine harbour01', 2, HARBOUR),
+        house('byzantine stock', 0, STOCK),
+      ],
+    });
+    expect(joins.buildingBob('Byzantine headquarters house', 0)?.typeId).toBe(CATHEDRAL);
+    expect(joins.buildingBob('byzantine stock', 2)?.typeId).toBe(HARBOUR);
+    // `byzantine mansion`, the armory's house, is absent from these rows.
+    expect(joins.buildingBob('byzantine armory', 0)).toBeUndefined();
+    // A table that defines the name itself wins over the legacy mapping.
+    expect(joins.buildingBob('byzantine stock', 0)?.typeId).toBe(STOCK);
   });
 });

@@ -41,6 +41,8 @@ export {
   KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,
+  type MissionHouseName,
+  type MissionLookRef,
   type MissionNameRef,
   type MissionParamKind,
   type MissionPoint,

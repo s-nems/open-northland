@@ -35,6 +35,7 @@ import {
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { z } from 'zod';
+import { FIRST_BUILDING_STAGE } from '../defaults.js';
 import {
   AreaId,
   CampaignPair,
@@ -49,6 +50,7 @@ import {
   TextId,
   TributeId,
 } from '../ids.js';
+import { BuildingStage } from './building.js';
 import type { Group } from './document.js';
 import { ACTION_KINDS, CONDITION_KINDS } from './line-kinds.js';
 import {
@@ -165,8 +167,11 @@ export const LINE_VALUES = {
   vehicleType: ContentName,
   good: ContentName,
   houseType: ContentName,
-  /** A `[GfxHouse]` EditName; the line's `level` picks the building on its chain. */
-  house: ContentName,
+  /** The house type of a building the line stands, which its set, variant and stage fields complete. */
+  building: ContentName,
+  buildingSet: ContentName,
+  buildingVariant: ContentName,
+  buildingStage: BuildingStage,
   /** A `[GfxLandscape]` EditName. */
   landscape: ContentName,
   point: PointId,
@@ -370,6 +375,10 @@ type Stored<Value extends LineValue> = z.output<(typeof LINE_VALUES)[Value]>;
 interface FieldSpec {
   readonly field: string;
   readonly value: LineValue;
+  /** What the field reads as when the line leaves it out. */
+  readonly default?: unknown;
+  /** The line may leave the field out, which then holds nothing. */
+  readonly optional?: true;
 }
 /** A parameter of the original's row the game does not read: no field stores it, and a line lowers it
  *  as `lowered`. */
@@ -377,9 +386,10 @@ interface UnreadSpec {
   readonly lowered: unknown;
 }
 
-/** The parameter kinds without a field of their own: the two that only ever come as a pair, and a
- *  line's second seat, which every opcode names by its role. */
-type UnnamedKind = 'campaignId' | 'mapId' | 'otherPlayer';
+/** The parameter kinds without a field of their own: the two that only ever come as a pair, a line's
+ *  second seat, which every opcode names by its role, and a house's name, which its one opcode stores
+ *  as a building's identity. */
+type UnnamedKind = 'campaignId' | 'mapId' | 'otherPlayer' | 'houseName';
 
 /** Each parameter kind's field, where neither a pair nor an override of the opcode applies. */
 const KIND_FIELDS = {
@@ -389,7 +399,6 @@ const KIND_FIELDS = {
   vehicleTypeName: { field: 'vehicleType', value: 'vehicleType' },
   goodName: { field: 'good', value: 'good' },
   houseTypeName: { field: 'houseType', value: 'houseType' },
-  houseName: { field: 'house', value: 'house' },
   landscapeName: { field: 'object', value: 'landscape' },
   point: { field: 'point', value: 'point' },
   range: { field: 'range', value: 'range' },
@@ -441,7 +450,7 @@ type Slot<P extends ParamKinds> = P extends readonly [
 
 type Overrides = {
   readonly [Op in OpcodeName]?: {
-    readonly [S in Slot<ParamsOf<RowOf<OpcodeTables, Op>>>]?: FieldSpec | UnreadSpec;
+    readonly [S in Slot<ParamsOf<RowOf<OpcodeTables, Op>>>]?: FieldSpec | UnreadSpec | readonly FieldSpec[];
   };
 };
 
@@ -490,6 +499,14 @@ const HITPOINTS = { field: 'hitpoints', value: 'count' } as const;
 /** Whether the goods go to the seat's houses first; the line's `seat` matters only then. */
 const HOUSES_FIRST = { field: 'housesFirst', value: 'flag' } as const;
 const SEPARATE_MAP = { field: 'map', value: 'separateMap' } as const;
+/** A building's look as the fields of `buildingIdentity`, which together stand for the house's name. */
+const BUILDING_LOOK = [
+  { field: 'houseType', value: 'building' },
+  { field: 'set', value: 'buildingSet' },
+  { field: 'variant', value: 'buildingVariant', optional: true },
+] as const;
+/** The stage of a building's look, which lowers to the record level that draws it. */
+const BUILDING_STAGE = { field: 'stage', value: 'buildingStage', default: FIRST_BUILDING_STAGE } as const;
 
 /**
  * Opcodes that use a generic parameter kind for something else, and so store it renamed, retyped or
@@ -545,7 +562,7 @@ const LINE_OVERRIDES = {
 
   SetHuman: { humanId: INTO_PEOPLE },
   SetVehicle: { vehicleId: INTO_VEHICLES },
-  SetHouse: { objectId: INTO_BUILDINGS },
+  SetHouse: { houseName: BUILDING_LOOK, level: BUILDING_STAGE, objectId: INTO_BUILDINGS },
   SetLandscape: {
     level: { field: 'size', value: 'landscapeSize' },
     flag: { field: 'force', value: 'flag' },
@@ -901,12 +918,15 @@ export interface LineField {
   readonly name: string;
   readonly value: LineValue;
   /** The parameters of the line the game runs that it stands for: one, or two merged; none for a
-   *  field that only picks the opcode. */
+   *  field that only picks the opcode. Several fields may stand for one parameter together. */
   readonly into: readonly string[];
-  /** What the field reads as when the line leaves it out; a field without one is always stored. */
+  /** What the field reads as when the line leaves it out; a field with neither this nor `optional` is
+   *  always stored. */
   readonly default?: unknown;
   /** The kinds of group a field of several kinds takes, in the order its picks read them. */
   readonly groups?: readonly GroupKind[];
+  /** The line may leave the field out, which then holds nothing; such a field is never null. */
+  readonly optional?: true;
 }
 
 /** An opcode a kind runs as, or is imported from. */
@@ -938,9 +958,12 @@ export interface LineTable<Name extends string, Opcode extends string> {
 
 /** What {@link lineTable} builds a table from besides the original's rows. */
 export interface LineTableParts {
-  /** By opcode name, then by parameter kind or `first+second` pair. */
+  /** By opcode name, then by parameter kind or `first+second` pair; a list stores the parameter as
+   *  several fields. */
   readonly overrides: {
-    readonly [op: string]: { readonly [slot: string]: FieldSpec | UnreadSpec | undefined } | undefined;
+    readonly [op: string]:
+      | { readonly [slot: string]: FieldSpec | UnreadSpec | readonly FieldSpec[] | undefined }
+      | undefined;
   };
   /** The kind each opcode is stored as; an opcode without one keeps its name. */
   readonly names: { readonly [op: string]: string | undefined };
@@ -951,14 +974,19 @@ export interface LineTableParts {
   readonly shared?: { readonly [name: string]: SharedKind | undefined };
 }
 
-function ownField({ field, value, into, ...rest }: OwnField & { readonly default?: unknown }): LineField {
+/** A spec as the stored field standing for the parameters `into`. */
+function specField({ field, value, ...rest }: FieldSpec, into: readonly string[]): LineField {
   return {
     name: field,
     value,
-    into: typeof into === 'string' ? [into] : [...into],
+    into,
     ...('default' in rest ? { default: rest.default } : {}),
+    ...(rest.optional === true ? { optional: true } : {}),
   };
 }
+
+const ownField = ({ into, ...spec }: OwnField): LineField =>
+  specField(spec, typeof into === 'string' ? [into] : [...into]);
 
 /** The fields an opcode's row stores, and the parameters it does not read with what each lowers as. */
 interface RowFields {
@@ -968,14 +996,14 @@ interface RowFields {
 
 /**
  * The fields of the opcode `op` of parameters `params` in their order: a pair the opcode's overrides
- * `own` or {@link PAIR_FIELDS} name becomes one field, every other parameter takes its override or its
- * kind's field; an override the game does not read stores none. Throws when a paired parameter stands
- * alone or a second seat has no role.
+ * `own` or {@link PAIR_FIELDS} name becomes one field, every other parameter takes its override, one
+ * field or several, or its kind's field; an override the game does not read stores none. Throws when
+ * a paired parameter stands alone or a second seat or a house's name has no role.
  */
 function rowFields(
   op: string,
   params: readonly string[],
-  own: { readonly [slot: string]: FieldSpec | UnreadSpec | undefined },
+  own: { readonly [slot: string]: FieldSpec | UnreadSpec | readonly FieldSpec[] | undefined },
 ): RowFields {
   const pairs: Readonly<Record<string, FieldSpec | undefined>> = PAIR_FIELDS;
   const kinds: Readonly<Record<string, FieldSpec | undefined>> = KIND_FIELDS;
@@ -993,7 +1021,7 @@ function rowFields(
     const taken = paired === undefined || next === undefined ? [kind] : [kind, next];
     const into = taken.map((each) => names[each]?.field ?? each);
     if ('lowered' in spec) for (const param of into) unread[param] = spec.lowered;
-    else fields.push({ name: spec.field, value: spec.value, into });
+    else fields.push(...('field' in spec ? [spec] : spec).map((each) => specField(each, into)));
     at += taken.length;
   }
   return { fields, unread };
@@ -1302,6 +1330,9 @@ type KindSpec<Own, K extends MissionParamKind> = K extends keyof Own
     ? (typeof KIND_FIELDS)[K]
     : never;
 
+/** A parameter's specs as a list: one spec, or the several an override stores it as. */
+type Listed<Spec> = Spec extends readonly unknown[] ? Spec : [Spec];
+
 /** The field specs of parameters `P` under overrides `Own`, as {@link rowFields} builds them. */
 type Specs<Own, P extends ParamKinds> = P extends readonly [
   infer A extends MissionParamKind,
@@ -1309,24 +1340,31 @@ type Specs<Own, P extends ParamKinds> = P extends readonly [
   ...infer Rest extends ParamKinds,
 ]
   ? `${A}+${B}` extends keyof Own
-    ? [Own[`${A}+${B}`], ...Specs<Own, Rest>]
+    ? [...Listed<Own[`${A}+${B}`]>, ...Specs<Own, Rest>]
     : `${A}+${B}` extends keyof typeof PAIR_FIELDS
       ? [(typeof PAIR_FIELDS)[`${A}+${B}`], ...Specs<Own, Rest>]
-      : [KindSpec<Own, A>, ...Specs<Own, readonly [B, ...Rest]>]
+      : [...Listed<KindSpec<Own, A>>, ...Specs<Own, readonly [B, ...Rest]>]
   : P extends readonly [infer A extends MissionParamKind]
-    ? [KindSpec<Own, A>]
+    ? [...Listed<KindSpec<Own, A>>]
     : [];
 
 type StoredOf<Spec> = Spec extends FieldSpec ? Stored<Spec['value']> : never;
-/** The always stored fields of specs `S`, each null while unfilled, and the optional ones with a default. */
+type Defaulted = { readonly default: unknown };
+type LeftOut = { readonly optional: true };
+/** The always stored fields of specs `S`, each null while unfilled, the ones with a default, which a
+ *  line may leave out, and the optional ones, which hold a value or are absent. */
 type FieldValues<S extends readonly unknown[]> = {
-  readonly [Spec in S[number] as Spec extends AddedField
+  readonly [Spec in S[number] as Spec extends Defaulted | LeftOut
     ? never
     : Spec extends FieldSpec
       ? Spec['field']
       : never]: StoredOf<Spec> | null;
 } & {
-  readonly [Spec in S[number] as Spec extends AddedField ? Spec['field'] : never]?: StoredOf<Spec> | null;
+  readonly [Spec in S[number] as Spec extends Defaulted & FieldSpec
+    ? Spec['field']
+    : never]?: StoredOf<Spec> | null;
+} & {
+  readonly [Spec in S[number] as Spec extends LeftOut & FieldSpec ? Spec['field'] : never]?: StoredOf<Spec>;
 };
 type ListOf<Table, K> = K extends keyof Table ? (Table[K] extends readonly unknown[] ? Table[K] : []) : [];
 type AddedTo<K, Parts extends LineTypeParts> = FieldValues<ListOf<Parts['added'], K>>;
@@ -1423,7 +1461,7 @@ type LineModifiers = Readonly<Record<string, z.ZodOptional>>;
  * The schema of the lines of one list: every kind a strict object of its fields, a field `null` while
  * unfilled, after its kind the list's `modifiers`. A field with a default may be absent, and a parsed
  * line leaves out a field that holds its default, so a line written before the field and one written
- * with the default are one text.
+ * with the default are one text. An optional field holds its value or is absent.
  */
 export function lineSchema(
   fields: Readonly<Record<string, readonly LineField[]>>,
@@ -1438,6 +1476,7 @@ export function lineSchema(
         ...modifiers,
         ...Object.fromEntries(
           list.map((field) => {
+            if (field.optional === true) return [field.name, LINE_VALUES[field.value].optional()];
             const value = LINE_VALUES[field.value].nullable();
             return [field.name, 'default' in field ? value.optional() : value];
           }),
@@ -1454,6 +1493,7 @@ export function lineSchema(
   return lines.transform((line: Line): Line => {
     const kept = (fields[String(line.kind)] ?? []).filter((field) => {
       const stored = line[field.name];
+      if (field.optional === true) return stored !== undefined;
       if (!('default' in field)) return true;
       return stored !== undefined && !sameValue(stored, field.default);
     });
@@ -1522,7 +1562,8 @@ const BOTH_LISTS: Readonly<Record<string, readonly LineField[] | undefined>> = (
 
 /**
  * What a line holds in a field, given as the field or by its name: its value, its default where the
- * line leaves it out, or null while unfilled. Undefined for a name the line's kind has no field of.
+ * line leaves it out, or null while unfilled. Undefined for an optional field the line leaves out and
+ * for a name the line's kind has no field of.
  */
 export function storedIn(line: ConditionLine | ActionLine, field: LineField | string): unknown {
   const stored: Line = line;
@@ -1530,5 +1571,6 @@ export function storedIn(line: ConditionLine | ActionLine, field: LineField | st
     typeof field === 'string' ? BOTH_LISTS[line.kind]?.find((each) => each.name === field) : field;
   if (known === undefined) return undefined;
   const value = stored[known.name];
-  return value === undefined ? (known.default ?? null) : value;
+  if (value !== undefined || known.optional === true) return value;
+  return known.default ?? null;
 }

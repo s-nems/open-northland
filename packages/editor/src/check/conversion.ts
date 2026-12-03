@@ -74,6 +74,7 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   repeatedRow: null,
   repeatedConditionSlot: 'unreadSeatRows',
   unitNameUnresolved: 'skippedUnits',
+  houseInNoSet: 'skippedUnits',
   unitOffMap: 'skippedUnits',
   buildingOnTakenNode: 'skippedUnits',
   unitOfNoSeat: 'skippedUnits',

@@ -68,7 +68,7 @@ describe('the lines of a resize', () => {
         words,
         script,
         categoryOf: (name) => (name === 'stone 01' ? 'rocks' : 'plants'),
-        isHeadquarters: ({ house }) => house === 'viking hq',
+        isHeadquarters: ({ houseType }) => houseType === 'viking hq',
       },
       lost,
     );

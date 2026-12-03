@@ -19,7 +19,7 @@ const FOOTPRINT = (_house: unknown, at: MapNode) => ({
   walls: [at],
   grass: [],
 });
-const HQ = { kind: 'building', house: 'hq', level: 0 } as const;
+const HQ = { kind: 'building', houseType: 'hq', set: 'viking' } as const;
 const PERSON = { kind: 'person' } as const;
 const OWNER = 3;
 const TREE = 7;

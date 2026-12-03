@@ -3,9 +3,9 @@ import { PlacedConditionPct, PlacedHitpoints, PlacedScalePct } from '../actors/b
 import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 
 /**
- * The map's authored entity placements: the `map.cif` `StaticObjects` verbs decoded verbatim. Names
- * stay the original strings (a `sethouse` name is the `[GfxHouse]` `EditName`, a `sethuman` role a
- * `[jobtype]` name) and coordinates stay half-cells; both resolve to sim typeIds by name at load.
+ * The map's authored entity placements, as a script document lowers its units: one lane per
+ * `StaticObjects` verb. A building is its identity; every other name stays a string (a `sethuman` role
+ * a `[jobtype]` name) and coordinates stay half-cells; all resolve to sim typeIds at load.
  *
  * `missionId` is the mission object id the map's `[MissionData]` goals and results address the
  * placement by; ids are not unique, one names a group.
@@ -40,16 +40,16 @@ const HalfCell = z.strictObject({ hx: z.number().int().nonnegative(), hy: z.numb
 
 export const TerrainEntities = z.strictObject({
   /**
-   * `sethouse` placements: `[GfxHouse]` EditName + level pick the building type. `player` is the
-   * verb's first column, 0-based like `sethuman`'s (observation: its per-value position centroids
-   * coincide with the matching `sethuman` clusters). The fourth column is a constant flag, not an
-   * owner: `1` on 96 of 98 house-placing maps and `0` on the rest.
+   * `sethouse` placements: the building's type, set, variant and stage pick its look, and the look its
+   * house record. `player` is 0-based like `sethuman`'s.
    */
   buildings: z
     .array(
       z.strictObject({
-        name: z.string(),
-        level: z.number().int().nonnegative(),
+        houseType: z.string(),
+        set: z.string(),
+        variant: z.string().optional(),
+        stage: z.number().int().nonnegative(),
         player: z.number().int().nonnegative(),
         hx: z.number().int().nonnegative(),
         hy: z.number().int().nonnegative(),

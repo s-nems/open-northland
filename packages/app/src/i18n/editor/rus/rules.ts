@@ -555,7 +555,6 @@ export const rules = {
       destination: 'куда',
       film: 'фильм',
       good: 'товар',
-      house: 'здание',
       houseType: 'вид здания',
       job: 'профессия',
       object: 'объект ландшафта',
@@ -871,8 +870,8 @@ export const rules = {
         off: 'игрок {seat} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {into}]',
       },
       spawnBuilding: {
-        on: 'игрок {seat} получает: {house} рядом с точкой {point}[, группа: {into}]',
-        off: 'игрок {seat} получает: {house} рядом с точкой {point}, в виде стройплощадки[, группа: {into}]',
+        on: 'игрок {seat} получает: {houseType} рядом с точкой {point}[, группа: {into}]',
+        off: 'игрок {seat} получает: {houseType} рядом с точкой {point}, в виде стройплощадки[, группа: {into}]',
       },
       placeObject: {
         place: 'поставь объект {object} в точке {point}[, размер {size}]',

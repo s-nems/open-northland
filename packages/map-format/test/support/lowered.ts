@@ -1,5 +1,5 @@
 import type { Language, TerrainEntities, TerrainMapFile } from '@open-northland/data';
-import { contentJoins } from '@open-northland/data';
+import { buildingLooks, contentJoins } from '@open-northland/data';
 import { groundTable } from '../../src/derive/ground.js';
 import type { MapScope } from '../../src/files.js';
 import type { LoweringRows } from '../../src/lower/names.js';
@@ -9,7 +9,8 @@ import { type LoweredScript, lowerScript } from '../../src/lower/script.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
 import type { MetaDocument } from '../../src/meta.js';
 import { validateMap } from '../../src/validate/validate.js';
-import { COMMITTED_MAP_NAMES, corpusMaps } from './committed-map.js';
+import { buildingRows } from './building-rows.js';
+import { COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS, corpusMaps } from './committed-map.js';
 import { formatJson } from './json.js';
 
 /** The type id each invented name of {@link COMMITTED_MAP_NAMES} takes, counted from 1 in its list. */
@@ -23,12 +24,9 @@ const ROWS: LoweringRows = {
   tribes: typed(COMMITTED_MAP_NAMES.tribes),
   jobs: typed(COMMITTED_MAP_NAMES.jobs),
   goods: typed(COMMITTED_MAP_NAMES.goods),
-  buildings: typed(COMMITTED_MAP_NAMES.buildings),
+  ...buildingRows(COMMITTED_MAP_NAMES, COMMITTED_SHARED_SETS),
   vehicles: typed(COMMITTED_MAP_NAMES.vehicles),
   jobExperience: typed(COMMITTED_MAP_NAMES.experienceTracks),
-  buildingBobs: COMMITTED_MAP_NAMES.houses.flatMap(({ name, levels }, house) =>
-    levels.map((level) => ({ editName: name, level, typeId: house + 1, tribeId: 1 })),
-  ),
   landscapeGfx: COMMITTED_MAP_NAMES.landscape.map((editName, index) => ({ index, editName })),
   animals: COMMITTED_MAP_NAMES.species.map((species) => ({
     tribeType: COMMITTED_MAP_NAMES.tribes.indexOf(species) + 1,
@@ -36,6 +34,7 @@ const ROWS: LoweringRows = {
   })),
 };
 const JOINS = contentJoins(ROWS);
+const LOOKS = buildingLooks(ROWS);
 
 /** The logic types of the corpus's ground: heath is land at resistance 2, shallows water at 1. */
 const LAND = 2;
@@ -81,9 +80,10 @@ function loweredScope(scope: MapScope, meta: MetaDocument) {
   return { script, terrain, pages, joined: joinedNames(script, terrain) };
 }
 
-/** The type id each name the world build joins resolves to, null for none: placed buildings by name
- *  and level, vehicles, animals, people by tribe and job, and landscape objects. The names a rule line
- *  holds reach the game as names, as the lowered lines show them. */
+/** What each name the world build joins resolves to, null for none: a placed building's look as its
+ *  type id, house record and record level, and the type id of a vehicle, an animal, a person's tribe and
+ *  job and a landscape object. The names a rule line holds reach the game as names, as the lowered lines
+ *  show them. */
 function joinedNames(script: unknown, terrain: TerrainMapFile) {
   const resolved = <Row>(rows: readonly Row[], key: (row: Row) => string, typeId: (row: Row) => unknown) =>
     Object.fromEntries(rows.map((row) => [key(row), typeId(row) ?? null]));
@@ -98,8 +98,12 @@ function joinedNames(script: unknown, terrain: TerrainMapFile) {
       : {
           buildings: resolved(
             entities.buildings,
-            ({ name, level }) => `${name} ${level}`,
-            ({ name, level }) => JOINS.buildingBob(name, level)?.typeId,
+            ({ set, houseType, variant, stage }) =>
+              `${set}/${houseType}${variant === undefined ? '' : `#${variant}`} @ ${stage}`,
+            (row) => {
+              const look = LOOKS.resolve(row);
+              return 'miss' in look ? undefined : [look.typeId, look.editName, look.level];
+            },
           ),
           vehicles: resolved(
             entities.vehicles,

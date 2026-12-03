@@ -223,7 +223,7 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
  * rows and computer programs with names as type ids, every rule as a `[MissionData]` trigger whose
  * lines are the goals and results the game runs, each field under the parameter it stands for, and the
  * units as authored placements. Throws `ScriptNotLowered` for an empty field, an id that names nothing,
- * a repeated id and a name `content` lacks.
+ * a repeated id, a name `content` lacks and a building it has no look for.
  */
 export function lowerScript(
   stored: ScriptDocument,
@@ -247,6 +247,7 @@ export function lowerScript(
     signals: byId(document.signals, 'signals'),
     tributes: byId(document.tributes, 'tributes'),
     subMaps: surroundings.subMaps ?? [],
+    building: names.building,
   };
   const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
 

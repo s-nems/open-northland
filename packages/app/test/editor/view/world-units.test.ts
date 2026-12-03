@@ -5,7 +5,15 @@ import { createWorldUnits } from '../../../src/editor/view/world-units.js';
 
 type Unit = ScriptDocument['units'][number];
 
-const TOWER: Unit = { id: 'u1', kind: 'building', hx: 10, hy: 10, seat: 0, house: 'frank tower', level: 0 };
+const TOWER: Unit = {
+  id: 'u1',
+  kind: 'building',
+  hx: 10,
+  hy: 10,
+  seat: 0,
+  houseType: 'frank tower',
+  set: 'viking',
+};
 /** An archer the documents stand on the tower's walls, which the world's spawn pushes off them. */
 const ON_WALLS: Unit = { id: 'u2', kind: 'person', hx: 10, hy: 11, seat: 0, tribe: 'frank', job: 'archer' };
 const BESIDE: Unit = { id: 'u3', kind: 'person', hx: 14, hy: 11, seat: 0, tribe: 'frank', job: 'archer' };

@@ -31,6 +31,19 @@ describe('map conversion view', () => {
         { level: 0, typeId: 9, tribeId: 1 },
       ],
       buildings: [{ typeId: 3, id: 'home_level_01', kind: 'home', homeSize: 2 }, { typeId: 4 }],
+      buildingSets: [{ id: 'viking', nation: 1, source }, { id: 'walls' }],
+      buildingLooks: [
+        {
+          set: 'viking',
+          typeId: 3,
+          variant: 'thatched',
+          record: { tribeId: 1, editName: 'viking home' },
+          stageLevels: [1],
+          mapOnly: true,
+          source,
+        },
+        { set: 'walls', typeId: 4, record: { tribeId: 1, editName: 'gate' }, stageLevels: [0, 1] },
+      ],
       jobs: [{ typeId: 8, id: 'collector', name: 'collector', source }],
       tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
       goods: [{ typeId: 1, id: 'wood', name: 'wood', weight: 2 }],
@@ -66,6 +79,17 @@ describe('map conversion view', () => {
       joins: {
         buildingBobs: [{ editName: 'viking home', level: 1, typeId: 3, tribeId: 1 }],
         buildings: [{ typeId: 3, id: 'home_level_01', kind: 'home' }],
+        buildingSets: [{ id: 'viking', nation: 1 }, { id: 'walls' }],
+        buildingLooks: [
+          {
+            set: 'viking',
+            typeId: 3,
+            variant: 'thatched',
+            record: { tribeId: 1, editName: 'viking home' },
+            stageLevels: [1],
+          },
+          { set: 'walls', typeId: 4, record: { tribeId: 1, editName: 'gate' }, stageLevels: [0, 1] },
+        ],
         jobs: [{ typeId: 8, id: 'collector' }],
         tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
         goods: [{ typeId: 1, id: 'wood' }],

@@ -1,4 +1,5 @@
-import { contentJoins, MapScript, type TerrainEntities } from '@open-northland/data';
+import { buildingLooks, MapScript } from '@open-northland/data';
+import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   decodeTerrain,
   lowerScript,
@@ -26,7 +27,8 @@ const NO_NAMES: MapContentNames = {
   buildings: [],
   experienceTracks: [],
   palettes: [],
-  houses: [],
+  buildingSets: [],
+  buildingLooks: [],
   landscape: [],
   chests: [],
   patterns: [],
@@ -178,12 +180,14 @@ describe('liftScript names', () => {
       { kind: 'buildingCount', houseType: 'work_tailor_01' },
       { kind: 'buildingCount', houseType: 'work_tailor_00' },
     ]);
-    expect(script.units).toMatchObject([{ kind: 'building', house: 'viking tailor', level: 1 }]);
+    expect(script.units).toMatchObject([{ kind: 'building', houseType: 'work_tailor_01', set: 'viking' }]);
     expect(JSON.stringify(script)).not.toMatch(/sewery/i);
     const [placed] = lowerScript(script, TABLES.lowering).entities.buildings;
-    expect(placed && contentJoins(TABLES.lowering).buildingBob(placed.name, placed.level)?.typeId).toBe(
-      TAILOR_TOP,
-    );
+    expect(placed && buildingLooks(TABLES.lowering).resolve(placed)).toMatchObject({
+      typeId: TAILOR_TOP,
+      editName: 'viking tailor',
+      level: 1,
+    });
   });
 });
 
@@ -308,7 +312,7 @@ describe('liftScript on hostile scripts', () => {
 
   it('refuses a map whose placed unit holds a number no unit stores', () => {
     const { script } = scriptOf('[playerdata]\nplayer 0 1 1 0\n');
-    const absurd: TerrainEntities = {
+    const absurd: MapStaticObjects = {
       buildings: [],
       humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, behaviourFlags: 2 ** 40 }],
       animals: [],
