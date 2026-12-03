@@ -58,7 +58,7 @@ export {
   setConvertedText,
   startPageTranslation,
 } from './pages.js';
-export { type TextWords, writtenText } from './records.js';
+export { recordsSwap, type TextWords, withWords, writtenText } from './records.js';
 export {
   addParagraph,
   type JoinRefusal,
