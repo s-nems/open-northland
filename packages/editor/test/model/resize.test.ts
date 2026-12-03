@@ -55,6 +55,7 @@ function filledTerrain(): EditorTerrain {
       objectType: objects,
       objectLevel: objects.map((type) => (type === NO_OBJECT ? 0 : 1)) as unknown as Uint8Array,
       objectOwner: new Uint8Array(nodes).fill(0xff),
+      objectChest: new Uint8Array(nodes),
     },
     fish: [
       { hx: 0, hy: 0, count: 3 },

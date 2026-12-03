@@ -85,6 +85,7 @@ export function quarterTurnedRegion(region: Region): Region {
         type: objects.type.slice(),
         level: objects.level.slice(),
         owner: objects.owner.slice(),
+        chest: objects.chest.slice(),
       },
     },
     fish: region.fish.map((shoal) => ({ at: turned(shoal.at), count: shoal.count })),

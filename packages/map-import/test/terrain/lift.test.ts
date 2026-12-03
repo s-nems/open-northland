@@ -1,3 +1,4 @@
+import { MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { decodeTerrain, MAP_FORMAT_VERSION, TerrainDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { mapDatRoads, mapDatToTerrain } from '../../src/terrain/index.js';
@@ -5,6 +6,9 @@ import { liftTerrain } from '../../src/terrain/lift.js';
 import { liftableMapDat, TERRAIN_TABLES } from '../support/maps.js';
 
 const MAP_ID = 'synthetic';
+/** The level of the synthetic map's wall, and a number no chest type has. */
+const WALL_LEVEL = 100;
+const NO_CHEST_TYPE = 14;
 
 function lift(terrain: ReturnType<typeof mapDatToTerrain>, roads: Uint32Array = new Uint32Array(0)) {
   const warnings: string[] = [];
@@ -27,6 +31,7 @@ describe('liftTerrain', () => {
       types: Uint16Array.from([0, 1]),
       levels: Uint8Array.from([3, 100]),
       owners: { nodes: Uint32Array.from([9]), seats: Uint8Array.from([2]) },
+      chests: [],
     });
     // Snow on triangle A of cell (1, 0) reaches the vertices of cells (1, 0), (0, 1) and (1, 1).
     expect(lifted.materials).toEqual({
@@ -60,6 +65,22 @@ describe('liftTerrain', () => {
     if (objects === undefined) throw new Error('the synthetic map places no objects');
     const { lifted } = lift({ ...terrain, objects: { ...objects, types: ['noird', 'wall h'] } });
     expect(lifted.objects.names).toEqual(['njord', 'wall h']);
+  });
+
+  it("names a chest's contents by its lmlv number, and keeps a number the chest table lacks as its level", () => {
+    const terrain = mapDatToTerrain(liftableMapDat(['chest wooden', 'wall h']));
+    const { lifted, warnings } = lift(terrain);
+    expect(lifted.objects.chests).toEqual([{ hx: 2, hy: 1, contents: 'smallStaminaPotion' }]);
+    expect(lifted.objects.levels).toEqual(Uint8Array.from([MIN_OBJECT_LEVEL, WALL_LEVEL]));
+    expect(warnings).toEqual([]);
+    const { objects } = terrain;
+    if (objects === undefined) throw new Error('the synthetic map places no objects');
+    const unknown = lift({ ...terrain, objects: { ...objects, levels: [NO_CHEST_TYPE, WALL_LEVEL] } });
+    expect(unknown.lifted.objects.chests).toEqual([]);
+    expect(unknown.lifted.objects.levels).toEqual(Uint8Array.from([NO_CHEST_TYPE, WALL_LEVEL]));
+    expect(unknown.warnings).toEqual([
+      `chests of a type the chest table lacks keep the number and hand out nothing: ${NO_CHEST_TYPE}`,
+    ]);
   });
 
   it('lifts a map without heights, shade, roughness, overlays or objects bare', () => {

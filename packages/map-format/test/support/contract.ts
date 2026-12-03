@@ -1,6 +1,7 @@
 import {
   Amount,
   AssetId,
+  CHEST_TYPES,
   ContentName,
   Count,
   DEATH_DROPS_BOUNDS,
@@ -225,7 +226,7 @@ const maskBits = (table: MaskTable) =>
   Object.fromEntries(Object.keys(table).map((name) => [name, bitOfName(table, name)]));
 
 /** The format's contract besides its document schemas: files, limits, refusals, defaults, line kinds,
- *  masks, name spaces and the language order records are written in. Written with sorted keys, so only
+ *  masks, the chest types' numbers, name spaces and the language order records are written in. Written with sorted keys, so only
  *  a list says an order. */
 const contract = () => ({
   format: MAP_FORMAT_VERSION,
@@ -290,6 +291,7 @@ const contract = () => ({
     buildingTraits: maskBits(BUILDING_TRAITS),
     unnamedBit: UNNAMED_BIT.source,
   },
+  chestTypes: CHEST_TYPES,
   contentNameSpaces: NAME_SPACE,
   languageOrder: LANGUAGES,
 });

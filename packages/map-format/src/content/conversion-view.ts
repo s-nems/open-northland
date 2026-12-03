@@ -1,3 +1,4 @@
+import { CHEST_LANDSCAPE_SLUG } from '@open-northland/data';
 import { z } from 'zod';
 
 /** A ground pattern as the lift and the ground rules read it: `GfxPattern` narrowed to its name, edit
@@ -64,6 +65,8 @@ export interface MapConversionView {
   readonly pointTypes: readonly ConversionPointType[];
   /** Every `TrianglePatternType`, in IR order. */
   readonly triangleTypes: readonly ConversionTriangleType[];
+  /** The `[GfxLandscape]` EditNames a closed chest stands as ({@link chestGraphicNames}). */
+  readonly chests: readonly string[];
   readonly joins: ConversionJoinRows;
 }
 
@@ -87,6 +90,7 @@ export const MapConversionView = z.strictObject({
   triangleTypes: z.array(
     z.strictObject({ type: id, isWater: z.boolean(), humanCanWalkOn: z.boolean(), moveResistance: id }),
   ),
+  chests: z.array(z.string()),
   joins: z.strictObject({
     buildingBobs: z.array(z.strictObject({ editName: z.string(), level: id, typeId: id, tribeId: id })),
     buildings: z.array(z.strictObject({ typeId: id, id: z.string(), kind: z.string().exactOptional() })),
@@ -122,8 +126,28 @@ interface NamedTypeRow {
   readonly name?: string | undefined;
 }
 
+/** The content lanes a chest's graphics join through: the landscape types, and each graphic's type. */
+export interface ChestRows {
+  readonly landscape: readonly { readonly typeId?: number | undefined; readonly id?: string | undefined }[];
+  readonly landscapeGfx: readonly { readonly editName?: string | undefined; readonly logicType: number }[];
+}
+
+const CHEST_SLUGS: ReadonlySet<string | undefined> = new Set(Object.values(CHEST_LANDSCAPE_SLUG));
+
+/** The EditNames whose graphic, the first of the name as the game joins a map's name, is of a chest
+ *  kind's landscape type: the closed chests, whose contents a terrain's `objects.chests` names. */
+export function chestGraphicNames({ landscape, landscapeGfx }: ChestRows): string[] {
+  const chestTypes = new Set(
+    landscape.flatMap(({ typeId, id }) => (typeId !== undefined && CHEST_SLUGS.has(id) ? [typeId] : [])),
+  );
+  const firstType = new Map<string, number>();
+  for (const { editName, logicType } of landscapeGfx)
+    if (editName !== undefined && !firstType.has(editName)) firstType.set(editName, logicType);
+  return [...firstType].flatMap(([name, logicType]) => (chestTypes.has(logicType) ? [name] : []));
+}
+
 /** The content lanes the conversion view is made from. */
-export interface ConversionRows extends GroundRows {
+export interface ConversionRows extends GroundRows, ChestRows {
   readonly buildingBobs: readonly {
     readonly editName?: string | undefined;
     readonly level?: number | undefined;
@@ -135,7 +159,11 @@ export interface ConversionRows extends GroundRows {
   readonly tribes: readonly NamedTypeRow[];
   readonly goods: readonly NamedTypeRow[];
   readonly vehicles: readonly NamedTypeRow[];
-  readonly landscapeGfx: readonly { readonly index: number; readonly editName?: string | undefined }[];
+  readonly landscapeGfx: readonly {
+    readonly index: number;
+    readonly editName?: string | undefined;
+    readonly logicType: number;
+  }[];
   readonly animals: readonly {
     readonly tribeType?: number | undefined;
     readonly hitpointsAdult?: number | undefined;
@@ -175,6 +203,7 @@ function namedTypes(rows: readonly NamedTypeRow[]): ConversionNamedType[] {
 export function mapConversionView(ir: ConversionRows): MapConversionView {
   return {
     ...groundView(ir),
+    chests: chestGraphicNames(ir),
     joins: {
       buildingBobs: ir.buildingBobs.flatMap(({ editName, level, typeId, tribeId }) =>
         editName === undefined || typeId === undefined

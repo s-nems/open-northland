@@ -1,6 +1,7 @@
-import { MAX_NAME_CHARS, MapPoint } from '@open-northland/data';
+import { CHEST_TYPE_NAMES, MAX_NAME_CHARS, MapPoint } from '@open-northland/data';
 import { z } from 'zod';
 import { boundedLists, MAX_REFUSED_ENTRIES } from '../bounded.js';
+import { setOf } from '../canonical.js';
 import { documentHeader } from '../header.js';
 import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS } from './decoded.js';
 import { GAP_CODING, type IndexSet, LANE_ENCODINGS, type Lane } from './lanes.js';
@@ -46,6 +47,8 @@ const Names = names(MAX_DICTIONARY_NAMES);
 /** One overlay layer: the transition of each cell's top (a) and bottom (b) triangle. */
 const TransitionLayer = z.strictObject({ a: StoredLane, b: StoredLane });
 const side = z.number().int().min(1).max(MAX_MAP_SIDE);
+/** What the chest object on a node hands out, by its `CHEST_TYPES` name. */
+const ChestContents = z.strictObject({ hx: MapPoint, hy: MapPoint, contents: z.enum(CHEST_TYPE_NAMES) });
 
 /**
  * The map's ground, heights, overlays and landscape objects. Cell lanes are row-major over the
@@ -82,16 +85,22 @@ export const TerrainShape = z.strictObject({
     nodes: StoredSet,
     kinds: z.strictObject({ names: Names, nodes: StoredSet, values: StoredLane }).optional(),
   }),
-  /** Trees, stones, deposits, crops, decor, shore waves, walls and gates: one per node, typed by
-   *  `[GfxLandscape]` EditName; only walls and gates carry an owner. */
+  /** Trees, stones, deposits, crops, decor, shore waves, chests, walls and gates: one per node, typed by
+   *  `[GfxLandscape]` EditName; only walls and gates carry an owner, only chests their contents. */
   objects: z.strictObject({
     names: Names,
     nodes: StoredSet,
     types: StoredLane,
-    /** 1..255, read by the object's landscape class: a growth stage, a deposit's fill, a chest's
-     *  contents type, a pile's unit count, a wall's condition. */
+    /** 1..255, read by the object's landscape class: a growth stage, a deposit's fill, a pile's unit
+     *  count, a wall's condition. */
     levels: StoredLane,
     owners: z.strictObject({ nodes: StoredSet, seats: StoredLane }),
+    /** The contents of each chest, by its node, in node order. */
+    chests: setOf(
+      ChestContents,
+      (chest) => chest.hy,
+      (chest) => chest.hx,
+    ),
   }),
   /** Fish swarms at nodes; each belongs to the water of the computed continent at its node. */
   fish: z

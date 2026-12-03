@@ -161,8 +161,10 @@ export {
   writeScatter,
 } from './scatter.js';
 export {
+  type CopiedLandscape,
   type CopiedObjects,
   copiedCount,
+  copiedLandscape,
   copyFits,
   copyObjects,
   heldObjects,

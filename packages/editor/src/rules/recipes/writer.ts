@@ -125,13 +125,14 @@ export interface RecipeWriter {
  *  (`unfit`), or no rule to write (`empty`). */
 type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
-/** A landscape object a recipe lays on the shown map with its rules, or whose level it sets where that
- *  object stands: its node, its `[GfxLandscape]` name and its level. */
+/** A landscape object a recipe lays on the shown map with its rules, or whose fields it sets where that
+ *  object stands: its node, its `[GfxLandscape]` name, its level and a chest's contents (`objectChest`). */
 interface LaidObject {
   readonly hx: number;
   readonly hy: number;
   readonly name: string;
   readonly level: number;
+  readonly chest?: number;
 }
 
 /** One recipe written: the edit of the script, the texts and the briefing it makes as one undo step,

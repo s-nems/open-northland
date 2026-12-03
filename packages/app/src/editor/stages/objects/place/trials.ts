@@ -1,6 +1,7 @@
 import type { MapNode } from '@open-northland/data';
-import { IN_SET, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import {
+  copiedLandscape,
   type ErasedObjects,
   EVERY_OBJECT,
   type GroundCover,
@@ -22,7 +23,7 @@ import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/map-form
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
-import type { LandscapeEntry, OwnedEntry } from '../catalogue/entries.js';
+import { type LandscapeEntry, type OwnedEntry, shownLevel, writtenFields } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 import {
@@ -109,16 +110,17 @@ export interface PlaceTrials {
 export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const { words, scope, map } = deps;
   const { terrain } = scope;
-  /** The landscape object standing on node `at`: its graphic's name, level and owner; null for none. */
+  /** The landscape object standing on node `at`: its graphic's name, level (`shownLevel`) and owner;
+   *  null for none. */
   const objectAt = (
     at: Tile,
-  ): { readonly name: string; readonly level: number; readonly owner: number } | null => {
+  ): { readonly name: string; readonly level: number; readonly owner: number | null } | null => {
     if (!onLattice(terrain, at.col, at.row)) return null;
     const node = nodeIndex(terrain, at.col, at.row);
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     if (name === undefined) return null;
-    const level = terrain.lanes.objectLevel[node] ?? 0;
-    return { name, level, owner: terrain.lanes.objectOwner[node] ?? NO_OWNER };
+    const held = copiedLandscape(terrain.lanes, name, node);
+    return { name, level: shownLevel(held), owner: held.owner };
   };
   const tag = bcp47Tag();
   /** The words of what a placement stands in place of: what `cleared` takes off, and `over`, what it
@@ -251,10 +253,15 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
       held !== null &&
       held.name === entry.kind.name &&
       held.level === placing.level &&
-      held.owner === (placing.owner ?? NO_OWNER);
+      held.owner === placing.owner;
     const replace = deps.replaces() && !same;
     const cover = replace ? EVERY_OBJECT : runsAsLine(deps.linePosts, entry) ? deps.wallCover : NO_COVER;
-    const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
+    const place = {
+      hx: at.col,
+      hy: at.row,
+      ...writtenFields(entry.kind, placing.level),
+      owner: placing.owner,
+    };
     const refusal = landscapeRefusal(terrain, deps.grounds, entry.kind, place, cover);
     if (refusal !== null || !replace) return plainTrial(landscapeText(at, refusal), cover);
     const node = nodeIndex(terrain, at.col, at.row);

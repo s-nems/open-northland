@@ -1,4 +1,5 @@
-import { type ChestKind, nodeOfPosition, systems } from '@open-northland/sim';
+import type { ChestKind } from '@open-northland/data';
+import { nodeOfPosition, systems } from '@open-northland/sim';
 import {
   chestContentsOf,
   chestKindOf,

@@ -1,3 +1,4 @@
+import { CHEST_TYPES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { NO_OBJECT } from '../../../src/model/index.js';
@@ -48,7 +49,7 @@ describe('„Skrzynia z własną nagrodą”', () => {
     });
     const node = 2 * terrain.width * 2 + 2;
     expect(terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT]).toBe('chest wooden');
-    expect(terrain.lanes.objectLevel[node]).toBe(EMPTY_CHEST);
+    expect(terrain.lanes.objectChest[node]).toBe(EMPTY_CHEST);
     history.undo();
     expect(model.main.script).toBe(before);
     expect(model.main.terrain.lanes.objectType[node]).toBe(NO_OBJECT);
@@ -64,16 +65,16 @@ describe('„Skrzynia z własną nagrodą”', () => {
     const { terrain } = model.main;
     const node = 2 * terrain.width * 2 + 2;
     // The author gives the standing chest contents of its own; the recipe takes them out in its step.
-    const fullLevel = EMPTY_CHEST + 1;
+    const fullContents = CHEST_TYPES.food;
     const edit = model.editTerrain(null);
-    edit.set('objectLevel', node, fullLevel);
+    edit.set('objectChest', node, fullContents);
     edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
     const history = createHistory();
     const full = { ...standing, full: true };
     commitRecipe(model, history, chestReward(model, null, { ...CHEST, chest: full, reward: goods }, NAMES));
-    expect(terrain.lanes.objectLevel[node]).toBe(EMPTY_CHEST);
+    expect(terrain.lanes.objectChest[node]).toBe(EMPTY_CHEST);
     history.undo();
-    expect(terrain.lanes.objectLevel[node]).toBe(fullLevel);
+    expect(terrain.lanes.objectChest[node]).toBe(fullContents);
     // A node another object holds takes no chest.
     const other = { ...CHEST, chest: { name: 'tree', stands: false, full: false } };
     expect(() => commitRecipe(model, createHistory(), chestReward(model, null, other, NAMES))).toThrow();

@@ -21,7 +21,12 @@ const rows = {
     { editName: 'Viking HQ', level: 1 },
     { level: 3 },
   ],
-  landscapeGfx: [{ editName: 'tree 01' }, {}],
+  landscape: [{ typeId: 86, id: 'chest_magical' }],
+  landscapeGfx: [
+    { editName: 'tree 01', logicType: 1 },
+    { logicType: 1 },
+    { editName: 'chest magical', logicType: 86 },
+  ],
   gfxPatternTransitions: [{ editName: 'meadow 1' }],
   gfxPatterns: [
     { editName: 'border', editGroups: ['misc'], logicType: 0 },
@@ -49,7 +54,8 @@ describe('content names', () => {
       experienceTracks: ['smith_general'],
       palettes: ['vik_man_base'],
       houses: [{ name: 'Viking HQ', levels: [0, 1] }],
-      landscape: ['tree 01'],
+      landscape: ['tree 01', 'chest magical'],
+      chests: ['chest magical'],
       patterns: ['border', 'meadow 01', 'meadow 02'],
       transitions: ['meadow 1'],
       materials: ['meadow green', 'meadow all', 'misc'],

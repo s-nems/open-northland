@@ -22,6 +22,7 @@ export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
       jobExperience: ir.jobExperience ?? [],
       humanPalettes: palettes.success ? palettes.data : { recipes: [] },
       buildingBobs: ir.buildingBobs ?? [],
+      landscape: ir.landscape ?? [],
       landscapeGfx: ir.landscapeGfx ?? [],
       gfxPatternTransitions: ir.gfxPatternTransitions ?? [],
       gfxPatterns,

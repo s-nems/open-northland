@@ -22,6 +22,7 @@ const kind = (name: string, category: LandscapeKind['category']): LandscapeKind 
   ground: { anywhere: true, land: true, water: true },
   ownable: false,
   grows: false,
+  chest: false,
   highest: 1,
   states: 1,
 });

@@ -94,6 +94,7 @@ export {
   editorTerrainOf,
   type FishShoal,
   IN_SET,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_ROAD_KIND,

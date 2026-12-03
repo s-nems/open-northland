@@ -39,6 +39,7 @@ const kind = (name: string, ownableKind = false): LandscapeKind => ({
   ground: { anywhere: false, land: true, water: false },
   ownable: ownableKind,
   grows: !ownableKind,
+  chest: false,
   highest: 3,
   states: 3,
 });

@@ -1,6 +1,6 @@
 import { buildSoundIndex } from '@open-northland/audio';
-import type { ContentSet, EquipCategory } from '@open-northland/data';
-import { CHEST_KINDS, CHEST_LANDSCAPE_SLUG, systems } from '@open-northland/sim';
+import { CHEST_KINDS, CHEST_LANDSCAPE_SLUG, type ContentSet, type EquipCategory } from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import { compareLabels } from '../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
 

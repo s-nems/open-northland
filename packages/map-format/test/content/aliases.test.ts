@@ -45,6 +45,7 @@ const RENAMED: MapContentNames = {
   palettes: PACK.palettes.map(now),
   houses: PACK.houses.map((house) => ({ ...house, name: now(house.name) })),
   landscape: PACK.landscape.map(now),
+  chests: PACK.chests.map(now),
   patterns: PACK.patterns.map(now),
   transitions: PACK.transitions.map(now),
   equipment: {
@@ -208,7 +209,11 @@ function namesAt(terrain: DecodedTerrain) {
 
 describe('the name spaces a map names content in', () => {
   it('are the renamable lists of the names view', () => {
-    type Renamable = Exclude<keyof MapContentNames, 'species' | 'equipment' | 'bodies' | 'aliases'>;
+    // The chests are landscape names, renamed as those.
+    type Renamable = Exclude<
+      keyof MapContentNames,
+      'species' | 'equipment' | 'bodies' | 'aliases' | 'chests'
+    >;
     expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
   });
 });

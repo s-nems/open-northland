@@ -136,6 +136,8 @@ export interface DecodedTerrain {
     readonly types: Kept<'objectType'>;
     readonly levels: Kept<'objectLevel'>;
     readonly owners: { readonly nodes: Uint32Array; readonly seats: Kept<'ownerSeat'> };
+    /** One per chest object at most, each on an object's node, in any order. */
+    readonly chests: TerrainDocument['objects']['chests'];
   };
   readonly fish: TerrainDocument['fish'];
   readonly picks: { readonly transitions: Uint32Array };
@@ -243,6 +245,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
         'objects.levels',
       ),
       owners: owners(objects.owners, objectNodes, nodeCount),
+      chests: chestsOnObjects(objects.chests, objectNodes, width * HALF_CELLS_PER_CELL),
     },
     fish: onLattice(document.fish, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL),
     picks: { transitions: decodeIndexSet(document.picks.transitions, cellCount, 'picks.transitions') },
@@ -305,6 +308,7 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
       types: encodeLane(objects.types),
       levels: encodeLane(objects.levels),
       owners: { nodes: encodeIndexSet(objects.owners.nodes), seats: encodeLane(objects.owners.seats) },
+      chests: [...objects.chests],
     },
     fish: terrain.fish,
     picks: { transitions: encodeIndexSet(terrain.picks.transitions) },
@@ -355,6 +359,38 @@ function subsetOf(subset: Uint32Array, set: Uint32Array, path: string, missing: 
     while (at < set.length && (set[at] ?? 0) < index) at++;
     if (set[at] !== index) throw new LaneError(path, `node ${index} ${missing}`, `[${i}]`);
   }
+}
+
+/** The place of `node` in the ascending object nodes `nodes`, or -1 where no object stands. */
+export function objectIndexAt(nodes: Uint32Array, node: number): number {
+  let low = 0;
+  let high = nodes.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >>> 1;
+    const at = nodes[middle] ?? 0;
+    if (at === node) return middle;
+    if (at < node) low = middle + 1;
+    else high = middle - 1;
+  }
+  return -1;
+}
+
+/** The chests' contents, each on an object's node of a lattice `nodeWidth` across, one per node. */
+function chestsOnObjects(
+  chests: TerrainDocument['objects']['chests'],
+  objectNodes: Uint32Array,
+  nodeWidth: number,
+): TerrainDocument['objects']['chests'] {
+  const seen = new Set<number>();
+  for (const [index, { hx, hy }] of chests.entries()) {
+    const node = hy * nodeWidth + hx;
+    if (hx >= nodeWidth || objectIndexAt(objectNodes, node) === -1)
+      throw new LaneError('objects.chests', `(${hx}, ${hy}) holds no object`, `[${index}]`);
+    if (seen.has(node))
+      throw new LaneError('objects.chests', `repeats the node (${hx}, ${hy})`, `[${index}]`);
+    seen.add(node);
+  }
+  return chests;
 }
 
 /** The owned objects: a subset of the object nodes, each with its seat. */

@@ -1,4 +1,4 @@
-import type { FootprintCell, MapNode, Seat } from '@open-northland/data';
+import type { ChestKind, FootprintCell, MapNode, Seat } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { type CensusKind, freeNodes, type LandscapeKind } from '@open-northland/editor/objects';
@@ -6,7 +6,6 @@ import type { ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE, steppedBrushSize } from '@open-northland/editor/terrain';
 import type { GroundTable, GroupId, RuleId, TextId } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
-import type { ChestKind } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { element, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';

@@ -1,8 +1,7 @@
-import type { ContentSet } from '@open-northland/data';
+import type { ChestKind, ContentSet } from '@open-northland/data';
 import {
   addPaper,
   Chest,
-  type ChestKind,
   discoverTechnology,
   LandscapeResource,
   OpenedChest,

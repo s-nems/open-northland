@@ -1,4 +1,5 @@
-import type { ChestKind, Simulation } from '@open-northland/sim';
+import type { ChestKind } from '@open-northland/data';
+import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, ONE, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_ARCHER_LONG, JOB_COLLECTOR, JOB_SOLDIER_SWORD } from '../../catalog/jobs.js';

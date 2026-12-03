@@ -1,13 +1,18 @@
-import { type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import { nodeIndex } from '@open-northland/editor/objects';
+import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
+import { copiedLandscape, nodeIndex } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import type { CatalogueEntry, LandscapeEntry, OwnedEntry } from '../catalogue/entries.js';
+import {
+  type CatalogueEntry,
+  type LandscapeEntry,
+  type OwnedEntry,
+  shownLevel,
+} from '../catalogue/entries.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 
-/** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
- *  or an animal's species and owner, null for wild. */
+/** What Alt + click took off a node: a landscape object with its level (`shownLevel`) and owner, a shoal
+ *  with its fish, or an animal's species and owner, null for wild. */
 export type Taken =
   | {
       readonly thing: 'landscape';
@@ -39,9 +44,8 @@ export function takenAt(scope: MapScopeModel, drawn: Tile, at: Tile, ownedAt: Ow
   const type = terrain.lanes.objectType[node] ?? NO_OBJECT;
   const name = terrain.names.objects[type];
   if (type !== NO_OBJECT && name !== undefined) {
-    const owner = terrain.lanes.objectOwner[node] ?? NO_OWNER;
-    const level = terrain.lanes.objectLevel[node] ?? 0;
-    return { thing: 'landscape', name, level, owner: owner === NO_OWNER ? null : owner };
+    const held = copiedLandscape(terrain.lanes, name, node);
+    return { thing: 'landscape', name, level: shownLevel(held), owner: held.owner };
   }
   const shoal = terrain.fish.find(({ hx, hy }) => hx === at.col && hy === at.row);
   if (shoal !== undefined) return { thing: 'shoal', count: shoal.count };

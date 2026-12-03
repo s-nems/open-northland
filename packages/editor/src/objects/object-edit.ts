@@ -7,6 +7,7 @@ import {
   type EditStep,
   type MapModel,
   type MapScopeModel,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   scopeOf,
@@ -89,6 +90,7 @@ export function editLandscapeObject(
     edit.set('objectType', node, edit.nameIndex('objects', next.name));
     edit.set('objectLevel', node, next.level);
     edit.set('objectOwner', node, next.owner ?? NO_OWNER);
+    edit.set('objectChest', node, next.chest ?? NO_CHEST);
   });
   return null;
 }

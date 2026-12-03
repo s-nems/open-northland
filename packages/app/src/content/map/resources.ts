@@ -1,5 +1,11 @@
-import { harvestObjectsByEditName, type TerrainObjects } from '@open-northland/data';
-import { CHEST_KINDS, CHEST_LANDSCAPE_SLUG, type ChestKind, type components } from '@open-northland/sim';
+import {
+  CHEST_KINDS,
+  CHEST_LANDSCAPE_SLUG,
+  type ChestKind,
+  harvestObjectsByEditName,
+  type TerrainObjects,
+} from '@open-northland/data';
+import type { components } from '@open-northland/sim';
 import type { ContentIr } from '../ir/rows.js';
 import { forEachPlacement } from './placements.js';
 

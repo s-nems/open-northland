@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { SubMapId } from '@open-northland/data';
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { CHEST_TYPE_NAMES, HALF_CELLS_PER_CELL, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { type Asset, assetIdOf } from '../../src/assets.js';
 import { writeMapDocument } from '../../src/canonical.js';
 import { assetSuffix, MAP_DOCUMENT_SUFFIXES, subMapDocumentSuffix } from '../../src/files.js';
@@ -72,6 +72,8 @@ const UNCOMPUTED_SHADES = [2, 3];
 /** A road node's roughness the rule never gives, as it gives 1 there, or 0 without a continent. */
 const UNCOMPUTED_ROAD_ROUGHNESS = 15;
 const WALL_LEVEL = 100;
+/** The node rows a full terrain puts its chests on, one of each contents type, clear of its other things. */
+const CHEST_ROWS = [0, 1, 3];
 /** The elevation of the land's top-left cell, and how much it climbs per column and per row. */
 const LAND_ELEVATION = { base: 8, perColumn: 3, perRow: 2 };
 const FISH_IN_SWARM = 12;
@@ -100,13 +102,24 @@ export function terrainOf(
     encodeLane(Array.from({ length: cells }, (_, i) => value(i % width, Math.floor(i / width))));
   const shallows = (x: number, y: number) => x >= width - SHALLOWS_CELLS && y >= height - SHALLOWS_CELLS;
   const shore = { x: width - SHALLOWS_CELLS - 1, y: height - SHALLOWS_CELLS - 1 };
+  const chestNodes = CHEST_ROWS.flatMap((hy) =>
+    Array.from({ length: lattice.width }, (_, hx) => ({ hx, hy })),
+  );
+  const chests = everyLane
+    ? CHEST_TYPE_NAMES.map((contents, index) => {
+        const at = chestNodes[index];
+        if (at === undefined) throw new Error('corpus: no node left for a chest');
+        return { ...at, contents };
+      })
+    : [];
   const objects = everyLane
     ? [
         { at: node(2, 2), type: 0, level: 3 },
         { at: node(9, 2), type: 2, level: WALL_LEVEL, owner: 0 },
         { at: node(10, 2), type: 2, level: WALL_LEVEL, owner: 1 },
         { at: node(3, 6), type: 1, level: 1 },
-      ]
+        ...chests.map(({ hx, hy }) => ({ at: node(hx, hy), type: 3, level: MIN_OBJECT_LEVEL })),
+      ].sort((a, b) => a.at - b.at)
     : [{ at: farObject ? node(lattice.width - 1, lattice.height - 1) : node(1, 1), type: 0, level: 2 }];
   const owned = objects.filter((object) => object.owner !== undefined);
   const roads = everyLane ? [node(4, 4), node(6, 4), node(5, 5)] : [];
@@ -159,7 +172,7 @@ export function terrainOf(
         }
       : { nodes: encodeIndexSet(roads) },
     objects: {
-      names: everyLane ? ['birch', 'boulder', 'palisade'] : ['birch'],
+      names: everyLane ? ['birch', 'boulder', 'palisade', 'coffer'] : ['birch'],
       nodes: encodeIndexSet(objects.map((object) => object.at)),
       types: encodeLane(objects.map((object) => object.type)),
       levels: encodeLane(objects.map((object) => object.level)),
@@ -167,6 +180,7 @@ export function terrainOf(
         nodes: encodeIndexSet(owned.map((object) => object.at)),
         seats: encodeLane(owned.map((object) => object.owner ?? 0)),
       },
+      chests,
     },
     fish: everyLane
       ? [{ hx: lattice.width - SHALLOWS_CELLS, hy: lattice.height - SHALLOWS_CELLS, count: FISH_IN_SWARM }]

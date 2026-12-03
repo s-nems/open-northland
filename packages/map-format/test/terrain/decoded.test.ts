@@ -40,6 +40,7 @@ function terrain(): DecodedTerrain {
       types: new Uint16Array([0, 1, 1]),
       levels: new Uint8Array([3, 100, 100]),
       owners: { nodes: new Uint32Array([9, 14]), seats: new Uint8Array([0, 15]) },
+      chests: [],
     },
     fish: [{ hx: 1, hy: 2, count: 30 }],
     picks: { transitions: new Uint32Array([2]) },
@@ -72,6 +73,7 @@ function oneCell(): DecodedTerrain {
       types: new Uint16Array(0),
       levels: new Uint8Array(0),
       owners: { nodes: empty, seats: new Uint8Array(0) },
+      chests: [],
     },
     fish: [],
     picks: { transitions: empty },
@@ -190,6 +192,25 @@ describe('terrain lanes', () => {
       kinds: { names: kinds.names, nodes: encodeIndexSet([1, 15]), values: encodeLane([0, 1]) },
     };
     expect(refusal({ ...stored, roads: unnamed })).toMatch(/^roads\.kinds\.values\[1\]/);
+  });
+
+  it("puts each chest's contents on an object, one per node", () => {
+    // Which objects are chests the pack says; the lanes only put each entry on an object.
+    const chests: DecodedTerrain['objects']['chests'] = [{ hx: 2, hy: 0, contents: 'wolves' }];
+    const withChest = { ...terrain(), objects: { ...terrain().objects, chests } };
+    const stored = encodeTerrain(withChest);
+    expect(decodeTerrain(TerrainDocument.parse(stored))).toEqual(withChest);
+    const at = (hx: number, hy: number) => ({ hx, hy, contents: 'empty' as const });
+    expect(refusal({ ...stored, objects: { ...stored.objects, chests: [at(3, 0)] } })).toBe(
+      'objects.chests[0]: (3, 0) holds no object',
+    );
+    // Node 9, (1, 2), holds an object; the column past the lattice's edge does not alias it.
+    expect(refusal({ ...stored, objects: { ...stored.objects, chests: [at(5, 1)] } })).toBe(
+      'objects.chests[0]: (5, 1) holds no object',
+    );
+    expect(refusal({ ...stored, objects: { ...stored.objects, chests: [at(2, 0), at(2, 0)] } })).toBe(
+      'objects.chests[1]: repeats the node (2, 0)',
+    );
   });
 
   it('puts every fish swarm on a node of the lattice', () => {

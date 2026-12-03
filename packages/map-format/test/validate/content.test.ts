@@ -217,6 +217,7 @@ describe('content name stage', () => {
       types: encodeLane([1]),
       levels: encodeLane([1]),
       owners: { nodes: encodeIndexSet([]), seats: encodeLane([]) },
+      chests: [],
     };
     const planted = draft({ terrain: terrain({ objects }) });
     expect(refusalsOf(planted)).toEqual(['contentNames.missing @ terrain objects.names.1']);
@@ -224,6 +225,29 @@ describe('content name stage', () => {
     const original = { ...planted, meta: originalMeta() };
     expect(refusalsOf(original)).toEqual([]);
     expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.names.1']);
+  });
+
+  it('refuses contents named for an object that is no chest, and a chest whose contents are not named', () => {
+    // A tree on node 3, (3, 0), and a wooden chest on node 6, (2, 1).
+    const chestsOn = (chests: readonly { hx: number; hy: number; contents: string }[]) =>
+      terrain({
+        objects: {
+          names: ['tree 01', 'chest wooden'],
+          nodes: encodeIndexSet([3, 6]),
+          types: encodeLane([0, 1]),
+          levels: encodeLane([1, 1]),
+          owners: { nodes: encodeIndexSet([]), seats: encodeLane([]) },
+          chests,
+        },
+      });
+    const wolves = { hx: 2, hy: 1, contents: 'wolves' };
+    expect(refusalsOf(draft({ terrain: chestsOn([wolves]) }))).toEqual([]);
+    expect(refusalsOf(draft({ terrain: chestsOn([{ hx: 3, hy: 0, contents: 'food' }, wolves]) }))).toEqual([
+      'contentNames.notChest @ terrain objects.chests.0',
+    ]);
+    expect(refusalsOf(draft({ terrain: chestsOn([]) }))).toEqual([
+      'contentNames.chestWithoutContents @ terrain objects.nodes.1',
+    ]);
   });
 
   it('refuses a ground pattern the pack lacks that a triangle shows, and only warns on a converted original', () => {
@@ -255,6 +279,7 @@ describe('content name stage', () => {
       types: encodeLane([1]),
       levels: encodeLane([1]),
       owners: { nodes: encodeIndexSet([]), seats: encodeLane([]) },
+      chests: [],
     };
     const kept = terrain({ ground: { ...ground, names: ['meadow 01', 'swamp 01'] }, objects });
     expect(refusalsOf(draft({ terrain: kept }))).toEqual([]);

@@ -1,7 +1,7 @@
 import type { ContentNameAliases, EquipCategory } from '@open-northland/data';
 import { materialTable } from '../terrain/materials.js';
 import { CONTENT_NAME_ALIASES } from './aliases.js';
-import { type GroundRows, groundView } from './conversion-view.js';
+import { type ChestRows, chestGraphicNames, type GroundRows, groundView } from './conversion-view.js';
 
 /** A `[GfxHouse]` EditName and the levels its chain has. */
 export interface HouseName {
@@ -48,6 +48,8 @@ export interface MapContentNames {
   readonly houses: readonly HouseName[];
   /** `[GfxLandscape]` EditNames. */
   readonly landscape: readonly string[];
+  /** The landscape EditNames a closed chest stands as. */
+  readonly chests: readonly string[];
   /** `GfxPattern` EditNames. */
   readonly patterns: readonly string[];
   /** `GfxPatternTransition` EditNames. */
@@ -69,7 +71,7 @@ interface EditName {
 }
 
 /** The content lanes the names are read from. */
-export interface ContentNameRows extends GroundRows {
+export interface ContentNameRows extends GroundRows, ChestRows {
   readonly tribes: readonly (Slug & { readonly typeId?: number | undefined })[];
   readonly animals: readonly { readonly tribeType?: number | undefined }[];
   readonly jobs: readonly Slug[];
@@ -79,7 +81,7 @@ export interface ContentNameRows extends GroundRows {
   readonly jobExperience: readonly Slug[];
   readonly humanPalettes: { readonly recipes: readonly { readonly name: string }[] };
   readonly buildingBobs: readonly (EditName & { readonly level?: number | undefined })[];
-  readonly landscapeGfx: readonly EditName[];
+  readonly landscapeGfx: readonly (EditName & { readonly logicType: number })[];
   readonly gfxPatternTransitions: readonly EditName[];
 }
 
@@ -104,6 +106,7 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules): Ma
     palettes: unique(ir.humanPalettes.recipes.map((recipe) => recipe.name)),
     houses: [...levelsByHouse].map(([name, levels]) => ({ name, levels: [...levels].sort((a, b) => a - b) })),
     landscape: editNames(ir.landscapeGfx),
+    chests: chestGraphicNames(ir),
     patterns: editNames(ir.gfxPatterns),
     transitions: editNames(ir.gfxPatternTransitions),
     materials: [...materialTable(groundView(ir)).names],

@@ -1,4 +1,4 @@
-import type { Seat, SubMapId } from '@open-northland/data';
+import { CHEST_TYPES, MIN_OBJECT_LEVEL, type Seat, type SubMapId } from '@open-northland/data';
 import type { MapContent } from '../../model/index.js';
 import { CHEST_WATCH_RANGE } from '../script/chests.js';
 import { type Outcome, outcomeLines } from './outcome.js';
@@ -6,9 +6,9 @@ import { type Reward, rewardLines } from './rewards.js';
 import { type RecipeEdit, writeRecipe } from './writer.js';
 
 /** The contents type of a chest the recipe lays or empties: 21 of the 35 chests standing in the areas the
- *  shipped maps' chest rules watch hold it, and the game's chest table gives nothing for it, so the chest
- *  hands out only the rule's reward. */
-export const EMPTY_CHEST = 13;
+ *  shipped maps' chest rules watch hold it, and it gives nothing, so the chest hands out only the rule's
+ *  reward. */
+export const EMPTY_CHEST = CHEST_TYPES.empty;
 
 /** What „Skrzynia z własną nagrodą” asks. */
 export interface ChestReward {
@@ -70,5 +70,5 @@ export function chestReward(
   });
   const { chest } = values;
   if (written.refused !== null || (chest.stands && !chest.full)) return written;
-  return { ...written, objects: [{ hx, hy, name: chest.name, level: EMPTY_CHEST }] };
+  return { ...written, objects: [{ hx, hy, name: chest.name, level: MIN_OBJECT_LEVEL, chest: EMPTY_CHEST }] };
 }

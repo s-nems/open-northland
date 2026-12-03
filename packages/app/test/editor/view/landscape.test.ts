@@ -1,3 +1,4 @@
+import { CHEST_TYPES, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
@@ -116,6 +117,16 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       placements: [2, 2, 0, 9, 4, 1, 5, 5, 2],
       levels: [0, 3, 0],
     });
+  });
+
+  it('lists a chest at the number of its contents, as lowering writes it for a match', async () => {
+    const { model, landscape } = drawn();
+    const edit = model.editTerrain(null);
+    edit.set('objectType', node(2, 2), edit.nameIndex('objects', 'chest wooden'));
+    edit.set('objectLevel', node(2, 2), MIN_OBJECT_LEVEL);
+    edit.set('objectChest', node(2, 2), CHEST_TYPES.wolves);
+    edit.finish(STEP);
+    expect((await landscape.load()).levels).toEqual([CHEST_TYPES.wolves, 3, 0]);
   });
 
   it('places only the objects of a changed box again: a new one, a changed one, a removed one', async () => {

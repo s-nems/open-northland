@@ -1,6 +1,6 @@
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { CHEST_TYPES } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
+import { CHEST_NUMBERS } from '../../../../../src/editor/stages/objects/catalogue/entries.js';
 import {
   type ChestRewardKind,
   type ChestRewardName,
@@ -31,7 +31,7 @@ const ANY_PAPER = { first: 50, second: 51 } as const;
 describe('the chest contents list', () => {
   it('names every reward once by its words, grouped by kind, and one empty chest for the rest', async () => {
     const { options } = (await loadEditorMessages('pol')).objects;
-    const choices = chestChoices(options, CHEST_TYPES, 1, reward);
+    const choices = chestChoices(options, CHEST_NUMBERS, 1, reward);
     const empty = choices.filter((choice) => choice.group === null);
     expect(empty).toEqual([{ label: options.chestEmpty, group: null, contents: NOTHING.inside }]);
     expect(choices.some((choice) => /\d+\s*·|^\d+$/.test(choice.label))).toBe(false);
@@ -53,12 +53,12 @@ describe('the chest contents list', () => {
   it('keeps the exact number a chest loaded from a map holds', async () => {
     const { options } = (await loadEditorMessages('pol')).objects;
     for (const held of [NOTHING.outside, NOTHING.later]) {
-      const empty = chestChoices(options, CHEST_TYPES, held, reward).filter(
+      const empty = chestChoices(options, CHEST_NUMBERS, held, reward).filter(
         (choice) => choice.group === null,
       );
       expect(empty).toEqual([{ label: options.chestEmpty, group: null, contents: held }]);
     }
-    const alike = chestChoices(options, CHEST_TYPES, ANY_PAPER.second, reward);
+    const alike = chestChoices(options, CHEST_NUMBERS, ANY_PAPER.second, reward);
     expect(alike.some((choice) => choice.contents === ANY_PAPER.second)).toBe(true);
     expect(alike.some((choice) => choice.contents === ANY_PAPER.first)).toBe(false);
   });

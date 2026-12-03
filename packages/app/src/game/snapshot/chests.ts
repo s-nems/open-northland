@@ -1,5 +1,5 @@
-import type { ContentSet } from '@open-northland/data';
-import { CHEST_KINDS, type ChestKind, systems } from '@open-northland/sim';
+import { CHEST_KINDS, type ChestKind, type ContentSet } from '@open-northland/data';
+import { systems } from '@open-northland/sim';
 import { type SnapshotEntity, settlerJobType } from './base.js';
 import { isAdult } from './family.js';
 

@@ -7,6 +7,7 @@ const VIEW = {
   patterns: [{ editName: 'meadow 01', editGroups: ['meadow'], logicType: 0 }],
   pointTypes: [{ name: 'meadow', patternGroup: 'meadow' }],
   triangleTypes: [{ type: 0, isWater: false, humanCanWalkOn: true, moveResistance: 0 }],
+  chests: ['chest wooden'],
   joins: {
     buildingBobs: [{ editName: 'viking home', level: 0, typeId: 2, tribeId: 1 }],
     buildings: [{ typeId: 2, id: 'home_level_00', kind: 'home' }],

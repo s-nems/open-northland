@@ -7,6 +7,7 @@ import {
   holdsNode,
   IN_SET,
   interiorTriangle,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_ROAD_KIND,
@@ -293,6 +294,7 @@ function writeNodes(
     put('objectType', node, kind(region.nodes.objects.type[thing] ?? 0));
     put('objectLevel', node, region.nodes.objects.level[thing] ?? 0);
     put('objectOwner', node, region.nodes.objects.owner[thing] ?? NO_OWNER);
+    put('objectChest', node, region.nodes.objects.chest[thing] ?? NO_CHEST);
   });
 }
 

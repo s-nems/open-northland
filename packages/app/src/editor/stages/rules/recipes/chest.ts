@@ -67,8 +67,8 @@ export function createChestForm(ctx: RecipeContext): RecipeView {
    *  chest table names a reward for. */
   const full = (hx: number, hy: number): boolean => {
     const node = nodeOf(hx, hy);
-    const level = node === null ? undefined : terrain().lanes.objectLevel[node];
-    const row = level === undefined ? undefined : systems.CHEST_CONTENTS.get(level);
+    const contents = node === null ? undefined : terrain().lanes.objectChest[node];
+    const row = contents === undefined ? undefined : systems.CHEST_CONTENTS.get(contents);
     return row !== undefined && row.kind !== 'nothing';
   };
   /** The chest nearest `at` within {@link CHEST_FIND_REACH} hexes; null where none stands. */

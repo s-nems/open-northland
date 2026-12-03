@@ -15,6 +15,7 @@ function entry(name: string, category: LandscapeKind['category'], level: LevelFi
       ground: { anywhere: false, land: true, water: false },
       ownable: false,
       grows: category === 'plants',
+      chest: false,
       highest: 6,
       states: 6,
     },

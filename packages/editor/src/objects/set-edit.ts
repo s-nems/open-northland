@@ -17,7 +17,6 @@ import {
   type MapModel,
   type MapScopeModel,
   NO_OBJECT,
-  NO_OWNER,
   placedNode,
   scopeOf,
 } from '../model/index.js';
@@ -38,6 +37,7 @@ import {
 import {
   type CopiedLandscape,
   type CopiedObjects,
+  copiedLandscape,
   type ObjectSet,
   placeOfNode,
   type StepShift,
@@ -182,8 +182,7 @@ function movePlacements(scope: MapScopeModel, set: ObjectSet, by: StepShift): Pl
     const type = lanes.objectType[node] ?? NO_OBJECT;
     const name = type === NO_OBJECT ? undefined : names.objects[type];
     if (name === undefined) return [];
-    const owner = lanes.objectOwner[node] ?? NO_OWNER;
-    const thing = { name, level: lanes.objectLevel[node] ?? 0, owner: owner === NO_OWNER ? null : owner };
+    const thing = copiedLandscape(lanes, name, node);
     return [{ to: shiftedNode(node % nodeWidth, Math.floor(node / nodeWidth), by), thing, from: node }];
   });
   const shoals = terrain.fish.flatMap((shoal, index) =>
@@ -370,10 +369,11 @@ export function commitSetEdit(model: MapModel, history: History, edit: SetEdit):
       const write = model.editTerrain(edit.subMap);
       try {
         for (const node of edit.cleared) write.set('objectType', node, NO_OBJECT);
-        for (const { node, name, level, owner } of edit.written) {
+        for (const { node, name, level, owner, chest } of edit.written) {
           write.set('objectType', node, write.nameIndex('objects', name));
           write.set('objectLevel', node, level);
           if (owner !== null) write.set('objectOwner', node, owner);
+          if (chest !== null) write.set('objectChest', node, chest);
         }
         for (const { index, shoal } of edit.movedShoals) write.replaceFish(index, shoal);
         for (const shoal of edit.addedShoals) write.addFish(shoal);

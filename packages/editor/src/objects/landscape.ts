@@ -1,8 +1,10 @@
 import {
+  CHEST_LANDSCAPE_SLUG,
   GROUND_LAND,
   GROUND_VOID,
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
+  MIN_OBJECT_LEVEL,
   type NodeBox,
   SEAT_MAX,
   type SubMapId,
@@ -77,6 +79,8 @@ const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_
 
 /** The edit group of „Skrzynie”: the chests, closed and open. */
 const CHEST_EDIT_GROUP = 'chests';
+/** The landscape types of a closed chest, whose contents `objectChest` holds. */
+const CHEST_LANDSCAPE_TYPES: ReadonlySet<string> = new Set(Object.values(CHEST_LANDSCAPE_SLUG));
 
 /** The edit groups of „Ozdoby”, by the start of the group's name: ruins and rubble, wrecks, bones,
  *  statues and story figures, tents, houses that stand for show, stone circles and the like. */
@@ -173,8 +177,11 @@ export interface LandscapeKind {
   readonly ownable: boolean;
   /** Whether its levels are the stages a plant grows through, as a tree's, a bush's or wheat's. */
   readonly grows: boolean;
-  /** The highest level it takes, the lower of the graphic's and its logic type's maximum valency; a
-   *  placement holds 1 to this. The full-grown or full state, which a placement takes by default. */
+  /** Whether it is a closed chest, whose contents a placement holds in `objectChest`. */
+  readonly chest: boolean;
+  /** The highest level it takes, the lower of the graphic's and its logic type's maximum valency, 1 for
+   *  a chest; a placement holds 1 to this. The full-grown or full state, which a placement takes by
+   *  default. */
   readonly highest: number;
   /** The states it draws, from the lowest level up. */
   readonly states: number;
@@ -208,6 +215,7 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
     const effect = editGroups.some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
     const ownable = type?.playerIdAllowed === true;
     const grows = GROWING_KINDS.has(type?.id ?? '');
+    const chest = CHEST_LANDSCAPE_TYPES.has(type?.id ?? '');
     kinds.set(editName, {
       name: editName,
       category: effect
@@ -226,7 +234,8 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
             },
       ownable,
       grows,
-      highest: Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
+      chest,
+      highest: chest ? MIN_OBJECT_LEVEL : Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
       states: graphic.frames?.length ?? 0,
     });
   }
@@ -250,13 +259,14 @@ export function conditionLevel(kind: Pick<LandscapeKind, 'highest'>, pct: number
   return Math.min(kind.highest, Math.max(1, Math.round((pct * kind.highest) / PERCENT)));
 }
 
-/** One object to place: its node of the half-cell lattice, its level and its owning seat, null for
- *  none. */
+/** One object to place: its node of the half-cell lattice, its level, its owning seat, null for none,
+ *  and a chest's contents (`objectChest`), null or absent for any other object. */
 interface LandscapePlacement {
   readonly hx: number;
   readonly hy: number;
   readonly level: number;
   readonly owner: number | null;
+  readonly chest?: number | null;
 }
 
 /** The graphics a placed object stands over, by name, taking them off its node, as the game clears the
@@ -458,6 +468,8 @@ export function placeLandscapeObjects(
       edit.set('objectType', node, type);
       edit.set('objectLevel', node, place.level);
       if (place.owner !== null) edit.set('objectOwner', node, place.owner);
+      const chest = place.chest ?? null;
+      if (chest !== null) edit.set('objectChest', node, chest);
     }
   } finally {
     change = edit.finish(step);

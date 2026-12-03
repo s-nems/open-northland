@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import { CHEST_TYPES, type SubMapId } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import {
@@ -6,6 +6,7 @@ import {
   type MapScopeModel,
   type ModelChange,
   movedTerrain,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_SHADE_EXCEPTION,
@@ -119,16 +120,23 @@ describe('map model', () => {
     expect(grown).toEqual([told, told, told]);
   });
 
-  it('clears the level and owner of a removed object, and refuses them where no object stands', () => {
+  it("clears the level, owner and chest's contents of a removed object, and refuses them where no object stands", () => {
     const model = openFixtureModel();
     const { lanes } = model.main.terrain;
-    // Node 20 holds the wall of seat 1 at level 100.
+    // Node 20 holds the wall of seat 1 at level 100; the lane takes the number of a chest type only.
     const edit = model.editTerrain(null);
+    expect(() => edit.set('objectChest', 20, CHEST_TYPES.empty + 1)).toThrow(RangeError);
+    edit.set('objectChest', 20, CHEST_TYPES.wolves);
     edit.set('objectType', 20, NO_OBJECT);
     edit.set('objectType', 20, 0);
-    expect([lanes.objectLevel[20], lanes.objectOwner[20]]).toEqual([0, NO_OWNER]);
+    expect([lanes.objectLevel[20], lanes.objectOwner[20], lanes.objectChest[20]]).toEqual([
+      0,
+      NO_OWNER,
+      NO_CHEST,
+    ]);
     expect(() => edit.set('objectLevel', 0, 3)).toThrow(RangeError);
     expect(() => edit.set('objectOwner', 0, 1)).toThrow(RangeError);
+    expect(() => edit.set('objectChest', 0, CHEST_TYPES.wolves)).toThrow(RangeError);
     edit.finish(STROKE)?.revert();
     expect([lanes.objectType[20], lanes.objectLevel[20], lanes.objectOwner[20]]).toEqual([2, 100, 1]);
   });

@@ -35,7 +35,17 @@ describe('map conversion view', () => {
       tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
       goods: [{ typeId: 1, id: 'wood', name: 'wood', weight: 2 }],
       vehicles: [{ typeId: 1, id: 'handcart', name: 'handcart', hitpoints: 1000 }],
-      landscapeGfx: [{ index: 0, editName: 'tree pine', logicType: 1 }, { index: 1 }],
+      landscape: [
+        { typeId: 1, id: 'tree' },
+        { typeId: 85, id: 'chest_wooden' },
+      ],
+      landscapeGfx: [
+        { index: 0, editName: 'tree pine', logicType: 1 },
+        { index: 1, logicType: 1 },
+        { index: 2, editName: 'chest wooden', logicType: 85 },
+        { index: 3, editName: 'chest wooden', logicType: 1 },
+        { index: 4, editName: 'chest wooden open', logicType: 1 },
+      ],
       animals: [{ tribeType: 18, hitpointsAdult: 0, moveSpeed: 8 }, { id: 'animal_x' }],
       jobExperience: [{ typeId: 3, id: 'collector_wood', name: 'collector wood', jobType: 8 }],
     };
@@ -50,6 +60,8 @@ describe('map conversion view', () => {
       ],
       pointTypes: [{ name: 'meadow', patternGroup: 'meadow green' }],
       triangleTypes: [{ type: 2, isWater: false, humanCanWalkOn: true, moveResistance: 2 }],
+      // A name is a chest by its first graphic, as the game joins it.
+      chests: ['chest wooden'],
       // A row without a name or an id is left out, and so is a display name equal to the slug.
       joins: {
         buildingBobs: [{ editName: 'viking home', level: 1, typeId: 3, tribeId: 1 }],
@@ -58,7 +70,12 @@ describe('map conversion view', () => {
         tribes: [{ typeId: 18, id: 'evil_hares', name: 'evil hares' }],
         goods: [{ typeId: 1, id: 'wood' }],
         vehicles: [{ typeId: 1, id: 'handcart' }],
-        landscapeGfx: [{ index: 0, editName: 'tree pine' }],
+        landscapeGfx: [
+          { index: 0, editName: 'tree pine' },
+          { index: 2, editName: 'chest wooden' },
+          { index: 3, editName: 'chest wooden' },
+          { index: 4, editName: 'chest wooden open' },
+        ],
         animals: [{ tribeType: 18, hitpointsAdult: 0 }],
         jobExperience: [{ typeId: 3, id: 'collector_wood' }],
       },

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { GROUND_WATER } from '@open-northland/data';
+import { CHEST_TYPES, GROUND_WATER, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import {
@@ -64,6 +64,12 @@ const WALL = landscapeKinds({
   ],
   landscapeGfx: [{ editName: 'wall 01', logicType: 82, maxValency: 100, frames: [0] }],
 }).get('wall 01');
+/** A closed wooden chest, as the content's chest row makes it. */
+const CHEST = landscapeKinds({
+  goods: [],
+  landscape: [{ typeId: 85, id: 'chest_wooden', maxValency: 100, allowedOnLand: true }],
+  landscapeGfx: [{ editName: 'chest wooden', logicType: 85, maxValency: 100, frames: [0] }],
+}).get('chest wooden');
 /** The fixture's node 2 holds its tree at level 3; node 0 holds nothing; node 4 lies under a building and node 20 holds a wall of seat 1. */
 const TREE_NODE = { col: 2, row: 0 };
 const FREE_NODE = { col: 0, row: 0 };
@@ -533,6 +539,20 @@ describe('the place tool', () => {
       { thing: 'landscape', name: 'wall 01', level: 100, owner: 1 },
     ]);
     expect(model.main.terrain.lanes.objectType[0]).toBe(NO_OBJECT);
+  });
+
+  it('places a chest holding the contents type chosen, which Alt + click takes back as its number', async () => {
+    const base = landscapeEntry(CHEST, 'Skrzynia');
+    if (base.thing !== 'landscape') throw new Error('no chest entry');
+    const entry: CatalogueEntry = { ...base, level: { kind: 'chest', chest: 'wooden' } };
+    const { model, pick, seen } = await armedTool({ entry, level: CHEST_TYPES.wolves });
+    pick.picked(FREE_NODE, 0, CLICK);
+    const { lanes } = model.main.terrain;
+    expect([lanes.objectLevel[0], lanes.objectChest[0]]).toEqual([MIN_OBJECT_LEVEL, CHEST_TYPES.wolves]);
+    pick.picked(FREE_NODE, 0, ALT_CLICK);
+    expect(seen.took).toEqual([
+      { thing: 'landscape', name: 'chest wooden', level: CHEST_TYPES.wolves, owner: null },
+    ]);
   });
 
   it('places a herd round the node clicked as one step, and refuses water and a node no animal walks', async () => {

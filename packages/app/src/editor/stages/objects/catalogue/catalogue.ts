@@ -32,18 +32,17 @@ import {
   resourceName,
 } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { textWords } from '../../../controls/search-words.js';
-import {
-  type CategoryWords,
-  CHEST_TYPES,
-  type HerdEntry,
-  type LandscapeEntry,
-  type LevelField,
-  type OwnedEntry,
-  type OwnedGroup,
-  type OwnedKind,
-  type RockSize,
-  type ShoalEntry,
-  type WallPlace,
+import type {
+  CategoryWords,
+  HerdEntry,
+  LandscapeEntry,
+  LevelField,
+  OwnedEntry,
+  OwnedGroup,
+  OwnedKind,
+  RockSize,
+  ShoalEntry,
+  WallPlace,
 } from './entries.js';
 import { type FamilyWords, familyLabels, familyOf, familySynonyms, familyWordOf } from './names.js';
 
@@ -143,7 +142,6 @@ export function objectCatalogue(
         stageGoods.set(index, [...(stageGoods.get(index) ?? []), pipeline.goodId]);
   const logicKinds = new Map(content.landscape.map((row) => [row.typeId, row.id]));
   const displacementSets = displacementSetsOf(content.landscapeGfx);
-  const chestHighest = Math.max(...CHEST_TYPES);
   const hud = messages().hud;
   // The game builds a player's palisade of the wall row's first graphic.
   const builtPost = content.landscapeGfx.find(
@@ -213,7 +211,7 @@ export function objectCatalogue(
       axis: wall !== undefined && wall.logicId !== WALL_LOGIC_ID ? gateAxis(graphic?.walkBlockAreas) : null,
       // A graphic without a picture or a body is nothing in the game, whatever its family.
       unseen: (graphic?.frames ?? []).length === 0 && bodyCells === 0,
-      kind: chest === undefined ? kind : { ...kind, highest: chestHighest },
+      kind,
       gameName,
       level,
       group,

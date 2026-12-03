@@ -1288,6 +1288,7 @@ describe('the Terrain stage', () => {
           type: new Uint32Array(slant.length),
           level: new Uint8Array(slant.length),
           owner: new Uint8Array(slant.length),
+          chest: new Uint8Array(slant.length),
         },
       },
     };
@@ -1335,6 +1336,7 @@ describe('the Terrain stage', () => {
           type: new Uint32Array(1),
           level: new Uint8Array(1),
           owner: Uint8Array.of(lacking),
+          chest: new Uint8Array(1),
         },
       },
     };

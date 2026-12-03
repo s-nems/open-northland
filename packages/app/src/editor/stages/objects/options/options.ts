@@ -1,3 +1,4 @@
+import type { ChestKind } from '@open-northland/data';
 import {
   CONDITION_PCT,
   conditionLevel,
@@ -5,7 +6,6 @@ import {
   HERD_SIZE,
   SHOAL_FISH,
 } from '@open-northland/editor/objects';
-import type { ChestKind } from '@open-northland/sim';
 import {
   button,
   element,
@@ -30,7 +30,7 @@ import { seatInk } from '../../../shell/seat-ink.js';
 import { depositUnits } from '../amounts.js';
 import {
   type CatalogueEntry,
-  CHEST_TYPES,
+  CHEST_NUMBERS,
   type LandscapeEntry,
   type LevelField,
   objectSearchWords,
@@ -386,7 +386,7 @@ function levelChoices(
   const highest = entry.kind.highest;
   const { options } = words;
   if (field.kind === 'chest')
-    return chestChoices(options, CHEST_TYPES, held, (contents) => chestReward(field.chest, contents)).map(
+    return chestChoices(options, CHEST_NUMBERS, held, (contents) => chestReward(field.chest, contents)).map(
       (choice) => ({ level: choice.contents, label: choice.label, group: choice.group }),
     );
   const choiceOf = (level: number): LevelChoice => {

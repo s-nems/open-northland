@@ -14,6 +14,7 @@ import {
   categoryOf,
   defaultLevel,
   type LandscapeEntry,
+  levelRange,
   offered,
   ofNation,
   searchCatalogue,
@@ -313,7 +314,12 @@ describe('the objects catalogue', () => {
     const wall = named.get('wall 01');
     if (chest === undefined || wall === undefined) throw new Error('missing kinds');
     const contents = Math.max(...systems.CHEST_CONTENTS.keys());
-    expect([defaultLevel(chest), chest.kind.highest]).toEqual([1, contents]);
+    // A chest's number is its contents type; the object itself stands at its one level.
+    expect([defaultLevel(chest), levelRange(chest), chest.kind.highest]).toEqual([
+      1,
+      { least: 1, most: contents },
+      1,
+    ]);
     expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 

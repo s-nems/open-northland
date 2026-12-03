@@ -1,9 +1,14 @@
-import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
+import { CHEST_TYPES, type ChestKind, HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import { editLandscapeObject, type LandscapeKind, setShoalFish } from '@open-northland/editor/objects';
+import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
+import {
+  type CopiedLandscape,
+  copiedLandscape,
+  editLandscapeObject,
+  type LandscapeKind,
+  setShoalFish,
+} from '@open-northland/editor/objects';
 import type { GroundTable } from '@open-northland/map-format';
-import type { ChestKind } from '@open-northland/sim';
 import { element, setHidden } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -11,7 +16,14 @@ import { compareLabels, formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
-import { type HerdEntry, type LandscapeEntry, offered, type ShoalEntry } from '../catalogue/entries.js';
+import {
+  type HerdEntry,
+  type LandscapeEntry,
+  offered,
+  type ShoalEntry,
+  shownLevel,
+  writtenFields,
+} from '../catalogue/entries.js';
 import { familyOf } from '../catalogue/names.js';
 import {
   createInspectorFrame,
@@ -108,11 +120,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   const step = (kind: string) =>
     ({ name: { key: 'objects.steps.object', params: { kind } }, stage: 'objects' }) as const;
   /** A landscape object's fields written anew, or why not beside control `at`. */
-  const edit = (
-    node: number,
-    next: { name: string; level: number; owner: number | null },
-    at: string,
-  ): void => {
+  const edit = (node: number, next: CopiedLandscape, at: string): void => {
     const label = byName.get(next.name)?.label ?? next.name;
     const refusal = editLandscapeObject(
       model,
@@ -145,7 +153,9 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
         return;
       }
       const held = thing?.kind === 'landscape' ? fieldsAt(thing.node) : null;
-      if (thing?.kind === 'landscape' && held !== null) edit(thing.node, { ...held, level }, 'level');
+      const kind = held === null ? undefined : deps.kinds.get(held.name);
+      if (thing?.kind === 'landscape' && held !== null && kind !== undefined)
+        edit(thing.node, { ...held, ...writtenFields(kind, level) }, 'level');
     },
     onOwner(owner) {
       const held = shown?.kind === 'landscape' ? fieldsAt(shown.node) : null;
@@ -156,12 +166,10 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     hx: node % nodeWidth(),
     hy: Math.floor(node / nodeWidth()),
   });
-  const fieldsAt = (node: number): { name: string; level: number; owner: number | null } | null => {
+  const fieldsAt = (node: number): CopiedLandscape | null => {
     const { lanes, names } = scope.terrain;
     const name = names.objects[lanes.objectType[node] ?? NO_OBJECT];
-    if (name === undefined) return null;
-    const owner = lanes.objectOwner[node] ?? NO_OWNER;
-    return { name, level: lanes.objectLevel[node] ?? 0, owner: owner === NO_OWNER ? null : owner };
+    return name === undefined ? null : copiedLandscape(lanes, name, node);
   };
   const said = (at: string): HTMLElement => {
     const note = createNote();
@@ -170,10 +178,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     return note.element;
   };
   /** „Rodzaj”: the kinds of the catalogue of the family of `name`; null where it has no other. */
-  const kindRow = (
-    node: number,
-    held: { name: string; level: number; owner: number | null },
-  ): HTMLElement | null => {
+  const kindRow = (node: number, held: CopiedLandscape): HTMLElement | null => {
     const family = familyOf(held.name);
     // A kind „Postaw” does not offer stays for the object that holds it, never as another's choice.
     const alike = deps.landscape
@@ -190,9 +195,12 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       onPick(name) {
         const kind = deps.kinds.get(name);
         if (kind === undefined) return;
-        // The new kind keeps the level as far as it grows and an owner only where it takes one.
-        const level = Math.min(Math.max(held.level, 1), kind.highest);
-        edit(node, { name, level, owner: kind.ownable ? held.owner : null }, KEYS.kind);
+        // The new kind keeps the level as far as it grows, a chest's contents, which a chest made of
+        // another kind holds none of, and an owner only where it takes one.
+        const fields = kind.chest
+          ? writtenFields(kind, held.chest ?? CHEST_TYPES.empty)
+          : writtenFields(kind, Math.min(Math.max(held.level, 1), kind.highest));
+        edit(node, { name, ...fields, owner: kind.ownable ? held.owner : null }, KEYS.kind);
       },
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.kind);
@@ -273,7 +281,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     const chest = entry?.level.kind === 'chest';
     const rows: (HTMLElement | null)[] = [kindRow(thing.node, held)];
     if (entry !== undefined) {
-      options.show(entry, held.level, held.owner, false);
+      options.show(entry, shownLevel(held), held.owner, false);
       rows.push(options.element, said('level'), said('owner'));
       if (chest) rows.push(noteLine(own.chestWayReward));
     }

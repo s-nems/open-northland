@@ -125,7 +125,7 @@ export type { CursorPosition } from './status/position.js';
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
-const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
+const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectChest']);
 /** What the shell's keys close of a modal dialog that closes itself on Esc: nothing. */
 const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 /** The layer of the game's see-through view, which its key switches. */

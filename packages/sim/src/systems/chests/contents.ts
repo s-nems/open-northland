@@ -1,5 +1,11 @@
-import type { ContentSet } from '@open-northland/data';
-import type { ChestKind, Paper, PaperKind } from '../../components/index.js';
+import {
+  CHEST_TYPE_NAMES,
+  CHEST_TYPES,
+  type ChestKind,
+  type ChestTypeName,
+  type ContentSet,
+} from '@open-northland/data';
+import type { Paper, PaperKind } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { HexDirection } from '../../nav/halfcell.js';
 
@@ -54,71 +60,72 @@ function settlers(job: string): ChestReward {
 }
 
 /**
- * The chest-type table, keyed by the type a map authors on a chest placement, which a map indexes by
- * number: a row is added, never renumbered or removed. Source basis: the original's chest behavior,
- * whose row keys and reward kinds the readable `chesttypes` string table corroborates; the exact ids and
- * counts are the original's and unconfirmed by observation. Ids are written as their catalog slugs.
+ * What each chest type hands out, by its `CHEST_TYPES` name. Source basis: the original's chest
+ * behavior, whose reward kinds the readable `chesttypes` string table corroborates; the counts are the
+ * original's and unconfirmed by observation. Ids are written as their catalog slugs.
  */
-export const CHEST_CONTENTS: ReadonlyMap<number, ChestReward> = new Map<number, ChestReward>([
-  [1, goods('potion_food_small', SINGLE)],
-  [2, goods('potion_food_big', SINGLE)],
-  [3, goods('potion_stamina_small', SINGLE)],
-  [4, goods('potion_stamina_big', SINGLE)],
-  [5, goods('potion_heal_small', SINGLE)],
-  [6, goods('potion_heal_big', SINGLE)],
-  [7, goods('amulet_food', SINGLE)],
-  [8, goods('amulet_stamina', SINGLE)],
-  [9, goods('amulet_strength', SINGLE)],
-  [10, goods('amulet_defense', SINGLE)],
-  [11, goods('amulet_crithit', SINGLE)],
-  [12, goods('amulet_speed', SINGLE)],
-  // Original behavior: the open-chest dispatch hands out nothing for 13 or 100; maps author both on
-  // chests their rules pay for.
-  [13, EMPTY],
-  [20, bulk('food_simple', { wooden: 30, magical: 48 })],
-  [21, bulk('potion_food_big', POTIONS)],
-  [22, bulk('potion_stamina_big', POTIONS)],
-  [23, bulk('potion_heal_big', POTIONS)],
-  [24, bulk('armor_chain', WEAR)],
-  [25, bulk('armor_plate', WEAR)],
-  [26, bulk('shoes', WEAR)],
-  // The `chesttypes` string table names row 50 an indulgence; the original hands out a place-any paper.
-  [50, { kind: 'paper', paper: 'placeAny' }],
-  [51, { kind: 'paper', paper: 'placeAny' }],
-  [52, house('tower_01')],
-  [53, house('work_temple')],
-  [54, house('barracks')],
-  [55, house('stock_02')],
-  [56, house('home_level_01')],
-  [57, house('home_level_04')],
-  [60, house('work_well_00')],
-  [61, house('work_farm_00')],
-  [62, house('work_mill_00')],
-  [63, house('work_bakery_00')],
-  [64, house('headquarters')],
-  [65, house('school')],
-  [70, workshop('work_smithy_01', 'smith', ['sword_long'])],
-  [71, workshop('work_druid_00', 'druid', ['holy_oil'])],
-  [72, workshop('work_coin_mint', 'coin_maker', ['coin'])],
-  [
-    73,
-    workshop('work_druid_01', 'druid', [
-      'holy_oil',
-      'potion_food_small',
-      'potion_stamina_small',
-      'potion_heal_small',
-    ]),
-  ],
-  [74, workshop('work_armory_00', 'armorer', ['bow_short'])],
-  [90, { kind: 'animals', tribe: 'wolves', count: 5 }],
-  [91, { kind: 'vehicle', vehicle: 'catapult' }],
-  [92, settlers('civilian')],
-  [93, settlers('woman')],
-  [94, settlers('soldier_sword_long')],
-  [95, settlers('soldier_bow_long')],
-  [96, { kind: 'animals', tribe: 'lions', count: 3 }],
-  [100, EMPTY],
-]);
+const REWARDS = {
+  smallNourishingPotion: goods('potion_food_small', SINGLE),
+  largeNourishingPotion: goods('potion_food_big', SINGLE),
+  smallStaminaPotion: goods('potion_stamina_small', SINGLE),
+  largeStaminaPotion: goods('potion_stamina_big', SINGLE),
+  smallHealingPotion: goods('potion_heal_small', SINGLE),
+  largeHealingPotion: goods('potion_heal_big', SINGLE),
+  nourishingAmulet: goods('amulet_food', SINGLE),
+  staminaAmulet: goods('amulet_stamina', SINGLE),
+  strengthAmulet: goods('amulet_strength', SINGLE),
+  defenseAmulet: goods('amulet_defense', SINGLE),
+  precisionAmulet: goods('amulet_crithit', SINGLE),
+  windAmulet: goods('amulet_speed', SINGLE),
+  // Original behavior: the open-chest dispatch hands out nothing for either empty type; maps author both
+  // on chests their rules pay for.
+  empty: EMPTY,
+  food: bulk('food_simple', { wooden: 30, magical: 48 }),
+  largeNourishingPotions: bulk('potion_food_big', POTIONS),
+  largeStaminaPotions: bulk('potion_stamina_big', POTIONS),
+  largeHealingPotions: bulk('potion_heal_big', POTIONS),
+  chainMail: bulk('armor_chain', WEAR),
+  plateArmor: bulk('armor_plate', WEAR),
+  shoes: bulk('shoes', WEAR),
+  // The `chesttypes` string table names this row an indulgence; the original hands out a place-any paper.
+  indulgence: { kind: 'paper', paper: 'placeAny' },
+  anyHousePaper: { kind: 'paper', paper: 'placeAny' },
+  towerPaper: house('tower_01'),
+  templePaper: house('work_temple'),
+  barracksPaper: house('barracks'),
+  warehousePaper: house('stock_02'),
+  smallDwellingPaper: house('home_level_01'),
+  largeDwellingPaper: house('home_level_04'),
+  wellPaper: house('work_well_00'),
+  farmPaper: house('work_farm_00'),
+  millPaper: house('work_mill_00'),
+  bakeryPaper: house('work_bakery_00'),
+  headquartersPaper: house('headquarters'),
+  schoolPaper: house('school'),
+  smithyPaperAndSmith: workshop('work_smithy_01', 'smith', ['sword_long']),
+  alchemistHut1PaperAndDruid: workshop('work_druid_00', 'druid', ['holy_oil']),
+  coinMintPaperAndCoinMaker: workshop('work_coin_mint', 'coin_maker', ['coin']),
+  alchemistHut2PaperAndDruid: workshop('work_druid_01', 'druid', [
+    'holy_oil',
+    'potion_food_small',
+    'potion_stamina_small',
+    'potion_heal_small',
+  ]),
+  armoryPaperAndArmorer: workshop('work_armory_00', 'armorer', ['bow_short']),
+  wolves: { kind: 'animals', tribe: 'wolves', count: 5 },
+  catapult: { kind: 'vehicle', vehicle: 'catapult' },
+  civilians: settlers('civilian'),
+  women: settlers('woman'),
+  swordsmen: settlers('soldier_sword_long'),
+  archers: settlers('soldier_bow_long'),
+  lions: { kind: 'animals', tribe: 'lions', count: 3 },
+  nothing: EMPTY,
+} satisfies Readonly<Record<ChestTypeName, ChestReward>>;
+
+/** The chest-type table, keyed by the number a chest's contents type lowers to. */
+export const CHEST_CONTENTS: ReadonlyMap<number, ChestReward> = new Map(
+  CHEST_TYPE_NAMES.map((name): [number, ChestReward] => [CHEST_TYPES[name], REWARDS[name]]),
+);
 
 /** A chest reward with its slugs resolved to the running content's type ids. */
 export type ResolvedChestReward =

@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, MIN_OBJECT_LEVEL, nameOfChestType } from '@open-northland/data';
 import {
   type DecodedTerrain,
   decodeTerrain,
@@ -63,11 +63,13 @@ function namedEntries(names: readonly string[], what: string, warn: (message: st
 export interface TerrainTables {
   readonly materials: MaterialTable;
   readonly grounds: GroundTable;
+  /** The landscape names a closed chest stands as. */
+  readonly chests: ReadonlySet<string>;
 }
 
 /** The tables of `view`, built once for every map a conversion lifts. */
 export function terrainTables(view: MapConversionView): TerrainTables {
-  return { materials: materialTable(view), grounds: groundTable(view) };
+  return { materials: materialTable(view), grounds: groundTable(view), chests: new Set(view.chests) };
 }
 
 /** One original map's decoded terrain, its objects already corrected and edited. */
@@ -89,7 +91,7 @@ export interface TerrainSource {
  */
 export function liftTerrain(
   { id, terrain, roads }: TerrainSource,
-  { materials, grounds }: TerrainTables,
+  { materials, grounds, chests }: TerrainTables,
   warn: (message: string) => void,
 ): TerrainDocument {
   const { width, height, ground, transitions } = terrain;
@@ -130,7 +132,7 @@ export function liftTerrain(
     shade: { cells: new Uint32Array(0), values: new Uint8Array(0) },
     roughness: { nodes: new Uint32Array(0), values: new Uint8Array(0) },
     roads: { nodes: roads },
-    objects: liftObjects(terrain, warn),
+    objects: liftObjects(terrain, chests, warn),
     fish: fishOnLattice(terrain, warn),
     picks: { transitions: new Uint32Array(0) },
   };
@@ -184,40 +186,64 @@ function fishOnLattice({ width, height, fishSwarms = [] }: LiftedLanes, warn: (m
   return kept.map((swarm) => ({ ...swarm, count: Math.min(swarm.count, MAX_FISH_PER_SWARM) }));
 }
 
-/** The placement triples as an object list keyed by node, with their levels and owners as columns. */
+/**
+ * The placement triples as an object list keyed by node, with their levels and owners as columns, and
+ * the contents of each chest, of the names `chestNames` holds, by the name of its `lmlv` number. A chest
+ * of a number the chest table lacks keeps it as its level, which hands out nothing, with a warning.
+ */
 function liftObjects(
   { width, objects }: LiftedLanes,
+  chestNames: ReadonlySet<string>,
   warn: (message: string) => void,
 ): DecodedTerrain['objects'] {
   const placements = objects?.placements ?? [];
   const count = placements.length / PLACEMENT_FIELDS;
-  const levels = objects?.levels;
-  if (levels === undefined && count > 0)
+  const stored = objects?.levels;
+  if (stored === undefined && count > 0)
     throw new Error('mapdat: the landscape objects have no lmlv levels, which a terrain document needs');
+  const names = namedEntries(
+    (objects?.types ?? []).map((name) => spelledNow('landscape', name)),
+    'landscape object',
+    warn,
+  );
   const nodes = new Uint32Array(count);
   const types = new Uint16Array(count);
+  const levels = Uint8Array.from(stored ?? []);
   const ownerNodes: number[] = [];
   const seats: number[] = [];
+  const chests: DecodedTerrain['objects']['chests'][number][] = [];
+  const unknownChests = new Set<number>();
   const nodesPerRow = width * HALF_CELLS_PER_CELL;
   for (let i = 0; i < count; i++) {
     const at = i * PLACEMENT_FIELDS;
-    const node = (placements[at + 1] ?? 0) * nodesPerRow + (placements[at] ?? 0);
+    const hx = placements[at] ?? 0;
+    const hy = placements[at + 1] ?? 0;
+    const node = hy * nodesPerRow + hx;
     nodes[i] = node;
     types[i] = placements[at + 2] ?? 0;
+    if (chestNames.has(names[types[i] ?? 0] ?? '')) {
+      const contents = nameOfChestType(levels[i] ?? 0);
+      if (contents === undefined) unknownChests.add(levels[i] ?? 0);
+      else {
+        chests.push({ hx, hy, contents });
+        levels[i] = MIN_OBJECT_LEVEL;
+      }
+    }
     const owner = objects?.owners?.[i] ?? null;
     if (owner === null) continue;
     ownerNodes.push(node);
     seats.push(owner);
   }
+  if (unknownChests.size > 0)
+    warn(
+      `chests of a type the chest table lacks keep the number and hand out nothing: ${[...unknownChests].join(', ')}`,
+    );
   return {
-    names: namedEntries(
-      (objects?.types ?? []).map((name) => spelledNow('landscape', name)),
-      'landscape object',
-      warn,
-    ),
+    names,
     nodes,
     types,
-    levels: Uint8Array.from(levels ?? []),
+    levels,
     owners: { nodes: Uint32Array.from(ownerNodes), seats: Uint8Array.from(seats) },
+    chests,
   };
 }

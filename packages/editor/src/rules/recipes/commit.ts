@@ -4,7 +4,7 @@ import { nodeIndex, onLattice } from '../../objects/nodes.js';
 import type { RecipeEdit } from './writer.js';
 
 /**
- * Puts recipe `edit` in place as one undo step: the objects it lays on the shown map, or the level it
+ * Puts recipe `edit` in place as one undo step: the objects it lays on the shown map, or the fields it
  * gives one of them standing there already, then its documents. A node off the map, or holding another
  * object since the recipe was planned, throws before anything is written: the form asks for a free node
  * or that object.
@@ -32,6 +32,7 @@ export function commitRecipe(model: MapModel, history: History, edit: RecipeEdit
           const node = nodeIndex(terrain, object.hx, object.hy);
           laid.set('objectType', node, laid.nameIndex('objects', object.name));
           laid.set('objectLevel', node, object.level);
+          if (object.chest !== undefined) laid.set('objectChest', node, object.chest);
         }
       } finally {
         change = laid.finish({ name: step, stage });

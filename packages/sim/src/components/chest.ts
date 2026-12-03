@@ -1,18 +1,9 @@
+import type { ChestKind } from '@open-northland/data';
 import { defineComponent, type Entity } from '../ecs/world.js';
 
-export const CHEST_KINDS = ['wooden', 'magical'] as const;
-export type ChestKind = (typeof CHEST_KINDS)[number];
-
-/** Each kind's `landscapetypes.ini` slug (types 85 and 86 in the base data), the join from a chest to
- *  its landscape record on both the sim and the map side. */
-export const CHEST_LANDSCAPE_SLUG: Readonly<Record<ChestKind, string>> = {
-  wooden: 'chest_wooden',
-  magical: 'chest_magical',
-};
-
 /**
- * A closed treasure chest standing on the map. `contents` is the chest type the map authored on the
- * placement (its `lmlv` value), the key into the sim's chest-contents table. A chest carries a
+ * A closed treasure chest standing on the map. `contents` is the number of the chest type the map
+ * authored on it (`CHEST_TYPES`), the key into the sim's chest-contents table. A chest carries a
  * `ResourceFootprint` like a resource node, so it blocks and is worked from its record's cells, and it
  * changes to an {@link OpenedChest} when opened.
  */

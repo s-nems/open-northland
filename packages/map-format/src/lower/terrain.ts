@@ -1,5 +1,6 @@
 import type { ContentNameAliases } from '@open-northland/data';
 import {
+  CHEST_TYPES,
   HALF_CELLS_PER_CELL,
   PLACEMENT_STRIDE,
   type TerrainMapFile,
@@ -7,7 +8,7 @@ import {
 } from '@open-northland/data';
 import { CONTENT_NAME_ALIASES, currentTerrain } from '../content/aliases.js';
 import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
-import type { DecodedTerrain } from '../terrain/decoded.js';
+import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 
 /**
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
@@ -55,8 +56,8 @@ export function lowerTerrain(
   };
 }
 
-/** The object list as `[hx, hy, typeIndex]` triples in node order, an owner per object, null when it
- *  has none. */
+/** The object list as `[hx, hy, typeIndex]` triples in node order, a level per object, a chest's the
+ *  number of its contents type, and an owner per object, null when it has none. */
 function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const count = objects.nodes.length;
@@ -74,5 +75,10 @@ function lowerObjects({ width, objects }: DecodedTerrain): TerrainObjects {
     owners[i] = objects.owners.seats[owned] ?? null;
     owned++;
   }
-  return { types: objects.names, placements, levels: Array.from(objects.levels), owners };
+  const levels = Array.from(objects.levels);
+  for (const { hx, hy, contents } of objects.chests) {
+    const at = objectIndexAt(objects.nodes, hy * nodeWidth + hx);
+    if (at !== -1) levels[at] = CHEST_TYPES[contents];
+  }
+  return { types: objects.names, placements, levels, owners };
 }

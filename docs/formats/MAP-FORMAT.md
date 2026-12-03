@@ -59,7 +59,7 @@ dictionary's first name, height 0, no overlay.
 "shade":{"cells":{"encoding":"u8","coding":"gaps","data":""},"values":{"encoding":"u8","data":""}},
 "roughness":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"values":{"encoding":"u8","data":""}},
 "roads":{"nodes":{"encoding":"u8","coding":"gaps","data":""}},
-"objects":{"names":[],"nodes":{"encoding":"u8","coding":"gaps","data":""},"types":{"encoding":"u8","data":""},"levels":{"encoding":"u8","data":""},"owners":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"seats":{"encoding":"u8","data":""}}},
+"objects":{"names":[],"nodes":{"encoding":"u8","coding":"gaps","data":""},"types":{"encoding":"u8","data":""},"levels":{"encoding":"u8","data":""},"owners":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"seats":{"encoding":"u8","data":""}},"chests":[]},
 "fish":[],
 "picks":{"transitions":{"encoding":"u8","coding":"gaps","data":""}}
 }
@@ -214,6 +214,8 @@ species too), `jobs` (an animal's age too), `goods`, `vehicles`, `buildings` (ho
 (`GfxPatternTransition` EditNames) and `materials` (a pattern's smallest `GfxPattern` edit group).
 
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
+- `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
+  stands as ("Chests"), renamed with them.
 - A name is never renamed or removed. A rename adds the old name to `CONTENT_NAME_ALIASES`
   (`content/aliases.ts`) and needs no format version: readers get current names (`validateMap` returns
   them), lowering writes them, the editor's next save writes every document, and a terrain dictionary
@@ -309,7 +311,7 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
 | `roughness` | required | `{ nodes: set, values }`: nodes whose walking roughness differs from the computed one |
 | `roads` | required | `{ nodes: set, kinds? }`: the road; a stored node no walker can stand on stays and is not laid |
 | `roads.kinds` | none: every road stone | `{ names, nodes: set, values }`: the road kind of each road node not of the game's own stone road, by ground pattern (`overlay road earth`); a node off the road refuses the map. Only the ground draws it, and every kind walks as the stone road. The kind belongs to the node: a road the game lays again there shows it, one laid elsewhere is stone |
-| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats } }`: one landscape object per node |
+| `objects` | required | `{ names, nodes: set, types, levels, owners: { nodes: set, seats }, chests }`: one landscape object per node; `chests` is `{ hx, hy, contents }[]`, a set by node ("Chests") |
 | `fish` | required | `{ hx, hy, count }[]`, at most 500, on the lattice, 1..30 fish; a swarm belongs to the water of the computed continent at its node |
 | `picks` | required | editor-only `{ transitions: set }`: cells whose overlays the author picked by hand ([MAP-GROUND.md](MAP-GROUND.md)) |
 
@@ -343,12 +345,34 @@ Schema: `terrain/document.ts`, lanes `terrain/decoded.ts`.
   | other object of several stages | the stage drawn | 1..stage count |
   | object of one stage | nothing | 1 |
   | goods pile | units lying there | 1..`maxValency` |
-  | chest | contents type, a key of `CHEST_CONTENTS` (`packages/sim/src/systems/chests/contents.ts`); 13 and 100 hand out nothing, for chests whose rule pays | a type with a row |
+  | chest | nothing; its contents are its `objects.chests` entry | 1 |
   | wall or gate | condition 1..100, starting share of hit points; a damaged post stands lower | 1..100 |
 
   The loader checks 1..255 only; a level past a class's range draws the highest stage. Maps index the
-  chest table and the `vertexcolors` palette (`tints`, the tint actions) by number: rows are added,
-  never renumbered or removed, and tests pin both.
+  `vertexcolors` palette (`tints`, the tint actions) by number: rows are added, never renumbered or
+  removed, and tests pin it.
+- **Chests**: `objects.chests` names the contents of each closed chest, one entry on the node of each
+  object whose graphic is a chest kind's (`[GfxLandscape]` of the `chest_wooden` or `chest_magical`
+  landscape type), none on another object. The names are the chest table (`CHEST_TYPES`,
+  `packages/data/src/catalog/chest-types.ts`; `chestTypes` in `contract.json`), which also gives the
+  original's number each lowers to; a row is added, never renamed, renumbered or removed. What a
+  contents type hands out is the sim's (`packages/sim/src/systems/chests/contents.ts`); a magical chest
+  holds more of the same goods.
+
+  | Contents | Number | Hands out |
+  | --- | --- | --- |
+  | `smallNourishingPotion`, `largeNourishingPotion`, `smallStaminaPotion`, `largeStaminaPotion`, `smallHealingPotion`, `largeHealingPotion` | 1..6 | one potion |
+  | `nourishingAmulet`, `staminaAmulet`, `strengthAmulet`, `defenseAmulet`, `precisionAmulet`, `windAmulet` | 7..12 | one amulet |
+  | `empty` | 13 | nothing: for a chest whose rule pays |
+  | `food`, `largeNourishingPotions`, `largeStaminaPotions`, `largeHealingPotions`, `chainMail`, `plateArmor`, `shoes` | 20..26 | a heap of the good |
+  | `indulgence`, `anyHousePaper` | 50, 51 | a paper to place any house |
+  | `towerPaper`, `templePaper`, `barracksPaper`, `warehousePaper`, `smallDwellingPaper`, `largeDwellingPaper` | 52..57 | a paper for that house |
+  | `wellPaper`, `farmPaper`, `millPaper`, `bakeryPaper`, `headquartersPaper`, `schoolPaper` | 60..65 | a paper for that house |
+  | `smithyPaperAndSmith`, `alchemistHut1PaperAndDruid`, `coinMintPaperAndCoinMaker`, `alchemistHut2PaperAndDruid`, `armoryPaperAndArmorer` | 70..74 | the house's paper, its worker and its production |
+  | `wolves`, `catapult`, `civilians`, `women`, `swordsmen`, `archers`, `lions` | 90..96 | wolves, a catapult, three settlers of the kind, lions |
+  | `nothing` | 100 | nothing, as `empty`; the original's second empty row, which campaign maps hold |
+
+  Lowering writes the number into the chest's `TerrainObjects.levels` entry.
 - **Owners**: only walls and gates have one; the loader ignores others.
 - **Roads** draw one of two texture variants per node by a fixed hash of the node.
 - **`materials`** is required: the materials an author painted are authored data the ground bake does
@@ -1018,7 +1042,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
 | 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; group numbers unique per kind; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
-| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
+| 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry on an object the pack draws as no chest (`contentNames.notChest`), a chest without one (`contentNames.chestWithoutContents`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
 | 9. Assets | only on install or room delivery (hashing 24 MiB takes over 100 ms): every listed file present, length equal to `bytes`, SHA-256 starting with the id, the type's suffix and signature (PNG signature, `RIFF` form of type `WEBP`, Ogg capture pattern). A PNG's IHDR gives the listed `width`, `height`. A WebP gives them only when its whole container reads (RFC 9649): RIFF size equals the file's, no chunk runs past it, and it is one `VP8 ` or `VP8L` bitstream alone, or a `VP8X` header without animation and one bitstream with the canvas's sides; else `assets.wrongSize`. Unlisted files are ignored |
 | 10. Playable | unless `origin.kind` is `original`: the main map lists at least one seat a person may take ("Seats and the lobby"), and each such seat owns at least one unit |
@@ -1076,6 +1100,7 @@ the import makes of each file and line. Format facts:
 | `ground.patterns`; `transitions.types`, `a1`, `b1`, `a2`, `b2` | `ground.names`; `transitions.names` and `layers`, `a1`/`b1` first |
 | transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
 | none | `materials` inferred per vertex |
+| `lmlv` of a closed chest | its `objects.chests` entry, by the chest table's name of the number; the level becomes 1. A number the table lacks stays the level, with a warning, and the chest gets no entry |
 | a text, page or seat name the script names and the folder lacks | an empty record or page, so references resolve and lowered numbers stay |
 
 - **Names** come from the world build's joins (`contentJoins`, `packages/data/src/content-joins.ts`)

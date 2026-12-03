@@ -72,6 +72,8 @@ export const itRefusedMap = {
     unfitBody:
       'Un bambino («{job}») ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
+    notChest: 'La mappa indica il contenuto di una cassa per «{name}», che non è una cassa.',
+    chestWithoutContents: 'Una cassa «{name}» sulla mappa non ha un contenuto.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: "Un'aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c'è.",
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',

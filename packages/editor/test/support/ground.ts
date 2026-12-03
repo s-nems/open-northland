@@ -112,6 +112,7 @@ export function openGround(ground: GroundFixture): {
       types: new Uint16Array(0),
       levels: new Uint8Array(0),
       owners: { nodes: none, seats: new Uint8Array(0) },
+      chests: [],
     },
     fish: [],
     picks: { transitions: none },

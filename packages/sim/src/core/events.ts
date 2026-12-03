@@ -1,5 +1,4 @@
-import type { MapNotice } from '@open-northland/data';
-import type { ChestKind } from '../components/chest.js';
+import type { ChestKind, MapNotice } from '@open-northland/data';
 import type { Paper } from '../components/players/papers.js';
 import type { SettlerIdentity } from '../components/settler.js';
 import type { Entity } from '../ecs/world.js';

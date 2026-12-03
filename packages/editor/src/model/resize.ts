@@ -3,6 +3,7 @@ import {
   type EditorTerrain,
   type FishShoal,
   IN_SET,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_ROAD_KIND,
@@ -184,6 +185,7 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
   objectType: NO_OBJECT,
   objectLevel: 0,
   objectOwner: NO_OWNER,
+  objectChest: NO_CHEST,
 };
 
 /**

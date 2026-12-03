@@ -1,7 +1,6 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { type ChestKind, hexDistanceBetween } from '@open-northland/data';
 import {
   Chest,
-  type ChestKind,
   DeferredOrder,
   MealBreak,
   OpenChestOrder,

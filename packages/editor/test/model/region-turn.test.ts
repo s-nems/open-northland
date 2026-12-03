@@ -49,6 +49,7 @@ function everyNodeRegion(shape: RegionShape): Region {
         type: new Uint32Array(nodes.length),
         level: Uint8Array.from(nodes, (_, index) => index % TAGS),
         owner: new Uint8Array(nodes.length),
+        chest: new Uint8Array(nodes.length),
       },
     },
     fish: [],

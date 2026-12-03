@@ -79,6 +79,7 @@ function tiled(source: DecodedTerrain, width: number, height: number): DecodedTe
       types: none(objects.types),
       levels: none(objects.levels),
       owners: { nodes: new Uint32Array(0), seats: none(objects.owners.seats) },
+      chests: [],
     },
     picks: { transitions: new Uint32Array(0) },
   };

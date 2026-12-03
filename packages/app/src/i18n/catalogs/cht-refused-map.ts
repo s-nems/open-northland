@@ -68,6 +68,8 @@ export const chtRefusedMap = {
     unfitEquipment: '職業為「{job}」的人持有「{good}」，而該職業不能在這個裝備欄攜帶它。',
     unfitBody: '兒童（「{job}」）有自己的生命值或大小，但兒童的生命值和大小取決於其年齡。',
     notEquipment: '某條規則給人員「{good}」，但他們的任何裝備欄都放不下它。',
+    notChest: '地圖為「{name}」指定了箱子內容，但它不是箱子。',
+    chestWithoutContents: '地圖上的箱子「{name}」沒有指定內容。',
     offMap: '地圖上有東西位於地圖邊界之外。',
     unlistedModuleSeat: '地圖的某個機制指向了玩家 {seat}，但地圖上沒有這位玩家。',
     pageTextTooLong: '某個簡報頁面的文字太長。',

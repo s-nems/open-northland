@@ -1,6 +1,6 @@
-import type { VoiceClass } from '@open-northland/data';
+import type { ChestKind, VoiceClass } from '@open-northland/data';
 import type { Camera, SceneGround } from '@open-northland/render/data';
-import type { ChestKind, SimEvent, SimEventKind, WorldSnapshot } from '@open-northland/sim';
+import type { SimEvent, SimEventKind, WorldSnapshot } from '@open-northland/sim';
 import type { SoundIndex } from './bank/bank.js';
 import type { AlertKind, NoticeVoice } from './cues/alerts.js';
 import type { UiCue } from './cues/ui-cues.js';

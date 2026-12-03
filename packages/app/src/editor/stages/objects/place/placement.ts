@@ -6,6 +6,7 @@ import {
 } from '@open-northland/editor/objects';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
+import { writtenFields } from '../catalogue/entries.js';
 import type { ObjectsMap } from '../map.js';
 import type { PlaceToolDeps, Placing } from './place-tool.js';
 import type { PlaceTrials, Trial } from './trials.js';
@@ -84,7 +85,7 @@ export function createPlacement(deps: PlacementDeps): PlaceAt {
       name: { key: 'objects.steps.place', params: { kind: entry.label } },
       stage: 'objects',
     } as const;
-    const place = { ...node, level, owner: placing.owner };
+    const place = { ...node, ...writtenFields(entry.kind, level), owner: placing.owner };
     const refusal = placeLandscapeObject(
       model,
       deps.history,

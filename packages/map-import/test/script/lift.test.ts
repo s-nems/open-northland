@@ -28,6 +28,7 @@ const NO_NAMES: MapContentNames = {
   palettes: [],
   houses: [],
   landscape: [],
+  chests: [],
   patterns: [],
   transitions: [],
   materials: [],

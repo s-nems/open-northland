@@ -1,3 +1,4 @@
+import { CHEST_TYPES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { groundTable } from '../../src/derive/ground.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
@@ -10,7 +11,8 @@ const TABLE = groundTable(GROUND_VIEW);
 /** Node `(hx, hy)` of the `2 * SIDE`-wide lattice. */
 const node = (hx: number, hy: number): number => hy * 2 * SIDE + hx;
 
-/** Meadow with a lake over its left half, a tree, two owned walls and a swarm in the lake. */
+/** Meadow with a lake over its left half, a tree, two owned walls, a chest of wolves and a swarm in the
+ *  lake. */
 function terrain(fish: DecodedTerrain['fish'] = [{ hx: 3, hy: 6, count: 12 }]): DecodedTerrain {
   const map = groundMap(SIDE, SIDE, PATTERN.meadow);
   map.paint(
@@ -41,11 +43,12 @@ function terrain(fish: DecodedTerrain['fish'] = [{ hx: 3, hy: 6, count: 12 }]): 
     roughness: { nodes: Uint32Array.of(node(13, 4)), values: Uint8Array.of(4) },
     roads: { nodes: new Uint32Array(0) },
     objects: {
-      names: ['tree pine', 'wall h'],
-      nodes: Uint32Array.of(node(12, 2), node(13, 3), node(14, 3)),
-      types: Uint16Array.of(0, 1, 1),
-      levels: Uint8Array.of(3, 100, 100),
+      names: ['tree pine', 'wall h', 'chest wooden'],
+      nodes: Uint32Array.of(node(12, 2), node(13, 3), node(14, 3), node(15, 5)),
+      types: Uint16Array.of(0, 1, 1, 2),
+      levels: Uint8Array.of(3, 100, 100, 1),
       owners: { nodes: Uint32Array.of(node(13, 3), node(14, 3)), seats: Uint8Array.of(2, 0) },
+      chests: [{ hx: 15, hy: 5, contents: 'wolves' }],
     },
     fish,
     picks: { transitions: new Uint32Array(0) },
@@ -53,12 +56,12 @@ function terrain(fish: DecodedTerrain['fish'] = [{ hx: 3, hy: 6, count: 12 }]): 
 }
 
 describe('terrain lowering', () => {
-  it('gives the objects as placement triples with a level and an owner each', () => {
+  it('gives the objects as placement triples with a level and an owner each, a chest its contents number', () => {
     expect(lowerTerrain(terrain(), TABLE).objects).toEqual({
-      types: ['tree pine', 'wall h'],
-      placements: [12, 2, 0, 13, 3, 1, 14, 3, 1],
-      levels: [3, 100, 100],
-      owners: [null, 2, 0],
+      types: ['tree pine', 'wall h', 'chest wooden'],
+      placements: [12, 2, 0, 13, 3, 1, 14, 3, 1, 15, 5, 2],
+      levels: [3, 100, 100, CHEST_TYPES.wolves],
+      owners: [null, 2, 0, null],
     });
   });
 

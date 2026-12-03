@@ -1,8 +1,7 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ChestKind, type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Chest,
-  type ChestKind,
   DeferredOrder,
   MealBreak,
   OpenedChest,

@@ -110,6 +110,7 @@ export const CONVERSION_VIEW: MapConversionView = {
     { name: 'snow', patternGroup: 'snow all' },
   ],
   triangleTypes: [{ type: LAND, isWater: false, humanCanWalkOn: true, moveResistance: 2 }],
+  chests: ['chest wooden'],
   joins: {
     buildingBobs: [
       { editName: 'viking headquarters', level: 0, typeId: 1, tribeId: 1 },

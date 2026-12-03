@@ -111,6 +111,7 @@ export const CATALOG_CONTENT_NAMES: MapContentNames = {
   palettes: [],
   houses: [],
   landscape: [],
+  chests: [],
   patterns: [],
   transitions: [],
   materials: [],

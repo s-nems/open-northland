@@ -1,4 +1,5 @@
 import {
+  CHEST_TYPES,
   GROUND_LAND,
   GROUND_WATER,
   HALF_CELLS_PER_CELL,
@@ -707,7 +708,7 @@ export function sownKindsAt(
 /**
  * Write what a stroke sowed on the main map or sub-map `subMap` as one undo step named by `step`: the
  * landscape objects or the shoals as one terrain edit, each object taking off the one it replaces with its
- * level and owner, the animals as one edit of the script. Returns why
+ * level and owner, a chest sown holding nothing, the animals as one edit of the script. Returns why
  * it wrote nothing where it could not; a stroke that sowed nothing writes nothing. The step's change is
  * recorded in `history`.
  */
@@ -742,6 +743,7 @@ export function writeScatter(
       if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
       edit.set('objectType', node, edit.nameIndex('objects', thing.kind.name));
       edit.set('objectLevel', node, thing.level);
+      if (thing.kind.chest) edit.set('objectChest', node, CHEST_TYPES.empty);
     }
   } finally {
     change = edit.finish(step);

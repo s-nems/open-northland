@@ -1,5 +1,10 @@
-import type { ContentSet, LandscapeGfx } from '@open-northland/data';
-import { CHEST_LANDSCAPE_SLUG, type ChestKind, type ResourceFootprintData } from '../../components/index.js';
+import {
+  CHEST_LANDSCAPE_SLUG,
+  type ChestKind,
+  type ContentSet,
+  type LandscapeGfx,
+} from '@open-northland/data';
+import type { ResourceFootprintData } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 
 /**

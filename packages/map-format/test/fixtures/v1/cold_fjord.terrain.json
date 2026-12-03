@@ -9,7 +9,7 @@
 "shade":{"cells":{"encoding":"u8","coding":"gaps","data":""},"values":{"encoding":"u8","data":""}},
 "roughness":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"values":{"encoding":"u8","data":""}},
 "roads":{"nodes":{"encoding":"u8","coding":"gaps","data":""}},
-"objects":{"names":["birch"],"nodes":{"encoding":"u8","coding":"gaps","data":"CQ=="},"types":{"encoding":"u8","data":"AA=="},"levels":{"encoding":"u8","data":"Ag=="},"owners":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"seats":{"encoding":"u8","data":""}}},
+"objects":{"names":["birch"],"nodes":{"encoding":"u8","coding":"gaps","data":"CQ=="},"types":{"encoding":"u8","data":"AA=="},"levels":{"encoding":"u8","data":"Ag=="},"owners":{"nodes":{"encoding":"u8","coding":"gaps","data":""},"seats":{"encoding":"u8","data":""}},"chests":[]},
 "fish":[],
 "picks":{"transitions":{"encoding":"u8","coding":"gaps","data":""}}
 }

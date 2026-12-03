@@ -74,8 +74,8 @@ export interface TerrainObjects {
    * Per-placement object level: 1-based and counting up from the lowest state, while a type's
    * `LandscapeGfx` `frames` lists are authored highest-first, so consumers map `index = N − level` for
    * a list count of N. Walls carry the sentinel `100`; that and any other out-of-range value render
-   * the first (full) list. A chest's entry is its chest-contents type instead (the original's chest
-   * types 1..96), not a frame. Direction pinned by observation against the screenshot corpus. A lowered
+   * the first (full) list. A chest's entry is the number of its contents type instead (`CHEST_TYPES`),
+   * not a frame. Direction pinned by observation against the screenshot corpus. A lowered
    * map always carries it; absent, every placement renders its full state.
    */
   readonly levels?: readonly number[] | undefined;

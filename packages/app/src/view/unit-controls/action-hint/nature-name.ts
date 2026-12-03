@@ -1,5 +1,5 @@
-import type { ContentSet } from '@open-northland/data';
-import { type ChestKind, entityById, type WorldSnapshot } from '@open-northland/sim';
+import type { ChestKind, ContentSet } from '@open-northland/data';
+import { entityById, type WorldSnapshot } from '@open-northland/sim';
 import type { UiString } from '../../../content/gui/gfx.js';
 import { chestKindOf, type SnapshotEntity, settlerTribeOf } from '../../../game/snapshot/index.js';
 import { messages, tribeName } from '../../../i18n/index.js';

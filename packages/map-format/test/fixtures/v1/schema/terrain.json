@@ -471,9 +471,46 @@
           },
           "required": ["nodes", "seats"],
           "additionalProperties": false
+        },
+        "chests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4096
+              },
+              "hy": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4096
+              },
+              "contents": {
+                "type": "string",
+                "enum": [
+                  "smallNourishingPotion", "largeNourishingPotion", "smallStaminaPotion",
+                  "largeStaminaPotion", "smallHealingPotion", "largeHealingPotion",
+                  "nourishingAmulet", "staminaAmulet", "strengthAmulet", "defenseAmulet",
+                  "precisionAmulet", "windAmulet", "empty", "food", "largeNourishingPotions",
+                  "largeStaminaPotions", "largeHealingPotions", "chainMail", "plateArmor", "shoes",
+                  "indulgence", "anyHousePaper", "towerPaper", "templePaper", "barracksPaper",
+                  "warehousePaper", "smallDwellingPaper", "largeDwellingPaper", "wellPaper",
+                  "farmPaper", "millPaper", "bakeryPaper", "headquartersPaper", "schoolPaper",
+                  "smithyPaperAndSmith", "alchemistHut1PaperAndDruid", "coinMintPaperAndCoinMaker",
+                  "alchemistHut2PaperAndDruid", "armoryPaperAndArmorer", "wolves", "catapult",
+                  "civilians", "women", "swordsmen", "archers", "lions", "nothing"
+                ]
+              }
+            },
+            "required": ["hx", "hy", "contents"],
+            "additionalProperties": false
+          },
+          "maxItems": 4096
         }
       },
-      "required": ["names", "nodes", "types", "levels", "owners"],
+      "required": ["names", "nodes", "types", "levels", "owners", "chests"],
       "additionalProperties": false
     },
     "fish": {

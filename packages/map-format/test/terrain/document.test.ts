@@ -34,6 +34,7 @@ function blank() {
       types: EMPTY,
       levels: EMPTY,
       owners: { nodes: NO_INDEXES, seats: EMPTY },
+      chests: [],
     },
     fish: [],
     picks: { transitions: NO_INDEXES },

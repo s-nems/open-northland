@@ -52,8 +52,13 @@ const EVERYWHERE: WorldBox = {
   minY: Number.NEGATIVE_INFINITY,
   maxY: Number.POSITIVE_INFINITY,
 };
-/** The node lanes of a landscape object: its kind, level and owner. */
-const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectOwner']);
+/** The node lanes of a landscape object: its kind, level, owner and a chest's contents. */
+const OBJECT_LANES: ReadonlySet<string> = new Set([
+  'objectType',
+  'objectLevel',
+  'objectOwner',
+  'objectChest',
+]);
 
 export interface SelectToolDeps {
   readonly words: EditorMessages;

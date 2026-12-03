@@ -8,11 +8,13 @@ import {
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import {
   type MapScopeModel,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   placedNode,
   type RegionPlace,
   stepsOfNode,
+  type TerrainLanes,
 } from '../model/index.js';
 import { shownUnits } from './census.js';
 import type { LandscapeKind } from './landscape.js';
@@ -131,11 +133,25 @@ export function wallRun(
   return { nodes, shoals: new Set(), units: new Set() };
 }
 
-/** A landscape object of a copy: its kind by name, its level and its owning seat, null for none. */
+/** A landscape object of a copy: its kind by name, its level, its owning seat and a chest's contents
+ *  (`objectChest`), null for none. */
 export interface CopiedLandscape {
   readonly name: string;
   readonly level: number;
   readonly owner: number | null;
+  readonly chest: number | null;
+}
+
+/** The fields of the landscape object of kind `name` on `node` of `lanes`. */
+export function copiedLandscape(lanes: TerrainLanes, name: string, node: number): CopiedLandscape {
+  const owner = lanes.objectOwner[node] ?? NO_OWNER;
+  const chest = lanes.objectChest[node] ?? NO_CHEST;
+  return {
+    name,
+    level: lanes.objectLevel[node] ?? 0,
+    owner: owner === NO_OWNER ? null : owner,
+    chest: chest === NO_CHEST ? null : chest,
+  };
 }
 
 /** A thing of a copy at its shift from the copy's anchor. */
@@ -184,11 +200,7 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
     const type = lanes.objectType[node] ?? NO_OBJECT;
     const name = type === NO_OBJECT ? undefined : names.objects[type];
     if (name === undefined) continue;
-    const owner = lanes.objectOwner[node] ?? NO_OWNER;
-    landscape.push({
-      at: nodeOf(node),
-      thing: { name, level: lanes.objectLevel[node] ?? 0, owner: owner === NO_OWNER ? null : owner },
-    });
+    landscape.push({ at: nodeOf(node), thing: copiedLandscape(lanes, name, node) });
   }
   const shoals = terrain.fish.flatMap((shoal) =>
     onLattice(terrain, shoal.hx, shoal.hy) && set.shoals.has(nodeIndex(terrain, shoal.hx, shoal.hy))

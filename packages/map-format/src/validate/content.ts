@@ -1,10 +1,11 @@
 import type { EquipCategory, MapModulesContentNames, ModuleContentKind } from '@open-northland/data';
-import { PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '@open-northland/data';
 import type { MapContentNames } from '../content/names.js';
 import type { MapDocuments } from '../files.js';
 import { moduleSlugs } from '../modules/fit.js';
 import { ENGINE_TRACKS, PERSON_BODY_FIELDS, type Person, type ScriptDocument } from '../script/document.js';
 import { type LineValue, storedIn } from '../script/lines.js';
+import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -22,6 +23,8 @@ export interface ContentNameIndex extends MapModulesContentNames {
   readonly experienceTracks: ReadonlySet<string>;
   readonly palettes: ReadonlySet<string>;
   readonly landscape: ReadonlySet<string>;
+  /** The landscape names a closed chest stands as. */
+  readonly chests: ReadonlySet<string>;
   readonly patterns: ReadonlySet<string>;
   readonly transitions: ReadonlySet<string>;
   readonly materials: ReadonlySet<string>;
@@ -46,6 +49,7 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
     experienceTracks: new Set(names.experienceTracks),
     palettes: new Set(names.palettes),
     landscape: new Set(names.landscape),
+    chests: new Set(names.chests),
     patterns: new Set(names.patterns),
     transitions: new Set(names.transitions),
     materials: new Set(names.materials),
@@ -146,8 +150,36 @@ function ownFieldRefusals(
 }
 
 /**
+ * The chests of `terrain` against the pack's chest graphics: contents named for an object that is no
+ * chest, and a chest whose contents are not named. A name the pack lacks is refused as a name.
+ */
+function chestRefusals(
+  { width, objects }: DecodedTerrain,
+  at: FindingDocument,
+  index: ContentNameIndex,
+  refusals: Findings<MapRefusal>,
+): void {
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const named = new Set<number>();
+  for (const [row, { hx, hy }] of objects.chests.entries()) {
+    const node = hy * nodeWidth + hx;
+    named.add(node);
+    const name = objects.names[objects.types[objectIndexAt(objects.nodes, node)] ?? -1];
+    if (name !== undefined && index.landscape.has(name) && !index.chests.has(name))
+      refusals.push(refusal('contentNames.notChest', at, ['objects', 'chests', row], { name }));
+  }
+  const chestTypes = objects.names.map((name) => index.chests.has(name));
+  for (let i = 0; i < objects.nodes.length; i++) {
+    const type = objects.types[i] ?? 0;
+    const name = objects.names[type];
+    if (name === undefined || chestTypes[type] !== true || named.has(objects.nodes[i] ?? 0)) continue;
+    refusals.push(refusal('contentNames.chestWithoutContents', at, ['objects', 'nodes', i], { name }));
+  }
+}
+
+/**
  * Stage 7 of a converted original, whose conversion already left out every line naming content the
- * pack lacks:
+ * pack lacks and named the contents of every chest whose number the chest table has:
  * the goods and the body its converter gives a placed person (a folder's `opennorthland.json`
  * `people`), checked as on any map, so no unchecked good reaches a slot and no child a body of his own.
  */
@@ -277,8 +309,9 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
 /**
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
- * are ones his job may hold, his own hit points and size are a grown person's, and a line that gives
- * people a good gives one a slot takes.
+ * are ones his job may hold, his own hit points and size are a grown person's, a line that gives
+ * people a good gives one a slot takes, and the terrain names the contents of its chests and of
+ * nothing else.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -326,6 +359,7 @@ export function contentNameRefusals(
     if (roadKinds !== undefined)
       for (const [kind, value] of indexedNames(roadKinds.names, roadKinds.values))
         name(['roads', 'kinds', 'names', kind], 'pattern', value, ground);
+    chestRefusals(terrain, ground, index, refusals);
     forEachScriptName(script, ({ kind, name: value, path, level }) => {
       if (kind !== 'house') name(path, kind, value);
       else if (level !== undefined) house(path, value, level);

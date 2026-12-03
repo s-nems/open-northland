@@ -1,4 +1,11 @@
-import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SEAT_MAX, SHADE_MAX } from '@open-northland/data';
+import {
+  CHEST_TYPES,
+  HALF_CELLS_PER_CELL,
+  nameOfChestType,
+  ROUGHNESS_MAX,
+  SEAT_MAX,
+  SHADE_MAX,
+} from '@open-northland/data';
 import { type DecodedTerrain, type TerrainDocument, TRANSITION_VARIANTS } from '@open-northland/map-format';
 import type { ModelPart } from './parts.js';
 
@@ -8,6 +15,8 @@ export const NO_ROUGHNESS_EXCEPTION = 0xff;
 export const NO_OBJECT = 0xffff_ffff;
 export const NO_OWNER = 0xff;
 export const NO_ROAD_KIND = 0xffff;
+/** No chest type has number 0. */
+export const NO_CHEST = 0;
 /** A road node or a hand-picked cell, and one outside the set. */
 export const IN_SET = 1;
 export const OUT_OF_SET = 0;
@@ -45,10 +54,12 @@ export interface TerrainLanes {
   readonly roadKind: Uint16Array;
   /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
   readonly objectType: Uint32Array;
-  /** The level and the owning seat (or `NO_OWNER`) of the object at the node; 0 and `NO_OWNER` where
+  /** The level, the owning seat (or `NO_OWNER`) and the contents of a chest, the number of its
+   *  `CHEST_TYPES` name (or `NO_CHEST`), of the object at the node; 0, `NO_OWNER` and `NO_CHEST` where
    *  no object stands, so a removed object leaves nothing for the next. */
   readonly objectLevel: Uint8Array;
   readonly objectOwner: Uint8Array;
+  readonly objectChest: Uint8Array;
 }
 
 export type TerrainLane = keyof TerrainLanes;
@@ -72,6 +83,7 @@ export const TERRAIN_LANES = {
   objectType: { grid: 'nodes', part: 'objects' },
   objectLevel: { grid: 'nodes', part: 'objects' },
   objectOwner: { grid: 'nodes', part: 'objects' },
+  objectChest: { grid: 'nodes', part: 'objects' },
 } as const satisfies {
   readonly [Lane in TerrainLane]: { readonly grid: 'cells' | 'nodes'; readonly part: ModelPart };
 };
@@ -155,6 +167,8 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
       return value < names.roadKinds.length || value === NO_ROAD_KIND;
     case 'objectOwner':
       return value <= SEAT_MAX || value === NO_OWNER;
+    case 'objectChest':
+      return value === NO_CHEST || nameOfChestType(value) !== undefined;
     case 'elevation':
     case 'tints':
     case 'objectLevel':
@@ -162,11 +176,13 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
   }
 }
 
-/** Whether `node` holds a level or an owner without an object. */
+/** Whether `node` holds a level, an owner or a chest's contents without an object. */
 export function strayObjectFields({ lanes }: EditorTerrain, node: number): boolean {
   return (
     lanes.objectType[node] === NO_OBJECT &&
-    (lanes.objectLevel[node] !== 0 || lanes.objectOwner[node] !== NO_OWNER)
+    (lanes.objectLevel[node] !== 0 ||
+      lanes.objectOwner[node] !== NO_OWNER ||
+      lanes.objectChest[node] !== NO_CHEST)
   );
 }
 
@@ -179,6 +195,9 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
   const roadKinds = decoded.roads.kinds;
   const cells = width * height;
   const nodes = cells * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
+  const objectChest = new Uint8Array(nodes);
+  for (const { hx, hy, contents } of objects.chests)
+    objectChest[hy * width * HALF_CELLS_PER_CELL + hx] = CHEST_TYPES[contents];
   return {
     header: decoded.header,
     width,
@@ -220,6 +239,7 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       objectType: spread(new Uint32Array(nodes).fill(NO_OBJECT), objects.nodes, objects.types),
       objectLevel: spread(new Uint8Array(nodes), objects.nodes, objects.levels),
       objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
+      objectChest,
     },
     fish: [...decoded.fish],
   };
@@ -270,6 +290,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
         nodes: ownedNodes,
         seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
       },
+      chests: chestsOf(objectNodes, lanes.objectChest, terrain.width * HALF_CELLS_PER_CELL),
     },
     fish: [...terrain.fish],
     picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
@@ -322,6 +343,21 @@ function ownedOf(objectNodes: Uint32Array, owners: Uint8Array): Uint32Array {
   let at = 0;
   for (const node of objectNodes) if (owners[node] !== NO_OWNER) owned[at++] = node;
   return owned;
+}
+
+/** The contents of the chests among the object nodes, in node order, on a lattice `nodeWidth` across. */
+function chestsOf(
+  objectNodes: Uint32Array,
+  chests: Uint8Array,
+  nodeWidth: number,
+): DecodedTerrain['objects']['chests'] {
+  const found: DecodedTerrain['objects']['chests'][number][] = [];
+  for (const node of objectNodes) {
+    const contents = nameOfChestType(chests[node] ?? NO_CHEST);
+    if (contents !== undefined)
+      found.push({ hx: node % nodeWidth, hy: Math.floor(node / nodeWidth), contents });
+  }
+  return found;
 }
 
 /** Fills `values` with the value of `lane` at each of `indexes`, and returns it. */

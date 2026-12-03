@@ -115,6 +115,10 @@ export interface RefusalParams {
   'contentNames.unfitBody': { readonly job: string };
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
+  /** The terrain names contents for an object of graphic `name`, which is no chest. */
+  'contentNames.notChest': { readonly name: string };
+  /** A chest of graphic `name` whose contents the terrain does not name. */
+  'contentNames.chestWithoutContents': { readonly name: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
   'fit.unlistedModuleSeat': OfSeat;
   /** A language of an editor page's text holds more paragraphs than the book sets. */
@@ -178,6 +182,8 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.unfitEquipment': true,
   'contentNames.unfitBody': true,
   'contentNames.notEquipment': true,
+  'contentNames.notChest': true,
+  'contentNames.chestWithoutContents': true,
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,
   'fit.pageTextTooLong': true,

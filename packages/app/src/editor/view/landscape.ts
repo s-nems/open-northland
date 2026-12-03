@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
-import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
+import { type EditorTerrain, NO_CHEST, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CellBox,
   type MapObjectSprite,
@@ -123,7 +123,9 @@ export function createDrawnLandscape(
           types.push(type);
         }
         placements.push(hx, hy, index);
-        levels.push(lanes.objectLevel[node] ?? 0);
+        // A chest's entry is the number of its contents, as lowering writes it for a match.
+        const chest = lanes.objectChest[node] ?? NO_CHEST;
+        levels.push(chest === NO_CHEST ? (lanes.objectLevel[node] ?? 0) : chest);
         nodes.push(node);
         typeOf.push(type);
       }

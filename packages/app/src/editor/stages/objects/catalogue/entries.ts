@@ -1,4 +1,6 @@
+import { CHEST_TYPE_NAMES, CHEST_TYPES, type ChestKind, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import {
+  type CopiedLandscape,
   HERD_SIZE,
   type KindGroup,
   type LandscapeKind,
@@ -7,7 +9,6 @@ import {
   SHOAL_FISH,
   unitCategory,
 } from '@open-northland/editor/objects';
-import { type ChestKind, systems } from '@open-northland/sim';
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import { findOf, wordRank } from '../../../controls/search-words.js';
 
@@ -31,7 +32,6 @@ export type RockSize = 'small' | 'medium' | 'large';
 /** A landscape kind the catalogue offers. */
 export interface LandscapeEntry {
   readonly thing: 'landscape';
-  /** The kind, whose highest level a chest takes from the game's chest contents. */
   readonly kind: LandscapeKind;
   /** The tile's label: the game's name of the kind where no other kind shares it, else its family's
    *  word with its number, else the graphic's own name. */
@@ -164,7 +164,7 @@ const NO_LEVEL = { least: 0, most: 0 } as const;
 export function defaultLevel(entry: CatalogueEntry): number {
   switch (entry.thing) {
     case 'landscape':
-      return entry.level.kind === 'chest' ? 1 : entry.kind.highest;
+      return entry.kind.chest ? CHEST_RANGE.least : entry.kind.highest;
     case 'herd':
       return HERD_SIZE.initial;
     case 'shoal':
@@ -174,11 +174,12 @@ export function defaultLevel(entry: CatalogueEntry): number {
   }
 }
 
-/** The numbers a placement of `entry` takes: a landscape kind's levels, a herd's sizes, a shoal's fish. */
+/** The numbers a placement of `entry` takes: a landscape kind's levels or a chest's contents types, a
+ *  herd's sizes, a shoal's fish. */
 export function levelRange(entry: CatalogueEntry): { readonly least: number; readonly most: number } {
   switch (entry.thing) {
     case 'landscape':
-      return { least: 1, most: entry.kind.highest };
+      return entry.kind.chest ? CHEST_RANGE : { least: 1, most: entry.kind.highest };
     case 'herd':
       return HERD_SIZE;
     case 'shoal':
@@ -192,9 +193,23 @@ export function levelRange(entry: CatalogueEntry): { readonly least: number; rea
  *  other wall pieces, the closed gates and the open ones. */
 export type WallPlace = 'built' | 'variant' | 'post' | 'closed' | 'open';
 
-/** The chest contents types the game's chest table has a row for, ascending (MAP-FORMAT.md "Terrain
- *  document"): the ones a chest is offered. */
-export const CHEST_TYPES: readonly number[] = [...systems.CHEST_CONTENTS.keys()].sort((a, b) => a - b);
+/** The number of every chest contents type, ascending: the ones a chest is offered. */
+export const CHEST_NUMBERS: readonly number[] = CHEST_TYPE_NAMES.map((name) => CHEST_TYPES[name]);
+const CHEST_RANGE = { least: Math.min(...CHEST_NUMBERS), most: Math.max(...CHEST_NUMBERS) } as const;
+
+/**
+ * The stage's one number of a landscape object, which „Postaw” and the properties offer as its level: a
+ * chest's contents type (`objectChest`), else its level. A chest without contents shows its level, the
+ * number a converted map kept where the chest table has none.
+ */
+export const shownLevel = ({ level, chest }: Pick<CopiedLandscape, 'level' | 'chest'>): number =>
+  chest ?? level;
+
+/** The fields the stage's number `level` writes on an object of `kind`: a chest's contents type at the
+ *  lowest level, any other kind's level. */
+export function writtenFields(kind: LandscapeKind, level: number): Pick<CopiedLandscape, 'level' | 'chest'> {
+  return kind.chest ? { level: MIN_OBJECT_LEVEL, chest: level } : { level, chest: null };
+}
 
 /** The categories whose kinds are of a people, which the nation switch narrows. */
 export const NATION_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(['buildings', 'people', 'vehicles']);

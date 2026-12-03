@@ -8,6 +8,7 @@ import {
   IN_SET,
   interiorTriangle,
   type MapScopeModel,
+  NO_CHEST,
   NO_OBJECT,
   NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
@@ -128,7 +129,13 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
   const roads: number[] = [];
   const roadKinds = { at: [] as number[], kind: [] as number[] };
   const roughness = { at: [] as number[], values: [] as number[] };
-  const objects = { at: [] as number[], type: [] as number[], level: [] as number[], owner: [] as number[] };
+  const objects = {
+    at: [] as number[],
+    type: [] as number[],
+    level: [] as number[],
+    owner: [] as number[],
+    chest: [] as number[],
+  };
   forEachRegionNode(shape, (u, v) => {
     const { hx, hy } = placedNode(place, u, v);
     const node = hy * nodeWidth + hx;
@@ -152,6 +159,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
     objects.type.push(objectKinds.index(type));
     objects.level.push(lanes.objectLevel[node] ?? 0);
     objects.owner.push(lanes.objectOwner[node] ?? 0);
+    objects.chest.push(lanes.objectChest[node] ?? NO_CHEST);
   });
   const inRegion = (hx: number, hy: number): boolean => holdsNode(shape, ...stepsOfNode(place, hx, hy));
   const fish = terrain.fish.flatMap((shoal) =>
@@ -188,6 +196,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
         type: Uint32Array.from(objects.type),
         level: Uint8Array.from(objects.level),
         owner: Uint8Array.from(objects.owner),
+        chest: Uint8Array.from(objects.chest),
       },
     },
     fish,

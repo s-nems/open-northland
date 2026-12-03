@@ -1,9 +1,11 @@
+import { CHEST_TYPES } from '@open-northland/data';
 import { decodeTerrain, encodeTerrain, TerrainDocument, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodedTerrainOf,
   editorTerrainOf,
   IN_SET,
+  NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
   NO_ROAD_KIND,
@@ -45,5 +47,15 @@ describe('editor terrain', () => {
     expect(textOf(encodeTerrain(decodedTerrainOf(terrain)))).toBe(textOf(terrainDocument()));
     terrain.lanes.roads[8] = 0;
     expect(encodeTerrain(decodedTerrainOf(terrain)).roads.kinds).toBeUndefined();
+  });
+
+  it("holds a chest's contents at its node by number and writes them back by name", () => {
+    const stored = terrainDocument();
+    // Node 9, (3, 1) of the 6-node-wide lattice, holds the stone.
+    const chests = [{ hx: 3, hy: 1, contents: 'wolves' }];
+    const document = TerrainDocument.parse({ ...stored, objects: { ...stored.objects, chests } });
+    const terrain = editorTerrainOf(decodeTerrain(document));
+    expect([9, 2].map((node) => terrain.lanes.objectChest[node])).toEqual([CHEST_TYPES.wolves, NO_CHEST]);
+    expect(textOf(encodeTerrain(decodedTerrainOf(terrain)))).toBe(textOf(document));
   });
 });
