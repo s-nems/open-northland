@@ -25,7 +25,7 @@ const testFullscreen = process.env.ON_DESKTOP_RESTORE_WINDOW === '1';
 test('boots app://, lists map previews, and restores a save and the window mode after relaunch', {
   timeout: 240_000,
 }, async () => {
-  for (const file of ['ir.json', 'maps-index.json', 'maps/magiczny_las.json', 'bobs']) {
+  for (const file of ['ir.json', 'maps-index.json', 'maps/magiczny_las.meta.json', 'bobs']) {
     await access(join(roots.contentRoot, file)).catch(() => {
       throw new Error(`Missing ${file} under ${roots.contentRoot}; run npm run build:content first`);
     });
