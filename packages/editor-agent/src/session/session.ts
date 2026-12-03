@@ -1,13 +1,27 @@
 import type { SubMapId } from '@open-northland/data';
+import type { History } from '@open-northland/editor/history';
 import { type MapModel, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
 import type { FolderId, ScriptDocument } from '@open-northland/map-format';
+import { type StepStates, stepStands } from './steps.js';
 
 export type EditKind = 'changed' | 'added' | 'deleted';
 
-/** A rule, folder or thing of a scope that changed since the layer's last call on it. */
+/** A rule, folder, thing, text or page of a scope that changed since the layer's last call on it. */
 export interface PlayerEdit {
   readonly id: string;
   readonly kind: EditKind;
+}
+
+/** The map open in the editor with its undo history. */
+export interface OpenMap {
+  readonly model: MapModel;
+  readonly history: History;
+}
+
+/** An undo step the layer recorded, with the note that names it. */
+export interface LayerStep {
+  readonly states: StepStates;
+  readonly note: string;
 }
 
 /** What a call learns as it starts. */
@@ -16,6 +30,8 @@ export interface CallStart {
   readonly mapChanged: boolean;
   /** Empty on the first call on a scope. */
   readonly playerEdits: readonly PlayerEdit[];
+  /** The notes of the layer's newest steps the player undid since the layer's last call, newest first. */
+  readonly undone: readonly string[];
   /** The map's rev as the call starts. */
   readonly rev: number;
 }
@@ -26,28 +42,32 @@ export interface MapMemory<Value> {
 }
 
 /**
- * What the layer remembers between calls of one host: the open map, its rev and, per scope, every rule,
- * folder and thing as it last saw or wrote it. Documents replace only the objects an edit changes, so a
- * different object under an id is an edit.
+ * What the layer remembers between calls of one host: the open map, its rev, the layer's own undo steps
+ * and, per scope, every rule, folder, thing, text and page as it last saw or wrote it. Documents
+ * replace only the objects an edit changes, so a different object under an id is an edit.
  */
 export interface AgentSession {
-  /** Starts a call on `scope` of `model`: the player's edits since the last call on it. */
-  begin(model: MapModel, scope: SubMapId | null): CallStart;
-  /** Takes the layer's own edit of `scope`, made from `before`, as seen; edits of others since
-   *  `begin` stay to be reported. */
-  wrote(model: MapModel, scope: SubMapId | null, before: ScopeDocuments): void;
+  /** Starts a call on `scope` of `map`: the player's edits since the last call on it. */
+  begin(map: OpenMap, scope: SubMapId | null): CallStart;
+  /** Takes the layer's own edit of `scope`, made from `before`, as seen, with the undo step it recorded
+   *  (null for none); edits of others since `begin` stay to be reported. */
+  wrote(map: OpenMap, scope: SubMapId | null, before: ScopeDocuments, step: LayerStep | null): void;
   /**
-   * The map's rev: it rises by one whenever an answer finds the map changed since the answer before
-   * (a write of the layer, any number of the player's edits, an undo or a redo, another map), so equal
-   * revs mean an unchanged map. It never falls, also when an undo brings back an earlier state.
+   * The map's rev. It rises by one each time an answer finds any document of the map changed since
+   * the answer before, by the layer or the player, and stays while the map is as it was then, as after
+   * an undo and its redo. It never falls.
    */
-  rev(model: MapModel): number;
+  rev(map: OpenMap): number;
   /** What `memory` keeps for the open map; dropped when another map opens. */
   kept<Value>(memory: MapMemory<Value>): Value;
 }
 
-/** A scope's rules, things and texts by id as the layer saw them, and its folders' labels and order.
- *  A folder object changes with every rule in it, so a folder is held by its label. */
+/** The most undo steps of its own the layer remembers to tell an undo of. An agent design value: the
+ *  player undoes the newest steps. */
+export const MAX_REMEMBERED_STEPS = 16;
+
+/** A scope's rules, things, texts and pages by id as the layer saw them, and its folders' order. A
+ *  folder object changes with every rule in it, so a folder is held by its label. */
 interface Seen {
   readonly things: Map<string, unknown>;
   readonly folders: readonly FolderId[];
@@ -55,13 +75,13 @@ interface Seen {
 
 const NO_LABEL = '';
 
-function seenOf({ script, texts }: ScopeDocuments): Seen {
+function seenOf({ script, texts, briefing }: ScopeDocuments): Seen {
   const things = new Map<string, unknown>();
   for (const folder of script.folders) {
     things.set(folder.id, folder.label ?? NO_LABEL);
     for (const rule of folder.rules) things.set(rule.id, rule);
   }
-  for (const list of [script.places, script.groups, script.signals, script.tributes]) {
+  for (const list of [script.places, script.groups, script.signals, script.tributes, briefing.pages]) {
     for (const thing of list) things.set(thing.id, thing);
   }
   for (const [id, text] of Object.entries(texts.texts)) things.set(id, text);
@@ -69,6 +89,23 @@ function seenOf({ script, texts }: ScopeDocuments): Seen {
 }
 
 const folderOrder = (script: ScriptDocument): FolderId[] => script.folders.map((folder) => folder.id);
+
+/** What tells the map's states apart: the map, the history's state, which an undo and its redo give
+ *  back, and every document object, which an edit outside the history replaces. A terrain changes in
+ *  place, by strokes the history records. */
+function stateOf({ model, history }: OpenMap): readonly object[] {
+  const scopes = [model.main, ...model.subMaps.values()];
+  return [
+    model,
+    history.state,
+    model.meta,
+    model.editor,
+    ...scopes.flatMap((scope) => [scope.script, scope.texts, scope.briefing, scope.terrain]),
+  ];
+}
+
+const sameState = (a: readonly object[], b: readonly object[]): boolean =>
+  a.length === b.length && a.every((each, at) => each === b[at]);
 
 function editsBetween(
   before: ReadonlyMap<string, unknown>,
@@ -115,28 +152,46 @@ export function createAgentSession(): AgentSession {
   let open: { readonly model: MapModel; readonly map: string } | null = null;
   const seen = new Map<SubMapId | null, Seen>();
   const memories = new Map<MapMemory<unknown>, unknown>();
+  /** The layer's steps on the open map, oldest first. */
+  const steps: LayerStep[] = [];
   let rev = 0;
-  let observed: { readonly model: MapModel; readonly generation: number } | null = null;
+  let observed: readonly object[] | null = null;
 
-  const revOf = (model: MapModel): number => {
-    if (observed !== null && (observed.model !== model || observed.generation !== model.generation)) rev += 1;
-    observed = { model, generation: model.generation };
+  const revOf = (map: OpenMap): number => {
+    const state = stateOf(map);
+    if (observed !== null && !sameState(observed, state)) rev += 1;
+    observed = state;
     return rev;
   };
 
+  /** The notes of the newest steps of the layer the player undid, newest first, forgotten once told.
+   *  An older step counts only below an undone one: the player undoes the newest first. */
+  const undoneSteps = (history: History): string[] => {
+    const notes: string[] = [];
+    while (steps.length > 0) {
+      const newest = steps.at(-1);
+      if (newest === undefined || stepStands(history, newest.states) !== false) break;
+      notes.push(newest.note);
+      steps.pop();
+    }
+    return notes;
+  };
+
   return {
-    begin(model, scope) {
-      const map = model.meta.header.map;
-      const mapChanged = open !== null && (open.model !== model || open.map !== map);
+    begin(map, scope) {
+      const { model } = map;
+      const name = model.meta.header.map;
+      const mapChanged = open !== null && (open.model !== model || open.map !== name);
       if (open === null || mapChanged) {
         seen.clear();
         memories.clear();
-        open = { model, map };
+        steps.length = 0;
+        open = { model, map: name };
       }
       const now = seenOf(scopeOf(model, scope));
       const before = seen.get(scope);
       seen.set(scope, now);
-      const start = { mapChanged, rev: revOf(model) };
+      const start = { mapChanged, rev: revOf(map), undone: undoneSteps(map.history) };
       if (before === undefined) return { ...start, playerEdits: [] };
       const edits = editsBetween(before.things, now.things);
       const noted = new Set(edits.map((edit) => edit.id));
@@ -145,9 +200,14 @@ export function createAgentSession(): AgentSession {
       }
       return { ...start, playerEdits: edits };
     },
-    wrote(model, scope, before) {
+    wrote({ model }, scope, before, step) {
+      if (open?.model !== model) return;
+      if (step !== null) {
+        steps.push(step);
+        if (steps.length > MAX_REMEMBERED_STEPS) steps.shift();
+      }
       const held = seen.get(scope);
-      if (held === undefined || open?.model !== model) return;
+      if (held === undefined) return;
       const was = seenOf(before);
       const after = seenOf(scopeOf(model, scope));
       for (const { id, kind } of editsBetween(was.things, after.things)) {

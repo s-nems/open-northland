@@ -213,7 +213,7 @@ describe('apply_edits', () => {
     const ports = portsOf();
     const map = mapOf(ports);
     const session = createAgentSession();
-    session.begin(map.model, null);
+    session.begin(map, null);
     const { rule, folder } = ruleOf(map.model.main.script, 'r3');
     const value = foldRule(rule, folder, new Set()).rule;
     const relabelled = editorRules.withRule(map.model.main.script, 'r1', (each) => ({
@@ -291,6 +291,24 @@ describe('apply_edits', () => {
     );
     expect(redone.text).toContain('replay: request_id "q1" was applied before');
     expect(ruleOf(map.model.main.script, 'r2').rule.label).toBe('Go');
+  });
+
+  it("names the layer's step the player undid before the player's edits in the next header", async () => {
+    const ports = portsOf();
+    const map = mapOf(ports);
+    const session = createAgentSession();
+    const patch = (id: string, label: string) => ({
+      note: `Name ${id}`,
+      ops: [{ op: 'patch', type: 'rule', id, value: { label } }],
+    });
+
+    await apply(ports, patch('r2', 'Go'), session);
+    map.history.undo();
+    const next = await apply(ports, patch('r3', 'Wait'), session);
+
+    expect(next.text.split('\n')[0]).toBe(
+      'map "Dolina" | scope main | rev 3 | the player undid your step "Name r2" | 1 player edit since your last call: r2',
+    );
   });
 
   it('answers a dry run with what the batch would write, committing nothing and keeping no request id', async () => {

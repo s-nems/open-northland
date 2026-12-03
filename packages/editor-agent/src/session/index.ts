@@ -17,6 +17,10 @@ export {
   type CallStart,
   createAgentSession,
   type EditKind,
+  type LayerStep,
+  MAX_REMEMBERED_STEPS,
   type MapMemory,
+  type OpenMap,
   type PlayerEdit,
 } from './session.js';
+export { type StepStates, stepStands } from './steps.js';

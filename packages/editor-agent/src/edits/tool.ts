@@ -228,7 +228,7 @@ export async function applyEdits(
     return refuse([problem(null, 'internal', `${errorText(error)}.`)], ops.length);
   }
   const step = changes(input, draft) ? { before: stateBefore, after: history.state } : null;
-  session.wrote(model, call.scope, base);
+  session.wrote(call.map, call.scope, base, step === null ? null : { states: step, note });
   const after = await call.map.problems();
   const body = outcome(input, plan, draft, { before, after });
   if (requestId !== undefined && payload !== null) remember(session, requestId, payload, body, step);

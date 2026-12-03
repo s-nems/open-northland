@@ -1,11 +1,19 @@
 import type { SubMapId } from '@open-northland/data';
-import { createHistory } from '@open-northland/editor/history';
+import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
 import { addFolder, setFolderLabel } from '@open-northland/editor/rules';
 import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { createAgentSession } from '../../src/session/session.js';
+import { createAgentSession, type OpenMap } from '../../src/session/session.js';
 import { agentModel } from '../support/agent-map.js';
+
+const histories = new WeakMap<MapModel, History>();
+/** `model` open with a history of its own, the same one each time. */
+function at(model: MapModel): OpenMap {
+  const history = histories.get(model) ?? createHistory();
+  histories.set(model, history);
+  return { model, history };
+}
 
 const editScript = (
   model: MapModel,
@@ -26,6 +34,21 @@ const addPlaces =
   (...places: Place[]) =>
   (script: ScriptDocument) => ({ ...script, places: [...script.places, ...places] });
 
+/** Relabels rule `id` as one undo step of `history`. */
+function recordRelabel(model: MapModel, history: History, id: string, label: string): void {
+  const base = model.main.script;
+  const next = relabelRule(id, label)(base);
+  model.setDocument(null, 'script', next, ['rules']);
+  history.record({
+    stage: 'rules',
+    subMap: null,
+    name: { key: 'test', params: {} },
+    bytes: 0,
+    apply: () => model.setDocument(null, 'script', next, ['rules']),
+    revert: () => model.setDocument(null, 'script', base, ['rules']),
+  });
+}
+
 /** The scope's documents as they are now, which an edit then replaces. */
 const documentsOf = (model: MapModel, scope: SubMapId | null): ScopeDocuments => {
   const { script, texts, briefing } = scopeOf(model, scope);
@@ -36,42 +59,42 @@ describe('the agent session', () => {
   it("reports the player's changed, new and deleted rules and things since the last call", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();
-    session.begin(model, null);
+    session.begin(at(model), null);
     editScript(model, null, relabelRule('r2', 'Czekaj'));
     editScript(model, null, addPlaces(point(9)));
     model.setDocument(null, 'texts', { ...model.main.texts, texts: {} }, ['texts']);
 
-    expect(session.begin(model, null).playerEdits).toEqual([
+    expect(session.begin(at(model), null).playerEdits).toEqual([
       { id: 'r2', kind: 'changed' },
       { id: 'p9', kind: 'added' },
       { id: 't1', kind: 'deleted' },
     ]);
-    expect(session.begin(model, null).playerEdits).toEqual([]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([]);
   });
 
   it("leaves out the layer's own write but keeps a player edit made during the call", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();
-    session.begin(model, null);
+    session.begin(at(model), null);
     editScript(model, null, relabelRule('r3', 'Gracz'));
     const before = documentsOf(model, null);
     editScript(model, null, relabelRule('r1', 'Agent'));
-    session.wrote(model, null, before);
+    session.wrote(at(model), null, before, null);
 
-    expect(session.begin(model, null).playerEdits).toEqual([{ id: 'r3', kind: 'changed' }]);
-    expect(session.begin(model, null).playerEdits).toEqual([]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'r3', kind: 'changed' }]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([]);
   });
 
   it("reports a player's new, renamed, moved and deleted folder, but not a rule edit inside one", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();
-    session.begin(model, null);
+    session.begin(at(model), null);
     editScript(model, null, relabelRule('r1', 'Gracz'));
-    expect(session.begin(model, null).playerEdits).toEqual([{ id: 'r1', kind: 'changed' }]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'r1', kind: 'changed' }]);
 
     editScript(model, null, (script) => addFolder(script, 0).script);
     editScript(model, null, (script) => setFolderLabel(script, 'f2', 'Finał').script);
-    expect(session.begin(model, null).playerEdits).toEqual([
+    expect(session.begin(at(model), null).playerEdits).toEqual([
       { id: 'f3', kind: 'added' },
       { id: 'f2', kind: 'changed' },
     ]);
@@ -79,7 +102,7 @@ describe('the agent session', () => {
     editScript(model, null, (script) => ({ ...script, folders: [...script.folders].reverse() }));
     expect(
       session
-        .begin(model, null)
+        .begin(at(model), null)
         .playerEdits.map((edit) => edit.id)
         .sort(),
     ).toEqual(['f1', 'f2', 'f3']);
@@ -88,22 +111,22 @@ describe('the agent session', () => {
       ...script,
       folders: script.folders.filter((f) => f.id !== 'f3'),
     }));
-    expect(session.begin(model, null).playerEdits).toEqual([{ id: 'f3', kind: 'deleted' }]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([{ id: 'f3', kind: 'deleted' }]);
   });
 
   it("takes the layer's own new folder as seen, and reports the player moving it later", () => {
     const model = agentModel(undefined, { subMaps: false });
     const session = createAgentSession();
-    session.begin(model, null);
+    session.begin(at(model), null);
     const before = documentsOf(model, null);
     editScript(model, null, (script) => addFolder(script, script.folders.length).script);
-    session.wrote(model, null, before);
-    expect(session.begin(model, null).playerEdits).toEqual([]);
+    session.wrote(at(model), null, before, null);
+    expect(session.begin(at(model), null).playerEdits).toEqual([]);
 
     editScript(model, null, (script) => ({ ...script, folders: [...script.folders].reverse() }));
     expect(
       session
-        .begin(model, null)
+        .begin(at(model), null)
         .playerEdits.map((edit) => edit.id)
         .sort(),
     ).toEqual(['f1', 'f2', 'f3']);
@@ -112,61 +135,100 @@ describe('the agent session', () => {
   it('keeps each scope apart', () => {
     const model = agentModel();
     const session = createAgentSession();
-    session.begin(model, null);
-    session.begin(model, 's1');
+    session.begin(at(model), null);
+    session.begin(at(model), 's1');
     editScript(model, 's1', addPlaces(point(4)));
 
-    expect(session.begin(model, null).playerEdits).toEqual([]);
-    expect(session.begin(model, 's1').playerEdits).toEqual([{ id: 'p4', kind: 'added' }]);
+    expect(session.begin(at(model), null).playerEdits).toEqual([]);
+    expect(session.begin(at(model), 's1').playerEdits).toEqual([{ id: 'p4', kind: 'added' }]);
   });
 
   it('reports nothing on the first call on a scope', () => {
     const model = agentModel();
     const session = createAgentSession();
-    session.begin(model, null);
+    session.begin(at(model), null);
     editScript(model, 's1', addPlaces(point(4)));
-    expect(session.begin(model, 's1').playerEdits).toEqual([]);
+    expect(session.begin(at(model), 's1').playerEdits).toEqual([]);
   });
 
   it('reports another open map once, without its differences as edits, and forgets what tools kept', () => {
     const session = createAgentSession();
     const memory = { make: () => new Map<string, number>() };
-    session.begin(agentModel(), null);
+    session.begin(at(agentModel()), null);
     session.kept(memory).set('q1', 1);
     const other = agentModel();
     editScript(other, null, relabelRule('r2', 'Inna'));
 
-    expect(session.begin(other, null)).toMatchObject({ mapChanged: true, playerEdits: [] });
-    expect(session.begin(other, null).mapChanged).toBe(false);
+    expect(session.begin(at(other), null)).toMatchObject({ mapChanged: true, playerEdits: [] });
+    expect(session.begin(at(other), null).mapChanged).toBe(false);
     expect(session.kept(memory).size).toBe(0);
   });
 
   it('moves rev by one per change an answer sees, however many documents it replaced, and never back', () => {
     const model = agentModel(undefined, { subMaps: false });
-    const history = createHistory();
+    const { history } = at(model);
     const session = createAgentSession();
-    const first = session.begin(model, null).rev;
-    expect(session.begin(model, null).rev).toBe(first);
+    const first = session.begin(at(model), null).rev;
+    expect(session.begin(at(model), null).rev).toBe(first);
 
     editScript(model, null, relabelRule('r2', 'Czekaj'));
     editScript(model, null, addPlaces(point(9)));
     model.setDocument(null, 'texts', { ...model.main.texts, texts: {} }, ['texts']);
-    expect(session.rev(model)).toBe(first + 1);
-    expect(session.begin(model, null).rev).toBe(first + 1);
+    expect(session.rev(at(model))).toBe(first + 1);
+    expect(session.begin(at(model), null).rev).toBe(first + 1);
 
-    const base = model.main.script;
-    const next = relabelRule('r1', 'Agent')(base);
-    model.setDocument(null, 'script', next, ['rules']);
-    history.record({
-      stage: 'rules',
-      subMap: null,
-      name: { key: 'test', params: {} },
-      bytes: 0,
-      apply: () => model.setDocument(null, 'script', next, ['rules']),
-      revert: () => model.setDocument(null, 'script', base, ['rules']),
-    });
-    expect(session.rev(model)).toBe(first + 2);
+    recordRelabel(model, history, 'r1', 'Agent');
+    expect(session.rev(at(model))).toBe(first + 2);
     history.undo();
-    expect(session.begin(model, null).rev).toBe(first + 3);
+    expect(session.begin(at(model), null).rev).toBe(first + 3);
+  });
+
+  it('keeps rev and reports nothing when the map is as the last answer saw it, after an undo and its redo', () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const { history } = at(model);
+    const session = createAgentSession();
+    recordRelabel(model, history, 'r1', 'Gracz');
+    const start = session.begin(at(model), null);
+
+    history.undo();
+    history.redo();
+    expect(session.begin(at(model), null)).toMatchObject({ rev: start.rev, playerEdits: [], undone: [] });
+
+    recordRelabel(model, history, 'r2', 'Inny');
+    history.undo();
+    expect(session.begin(at(model), null)).toMatchObject({ rev: start.rev, playerEdits: [] });
+
+    history.undo();
+    expect(session.begin(at(model), null)).toMatchObject({
+      rev: start.rev + 1,
+      playerEdits: [{ id: 'r1', kind: 'changed' }],
+    });
+  });
+
+  it("names the layer's steps the player undid, newest first, once", () => {
+    const model = agentModel(undefined, { subMaps: false });
+    const { history } = at(model);
+    const session = createAgentSession();
+    session.begin(at(model), null);
+    const write = (id: string, note: string) => {
+      const before = documentsOf(model, null);
+      const states = { before: history.state, after: {} };
+      recordRelabel(model, history, id, note);
+      session.wrote(at(model), null, before, { states: { ...states, after: history.state }, note });
+    };
+    write('r1', 'First');
+    write('r2', 'Second');
+    write('r3', 'Third');
+    history.undo();
+    history.undo();
+
+    expect(session.begin(at(model), null)).toMatchObject({
+      undone: ['Third', 'Second'],
+      playerEdits: [
+        { id: 'r2', kind: 'changed' },
+        { id: 'r3', kind: 'changed' },
+      ],
+    });
+    expect(session.begin(at(model), null).undone).toEqual([]);
   });
 });

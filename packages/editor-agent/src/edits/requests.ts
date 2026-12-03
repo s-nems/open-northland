@@ -1,17 +1,11 @@
 import { jsonFingerprint } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { AgentSession, MapMemory } from '../session/index.js';
+import { type AgentSession, type MapMemory, type StepStates, stepStands } from '../session/index.js';
 import { isRecord } from './envelope.js';
 
 /** The most request ids a session remembers; the oldest is forgotten first. An agent design value:
  *  a retry comes within a few calls of the first try. */
 export const MAX_REMEMBERED_REQUESTS = 64;
-
-/** The history states on either side of the undo step a call recorded. */
-export interface StepStates {
-  readonly before: object;
-  readonly after: object;
-}
 
 interface Remembered {
   readonly payload: string;
@@ -37,20 +31,6 @@ export function payloadOf(args: unknown): string {
   if (!isRecord(args)) return jsonFingerprint(args);
   const { dry_run: _, ...rest } = args;
   return jsonFingerprint(rest);
-}
-
-/**
- * Whether the step on `states` still stands in `history`. Standing, the state before it lies one undo
- * further than the state after it; undone, one redo nearer. With only the state after it reachable, the
- * one before fell past the history's limit; with only the one before, a later step dropped its redo.
- */
-function stepStands(history: History, states: StepStates): boolean | null {
-  const after = history.stepsTo(states.after);
-  const before = history.stepsTo(states.before);
-  if (after !== null && before !== null) return before === after + 1;
-  if (after !== null) return true;
-  if (before !== null) return false;
-  return null;
 }
 
 /** What `requestId` with `payload` is on the open map. */

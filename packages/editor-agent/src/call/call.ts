@@ -38,7 +38,7 @@ export const refused = (text: string): ToolReply => ({ text, isError: true });
  *  header `map "Title" | rev N` while a map is open. */
 export function refusedOnMap(ports: AgentPorts, session: AgentSession, text: string): ToolReply {
   const map = ports.map();
-  return refused(map === null ? text : `${briefHeader(map.model, session.rev(map.model))}\n${text}`);
+  return refused(map === null ? text : `${briefHeader(map.model, session.rev(map))}\n${text}`);
 }
 
 const NO_MAP = 'No map is open in the editor. Ask the player to open a map, then call again.';
@@ -52,7 +52,7 @@ export function openCall(ports: AgentPorts, session: AgentSession, scope: string
     const { code, message } = answer.refusal;
     return { ok: false, reply: refusedOnMap(ports, session, refusalLine(code, message)) };
   }
-  const start = session.begin(map.model, answer.scope);
+  const start = session.begin(map, answer.scope);
   return { ok: true, call: { ports, session, map, scope: answer.scope, start } };
 }
 
@@ -60,6 +60,6 @@ export function openCall(ports: AgentPorts, session: AgentSession, scope: string
  *  call. */
 export function replied(call: Call, body: string, isError = false): ToolReply {
   const { model } = call.map;
-  const start = { ...call.start, rev: call.session.rev(model) };
+  const start = { ...call.start, rev: call.session.rev(call.map) };
   return { text: `${headerLine(model, call.scope, start)}\n${body}`, isError };
 }

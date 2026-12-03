@@ -21,17 +21,24 @@ function editsText(model: MapModel, scope: SubMapId | null, edits: readonly Play
   return `${edits.length} ${noun} since your last call: ${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
 }
 
+/** `the player undid your step "Add the quest"`: the layer's steps the player undid, newest first. */
+function undoneText(notes: readonly string[]): string {
+  const quoted = notes.map((note) => JSON.stringify(note)).join(', ');
+  return `the player undid your ${notes.length === 1 ? 'step' : 'steps'} ${quoted}`;
+}
+
 const titlePart = ({ meta }: MapModel): string =>
   `map ${JSON.stringify(meta.title[meta.language] ?? meta.header.map)}`;
 
 /** `map "Title" | rev 41`: the header of an answer given before a scope is known. */
 export const briefHeader = (model: MapModel, rev: number): string => `${titlePart(model)} | rev ${rev}`;
 
-/** The first line of a response: `map "Title" | scope main | rev 41 | 2 player edits since your last
- *  call: r12, p3`. */
+/** The first line of a response: `map "Title" | scope main | rev 41 | the player undid your step
+ *  "Add the quest" | 2 player edits since your last call: r12, p3`. */
 export function headerLine(model: MapModel, scope: SubMapId | null, start: CallStart): string {
   const parts = [titlePart(model), `scope ${scopeName(scope)}`, `rev ${start.rev}`];
   if (start.mapChanged) parts.push('map_changed: another map is open, ids from earlier calls are void');
+  if (start.undone.length > 0) parts.push(undoneText(start.undone));
   if (start.playerEdits.length > 0) parts.push(editsText(model, scope, start.playerEdits));
   return parts.join(' | ');
 }
