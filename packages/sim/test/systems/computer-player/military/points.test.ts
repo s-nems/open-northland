@@ -8,6 +8,7 @@ import {
   unbuffedOf,
 } from '../../../../src/systems/computer-player/military/points.js';
 import { ARMOR_MATERIAL, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 
 const VIKING = 1;
 /** The armours' blocking value, as every base armour record carries it. */
@@ -30,63 +31,65 @@ function soldierContent(): ContentSet {
     maxRange: number,
     damage: Record<string, number>,
   ) => ({ typeId, id, tribeType: VIKING, mainType, goodType, minRange: 1, maxRange, damage });
-  return parseContentSet({
-    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
-    goods: [
-      { typeId: 37, id: 'short_bow' },
-      { typeId: 38, id: 'long_bow' },
-      { typeId: 39, id: 'wooden_spear' },
-      { typeId: 40, id: 'iron_spear' },
-      { typeId: 41, id: 'short_sword' },
-      { typeId: 42, id: 'long_sword' },
-    ],
-    jobs: [],
-    buildings: [],
-    weapons: [
-      weapon(4, 'wooden_spear', WEAPON_MAIN_TYPE.SPEAR, 39, 2, {
-        '0': 2400,
-        '1': 1200,
-        '2': 1800,
-        '3': 240,
-        '4': 240,
-      }),
-      weapon(5, 'iron_spear', WEAPON_MAIN_TYPE.SPEAR, 40, 2, {
-        '0': 3800,
-        '1': 1900,
-        '2': 2850,
-        '3': 950,
-        '4': 2090,
-      }),
-      weapon(7, 'short_sword', WEAPON_MAIN_TYPE.SWORD, 41, 1, {
-        '0': 1600,
-        '1': 800,
-        '2': 1200,
-        '3': 400,
-        '4': 400,
-      }),
-      weapon(8, 'long_sword', WEAPON_MAIN_TYPE.SWORD, 42, 2, {
-        '0': 3800,
-        '1': 1900,
-        '2': 2850,
-        '3': 2090,
-        '4': 950,
-      }),
-      weapon(16, 'short_bow', WEAPON_MAIN_TYPE.BOW, 37, 15, {
-        '0': 500,
-        '1': 128,
-        '2': 400,
-        '3': 100,
-        '4': 100,
-      }),
-      weapon(17, 'long_bow', WEAPON_MAIN_TYPE.BOW, 38, 23, {
-        '0': 700,
-        '1': 448,
-        '2': 560,
-        '3': 360,
-        '4': 360,
-      }),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+      goods: [
+        { typeId: 37, id: 'short_bow' },
+        { typeId: 38, id: 'long_bow' },
+        { typeId: 39, id: 'wooden_spear' },
+        { typeId: 40, id: 'iron_spear' },
+        { typeId: 41, id: 'short_sword' },
+        { typeId: 42, id: 'long_sword' },
+      ],
+      jobs: [],
+      buildings: [],
+      weapons: [
+        weapon(4, 'wooden_spear', WEAPON_MAIN_TYPE.SPEAR, 39, 2, {
+          '0': 2400,
+          '1': 1200,
+          '2': 1800,
+          '3': 240,
+          '4': 240,
+        }),
+        weapon(5, 'iron_spear', WEAPON_MAIN_TYPE.SPEAR, 40, 2, {
+          '0': 3800,
+          '1': 1900,
+          '2': 2850,
+          '3': 950,
+          '4': 2090,
+        }),
+        weapon(7, 'short_sword', WEAPON_MAIN_TYPE.SWORD, 41, 1, {
+          '0': 1600,
+          '1': 800,
+          '2': 1200,
+          '3': 400,
+          '4': 400,
+        }),
+        weapon(8, 'long_sword', WEAPON_MAIN_TYPE.SWORD, 42, 2, {
+          '0': 3800,
+          '1': 1900,
+          '2': 2850,
+          '3': 2090,
+          '4': 950,
+        }),
+        weapon(16, 'short_bow', WEAPON_MAIN_TYPE.BOW, 37, 15, {
+          '0': 500,
+          '1': 128,
+          '2': 400,
+          '3': 100,
+          '4': 100,
+        }),
+        weapon(17, 'long_bow', WEAPON_MAIN_TYPE.BOW, 38, 23, {
+          '0': 700,
+          '1': 448,
+          '2': 560,
+          '3': 360,
+          '4': 360,
+        }),
+      ],
+    }),
+  );
 }
 
 function weaponOf(content: ContentSet, id: string): WeaponType {

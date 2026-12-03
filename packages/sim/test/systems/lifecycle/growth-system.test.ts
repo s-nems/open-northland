@@ -26,6 +26,7 @@ import {
   WOMAN_JOB,
 } from '../../../src/systems/index.js';
 import { stageAgeTicks } from '../../../src/systems/lifecycle/ageclass.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { nextTickCtxOf } from '../../fixtures/context.js';
 
@@ -44,21 +45,23 @@ const THREE_QUARTER_CHILDHOOD_PCT = 75;
 /** Ticks of play before a script rewrites a child's age. */
 const SCRIPT_AGE_CHANGE_AT = 50;
 function growthContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    buildings: [{ typeId: 2, id: 'home_small', kind: 'home', homeSize: 3 }],
-    // The one `jobEnables` edge keeps the tribe playable rather than wildlife (`isAnimalTribe`), which
-    // decides whether its settlers live a needs life under the full schedule.
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        jobEnables: [{ jobType: 0, kind: 'job', targetId: 0 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      buildings: [{ typeId: 2, id: 'home_small', kind: 'home', homeSize: 3 }],
+      // The one `jobEnables` edge keeps the tribe playable rather than wildlife (`isAnimalTribe`), which
+      // decides whether its settlers live a needs life under the full schedule.
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          jobEnables: [{ jobType: 0, kind: 'job', targetId: 0 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** Add a settler in a given non-working age class WITH an Age component at `ticks`, on the pool a birth

@@ -20,6 +20,7 @@ import { CREW_REACH_POINTS, GUARD_SLACK_POINTS } from '../../../src/systems/map-
 import { CONDITION_ALWAYS } from '../../../src/systems/map-ai/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -70,58 +71,60 @@ const FAR_POST: MapAiTask = {
 /** {@link aiContent} with an armed catapult row: soldiers crew it. */
 function catapultContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: CATAPULT_JOB, id: 'vehicle_catapult' }],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: CATAPULT_WEAPON,
-        id: 'catapult',
-        tribeType: VIKING,
-        jobType: CATAPULT_JOB,
-        mainType: 7,
-        munitionType: 2,
-        speed: 3,
-        damageType: 2,
-        minRange: CATAPULT_MIN_RANGE,
-        maxRange: CATAPULT_MAX_RANGE,
-        damage: { '0': 8000, '7': 100 },
-      },
-    ],
-    tribes: base.tribes.map((tribe) =>
-      tribe.typeId === VIKING
-        ? {
-            ...tribe,
-            atomicBindings: [
-              ...tribe.atomicBindings,
-              { jobType: CATAPULT_JOB, atomicId: ATTACK_ATOMIC, animation: 'viking_catapult_attack' },
-            ],
-          }
-        : tribe,
-    ),
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_catapult_attack',
-        name: 'viking_catapult_attack',
-        length: CATAPULT_CLIP_TICKS,
-        events: [{ at: 1, type: ATOMIC_EVENT_ATTACK }],
-      },
-    ],
-    vehicles: [
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: CATAPULT_JOB,
-        stockSlots: 0,
-        logicSize: 1,
-        passengerJobs: [SPEARMAN],
-        commanderJob: SPEARMAN,
-        hitpoints: 3000,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: CATAPULT_JOB, id: 'vehicle_catapult' }],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: CATAPULT_WEAPON,
+          id: 'catapult',
+          tribeType: VIKING,
+          jobType: CATAPULT_JOB,
+          mainType: 7,
+          munitionType: 2,
+          speed: 3,
+          damageType: 2,
+          minRange: CATAPULT_MIN_RANGE,
+          maxRange: CATAPULT_MAX_RANGE,
+          damage: { '0': 8000, '7': 100 },
+        },
+      ],
+      tribes: base.tribes.map((tribe) =>
+        tribe.typeId === VIKING
+          ? {
+              ...tribe,
+              atomicBindings: [
+                ...tribe.atomicBindings,
+                { jobType: CATAPULT_JOB, atomicId: ATTACK_ATOMIC, animation: 'viking_catapult_attack' },
+              ],
+            }
+          : tribe,
+      ),
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_catapult_attack',
+          name: 'viking_catapult_attack',
+          length: CATAPULT_CLIP_TICKS,
+          events: [{ at: 1, type: ATOMIC_EVENT_ATTACK }],
+        },
+      ],
+      vehicles: [
+        {
+          typeId: CATAPULT,
+          id: 'catapult',
+          jobId: CATAPULT_JOB,
+          stockSlots: 0,
+          logicSize: 1,
+          passengerJobs: [SPEARMAN],
+          commanderJob: SPEARMAN,
+          hitpoints: 3000,
+        },
+      ],
+    }),
+  );
 }
 
 function seatRow(rows: Partial<MapAiSeat>): MapAiSeat {

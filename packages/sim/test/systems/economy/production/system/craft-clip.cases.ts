@@ -10,6 +10,7 @@ import {
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import { CARPENTER, CYCLE_TICKS, spawnSettler, WOOD } from './support.js';
@@ -59,35 +60,37 @@ function workshopType(typeId: number, id: string, jobType: number, product: numb
 
 function clipContent() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: base.goods.map((g) =>
-      g.typeId === MEAD ? { ...g, atomics: { ...g.atomics, produce: PRODUCE_MEAD_ATOMIC } } : g,
-    ),
-    jobs: [...base.jobs, { typeId: BAKER, id: 'baker' }, { typeId: BREWER, id: 'brewer' }],
-    buildings: [
-      ...base.buildings,
-      workshopType(BAKERY, 'work_bakery_00', BAKER, BREAD),
-      workshopType(BREWERY, 'work_brewery', BREWER, MEAD),
-    ],
-    tribes: base.tribes.map((t) =>
-      t.typeId === VIKING
-        ? {
-            ...t,
-            atomicBindings: [
-              ...t.atomicBindings,
-              { jobType: BAKER, atomicId: PRODUCE_BREAD_ATOMIC, animation: 'viking_baker_produce_bread' },
-              { jobType: BREWER, atomicId: PRODUCE_MEAD_ATOMIC, animation: 'viking_brewer_produce_mead' },
-            ],
-          }
-        : t,
-    ),
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      { id: 'viking_baker_produce_bread', name: 'viking_baker_produce_bread', length: BREAD_CLIP_TICKS },
-      { id: 'viking_brewer_produce_mead', name: 'viking_brewer_produce_mead', length: MEAD_CLIP_TICKS },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: base.goods.map((g) =>
+        g.typeId === MEAD ? { ...g, atomics: { ...g.atomics, produce: PRODUCE_MEAD_ATOMIC } } : g,
+      ),
+      jobs: [...base.jobs, { typeId: BAKER, id: 'baker' }, { typeId: BREWER, id: 'brewer' }],
+      buildings: [
+        ...base.buildings,
+        workshopType(BAKERY, 'work_bakery_00', BAKER, BREAD),
+        workshopType(BREWERY, 'work_brewery', BREWER, MEAD),
+      ],
+      tribes: base.tribes.map((t) =>
+        t.typeId === VIKING
+          ? {
+              ...t,
+              atomicBindings: [
+                ...t.atomicBindings,
+                { jobType: BAKER, atomicId: PRODUCE_BREAD_ATOMIC, animation: 'viking_baker_produce_bread' },
+                { jobType: BREWER, atomicId: PRODUCE_MEAD_ATOMIC, animation: 'viking_brewer_produce_mead' },
+              ],
+            }
+          : t,
+      ),
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        { id: 'viking_baker_produce_bread', name: 'viking_baker_produce_bread', length: BREAD_CLIP_TICKS },
+        { id: 'viking_brewer_produce_mead', name: 'viking_brewer_produce_mead', length: MEAD_CLIP_TICKS },
+      ],
+    }),
+  );
 }
 
 /** A built `buildingType` holding two wood, its `jobType` operator standing on the door. */

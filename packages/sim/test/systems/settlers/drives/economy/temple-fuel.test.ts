@@ -13,6 +13,7 @@ import {
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { Simulation } from '../../../../../src/index.js';
 import { mayFetchGoodFrom, plannerSystem } from '../../../../../src/systems/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { testContent } from '../../../../fixtures/content.js';
 import {
   buildingAt,
@@ -46,19 +47,21 @@ const FAR_TEMPLE_X = 70;
  *  carpenter as the druid. */
 function fuelledContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    jobs: base.jobs.map((j) => (j.typeId === CARPENTER ? { ...j, id: 'druid' } : j)),
-    buildings: base.buildings.map((b) =>
-      b.typeId === TEMPLE
-        ? {
-            ...b,
-            workers: [{ jobType: CARRIER, count: 1 }],
-            stock: [{ goodType: PLANK, capacity: FUEL_CAPACITY, input: false }],
-          }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: base.jobs.map((j) => (j.typeId === CARPENTER ? { ...j, id: 'druid' } : j)),
+      buildings: base.buildings.map((b) =>
+        b.typeId === TEMPLE
+          ? {
+              ...b,
+              workers: [{ jobType: CARRIER, count: 1 }],
+              stock: [{ goodType: PLANK, capacity: FUEL_CAPACITY, input: false }],
+            }
+          : b,
+      ),
+    }),
+  );
 }
 
 function owned(sim: Simulation, e: Entity): Entity {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Simulation } from '../../../../../src/index.js';
 import { homesFitNear } from '../../../../../src/systems/computer-player/colony/voyage/room.js';
 import { colonyContent, colonyWorld } from '../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { SEAT, STOCK_TOP_TYPE, VIKING } from '../../support.js';
 
@@ -20,14 +21,16 @@ const HOME_RESERVED = square([-4, -2, 0, 2, 4]);
 
 function roomWorld(): Simulation {
   const base = colonyContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === HOME_TYPE
-        ? { ...b, footprint: { blocked: HOME_BODY, reserved: HOME_RESERVED, door: { dx: 0, dy: 4 } } }
-        : b,
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === HOME_TYPE
+          ? { ...b, footprint: { blocked: HOME_BODY, reserved: HOME_RESERVED, door: { dx: 0, dy: 4 } } }
+          : b,
+      ),
+    }),
+  );
   return colonyWorld(undefined, content);
 }
 

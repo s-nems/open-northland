@@ -13,6 +13,7 @@ import { ONE, type Simulation } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { firingSim, HUT, HUT_LARGE, houseContent, LOAD_PASS, POINT, VIKING } from '../support.js';
 
 const ID = 5;
@@ -42,31 +43,33 @@ function extend(level: number): MissionResultOp {
 
 function wonderContent(): ContentSet {
   const base = houseContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: WONDER,
-        id: 'wonder',
-        kind: 'wonder',
-        hitpoints: 1000,
-        construction: [{ goodType: WOOD, amount: 1 }],
-        stock: [{ goodType: WOOD, capacity: 10 }],
-      },
-    ],
-    buildingBobs: [
-      ...base.buildingBobs,
-      ...[0, 1, WONDER_TOP].map((level) => ({
-        tribeId: VIKING,
-        typeId: WONDER,
-        level,
-        bmd: 'wonders',
-        paletteName: 'wonders',
-        bobId: level,
-      })),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: WONDER,
+          id: 'wonder',
+          kind: 'wonder',
+          hitpoints: 1000,
+          construction: [{ goodType: WOOD, amount: 1 }],
+          stock: [{ goodType: WOOD, capacity: 10 }],
+        },
+      ],
+      buildingBobs: [
+        ...base.buildingBobs,
+        ...[0, 1, WONDER_TOP].map((level) => ({
+          tribeId: VIKING,
+          typeId: WONDER,
+          level,
+          bmd: 'wonders',
+          paletteName: 'wonders',
+          bobId: level,
+        })),
+      ],
+    }),
+  );
 }
 
 function house(sim: Simulation): Entity {

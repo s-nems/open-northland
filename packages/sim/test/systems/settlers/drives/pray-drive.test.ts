@@ -29,6 +29,7 @@ import { prayerStand } from '../../../../src/systems/settlers/drives/prayer-stan
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { TEMPLE_PREFERRED_RANGE } from '../../../../src/systems/settlers/targets/stores/buildings.js';
 import { NodeBuckets } from '../../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -101,26 +102,28 @@ function standBefore(sim: Simulation, settler: Entity, x: number): void {
 describe('prayDrive - the planner choosing to pray (target-bound: walk to a temple)', () => {
   it('automatically seeks prayer for a consuming trade without the authored religion flag', () => {
     const base = testContent();
-    const content = parseContentSet({
-      ...base,
-      jobs: base.jobs.map((job) => (job.typeId === SMITH ? { ...job, needsReligion: false } : job)),
-      tribes: base.tribes.map((tribe) =>
-        tribe.typeId === VIKING
-          ? {
-              ...tribe,
-              atomicBindings: [
-                ...tribe.atomicBindings,
-                { jobType: SMITH, atomicId: 24, animation: 'viking_chop' },
-              ],
-            }
-          : tribe,
-      ),
-      atomicAnimations: base.atomicAnimations.map((clip) =>
-        clip.id === 'viking_chop'
-          ? { ...clip, events: [...clip.events, { at: 1, type: 4, value: -1500 }] }
-          : clip,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: base.jobs.map((job) => (job.typeId === SMITH ? { ...job, needsReligion: false } : job)),
+        tribes: base.tribes.map((tribe) =>
+          tribe.typeId === VIKING
+            ? {
+                ...tribe,
+                atomicBindings: [
+                  ...tribe.atomicBindings,
+                  { jobType: SMITH, atomicId: 24, animation: 'viking_chop' },
+                ],
+              }
+            : tribe,
+        ),
+        atomicAnimations: base.atomicAnimations.map((clip) =>
+          clip.id === 'viking_chop'
+            ? { ...clip, events: [...clip.events, { at: 1, type: 4, value: -1500 }] }
+            : clip,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassMap(6, 1) });
     const settler = settlerAt(sim, 0, 0, DEVOUT);
     templeAt(sim, 4, 0);
@@ -342,25 +345,27 @@ const LIT = 1000;
 /** The shared fixture plus a home that burns holy oil for its residents' prayers. */
 function oilContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: HOLY_OIL,
-        id: 'holy_oil',
-        homeQuality: {
-          effect: 'piety',
-          deliveryValue: LIT,
-          capacity: 5000,
-          useCost: 3,
-          fetchBelow: 3000,
-          minimumHomeLevel: 0,
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          typeId: HOLY_OIL,
+          id: 'holy_oil',
+          homeQuality: {
+            effect: 'piety',
+            deliveryValue: LIT,
+            capacity: 5000,
+            useCost: 3,
+            fetchBelow: 3000,
+            minimumHomeLevel: 0,
+          },
         },
-      },
-    ],
-    buildings: [...base.buildings, { typeId: HOME_TYPE, id: 'home_small', kind: 'home', homeSize: 2 }],
-  });
+      ],
+      buildings: [...base.buildings, { typeId: HOME_TYPE, id: 'home_small', kind: 'home', homeSize: 2 }],
+    }),
+  );
 }
 
 function ownedAt(sim: Simulation, x: number, buildingType: number, player = PLAYER): Entity {
@@ -393,14 +398,16 @@ describe('where a devout settler prays: its holy fire, then a temple, then the h
     [3, 0, 14, 10],
   ])('backs one hex away from an entrance at (%i, %i)', (dx, dy, x, y) => {
     const base = testContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((type) =>
-        type.typeId === TEMPLE_TYPE
-          ? { ...type, footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx, dy } } }
-          : type,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((type) =>
+          type.typeId === TEMPLE_TYPE
+            ? { ...type, footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx, dy } } }
+            : type,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassMap(12, 12) });
     const temple = templeAt(sim, 5, 5);
     Object.assign(sim.world.mut(temple, Position), positionOfNode(10, 10));

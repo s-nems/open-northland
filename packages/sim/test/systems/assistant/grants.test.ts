@@ -34,6 +34,7 @@ import { type Fixed, fx, nodeHxOfPosition, nodeHyOfPosition, Simulation } from '
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { CHILD_MALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { defaultStance } from '../../../src/systems/readviews/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
@@ -236,24 +237,26 @@ function twoBottleContent(): ContentSet {
  *  strikes an amulet out of a pair of shoes, so its shoe slot is a reserve and not grantable stock. */
 function mintContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: MINT,
-        id: 'coin_mint',
-        kind: 'workplace',
-        stock: [
-          { goodType: SHOES, capacity: 10, input: false },
-          { goodType: MEAD, capacity: 10, input: false },
-        ],
-        recipes: [
-          { inputs: [{ goodType: SHOES, amount: 1 }], outputs: [{ goodType: MEAD, amount: 1 }], ticks: 20 },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: MINT,
+          id: 'coin_mint',
+          kind: 'workplace',
+          stock: [
+            { goodType: SHOES, capacity: 10, input: false },
+            { goodType: MEAD, capacity: 10, input: false },
+          ],
+          recipes: [
+            { inputs: [{ goodType: SHOES, amount: 1 }], outputs: [{ goodType: MEAD, amount: 1 }], ticks: 20 },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 /** A built mint holding `shoes` pairs on its INPUT slot. */

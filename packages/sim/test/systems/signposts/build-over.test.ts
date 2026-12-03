@@ -5,6 +5,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { canPlaceBuilding, createSignpost, signpostNetwork } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import {
   buildingsPlaced,
   ctxOf,
@@ -188,13 +189,15 @@ describe('building over signposts', () => {
       reserved: [-1, 0, 1, 2, 3, 4].flatMap((dy) => [-2, -1, 0, 1].map((dx) => ({ dx, dy }))),
       door: { dx: 1, dy: 0 },
     };
-    const content = parseContentSet({
-      ...base,
-      tribes: [...base.tribes, { typeId: tribe, id: 'winged' }],
-      buildings: base.buildings.map((b) =>
-        b.typeId === HUT ? { ...b, tribeVariants: [{ tribe, footprint }] } : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        tribes: [...base.tribes, { typeId: tribe, id: 'winged' }],
+        buildings: base.buildings.map((b) =>
+          b.typeId === HUT ? { ...b, tribeVariants: [{ tribe, footprint }] } : b,
+        ),
+      }),
+    );
     const displace = () => {
       const sim = new Simulation({ seed: 1, content, map: grassMap(16, 16) });
       const covered = post(sim, ANCHOR.x, ANCHOR.y, P0);

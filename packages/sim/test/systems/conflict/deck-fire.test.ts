@@ -29,6 +29,7 @@ import { attackClipSoundCues, attackClipTiming } from '../../../src/systems/conf
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../src/systems/progression/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -71,99 +72,101 @@ const SHIP_X = 30;
 const ROW = 12;
 
 function deckContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    buildings: [],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: SOLDIER, id: 'soldier_unarmed' },
-      { typeId: ARCHER, id: 'soldier_bow_short' },
-      { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    vehicles: [
-      {
-        typeId: WARSHIP,
-        id: 'ship_small',
-        jobId: 52,
-        stockSlots: 50,
-        passengerSlots: 19,
-        logicSize: 2,
-        passengerJobs: [SOLDIER, ARCHER, CATAPULT_JOB],
-        hitpoints: 5000,
-      },
-      {
-        typeId: MERCHANT,
-        id: 'ship_big',
-        jobId: 53,
-        stockSlots: 200,
-        passengerSlots: 9,
-        logicSize: 2,
-        passengerJobs: [SOLDIER, ARCHER],
-        hitpoints: 5000,
-      },
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: CATAPULT_JOB,
-        stockSlots: 0,
-        logicSize: 1,
-        passengerJobs: [SOLDIER],
-        hitpoints: 3000,
-      },
-    ],
-    weapons: [
-      {
-        typeId: 7,
-        id: 'mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        mainType: 3,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 40 },
-      },
-      {
-        typeId: 16,
-        id: 'short_bow',
-        tribeType: VIKING,
-        jobType: ARCHER,
-        mainType: 6,
-        munitionType: 1,
-        speed: 8,
-        minRange: 3,
-        maxRange: SHORT_BOW_MAX_RANGE,
-        damage: { '0': 500, '6': 40 },
-      },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        // One rung, so the tribe declares trades and a landed hit trains its bowmen.
-        jobEnables: [{ jobType: SOLDIER, kind: 'job', targetId: ARCHER }],
-        atomicBindings: [
-          { jobType: SOLDIER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
-          { jobType: ARCHER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      {
-        id: 'viking_attack',
-        name: 'viking_attack',
-        length: ATTACK_CLIP_TICKS,
-        events: [
-          { at: BOW_SOUND_AT, type: ATOMIC_EVENT_SOUND, value: BOW_SOUND },
-          { at: 4, type: ATOMIC_EVENT_ATTACK },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      buildings: [],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      vehicles: [
+        {
+          typeId: WARSHIP,
+          id: 'ship_small',
+          jobId: 52,
+          stockSlots: 50,
+          passengerSlots: 19,
+          logicSize: 2,
+          passengerJobs: [SOLDIER, ARCHER, CATAPULT_JOB],
+          hitpoints: 5000,
+        },
+        {
+          typeId: MERCHANT,
+          id: 'ship_big',
+          jobId: 53,
+          stockSlots: 200,
+          passengerSlots: 9,
+          logicSize: 2,
+          passengerJobs: [SOLDIER, ARCHER],
+          hitpoints: 5000,
+        },
+        {
+          typeId: CATAPULT,
+          id: 'catapult',
+          jobId: CATAPULT_JOB,
+          stockSlots: 0,
+          logicSize: 1,
+          passengerJobs: [SOLDIER],
+          hitpoints: 3000,
+        },
+      ],
+      weapons: [
+        {
+          typeId: 7,
+          id: 'mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          mainType: 3,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 40 },
+        },
+        {
+          typeId: 16,
+          id: 'short_bow',
+          tribeType: VIKING,
+          jobType: ARCHER,
+          mainType: 6,
+          munitionType: 1,
+          speed: 8,
+          minRange: 3,
+          maxRange: SHORT_BOW_MAX_RANGE,
+          damage: { '0': 500, '6': 40 },
+        },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          // One rung, so the tribe declares trades and a landed hit trains its bowmen.
+          jobEnables: [{ jobType: SOLDIER, kind: 'job', targetId: ARCHER }],
+          atomicBindings: [
+            { jobType: SOLDIER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
+            { jobType: ARCHER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'viking_attack',
+          name: 'viking_attack',
+          length: ATTACK_CLIP_TICKS,
+          events: [
+            { at: BOW_SOUND_AT, type: ATOMIC_EVENT_SOUND, value: BOW_SOUND },
+            { at: 4, type: ATOMIC_EVENT_ATTACK },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 function strait(): TerrainMap {

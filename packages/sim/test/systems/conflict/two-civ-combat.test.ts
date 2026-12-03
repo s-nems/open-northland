@@ -11,6 +11,7 @@ import {
   type TerrainMap,
 } from '../../../src/index.js';
 import { isPlayableTribe, mayAttack } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
 
@@ -41,66 +42,68 @@ const SOLDIER = 1; // job 1 - each tribe binds its attack weapon + atomic 81 to 
  * different edge kind each, to underline that the asymmetry is just data, not a special case.
  */
 function twoCivContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: 3, id: 'coin' }, // the good the saxon tech edge unlocks
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: 1, id: 'soldier' },
-    ],
-    buildings: [
-      { typeId: 1, id: 'headquarters', kind: 'storage' },
-      { typeId: 4, id: 'home', kind: 'home' }, // the building the viking tech edge unlocks
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    weapons: [
-      // viking soldier (tribe 1, job 1): a hard-hitting short-reach mace.
-      {
-        typeId: 7,
-        id: 'viking_mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 50 },
-      },
-      // saxon soldier (tribe 2, job 1): a weaker but longer-reach sword - asymmetric on BOTH axes.
-      {
-        typeId: 8,
-        id: 'saxon_sword',
-        tribeType: SAXON,
-        jobType: SOLDIER,
-        minRange: 1,
-        maxRange: 3,
-        damage: { '0': 30 },
-      },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        // attack atomic 81 -> viking_attack (length 4): the viking's swing duration.
-        atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' }],
-        // a `house` tech edge - a civilization (so isPlayableTribe is true).
-        jobEnables: [{ jobType: SOLDIER, kind: 'house', targetId: 4 }],
-      },
-      {
-        typeId: SAXON,
-        id: 'saxon',
-        // attack atomic 81 -> saxon_attack (length 6): a DIFFERENT swing duration than the viking's.
-        atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'saxon_attack' }],
-        // a `good` tech edge (a different kind than the viking's) - also a civilization.
-        jobEnables: [{ jobType: SOLDIER, kind: 'good', targetId: 3 }],
-      },
-    ],
-    atomicAnimations: [
-      { id: 'viking_attack', name: 'viking_attack', length: 4, events: [{ at: 4, type: 25 }] },
-      { id: 'saxon_attack', name: 'saxon_attack', length: 6, events: [{ at: 6, type: 25 }] },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: 3, id: 'coin' }, // the good the saxon tech edge unlocks
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: 1, id: 'soldier' },
+      ],
+      buildings: [
+        { typeId: 1, id: 'headquarters', kind: 'storage' },
+        { typeId: 4, id: 'home', kind: 'home' }, // the building the viking tech edge unlocks
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      weapons: [
+        // viking soldier (tribe 1, job 1): a hard-hitting short-reach mace.
+        {
+          typeId: 7,
+          id: 'viking_mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 50 },
+        },
+        // saxon soldier (tribe 2, job 1): a weaker but longer-reach sword - asymmetric on BOTH axes.
+        {
+          typeId: 8,
+          id: 'saxon_sword',
+          tribeType: SAXON,
+          jobType: SOLDIER,
+          minRange: 1,
+          maxRange: 3,
+          damage: { '0': 30 },
+        },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          // attack atomic 81 -> viking_attack (length 4): the viking's swing duration.
+          atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' }],
+          // a `house` tech edge - a civilization (so isPlayableTribe is true).
+          jobEnables: [{ jobType: SOLDIER, kind: 'house', targetId: 4 }],
+        },
+        {
+          typeId: SAXON,
+          id: 'saxon',
+          // attack atomic 81 -> saxon_attack (length 6): a DIFFERENT swing duration than the viking's.
+          atomicBindings: [{ jobType: SOLDIER, atomicId: 81, animation: 'saxon_attack' }],
+          // a `good` tech edge (a different kind than the viking's) - also a civilization.
+          jobEnables: [{ jobType: SOLDIER, kind: 'good', targetId: 3 }],
+        },
+      ],
+      atomicAnimations: [
+        { id: 'viking_attack', name: 'viking_attack', length: 4, events: [{ at: 4, type: 25 }] },
+        { id: 'saxon_attack', name: 'saxon_attack', length: 6, events: [{ at: 6, type: 25 }] },
+      ],
+    }),
+  );
 }
 
 /** An all-grass (fully walkable) w×h-cell terrain map, upsampled to the half-cell lattice. */

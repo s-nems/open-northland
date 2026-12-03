@@ -21,6 +21,7 @@ import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { manhattan } from '../../../../src/systems/spatial/metric.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 /** Where a seat with a temple stations its waiting army: inside the temple's aura, nearest its door. */
@@ -45,13 +46,15 @@ const FAR_TEMPLE = { x: 110, y: 30 };
 
 function templeContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      { typeId: TEMPLE_TYPE, id: 'work_temple', kind: 'workplace', prayerSite: 'temple' },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        { typeId: TEMPLE_TYPE, id: 'work_temple', kind: 'workplace', prayerSite: 'temple' },
+      ],
+    }),
+  );
 }
 
 function terrainOf(sim: Simulation): TerrainGraph {

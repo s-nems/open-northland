@@ -18,6 +18,7 @@ import {
   VIKING,
 } from '../systems/computer-player/support.js';
 import { aiContent } from './ai-content.js';
+import { withLooks } from './content/looks.js';
 
 const GRASS = 0;
 const WATER = 1;
@@ -59,15 +60,17 @@ const ZONES: Readonly<Record<string, readonly FootprintCell[]>> = {
 };
 
 const base = aiContent();
-export const content = parseContentSet({
-  ...base,
-  buildings: base.buildings.map((b) => {
-    const zone = ZONES[b.id];
-    return zone === undefined ? b : { ...b, footprint: footprintOf(zone) };
+export const content = parseContentSet(
+  withLooks({
+    ...base,
+    buildings: base.buildings.map((b) => {
+      const zone = ZONES[b.id];
+      return zone === undefined ? b : { ...b, footprint: footprintOf(zone) };
+    }),
+    // A tree's walk body blocks its own node, as a real tree's does.
+    landscapeGfx: base.landscapeGfx.map((gfx) => ({ ...gfx, walkBlockAreas: [[0, 0, 0, 1]] })),
   }),
-  // A tree's walk body blocks its own node, as a real tree's does.
-  landscapeGfx: base.landscapeGfx.map((gfx) => ({ ...gfx, walkBlockAreas: [[0, 0, 0, 1]] })),
-});
+);
 
 export function islandMap(stripEnd: number): TerrainMap {
   const typeIds = new Array<number>(MAP_W * MAP_H).fill(WATER);

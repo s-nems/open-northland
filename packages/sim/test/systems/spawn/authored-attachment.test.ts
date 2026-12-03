@@ -11,6 +11,7 @@ import {
 } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import { type Entity, Simulation } from '../../../src/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { gatherPick } from '../../fixtures/production-counters.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -36,38 +37,45 @@ const NEAR_X = 4;
 const FAR_X = NEAR_X + 2 * WALK_RANGE_NODES;
 
 function attachContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: 1, id: 'wood', atomics: { harvest: WOOD_HARVEST_ATOMIC }, gathering: { bioLandscape: true } },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: SMITH, id: 'smith' },
-      { typeId: COLLECTOR, id: 'collector', allowedAtomics: [WOOD_HARVEST_ATOMIC] },
-      { typeId: CHILD, id: 'child_male' },
-      { typeId: CARRIER, id: 'carrier' },
-    ],
-    buildings: [
-      { typeId: HOME, id: 'home', kind: 'home', homeSize: 1 },
-      // The carrier slot every real workplace offers - the demotion an authored post must never take.
-      {
-        typeId: SMITHY,
-        id: 'smithy',
-        kind: 'workplace',
-        workers: [
-          { jobType: SMITH, count: 2 },
-          { jobType: CARRIER, count: 2 },
-        ],
-      },
-      // The `frank church` shape: a workplace kind that employs nobody.
-      { typeId: CHAPEL, id: 'chapel', kind: 'workplace' },
-      // A collector post, so an authored gatherer can be both flag-capable and employable.
-      { typeId: YARD, id: 'yard', kind: 'storage', workers: [{ jobType: COLLECTOR, count: 1 }] },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        {
+          typeId: 1,
+          id: 'wood',
+          atomics: { harvest: WOOD_HARVEST_ATOMIC },
+          gathering: { bioLandscape: true },
+        },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: SMITH, id: 'smith' },
+        { typeId: COLLECTOR, id: 'collector', allowedAtomics: [WOOD_HARVEST_ATOMIC] },
+        { typeId: CHILD, id: 'child_male' },
+        { typeId: CARRIER, id: 'carrier' },
+      ],
+      buildings: [
+        { typeId: HOME, id: 'home', kind: 'home', homeSize: 1 },
+        // The carrier slot every real workplace offers - the demotion an authored post must never take.
+        {
+          typeId: SMITHY,
+          id: 'smithy',
+          kind: 'workplace',
+          workers: [
+            { jobType: SMITH, count: 2 },
+            { jobType: CARRIER, count: 2 },
+          ],
+        },
+        // The `frank church` shape: a workplace kind that employs nobody.
+        { typeId: CHAPEL, id: 'chapel', kind: 'workplace' },
+        // A collector post, so an authored gatherer can be both flag-capable and employable.
+        { typeId: YARD, id: 'yard', kind: 'storage', workers: [{ jobType: COLLECTOR, count: 1 }] },
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+    }),
+  );
 }
 
 type SpawnFields = Omit<Extract<Command, { kind: 'spawnSettler' }>, 'kind'>;

@@ -1,6 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { herdParams, isAnimalTribe, locomotionOf } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { tribeContent } from './support.js';
 
@@ -36,14 +37,16 @@ describe('herdParams (the animal herd/spawn read view)', () => {
   it('defaults a source-omitted herd field to 0/false rather than guessing (a solitary animal)', () => {
     // A minimal animal record (only the required id+tribeType): the schema fills the herd params with
     // their source-omitted defaults, and the read view passes them through verbatim - no inference.
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-      tribes: [{ typeId: 7, id: 'eagle', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'e' }] }],
-      animals: [{ id: 'eagle', tribeType: 7 }],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+        tribes: [{ typeId: 7, id: 'eagle', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'e' }] }],
+        animals: [{ id: 'eagle', tribeType: 7 }],
+      }),
+    );
     expect(herdParams(content, 7)).toEqual({
       maxGroupSize: 0,
       searchForLeader: false,

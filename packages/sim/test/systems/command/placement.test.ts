@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building } from '../../../src/components/index.js';
 import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { HQ_TYPE, VIKING } from '../computer-player/support.js';
 
 const GRASS = 0;
@@ -23,10 +24,12 @@ function coastMap() {
 /** The fixture content, its headquarters made a ship house when `ignoreContinents` is set. */
 function content(ignoreContinents: boolean) {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) => (b.typeId === HQ_TYPE ? { ...b, ignoreContinents } : b)),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) => (b.typeId === HQ_TYPE ? { ...b, ignoreContinents } : b)),
+    }),
+  );
 }
 
 /** How many buildings stand after one forced `placeBuilding` at half-cell `(20, hy)`. */

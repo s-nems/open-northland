@@ -30,6 +30,7 @@ import { attackMoveUnit } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { BEAR, BOAR, COW, DEER, fighterAtNode, HUNTER } from './combat-system/support.js';
 import { cell, combatantAtNode, ctxOf, grassMap, P0, P1 } from './stances/support.js';
@@ -88,33 +89,35 @@ const IN_REACH_MARGIN = 8;
 /** The fixture content with a tower posting the soldier class, armed with a bow of reach `maxRange`. */
 function postContent(maxRange = POST_BOW_RANGE): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: TOWER_TYPE,
-        id: 'tower',
-        kind: 'tower',
-        workers: [{ jobType: SOLDIER_JOB, count: 1 }],
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: BOW_TYPE,
-        id: 'test_post_bow',
-        tribeType: VIKING,
-        jobType: SOLDIER_JOB,
-        munitionType: ARROW_MUNITION,
-        speed: 8,
-        minRange: POST_BOW_MIN_RANGE,
-        maxRange,
-        damage: { '0': 40 },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: TOWER_TYPE,
+          id: 'tower',
+          kind: 'tower',
+          workers: [{ jobType: SOLDIER_JOB, count: 1 }],
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: BOW_TYPE,
+          id: 'test_post_bow',
+          tribeType: VIKING,
+          jobType: SOLDIER_JOB,
+          munitionType: ARROW_MUNITION,
+          speed: 8,
+          minRange: POST_BOW_MIN_RANGE,
+          maxRange,
+          damage: { '0': 40 },
+        },
+      ],
+    }),
+  );
 }
 
 /** A P0 tower at visual cell (x, y) with a soldier sent to man it. */

@@ -44,6 +44,7 @@ import type { SystemContext } from '../../../src/systems/index.js';
 import { createSignpost, stampResourceFootprintData } from '../../../src/systems/index.js';
 import { WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -315,10 +316,12 @@ const HQ_FOOTPRINT = {
 
 export function doorHqContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) => (b.typeId === HQ_TYPE ? { ...b, footprint: HQ_FOOTPRINT } : b)),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) => (b.typeId === HQ_TYPE ? { ...b, footprint: HQ_FOOTPRINT } : b)),
+    }),
+  );
 }
 
 export function plantPostAtHq(sim: Simulation): void {
@@ -327,14 +330,16 @@ export function plantPostAtHq(sim: Simulation): void {
 
 /** `base` with a wolf: an `aggressive` animal of {@link WOLF_TRIBE}. */
 export function withWolves(base: ContentSet): ContentSet {
-  return parseContentSet({
-    ...base,
-    tribes: [...base.tribes, { typeId: WOLF_TRIBE, id: 'wolves' }],
-    animals: [
-      ...base.animals,
-      { id: 'wolves', tribeType: WOLF_TRIBE, aggressive: true, hitpointsAdult: WOLF_HITPOINTS },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [...base.tribes, { typeId: WOLF_TRIBE, id: 'wolves' }],
+      animals: [
+        ...base.animals,
+        { id: 'wolves', tribeType: WOLF_TRIBE, aggressive: true, hitpointsAdult: WOLF_HITPOINTS },
+      ],
+    }),
+  );
 }
 
 /** Content whose headquarters offers the hunter slot the opening hunt is posted on - the base
@@ -342,13 +347,15 @@ export function withWolves(base: ContentSet): ContentSet {
  *  trade must be spelled `hunter`: the job role is read off the id slug. */
 export function huntingContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: HUNTER, id: 'hunter' }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HQ_TYPE ? { ...b, workers: [...b.workers, { jobType: HUNTER, count: 3 }] } : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: HUNTER, id: 'hunter' }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HQ_TYPE ? { ...b, workers: [...b.workers, { jobType: HUNTER, count: 3 }] } : b,
+      ),
+    }),
+  );
 }
 
 /** The farmer's general track in {@link technologyContent}, the original's id; one repeat is 100 raw XP. */
@@ -368,49 +375,56 @@ const TRAINING_TRACK = 77;
  *  seconds, as in the shipped viking rows. */
 export function technologyContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    jobExperience: [
-      ...base.jobExperience,
-      {
-        typeId: FARMER_TRACK,
-        id: 'farmer_general',
-        jobType: FARMER,
-        goodTypes: [],
-        experienceFactor: FARMER_TRACK_FACTOR,
-      },
-    ],
-    buildings: [
-      ...base.buildings,
-      { typeId: SCHOOL_TYPE, id: 'school', kind: 'training', construction: [{ goodType: WOOD, amount: 2 }] },
-    ],
-    tribes: base.tribes.map((t) =>
-      t.typeId !== VIKING
-        ? t
-        : {
-            ...t,
-            technology: { houses: [{ house: MILL_TYPE, jobs: [MILLER], goods: [] }] },
-            jobEnables: [...t.jobEnables, { jobType: FARMER, kind: 'job', targetId: MILLER }],
-            jobRequirements: [
-              ...t.jobRequirements,
-              {
-                requirement: 'need',
-                target: 'job',
-                targetId: MILLER,
-                amount: MILLER_GATE_REPEATS,
-                experienceTypes: [FARMER_TRACK],
-              },
-              {
-                requirement: 'train',
-                target: 'job',
-                targetId: MILLER,
-                amount: MILLER_GATE_REPEATS,
-                experienceTypes: [TRAINING_TRACK],
-              },
-            ],
-          },
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobExperience: [
+        ...base.jobExperience,
+        {
+          typeId: FARMER_TRACK,
+          id: 'farmer_general',
+          jobType: FARMER,
+          goodTypes: [],
+          experienceFactor: FARMER_TRACK_FACTOR,
+        },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SCHOOL_TYPE,
+          id: 'school',
+          kind: 'training',
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+      ],
+      tribes: base.tribes.map((t) =>
+        t.typeId !== VIKING
+          ? t
+          : {
+              ...t,
+              technology: { houses: [{ house: MILL_TYPE, jobs: [MILLER], goods: [] }] },
+              jobEnables: [...t.jobEnables, { jobType: FARMER, kind: 'job', targetId: MILLER }],
+              jobRequirements: [
+                ...t.jobRequirements,
+                {
+                  requirement: 'need',
+                  target: 'job',
+                  targetId: MILLER,
+                  amount: MILLER_GATE_REPEATS,
+                  experienceTypes: [FARMER_TRACK],
+                },
+                {
+                  requirement: 'train',
+                  target: 'job',
+                  targetId: MILLER,
+                  amount: MILLER_GATE_REPEATS,
+                  experienceTypes: [TRAINING_TRACK],
+                },
+              ],
+            },
+      ),
+    }),
+  );
 }
 
 /** Content with the two-breeder animal farm the herd split needs. Its recipes carry only the species the
@@ -418,51 +432,53 @@ export function technologyContent(): ContentSet {
  *  livestock suite's concern, not the allocator's. */
 export function husbandryContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: LEATHER, id: 'leather', weight: 1 },
-      { typeId: WOOL, id: 'wool', weight: 1 },
-      { typeId: MEAT, id: 'meat', weight: 1 },
-      { typeId: SHEEP, id: 'sheep', weight: 1 },
-      { typeId: CATTLE, id: 'cattle', weight: 1 },
-    ],
-    jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: ANIMAL_FARM_TYPE,
-        id: 'work_animal_farm',
-        kind: 'workplace' as const,
-        workers: [
-          { jobType: BREEDER, count: 2 },
-          { jobType: CARRIER, count: 1 },
-        ],
-        recipes: [
-          {
-            inputs: [{ goodType: WOOD, amount: 1 }],
-            outputs: [{ goodType: CATTLE, amount: 1 }],
-            ticks: 180,
-          },
-          {
-            inputs: [{ goodType: WOOD, amount: 1 }],
-            outputs: [{ goodType: SHEEP, amount: 1 }],
-            ticks: 180,
-          },
-        ],
-        construction: [{ goodType: WOOD, amount: 2 }],
-        stock: [
-          { goodType: WOOD, capacity: 5, input: true },
-          { goodType: SHEEP, capacity: 20, input: false },
-          { goodType: CATTLE, capacity: 20, input: false },
-          { goodType: LEATHER, capacity: 5, input: false },
-          { goodType: WOOL, capacity: 5, input: false },
-          { goodType: MEAT, capacity: 5, input: false },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: LEATHER, id: 'leather', weight: 1 },
+        { typeId: WOOL, id: 'wool', weight: 1 },
+        { typeId: MEAT, id: 'meat', weight: 1 },
+        { typeId: SHEEP, id: 'sheep', weight: 1 },
+        { typeId: CATTLE, id: 'cattle', weight: 1 },
+      ],
+      jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: ANIMAL_FARM_TYPE,
+          id: 'work_animal_farm',
+          kind: 'workplace' as const,
+          workers: [
+            { jobType: BREEDER, count: 2 },
+            { jobType: CARRIER, count: 1 },
+          ],
+          recipes: [
+            {
+              inputs: [{ goodType: WOOD, amount: 1 }],
+              outputs: [{ goodType: CATTLE, amount: 1 }],
+              ticks: 180,
+            },
+            {
+              inputs: [{ goodType: WOOD, amount: 1 }],
+              outputs: [{ goodType: SHEEP, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+          construction: [{ goodType: WOOD, amount: 2 }],
+          stock: [
+            { goodType: WOOD, capacity: 5, input: true },
+            { goodType: SHEEP, capacity: 20, input: false },
+            { goodType: CATTLE, capacity: 20, input: false },
+            { goodType: LEATHER, capacity: 5, input: false },
+            { goodType: WOOL, capacity: 5, input: false },
+            { goodType: MEAT, capacity: 5, input: false },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 /** The armed soldier classes {@link armedContent} binds, and the goods that arm them (real bands).

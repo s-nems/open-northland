@@ -7,6 +7,7 @@ import { World } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { ADULT_AGE_TICKS, CHILD_FEMALE, WOMAN_JOB } from '../../../src/systems/index.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 
 /**
  * A settler spawned directly into a baby/child job - an authored map's `sethuman` children - carries an
@@ -20,29 +21,33 @@ const VIKING = 1;
 
 /** The real age-class id space (`logicdefines.inc`): ids 1–4 carry the baby/child slugs. */
 function ageClassContent(): ContentSet {
-  return parseContentSet({
-    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: 1, id: 'baby_female' },
-      { typeId: 2, id: 'baby_male' },
-      { typeId: 3, id: 'child_female' },
-      { typeId: 4, id: 'child_male' },
-      { typeId: 47, id: 'heroine_bow_xena' },
-    ],
-    buildings: [],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: 1, id: 'baby_female' },
+        { typeId: 2, id: 'baby_male' },
+        { typeId: 3, id: 'child_female' },
+        { typeId: 4, id: 'child_male' },
+        { typeId: 47, id: 'heroine_bow_xena' },
+      ],
+      buildings: [],
+    }),
+  );
 }
 
 /** A fixture-style job table whose adult trade reuses a low age-class numeric id. */
 function collidingContent(): ContentSet {
-  return parseContentSet({
-    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 1, id: 'woodcutter' }],
-    buildings: [],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 1, id: 'woodcutter' }],
+      buildings: [],
+    }),
+  );
 }
 
 const spec = (jobType: number) => ({ jobType, x: 0, y: 0, tribe: VIKING });

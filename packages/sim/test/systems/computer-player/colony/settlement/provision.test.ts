@@ -11,6 +11,7 @@ import {
   looseColonyEnv,
   WHEAT,
 } from '../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { FARM_TYPE, MUD, SEAT, STONE, VIKING, WOOD } from '../../support.js';
 
@@ -21,10 +22,12 @@ const SEED = 7;
 /** The fixture's farm, which names the grain it grows. */
 function farmingContent() {
   const content = colonyContent();
-  return parseContentSet({
-    ...content,
-    buildings: content.buildings.map((b) => (b.typeId === FARM_TYPE ? { ...b, produces: [WHEAT] } : b)),
-  });
+  return parseContentSet(
+    withLooks({
+      ...content,
+      buildings: content.buildings.map((b) => (b.typeId === FARM_TYPE ? { ...b, produces: [WHEAT] } : b)),
+    }),
+  );
 }
 
 function setup() {

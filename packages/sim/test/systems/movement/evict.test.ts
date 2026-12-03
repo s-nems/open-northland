@@ -32,6 +32,7 @@ import {
   evictSettlerFromBlockedSpawn,
   evictWorkFlagsFromFootprint,
 } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
@@ -289,13 +290,15 @@ describe('footprint displacement - settlers never end up standing inside walls',
     // on the anchor is truly walled in.
     const KEEP = 30;
     const SOLID = [{ dx: 0, dy: 0 }, ...HEX_NEIGHBOUR_OFFSETS.map(({ dx, dy }) => ({ dx, dy }))];
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [{ typeId: KEEP, id: 'keep', kind: 'workplace', footprint: { blocked: SOLID } }],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [{ typeId: KEEP, id: 'keep', kind: 'workplace', footprint: { blocked: SOLID } }],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
     const keep = sim.world.create();
     sim.world.add(keep, Position, positionOfNode(8, 8));
@@ -355,39 +358,41 @@ describe('footprint displacement - settlers never end up standing inside walls',
     const HOME_S = 20; // 1-node body
     const HOME_L = 21; // grows one node east
     const STONE = 1;
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [
-        { typeId: 0, id: 'none' },
-        { typeId: STONE, id: 'stone' },
-      ],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [
-        {
-          typeId: HOME_S,
-          id: 'home_level_00',
-          kind: 'home',
-          homeSize: 1,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: { blocked: [{ dx: 0, dy: 0 }] },
-          upgradeTarget: HOME_L,
-        },
-        {
-          typeId: HOME_L,
-          id: 'home_level_01',
-          kind: 'home',
-          homeSize: 2,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: {
-            blocked: [
-              { dx: 0, dy: 0 },
-              { dx: 1, dy: 0 },
-            ],
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [
+          { typeId: 0, id: 'none' },
+          { typeId: STONE, id: 'stone' },
+        ],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [
+          {
+            typeId: HOME_S,
+            id: 'home_level_00',
+            kind: 'home',
+            homeSize: 1,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: { blocked: [{ dx: 0, dy: 0 }] },
+            upgradeTarget: HOME_L,
           },
-        },
-      ],
-    });
+          {
+            typeId: HOME_L,
+            id: 'home_level_01',
+            kind: 'home',
+            homeSize: 2,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: {
+              blocked: [
+                { dx: 0, dy: 0 },
+                { dx: 1, dy: 0 },
+              ],
+            },
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
     const home = sim.world.create();
     sim.world.add(home, Position, positionOfNode(5, 5));
@@ -427,46 +432,53 @@ describe('footprint displacement - a finish that seals a nook beside the body di
   );
 
   function nookContent() {
-    return parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [
-        { typeId: 0, id: 'none' },
-        { typeId: STONE, id: 'stone' },
-      ],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [
-        {
-          typeId: HOME_S,
-          id: 'home_level_00',
-          kind: 'home',
-          homeSize: 1,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: { blocked: [{ dx: 0, dy: 0 }] },
-          upgradeTarget: HOME_L,
-        },
-        {
-          typeId: HOME_L,
-          id: 'home_level_01',
-          kind: 'home',
-          homeSize: 2,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: {
-            blocked: [
-              { dx: 0, dy: 0 },
-              { dx: 1, dy: 0 },
-            ],
+    return parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [
+          { typeId: 0, id: 'none' },
+          { typeId: STONE, id: 'stone' },
+        ],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [
+          {
+            typeId: HOME_S,
+            id: 'home_level_00',
+            kind: 'home',
+            homeSize: 1,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: { blocked: [{ dx: 0, dy: 0 }] },
+            upgradeTarget: HOME_L,
           },
-        },
-        { typeId: NOOK_WALLS, id: 'nook_walls', kind: 'workplace', footprint: { blocked: NOOK_WALLS_BODY } },
-        {
-          typeId: NOOK_WALLS_DOORED,
-          id: 'nook_walls_doored',
-          kind: 'workplace',
-          footprint: { blocked: NOOK_WALLS_BODY, door: { dx: 0, dy: 0 } },
-        },
-      ],
-    });
+          {
+            typeId: HOME_L,
+            id: 'home_level_01',
+            kind: 'home',
+            homeSize: 2,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: {
+              blocked: [
+                { dx: 0, dy: 0 },
+                { dx: 1, dy: 0 },
+              ],
+            },
+          },
+          {
+            typeId: NOOK_WALLS,
+            id: 'nook_walls',
+            kind: 'workplace',
+            footprint: { blocked: NOOK_WALLS_BODY },
+          },
+          {
+            typeId: NOOK_WALLS_DOORED,
+            id: 'nook_walls_doored',
+            kind: 'workplace',
+            footprint: { blocked: NOOK_WALLS_BODY, door: { dx: 0, dy: 0 } },
+          },
+        ],
+      }),
+    );
   }
 
   /** A built HOME_S at (5,5), the walls anchored ON the nook cell, then the upgrade hammered out. */
@@ -533,34 +545,36 @@ describe('footprint displacement - an upgrade finish never walls in a settler on
         if (dx !== shape.hole?.dx || dy !== shape.hole?.dy) grown.push({ dx, dy });
       }
     }
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [
-        { typeId: 0, id: 'none' },
-        { typeId: STONE, id: 'stone' },
-      ],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [
-        {
-          typeId: HOME_S,
-          id: 'home_level_00',
-          kind: 'home',
-          homeSize: 1,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: { blocked: [{ dx: 0, dy: 0 }] },
-          upgradeTarget: HOME_L,
-        },
-        {
-          typeId: HOME_L,
-          id: 'home_level_01',
-          kind: 'home',
-          homeSize: 2,
-          construction: [{ goodType: STONE, amount: 1 }],
-          footprint: { blocked: grown, ...(shape.door !== undefined ? { door: shape.door } : {}) },
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [
+          { typeId: 0, id: 'none' },
+          { typeId: STONE, id: 'stone' },
+        ],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [
+          {
+            typeId: HOME_S,
+            id: 'home_level_00',
+            kind: 'home',
+            homeSize: 1,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: { blocked: [{ dx: 0, dy: 0 }] },
+            upgradeTarget: HOME_L,
+          },
+          {
+            typeId: HOME_L,
+            id: 'home_level_01',
+            kind: 'home',
+            homeSize: 2,
+            construction: [{ goodType: STONE, amount: 1 }],
+            footprint: { blocked: grown, ...(shape.door !== undefined ? { door: shape.door } : {}) },
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(24, 24) });
     const home = sim.world.create();
     sim.world.add(home, Position, positionOfNode(HOME.x, HOME.y));

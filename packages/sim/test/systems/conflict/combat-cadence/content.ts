@@ -1,5 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { WEAPON_MAIN_TYPE } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 
 /**
@@ -163,111 +164,113 @@ export function combatCadenceContent(): ContentSet {
     },
   ];
 
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: 35, id: 'chain', classification: { producedInHouse: true } },
-      { typeId: 36, id: 'plate', classification: { producedInHouse: true } },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: HUNTER, id: 'hunter' },
-      // `jobtypes.ini` marks every soldier and hero `ignoresHomeHouseFlag 1`: they never go home, so
-      // what a swing costs their rest is not halved for being out in the field.
-      ...soldierJobs.map((typeId) => ({ typeId, id: `soldier_${typeId}`, ignoresHomeHouse: true })),
-      { typeId: HERO, id: 'hero', ignoresHomeHouse: true },
-    ],
-    buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' as const }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    weapons: [...weaponsFor(VIKING), ...weaponsFor(SAXON)],
-    armor: [
-      {
-        typeId: CHAIN_CLASS,
-        id: 'chain_armor',
-        goodType: 35,
-        materialType: 3,
-        blockingValue: ARMOR_BLOCKING,
-      },
-      {
-        typeId: PLATE_CLASS,
-        id: 'plate_armor',
-        goodType: 36,
-        materialType: 4,
-        blockingValue: ARMOR_BLOCKING,
-      },
-    ],
-    tribes: [
-      // A `jobEnables` edge makes each a civilization (not an animal - isAnimalTribe is false), so the two
-      // tribes are mutually hostile through the real `mayAttack` relation. The edge kind is irrelevant here.
-      {
-        typeId: VIKING,
-        id: 'viking',
-        atomicBindings: bindings,
-        jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
-      },
-      {
-        typeId: SAXON,
-        id: 'saxon',
-        atomicBindings: bindings,
-        jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
-      },
-      { typeId: WOLF_TRIBE, id: 'wolves' },
-    ],
-    animals: [{ id: 'wolf', tribeType: WOLF_TRIBE, hitpointsAdult: 500, maximumGroupSize: 3 }],
-    atomicAnimations: [
-      // The ATTACK event frame (type 25) is the exact frame the extracted IR carries for each weapon.
-      {
-        id: 'soldier_attack_unarmed',
-        name: 'soldier_attack_unarmed',
-        length: 12,
-        events: [...drainEvents(SOLDIER_DRAIN), { at: 6, type: 25 }],
-      },
-      {
-        id: 'soldier_attack_spear_iron',
-        name: 'soldier_attack_spear_iron',
-        length: 27,
-        events: [...drainEvents(SOLDIER_DRAIN), { at: 17, type: 25 }],
-      },
-      {
-        id: 'soldier_attack_sword_short',
-        name: 'soldier_attack_sword_short',
-        length: 12,
-        events: [...drainEvents(SOLDIER_DRAIN), { at: 9, type: 25 }],
-      },
-      {
-        id: 'soldier_attack_sword_long',
-        name: 'soldier_attack_sword_long',
-        length: 29,
-        events: [...drainEvents(SOLDIER_DRAIN), { at: 16, type: 25 }],
-      },
-      // The silent swing has need drains but no ATTACK event (type 25).
-      {
-        id: 'soldier_attack_silent',
-        name: 'soldier_attack_silent',
-        length: 12,
-        events: [...drainEvents(SOLDIER_DRAIN)],
-      },
-      {
-        id: 'woman_attack',
-        name: 'woman_attack',
-        length: 16,
-        events: [...drainEvents(WOMAN_DRAIN), { at: 6, type: 25 }],
-      },
-      // The stagger animation: length 50, zero events (purely visual flinch), NOT interruptible.
-      { id: 'woman_attacked', name: 'woman_attacked', length: 50, interruptible: false },
-    ],
-    // The `soldier general` (69) and `hero general` (70) tracks; a landed hit accrues neither.
-    jobExperience: [
-      {
-        typeId: 69,
-        id: 'soldier_general',
-        name: 'soldier general',
-        jobType: SOLDIER_UNARMED,
-        experienceFactor: 1,
-      },
-      { typeId: 70, id: 'hero_general', name: 'hero general', jobType: HERO, experienceFactor: 1 },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: 35, id: 'chain', classification: { producedInHouse: true } },
+        { typeId: 36, id: 'plate', classification: { producedInHouse: true } },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: HUNTER, id: 'hunter' },
+        // `jobtypes.ini` marks every soldier and hero `ignoresHomeHouseFlag 1`: they never go home, so
+        // what a swing costs their rest is not halved for being out in the field.
+        ...soldierJobs.map((typeId) => ({ typeId, id: `soldier_${typeId}`, ignoresHomeHouse: true })),
+        { typeId: HERO, id: 'hero', ignoresHomeHouse: true },
+      ],
+      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' as const }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      weapons: [...weaponsFor(VIKING), ...weaponsFor(SAXON)],
+      armor: [
+        {
+          typeId: CHAIN_CLASS,
+          id: 'chain_armor',
+          goodType: 35,
+          materialType: 3,
+          blockingValue: ARMOR_BLOCKING,
+        },
+        {
+          typeId: PLATE_CLASS,
+          id: 'plate_armor',
+          goodType: 36,
+          materialType: 4,
+          blockingValue: ARMOR_BLOCKING,
+        },
+      ],
+      tribes: [
+        // A `jobEnables` edge makes each a civilization (not an animal - isAnimalTribe is false), so the two
+        // tribes are mutually hostile through the real `mayAttack` relation. The edge kind is irrelevant here.
+        {
+          typeId: VIKING,
+          id: 'viking',
+          atomicBindings: bindings,
+          jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
+        },
+        {
+          typeId: SAXON,
+          id: 'saxon',
+          atomicBindings: bindings,
+          jobEnables: [{ jobType: SOLDIER_SPEAR, kind: 'house', targetId: 1 }],
+        },
+        { typeId: WOLF_TRIBE, id: 'wolves' },
+      ],
+      animals: [{ id: 'wolf', tribeType: WOLF_TRIBE, hitpointsAdult: 500, maximumGroupSize: 3 }],
+      atomicAnimations: [
+        // The ATTACK event frame (type 25) is the exact frame the extracted IR carries for each weapon.
+        {
+          id: 'soldier_attack_unarmed',
+          name: 'soldier_attack_unarmed',
+          length: 12,
+          events: [...drainEvents(SOLDIER_DRAIN), { at: 6, type: 25 }],
+        },
+        {
+          id: 'soldier_attack_spear_iron',
+          name: 'soldier_attack_spear_iron',
+          length: 27,
+          events: [...drainEvents(SOLDIER_DRAIN), { at: 17, type: 25 }],
+        },
+        {
+          id: 'soldier_attack_sword_short',
+          name: 'soldier_attack_sword_short',
+          length: 12,
+          events: [...drainEvents(SOLDIER_DRAIN), { at: 9, type: 25 }],
+        },
+        {
+          id: 'soldier_attack_sword_long',
+          name: 'soldier_attack_sword_long',
+          length: 29,
+          events: [...drainEvents(SOLDIER_DRAIN), { at: 16, type: 25 }],
+        },
+        // The silent swing has need drains but no ATTACK event (type 25).
+        {
+          id: 'soldier_attack_silent',
+          name: 'soldier_attack_silent',
+          length: 12,
+          events: [...drainEvents(SOLDIER_DRAIN)],
+        },
+        {
+          id: 'woman_attack',
+          name: 'woman_attack',
+          length: 16,
+          events: [...drainEvents(WOMAN_DRAIN), { at: 6, type: 25 }],
+        },
+        // The stagger animation: length 50, zero events (purely visual flinch), NOT interruptible.
+        { id: 'woman_attacked', name: 'woman_attacked', length: 50, interruptible: false },
+      ],
+      // The `soldier general` (69) and `hero general` (70) tracks; a landed hit accrues neither.
+      jobExperience: [
+        {
+          typeId: 69,
+          id: 'soldier_general',
+          name: 'soldier general',
+          jobType: SOLDIER_UNARMED,
+          experienceFactor: 1,
+        },
+        { typeId: 70, id: 'hero_general', name: 'hero general', jobType: HERO, experienceFactor: 1 },
+      ],
+    }),
+  );
 }

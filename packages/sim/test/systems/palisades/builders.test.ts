@@ -33,6 +33,7 @@ import { WALL_REPAIR_CREW_LIMIT } from '../../../src/systems/economy/repair.js';
 import { claimSite, releaseSiteClaim, siteClaimHolder } from '../../../src/systems/economy/site-claim.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { REPAIR_CALM_TICKS } from '../../../src/systems/settlers/drives/economy/repair.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -91,37 +92,39 @@ const OPEN_GATE: ScriptLandscapeType = {
 };
 
 function builderContent() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [
-      { typeId: IDLE, id: 'idle' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC, BUILD_WALL_ATOMIC] },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: STORE,
-        id: 'headquarters',
-        kind: 'storage',
-        stock: [
-          { goodType: STONE, capacity: 10 },
-          { goodType: WOOD, capacity: 10 },
-        ],
-      },
-      {
-        typeId: HOUSE,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [
+        { typeId: IDLE, id: 'idle' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC, BUILD_WALL_ATOMIC] },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: STORE,
+          id: 'headquarters',
+          kind: 'storage',
+          stock: [
+            { goodType: STONE, capacity: 10 },
+            { goodType: WOOD, capacity: 10 },
+          ],
+        },
+        {
+          typeId: HOUSE,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 function buildingAt(sim: Simulation, buildingType: number, hx: number, site: boolean): Entity {

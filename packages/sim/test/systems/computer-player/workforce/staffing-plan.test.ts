@@ -9,6 +9,7 @@ import { DEFAULT_BUILD_ORDER, supplyLines } from '../../../../src/systems/comput
 import { buildingStaffing } from '../../../../src/systems/computer-player/workforce/staffing-plan.js';
 import { SeatSupply } from '../../../../src/systems/computer-player/workforce/supply.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   ctxOf,
@@ -34,36 +35,41 @@ const MATERIAL_BILL_UNITS = 3;
  *  a trade nobody of the seat holds while `tileUnearned`. */
 function potteryContent(tileUnearned: boolean): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: BRICK, id: 'brick', weight: 1 },
-      { typeId: TILE, id: 'tile', weight: 1 },
-    ],
-    buildings: base.buildings.map((b) =>
-      b.typeId === JOINERY_TYPE
-        ? {
-            ...b,
-            id: 'work_pottery_00',
-            recipes: [BRICK, TILE].map((good) => ({
-              inputs: [{ goodType: WOOD, amount: 1 }],
-              outputs: [{ goodType: good, amount: 1 }],
-              ticks: 180,
-            })),
-            construction: [
-              { goodType: BRICK, amount: MATERIAL_BILL_UNITS },
-              { goodType: TILE, amount: MATERIAL_BILL_UNITS },
-            ],
-          }
-        : b,
-    ),
-    tribes: base.tribes.map((t) =>
-      t.typeId !== VIKING || !tileUnearned
-        ? t
-        : { ...t, jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good' as const, targetId: TILE }] },
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: BRICK, id: 'brick', weight: 1 },
+        { typeId: TILE, id: 'tile', weight: 1 },
+      ],
+      buildings: base.buildings.map((b) =>
+        b.typeId === JOINERY_TYPE
+          ? {
+              ...b,
+              id: 'work_pottery_00',
+              recipes: [BRICK, TILE].map((good) => ({
+                inputs: [{ goodType: WOOD, amount: 1 }],
+                outputs: [{ goodType: good, amount: 1 }],
+                ticks: 180,
+              })),
+              construction: [
+                { goodType: BRICK, amount: MATERIAL_BILL_UNITS },
+                { goodType: TILE, amount: MATERIAL_BILL_UNITS },
+              ],
+            }
+          : b,
+      ),
+      tribes: base.tribes.map((t) =>
+        t.typeId !== VIKING || !tileUnearned
+          ? t
+          : {
+              ...t,
+              jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good' as const, targetId: TILE }],
+            },
+      ),
+    }),
+  );
 }
 
 /** The lower pottery's operators, worked by one potter, with bricks and tiles in store at their glut. */
@@ -103,19 +109,21 @@ const SHIP_SMALL = 28;
 /** The joinery's plan on a seat of `archetype`, the small ship gated behind a trade nobody holds. */
 function joineryPlan(archetype: EconomicArchetype, shipUnearned: boolean, id = 'work_joinery_01') {
   const base = aiContent();
-  const content = parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: SHIP_SMALL, id: 'ship_small', weight: 1 }],
-    buildings: base.buildings.map((b) => (b.typeId === JOINERY_TYPE ? { ...b, id } : b)),
-    tribes: base.tribes.map((t) =>
-      t.typeId !== VIKING || !shipUnearned
-        ? t
-        : {
-            ...t,
-            jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good' as const, targetId: SHIP_SMALL }],
-          },
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: SHIP_SMALL, id: 'ship_small', weight: 1 }],
+      buildings: base.buildings.map((b) => (b.typeId === JOINERY_TYPE ? { ...b, id } : b)),
+      tribes: base.tribes.map((t) =>
+        t.typeId !== VIKING || !shipUnearned
+          ? t
+          : {
+              ...t,
+              jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good' as const, targetId: SHIP_SMALL }],
+            },
+      ),
+    }),
+  );
   const sim = aiSim(1, content);
   placeHq(sim);
   sim.enqueueSetup({

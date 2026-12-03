@@ -6,6 +6,7 @@ import { cellAnchorNode, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { MAX_GROUND_STACK } from '../../../src/systems/stores/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -29,17 +30,19 @@ const HALL_NODE = { x: 12, y: 4 } as const;
 const PIXELS_PER_TILE = 65536; // ONE - the fixed-point tile unit a Position uses.
 
 function dropContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: WOOD, id: 'wood' },
-      { typeId: STONE, id: 'stone' },
-    ],
-    buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    tribes: [{ typeId: 1, id: 'viking' }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: WOOD, id: 'wood' },
+        { typeId: STONE, id: 'stone' },
+      ],
+      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      tribes: [{ typeId: 1, id: 'viking' }],
+    }),
+  );
 }
 
 function fresh(seed = 1): Simulation {
@@ -126,18 +129,20 @@ describe('dropGood', () => {
 
   it('lands a drop aimed at a building body on open ground beside it', () => {
     const base = dropContent();
-    const content = parseContentSet({
-      ...base,
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [
-        {
-          typeId: HALL,
-          id: 'hall',
-          kind: 'workplace',
-          footprint: { blocked: [-1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [
+          {
+            typeId: HALL,
+            id: 'hall',
+            kind: 'workplace',
+            footprint: { blocked: [-1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(24, 8) });
     sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HALL, x: HALL_NODE.x, y: HALL_NODE.y, tribe: 1 });
     sim.enqueueSetup({ kind: 'dropGood', good: WOOD, x: HALL_NODE.x, y: HALL_NODE.y, amount: 1 });

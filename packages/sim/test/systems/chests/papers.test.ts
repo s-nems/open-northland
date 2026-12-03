@@ -15,6 +15,7 @@ import {
 import { ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { adminCommand, playerCommand, Simulation } from '../../../src/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
@@ -48,20 +49,22 @@ const SAWMILL_RUIN = 'viking sawmill ruin';
 function contentWithHall(): ContentSet {
   const base = testContent();
   const body = { blocked: [{ dx: 0, dy: 0 }], familyBody: [{ dx: 0, dy: 0 }], reserved: [{ dx: 0, dy: 0 }] };
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === SAWMILL
-        ? {
-            ...b,
-            recordFootprints: [
-              { tribe: VIKING, editName: SAWMILL_HALL, footprint: body },
-              { tribe: VIKING, editName: SAWMILL_RUIN, footprint: body, mapOnly: true },
-            ],
-          }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === SAWMILL
+          ? {
+              ...b,
+              recordFootprints: [
+                { tribe: VIKING, editName: SAWMILL_HALL, footprint: body },
+                { tribe: VIKING, editName: SAWMILL_RUIN, footprint: body, mapOnly: true },
+              ],
+            }
+          : b,
+      ),
+    }),
+  );
 }
 
 function fresh(content: ContentSet = testContent()): Simulation {

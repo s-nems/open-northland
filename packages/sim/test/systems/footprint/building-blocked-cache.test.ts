@@ -20,6 +20,7 @@ import {
 import { buildingBlockedLayer } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { buildingBlockedCells, constructionSystem } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -197,40 +198,42 @@ const HALF = fx.div(ONE, fx.fromInt(2));
  *  one `constructionSystem` run finishes the upgrade in place. `growth` is the node only the larger
  *  tier walls off, `door` the larger tier's door, outside its body. */
 function twoTierHome() {
-  const content = parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-    ],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME_S,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-        upgradeTarget: HOME_L,
-        footprint: { blocked: [{ dx: 0, dy: 0 }] },
-      },
-      {
-        typeId: HOME_L,
-        id: 'home_level_01',
-        kind: 'home',
-        homeSize: 2,
-        construction: [{ goodType: STONE, amount: 1 }],
-        footprint: {
-          blocked: [
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-          ],
-          door: { dx: 0, dy: 2 },
+  const content = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+      ],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME_S,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+          upgradeTarget: HOME_L,
+          footprint: { blocked: [{ dx: 0, dy: 0 }] },
         },
-      },
-    ],
-  });
+        {
+          typeId: HOME_L,
+          id: 'home_level_01',
+          kind: 'home',
+          homeSize: 2,
+          construction: [{ goodType: STONE, amount: 1 }],
+          footprint: {
+            blocked: [
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+            ],
+            door: { dx: 0, dy: 2 },
+          },
+        },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
   const home = sim.world.create();
   sim.world.add(home, Position, positionOfNode(5, 5));

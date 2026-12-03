@@ -19,8 +19,8 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { assembleBuilding } from '../../../../../src/systems/command/placement.js';
 import { constructionSystem, stockCapacity } from '../../../../../src/systems/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { housingCapacity } from '../../../../fixtures/housing.js';
-
 import {
   ctxOf,
   HOME_L0,
@@ -333,19 +333,21 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     const L1_HITPOINTS = 400;
     const SARACEN_L1_HITPOINTS = 350;
     const base = levelChainContent();
-    const content = parseContentSet({
-      ...base,
-      tribes: [{ typeId: SARACEN, id: 'saracen' }],
-      buildings: base.buildings.map((b) =>
-        b.typeId === HOME_L1
-          ? {
-              ...b,
-              hitpoints: L1_HITPOINTS,
-              tribeVariants: [{ tribe: SARACEN, hitpoints: SARACEN_L1_HITPOINTS }],
-            }
-          : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        tribes: [{ typeId: SARACEN, id: 'saracen' }],
+        buildings: base.buildings.map((b) =>
+          b.typeId === HOME_L1
+            ? {
+                ...b,
+                hitpoints: L1_HITPOINTS,
+                tribeVariants: [{ tribe: SARACEN, hitpoints: SARACEN_L1_HITPOINTS }],
+              }
+            : b,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content });
     const e = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 2 });
     sim.world.mut(e, Building).tribe = SARACEN;

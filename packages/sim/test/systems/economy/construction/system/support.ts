@@ -18,6 +18,7 @@ import {
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, type SimEvent, type Simulation } from '../../../../../src/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../../fixtures/content.js';
 
 /**
@@ -57,73 +58,75 @@ export const HOME_L1 = 3; // home level 01, homeSize 2, upgrades by paying L2's 
 export const HOME_L2 = 4; // home level 02, homeSize 3 - top tier in this fixture (no upgradeTarget)
 
 export function constructionContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: CARRIER, id: 'carrier' },
-      // The builder trade: permitted to run the build-house atomic (the data-driven "who constructs"
-      // gate the planner reads). No atomic animation is bound, so a build swing takes the default
-      // duration - enough to drive the labor loop in the end-to-end test.
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage' }, // construction defaults to []
-      {
-        typeId: HOUSE,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 2,
-        // 2× stone + 1× wood - a repeat in the source good-id list encodes the amount.
-        construction: [
-          { goodType: STONE, amount: 2 },
-          { goodType: WOOD, amount: 1 },
-        ],
-        hitpoints: HOUSE_MAX_HP, // the life pool the ConstructionSystem ramps up as it rises
-        // A 2-cell body (anchor + one cell east) - the footprint the render's construction-plot decal
-        // washes grey. Inert for the placement/build tests here (they bypass collision); read only by
-        // constructionPlots below.
-        footprint: {
-          blocked: [
-            { dx: 0, dy: 0 },
-            { dx: 2, dy: 0 },
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: CARRIER, id: 'carrier' },
+        // The builder trade: permitted to run the build-house atomic (the data-driven "who constructs"
+        // gate the planner reads). No atomic animation is bound, so a build swing takes the default
+        // duration - enough to drive the labor loop in the end-to-end test.
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage' }, // construction defaults to []
+        {
+          typeId: HOUSE,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 2,
+          // 2× stone + 1× wood - a repeat in the source good-id list encodes the amount.
+          construction: [
+            { goodType: STONE, amount: 2 },
+            { goodType: WOOD, amount: 1 },
+          ],
+          hitpoints: HOUSE_MAX_HP, // the life pool the ConstructionSystem ramps up as it rises
+          // A 2-cell body (anchor + one cell east) - the footprint the render's construction-plot decal
+          // washes grey. Inert for the placement/build tests here (they bypass collision); read only by
+          // constructionPlots below.
+          footprint: {
+            blocked: [
+              { dx: 0, dy: 0 },
+              { dx: 2, dy: 0 },
+            ],
+          },
+        },
+        {
+          typeId: WORKSHOP,
+          id: 'work_mason',
+          kind: 'workplace',
+          produces: [STONE],
+          recipes: [{ inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] }],
+          stock: [
+            { goodType: WOOD, capacity: 10 },
+            { goodType: STONE, capacity: 10 },
+          ],
+          // Its own trade builds (like real content's joiner and armorer), so an `assignWorker` into this
+          // slot is what posts a builder to a foundation of it.
+          workers: [{ jobType: BUILDER, count: 1 }],
+          construction: [{ goodType: STONE, amount: 2 }],
+        },
+        {
+          typeId: TEMPLE,
+          id: 'work_temple',
+          kind: 'workplace',
+          prayerSite: 'temple',
+          stock: [{ goodType: WOOD, capacity: TEMPLE_FUEL_CAPACITY }],
+          construction: [
+            { goodType: STONE, amount: 2 },
+            { goodType: WOOD, amount: 1 },
           ],
         },
-      },
-      {
-        typeId: WORKSHOP,
-        id: 'work_mason',
-        kind: 'workplace',
-        produces: [STONE],
-        recipes: [{ inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] }],
-        stock: [
-          { goodType: WOOD, capacity: 10 },
-          { goodType: STONE, capacity: 10 },
-        ],
-        // Its own trade builds (like real content's joiner and armorer), so an `assignWorker` into this
-        // slot is what posts a builder to a foundation of it.
-        workers: [{ jobType: BUILDER, count: 1 }],
-        construction: [{ goodType: STONE, amount: 2 }],
-      },
-      {
-        typeId: TEMPLE,
-        id: 'work_temple',
-        kind: 'workplace',
-        prayerSite: 'temple',
-        stock: [{ goodType: WOOD, capacity: TEMPLE_FUEL_CAPACITY }],
-        construction: [
-          { goodType: STONE, amount: 2 },
-          { goodType: WOOD, amount: 1 },
-        ],
-      },
-    ],
-  });
+      ],
+    }),
+  );
 }
 
 /** A fully-built building of any type at a tile, holding the given stock. */
@@ -149,44 +152,46 @@ export function builtBuildingAt(
  * never upgrades.
  */
 export function levelChainContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME_L0,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-        upgradeTarget: HOME_L1,
-        // Takes a garrison too, so the chain covers what an upgrade does to a raised alarm.
-        shelterCapacity: 1,
-      },
-      {
-        typeId: HOME_L1,
-        id: 'home_level_01',
-        kind: 'home',
-        homeSize: 2,
-        construction: [{ goodType: STONE, amount: 2 }],
-        upgradeTarget: HOME_L2,
-      },
-      // Top tier: bigger, and its own (relevant only to a direct from-scratch placement) cost.
-      {
-        typeId: HOME_L2,
-        id: 'home_level_02',
-        kind: 'home',
-        homeSize: 3,
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME_L0,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+          upgradeTarget: HOME_L1,
+          // Takes a garrison too, so the chain covers what an upgrade does to a raised alarm.
+          shelterCapacity: 1,
+        },
+        {
+          typeId: HOME_L1,
+          id: 'home_level_01',
+          kind: 'home',
+          homeSize: 2,
+          construction: [{ goodType: STONE, amount: 2 }],
+          upgradeTarget: HOME_L2,
+        },
+        // Top tier: bigger, and its own (relevant only to a direct from-scratch placement) cost.
+        {
+          typeId: HOME_L2,
+          id: 'home_level_02',
+          kind: 'home',
+          homeSize: 3,
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** Place a fully-BUILT home of the given tier holding the given stock (the upgrade-materials sink). */
@@ -281,45 +286,47 @@ export function loadedCarrierAt(
 /** The level chain plus the hauling + hammering trades - the delivery/e2e twin of
  *  {@link levelChainContent} (an upgrade site needs a builder's swings, like any site). */
 export function levelChainWithCarrier(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: CARRIER, id: 'carrier' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME_L0,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-        upgradeTarget: HOME_L1,
-      },
-      {
-        typeId: HOME_L1,
-        id: 'home_level_01',
-        kind: 'home',
-        homeSize: 2,
-        construction: [{ goodType: STONE, amount: 2 }],
-        upgradeTarget: HOME_L2,
-      },
-      {
-        typeId: HOME_L2,
-        id: 'home_level_02',
-        kind: 'home',
-        homeSize: 3,
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: CARRIER, id: 'carrier' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME_L0,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+          upgradeTarget: HOME_L1,
+        },
+        {
+          typeId: HOME_L1,
+          id: 'home_level_01',
+          kind: 'home',
+          homeSize: 2,
+          construction: [{ goodType: STONE, amount: 2 }],
+          upgradeTarget: HOME_L2,
+        },
+        {
+          typeId: HOME_L2,
+          id: 'home_level_02',
+          kind: 'home',
+          homeSize: 3,
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 export const TOOL_IRON = 9; // an iron tool good added to the construction content: work factor 175

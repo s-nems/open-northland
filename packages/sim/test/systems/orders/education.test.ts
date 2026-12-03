@@ -2,6 +2,7 @@ import { parseContentSet } from '@open-northland/data';
 import { expect, it } from 'vitest';
 import { knowsCourse, schoolCoursePoints, schoolLessonTicks } from '../../../src/systems/orders/education.js';
 import { EXERCISE_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 
 const TRIBE = 1;
@@ -21,54 +22,56 @@ const TRAINING_EXPERIENCE_TYPE = 77;
 
 function content() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'exercise',
-        name: 'exercise',
-        length: CLIP_TICKS,
-        events: [{ at: 22, type: GET_TRAINING, value: 1 }],
-      },
-    ],
-    tribes: base.tribes.map((t) => ({
-      ...t,
-      atomicBindings: [
-        ...t.atomicBindings,
-        { jobType: CIVILIST, atomicId: EXERCISE_ATOMIC_ID, animation: 'exercise' },
-      ],
-      jobEnables: [
-        { jobType: CARPENTER, kind: 'good', targetId: PLANK },
-        { jobType: CARPENTER, kind: 'good', targetId: SHIP },
-        { jobType: WOODCUTTER, kind: 'good', targetId: LOG },
-        { jobType: WOODCUTTER, kind: 'good', targetId: ORE },
-      ],
-      jobRequirements: [
+  return parseContentSet(
+    withLooks({
+      ...base,
+      atomicAnimations: [
+        ...base.atomicAnimations,
         {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'train',
-          amount: TRADE_POINTS,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-        {
-          target: 'good',
-          targetId: SHIP,
-          requirement: 'train',
-          amount: SHIP_POINTS,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-        {
-          target: 'good',
-          targetId: ORE,
-          requirement: 'train',
-          amount: ORE_POINTS,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          id: 'exercise',
+          name: 'exercise',
+          length: CLIP_TICKS,
+          events: [{ at: 22, type: GET_TRAINING, value: 1 }],
         },
       ],
-    })),
-  });
+      tribes: base.tribes.map((t) => ({
+        ...t,
+        atomicBindings: [
+          ...t.atomicBindings,
+          { jobType: CIVILIST, atomicId: EXERCISE_ATOMIC_ID, animation: 'exercise' },
+        ],
+        jobEnables: [
+          { jobType: CARPENTER, kind: 'good', targetId: PLANK },
+          { jobType: CARPENTER, kind: 'good', targetId: SHIP },
+          { jobType: WOODCUTTER, kind: 'good', targetId: LOG },
+          { jobType: WOODCUTTER, kind: 'good', targetId: ORE },
+        ],
+        jobRequirements: [
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'train',
+            amount: TRADE_POINTS,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+          {
+            target: 'good',
+            targetId: SHIP,
+            requirement: 'train',
+            amount: SHIP_POINTS,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+          {
+            target: 'good',
+            targetId: ORE,
+            requirement: 'train',
+            amount: ORE_POINTS,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
 }
 
 it('charges a course its trade and its good, whether or not the pupil holds the trade', () => {

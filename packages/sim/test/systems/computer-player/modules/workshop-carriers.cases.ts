@@ -63,6 +63,7 @@ import {
 import { EAT_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   ANIMAL_FARM_TYPE,
   aiSim,
@@ -165,32 +166,34 @@ function workshop(
 
 function workshopsContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      ...(
-        [
-          [BRICK, 'brick'],
-          [TILE, 'tile'],
-          [CROCKERY, 'crockery'],
-          [PILLAR, 'pillar'],
-          [ORNAMENT, 'ornament'],
-        ] as const
-      ).map(([typeId, id]) => ({ typeId, id })),
-    ],
-    jobs: [...base.jobs, { typeId: POTTER, id: 'potter' }, { typeId: MASON, id: 'mason' }],
-    buildings: [
-      ...base.buildings.map((b) =>
-        b.id === 'home_level_02' ? { ...b, construction: [...b.construction, ...TOP_HOME_MATERIALS] } : b,
-      ),
-      workshop(POTTERY, 'work_pottery_00', POTTER, 1, [BRICK], POTTERY_UPGRADED),
-      workshop(POTTERY_UPGRADED, 'work_pottery_01', POTTER, 2, [BRICK, TILE], POTTERY_TOP),
-      workshop(POTTERY_TOP, 'work_pottery_02', POTTER, TOP_POTTERY_POTTERS, [BRICK, TILE, CROCKERY]),
-      workshop(MASON_HUT, 'work_mason_hut_00', MASON, 1, [PILLAR], MASON_HUT_UPGRADED, [STONE]),
-      workshop(MASON_HUT_UPGRADED, 'work_mason_hut_01', MASON, 2, [PILLAR, ORNAMENT]),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        ...(
+          [
+            [BRICK, 'brick'],
+            [TILE, 'tile'],
+            [CROCKERY, 'crockery'],
+            [PILLAR, 'pillar'],
+            [ORNAMENT, 'ornament'],
+          ] as const
+        ).map(([typeId, id]) => ({ typeId, id })),
+      ],
+      jobs: [...base.jobs, { typeId: POTTER, id: 'potter' }, { typeId: MASON, id: 'mason' }],
+      buildings: [
+        ...base.buildings.map((b) =>
+          b.id === 'home_level_02' ? { ...b, construction: [...b.construction, ...TOP_HOME_MATERIALS] } : b,
+        ),
+        workshop(POTTERY, 'work_pottery_00', POTTER, 1, [BRICK], POTTERY_UPGRADED),
+        workshop(POTTERY_UPGRADED, 'work_pottery_01', POTTER, 2, [BRICK, TILE], POTTERY_TOP),
+        workshop(POTTERY_TOP, 'work_pottery_02', POTTER, TOP_POTTERY_POTTERS, [BRICK, TILE, CROCKERY]),
+        workshop(MASON_HUT, 'work_mason_hut_00', MASON, 1, [PILLAR], MASON_HUT_UPGRADED, [STONE]),
+        workshop(MASON_HUT_UPGRADED, 'work_mason_hut_01', MASON, 2, [PILLAR, ORNAMENT]),
+      ],
+    }),
+  );
 }
 
 interface Seat {
@@ -749,29 +752,31 @@ function grainContent(): ContentSet {
     outputs: [{ goodType: output, amount: 1 }],
     ticks: 180,
   });
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      // Field-farmed, as the real wheat: the farm sows it.
-      {
-        typeId: WHEAT,
-        id: 'wheat',
-        weight: 1,
-        atomics: { harvest: 29, cultivate: 35, plant: 34 },
-        farming: { stages: 5, yieldPerField: 1, fieldRadius: 8, maxFields: 6 },
-      },
-      { typeId: FLOUR, id: 'flour', weight: 1 },
-    ],
-    buildings: base.buildings.map((b) => {
-      if (b.typeId === FARM_TYPE) return { ...b, produces: [WHEAT] };
-      if (b.typeId === MILL_TYPE)
-        return { ...b, recipes: [recipe(WHEAT, FLOUR)], stock: [shelf(WHEAT), shelf(FLOUR)] };
-      if (b.typeId === BAKERY_TYPE)
-        return { ...b, recipes: [recipe(FLOUR, FOOD_SIMPLE)], stock: [shelf(FLOUR), ...b.stock] };
-      return b;
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        // Field-farmed, as the real wheat: the farm sows it.
+        {
+          typeId: WHEAT,
+          id: 'wheat',
+          weight: 1,
+          atomics: { harvest: 29, cultivate: 35, plant: 34 },
+          farming: { stages: 5, yieldPerField: 1, fieldRadius: 8, maxFields: 6 },
+        },
+        { typeId: FLOUR, id: 'flour', weight: 1 },
+      ],
+      buildings: base.buildings.map((b) => {
+        if (b.typeId === FARM_TYPE) return { ...b, produces: [WHEAT] };
+        if (b.typeId === MILL_TYPE)
+          return { ...b, recipes: [recipe(WHEAT, FLOUR)], stock: [shelf(WHEAT), shelf(FLOUR)] };
+        if (b.typeId === BAKERY_TYPE)
+          return { ...b, recipes: [recipe(FLOUR, FOOD_SIMPLE)], stock: [shelf(FLOUR), ...b.stock] };
+        return b;
+      }),
     }),
-  });
+  );
 }
 
 /** The operators a building's plan staffs per tier at `tick`, with `held` its live crew. */
@@ -944,23 +949,25 @@ const HERB_HUT_SEATS = 3;
 describe('workforce module - the herb hut crew', () => {
   it('staffs one herbalist and a second from surplus, and all three late in the game', () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      jobs: [...base.jobs, { typeId: HERBALIST, id: 'herbalist' }],
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: HERB_HUT,
-          id: 'work_herb_hut',
-          kind: 'workplace',
-          workers: [
-            { jobType: HERBALIST, count: HERB_HUT_SEATS },
-            { jobType: CARRIER, count: 1 },
-          ],
-          construction: [{ goodType: WOOD, amount: 1 }],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: [...base.jobs, { typeId: HERBALIST, id: 'herbalist' }],
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: HERB_HUT,
+            id: 'work_herb_hut',
+            kind: 'workplace',
+            workers: [
+              { jobType: HERBALIST, count: HERB_HUT_SEATS },
+              { jobType: CARRIER, count: 1 },
+            ],
+            construction: [{ goodType: WOOD, amount: 1 }],
+          },
+        ],
+      }),
+    );
     const seat = seatOn(content, [HERB_HUT], 1);
     const hut = entityOfBuilding(seat.sim, HERB_HUT);
     const hutType = contentIndex(content).buildings.get(HERB_HUT);
@@ -986,24 +993,26 @@ const DRUID = 30;
 describe("workforce module - the druid hut's gatherer slots", () => {
   it('posts no gatherer to a workshop, only to flags in the field', () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      jobs: [...base.jobs, { typeId: DRUID, id: 'druid' }],
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: DRUID_HUT,
-          id: 'work_druid_01',
-          kind: 'workplace',
-          workers: [
-            { jobType: DRUID, count: 2 },
-            { jobType: CARRIER, count: 1 },
-            { jobType: COLLECTOR, count: 2 },
-          ],
-          construction: [{ goodType: WOOD, amount: 1 }],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: [...base.jobs, { typeId: DRUID, id: 'druid' }],
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: DRUID_HUT,
+            id: 'work_druid_01',
+            kind: 'workplace',
+            workers: [
+              { jobType: DRUID, count: 2 },
+              { jobType: CARRIER, count: 1 },
+              { jobType: COLLECTOR, count: 2 },
+            ],
+            construction: [{ goodType: WOOD, amount: 1 }],
+          },
+        ],
+      }),
+    );
     const seat = seatOn(content, [DRUID_HUT], BUILDER_CAP + SPARE_MEN);
     const hut = entityOfBuilding(seat.sim, DRUID_HUT);
     const gatherers = seat
@@ -1060,21 +1069,23 @@ describe('workforce module - the joinery crews', () => {
   /** The fixture joinery recast as `id`, whose joiner slot seats three. */
   function threeJoinerContent(id: string): ContentSet {
     const base = aiContent();
-    return parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId === JOINERY_TYPE
-          ? {
-              ...b,
-              id,
-              workers: [
-                { jobType: JOINER, count: TOP_JOINERY_JOINERS },
-                { jobType: CARRIER, count: 1 },
-              ],
-            }
-          : b,
-      ),
-    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === JOINERY_TYPE
+            ? {
+                ...b,
+                id,
+                workers: [
+                  { jobType: JOINER, count: TOP_JOINERY_JOINERS },
+                  { jobType: CARRIER, count: 1 },
+                ],
+              }
+            : b,
+        ),
+      }),
+    );
   }
 
   it.each([
@@ -1099,10 +1110,14 @@ describe('workforce module - the barracks, tailor, animal farm and joinery porte
   /** The fixture joinery recast as the upper tailor, its two operator seats the tailors'. */
   function upperTailorContent(): ContentSet {
     const base = aiContent();
-    return parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) => (b.typeId === JOINERY_TYPE ? { ...b, id: 'work_tailor_01' } : b)),
-    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === JOINERY_TYPE ? { ...b, id: 'work_tailor_01' } : b,
+        ),
+      }),
+    );
   }
 
   it('posts no barracks carrier before the late game, and two from it, who stay at their posts', () => {
@@ -1161,31 +1176,39 @@ describe('workforce module - a workshop ahead of its trade', () => {
   /** The AI content with the baker earned from the miller's work, a trade nobody of the seat holds. */
   function bakerGatedContent(): ContentSet {
     const base = aiContent();
-    return parseContentSet({
-      ...base,
-      jobExperience: [
-        ...base.jobExperience,
-        { typeId: MILLER_TRACK, id: 'miller_general', jobType: MILLER, goodTypes: [], experienceFactor: 100 },
-      ],
-      tribes: base.tribes.map((t) =>
-        t.typeId !== VIKING
-          ? t
-          : {
-              ...t,
-              jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'job' as const, targetId: BAKER }],
-              jobRequirements: [
-                ...t.jobRequirements,
-                {
-                  requirement: 'need' as const,
-                  target: 'job' as const,
-                  targetId: BAKER,
-                  amount: 10,
-                  experienceTypes: [MILLER_TRACK],
-                },
-              ],
-            },
-      ),
-    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        jobExperience: [
+          ...base.jobExperience,
+          {
+            typeId: MILLER_TRACK,
+            id: 'miller_general',
+            jobType: MILLER,
+            goodTypes: [],
+            experienceFactor: 100,
+          },
+        ],
+        tribes: base.tribes.map((t) =>
+          t.typeId !== VIKING
+            ? t
+            : {
+                ...t,
+                jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'job' as const, targetId: BAKER }],
+                jobRequirements: [
+                  ...t.jobRequirements,
+                  {
+                    requirement: 'need' as const,
+                    target: 'job' as const,
+                    targetId: BAKER,
+                    amount: 10,
+                    experienceTypes: [MILLER_TRACK],
+                  },
+                ],
+              },
+        ),
+      }),
+    );
   }
 
   it('posts no carrier at a bakery until its baker is in, then both in one decision', () => {

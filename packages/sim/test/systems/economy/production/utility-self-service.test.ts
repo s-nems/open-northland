@@ -16,6 +16,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { FetchableStock } from '../../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   buildingAt,
   cell,
@@ -213,12 +214,14 @@ describe('consumers lift a self-filling house’s ready unit', () => {
 /** The brewery fixture staffed with two operators, so two brewers fetch for it at once. */
 function twoBrewerContent(): ContentSet {
   const base = utilityContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === BREWERY ? { ...b, workers: [{ jobType: OPERATOR, count: 2 }] } : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === BREWERY ? { ...b, workers: [{ jobType: OPERATOR, count: 2 }] } : b,
+      ),
+    }),
+  );
 }
 
 describe('claims at a self-filling house', () => {

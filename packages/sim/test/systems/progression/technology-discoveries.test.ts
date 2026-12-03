@@ -25,6 +25,7 @@ import {
   rawXpForRepeats,
   startingExperience,
 } from '../../../src/systems/progression/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
@@ -53,31 +54,33 @@ function setup(
   },
 ) {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: BABY_MALE, id: 'baby_male' }],
-    tribes: base.tribes.map((t) =>
-      t.typeId !== TRIBE
-        ? t
-        : {
-            ...t,
-            technology: { houses: [{ house: SMITHY, ...houseRequirements }] },
-            jobRequirements: [
-              {
-                requirement: 'need',
-                target: 'job',
-                targetId: CARPENTER,
-                amount: 3,
-                experienceTypes: [WOOD_TRACK],
-              },
-            ],
-            jobEnables: [
-              { jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER },
-              { jobType: CARPENTER, kind: 'good', targetId: PLANK },
-            ],
-          },
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: BABY_MALE, id: 'baby_male' }],
+      tribes: base.tribes.map((t) =>
+        t.typeId !== TRIBE
+          ? t
+          : {
+              ...t,
+              technology: { houses: [{ house: SMITHY, ...houseRequirements }] },
+              jobRequirements: [
+                {
+                  requirement: 'need',
+                  target: 'job',
+                  targetId: CARPENTER,
+                  amount: 3,
+                  experienceTypes: [WOOD_TRACK],
+                },
+              ],
+              jobEnables: [
+                { jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER },
+                { jobType: CARPENTER, kind: 'good', targetId: PLANK },
+              ],
+            },
+      ),
+    }),
+  );
   const sim = new Simulation({ seed: 5, content });
   const worker = settlerAt(sim, { tribe: TRIBE, jobType: WOODCUTTER });
   sim.world.add(worker, Owner, { player: PLAYER });

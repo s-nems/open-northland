@@ -1,3 +1,4 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -12,6 +13,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, ONE, Simulation } from '../../../../src/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 
 import {
@@ -56,7 +58,10 @@ function pooled(): Simulation {
     workers: [],
     stock: [],
   };
-  return new Simulation({ seed: 1, content: { ...content, buildings: [...buildings, yard] } });
+  return new Simulation({
+    seed: 1,
+    content: parseContentSet(withLooks({ ...content, buildings: [...buildings, yard] })),
+  });
 }
 
 describe('CommandSystem - buildings and demolition', () => {

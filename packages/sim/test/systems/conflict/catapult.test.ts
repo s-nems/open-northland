@@ -63,6 +63,7 @@ import { ARMOR_MATERIAL, MILITARY_MODE } from '../../../src/systems/readviews/in
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { FogState, SIEGE_SHOT_SIGHT_NODES } from '../../../src/systems/vision/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { routeAhead } from '../../fixtures/vehicle-route.js';
@@ -129,125 +130,127 @@ const TOUGH_HOUSE = 1_000_000;
 const AMULET_STRENGTH = 25;
 
 function siegeContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      {
-        typeId: AMULET_STRENGTH,
-        id: 'amulet_strength',
-        weight: 0,
-        equip: { category: 'misc', damageDealtPct: 150 },
-      },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: SOLDIER, id: 'soldier_unarmed' },
-      { typeId: ARCHER, id: 'soldier_bow_short' },
-      { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
-    ],
-    buildings: [
-      { typeId: HOME, id: 'home', kind: 'home', hitpoints: 10_000 },
-      { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage', hitpoints: 10_000 },
-      {
-        typeId: LONG_TOWER,
-        id: 'long_tower',
-        kind: 'tower',
-        hitpoints: 10_000,
-        workers: [{ jobType: ARCHER, count: 1 }],
-        footprint: { blocked: LONG_TOWER_WALLS },
-      },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    vehicles: [
-      {
-        typeId: HANDCART,
-        id: 'handcart',
-        jobId: 50,
-        stockSlots: 15,
-        logicSize: 0,
-        passengerJobs: [SOLDIER],
-        hitpoints: 100,
-      },
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: CATAPULT_JOB,
-        stockSlots: 0,
-        logicSize: 1,
-        passengerJobs: [SOLDIER],
-        hitpoints: 3000,
-      },
-    ],
-    weapons: [
-      {
-        typeId: 7,
-        id: 'mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        mainType: 3,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 40, '6': MACE_VS_VEHICLE, '7': 25 },
-      },
-      {
-        typeId: CATAPULT_WEAPON,
-        id: 'catapult',
-        tribeType: VIKING,
-        jobType: CATAPULT_JOB,
-        mainType: CATAPULT_MAIN_TYPE,
-        munitionType: 2,
-        speed: 3,
-        damageType: 2,
-        hitSelf: true,
-        minRange: CATAPULT_MIN_RANGE,
-        maxRange: CATAPULT_MAX_RANGE,
-        damage: { '0': CATAPULT_VS_BARE, '6': CATAPULT_VS_VEHICLE, '7': CATAPULT_VS_HOUSE },
-        hitSounds: { '0': 90, '6': 90, '7': 90 },
-        impactSmokeTicks: CATAPULT_SMOKE_TICKS,
-      },
-      {
-        typeId: 16,
-        id: 'short_bow',
-        tribeType: VIKING,
-        jobType: ARCHER,
-        mainType: 6,
-        munitionType: 1,
-        speed: 8,
-        minRange: 3,
-        maxRange: 15,
-        damage: { '0': 500, '6': BOW_VS_VEHICLE, '7': 100 },
-      },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        atomicBindings: [
-          { jobType: SOLDIER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
-          { jobType: ARCHER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
-          { jobType: CATAPULT_JOB, atomicId: ATTACK_ATOMIC, animation: 'viking_catapult_attack' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      {
-        id: 'viking_attack',
-        name: 'viking_attack',
-        length: 4,
-        events: [{ at: 4, type: ATOMIC_EVENT_ATTACK }],
-      },
-      {
-        id: 'viking_catapult_attack',
-        name: 'viking_catapult_attack',
-        length: VEHICLE_ATTACK_CLIP_TICKS,
-        events: [{ at: VEHICLE_ATTACK_EVENT_FRAME, type: ATOMIC_EVENT_ATTACK }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        {
+          typeId: AMULET_STRENGTH,
+          id: 'amulet_strength',
+          weight: 0,
+          equip: { category: 'misc', damageDealtPct: 150 },
+        },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
+      ],
+      buildings: [
+        { typeId: HOME, id: 'home', kind: 'home', hitpoints: 10_000 },
+        { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage', hitpoints: 10_000 },
+        {
+          typeId: LONG_TOWER,
+          id: 'long_tower',
+          kind: 'tower',
+          hitpoints: 10_000,
+          workers: [{ jobType: ARCHER, count: 1 }],
+          footprint: { blocked: LONG_TOWER_WALLS },
+        },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      vehicles: [
+        {
+          typeId: HANDCART,
+          id: 'handcart',
+          jobId: 50,
+          stockSlots: 15,
+          logicSize: 0,
+          passengerJobs: [SOLDIER],
+          hitpoints: 100,
+        },
+        {
+          typeId: CATAPULT,
+          id: 'catapult',
+          jobId: CATAPULT_JOB,
+          stockSlots: 0,
+          logicSize: 1,
+          passengerJobs: [SOLDIER],
+          hitpoints: 3000,
+        },
+      ],
+      weapons: [
+        {
+          typeId: 7,
+          id: 'mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          mainType: 3,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 40, '6': MACE_VS_VEHICLE, '7': 25 },
+        },
+        {
+          typeId: CATAPULT_WEAPON,
+          id: 'catapult',
+          tribeType: VIKING,
+          jobType: CATAPULT_JOB,
+          mainType: CATAPULT_MAIN_TYPE,
+          munitionType: 2,
+          speed: 3,
+          damageType: 2,
+          hitSelf: true,
+          minRange: CATAPULT_MIN_RANGE,
+          maxRange: CATAPULT_MAX_RANGE,
+          damage: { '0': CATAPULT_VS_BARE, '6': CATAPULT_VS_VEHICLE, '7': CATAPULT_VS_HOUSE },
+          hitSounds: { '0': 90, '6': 90, '7': 90 },
+          impactSmokeTicks: CATAPULT_SMOKE_TICKS,
+        },
+        {
+          typeId: 16,
+          id: 'short_bow',
+          tribeType: VIKING,
+          jobType: ARCHER,
+          mainType: 6,
+          munitionType: 1,
+          speed: 8,
+          minRange: 3,
+          maxRange: 15,
+          damage: { '0': 500, '6': BOW_VS_VEHICLE, '7': 100 },
+        },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          atomicBindings: [
+            { jobType: SOLDIER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
+            { jobType: ARCHER, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
+            { jobType: CATAPULT_JOB, atomicId: ATTACK_ATOMIC, animation: 'viking_catapult_attack' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'viking_attack',
+          name: 'viking_attack',
+          length: 4,
+          events: [{ at: 4, type: ATOMIC_EVENT_ATTACK }],
+        },
+        {
+          id: 'viking_catapult_attack',
+          name: 'viking_catapult_attack',
+          length: VEHICLE_ATTACK_CLIP_TICKS,
+          events: [{ at: VEHICLE_ATTACK_EVENT_FRAME, type: ATOMIC_EVENT_ATTACK }],
+        },
+      ],
+    }),
+  );
 }
 
 /** A grass map; `walls` adds the one-node wall row a `placePalisade` stands up. */

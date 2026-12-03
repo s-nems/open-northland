@@ -30,6 +30,7 @@ import {
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
 import { idleBuilders, routedWorld } from '../../../../fixtures/colony-scenarios.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { aiSim, BAKER, BUILDER, CARRIER, COLLECTOR, FARMER, MILLER } from '../../support.js';
 
@@ -78,37 +79,39 @@ describe('a colony workshop crew', () => {
 /** {@link aiContent} with a mint taking `input` and wood, gathered by its own collectors. */
 function mintContent(input: number) {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: GOLD, id: 'gold', weight: 1, gathering: { bioLandscape: false } },
-      { typeId: COIN, id: 'coin', weight: 1 },
-    ],
-    jobs: [...base.jobs, { typeId: COIN_MAKER, id: 'coin_maker' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: MINT_TYPE,
-        id: 'work_coin_mint',
-        kind: 'workplace',
-        workers: [
-          { jobType: COIN_MAKER, count: 1 },
-          { jobType: COLLECTOR, count: GATHERER_SLOTS },
-        ],
-        recipes: [
-          {
-            inputs: [
-              { goodType: WOOD, amount: 1 },
-              { goodType: input, amount: 1 },
-            ],
-            outputs: [{ goodType: COIN, amount: 1 }],
-            ticks: 180,
-          },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: GOLD, id: 'gold', weight: 1, gathering: { bioLandscape: false } },
+        { typeId: COIN, id: 'coin', weight: 1 },
+      ],
+      jobs: [...base.jobs, { typeId: COIN_MAKER, id: 'coin_maker' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: MINT_TYPE,
+          id: 'work_coin_mint',
+          kind: 'workplace',
+          workers: [
+            { jobType: COIN_MAKER, count: 1 },
+            { jobType: COLLECTOR, count: GATHERER_SLOTS },
+          ],
+          recipes: [
+            {
+              inputs: [
+                { goodType: WOOD, amount: 1 },
+                { goodType: input, amount: 1 },
+              ],
+              outputs: [{ goodType: COIN, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 describe('a colony workshop gatherer', () => {

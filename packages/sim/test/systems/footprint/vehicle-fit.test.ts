@@ -20,6 +20,7 @@ import {
   vehicleStandable,
 } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { boardRider, createVehicle, snapVehicleTarget } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -63,18 +64,20 @@ function map(water: (hx: number, hy: number) => boolean = () => false): TerrainM
 }
 
 function sim(terrainMap: TerrainMap = map()): Simulation {
-  const content = parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    buildings: [
-      { typeId: BLOCK_TYPE, id: 'block', kind: 'storage', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      buildings: [
+        { typeId: BLOCK_TYPE, id: 'block', kind: 'storage', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
+      ],
+    }),
+  );
   return new Simulation({ seed: 1, content, map: terrainMap });
 }
 

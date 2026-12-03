@@ -38,6 +38,7 @@ import { seatTerritoryOf } from '../../../../src/systems/computer-player/knowled
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../../src/systems/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -489,15 +490,17 @@ describe('build-order placement - affinity and ground rules', () => {
   it('stands a home on the far side of the base from the field farm, off its fields', () => {
     const FIELD_RADIUS = 4;
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      goods: base.goods.map((g) =>
-        g.id === 'food_simple'
-          ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: FIELD_RADIUS, maxFields: 25 } }
-          : g,
-      ),
-      buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: base.goods.map((g) =>
+          g.id === 'food_simple'
+            ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: FIELD_RADIUS, maxFields: 25 } }
+            : g,
+        ),
+        buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
+      }),
+    );
     const homeBeside = (farmX: number, entry: BuildOrderEntry) => {
       const sim = aiSim(1, content);
       placeHq(sim);
@@ -531,15 +534,17 @@ describe('build-order placement - affinity and ground rules', () => {
 
   it("moves a deposit-pulled workshop off a field farm's chain ground when a spot a few rings off is free", () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      goods: base.goods.map((g) =>
-        g.id === 'food_simple'
-          ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: 4, maxFields: 25 } }
-          : g,
-      ),
-      buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: base.goods.map((g) =>
+          g.id === 'food_simple'
+            ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: 4, maxFields: 25 } }
+            : g,
+        ),
+        buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
+      }),
+    );
     // The farm stands west of the stone, the deposit just inside its chain's ground.
     const FARM_AT = { x: RESOURCE_SPOTS.stone.x - CHAIN_ROOM_RADIUS_NODES + 2, y: RESOURCE_SPOTS.stone.y };
     const depositSpot = (withFarm: boolean) => {
@@ -589,22 +594,24 @@ describe('build-order placement - affinity and ground rules', () => {
     const typeIds = new Array<number>(64 * 32);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) typeIds[y * 64 + x] = x < SHORE_X ? WATER : 0;
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.id === 'work_mill_00'
-          ? {
-              ...b,
-              footprint: {
-                reserved: Array.from({ length: MILL_ROOM * MILL_ROOM }, (_, i) => ({
-                  dx: i % MILL_ROOM,
-                  dy: Math.floor(i / MILL_ROOM),
-                })),
-              },
-            }
-          : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.id === 'work_mill_00'
+            ? {
+                ...b,
+                footprint: {
+                  reserved: Array.from({ length: MILL_ROOM * MILL_ROOM }, (_, i) => ({
+                    dx: i % MILL_ROOM,
+                    dy: Math.floor(i / MILL_ROOM),
+                  })),
+                },
+              }
+            : b,
+        ),
+      }),
+    );
     const farmX = (entry: BuildOrderEntry): number => {
       const sim = new Simulation({
         seed: 1,
@@ -961,17 +968,19 @@ describe('build-order placement - affinity and ground rules', () => {
     const MUSHROOM = 50;
     const MUSHROOM_HARVEST = 50;
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      goods: [
-        ...base.goods,
-        { typeId: MUSHROOM, id: 'test_mushroom', weight: 1, atomics: { harvest: MUSHROOM_HARVEST } },
-      ],
-      buildings: [
-        ...base.buildings,
-        { typeId: PIT_HOUSE, id: 'test_pit_house', kind: 'home', homeSize: 1, footprint: pitFootprint },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [
+          ...base.goods,
+          { typeId: MUSHROOM, id: 'test_mushroom', weight: 1, atomics: { harvest: MUSHROOM_HARVEST } },
+        ],
+        buildings: [
+          ...base.buildings,
+          { typeId: PIT_HOUSE, id: 'test_pit_house', kind: 'home', homeSize: 1, footprint: pitFootprint },
+        ],
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.step();

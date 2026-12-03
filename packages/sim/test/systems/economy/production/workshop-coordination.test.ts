@@ -20,6 +20,7 @@ import {
 import { Simulation } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { plannerSystem, productionSystem } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../fixtures/context.js';
 import { pinProducts } from '../../../fixtures/production-counters.js';
@@ -355,23 +356,25 @@ function forgeBesideWell() {
     { goodType: WOOD, amount: 1 },
     { goodType: WATER, amount: 1 },
   ];
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: WATER, id: 'water', weight: 1 }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: WELL,
-        id: 'work_well_00',
-        kind: 'workplace',
-        collectAtomic: 44,
-        refillsOwnStock: true,
-        workers: [{ jobType: 24, count: 1 }],
-        stock: [{ goodType: WATER, capacity: 1, input: false }],
-        produces: [WATER],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: WATER, id: 'water', weight: 1 }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: WELL,
+          id: 'work_well_00',
+          kind: 'workplace',
+          collectAtomic: 44,
+          refillsOwnStock: true,
+          workers: [{ jobType: 24, count: 1 }],
+          stock: [{ goodType: WATER, capacity: 1, input: false }],
+          produces: [WATER],
+        },
+      ],
+    }),
+  );
 }
 
 it('reserves a shared ingredient while the other operator walks to the well', () => {

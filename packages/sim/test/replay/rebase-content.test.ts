@@ -7,6 +7,7 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../src/index.js';
+import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../fixtures/terrain.js';
 
@@ -36,7 +37,7 @@ const HQ_HITPOINTS = 42;
 function rawContent(mutate?: (c: ReturnType<typeof testContent>) => void): unknown {
   const blob = structuredClone(testContent());
   mutate?.(blob);
-  return blob;
+  return withLooks(blob);
 }
 
 /** Drive a fresh sim through a scripted command schedule and return its log + per-tick hashes. */

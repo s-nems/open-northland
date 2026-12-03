@@ -27,6 +27,7 @@ import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { edibleGoodFormOf } from '../../../../src/systems/readviews/food.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   BUILDER,
@@ -82,20 +83,22 @@ const FISHING_DECISIONS = 120;
  *  read off the id slug. */
 function fishingContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
-    jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: [36, 37, 38] }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HQ_TYPE
-        ? {
-            ...b,
-            workers: [...b.workers, { jobType: FISHER, count: 3 }],
-            stock: [...b.stock, { goodType: FISH, capacity: 50, input: false }],
-          }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
+      jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: [36, 37, 38] }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HQ_TYPE
+          ? {
+              ...b,
+              workers: [...b.workers, { jobType: FISHER, count: 3 }],
+              stock: [...b.stock, { goodType: FISH, capacity: 50, input: false }],
+            }
+          : b,
+      ),
+    }),
+  );
 }
 
 function fishingSeat(

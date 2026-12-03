@@ -28,6 +28,7 @@ import { attackerWeapon } from '../../../src/systems/conflict/weapons.js';
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
@@ -132,19 +133,21 @@ describe('engage ladder - the post rung sits above the busy rung', () => {
   /** A tower whose only worker slot is the fighting class, so `towerPostFor` binds a soldier assigned to it. */
   function towerContent(): ContentSet {
     const base = testContent();
-    return parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: TOWER_TYPE,
-          id: 'tower',
-          kind: 'tower',
-          workers: [{ jobType: SOLDIER, count: 1 }],
-          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
-        },
-      ],
-    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: TOWER_TYPE,
+            id: 'tower',
+            kind: 'tower',
+            workers: [{ jobType: SOLDIER, count: 1 }],
+            footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
+          },
+        ],
+      }),
+    );
   }
 
   /** A soldier posted to a tower but standing away from it - entitled to the post, not yet holding it. */

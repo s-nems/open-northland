@@ -12,23 +12,28 @@ import {
 import { Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
 import { celebrateWedding } from '../../../src/systems/family/celebration.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
 
 it('celebrates only with living, free adult civilian neighbours of the wedding owner', () => {
-  const content = parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [],
-    buildings: [],
-    jobs: [
-      { typeId: 6, id: 'civilian' },
-      { typeId: 31, id: 'soldier_unarmed' },
-      { typeId: 4, id: 'child_male' },
-    ],
-    tribes: [{ typeId: 1, id: 'viking', atomicBindings: [{ jobType: 6, atomicId: 17, animation: 'enjoy' }] }],
-    atomicAnimations: [{ id: 'enjoy', name: 'enjoy', length: 25 }],
-  });
+  const content = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [],
+      buildings: [],
+      jobs: [
+        { typeId: 6, id: 'civilian' },
+        { typeId: 31, id: 'soldier_unarmed' },
+        { typeId: 4, id: 'child_male' },
+      ],
+      tribes: [
+        { typeId: 1, id: 'viking', atomicBindings: [{ jobType: 6, atomicId: 17, animation: 'enjoy' }] },
+      ],
+      atomicAnimations: [{ id: 'enjoy', name: 'enjoy', length: 25 }],
+    }),
+  );
   const sim = new Simulation({ content, seed: 7 });
   const guest = (hx: number, hy: number, jobType = 6, owner = 0) => {
     const e = settlerAt(sim, { jobType, position: positionOfNode(hx, hy) });

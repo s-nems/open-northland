@@ -22,6 +22,7 @@ import {
 import { exportSaveGame, fx, ONE, restoreSimulation, Simulation } from '../../../../src/index.js';
 import { atomicSystem, needBar, plannerSystem, productionSystem } from '../../../../src/systems/index.js';
 import { startCraftAtomic } from '../../../../src/systems/settlers/drives/economy/workshop/craft.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../fixtures/context.js';
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
@@ -50,35 +51,37 @@ const FORGE_EVENT_TICK = FORGE_EVENT_FRAME + 1;
 // a forge clip makes the sawmill stand in for a smithy on the shared production fixture.
 function contentWithMilitaryPlank(pietyUnits = FORGE_PIETY_UNITS, eventFrame = FORGE_EVENT_FRAME) {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: base.goods.map((g) => (g.typeId === PLANK ? { ...g, atomics: { produce: FORGE_ATOMIC } } : g)),
-    weapons: [...base.weapons, { typeId: 99, id: 'test_forged_plank', tribeType: 1, goodType: PLANK }],
-    tribes: base.tribes.map((t) =>
-      t.typeId === 1
-        ? {
-            ...t,
-            atomicBindings: [
-              ...t.atomicBindings,
-              { jobType: CARPENTER, atomicId: FORGE_ATOMIC, animation: 'viking_forge' },
-            ],
-          }
-        : t,
-    ),
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_forge',
-        name: 'viking_forge',
-        length: 4,
-        events: [
-          { at: eventFrame, type: 4, value: pietyUnits },
-          { at: eventFrame, type: 1, value: -100 },
-          { at: eventFrame, type: 2, value: -100 },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: base.goods.map((g) => (g.typeId === PLANK ? { ...g, atomics: { produce: FORGE_ATOMIC } } : g)),
+      weapons: [...base.weapons, { typeId: 99, id: 'test_forged_plank', tribeType: 1, goodType: PLANK }],
+      tribes: base.tribes.map((t) =>
+        t.typeId === 1
+          ? {
+              ...t,
+              atomicBindings: [
+                ...t.atomicBindings,
+                { jobType: CARPENTER, atomicId: FORGE_ATOMIC, animation: 'viking_forge' },
+              ],
+            }
+          : t,
+      ),
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_forge',
+          name: 'viking_forge',
+          length: 4,
+          events: [
+            { at: eventFrame, type: 4, value: pietyUnits },
+            { at: eventFrame, type: 1, value: -100 },
+            { at: eventFrame, type: 2, value: -100 },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 describe('productionSystem - forging a military good charges the smith piety', () => {
@@ -178,25 +181,27 @@ describe('production events share the batch clock with the displayed craft', () 
     (stocked) => {
       const base = contentWithMilitaryPlank();
       const freeGood = 3;
-      const content = parseContentSet({
-        ...base,
-        buildings: base.buildings.map((b) =>
-          b.typeId !== 2
-            ? b
-            : {
-                ...b,
-                stock: [...b.stock, { goodType: freeGood, capacity: 20, input: false }],
-                recipes: [
-                  ...b.recipes,
-                  {
-                    inputs: [{ goodType: WOOD, amount: 1 }],
-                    outputs: [{ goodType: freeGood, amount: 1 }],
-                    ticks: 2,
-                  },
-                ],
-              },
-        ),
-      });
+      const content = parseContentSet(
+        withLooks({
+          ...base,
+          buildings: base.buildings.map((b) =>
+            b.typeId !== 2
+              ? b
+              : {
+                  ...b,
+                  stock: [...b.stock, { goodType: freeGood, capacity: 20, input: false }],
+                  recipes: [
+                    ...b.recipes,
+                    {
+                      inputs: [{ goodType: WOOD, amount: 1 }],
+                      outputs: [{ goodType: freeGood, amount: 1 }],
+                      ticks: 2,
+                    },
+                  ],
+                },
+          ),
+        }),
+      );
       const sim = new Simulation({ seed: 1, content, map: grassMap(12, 12) });
       const { mill, worker } = sawmill(sim, [[WOOD, stocked ? 2 : 1]]);
       if (worker === null) throw new Error('missing maker');
@@ -226,26 +231,28 @@ describe('production events share the batch clock with the displayed craft', () 
     const base = contentWithMilitaryPlank();
     const freeGood = 3;
     const freeGoodTicks = 2;
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId !== 2
-          ? b
-          : {
-              ...b,
-              workers: [{ jobType: CARPENTER, count: 2 }],
-              stock: [...b.stock, { goodType: freeGood, capacity: 20, input: false }],
-              recipes: [
-                ...b.recipes,
-                {
-                  inputs: [{ goodType: WOOD, amount: 1 }],
-                  outputs: [{ goodType: freeGood, amount: 1 }],
-                  ticks: freeGoodTicks,
-                },
-              ],
-            },
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId !== 2
+            ? b
+            : {
+                ...b,
+                workers: [{ jobType: CARPENTER, count: 2 }],
+                stock: [...b.stock, { goodType: freeGood, capacity: 20, input: false }],
+                recipes: [
+                  ...b.recipes,
+                  {
+                    inputs: [{ goodType: WOOD, amount: 1 }],
+                    outputs: [{ goodType: freeGood, amount: 1 }],
+                    ticks: freeGoodTicks,
+                  },
+                ],
+              },
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassMap(12, 12) });
     const { mill, worker } = sawmill(sim, []);
     if (worker === null) throw new Error('missing maker');
@@ -280,12 +287,14 @@ describe('production events share the batch clock with the displayed craft', () 
 
   it('leaves a batch its owner may not craft to wait when the free colleague has not earned the ware', () => {
     const base = contentWithMilitaryPlank();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId === 2 ? { ...b, workers: [{ jobType: CARPENTER, count: 2 }] } : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === 2 ? { ...b, workers: [{ jobType: CARPENTER, count: 2 }] } : b,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassMap(12, 12) });
     const { mill } = sawmill(sim, [], false);
     const owner = spawnSettler(sim, CARPENTER, 0, 0, PLANK_GATE_EARNED);
@@ -301,12 +310,14 @@ describe('production events share the batch clock with the displayed craft', () 
 
   it('credits the actual maker when a later batch finishes first', () => {
     const base = contentWithMilitaryPlank();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId === 2 ? { ...b, workers: [{ jobType: CARPENTER, count: 2 }] } : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === 2 ? { ...b, workers: [{ jobType: CARPENTER, count: 2 }] } : b,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content });
     const { mill, worker } = sawmill(sim, []);
     if (worker === null) throw new Error('missing maker');

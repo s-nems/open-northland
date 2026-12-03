@@ -49,6 +49,7 @@ import {
   stockVehicleGoods,
 } from '../../../src/systems/vehicles/index.js';
 import { type VehicleWorkFilter, vehiclesAtWork } from '../../../src/systems/vehicles/registry.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -122,10 +123,12 @@ function splitMap(): TerrainMap {
 /** The shared fixture with a home, which it otherwise lacks. */
 function homeContent() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: HOME, id: 'home', kind: 'home', homeSize: HOME_SIZE }],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: HOME, id: 'home', kind: 'home', homeSize: HOME_SIZE }],
+    }),
+  );
 }
 
 function sim(map: TerrainMap = shoreMap(), seed = 5, content = testContent()): Simulation {

@@ -9,6 +9,7 @@ import {
   EAT_CANDY_ATOMIC_ID,
   mealAtomicId,
 } from '../../../../src/systems/settlers/atomics/start.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, grassMap, justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../../fixtures/needs.js';
 import { needsOf } from '../../../fixtures/settler.js';
@@ -36,43 +37,45 @@ const LONELY: Fixed = fx.div(ONE, fx.fromInt(2));
 
 function candyContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: FOOD_EXTRA, id: 'food_extra', weight: 1 },
-      { typeId: CANDY, id: 'candy', weight: 1 },
-    ],
-    jobs: base.jobs.map((job) => {
-      if (job.typeId === CIVILIST) return { ...job, allowedAtomics: [EAT_ATOMIC_ID, EAT_CANDY_ATOMIC_ID] };
-      if (job.typeId === SOLDIER)
-        return { ...job, baseJob: CIVILIST, forbiddenAtomics: [EAT_CANDY_ATOMIC_ID] };
-      return job;
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: FOOD_EXTRA, id: 'food_extra', weight: 1 },
+        { typeId: CANDY, id: 'candy', weight: 1 },
+      ],
+      jobs: base.jobs.map((job) => {
+        if (job.typeId === CIVILIST) return { ...job, allowedAtomics: [EAT_ATOMIC_ID, EAT_CANDY_ATOMIC_ID] };
+        if (job.typeId === SOLDIER)
+          return { ...job, baseJob: CIVILIST, forbiddenAtomics: [EAT_CANDY_ATOMIC_ID] };
+        return job;
+      }),
+      tribes: base.tribes.map((tribe) =>
+        tribe.typeId !== VIKING
+          ? tribe
+          : {
+              ...tribe,
+              atomicBindings: [
+                ...tribe.atomicBindings,
+                { jobType: CIVILIST, atomicId: EAT_CANDY_ATOMIC_ID, animation: CANDY_CLIP },
+              ],
+            },
+      ),
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: CANDY_CLIP,
+          name: CANDY_CLIP,
+          length: CANDY_CLIP_TICKS,
+          events: [
+            { at: 3, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: CANDY_FOOD_UNITS },
+            { at: 4, type: ATOMIC_EVENT_CHANNEL.LEISURE, value: CANDY_COMPANY_UNITS },
+          ],
+        },
+      ],
     }),
-    tribes: base.tribes.map((tribe) =>
-      tribe.typeId !== VIKING
-        ? tribe
-        : {
-            ...tribe,
-            atomicBindings: [
-              ...tribe.atomicBindings,
-              { jobType: CIVILIST, atomicId: EAT_CANDY_ATOMIC_ID, animation: CANDY_CLIP },
-            ],
-          },
-    ),
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: CANDY_CLIP,
-        name: CANDY_CLIP,
-        length: CANDY_CLIP_TICKS,
-        events: [
-          { at: 3, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: CANDY_FOOD_UNITS },
-          { at: 4, type: ATOMIC_EVENT_CHANNEL.LEISURE, value: CANDY_COMPANY_UNITS },
-        ],
-      },
-    ],
-  });
+  );
 }
 
 function hungryCarrying(sim: Simulation, jobType: number, goodType: number): Entity {
@@ -122,13 +125,15 @@ describe('the candy eat slot', () => {
   it('counts the candy dish as a candy meal, and needs a candy clip the eater resolves', () => {
     const content = candyContent();
     expect(mealAtomicId(content, { tribe: VIKING, jobType: CIVILIST }, CANDY)).toBe(EAT_CANDY_ATOMIC_ID);
-    const unbound = parseContentSet({
-      ...content,
-      tribes: content.tribes.map((tribe) => ({
-        ...tribe,
-        atomicBindings: tribe.atomicBindings.filter((b) => b.atomicId !== EAT_CANDY_ATOMIC_ID),
-      })),
-    });
+    const unbound = parseContentSet(
+      withLooks({
+        ...content,
+        tribes: content.tribes.map((tribe) => ({
+          ...tribe,
+          atomicBindings: tribe.atomicBindings.filter((b) => b.atomicId !== EAT_CANDY_ATOMIC_ID),
+        })),
+      }),
+    );
     expect(mealAtomicId(unbound, { tribe: VIKING, jobType: CIVILIST }, FOOD_EXTRA)).toBe(EAT_ATOMIC_ID);
   });
 });

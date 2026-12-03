@@ -19,6 +19,7 @@ import { spawnLanding } from '../../../src/systems/movement/evict.js';
 import { nearestFreeCell, stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -51,31 +52,33 @@ const SEALED_WALLS = [
 const GAPPED_WALLS = SEALED_WALLS.filter((cell) => !(cell.dx === -1 && cell.dy === 3));
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: SEALED_HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 1,
-        footprint: { blocked: SEALED_WALLS, door: DOOR },
-      },
-      {
-        typeId: GAPPED_HOME,
-        id: 'home_level_01',
-        kind: 'home',
-        homeSize: 1,
-        footprint: { blocked: GAPPED_WALLS, door: DOOR },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: SEALED_HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 1,
+          footprint: { blocked: SEALED_WALLS, door: DOOR },
+        },
+        {
+          typeId: GAPPED_HOME,
+          id: 'home_level_01',
+          kind: 'home',
+          homeSize: 1,
+          footprint: { blocked: GAPPED_WALLS, door: DOOR },
+        },
+      ],
+    }),
+  );
 }
 
 interface Fixture {

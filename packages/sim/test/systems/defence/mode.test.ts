@@ -41,6 +41,7 @@ import {
   IDLE_REPLAN_PERIOD_TICKS,
   idleReplanDue,
 } from '../../../src/systems/settlers/planner/idle-replan.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { heldTrade, needsOf, setNeeds } from '../../fixtures/settler.js';
@@ -80,94 +81,96 @@ const RATION = 1;
  *  civilians each, a hut that shelters nobody, the house bow the sheltering buildings fire (bound by id,
  *  no jobType), and a short-range raider mace. */
 function defenceContent(houseBowRange = HOUSE_BOW_RANGE): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: RATION, id: 'food_simple', weight: 1 },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: CHILD, id: 'child_male' },
-      { typeId: FARMER, id: 'farmer' },
-      { typeId: SOLDIER, id: 'soldier_unarmed' },
-      { typeId: SCOUT, id: 'scout' },
-    ],
-    buildings: [
-      {
-        typeId: TOWER,
-        id: 'tower_00',
-        kind: 'tower',
-        hitpoints: 100_000,
-        shelterCapacity: TOWER_CAPACITY,
-        workers: [{ jobType: SOLDIER, count: 1 }],
-      },
-      { typeId: HUT, id: 'hut', kind: 'home', hitpoints: 1000 },
-      {
-        typeId: HALL,
-        id: 'barracks',
-        kind: 'training',
-        hitpoints: 100_000,
-        shelterCapacity: TOWER_CAPACITY,
-        footprint: {
-          blocked: Array.from({ length: 2 * HALL_HALF_LENGTH_NODES + 1 }, (_, i) => ({
-            dx: i - HALL_HALF_LENGTH_NODES,
-            dy: 0,
-          })),
-          door: { dx: 0, dy: 2 },
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: RATION, id: 'food_simple', weight: 1 },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: CHILD, id: 'child_male' },
+        { typeId: FARMER, id: 'farmer' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: SCOUT, id: 'scout' },
+      ],
+      buildings: [
+        {
+          typeId: TOWER,
+          id: 'tower_00',
+          kind: 'tower',
+          hitpoints: 100_000,
+          shelterCapacity: TOWER_CAPACITY,
+          workers: [{ jobType: SOLDIER, count: 1 }],
         },
-      },
-      {
-        typeId: KEEP,
-        id: 'tower_01',
-        kind: 'tower',
-        hitpoints: 100_000,
-        shelterCapacity: TOWER_CAPACITY,
-        workers: [{ jobType: SOLDIER, count: 1 }],
-        footprint: { blocked: keepWalls() },
-      },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    weapons: [
-      {
-        typeId: 20,
-        id: 'house_bow',
-        tribeType: VIKING,
-        munitionType: 1, // an arrow, like the extracted row - so a garrison shot really is a projectile
-        speed: 7,
-        minRange: 1,
-        maxRange: houseBowRange,
-        damage: { '0': HOUSE_BOW_DAMAGE },
-      },
-      {
-        typeId: 7,
-        id: 'viking_mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 40, '7': 25 },
-      },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        // One `jobEnables` edge makes it a tribe with an economy behind it, which is what gives its
-        // settlers needs at all; the edge itself gates nothing these cases exercise.
-        jobEnables: [{ jobType: FARMER, kind: 'job', targetId: SOLDIER }],
-        atomicBindings: [
-          { jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' },
-          { jobType: FARMER, atomicId: 10, animation: 'viking_eat' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      { id: 'viking_attack', name: 'viking_attack', length: 4 },
-      // The eat clip's single `event <at> 2 +4000`: what one ration is worth to the eater's hunger.
-      { id: 'viking_eat', name: 'viking_eat', length: 5, events: [{ at: 3, type: 2, value: 4000 }] },
-    ],
-  });
+        { typeId: HUT, id: 'hut', kind: 'home', hitpoints: 1000 },
+        {
+          typeId: HALL,
+          id: 'barracks',
+          kind: 'training',
+          hitpoints: 100_000,
+          shelterCapacity: TOWER_CAPACITY,
+          footprint: {
+            blocked: Array.from({ length: 2 * HALL_HALF_LENGTH_NODES + 1 }, (_, i) => ({
+              dx: i - HALL_HALF_LENGTH_NODES,
+              dy: 0,
+            })),
+            door: { dx: 0, dy: 2 },
+          },
+        },
+        {
+          typeId: KEEP,
+          id: 'tower_01',
+          kind: 'tower',
+          hitpoints: 100_000,
+          shelterCapacity: TOWER_CAPACITY,
+          workers: [{ jobType: SOLDIER, count: 1 }],
+          footprint: { blocked: keepWalls() },
+        },
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      weapons: [
+        {
+          typeId: 20,
+          id: 'house_bow',
+          tribeType: VIKING,
+          munitionType: 1, // an arrow, like the extracted row - so a garrison shot really is a projectile
+          speed: 7,
+          minRange: 1,
+          maxRange: houseBowRange,
+          damage: { '0': HOUSE_BOW_DAMAGE },
+        },
+        {
+          typeId: 7,
+          id: 'viking_mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 40, '7': 25 },
+        },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          // One `jobEnables` edge makes it a tribe with an economy behind it, which is what gives its
+          // settlers needs at all; the edge itself gates nothing these cases exercise.
+          jobEnables: [{ jobType: FARMER, kind: 'job', targetId: SOLDIER }],
+          atomicBindings: [
+            { jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' },
+            { jobType: FARMER, atomicId: 10, animation: 'viking_eat' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        { id: 'viking_attack', name: 'viking_attack', length: 4 },
+        // The eat clip's single `event <at> 2 +4000`: what one ration is worth to the eater's hunger.
+        { id: 'viking_eat', name: 'viking_eat', length: 5, events: [{ at: 3, type: 2, value: 4000 }] },
+      ],
+    }),
+  );
 }
 
 /** The keep's wall cells as footprint offsets: the hex ring of {@link KEEP_WALL_RING} around an even-row
@@ -793,14 +796,16 @@ describe('defending buildings share combat priority with towers and fighters', (
     (id) => {
       for (const state of ['off', 'empty', 'active'] as const) {
         const base = defenceContent();
-        const content = parseContentSet({
-          ...base,
-          buildings: base.buildings.map((b) =>
-            b.typeId === HUT
-              ? { ...b, id, kind: id === 'barracks' ? 'training' : 'storage', shelterCapacity: 2 }
-              : b,
-          ),
-        });
+        const content = parseContentSet(
+          withLooks({
+            ...base,
+            buildings: base.buildings.map((b) =>
+              b.typeId === HUT
+                ? { ...b, id, kind: id === 'barracks' ? 'training' : 'storage', shelterCapacity: 2 }
+                : b,
+            ),
+          }),
+        );
         const sim = new Simulation({ seed: 1, content, map: grass(20, 20) });
         const attacker = settlerAt(sim, 2, 4, P2, SOLDIER);
         const shelter = buildingAt(sim, 4, 4, HUT, P1);

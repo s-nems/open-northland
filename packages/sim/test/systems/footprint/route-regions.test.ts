@@ -20,6 +20,7 @@ import {
 } from '../../../src/systems/index.js';
 import { landscapeBlocks } from '../../../src/systems/landscape/view.js';
 import { createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap, grassNodeMap } from '../../fixtures/terrain.js';
@@ -458,17 +459,19 @@ const WALL_LANDSCAPE = 1;
 const LANDSCAPE_ODDS = 4;
 
 function blockerContent() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      { typeId: RING_TYPE, id: 'ring', kind: 'storage', footprint: { blocked: SEAL_RING } },
-      { typeId: OPEN_TYPE, id: 'open', kind: 'storage' },
-      { typeId: YARD_TYPE, id: 'yard', kind: 'storage', footprint: { blocked: rectangleWall(3, 7) } },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        { typeId: RING_TYPE, id: 'ring', kind: 'storage', footprint: { blocked: SEAL_RING } },
+        { typeId: OPEN_TYPE, id: 'open', kind: 'storage' },
+        { typeId: YARD_TYPE, id: 'yard', kind: 'storage', footprint: { blocked: rectangleWall(3, 7) } },
+      ],
+    }),
+  );
 }
 
 /** An unbuilt construction site of `buildingType` anchored at half-cell NODE (x, y). */

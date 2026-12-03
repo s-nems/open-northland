@@ -13,6 +13,7 @@ import {
   ATOMIC_EVENT_TYPE_TRANSFORM,
   atomicDuration,
 } from '../../../../src/systems/readviews/animations.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 
 /**
@@ -30,56 +31,58 @@ import { TEST_MANIFEST } from '../../../fixtures/content.js';
  * with `eventx` worker-drain/bracket lines (the real `*_produce_*` two-stream shape).
  */
 function animationContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-    atomicAnimations: [
-      // A harvest swing: must play to completion (uninterruptible) and pins a facing direction.
-      { id: 'viking_chop', name: 'viking_chop', length: 3, interruptible: false, startDirection: 2 },
-      // An idle: a settler may abandon it the instant a higher-priority drive fires; no pinned facing.
-      { id: 'viking_idle', name: 'viking_idle', length: 100, interruptible: true },
-      // A plain entry pinning neither - exercises the schema defaults (interruptible=false, no facing).
-      { id: 'viking_walk', name: 'viking_walk', length: 8 },
-      // An eat: one hunger-channel (2) restore, plus a value-less cue event that must sum as 0.
-      {
-        id: 'viking_eat',
-        name: 'viking_eat',
-        length: 40,
-        events: [
-          { at: 30, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: 4000 },
-          { at: 35, type: 34 }, // a cue (no value) - contributes 0, doesn't throw or skew the sum
-        ],
-      },
-      // A sleep: multiple rest-channel (1) ticks that must sum (mirrors the real per-tick +100 stream).
-      {
-        id: 'viking_sleep',
-        name: 'viking_sleep',
-        length: 100,
-        events: [
-          { at: 20, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
-          { at: 40, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
-          { at: 60, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
-        ],
-      },
-      // A produce: the real `*_produce_*` two-stream shape - plain `event` good yields alongside
-      // `eventx` lines (the worker's own need-drains while labouring + the production start/end
-      // brackets). Confirms the channel-delta sum spans both streams (it sums by `type`, not by
-      // `extended`).
-      {
-        id: 'viking_produce',
-        name: 'viking_produce',
-        length: 100,
-        events: [
-          { at: 0, type: 22, value: 0, extended: true }, // production-start bracket (eventx)
-          { at: 50, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: -100, extended: true }, // worker self-drain (eventx)
-          { at: 95, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: 50 }, // a plain `event` on the same channel
-          { at: 99, type: 23, value: 0, extended: true }, // production-end bracket (eventx)
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+      atomicAnimations: [
+        // A harvest swing: must play to completion (uninterruptible) and pins a facing direction.
+        { id: 'viking_chop', name: 'viking_chop', length: 3, interruptible: false, startDirection: 2 },
+        // An idle: a settler may abandon it the instant a higher-priority drive fires; no pinned facing.
+        { id: 'viking_idle', name: 'viking_idle', length: 100, interruptible: true },
+        // A plain entry pinning neither - exercises the schema defaults (interruptible=false, no facing).
+        { id: 'viking_walk', name: 'viking_walk', length: 8 },
+        // An eat: one hunger-channel (2) restore, plus a value-less cue event that must sum as 0.
+        {
+          id: 'viking_eat',
+          name: 'viking_eat',
+          length: 40,
+          events: [
+            { at: 30, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: 4000 },
+            { at: 35, type: 34 }, // a cue (no value) - contributes 0, doesn't throw or skew the sum
+          ],
+        },
+        // A sleep: multiple rest-channel (1) ticks that must sum (mirrors the real per-tick +100 stream).
+        {
+          id: 'viking_sleep',
+          name: 'viking_sleep',
+          length: 100,
+          events: [
+            { at: 20, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
+            { at: 40, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
+            { at: 60, type: ATOMIC_EVENT_CHANNEL.REST, value: 100 },
+          ],
+        },
+        // A produce: the real `*_produce_*` two-stream shape - plain `event` good yields alongside
+        // `eventx` lines (the worker's own need-drains while labouring + the production start/end
+        // brackets). Confirms the channel-delta sum spans both streams (it sums by `type`, not by
+        // `extended`).
+        {
+          id: 'viking_produce',
+          name: 'viking_produce',
+          length: 100,
+          events: [
+            { at: 0, type: 22, value: 0, extended: true }, // production-start bracket (eventx)
+            { at: 50, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: -100, extended: true }, // worker self-drain (eventx)
+            { at: 95, type: ATOMIC_EVENT_CHANNEL.HUNGER, value: 50 }, // a plain `event` on the same channel
+            { at: 99, type: 23, value: 0, extended: true }, // production-end bracket (eventx)
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 describe('atomicDuration', () => {
@@ -89,23 +92,25 @@ describe('atomicDuration', () => {
   const PICKUP = 22;
   const UNBOUND_ATOMIC = 99;
   function boundContent(): ContentSet {
-    return parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [
-        { typeId: CIVILIST, id: 'civilian' },
-        { typeId: CARRIER, id: 'carrier', baseJob: CIVILIST },
-      ],
-      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-      tribes: [
-        {
-          typeId: VIKING,
-          id: 'viking',
-          atomicBindings: [{ jobType: CIVILIST, atomicId: PICKUP, animation: 'viking_civilist_pickup' }],
-        },
-      ],
-      atomicAnimations: [{ id: 'viking_civilist_pickup', name: 'viking_civilist_pickup', length: 20 }],
-    });
+    return parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [
+          { typeId: CIVILIST, id: 'civilian' },
+          { typeId: CARRIER, id: 'carrier', baseJob: CIVILIST },
+        ],
+        buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+        tribes: [
+          {
+            typeId: VIKING,
+            id: 'viking',
+            atomicBindings: [{ jobType: CIVILIST, atomicId: PICKUP, animation: 'viking_civilist_pickup' }],
+          },
+        ],
+        atomicAnimations: [{ id: 'viking_civilist_pickup', name: 'viking_civilist_pickup', length: 20 }],
+      }),
+    );
   }
 
   it('plays the civilian clip length for a trade that binds none itself', () => {
@@ -178,30 +183,32 @@ describe('isStrokeCountedAtomic', () => {
     events: type === undefined ? [] : [{ at: 20, type }],
   });
   function gatherContent(): ContentSet {
-    return parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: COLLECTOR, id: 'collector' }],
-      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-      tribes: [
-        {
-          typeId: VIKING,
-          id: 'viking',
-          atomicBindings: [
-            { jobType: COLLECTOR, atomicId: FELL, animation: 'harvest_tree' },
-            { jobType: COLLECTOR, atomicId: MINE, animation: 'harvest_stone' },
-            { jobType: COLLECTOR, atomicId: PICK, animation: 'harvest_mushroom' },
-            { jobType: COLLECTOR, atomicId: BARE, animation: 'harvest_bare' },
-          ],
-        },
-      ],
-      atomicAnimations: [
-        clipWith('harvest_tree', ATOMIC_EVENT_TYPE_TRANSFORM),
-        clipWith('harvest_stone', ATOMIC_EVENT_TYPE_SPLIT_UP),
-        clipWith('harvest_mushroom', ATOMIC_EVENT_TYPE_PICKUP),
-        clipWith('harvest_bare'),
-      ],
-    });
+    return parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [{ typeId: COLLECTOR, id: 'collector' }],
+        buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+        tribes: [
+          {
+            typeId: VIKING,
+            id: 'viking',
+            atomicBindings: [
+              { jobType: COLLECTOR, atomicId: FELL, animation: 'harvest_tree' },
+              { jobType: COLLECTOR, atomicId: MINE, animation: 'harvest_stone' },
+              { jobType: COLLECTOR, atomicId: PICK, animation: 'harvest_mushroom' },
+              { jobType: COLLECTOR, atomicId: BARE, animation: 'harvest_bare' },
+            ],
+          },
+        ],
+        atomicAnimations: [
+          clipWith('harvest_tree', ATOMIC_EVENT_TYPE_TRANSFORM),
+          clipWith('harvest_stone', ATOMIC_EVENT_TYPE_SPLIT_UP),
+          clipWith('harvest_mushroom', ATOMIC_EVENT_TYPE_PICKUP),
+          clipWith('harvest_bare'),
+        ],
+      }),
+    );
   }
 
   it('counts strokes on a transform or split-up clip', () => {

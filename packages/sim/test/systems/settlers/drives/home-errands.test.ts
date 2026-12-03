@@ -23,6 +23,7 @@ import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/sy
 import { isServedAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { hexNodeDistance } from '../../../../src/systems/spatial/metric.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, grassMap, justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../../fixtures/needs.js';
 import { needsOf } from '../../../fixtures/settler.js';
@@ -80,39 +81,41 @@ const MEAL_WEAR = 7;
  *  clip's rest pulses. */
 function homeContent({ restfulBed = true } = {}): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: FURNITURE_PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: FURNITURE_PIECE, sleep: SLEEP_WEAR, meal: MEAL_WEAR },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: FURNITURE_PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: FURNITURE_PIECE, sleep: SLEEP_WEAR, meal: MEAL_WEAR },
+          },
         },
-      },
-    ],
-    buildings: [
-      ...base.buildings,
-      // The larder slot is what lets the at-home chain feed the sleeper as well as rest it.
-      {
-        typeId: HOME_TYPE,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 2,
-        furnishedFamilies: 1,
-        stock: [{ goodType: FOOD, capacity: 5 }],
-      },
-    ],
-    atomicAnimations: base.atomicAnimations.map((clip) =>
-      restfulBed || clip.name !== 'viking_sleep'
-        ? clip
-        : { ...clip, events: clip.events.filter((event) => event.type !== ATOMIC_EVENT_CHANNEL.REST) },
-    ),
-  });
+      ],
+      buildings: [
+        ...base.buildings,
+        // The larder slot is what lets the at-home chain feed the sleeper as well as rest it.
+        {
+          typeId: HOME_TYPE,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 2,
+          furnishedFamilies: 1,
+          stock: [{ goodType: FOOD, capacity: 5 }],
+        },
+      ],
+      atomicAnimations: base.atomicAnimations.map((clip) =>
+        restfulBed || clip.name !== 'viking_sleep'
+          ? clip
+          : { ...clip, events: clip.events.filter((event) => event.type !== ATOMIC_EVENT_CHANNEL.REST) },
+      ),
+    }),
+  );
 }
 
 function simWithHomes(content: ContentSet = homeContent(), width = 8): Simulation {

@@ -46,6 +46,7 @@ import {
   vehicleStockGood,
 } from '../../../src/systems/vehicles/index.js';
 import { economyContent } from '../../fixtures/content/economy.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -338,23 +339,25 @@ describe('footprint', () => {
     expect(blocked.has(terrain.nodeAt(12, 12))).toBe(true);
     expect(blocked.has(terrain.nodeAt(13, 12))).toBe(true);
     expect(blocked.size).toBe(1 + 7);
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      ...economyContent,
-      buildings: [
-        ...economyContent.buildings,
-        {
-          typeId: HUT,
-          id: 'hut',
-          kind: 'workplace',
-          footprint: {
-            blocked: [{ dx: 0, dy: 0 }],
-            familyBody: [{ dx: 0, dy: 0 }],
-            reserved: [{ dx: 0, dy: 0 }],
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        ...economyContent,
+        buildings: [
+          ...economyContent.buildings,
+          {
+            typeId: HUT,
+            id: 'hut',
+            kind: 'workplace',
+            footprint: {
+              blocked: [{ dx: 0, dy: 0 }],
+              familyBody: [{ dx: 0, dy: 0 }],
+              reserved: [{ dx: 0, dy: 0 }],
+            },
           },
-        },
-      ],
-    });
+        ],
+      }),
+    );
     const ctx = { ...ctxOf(s), content };
     expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 4, 4)).toBe(true);
     expect(canPlaceBuilding(s.world, ctx, terrain, HUT, undefined, 13, 12)).toBe(true);

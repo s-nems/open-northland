@@ -18,6 +18,7 @@ import { takeRallyPost } from '../../../src/systems/orders/rally-point.js';
 import { WORK_FLAG_SNAP_MAX_RADIUS } from '../../../src/systems/orders/work/selection.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/needs.js';
 
@@ -46,19 +47,21 @@ const FAR_BANK = { x: 2 * WATER_TO + 6, y: 8 } as const;
 
 function content(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      // A LEARN house that employs haulers: what `isBarracksType` tells from the school.
-      {
-        typeId: BARRACKS_TYPE,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER_JOB, count: 4 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        // A LEARN house that employs haulers: what `isBarracksType` tells from the school.
+        {
+          typeId: BARRACKS_TYPE,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER_JOB, count: 4 }],
+        },
+      ],
+    }),
+  );
 }
 
 function twoBanks(): TerrainMap {

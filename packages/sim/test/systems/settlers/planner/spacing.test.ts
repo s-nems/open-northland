@@ -32,6 +32,7 @@ import { constructionWorkCells, dynamicBlockOverlay } from '../../../../src/syst
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { openWorkCells } from '../../../../src/systems/settlers/planner/work-cells.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { settlerAt as spawnSettler } from '../../../fixtures/settler.js';
@@ -247,35 +248,37 @@ const HOME_BODY: readonly FootprintCell[] = [
 /** Content with a builder trade and a home whose cost is 2× stone + 1× wood (12 hammer swings), with
  *  a walk-blocking footprint and a named door that construction work deliberately does not converge on. */
 function builderSiteContent(blocked: readonly FootprintCell[] | null = HOME_BODY): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    buildings: [
-      {
-        typeId: HOUSE,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 2,
-        construction: [
-          { goodType: STONE, amount: 2 },
-          { goodType: WOOD, amount: 1 },
-        ],
-        ...(blocked === null ? {} : { footprint: { blocked, door: { dx: 0, dy: 2 } } }),
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      buildings: [
+        {
+          typeId: HOUSE,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 2,
+          construction: [
+            { goodType: STONE, amount: 2 },
+            { goodType: WOOD, amount: 1 },
+          ],
+          ...(blocked === null ? {} : { footprint: { blocked, door: { dx: 0, dy: 2 } } }),
+        },
+      ],
+    }),
+  );
 }
 
 /** An under-construction site at half-cell NODE (x,y) with its FULL material cost already delivered,

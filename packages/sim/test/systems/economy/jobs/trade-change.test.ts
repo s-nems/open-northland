@@ -16,6 +16,7 @@ import { applyTradeChange } from '../../../../src/systems/economy/jobs/trade-cha
 import { equipFromStore } from '../../../../src/systems/settlers/atomics/effects/goods/equip.js';
 import { takeUpWeaponGood } from '../../../../src/systems/settlers/atomics/effects/goods/weapon-class.js';
 import { createSettler } from '../../../../src/systems/spawn/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 
@@ -33,63 +34,65 @@ const STRIKE_EVENT = 25;
 /** Two spear classes of one tribe, told apart by their weapon good, reach and swing. */
 function spearContent() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    jobs: [
-      ...base.jobs.filter((j) => j.typeId !== WOOD && j.typeId !== IRON),
-      { typeId: WOOD, id: 'soldier_spear_wooden' },
-      { typeId: IRON, id: 'soldier_spear' },
-    ],
-    goods: [
-      ...base.goods,
-      { typeId: WOOD_GOOD, id: 'wooden_weapon' },
-      { typeId: IRON_GOOD, id: 'iron_weapon' },
-    ],
-    tribes: [
-      ...base.tribes.filter((t) => t.typeId !== TRIBE),
-      {
-        typeId: TRIBE,
-        id: 'spear_test',
-        atomicBindings: [
-          { jobType: WOOD, atomicId: STRIKE_ATOMIC, animation: 'five_strikes' },
-          { jobType: IRON, atomicId: STRIKE_ATOMIC, animation: 'one_strike' },
-        ],
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: 4,
-        id: 'wooden_spear',
-        tribeType: TRIBE,
-        jobType: WOOD,
-        goodType: WOOD_GOOD,
-        minRange: 1,
-        maxRange: 3,
-        damage: { '0': 500 },
-      },
-      {
-        typeId: 5,
-        id: 'iron_spear',
-        tribeType: TRIBE,
-        jobType: IRON,
-        goodType: IRON_GOOD,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 3800 },
-      },
-    ],
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'five_strikes',
-        name: 'five_strikes',
-        length: 59,
-        events: [30, 35, 40, 45, 50].map((at) => ({ at, type: STRIKE_EVENT })),
-      },
-      { id: 'one_strike', name: 'one_strike', length: 27, events: [{ at: 12, type: STRIKE_EVENT }] },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [
+        ...base.jobs.filter((j) => j.typeId !== WOOD && j.typeId !== IRON),
+        { typeId: WOOD, id: 'soldier_spear_wooden' },
+        { typeId: IRON, id: 'soldier_spear' },
+      ],
+      goods: [
+        ...base.goods,
+        { typeId: WOOD_GOOD, id: 'wooden_weapon' },
+        { typeId: IRON_GOOD, id: 'iron_weapon' },
+      ],
+      tribes: [
+        ...base.tribes.filter((t) => t.typeId !== TRIBE),
+        {
+          typeId: TRIBE,
+          id: 'spear_test',
+          atomicBindings: [
+            { jobType: WOOD, atomicId: STRIKE_ATOMIC, animation: 'five_strikes' },
+            { jobType: IRON, atomicId: STRIKE_ATOMIC, animation: 'one_strike' },
+          ],
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: 4,
+          id: 'wooden_spear',
+          tribeType: TRIBE,
+          jobType: WOOD,
+          goodType: WOOD_GOOD,
+          minRange: 1,
+          maxRange: 3,
+          damage: { '0': 500 },
+        },
+        {
+          typeId: 5,
+          id: 'iron_spear',
+          tribeType: TRIBE,
+          jobType: IRON,
+          goodType: IRON_GOOD,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 3800 },
+        },
+      ],
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'five_strikes',
+          name: 'five_strikes',
+          length: 59,
+          events: [30, 35, 40, 45, 50].map((at) => ({ at, type: STRIKE_EVENT })),
+        },
+        { id: 'one_strike', name: 'one_strike', length: 27, events: [{ at: 12, type: STRIKE_EVENT }] },
+      ],
+    }),
+  );
 }
 
 function spawn(sim: Simulation, jobType: number): Entity {

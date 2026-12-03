@@ -6,6 +6,7 @@ import { homeBuildings } from '../../../../../src/systems/ai-shared/home-roster.
 import { FIT_PER_HOME } from '../../../../../src/systems/computer-player/build-order/ground/room.js';
 import { filledTowersWait } from '../../../../../src/systems/computer-player/build-order/towers/filled-towers.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
   ctxOf,
@@ -29,21 +30,23 @@ const TOWER_WOOD = 2;
 const SITE_DX = 10;
 
 const base = aiContent();
-const content = parseContentSet({
-  ...base,
-  buildings: [
-    ...base.buildings,
-    {
-      typeId: LOWER_TOWER_TYPE,
-      id: 'tower_00',
-      kind: 'tower',
-      construction: [
-        { goodType: STONE, amount: TOWER_STONE },
-        { goodType: WOOD, amount: TOWER_WOOD },
-      ],
-    },
-  ],
-});
+const content = parseContentSet(
+  withLooks({
+    ...base,
+    buildings: [
+      ...base.buildings,
+      {
+        typeId: LOWER_TOWER_TYPE,
+        id: 'tower_00',
+        kind: 'tower',
+        construction: [
+          { goodType: STONE, amount: TOWER_STONE },
+          { goodType: WOOD, amount: TOWER_WOOD },
+        ],
+      },
+    ],
+  }),
+);
 
 /** A seat whose last review saw `freeZones` and whose base stores `stone` and `wood`. */
 function seat(freeZones: number, stone: number, wood: number): Simulation {

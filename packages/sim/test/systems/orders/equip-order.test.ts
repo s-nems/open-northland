@@ -38,6 +38,7 @@ import { equipGood, unequipGood } from '../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { EQUIP_FETCH_SEARCHES_PER_PASS } from '../../../src/systems/settlers/planner/pass.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { heldTrade } from '../../fixtures/settler.js';
@@ -113,20 +114,22 @@ function upgradeableForgeSim(): Simulation {
     ],
     upgradeTarget: FORGE_UPGRADE,
   };
-  const content = parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      forge,
-      {
-        ...forge,
-        typeId: FORGE_UPGRADE,
-        id: 'forge_01',
-        construction: [{ goodType: WOOD, amount: 1 }],
-        upgradeTarget: undefined,
-      },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        forge,
+        {
+          ...forge,
+          typeId: FORGE_UPGRADE,
+          id: 'forge_01',
+          construction: [{ goodType: WOOD, amount: 1 }],
+          upgradeTarget: undefined,
+        },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassMap(16, 6) });
   setNeedsEnabled(sim.world, false);
   return sim;
@@ -162,7 +165,7 @@ function walledForgeSim(): Simulation {
       door: { dx: 1, dy: 0 },
     },
   };
-  const content = parseContentSet({ ...base, buildings: [...base.buildings, forge] });
+  const content = parseContentSet(withLooks({ ...base, buildings: [...base.buildings, forge] }));
   const sim = new Simulation({ seed: 1, content, map: grassMap(64, 8) });
   setNeedsEnabled(sim.world, false);
   sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
@@ -252,33 +255,35 @@ function armouryAt(sim: Simulation, x: number, y: number): Entity {
  *  scan would slip past it. */
 function brewhouseContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BREWHOUSE,
-        id: 'brewhouse',
-        kind: 'workplace',
-        workers: [{ jobType: CARPENTER, count: 1 }],
-        stock: [
-          { goodType: WOOD, capacity: 10, input: false },
-          { goodType: SHOES, capacity: 10, input: false },
-          { goodType: MEAD, capacity: 10, input: false },
-        ],
-        recipes: [
-          {
-            inputs: [
-              { goodType: WOOD, amount: 1 },
-              { goodType: SHOES, amount: 1 },
-            ],
-            outputs: [{ goodType: MEAD, amount: 1 }],
-            ticks: 20,
-          },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BREWHOUSE,
+          id: 'brewhouse',
+          kind: 'workplace',
+          workers: [{ jobType: CARPENTER, count: 1 }],
+          stock: [
+            { goodType: WOOD, capacity: 10, input: false },
+            { goodType: SHOES, capacity: 10, input: false },
+            { goodType: MEAD, capacity: 10, input: false },
+          ],
+          recipes: [
+            {
+              inputs: [
+                { goodType: WOOD, amount: 1 },
+                { goodType: SHOES, amount: 1 },
+              ],
+              outputs: [{ goodType: MEAD, amount: 1 }],
+              ticks: 20,
+            },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 /** A built brewhouse holding the given stock. */

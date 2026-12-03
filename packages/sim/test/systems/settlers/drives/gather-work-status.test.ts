@@ -1,3 +1,4 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -14,6 +15,7 @@ import {
 } from '../../../../src/components/index.js';
 import { type Fixed, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { settlerAt } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -83,17 +85,19 @@ describe('selected gatherer work diagnostics', () => {
 
   it('reports blocked approaches when a building covers the resource work cell', () => {
     const base = testContent();
-    const content = {
-      ...base,
-      buildings: base.buildings.map((building) =>
-        building.typeId === 9
-          ? {
-              ...building,
-              footprint: { blocked: [{ dx: 0, dy: 0 }], familyBody: [], reserved: [], workArea: [] },
-            }
-          : building,
-      ),
-    };
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((building) =>
+          building.typeId === 9
+            ? {
+                ...building,
+                footprint: { blocked: [{ dx: 0, dy: 0 }], familyBody: [], reserved: [], workArea: [] },
+              }
+            : building,
+        ),
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(20, 12) });
     const entity = worker(sim);
     tree(sim, 5, 4);

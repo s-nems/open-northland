@@ -13,6 +13,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { atomicSystem, CHILD_MALE, interactionNode, needBar } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../../fixtures/context.js';
 import { grassMap, needsSettlerAt } from '../../../fixtures/needs.js';
@@ -71,19 +72,21 @@ function playClip(sim: Simulation, e: Entity, atomicId: number, ticks: number): 
 /** Test content plus {@link HOUSE_TYPE}. */
 function houseContent() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: HOUSE_TYPE,
-        id: 'need_events_house',
-        kind: 'home',
-        homeSize: 1,
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: HOUSE_DOOR },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: HOUSE_TYPE,
+          id: 'need_events_house',
+          kind: 'home',
+          homeSize: 1,
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: HOUSE_DOOR },
+        },
+      ],
+    }),
+  );
 }
 
 /** A finished house of {@link HOUSE_TYPE} at {@link HOUSE_ANCHOR}, and the node its door stands on. */

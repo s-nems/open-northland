@@ -1,3 +1,4 @@
+import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { FOG_MODE, type FogMode, Position, Rider } from '../../../../src/components/index.js';
 import type { Simulation } from '../../../../src/index.js';
@@ -11,6 +12,7 @@ import {
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { FOG_STATE, VISION_CADENCE_TICKS } from '../../../../src/systems/vision/index.js';
 import { allyVision } from '../../../fixtures/allies.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -344,10 +346,7 @@ describe('FindHumans, FindHouses and FindAnimals', () => {
 
 describe('ExploreArea object areas', () => {
   it('reveals a foreign house build area when its anchor lies in the hexagon, and preserves it in a save', () => {
-    const content = testContent();
-    const house = content.buildings.find((type) => type.typeId === HEADQUARTERS);
-    if (house === undefined) throw new Error('fixture house missing');
-    house.footprint = {
+    const footprint = {
       blocked: [{ dx: 0, dy: 0 }],
       familyBody: [{ dx: 0, dy: 0 }],
       reserved: [
@@ -356,6 +355,15 @@ describe('ExploreArea object areas', () => {
       ],
       workArea: [],
     };
+    const base = testContent();
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((type) =>
+          type.typeId === HEADQUARTERS ? { ...type, footprint } : type,
+        ),
+      }),
+    );
     const sim = scriptedSim([firingMission([explore(OWNER, POINT, 1)])], content);
     sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
     houseAt(sim, RIVAL, POINT, MARK);

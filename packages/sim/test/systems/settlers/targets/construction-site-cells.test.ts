@@ -4,6 +4,7 @@ import { Building, Owner, Position, UnderConstruction } from '../../../../src/co
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../../src/index.js';
 import { collectTargets } from '../../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../../fixtures/terrain.js';
@@ -18,20 +19,22 @@ const WOOD = 1;
 
 function yardContent() {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: VEHICLE_YARD,
-        id: 'handcart_yard',
-        kind: 'vehicle',
-        vehicleType: HANDCART,
-        construction: [{ goodType: WOOD, amount: 1 }],
-        hitpoints: 100,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: VEHICLE_YARD,
+          id: 'handcart_yard',
+          kind: 'vehicle',
+          vehicleType: HANDCART,
+          construction: [{ goodType: WOOD, amount: 1 }],
+          hitpoints: 100,
+        },
+      ],
+    }),
+  );
 }
 
 function siteAt(sim: Simulation, x: number, y: number): Entity {

@@ -28,6 +28,7 @@ import { isInside } from '../../../../src/systems/settlers/indoors.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../../src/systems/settlers/planner/idle-replan.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassMap } from '../../../fixtures/needs.js';
 
@@ -80,63 +81,65 @@ function coinDrillContent(seats?: number): ContentSet {
     maxRange: 2,
     damage: { '0': 50 },
   });
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: COIN_GOOD, id: 'coin', weight: 1 }],
-    jobs: [
-      ...base.jobs,
-      { typeId: SPEAR_JOB, id: 'soldier_spear_wooden', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
-      { typeId: SWORD_JOB, id: 'soldier_sword_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
-      { typeId: LONG_SWORD_JOB, id: 'soldier_sword_long', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
-      { typeId: BOW_JOB, id: 'soldier_bow_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
-    ],
-    weapons: [
-      ...base.weapons,
-      weapon(40, SPEAR_JOB, WEAPON_CLASS.SPEAR),
-      weapon(41, SWORD_JOB, WEAPON_CLASS.SWORD),
-      weapon(42, BOW_JOB, WEAPON_CLASS.BOW),
-      weapon(43, LONG_SWORD_JOB, WEAPON_CLASS.SWORD),
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BARRACKS_TYPE,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER_JOB, count: 4 }],
-        stock: [{ goodType: COIN_GOOD, capacity: 100, input: true }],
-        ...(seats === undefined ? {} : { schoolSize: seats }),
-      },
-      {
-        typeId: HUT_TYPE,
-        id: 'hut',
-        kind: 'workplace',
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
-      },
-    ],
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_soldier_train',
-        name: 'viking_soldier_train',
-        length: TRAIN_CLIP_TICKS,
-        events: [
-          { at: COIN_FRAME, type: 30, value: -1 },
-          { at: POINTS_FRAME, type: 29, value: POINTS_PER_COIN },
-        ],
-      },
-    ],
-    tribes: [
-      {
-        ...viking,
-        atomicBindings: [
-          ...viking.atomicBindings,
-          { jobType: SOLDIER_JOB, atomicId: TRAIN_ATOMIC, animation: 'viking_soldier_train' },
-        ],
-      },
-      ...base.tribes.slice(1),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: COIN_GOOD, id: 'coin', weight: 1 }],
+      jobs: [
+        ...base.jobs,
+        { typeId: SPEAR_JOB, id: 'soldier_spear_wooden', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+        { typeId: SWORD_JOB, id: 'soldier_sword_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+        { typeId: LONG_SWORD_JOB, id: 'soldier_sword_long', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+        { typeId: BOW_JOB, id: 'soldier_bow_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+      ],
+      weapons: [
+        ...base.weapons,
+        weapon(40, SPEAR_JOB, WEAPON_CLASS.SPEAR),
+        weapon(41, SWORD_JOB, WEAPON_CLASS.SWORD),
+        weapon(42, BOW_JOB, WEAPON_CLASS.BOW),
+        weapon(43, LONG_SWORD_JOB, WEAPON_CLASS.SWORD),
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BARRACKS_TYPE,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER_JOB, count: 4 }],
+          stock: [{ goodType: COIN_GOOD, capacity: 100, input: true }],
+          ...(seats === undefined ? {} : { schoolSize: seats }),
+        },
+        {
+          typeId: HUT_TYPE,
+          id: 'hut',
+          kind: 'workplace',
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 2, dy: 0 } },
+        },
+      ],
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_soldier_train',
+          name: 'viking_soldier_train',
+          length: TRAIN_CLIP_TICKS,
+          events: [
+            { at: COIN_FRAME, type: 30, value: -1 },
+            { at: POINTS_FRAME, type: 29, value: POINTS_PER_COIN },
+          ],
+        },
+      ],
+      tribes: [
+        {
+          ...viking,
+          atomicBindings: [
+            ...viking.atomicBindings,
+            { jobType: SOLDIER_JOB, atomicId: TRAIN_ATOMIC, animation: 'viking_soldier_train' },
+          ],
+        },
+        ...base.tribes.slice(1),
+      ],
+    }),
+  );
 }
 
 function freshSim(seats?: number): Simulation {

@@ -8,6 +8,7 @@ import { positionOfNode } from '../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { collectStandOf } from '../../../src/systems/footprint/index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -39,40 +40,42 @@ const DOOR = { dx: -1, dy: 1 } as const;
 const CRANK = { x: 18, y: 10 } as const;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: WATER, id: 'water' },
-    ],
-    jobs: [{ typeId: CIVILIST, id: 'civilian' }],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: WELL,
-        id: 'work_well_00',
-        kind: 'workplace',
-        stock: [{ goodType: WATER, capacity: 1 }],
-        produces: [WATER],
-        collectAtomic: PUMP,
-        refillsOwnStock: true,
-        footprint: { blocked: BLOCKED, door: DOOR },
-      },
-    ],
-    gfxInHousePrograms: [
-      {
-        tribe: VIKING,
-        job: CIVILIST,
-        action: PUMP,
-        entries: [
-          { kind: 'walk', dir: 3, goodType: 0, x: -16, y: 22, from: 0, to: 0 },
-          { kind: 'walk', dir: 5, goodType: 0, x: CRANK.x, y: CRANK.y, from: 0, to: 15 },
-          { kind: 'clip', action: PUMP, subId: 1, dir: 4, from: 15, to: 90 },
-          { kind: 'walk', dir: 3, goodType: WATER, x: -16, y: 22, from: 90, to: 100 },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: WATER, id: 'water' },
+      ],
+      jobs: [{ typeId: CIVILIST, id: 'civilian' }],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: WELL,
+          id: 'work_well_00',
+          kind: 'workplace',
+          stock: [{ goodType: WATER, capacity: 1 }],
+          produces: [WATER],
+          collectAtomic: PUMP,
+          refillsOwnStock: true,
+          footprint: { blocked: BLOCKED, door: DOOR },
+        },
+      ],
+      gfxInHousePrograms: [
+        {
+          tribe: VIKING,
+          job: CIVILIST,
+          action: PUMP,
+          entries: [
+            { kind: 'walk', dir: 3, goodType: 0, x: -16, y: 22, from: 0, to: 0 },
+            { kind: 'walk', dir: 5, goodType: 0, x: CRANK.x, y: CRANK.y, from: 0, to: 15 },
+            { kind: 'clip', action: PUMP, subId: 1, dir: 4, from: 15, to: 90 },
+            { kind: 'walk', dir: 3, goodType: WATER, x: -16, y: 22, from: 90, to: 100 },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 function wellOf(tribe: number): { sim: Simulation; terrain: TerrainGraph; well: Entity } {

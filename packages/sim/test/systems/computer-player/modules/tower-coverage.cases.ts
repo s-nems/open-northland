@@ -1,4 +1,4 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, mapBriefOf, Settler } from '../../../../src/components/index.js';
 import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../../../src/index.js';
@@ -39,6 +39,7 @@ import {
 } from '../../../../src/systems/computer-player/military/deadline.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -320,7 +321,7 @@ describe('build-order tower and store coverage', () => {
       shelterCapacity: upper.shelterCapacity / 2,
       upgradeTarget: TOWER_TYPE,
     };
-    const content = { ...base, buildings: [...base.buildings, lower] };
+    const content = parseContentSet(withLooks({ ...base, buildings: [...base.buildings, lower] }));
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(160, 32) });
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
     placeHq(sim);

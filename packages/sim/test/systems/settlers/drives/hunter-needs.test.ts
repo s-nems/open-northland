@@ -17,6 +17,7 @@ import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { combatContent } from '../../../fixtures/content/combat.js';
 import { economyContent } from '../../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../../fixtures/content/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { societyContent } from '../../../fixtures/content/societies.js';
 import { justAbove, NEED_DRIVE_THRESHOLD } from '../../../fixtures/needs.js';
 import { setNeeds } from '../../../fixtures/settler.js';
@@ -40,15 +41,17 @@ const MAP_WIDE_GROUND_RADIUS = 128;
 
 /** The test content with the fixture spear made a ranged weapon, so the hunter shoots from its band. */
 function huntContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...societyContent,
-    ...combatContent,
-    weapons: combatContent.weapons.map((w) =>
-      w.id === 'test_spear' ? { ...w, munitionType: 1, speed: 8 } : w,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...societyContent,
+      ...combatContent,
+      weapons: combatContent.weapons.map((w) =>
+        w.id === 'test_spear' ? { ...w, munitionType: 1, speed: 8 } : w,
+      ),
+    }),
+  );
 }
 
 /** A hunter posted on its own node, with a flag-bound hunting ground spanning the map. */

@@ -29,6 +29,7 @@ import { constructionWorkCell, dynamicBlockOverlay, plannerSystem } from '../../
 import { prayAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../../src/systems/settlers/targets/workplaces.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { setNeeds, settlerAt } from '../../../fixtures/settler.js';
@@ -45,47 +46,51 @@ function scenario(tribe = 1, unchangedDoor = false) {
     door: { dx: door, dy: 0 },
     blocked: [-2, -1, 0, 1, 2].filter((x) => x !== door && (grown || x === 0)).map((dx) => ({ dx, dy: 0 })),
   });
-  const content = parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: 99,
-        id: 'oil',
-        homeQuality: {
-          effect: 'piety',
-          capacity: 1000,
-          deliveryValue: 1000,
-          useCost: 1,
-          fetchBelow: 100,
-          minimumHomeLevel: 0,
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          typeId: 99,
+          id: 'oil',
+          homeQuality: {
+            effect: 'piety',
+            capacity: 1000,
+            deliveryValue: 1000,
+            useCost: 1,
+            fetchBelow: 100,
+            minimumHomeLevel: 0,
+          },
         },
-      },
-    ],
-    jobs: base.jobs.map((job) => (job.typeId === 7 ? { ...job, id: 'builder', allowedAtomics: [39] } : job)),
-    tribes: [...base.tribes, { ...base.tribes[0], typeId: 7, id: 'egypt' }],
-    buildings: [
-      ...base.buildings.filter((b) => b.typeId !== 2),
-      {
-        typeId: 2,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 1,
-        upgradeTarget: 98,
-        footprint: footprint(-2, false),
-        tribeVariants: [{ tribe: 7, footprint: footprint(2, false) }],
-      },
-      {
-        typeId: 98,
-        id: 'home_large',
-        kind: 'home',
-        homeSize: 2,
-        construction: [{ goodType: 1, amount: 1 }],
-        footprint: footprint(unchangedDoor ? -2 : 2, true),
-        tribeVariants: [{ tribe: 7, footprint: footprint(unchangedDoor ? 2 : -2, true) }],
-      },
-    ],
-  });
+      ],
+      jobs: base.jobs.map((job) =>
+        job.typeId === 7 ? { ...job, id: 'builder', allowedAtomics: [39] } : job,
+      ),
+      tribes: [...base.tribes, { ...base.tribes[0], typeId: 7, id: 'egypt' }],
+      buildings: [
+        ...base.buildings.filter((b) => b.typeId !== 2),
+        {
+          typeId: 2,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 1,
+          upgradeTarget: 98,
+          footprint: footprint(-2, false),
+          tribeVariants: [{ tribe: 7, footprint: footprint(2, false) }],
+        },
+        {
+          typeId: 98,
+          id: 'home_large',
+          kind: 'home',
+          homeSize: 2,
+          construction: [{ goodType: 1, amount: 1 }],
+          footprint: footprint(unchangedDoor ? -2 : 2, true),
+          tribeVariants: [{ tribe: 7, footprint: footprint(unchangedDoor ? 2 : -2, true) }],
+        },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(128, 40) });
   const home = sim.world.create();
   sim.world.add(home, Position, positionOfNode(90, 20));

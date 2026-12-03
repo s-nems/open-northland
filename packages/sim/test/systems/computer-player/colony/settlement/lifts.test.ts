@@ -11,6 +11,7 @@ import {
   colonyWorld,
   looseColonyEnv,
 } from '../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   BAKERY_TOP_TYPE,
   BAKERY_TYPE,
@@ -40,19 +41,21 @@ const TOWER_BASE_TYPE = 97;
 /** {@link colonyContent} with a level-1 tower whose lift to the level-2 tower costs that tower's bill. */
 function towerContent(): ContentSet {
   const base = colonyContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: TOWER_BASE_TYPE,
-        id: 'tower_00',
-        kind: 'tower',
-        upgradeTarget: TOWER_TYPE,
-        construction: [{ goodType: WOOD, amount: LIFT_WOOD }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: TOWER_BASE_TYPE,
+          id: 'tower_00',
+          kind: 'tower',
+          upgradeTarget: TOWER_TYPE,
+          construction: [{ goodType: WOOD, amount: LIFT_WOOD }],
+        },
+      ],
+    }),
+  );
 }
 
 function placed(sim: Simulation, buildingType: number, at: { x: number; y: number }): Entity {

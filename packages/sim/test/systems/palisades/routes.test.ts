@@ -40,6 +40,7 @@ import { ARMOR_MATERIAL, MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../src/sy
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -147,36 +148,38 @@ function wallBreakingContent(): ContentSet {
     ...w,
     damage: { ...w.damage, [ARMOR_MATERIAL.HOUSE]: HOUSE_DAMAGE },
   });
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    buildings: [
-      ...economyContent.buildings,
-      {
-        typeId: DEFENCE_WALL,
-        id: 'defence_wall',
-        kind: 'tower',
-        hitpoints: 1000,
-        footprint: { blocked: DEFENCE_WALL_SPAN },
-      },
-      {
-        typeId: WATCHTOWER,
-        id: 'watchtower',
-        kind: 'tower',
-        hitpoints: 1000,
-        workers: [{ jobType: UNARMED_SOLDIER, count: 1 }],
-      },
-    ],
-    weapons: combatContent.weapons.map((w) =>
-      w.id === 'test_axe'
-        ? { ...dentsWalls(w), mainType: STRIKER_CLASS }
-        : w.id === 'test_spear'
-          ? dentsWalls(w)
-          : w,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      buildings: [
+        ...economyContent.buildings,
+        {
+          typeId: DEFENCE_WALL,
+          id: 'defence_wall',
+          kind: 'tower',
+          hitpoints: 1000,
+          footprint: { blocked: DEFENCE_WALL_SPAN },
+        },
+        {
+          typeId: WATCHTOWER,
+          id: 'watchtower',
+          kind: 'tower',
+          hitpoints: 1000,
+          workers: [{ jobType: UNARMED_SOLDIER, count: 1 }],
+        },
+      ],
+      weapons: combatContent.weapons.map((w) =>
+        w.id === 'test_axe'
+          ? { ...dentsWalls(w), mainType: STRIKER_CLASS }
+          : w.id === 'test_spear'
+            ? dentsWalls(w)
+            : w,
+      ),
+    }),
+  );
 }
 
 function routesMap(): TerrainMap {
@@ -851,18 +854,20 @@ describe('attack-move planning around open enemy gates', () => {
   it('keeps virtual gate bodies and open corners consistent when a door changes', () => {
     const DOOR_HUT = 999;
     const base = wallBreakingContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: DOOR_HUT,
-          id: 'door_hut',
-          kind: 'storage',
-          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 0 } },
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: DOOR_HUT,
+            id: 'door_hut',
+            kind: 'storage',
+            footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 0 } },
+          },
+        ],
+      }),
+    );
     const sim = fresh(content);
     const terrain = mapped(sim);
     createPalisade(

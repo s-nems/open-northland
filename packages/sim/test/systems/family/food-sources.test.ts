@@ -18,6 +18,7 @@ import { foodSourcesOf } from '../../../src/systems/family/food-sources.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { collectSupplyTally, setAccessibleStockAmount } from '../../../src/systems/stores/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -46,49 +47,51 @@ const VIKING = 1;
 const GRASS = 0;
 
 function foodContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: WOOD, id: 'wood' },
-      { typeId: FOOD, id: 'food_simple' },
-      { typeId: FOOD_EXTRA, id: 'food_extra' },
-      { typeId: MEAT, id: 'meat' },
-      { typeId: CATTLE, id: 'cattle' },
-    ],
-    jobs: [],
-    landscape: [],
-    tribes: [{ typeId: CATTLE_TRIBE, id: 'cattle' }],
-    animals: [{ id: 'cattle', tribeType: CATTLE_TRIBE, catchable: true, hitpointsAdult: 1000 }],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        stock: [
-          { goodType: FOOD, capacity: LARDER_SLOT },
-          { goodType: FOOD_EXTRA, capacity: LARDER_SLOT },
-        ],
-      },
-      {
-        typeId: WAREHOUSE,
-        id: 'warehouse',
-        kind: 'storage',
-        stock: [
-          { goodType: FOOD, capacity: 99 },
-          { goodType: FOOD_EXTRA, capacity: 99 },
-        ],
-      },
-      {
-        typeId: ANIMAL_FARM,
-        id: 'animal_farm',
-        kind: 'workplace',
-        stock: [{ goodType: MEAT, capacity: 30 }],
-        recipes: [{ inputs: [], outputs: [{ goodType: CATTLE, amount: 1 }], ticks: 20 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: WOOD, id: 'wood' },
+        { typeId: FOOD, id: 'food_simple' },
+        { typeId: FOOD_EXTRA, id: 'food_extra' },
+        { typeId: MEAT, id: 'meat' },
+        { typeId: CATTLE, id: 'cattle' },
+      ],
+      jobs: [],
+      landscape: [],
+      tribes: [{ typeId: CATTLE_TRIBE, id: 'cattle' }],
+      animals: [{ id: 'cattle', tribeType: CATTLE_TRIBE, catchable: true, hitpointsAdult: 1000 }],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          stock: [
+            { goodType: FOOD, capacity: LARDER_SLOT },
+            { goodType: FOOD_EXTRA, capacity: LARDER_SLOT },
+          ],
+        },
+        {
+          typeId: WAREHOUSE,
+          id: 'warehouse',
+          kind: 'storage',
+          stock: [
+            { goodType: FOOD, capacity: 99 },
+            { goodType: FOOD_EXTRA, capacity: 99 },
+          ],
+        },
+        {
+          typeId: ANIMAL_FARM,
+          id: 'animal_farm',
+          kind: 'workplace',
+          stock: [{ goodType: MEAT, capacity: 30 }],
+          recipes: [{ inputs: [], outputs: [{ goodType: CATTLE, amount: 1 }], ticks: 20 }],
+        },
+      ],
+    }),
+  );
 }
 
 function storeAt(sim: Simulation, hx: number, good: number, amount: number, buildingType?: number): Entity {
@@ -110,28 +113,30 @@ describe('foodSourcesOf', () => {
   it('protects edible production inputs when choosing food for a home, including mixed stocks', () => {
     const base = foodContent();
     const processor = 91;
-    const content = parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: processor,
-          id: 'food_processor',
-          kind: 'workplace',
-          stock: [
-            { goodType: FOOD, capacity: 5 },
-            { goodType: FOOD_EXTRA, capacity: 5 },
-          ],
-          recipes: [
-            {
-              inputs: [{ goodType: FOOD, amount: 1 }],
-              outputs: [{ goodType: FOOD_EXTRA, amount: 1 }],
-              ticks: 20,
-            },
-          ],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: processor,
+            id: 'food_processor',
+            kind: 'workplace',
+            stock: [
+              { goodType: FOOD, capacity: 5 },
+              { goodType: FOOD_EXTRA, capacity: 5 },
+            ],
+            recipes: [
+              {
+                inputs: [{ goodType: FOOD, amount: 1 }],
+                outputs: [{ goodType: FOOD_EXTRA, amount: 1 }],
+                ticks: 20,
+              },
+            ],
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content });
     const workshop = storeAt(sim, 1, FOOD, 3, processor);
     const warehouse = storeAt(sim, 8, FOOD, 2, WAREHOUSE);

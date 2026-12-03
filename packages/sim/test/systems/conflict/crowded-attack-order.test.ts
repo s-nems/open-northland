@@ -27,6 +27,7 @@ import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { REPATH_CADENCE } from '../../../src/systems/conflict/chase.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
@@ -79,27 +80,29 @@ function crowdContent(): ContentSet {
     hitpoints: STURDY_HP,
     footprint: { blocked: body },
   });
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      building(FORT, 'fort', bodyBlock(FORT_SIDE, FORT_SIDE)),
-      building(HALL, 'hall', bodyBlock(HALL_BODY.width, HALL_BODY.height)),
-      building(KEEP, 'keep', bodyBlock(KEEP_BODY.width, KEEP_BODY.height)),
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: MACE,
-        id: 'test_mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        minRange: MACE_REACH,
-        maxRange: MACE_REACH,
-        damage: MACE_DAMAGE,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        building(FORT, 'fort', bodyBlock(FORT_SIDE, FORT_SIDE)),
+        building(HALL, 'hall', bodyBlock(HALL_BODY.width, HALL_BODY.height)),
+        building(KEEP, 'keep', bodyBlock(KEEP_BODY.width, KEEP_BODY.height)),
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: MACE,
+          id: 'test_mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          minRange: MACE_REACH,
+          maxRange: MACE_REACH,
+          damage: MACE_DAMAGE,
+        },
+      ],
+    }),
+  );
 }
 
 interface Node {

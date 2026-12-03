@@ -18,6 +18,7 @@ import {
 } from '../../../../../src/systems/computer-player/military/deadline.js';
 import * as seaRoute from '../../../../../src/systems/computer-player/sea-route.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
   BAKERY_TYPE,
@@ -207,13 +208,15 @@ describe('build order progress', () => {
     const ORNAMENT = 21;
     const base = aiContent();
     // The tiers' goods, and a brewery whose bill takes tiles.
-    const content = parseContentSet({
-      ...base,
-      goods: [...base.goods, { typeId: TILE, id: 'tile' }, { typeId: ORNAMENT, id: 'ornament' }],
-      buildings: base.buildings.map((b) =>
-        b.id === 'work_brewery' ? { ...b, construction: [{ goodType: TILE, amount: 1 }] } : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [...base.goods, { typeId: TILE, id: 'tile' }, { typeId: ORNAMENT, id: 'ornament' }],
+        buildings: base.buildings.map((b) =>
+          b.id === 'work_brewery' ? { ...b, construction: [{ goodType: TILE, amount: 1 }] } : b,
+        ),
+      }),
+    );
     const upgrade: BuildOrderEntry = {
       kind: 'upgrade',
       building: 'work_bakery_01',

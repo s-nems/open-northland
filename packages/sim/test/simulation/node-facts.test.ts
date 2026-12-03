@@ -16,6 +16,7 @@ import {
 import { createSignpost } from '../../src/systems/index.js';
 import { layRoad } from '../../src/systems/roads/index.js';
 import { createVehicle } from '../../src/systems/vehicles/index.js';
+import { withLooks } from '../fixtures/content/looks.js';
 import { ctxOf } from '../fixtures/context.js';
 import { settlerAt } from '../fixtures/settler.js';
 import { waterColumnMap } from '../fixtures/terrain.js';
@@ -68,35 +69,42 @@ function world(): World {
   const base = treeContent();
   const sim = new Simulation({
     seed: 1,
-    content: parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: RING_HUT,
-          id: 'ring_hut',
-          kind: 'storage',
-          footprint: {
-            blocked: ONE_NODE,
-            familyBody: ONE_NODE,
-            reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy }))),
-            door: { dx: 0, dy: 1 },
+    content: parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: RING_HUT,
+            id: 'ring_hut',
+            kind: 'storage',
+            footprint: {
+              blocked: ONE_NODE,
+              familyBody: ONE_NODE,
+              reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy }))),
+              door: { dx: 0, dy: 1 },
+            },
           },
-        },
-        {
-          typeId: ONE_NODE_HUT,
-          id: 'one_node_hut',
-          kind: 'storage',
-          footprint: { blocked: ONE_NODE, familyBody: ONE_NODE, reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
-        },
-        {
-          typeId: MARGIN_HUT,
-          id: 'margin_hut',
-          kind: 'storage',
-          footprint: { blocked: [], familyBody: [], reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
-        },
-      ],
-    }),
+          {
+            typeId: ONE_NODE_HUT,
+            id: 'one_node_hut',
+            kind: 'storage',
+            footprint: {
+              blocked: ONE_NODE,
+              familyBody: ONE_NODE,
+              reserved: ONE_NODE,
+              door: { dx: 0, dy: 1 },
+            },
+          },
+          {
+            typeId: MARGIN_HUT,
+            id: 'margin_hut',
+            kind: 'storage',
+            footprint: { blocked: [], familyBody: [], reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
+          },
+        ],
+      }),
+    ),
     map: {
       ...waterColumnMap(CELLS.width, CELLS.height, WATER_COLUMN),
       landscapes: {

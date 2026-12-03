@@ -14,7 +14,7 @@ import {
   operatorCountOf,
   presentOperators,
 } from '../../../../src/systems/index.js';
-
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   ctxOf,
   grassMap,
@@ -85,13 +85,15 @@ describe('wall gate - a door listed inside the walls stays walkable', () => {
 
   function gateContent(): ContentSet {
     const base = placementContent();
-    return parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        { typeId: GATE, id: 'wall_gate', kind: 'tower', footprint: GATE_FOOTPRINT },
-      ],
-    });
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          { typeId: GATE, id: 'wall_gate', kind: 'tower', footprint: GATE_FOOTPRINT },
+        ],
+      }),
+    );
   }
 
   it('leaves the door cell out of the walk-block overlay and routes THROUGH the gate', () => {

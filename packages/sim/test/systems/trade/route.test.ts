@@ -43,6 +43,7 @@ import { attachToVehicle, boardRider } from '../../../src/systems/vehicles/crew.
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { tradeVehicleStock } from '../../../src/systems/vehicles/stock.js';
 import { economyContent } from '../../fixtures/content/economy.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -223,21 +224,23 @@ function upgradableHeadquartersContent(): ContentSet {
   const content = testContent();
   const headquarters = economyContent.buildings.find((type) => type.typeId === HEADQUARTERS);
   if (headquarters === undefined) throw new Error('headquarters not in the fixture');
-  return parseContentSet({
-    ...content,
-    manifest: TEST_MANIFEST,
-    buildings: [
-      ...content.buildings.map((type) =>
-        type.typeId === HEADQUARTERS ? { ...type, upgradeTarget: HEADQUARTERS_L1 } : type,
-      ),
-      {
-        ...headquarters,
-        typeId: HEADQUARTERS_L1,
-        id: 'headquarters_01',
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...content,
+      manifest: TEST_MANIFEST,
+      buildings: [
+        ...content.buildings.map((type) =>
+          type.typeId === HEADQUARTERS ? { ...type, upgradeTarget: HEADQUARTERS_L1 } : type,
+        ),
+        {
+          ...headquarters,
+          typeId: HEADQUARTERS_L1,
+          id: 'headquarters_01',
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** Friendship both ways between the trader's player and `other`, which a foreign stop needs to join. */

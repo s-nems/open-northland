@@ -4,6 +4,7 @@ import { type ScriptLandscapeType, Simulation, type TerrainMap } from '../../../
 import { walkBodyOf } from '../../../src/systems/footprint/building-blocked-cache.js';
 import { buildingFootprintOf } from '../../../src/systems/footprint/geometry.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -75,26 +76,28 @@ const LOCAL_RECOMPUTE_MAP_NODES = 160;
 describe('vehicleClearance - a door passage beside a wall joint', () => {
   it('re-derives the classes around a new passage beside the walls', () => {
     const base = testContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: DEEP_HALL,
-          id: 'deep_hall',
-          kind: 'workplace',
-          workers: [],
-          stock: [],
-          recipes: [],
-          footprint: {
-            blocked: DEEP_HALL_BODY,
-            familyBody: DEEP_HALL_BODY,
-            reserved: DEEP_HALL_BODY,
-            door: { dx: 0, dy: 0 },
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: DEEP_HALL,
+            id: 'deep_hall',
+            kind: 'workplace',
+            workers: [],
+            stock: [],
+            recipes: [],
+            footprint: {
+              blocked: DEEP_HALL_BODY,
+              familyBody: DEEP_HALL_BODY,
+              reserved: DEEP_HALL_BODY,
+              door: { dx: 0, dy: 0 },
+            },
           },
-        },
-      ],
-    });
+        ],
+      }),
+    );
     const map: TerrainMap = {
       ...grassNodeMap(LOCAL_RECOMPUTE_MAP_NODES, LOCAL_RECOMPUTE_MAP_NODES),
       landscapes: { types: [WALL], placements: [] },

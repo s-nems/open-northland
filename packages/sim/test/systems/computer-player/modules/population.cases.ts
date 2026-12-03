@@ -22,6 +22,7 @@ import { populationModule } from '../../../../src/systems/computer-player/index.
 import { IDLE_MEN_HOLD_BIRTHS } from '../../../../src/systems/computer-player/population.js';
 import { builderCap } from '../../../../src/systems/computer-player/workforce/staffing.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   BUILDER,
@@ -45,25 +46,27 @@ const POPULATION_LIMIT = 10;
 
 /** `content` plus a holy oil good that serves a home's piety. */
 function withHolyOil(content: ContentSet): ContentSet {
-  const oil = parseContentSet({
-    manifest: content.manifest,
-    goods: [
-      {
-        typeId: HOLY_OIL,
-        id: 'holy_oil',
-        homeQuality: {
-          effect: 'piety',
-          deliveryValue: 1000,
-          capacity: 5000,
-          useCost: 3,
-          fetchBelow: 3000,
-          minimumHomeLevel: 2,
+  const oil = parseContentSet(
+    withLooks({
+      manifest: content.manifest,
+      goods: [
+        {
+          typeId: HOLY_OIL,
+          id: 'holy_oil',
+          homeQuality: {
+            effect: 'piety',
+            deliveryValue: 1000,
+            capacity: 5000,
+            useCost: 3,
+            fetchBelow: 3000,
+            minimumHomeLevel: 2,
+          },
         },
-      },
-    ],
-    jobs: [],
-    buildings: [],
-  }).goods;
+      ],
+      jobs: [],
+      buildings: [],
+    }),
+  ).goods;
   return { ...content, goods: [...content.goods, ...oil] };
 }
 
@@ -311,13 +314,15 @@ describe('population module (homeExpansion)', () => {
 
   it('does not count a heroine as daughter stock for a family slot', () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      jobs: [...base.jobs, { typeId: 47, id: 'heroine_bow_xena' }],
-      buildings: base.buildings.map((building) =>
-        building.typeId === HOME_TYPE ? { ...building, homeSize: 1 } : building,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: [...base.jobs, { typeId: 47, id: 'heroine_bow_xena' }],
+        buildings: base.buildings.map((building) =>
+          building.typeId === HOME_TYPE ? { ...building, homeSize: 1 } : building,
+        ),
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.enqueueSetup({

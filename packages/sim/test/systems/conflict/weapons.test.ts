@@ -4,6 +4,7 @@ import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
 import { damageVsTarget, SHIP_SIEGE_DAMAGE_FACTOR } from '../../../src/systems/conflict/weapons.js';
 import { isRangedWeapon, isSiegeWeapon } from '../../../src/systems/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -16,30 +17,32 @@ const AREA_DAMAGE = 2;
 /** The `weapons.ini` shapes: melee rows carry no munition, a bow fires munition without an area damage type,
  *  and a catapult carries both. Rows of one job are split by another so the grouping keeps source order. */
 function weaponContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: SWORDSMAN, id: 'swordsman' },
-      { typeId: FIGHTER, id: 'fighter' },
-    ],
-    buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-    weapons: [
-      { typeId: 5, id: 'sword_short', tribeType: 1, mainType: 3, jobType: SWORDSMAN },
-      { typeId: 1, id: 'fist', tribeType: 1, mainType: 1, jobType: FIGHTER },
-      { typeId: 8, id: 'mace', tribeType: 2, mainType: 4, jobType: SWORDSMAN },
-      {
-        typeId: 7,
-        id: 'catapult',
-        tribeType: 1,
-        mainType: 7,
-        munitionType: STONE_MUNITION,
-        damageType: AREA_DAMAGE,
-      },
-      { typeId: 6, id: 'bow_short', tribeType: 1, mainType: 6, munitionType: BOW_MUNITION },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: SWORDSMAN, id: 'swordsman' },
+        { typeId: FIGHTER, id: 'fighter' },
+      ],
+      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+      weapons: [
+        { typeId: 5, id: 'sword_short', tribeType: 1, mainType: 3, jobType: SWORDSMAN },
+        { typeId: 1, id: 'fist', tribeType: 1, mainType: 1, jobType: FIGHTER },
+        { typeId: 8, id: 'mace', tribeType: 2, mainType: 4, jobType: SWORDSMAN },
+        {
+          typeId: 7,
+          id: 'catapult',
+          tribeType: 1,
+          mainType: 7,
+          munitionType: STONE_MUNITION,
+          damageType: AREA_DAMAGE,
+        },
+        { typeId: 6, id: 'bow_short', tribeType: 1, mainType: 6, munitionType: BOW_MUNITION },
+      ],
+    }),
+  );
 }
 
 function weapon(content: ContentSet, id: string): WeaponType {

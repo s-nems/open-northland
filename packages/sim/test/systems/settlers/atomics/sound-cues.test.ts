@@ -18,6 +18,7 @@ import {
   atomicSystem,
   stampResourceFootprintData,
 } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../../fixtures/content.js';
 import { fixtureTick, nextTickCtxOf } from '../../../fixtures/context.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -51,68 +52,75 @@ const CHOP_LENGTH = 6;
 
 /** Content whose clips differ only in their cue rows, so each case reads as one authored difference. */
 function cueContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    // Nothing here harvests or builds; the swings run on their animation clocks alone. The two trades
-    // exist only so the `setatomic` rows below resolve.
-    goods: [],
-    jobs: [
-      { typeId: CIVILIST_JOB, id: 'civilian' },
-      { typeId: COLLECTOR_JOB, id: 'collector' },
-    ],
-    buildings: [],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        atomicBindings: [
-          { jobType: COLLECTOR_JOB, atomicId: CHOP_ATOMIC, animation: 'chop' },
-          { jobType: COLLECTOR_JOB, atomicId: SILENT_ATOMIC, animation: 'silent' },
-          { jobType: COLLECTOR_JOB, atomicId: TWO_CUE_ATOMIC, animation: 'two_cue' },
-          { jobType: COLLECTOR_JOB, atomicId: OVERRUN_ATOMIC, animation: 'overrun' },
-          { jobType: COLLECTOR_JOB, atomicId: EDGE_ATOMIC, animation: 'edge' },
-          // Bound on the civilian body only, the original's `baseatomics 6` inheritance.
-          { jobType: CIVILIST_JOB, atomicId: CIVILIST_ONLY_ATOMIC, animation: 'inherited' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      { id: 'chop', name: 'chop', length: CHOP_LENGTH, events: [{ at: 4, type: PLAY_SOUND_FX, value: AXE }] },
-      { id: 'silent', name: 'silent', length: CHOP_LENGTH },
-      {
-        id: 'two_cue',
-        name: 'two_cue',
-        length: CHOP_LENGTH,
-        events: [
-          { at: 2, type: PLAY_SOUND_FX, value: AXE },
-          { at: 5, type: PLAY_SOUND_FX, value: VOICE },
-        ],
-      },
-      // A cue the data puts past the clip's own length.
-      {
-        id: 'overrun',
-        name: 'overrun',
-        length: CHOP_LENGTH,
-        events: [{ at: 99, type: PLAY_SOUND_FX, value: AXE }],
-      },
-      // Cues on the clip's last frame and one past it.
-      {
-        id: 'edge',
-        name: 'edge',
-        length: CHOP_LENGTH,
-        events: [
-          { at: CHOP_LENGTH - 1, type: PLAY_SOUND_FX, value: AXE },
-          { at: CHOP_LENGTH, type: PLAY_SOUND_FX, value: VOICE },
-        ],
-      },
-      {
-        id: 'inherited',
-        name: 'inherited',
-        length: CHOP_LENGTH,
-        events: [{ at: 3, type: PLAY_SOUND_FX, value: VOICE }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      // Nothing here harvests or builds; the swings run on their animation clocks alone. The two trades
+      // exist only so the `setatomic` rows below resolve.
+      goods: [],
+      jobs: [
+        { typeId: CIVILIST_JOB, id: 'civilian' },
+        { typeId: COLLECTOR_JOB, id: 'collector' },
+      ],
+      buildings: [],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          atomicBindings: [
+            { jobType: COLLECTOR_JOB, atomicId: CHOP_ATOMIC, animation: 'chop' },
+            { jobType: COLLECTOR_JOB, atomicId: SILENT_ATOMIC, animation: 'silent' },
+            { jobType: COLLECTOR_JOB, atomicId: TWO_CUE_ATOMIC, animation: 'two_cue' },
+            { jobType: COLLECTOR_JOB, atomicId: OVERRUN_ATOMIC, animation: 'overrun' },
+            { jobType: COLLECTOR_JOB, atomicId: EDGE_ATOMIC, animation: 'edge' },
+            // Bound on the civilian body only, the original's `baseatomics 6` inheritance.
+            { jobType: CIVILIST_JOB, atomicId: CIVILIST_ONLY_ATOMIC, animation: 'inherited' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'chop',
+          name: 'chop',
+          length: CHOP_LENGTH,
+          events: [{ at: 4, type: PLAY_SOUND_FX, value: AXE }],
+        },
+        { id: 'silent', name: 'silent', length: CHOP_LENGTH },
+        {
+          id: 'two_cue',
+          name: 'two_cue',
+          length: CHOP_LENGTH,
+          events: [
+            { at: 2, type: PLAY_SOUND_FX, value: AXE },
+            { at: 5, type: PLAY_SOUND_FX, value: VOICE },
+          ],
+        },
+        // A cue the data puts past the clip's own length.
+        {
+          id: 'overrun',
+          name: 'overrun',
+          length: CHOP_LENGTH,
+          events: [{ at: 99, type: PLAY_SOUND_FX, value: AXE }],
+        },
+        // Cues on the clip's last frame and one past it.
+        {
+          id: 'edge',
+          name: 'edge',
+          length: CHOP_LENGTH,
+          events: [
+            { at: CHOP_LENGTH - 1, type: PLAY_SOUND_FX, value: AXE },
+            { at: CHOP_LENGTH, type: PLAY_SOUND_FX, value: VOICE },
+          ],
+        },
+        {
+          id: 'inherited',
+          name: 'inherited',
+          length: CHOP_LENGTH,
+          events: [{ at: 3, type: PLAY_SOUND_FX, value: VOICE }],
+        },
+      ],
+    }),
+  );
 }
 
 /** Run one `atomicId` swing to completion, returning `(tick, soundType)` for every cue it fired. */

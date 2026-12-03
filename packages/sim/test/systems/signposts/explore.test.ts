@@ -33,6 +33,7 @@ import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { stampResourceFootprintData } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { FOG_STATE } from '../../../src/systems/vision/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
 
@@ -98,7 +99,7 @@ function contentWithBarracks() {
     kind: 'training' as const,
     workers: [{ jobType: CARRIER_JOB, count: 1 }],
   };
-  return parseContentSet({ ...base, buildings: [...base.buildings, barracks] });
+  return parseContentSet(withLooks({ ...base, buildings: [...base.buildings, barracks] }));
 }
 
 /** The default small grass map a sweep runs on, in cells. */

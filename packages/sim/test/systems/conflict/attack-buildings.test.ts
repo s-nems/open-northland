@@ -39,6 +39,7 @@ import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js'
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -78,97 +79,99 @@ const BOW_VS_BUILDING = 15;
  *  `meleeRange` narrows the mace band (the encircle tests use a strict 1 so a face saturates quickly). */
 function siegeContent(opts: { meleeRange?: { min: number; max: number } } = {}): ContentSet {
   const melee = opts.meleeRange ?? { min: 1, max: 2 };
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: SOLDIER, id: 'soldier_unarmed' },
-      { typeId: ARCHER, id: 'soldier_bow_short' },
-    ],
-    buildings: [
-      { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage', hitpoints: 1000 },
-      {
-        typeId: TOWER,
-        id: 'watchtower',
-        kind: 'tower',
-        hitpoints: 1000,
-        workers: [{ jobType: ARCHER, count: 1 }],
-      },
-      {
-        typeId: HOME,
-        id: 'home',
-        kind: 'home',
-        hitpoints: 1000,
-        construction: [{ goodType: STONE, amount: 2 }],
-      },
-      {
-        typeId: BARRACKS,
-        id: 'barracks',
-        kind: 'training',
-        hitpoints: 1000,
-        workers: [{ jobType: SOLDIER, count: 1 }],
-      },
-      {
-        typeId: FORT,
-        id: 'fort',
-        kind: 'tower',
-        hitpoints: 1000,
-        workers: [{ jobType: ARCHER, count: 1 }],
-        footprint: {
-          blocked: [
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 0, dy: 1 },
-            { dx: 1, dy: 1 },
-          ],
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: SOLDIER, id: 'soldier_unarmed' },
+        { typeId: ARCHER, id: 'soldier_bow_short' },
+      ],
+      buildings: [
+        { typeId: HEADQUARTERS, id: 'headquarters', kind: 'storage', hitpoints: 1000 },
+        {
+          typeId: TOWER,
+          id: 'watchtower',
+          kind: 'tower',
+          hitpoints: 1000,
+          workers: [{ jobType: ARCHER, count: 1 }],
         },
-      },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    weapons: [
-      {
-        typeId: 7,
-        id: 'viking_mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        minRange: melee.min,
-        maxRange: melee.max,
-        damage: { '0': MELEE_VS_UNARMORED, '7': MELEE_VS_BUILDING },
-      },
-      {
-        typeId: 8,
-        id: 'viking_bow',
-        tribeType: VIKING,
-        jobType: ARCHER,
-        minRange: 3,
-        maxRange: 12,
-        munitionType: 1,
-        speed: 3,
-        damage: { '0': 20, '7': BOW_VS_BUILDING },
-      },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        atomicBindings: [
-          { jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' },
-          { jobType: ARCHER, atomicId: 81, animation: 'viking_attack' },
-        ],
-        jobEnables: [{ jobType: SOLDIER, kind: 'house', targetId: HOME }],
-      },
-    ],
-    atomicAnimations: [
-      { id: 'viking_attack', name: 'viking_attack', length: 4, events: [{ at: 4, type: 25 }] },
-    ],
-  });
+        {
+          typeId: HOME,
+          id: 'home',
+          kind: 'home',
+          hitpoints: 1000,
+          construction: [{ goodType: STONE, amount: 2 }],
+        },
+        {
+          typeId: BARRACKS,
+          id: 'barracks',
+          kind: 'training',
+          hitpoints: 1000,
+          workers: [{ jobType: SOLDIER, count: 1 }],
+        },
+        {
+          typeId: FORT,
+          id: 'fort',
+          kind: 'tower',
+          hitpoints: 1000,
+          workers: [{ jobType: ARCHER, count: 1 }],
+          footprint: {
+            blocked: [
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 0, dy: 1 },
+              { dx: 1, dy: 1 },
+            ],
+          },
+        },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      weapons: [
+        {
+          typeId: 7,
+          id: 'viking_mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          minRange: melee.min,
+          maxRange: melee.max,
+          damage: { '0': MELEE_VS_UNARMORED, '7': MELEE_VS_BUILDING },
+        },
+        {
+          typeId: 8,
+          id: 'viking_bow',
+          tribeType: VIKING,
+          jobType: ARCHER,
+          minRange: 3,
+          maxRange: 12,
+          munitionType: 1,
+          speed: 3,
+          damage: { '0': 20, '7': BOW_VS_BUILDING },
+        },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          atomicBindings: [
+            { jobType: SOLDIER, atomicId: 81, animation: 'viking_attack' },
+            { jobType: ARCHER, atomicId: 81, animation: 'viking_attack' },
+          ],
+          jobEnables: [{ jobType: SOLDIER, kind: 'house', targetId: HOME }],
+        },
+      ],
+      atomicAnimations: [
+        { id: 'viking_attack', name: 'viking_attack', length: 4, events: [{ at: 4, type: 25 }] },
+      ],
+    }),
+  );
 }
 
 /** An all-grass w×h-cell terrain map, upsampled to the half-cell lattice. */

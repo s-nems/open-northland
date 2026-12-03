@@ -19,6 +19,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import type { TerrainMap } from '../../../src/nav/terrain/index.js';
 import { wearLodging } from '../../../src/systems/family/lodging.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -42,34 +43,42 @@ const ROW = 4;
 const WEDDING_TICKS = 3000;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: PIECE, sleep: SLEEP_WEAR, meal: SLEEP_WEAR },
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: PIECE, sleep: SLEEP_WEAR, meal: SLEEP_WEAR },
+          },
         },
-      },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilian' },
-    ],
-    landscape: [
-      { typeId: 0, id: 'grass', walkable: true, buildable: true },
-      { typeId: 1, id: 'water', walkable: false, buildable: false },
-    ],
-    buildings: [
-      { typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: HOME_SIZE, furnishedFamilies: FURNISHED },
-    ],
-  });
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: CIVILIST, id: 'civilian' },
+      ],
+      landscape: [
+        { typeId: 0, id: 'grass', walkable: true, buildable: true },
+        { typeId: 1, id: 'water', walkable: false, buildable: false },
+      ],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: HOME_SIZE,
+          furnishedFamilies: FURNISHED,
+        },
+      ],
+    }),
+  );
 }
 
 function simOn(map: TerrainMap = grassNodeMap(96, 16)): Simulation {

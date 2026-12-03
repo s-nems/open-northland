@@ -11,6 +11,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
 import { Schooling } from '../../../../src/systems/computer-player/technology/schooling.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   CIVILIST,
@@ -39,10 +40,12 @@ import {
 /** {@link technologyContent} with a one-seat school, so a second pupil waits for the first. */
 function smallSchoolContent(): ContentSet {
   const base = technologyContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) => (b.typeId === SCHOOL_TYPE ? { ...b, schoolSize: 1 } : b)),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) => (b.typeId === SCHOOL_TYPE ? { ...b, schoolSize: 1 } : b)),
+    }),
+  );
 }
 
 const SMALL_SCHOOL = smallSchoolContent();
@@ -51,10 +54,12 @@ const SMALL_SCHOOL = smallSchoolContent();
  *  school like any other discovered trade's. */
 function plainWorkshopContent(): ContentSet {
   const base = smallSchoolContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) => (b.typeId === MILL_TYPE ? { ...b, id: 'work_gated_00' } : b)),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) => (b.typeId === MILL_TYPE ? { ...b, id: 'work_gated_00' } : b)),
+    }),
+  );
 }
 
 /** A seat with a standing farm, two mills and a school, its farmer past the miller's gate, so the miller
@@ -152,48 +157,50 @@ const WOODEN_TOOL = 6;
  *  and the school teaches it, as the shipped smith rows gate the long sword. */
 function methodContent(): ContentSet {
   const base = technologyContent();
-  return parseContentSet({
-    ...base,
-    jobExperience: [
-      ...base.jobExperience,
-      {
-        typeId: JOINER_TRACK,
-        id: 'joiner_general',
-        jobType: JOINER,
-        goodTypes: [],
-        experienceFactor: JOINER_TRACK_FACTOR,
-      },
-    ],
-    tribes: base.tribes.map((t) =>
-      t.typeId !== VIKING
-        ? t
-        : {
-            ...t,
-            jobEnables: [
-              ...t.jobEnables,
-              { jobType: JOINER, kind: 'good', targetId: WOODEN_TOOL },
-              { jobType: JOINER, kind: 'good', targetId: TOOL_IRON },
-            ],
-            jobRequirements: [
-              ...t.jobRequirements,
-              {
-                requirement: 'need',
-                target: 'good',
-                targetId: TOOL_IRON,
-                amount: IRON_TOOL_GATE_REPEATS,
-                experienceTypes: [JOINER_TRACK],
-              },
-              {
-                requirement: 'train',
-                target: 'good',
-                targetId: TOOL_IRON,
-                amount: IRON_TOOL_GATE_REPEATS,
-                experienceTypes: [TRAINING_TRACK],
-              },
-            ],
-          },
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobExperience: [
+        ...base.jobExperience,
+        {
+          typeId: JOINER_TRACK,
+          id: 'joiner_general',
+          jobType: JOINER,
+          goodTypes: [],
+          experienceFactor: JOINER_TRACK_FACTOR,
+        },
+      ],
+      tribes: base.tribes.map((t) =>
+        t.typeId !== VIKING
+          ? t
+          : {
+              ...t,
+              jobEnables: [
+                ...t.jobEnables,
+                { jobType: JOINER, kind: 'good', targetId: WOODEN_TOOL },
+                { jobType: JOINER, kind: 'good', targetId: TOOL_IRON },
+              ],
+              jobRequirements: [
+                ...t.jobRequirements,
+                {
+                  requirement: 'need',
+                  target: 'good',
+                  targetId: TOOL_IRON,
+                  amount: IRON_TOOL_GATE_REPEATS,
+                  experienceTypes: [JOINER_TRACK],
+                },
+                {
+                  requirement: 'train',
+                  target: 'good',
+                  targetId: TOOL_IRON,
+                  amount: IRON_TOOL_GATE_REPEATS,
+                  experienceTypes: [TRAINING_TRACK],
+                },
+              ],
+            },
+      ),
+    }),
+  );
 }
 
 /** A seat with a joinery and a school: a fresh joiner listed on `goods` and, when `veteran`, a second

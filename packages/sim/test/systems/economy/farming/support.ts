@@ -17,6 +17,7 @@ import {
   type TerrainMap,
 } from '../../../../src/index.js';
 import { anchorOnlyFootprint, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 
 export const {
@@ -221,18 +222,20 @@ export function wallsContent(): ContentSet {
     { dx: 0, dy: 1 },
     { dx: 1, dy: 1 },
   ];
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BLOCKHOUSE,
-        id: 'blockhouse',
-        kind: 'storage',
-        footprint: { blocked: body, familyBody: body, reserved: body },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BLOCKHOUSE,
+          id: 'blockhouse',
+          kind: 'storage',
+          footprint: { blocked: body, familyBody: body, reserved: body },
+        },
+      ],
+    }),
+  );
 }
 
 /** Raise a {@link wallsContent} blockhouse at tile (x, y), skipping the ground-collision gate - these

@@ -18,6 +18,7 @@ import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -57,15 +58,19 @@ function newSim(content = testContent()): Simulation {
 
 /** The fixture content with a handcart that carries wood and food but no planks. */
 function plankLessCartContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    vehicles: economyContent.vehicles.map((type) =>
-      type.typeId === HANDCART ? { ...type, cargoGoods: type.cargoGoods?.filter((g) => g !== PLANK) } : type,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      vehicles: economyContent.vehicles.map((type) =>
+        type.typeId === HANDCART
+          ? { ...type, cargoGoods: type.cargoGoods?.filter((g) => g !== PLANK) }
+          : type,
+      ),
+    }),
+  );
 }
 
 function houseAt(

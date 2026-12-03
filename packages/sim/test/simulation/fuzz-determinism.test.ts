@@ -46,6 +46,7 @@ import {
   type TerrainMap,
 } from '../../src/index.js';
 import { type ChestSpec, createChest } from '../../src/systems/chests/index.js';
+import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 
 /**
@@ -126,138 +127,140 @@ function fuzzContent() {
   assertFreeIds('job', base.jobs, [WOMAN_TYPE, CATAPULT_JOB]);
   assertFreeIds('weapon', base.weapons, [FUZZ_SWORD_WEAPON, FUZZ_LONG_SWORD_WEAPON, FUZZ_CATAPULT_WEAPON]);
   assertFreeIds('landscape', base.landscape, [RESOURCE_LANDSCAPE_TYPE]);
-  return parseContentSet({
-    ...base,
-    jobs: [
-      ...base.jobs,
-      { typeId: WOMAN_TYPE, id: 'woman' },
-      { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
-    ],
-    // The catapult's stone (`weapons.ini` type 21's shape), so a crewed catapult in the stream fires and
-    // its ground burst runs under the fuzzed orders; and a sword class armed with the fixture's two
-    // swords, so a weapon veto or order roll can land on goods some class arms with.
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: FUZZ_SWORD_WEAPON,
-        id: 'fuzz_sword',
-        tribeType: VIKING,
-        jobType: FIGHTER_JOB,
-        mainType: SWORD_MAIN_TYPE,
-        goodType: SWORD_GOOD,
-        minRange: 1,
-        maxRange: 1,
-        damage: { '0': 50 },
-      },
-      {
-        typeId: FUZZ_LONG_SWORD_WEAPON,
-        id: 'fuzz_long_sword',
-        tribeType: VIKING,
-        jobType: FIGHTER_JOB,
-        mainType: SWORD_MAIN_TYPE,
-        goodType: LONG_SWORD_GOOD,
-        minRange: 1,
-        maxRange: 1,
-        damage: { '0': 70 },
-      },
-      {
-        typeId: FUZZ_CATAPULT_WEAPON,
-        id: 'fuzz_catapult',
-        tribeType: VIKING,
-        jobType: CATAPULT_JOB,
-        mainType: 7,
-        munitionType: 2,
-        speed: 3,
-        damageType: 2,
-        minRange: 8,
-        maxRange: 24,
-        damage: { '0': 8000, '6': 350, '7': 3625 },
-        impactSmokeTicks: 20,
-      },
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: HOME_TYPE,
-        id: 'fuzz_home',
-        kind: 'home',
-        homeSize: 2,
-        // A stocked larder is what arms the birth path.
-        stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
-        // The harness alarms the nucleus home too, a second shelter for a seed whose stream razes the first.
-        shelterCapacity: 2,
-        upgradeTarget: HOME_TIER2_TYPE,
-      },
-      {
-        typeId: HOME_TIER2_TYPE,
-        id: 'fuzz_home_tier2',
-        kind: 'home',
-        homeSize: 3,
-        stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
-        // The upgrade difference bill: 1 wood - deliverable by the fuzzed carriers/drops.
-        construction: [{ goodType: RESOURCE_GOOD, amount: 1 }],
-        upgradeTarget: HOME_TIER3_TYPE,
-      },
-      {
-        typeId: HOME_TIER3_TYPE,
-        id: 'fuzz_home_tier3',
-        kind: 'home',
-        homeSize: 4,
-        stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
-        construction: [{ goodType: RESOURCE_GOOD, amount: 1 }],
-      },
-      {
-        typeId: SHELTER_TYPE,
-        id: 'fuzz_shelter',
-        kind: 'workplace',
-        // The one fuzzed type that takes a garrison, placed in the preamble and alarmed mid-run, so the
-        // claim and release protocol interleaves with the fuzzed demolish, upgrade, job-change and kill
-        // streams instead of every `setDefenceMode` roll dying on the no-garrison gate.
-        shelterCapacity: 2,
-      },
-      {
-        typeId: FOOTPRINTED_TYPE,
-        id: 'footprinted_hut',
-        kind: 'workplace',
-        footprint: {
-          blocked: [{ dx: 0, dy: 0 }],
-          familyBody: [
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-          ],
-          reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1, 2].map((dx) => ({ dx, dy }))),
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [
+        ...base.jobs,
+        { typeId: WOMAN_TYPE, id: 'woman' },
+        { typeId: CATAPULT_JOB, id: 'vehicle_catapult' },
+      ],
+      // The catapult's stone (`weapons.ini` type 21's shape), so a crewed catapult in the stream fires and
+      // its ground burst runs under the fuzzed orders; and a sword class armed with the fixture's two
+      // swords, so a weapon veto or order roll can land on goods some class arms with.
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: FUZZ_SWORD_WEAPON,
+          id: 'fuzz_sword',
+          tribeType: VIKING,
+          jobType: FIGHTER_JOB,
+          mainType: SWORD_MAIN_TYPE,
+          goodType: SWORD_GOOD,
+          minRange: 1,
+          maxRange: 1,
+          damage: { '0': 50 },
         },
-      },
-    ],
-    landscape: [
-      ...base.landscape,
-      { typeId: RESOURCE_LANDSCAPE_TYPE, id: 'wood_node', walkable: true, buildable: true },
-    ],
-    landscapeGfx: [
-      ...base.landscapeGfx,
-      {
-        index: RESOURCE_GFX_INDEX,
-        editName: 'fuzz wood node',
-        logicType: RESOURCE_LANDSCAPE_TYPE,
-        maxValency: 3,
-        isWorkable: true,
-        // [state, x, y, run] - one blocked cell at the node's own tile (the full-state footprint).
-        walkBlockAreas: [[1, 0, 0, 1]],
-        buildBlockAreas: [[1, 0, 0, 1]],
-        workAreas: [[1, 0, 0, 1]],
-      },
-    ],
-    gatheringPipeline: [
-      ...base.gatheringPipeline,
-      {
-        goodType: RESOURCE_GOOD,
-        goodId: 'wood',
-        harvestAtomic: 24,
-        bioLandscape: true,
-        harvest: { landscapeType: RESOURCE_LANDSCAPE_TYPE, gfxIndices: [RESOURCE_GFX_INDEX] },
-      },
-    ],
-  });
+        {
+          typeId: FUZZ_LONG_SWORD_WEAPON,
+          id: 'fuzz_long_sword',
+          tribeType: VIKING,
+          jobType: FIGHTER_JOB,
+          mainType: SWORD_MAIN_TYPE,
+          goodType: LONG_SWORD_GOOD,
+          minRange: 1,
+          maxRange: 1,
+          damage: { '0': 70 },
+        },
+        {
+          typeId: FUZZ_CATAPULT_WEAPON,
+          id: 'fuzz_catapult',
+          tribeType: VIKING,
+          jobType: CATAPULT_JOB,
+          mainType: 7,
+          munitionType: 2,
+          speed: 3,
+          damageType: 2,
+          minRange: 8,
+          maxRange: 24,
+          damage: { '0': 8000, '6': 350, '7': 3625 },
+          impactSmokeTicks: 20,
+        },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: HOME_TYPE,
+          id: 'fuzz_home',
+          kind: 'home',
+          homeSize: 2,
+          // A stocked larder is what arms the birth path.
+          stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
+          // The harness alarms the nucleus home too, a second shelter for a seed whose stream razes the first.
+          shelterCapacity: 2,
+          upgradeTarget: HOME_TIER2_TYPE,
+        },
+        {
+          typeId: HOME_TIER2_TYPE,
+          id: 'fuzz_home_tier2',
+          kind: 'home',
+          homeSize: 3,
+          stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
+          // The upgrade difference bill: 1 wood - deliverable by the fuzzed carriers/drops.
+          construction: [{ goodType: RESOURCE_GOOD, amount: 1 }],
+          upgradeTarget: HOME_TIER3_TYPE,
+        },
+        {
+          typeId: HOME_TIER3_TYPE,
+          id: 'fuzz_home_tier3',
+          kind: 'home',
+          homeSize: 4,
+          stock: [{ goodType: FOOD_GOOD, capacity: 5 }],
+          construction: [{ goodType: RESOURCE_GOOD, amount: 1 }],
+        },
+        {
+          typeId: SHELTER_TYPE,
+          id: 'fuzz_shelter',
+          kind: 'workplace',
+          // The one fuzzed type that takes a garrison, placed in the preamble and alarmed mid-run, so the
+          // claim and release protocol interleaves with the fuzzed demolish, upgrade, job-change and kill
+          // streams instead of every `setDefenceMode` roll dying on the no-garrison gate.
+          shelterCapacity: 2,
+        },
+        {
+          typeId: FOOTPRINTED_TYPE,
+          id: 'footprinted_hut',
+          kind: 'workplace',
+          footprint: {
+            blocked: [{ dx: 0, dy: 0 }],
+            familyBody: [
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+            ],
+            reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1, 2].map((dx) => ({ dx, dy }))),
+          },
+        },
+      ],
+      landscape: [
+        ...base.landscape,
+        { typeId: RESOURCE_LANDSCAPE_TYPE, id: 'wood_node', walkable: true, buildable: true },
+      ],
+      landscapeGfx: [
+        ...base.landscapeGfx,
+        {
+          index: RESOURCE_GFX_INDEX,
+          editName: 'fuzz wood node',
+          logicType: RESOURCE_LANDSCAPE_TYPE,
+          maxValency: 3,
+          isWorkable: true,
+          // [state, x, y, run] - one blocked cell at the node's own tile (the full-state footprint).
+          walkBlockAreas: [[1, 0, 0, 1]],
+          buildBlockAreas: [[1, 0, 0, 1]],
+          workAreas: [[1, 0, 0, 1]],
+        },
+      ],
+      gatheringPipeline: [
+        ...base.gatheringPipeline,
+        {
+          goodType: RESOURCE_GOOD,
+          goodId: 'wood',
+          harvestAtomic: 24,
+          bioLandscape: true,
+          harvest: { landscapeType: RESOURCE_LANDSCAPE_TYPE, gfxIndices: [RESOURCE_GFX_INDEX] },
+        },
+      ],
+    }),
+  );
 }
 function assertFreeIds(
   table: string,

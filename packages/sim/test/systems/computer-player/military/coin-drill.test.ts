@@ -30,6 +30,7 @@ import { buildingStaffing } from '../../../../src/systems/computer-player/workfo
 import type { SeatSupply } from '../../../../src/systems/computer-player/workforce/supply.js';
 import { COIN_DRILL_LIMIT } from '../../../../src/systems/progression/coin-drill.js';
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../../src/systems/progression/experience.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap } from '../../../fixtures/terrain.js';
@@ -66,60 +67,62 @@ function drillContent(): ContentSet {
   const base = testContent();
   const viking = base.tribes[0];
   if (viking === undefined) throw new Error('fixture tribe missing');
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: COIN_GOOD, id: 'coin', weight: 1 }],
-    jobs: [
-      ...base.jobs,
-      { typeId: SWORD_JOB, id: 'soldier_sword_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: SWORD_WEAPON,
-        id: 'test_sword',
-        tribeType: VIKING,
-        jobType: SWORD_JOB,
-        mainType: SWORD_CLASS,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 50 },
-      },
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BARRACKS_TYPE,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER_JOB, count: BARRACKS_CARRIER_SLOTS }],
-        stock: [{ goodType: COIN_GOOD, capacity: 100, input: false }],
-        schoolSize: BARRACKS_SEATS,
-      },
-    ],
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_soldier_train',
-        name: 'viking_soldier_train',
-        length: TRAIN_CLIP_TICKS,
-        events: [
-          { at: COIN_FRAME, type: 30, value: -1 },
-          { at: POINTS_FRAME, type: 29, value: POINTS_PER_COIN },
-        ],
-      },
-    ],
-    tribes: [
-      {
-        ...viking,
-        atomicBindings: [
-          ...viking.atomicBindings,
-          { jobType: SOLDIER_JOB, atomicId: TRAIN_ATOMIC, animation: 'viking_soldier_train' },
-        ],
-      },
-      ...base.tribes.slice(1),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: COIN_GOOD, id: 'coin', weight: 1 }],
+      jobs: [
+        ...base.jobs,
+        { typeId: SWORD_JOB, id: 'soldier_sword_short', baseJob: SOLDIER_JOB, ignoresHomeHouse: true },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: SWORD_WEAPON,
+          id: 'test_sword',
+          tribeType: VIKING,
+          jobType: SWORD_JOB,
+          mainType: SWORD_CLASS,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 50 },
+        },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BARRACKS_TYPE,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER_JOB, count: BARRACKS_CARRIER_SLOTS }],
+          stock: [{ goodType: COIN_GOOD, capacity: 100, input: false }],
+          schoolSize: BARRACKS_SEATS,
+        },
+      ],
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_soldier_train',
+          name: 'viking_soldier_train',
+          length: TRAIN_CLIP_TICKS,
+          events: [
+            { at: COIN_FRAME, type: 30, value: -1 },
+            { at: POINTS_FRAME, type: 29, value: POINTS_PER_COIN },
+          ],
+        },
+      ],
+      tribes: [
+        {
+          ...viking,
+          atomicBindings: [
+            ...viking.atomicBindings,
+            { jobType: SOLDIER_JOB, atomicId: TRAIN_ATOMIC, animation: 'viking_soldier_train' },
+          ],
+        },
+        ...base.tribes.slice(1),
+      ],
+    }),
+  );
 }
 
 function seatSim(

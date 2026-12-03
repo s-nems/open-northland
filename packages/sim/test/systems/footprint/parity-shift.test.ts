@@ -8,6 +8,7 @@ import {
   resourceBlockedCells,
   stampResourceFootprintData,
 } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -28,13 +29,15 @@ const FOOTPRINT_CELLS = [
 ];
 
 function simOnNodes(): Simulation {
-  const content = parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [],
-  });
+  const content = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [],
+    }),
+  );
   return new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
 }
 
@@ -76,22 +79,24 @@ describe('footprint odd-row parity shift', () => {
 
   it('the door carve-out stays aligned with a shifted body on an odd-row anchor', () => {
     const GATE = 30;
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-      buildings: [
-        {
-          typeId: GATE,
-          id: 'test_gate',
-          kind: 'workplace',
-          // A wall-style record: the door sits INSIDE the walk-block (its passable gate), on an
-          // odd-dy cell - body and carve-out must land on the same shifted node.
-          footprint: { blocked: [{ dx: 0, dy: 1 }], door: { dx: 0, dy: 1 } },
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+        buildings: [
+          {
+            typeId: GATE,
+            id: 'test_gate',
+            kind: 'workplace',
+            // A wall-style record: the door sits INSIDE the walk-block (its passable gate), on an
+            // odd-dy cell - body and carve-out must land on the same shifted node.
+            footprint: { blocked: [{ dx: 0, dy: 1 }], door: { dx: 0, dy: 1 } },
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grassNodeMap(16, 16) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');

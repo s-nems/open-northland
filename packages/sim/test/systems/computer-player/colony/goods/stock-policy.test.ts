@@ -22,6 +22,7 @@ import {
   looseColonyEnv,
   WHEAT,
 } from '../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { CIVILIST, FARM_TYPE, MILL_TYPE, SEAT, STOCK_TOP_TYPE, VIKING } from '../../support.js';
 
 const WOOD = 1;
@@ -272,24 +273,26 @@ describe("a colony's own chain", () => {
   /** The fixture's farm growing wheat, flagged an input good, and a mill grinding it into flour. */
   function chainContent(flagged: boolean) {
     const content = colonyContent();
-    return parseContentSet({
-      ...content,
-      goods: [
-        ...content.goods.map((g) =>
-          g.typeId === WHEAT ? { ...g, classification: { ...g.classification, inputGood: flagged } } : g,
-        ),
-        { typeId: FLOUR, id: 'flour', weight: 1 },
-      ],
-      buildings: content.buildings.map((b) => {
-        if (b.typeId === FARM_TYPE) return { ...b, produces: [WHEAT] };
-        if (b.typeId !== MILL_TYPE) return b;
-        const recipe = {
-          inputs: [{ goodType: WHEAT, amount: 1 }],
-          outputs: [{ goodType: FLOUR, amount: 1 }],
-        };
-        return { ...b, recipes: [{ ...recipe, ticks: MILL_TICKS }] };
+    return parseContentSet(
+      withLooks({
+        ...content,
+        goods: [
+          ...content.goods.map((g) =>
+            g.typeId === WHEAT ? { ...g, classification: { ...g.classification, inputGood: flagged } } : g,
+          ),
+          { typeId: FLOUR, id: 'flour', weight: 1 },
+        ],
+        buildings: content.buildings.map((b) => {
+          if (b.typeId === FARM_TYPE) return { ...b, produces: [WHEAT] };
+          if (b.typeId !== MILL_TYPE) return b;
+          const recipe = {
+            inputs: [{ goodType: WHEAT, amount: 1 }],
+            outputs: [{ goodType: FLOUR, amount: 1 }],
+          };
+          return { ...b, recipes: [{ ...recipe, ticks: MILL_TICKS }] };
+        }),
       }),
-    });
+    );
   }
 
   function chainOf(flagged: boolean, buildings: readonly { type: number; site: boolean }[]) {

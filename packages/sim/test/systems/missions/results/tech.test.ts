@@ -22,6 +22,7 @@ import {
 import type { MissionDefinition, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { buildingEnabled, goodEnabled, jobEnabled } from '../../../../src/systems/progression/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -53,14 +54,16 @@ const RIVAL = 1;
 
 function techContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    tribes: base.tribes.map((t) =>
-      t.typeId === VIKING
-        ? { ...t, jobEnables: [...t.jobEnables, { jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER }] }
-        : t,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: base.tribes.map((t) =>
+        t.typeId === VIKING
+          ? { ...t, jobEnables: [...t.jobEnables, { jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER }] }
+          : t,
+      ),
+    }),
+  );
 }
 
 /** The fixture with every viking gate replaced by a living woodcutter: the sawmill, the carpenter and

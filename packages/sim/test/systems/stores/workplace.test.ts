@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PickupClaim } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
 import { plannerSystem } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import {
   buildingAt,
@@ -30,22 +31,24 @@ function foodMillContent(): ContentSet {
   const content = testContent();
   const headquarters = content.buildings.find((type) => type.typeId === HEADQUARTERS);
   if (headquarters === undefined) throw new Error('headquarters not in the fixture');
-  return parseContentSet({
-    ...content,
-    manifest: TEST_MANIFEST,
-    buildings: [
-      ...content.buildings.map((type) =>
-        type.typeId === SAWMILL
-          ? {
-              ...type,
-              stock: [{ goodType: FOOD_SIMPLE, capacity: 20, input: false }],
-              recipes: [{ inputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], outputs: [], ticks: 20 }],
-            }
-          : type,
-      ),
-      { ...headquarters, typeId: HOME, id: 'home_level_00', kind: 'home', workers: [] },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...content,
+      manifest: TEST_MANIFEST,
+      buildings: [
+        ...content.buildings.map((type) =>
+          type.typeId === SAWMILL
+            ? {
+                ...type,
+                stock: [{ goodType: FOOD_SIMPLE, capacity: 20, input: false }],
+                recipes: [{ inputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], outputs: [], ticks: 20 }],
+              }
+            : type,
+        ),
+        { ...headquarters, typeId: HOME, id: 'home_level_00', kind: 'home', workers: [] },
+      ],
+    }),
+  );
 }
 
 function foodMill(withStore: boolean) {

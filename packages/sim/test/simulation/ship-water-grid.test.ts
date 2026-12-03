@@ -28,6 +28,7 @@ import {
   shipWaterWithin,
   vehicleSiteWorkPoint,
 } from '../../src/systems/footprint/placement/vehicle-site.js';
+import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 import { SHIP_DOOR, SHIP_HULL, SHIP_WORK_AREA } from '../fixtures/ship-yard.js';
 
@@ -85,117 +86,119 @@ function cellNode(c: number, r: number): { readonly x: number; readonly y: numbe
 
 function shipContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: CART_GOOD, id: 'handcart', weight: 1, vehicleHouse: CART_YARD },
-      { typeId: SHIP_GOOD, id: 'ship_small', weight: 1, vehicleHouse: SHIP_YARD },
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: CART_YARD,
-        id: 'cart_yard',
-        kind: 'vehicle',
-        vehicleType: HANDCART,
-        construction: [{ goodType: WOOD, amount: 2 }],
-        hitpoints: 100,
-        footprint: {
-          blocked: [
-            { dx: 0, dy: -1 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 0, dy: 1 },
-          ],
-          familyBody: [
-            { dx: 0, dy: -1 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 0, dy: 1 },
-          ],
-          reserved: [
-            { dx: -1, dy: -1 },
-            { dx: 0, dy: -1 },
-            { dx: 1, dy: -1 },
-            { dx: -1, dy: 0 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 2, dy: 0 },
-            { dx: -1, dy: 1 },
-            { dx: 0, dy: 1 },
-            { dx: 1, dy: 1 },
-          ],
-          door: { dx: -1, dy: 1 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: CART_GOOD, id: 'handcart', weight: 1, vehicleHouse: CART_YARD },
+        { typeId: SHIP_GOOD, id: 'ship_small', weight: 1, vehicleHouse: SHIP_YARD },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: CART_YARD,
+          id: 'cart_yard',
+          kind: 'vehicle',
+          vehicleType: HANDCART,
+          construction: [{ goodType: WOOD, amount: 2 }],
+          hitpoints: 100,
+          footprint: {
+            blocked: [
+              { dx: 0, dy: -1 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 0, dy: 1 },
+            ],
+            familyBody: [
+              { dx: 0, dy: -1 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 0, dy: 1 },
+            ],
+            reserved: [
+              { dx: -1, dy: -1 },
+              { dx: 0, dy: -1 },
+              { dx: 1, dy: -1 },
+              { dx: -1, dy: 0 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 2, dy: 0 },
+              { dx: -1, dy: 1 },
+              { dx: 0, dy: 1 },
+              { dx: 1, dy: 1 },
+            ],
+            door: { dx: -1, dy: 1 },
+          },
         },
-      },
-      {
-        typeId: SHIP_YARD,
-        id: 'ship_yard',
-        kind: 'vehicle',
-        vehicleType: SHIP_SMALL,
-        ignoreContinents: true,
-        construction: [{ goodType: WOOD, amount: 3 }],
-        hitpoints: 100,
-        footprint: {
-          blocked: SHIP_HULL,
-          familyBody: SHIP_HULL,
-          reserved: SHIP_HULL,
-          door: SHIP_DOOR,
-          workArea: SHIP_WORK_AREA,
+        {
+          typeId: SHIP_YARD,
+          id: 'ship_yard',
+          kind: 'vehicle',
+          vehicleType: SHIP_SMALL,
+          ignoreContinents: true,
+          construction: [{ goodType: WOOD, amount: 3 }],
+          hitpoints: 100,
+          footprint: {
+            blocked: SHIP_HULL,
+            familyBody: SHIP_HULL,
+            reserved: SHIP_HULL,
+            door: SHIP_DOOR,
+            workArea: SHIP_WORK_AREA,
+          },
         },
-      },
-      {
-        // The shop whose own recipes name the ship good beside the land vehicles.
-        typeId: SHIP_WRIGHT,
-        id: 'ship_wright',
-        kind: 'workplace',
-        workers: [{ jobType: 2, count: 1 }],
-        stock: [],
-        produces: [PLANK, CART_GOOD, SHIP_GOOD],
-        recipes: [
-          { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
-          { inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 },
-          { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
-        ],
-      },
-      {
-        // The chain's lower tier makes no vehicle good; the ship water verdict rides its upgradeTarget.
-        typeId: JOINERY_00,
-        id: 'joinery_00',
-        kind: 'workplace',
-        workers: [{ jobType: 2, count: 1 }],
-        stock: [],
-        produces: [PLANK],
-        recipes: [
-          { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
-        ],
-        upgradeTarget: JOINERY_03,
-      },
-      {
-        typeId: JOINERY_03,
-        id: 'joinery_03',
-        kind: 'workplace',
-        workers: [{ jobType: 2, count: 1 }],
-        stock: [],
-        produces: [PLANK, CART_GOOD, SHIP_GOOD],
-        recipes: [
-          { inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 },
-          { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
-        ],
-      },
-      {
-        // A wright whose chain builds land vehicles only, so no verdict applies to its placements.
-        typeId: CART_WRIGHT,
-        id: 'cart_wright',
-        kind: 'workplace',
-        workers: [{ jobType: 2, count: 1 }],
-        stock: [],
-        produces: [CART_GOOD],
-        recipes: [{ inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 }],
-      },
-    ],
-  });
+        {
+          // The shop whose own recipes name the ship good beside the land vehicles.
+          typeId: SHIP_WRIGHT,
+          id: 'ship_wright',
+          kind: 'workplace',
+          workers: [{ jobType: 2, count: 1 }],
+          stock: [],
+          produces: [PLANK, CART_GOOD, SHIP_GOOD],
+          recipes: [
+            { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
+            { inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 },
+            { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
+          ],
+        },
+        {
+          // The chain's lower tier makes no vehicle good; the ship water verdict rides its upgradeTarget.
+          typeId: JOINERY_00,
+          id: 'joinery_00',
+          kind: 'workplace',
+          workers: [{ jobType: 2, count: 1 }],
+          stock: [],
+          produces: [PLANK],
+          recipes: [
+            { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
+          ],
+          upgradeTarget: JOINERY_03,
+        },
+        {
+          typeId: JOINERY_03,
+          id: 'joinery_03',
+          kind: 'workplace',
+          workers: [{ jobType: 2, count: 1 }],
+          stock: [],
+          produces: [PLANK, CART_GOOD, SHIP_GOOD],
+          recipes: [
+            { inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 },
+            { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
+          ],
+        },
+        {
+          // A wright whose chain builds land vehicles only, so no verdict applies to its placements.
+          typeId: CART_WRIGHT,
+          id: 'cart_wright',
+          kind: 'workplace',
+          workers: [{ jobType: 2, count: 1 }],
+          stock: [],
+          produces: [CART_GOOD],
+          recipes: [{ inputs: [], outputs: [{ goodType: CART_GOOD, amount: 1 }], ticks: 20 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** The top `waterRows` cell rows open water, land below. */

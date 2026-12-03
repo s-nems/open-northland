@@ -33,6 +33,7 @@ import { stepOut, takePost } from '../../../src/systems/settlers/indoors.js';
 import { reachableStock } from '../../../src/systems/settlers/planner/recruit-arming.js';
 import { collectTargets } from '../../../src/systems/settlers/targets/index.js';
 import { settlementGround } from '../../../src/systems/trade/settlement-ground.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { idleReplanTick } from '../../fixtures/idle-replan.js';
@@ -92,90 +93,92 @@ const SET_OUT_TICKS = 60;
 
 function towerContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: LONG_SOLDIER_JOB, id: 'soldier_long', ignoresHomeHouse: true }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: TOWER_TYPE,
-        id: 'tower',
-        kind: 'tower',
-        workers: [
-          { jobType: SOLDIER_JOB, count: 1 },
-          { jobType: LONG_SOLDIER_JOB, count: 1 },
-        ],
-        stock: [],
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 1 } },
-      },
-      {
-        typeId: SMALL_TOWER_TYPE,
-        id: 'small_tower',
-        kind: 'tower',
-        workers: [{ jobType: SOLDIER_JOB, count: 1 }],
-        stock: [],
-        construction: [{ goodType: WOOD, amount: 1 }],
-        upgradeTarget: GROWN_TOWER_TYPE,
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 1 } },
-      },
-      {
-        typeId: GROWN_TOWER_TYPE,
-        id: 'grown_tower',
-        kind: 'tower',
-        workers: [{ jobType: SOLDIER_JOB, count: 1 }],
-        stock: [],
-        construction: [{ goodType: WOOD, amount: 1 }],
-        footprint: {
-          blocked: [
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: WIDE_TOWER_EAST_NODE, dy: 0 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: LONG_SOLDIER_JOB, id: 'soldier_long', ignoresHomeHouse: true }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: TOWER_TYPE,
+          id: 'tower',
+          kind: 'tower',
+          workers: [
+            { jobType: SOLDIER_JOB, count: 1 },
+            { jobType: LONG_SOLDIER_JOB, count: 1 },
           ],
-          door: { dx: 0, dy: 1 },
+          stock: [],
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 1 } },
         },
-      },
-      {
-        typeId: WIDE_TOWER_TYPE,
-        id: 'wide_tower',
-        kind: 'tower',
-        workers: [{ jobType: SOLDIER_JOB, count: 1 }],
-        stock: [],
-        footprint: {
-          blocked: [
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: WIDE_TOWER_EAST_NODE, dy: 0 },
-          ],
-          door: { dx: 0, dy: 1 },
+        {
+          typeId: SMALL_TOWER_TYPE,
+          id: 'small_tower',
+          kind: 'tower',
+          workers: [{ jobType: SOLDIER_JOB, count: 1 }],
+          stock: [],
+          construction: [{ goodType: WOOD, amount: 1 }],
+          upgradeTarget: GROWN_TOWER_TYPE,
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 1 } },
         },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: TOWER_BOW,
-        id: 'test_tower_bow',
-        tribeType: VIKING,
-        jobType: SOLDIER_JOB,
-        munitionType: ARROW_MUNITION,
-        speed: 8,
-        minRange: 2,
-        maxRange: TOWER_BOW_RANGE,
-        damage: { '0': 400 },
-      },
-      {
-        typeId: LONG_BOW,
-        id: 'test_long_bow',
-        tribeType: VIKING,
-        jobType: LONG_SOLDIER_JOB,
-        munitionType: ARROW_MUNITION,
-        speed: 8,
-        minRange: 2,
-        maxRange: LONG_BOW_RANGE,
-        damage: { '0': 400 },
-      },
-    ],
-  });
+        {
+          typeId: GROWN_TOWER_TYPE,
+          id: 'grown_tower',
+          kind: 'tower',
+          workers: [{ jobType: SOLDIER_JOB, count: 1 }],
+          stock: [],
+          construction: [{ goodType: WOOD, amount: 1 }],
+          footprint: {
+            blocked: [
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: WIDE_TOWER_EAST_NODE, dy: 0 },
+            ],
+            door: { dx: 0, dy: 1 },
+          },
+        },
+        {
+          typeId: WIDE_TOWER_TYPE,
+          id: 'wide_tower',
+          kind: 'tower',
+          workers: [{ jobType: SOLDIER_JOB, count: 1 }],
+          stock: [],
+          footprint: {
+            blocked: [
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: WIDE_TOWER_EAST_NODE, dy: 0 },
+            ],
+            door: { dx: 0, dy: 1 },
+          },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: TOWER_BOW,
+          id: 'test_tower_bow',
+          tribeType: VIKING,
+          jobType: SOLDIER_JOB,
+          munitionType: ARROW_MUNITION,
+          speed: 8,
+          minRange: 2,
+          maxRange: TOWER_BOW_RANGE,
+          damage: { '0': 400 },
+        },
+        {
+          typeId: LONG_BOW,
+          id: 'test_long_bow',
+          tribeType: VIKING,
+          jobType: LONG_SOLDIER_JOB,
+          munitionType: ARROW_MUNITION,
+          speed: 8,
+          minRange: 2,
+          maxRange: LONG_BOW_RANGE,
+          damage: { '0': 400 },
+        },
+      ],
+    }),
+  );
 }
 
 function freshSim(map = grassCellMap(MAP_WIDTH, MAP_ROWS)): Simulation {

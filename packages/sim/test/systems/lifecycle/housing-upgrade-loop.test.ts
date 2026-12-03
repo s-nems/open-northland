@@ -10,6 +10,7 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../src/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { housingCapacity } from '../../fixtures/housing.js';
@@ -38,37 +39,39 @@ const HOME_L0 = 2;
 const HOME_L1 = 3;
 
 function loopContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: CARRIER, id: 'carrier' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME_L0,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        construction: [{ goodType: STONE, amount: 1 }],
-        upgradeTarget: HOME_L1,
-      },
-      {
-        typeId: HOME_L1,
-        id: 'home_level_01',
-        kind: 'home',
-        homeSize: 5,
-        // Upgrading into L1 costs 2 stone (its own per-tier cost - the difference).
-        construction: [{ goodType: STONE, amount: 2 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: CARRIER, id: 'carrier' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME_L0,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          construction: [{ goodType: STONE, amount: 1 }],
+          upgradeTarget: HOME_L1,
+        },
+        {
+          typeId: HOME_L1,
+          id: 'home_level_01',
+          kind: 'home',
+          homeSize: 5,
+          // Upgrading into L1 costs 2 stone (its own per-tier cost - the difference).
+          construction: [{ goodType: STONE, amount: 2 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** A fully-BUILT level-0 home at a map tile (the upgrade-materials delivery sink). */

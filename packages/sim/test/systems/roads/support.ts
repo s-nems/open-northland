@@ -20,6 +20,7 @@ import {
 } from '../../../src/index.js';
 import type { ScriptLandscapePlacement, TerrainMap } from '../../../src/nav/terrain/index.js';
 import { roadNodes } from '../../../src/systems/roads/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -91,102 +92,104 @@ export const WALL: ScriptLandscapeType = {
 };
 
 function roadContent() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-      {
-        typeId: TOOL,
-        id: 'tool_wooden',
-        weight: 1,
-        equip: { category: 'tool', wears: true, productionBonusPct: 20, workFactorPct: 125, uses: 100 },
-      },
-    ],
-    jobs: [
-      { typeId: IDLE, id: 'idle' },
-      {
-        typeId: BUILDER,
-        id: 'builder',
-        allowedAtomics: [BUILD_HOUSE_ATOMIC, BUILD_ROAD_ATOMIC, BUILD_WALL_ATOMIC],
-      },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-      { typeId: TREE_LOGIC, id: 'tree', walkable: true, buildable: true },
-      { typeId: MUSHROOM_LOGIC, id: 'mushroom', walkable: true, buildable: true },
-    ],
-    landscapeGfx: [
-      {
-        index: TREE_GFX,
-        editName: 'pine 01',
-        logicType: TREE_LOGIC,
-        walkBlockAreas: [[FULL_GROWN, 0, 0, 1]],
-      },
-      { index: MUSHROOM_GFX, editName: 'mushroom grey 01', logicType: MUSHROOM_LOGIC },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        atomicBindings: [
-          { jobType: BUILDER, atomicId: BUILD_ROAD_ATOMIC, animation: BUILD_ROAD_CLIP },
-          { jobType: BUILDER, atomicId: BUILD_WALL_ATOMIC, animation: BUILD_WALL_CLIP },
-        ],
-      },
-    ],
-    vehicles: [
-      {
-        typeId: HANDCART,
-        id: 'handcart',
-        jobId: HANDCART_JOB,
-        stockSlots: HANDCART_SLOTS,
-        logicSize: HANDCART_LOGIC_SIZE,
-        passengerJobs: [],
-        hitpoints: HANDCART_HITPOINTS,
-      },
-    ],
-    atomicAnimations: [
-      { id: BUILD_ROAD_CLIP, name: BUILD_ROAD_CLIP, length: BUILD_STRIKE_TICKS },
-      { id: BUILD_WALL_CLIP, name: BUILD_WALL_CLIP, length: BUILD_STRIKE_TICKS },
-    ],
-    buildings: [
-      {
-        typeId: STORE,
-        id: 'headquarters',
-        kind: 'storage',
-        stock: [
-          { goodType: STONE, capacity: 20 },
-          { goodType: WOOD, capacity: 20 },
-          { goodType: TOOL, capacity: 20 },
-        ],
-      },
-      {
-        typeId: HOUSE,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-      },
-      {
-        typeId: WOODEN_HOUSE,
-        id: 'home_wooden',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-      {
-        typeId: HUT,
-        id: 'hut',
-        kind: 'home',
-        homeSize: 1,
-        construction: [{ goodType: STONE, amount: 1 }],
-        footprint: HUT_FOOTPRINT,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+        {
+          typeId: TOOL,
+          id: 'tool_wooden',
+          weight: 1,
+          equip: { category: 'tool', wears: true, productionBonusPct: 20, workFactorPct: 125, uses: 100 },
+        },
+      ],
+      jobs: [
+        { typeId: IDLE, id: 'idle' },
+        {
+          typeId: BUILDER,
+          id: 'builder',
+          allowedAtomics: [BUILD_HOUSE_ATOMIC, BUILD_ROAD_ATOMIC, BUILD_WALL_ATOMIC],
+        },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+        { typeId: TREE_LOGIC, id: 'tree', walkable: true, buildable: true },
+        { typeId: MUSHROOM_LOGIC, id: 'mushroom', walkable: true, buildable: true },
+      ],
+      landscapeGfx: [
+        {
+          index: TREE_GFX,
+          editName: 'pine 01',
+          logicType: TREE_LOGIC,
+          walkBlockAreas: [[FULL_GROWN, 0, 0, 1]],
+        },
+        { index: MUSHROOM_GFX, editName: 'mushroom grey 01', logicType: MUSHROOM_LOGIC },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          atomicBindings: [
+            { jobType: BUILDER, atomicId: BUILD_ROAD_ATOMIC, animation: BUILD_ROAD_CLIP },
+            { jobType: BUILDER, atomicId: BUILD_WALL_ATOMIC, animation: BUILD_WALL_CLIP },
+          ],
+        },
+      ],
+      vehicles: [
+        {
+          typeId: HANDCART,
+          id: 'handcart',
+          jobId: HANDCART_JOB,
+          stockSlots: HANDCART_SLOTS,
+          logicSize: HANDCART_LOGIC_SIZE,
+          passengerJobs: [],
+          hitpoints: HANDCART_HITPOINTS,
+        },
+      ],
+      atomicAnimations: [
+        { id: BUILD_ROAD_CLIP, name: BUILD_ROAD_CLIP, length: BUILD_STRIKE_TICKS },
+        { id: BUILD_WALL_CLIP, name: BUILD_WALL_CLIP, length: BUILD_STRIKE_TICKS },
+      ],
+      buildings: [
+        {
+          typeId: STORE,
+          id: 'headquarters',
+          kind: 'storage',
+          stock: [
+            { goodType: STONE, capacity: 20 },
+            { goodType: WOOD, capacity: 20 },
+            { goodType: TOOL, capacity: 20 },
+          ],
+        },
+        {
+          typeId: HOUSE,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+        },
+        {
+          typeId: WOODEN_HOUSE,
+          id: 'home_wooden',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+        {
+          typeId: HUT,
+          id: 'hut',
+          kind: 'home',
+          homeSize: 1,
+          construction: [{ goodType: STONE, amount: 1 }],
+          footprint: HUT_FOOTPRINT,
+        },
+      ],
+    }),
+  );
 }
 
 /** A road scene on grass, but for water at the `water` nodes, with the map objects `objects` places. */

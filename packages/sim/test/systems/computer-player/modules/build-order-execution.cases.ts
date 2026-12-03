@@ -37,6 +37,7 @@ import {
 } from '../../../../src/systems/computer-player/index.js';
 import { standsAtPost } from '../../../../src/systems/conflict/tower-post.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   ANIMAL_FARM_TYPE,
@@ -1271,23 +1272,25 @@ describe('build order - independent lines', () => {
 
   /** `content` whose mill turns wood into the fixture's food, so the mill heads a food chain. */
   function millFeeds(content: ContentSet): ContentSet {
-    return parseContentSet({
-      ...content,
-      buildings: content.buildings.map((b) =>
-        b.id === 'work_mill_00'
-          ? {
-              ...b,
-              recipes: [
-                {
-                  inputs: [{ goodType: WOOD, amount: 1 }],
-                  outputs: [{ goodType: FOOD, amount: 1 }],
-                  ticks: 180,
-                },
-              ],
-            }
-          : b,
-      ),
-    });
+    return parseContentSet(
+      withLooks({
+        ...content,
+        buildings: content.buildings.map((b) =>
+          b.id === 'work_mill_00'
+            ? {
+                ...b,
+                recipes: [
+                  {
+                    inputs: [{ goodType: WOOD, amount: 1 }],
+                    outputs: [{ goodType: FOOD, amount: 1 }],
+                    ticks: 180,
+                  },
+                ],
+              }
+            : b,
+        ),
+      }),
+    );
   }
 
   it('gives the free site to a food chain step ahead of a higher line while the seat makes no food', () => {
@@ -1424,12 +1427,14 @@ describe('build order - independent lines', () => {
 
   it('holds a step whose bill nothing the seat gathers, owns or stores can fill', () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.id === 'work_mill_00' ? { ...b, construction: [{ goodType: TOOL_WOODEN, amount: 1 }] } : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.id === 'work_mill_00' ? { ...b, construction: [{ goodType: TOOL_WOODEN, amount: 1 }] } : b,
+        ),
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.step();

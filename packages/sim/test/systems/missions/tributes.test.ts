@@ -6,6 +6,7 @@ import { playerCommand, type Simulation } from '../../../src/index.js';
 import type { HalfCellNode } from '../../../src/nav/halfcell.js';
 import type { MissionDefinition, MissionResultOp } from '../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import {
   failedResultsUntil,
@@ -123,13 +124,15 @@ function tributeSim(
 /** The fixture content plus {@link HOME}, a home with a wood shelf. */
 function contentWithHome(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      { typeId: HOME, id: 'home', kind: 'home', stock: [{ goodType: WOOD, capacity: 20 }] },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        { typeId: HOME, id: 'home', kind: 'home', stock: [{ goodType: WOOD, capacity: 20 }] },
+      ],
+    }),
+  );
 }
 
 function paidHolds(sim: Simulation): boolean {

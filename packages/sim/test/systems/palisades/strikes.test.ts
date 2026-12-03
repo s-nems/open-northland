@@ -16,6 +16,7 @@ import { looseProjectile } from '../../../src/systems/settlers/atomics/effects/c
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -62,19 +63,21 @@ function contentWith(houseDamage: number): ContentSet {
     damage: { ...w.damage, [ARMOR_MATERIAL.HOUSE]: houseDamage },
     hitSounds: { ...w.hitSounds, [ARMOR_MATERIAL.HOUSE]: WALL_HIT_SOUND },
   });
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    weapons: combatContent.weapons.map((w) =>
-      w.id === 'test_axe'
-        ? onWalls(w)
-        : w.id === 'test_spear'
-          ? { ...onWalls(w), munitionType: ARROW, speed: ARROW_SPEED }
-          : w,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      weapons: combatContent.weapons.map((w) =>
+        w.id === 'test_axe'
+          ? onWalls(w)
+          : w.id === 'test_spear'
+            ? { ...onWalls(w), munitionType: ARROW, speed: ARROW_SPEED }
+            : w,
+      ),
+    }),
+  );
 }
 
 function gated(houseDamage: number): { sim: Simulation; gate: Entity } {

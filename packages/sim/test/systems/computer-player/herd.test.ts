@@ -15,6 +15,7 @@ import type { StockCraftPlan } from '../../../src/systems/computer-player/workfo
 import { buildingStaffing } from '../../../src/systems/computer-player/workforce/staffing-plan.js';
 import { SeatSupply } from '../../../src/systems/computer-player/workforce/supply.js';
 import { attachToFarm } from '../../../src/systems/livestock/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import {
   ANIMAL_FARM_TYPE,
@@ -38,14 +39,16 @@ const RIVAL = SEAT + 1;
 /** The husbandry fixture with a catchable sheep species beside its cattle. */
 function herdContent(): ContentSet {
   const base = husbandryContent();
-  return parseContentSet({
-    ...base,
-    tribes: [...base.tribes, { typeId: SHEEP_TRIBE, id: 'sheep' }],
-    animals: [
-      ...base.animals,
-      { id: 'sheep', tribeType: SHEEP_TRIBE, catchable: true, warrantable: true, hitpointsAdult: 1000 },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [...base.tribes, { typeId: SHEEP_TRIBE, id: 'sheep' }],
+      animals: [
+        ...base.animals,
+        { id: 'sheep', tribeType: SHEEP_TRIBE, catchable: true, warrantable: true, hitpointsAdult: 1000 },
+      ],
+    }),
+  );
 }
 
 function placeSheep(sim: Simulation, x: number, y: number, player: number): void {

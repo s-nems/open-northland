@@ -96,6 +96,7 @@ import { isFighterJob, type SystemContext } from '../../../../src/systems/index.
 import { WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { seatStockOf } from '../../../../src/systems/stores/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { stampPost } from '../../signposts/support.js';
 import {
@@ -388,26 +389,32 @@ const SMITHY_AT = { x: 50, y: 16 };
 /** {@link armedContent} with a crewless smithy forging short swords out of iron: a weapon shop. */
 function smithyContent(): ContentSet {
   const base = armedContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: SMITHY_TYPE,
-        id: 'work_smithy_01',
-        kind: 'workplace' as const,
-        workers: [],
-        recipes: [
-          { inputs: [{ goodType: IRON, amount: 1 }], outputs: [{ goodType: SWORD, amount: 1 }], ticks: 180 },
-        ],
-        construction: [{ goodType: WOOD, amount: 2 }],
-        stock: [
-          { goodType: IRON, capacity: 5, input: false },
-          { goodType: SWORD, capacity: 5, input: false },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SMITHY_TYPE,
+          id: 'work_smithy_01',
+          kind: 'workplace' as const,
+          workers: [],
+          recipes: [
+            {
+              inputs: [{ goodType: IRON, amount: 1 }],
+              outputs: [{ goodType: SWORD, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+          construction: [{ goodType: WOOD, amount: 2 }],
+          stock: [
+            { goodType: IRON, capacity: 5, input: false },
+            { goodType: SWORD, capacity: 5, input: false },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 /** A {@link rivalSeat} on {@link smithyContent} with empty stores, its smithy standing finished. */
@@ -439,40 +446,42 @@ const FURNITURE_PIECE = 1000;
  *  home it furnishes for an extra family. */
 function furnitureContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        weight: 1,
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: FURNITURE_PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: 1, sleep: 1, meal: 1 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          weight: 1,
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: FURNITURE_PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: 1, sleep: 1, meal: 1 },
+          },
         },
-      },
-    ],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HOME_TYPE
-        ? { ...b, furnishedFamilies: 1 }
-        : b.typeId === JOINERY_TYPE
-          ? {
-              ...b,
-              recipes: [
-                ...b.recipes,
-                {
-                  inputs: [{ goodType: WOOD, amount: 1 }],
-                  outputs: [{ goodType: FURNITURE, amount: 1 }],
-                  ticks: 180,
-                },
-              ],
-            }
-          : b,
-    ),
-  });
+      ],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HOME_TYPE
+          ? { ...b, furnishedFamilies: 1 }
+          : b.typeId === JOINERY_TYPE
+            ? {
+                ...b,
+                recipes: [
+                  ...b.recipes,
+                  {
+                    inputs: [{ goodType: WOOD, amount: 1 }],
+                    outputs: [{ goodType: FURNITURE, amount: 1 }],
+                    ticks: 180,
+                  },
+                ],
+              }
+            : b,
+      ),
+    }),
+  );
 }
 
 const COIN = 14;
@@ -509,23 +518,25 @@ const PRECISION_AMULET = 77;
  *  is what the two-seat crew works. */
 function joineryRecastAs(id: string, products: readonly { typeId: number; id: string }[]): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, ...products.map((p) => ({ ...p, weight: 1 }))],
-    buildings: base.buildings.map((b) =>
-      b.typeId === JOINERY_TYPE
-        ? {
-            ...b,
-            id,
-            recipes: products.map((p) => ({
-              inputs: [{ goodType: WOOD, amount: 1 }],
-              outputs: [{ goodType: p.typeId, amount: 1 }],
-              ticks: 180,
-            })),
-          }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, ...products.map((p) => ({ ...p, weight: 1 }))],
+      buildings: base.buildings.map((b) =>
+        b.typeId === JOINERY_TYPE
+          ? {
+              ...b,
+              id,
+              recipes: products.map((p) => ({
+                inputs: [{ goodType: WOOD, amount: 1 }],
+                outputs: [{ goodType: p.typeId, amount: 1 }],
+                ticks: 180,
+              })),
+            }
+          : b,
+      ),
+    }),
+  );
 }
 
 /** The mint with its amulet inputs as plain goods, so the seat's stock of them can feed an amulet seat. */
@@ -1573,16 +1584,18 @@ describe('workforce module - the barracks and craft selections', () => {
       stock: goods.map((good) => ({ goodType: good, capacity: 10 })),
       construction: [{ goodType: WOOD, amount: 1 }],
     });
-    const content = parseContentSet({
-      ...base,
-      goods: [...base.goods, { typeId: PLATE, id: 'armor_plate' }, { typeId: LONG, id: 'sword_long' }],
-      jobs: [...base.jobs, { typeId: SMITH, id: 'smith' }],
-      buildings: [
-        ...base.buildings,
-        smithy(LOWER, 'work_smithy_00', [LONG]),
-        smithy(UPPER, 'work_smithy_01', [PLATE, LONG]),
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [...base.goods, { typeId: PLATE, id: 'armor_plate' }, { typeId: LONG, id: 'sword_long' }],
+        jobs: [...base.jobs, { typeId: SMITH, id: 'smith' }],
+        buildings: [
+          ...base.buildings,
+          smithy(LOWER, 'work_smithy_00', [LONG]),
+          smithy(UPPER, 'work_smithy_01', [PLATE, LONG]),
+        ],
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     for (const [buildingType, x] of [
@@ -1620,35 +1633,41 @@ describe('workforce module - the barracks and craft selections', () => {
     const PLATE = 82;
     const SWORD_LONG = 83;
     const SMITHY = 84;
-    const content = parseContentSet({
-      ...base,
-      goods: [...base.goods, { typeId: PLATE, id: 'armor_plate' }, { typeId: SWORD_LONG, id: 'sword_long' }],
-      jobs: [...base.jobs, { typeId: SMITH, id: 'smith' }],
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: SMITHY,
-          id: 'work_smithy_01',
-          kind: 'workplace',
-          workers: [{ jobType: SMITH, count: 1 }],
-          recipes: [
-            { inputs: [], outputs: [{ goodType: PLATE, amount: 1 }] },
-            { inputs: [], outputs: [{ goodType: SWORD_LONG, amount: 1 }] },
-          ],
-          stock: [
-            { goodType: PLATE, capacity: 10 },
-            { goodType: SWORD_LONG, capacity: 10 },
-          ],
-          construction: [{ goodType: WOOD, amount: 1 }],
-        },
-      ],
-      // The plate opens with a trade nobody of the seat holds, so the seat may not make it yet.
-      tribes: base.tribes.map((t) =>
-        t.typeId !== VIKING
-          ? t
-          : { ...t, jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good', targetId: PLATE }] },
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [
+          ...base.goods,
+          { typeId: PLATE, id: 'armor_plate' },
+          { typeId: SWORD_LONG, id: 'sword_long' },
+        ],
+        jobs: [...base.jobs, { typeId: SMITH, id: 'smith' }],
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: SMITHY,
+            id: 'work_smithy_01',
+            kind: 'workplace',
+            workers: [{ jobType: SMITH, count: 1 }],
+            recipes: [
+              { inputs: [], outputs: [{ goodType: PLATE, amount: 1 }] },
+              { inputs: [], outputs: [{ goodType: SWORD_LONG, amount: 1 }] },
+            ],
+            stock: [
+              { goodType: PLATE, capacity: 10 },
+              { goodType: SWORD_LONG, capacity: 10 },
+            ],
+            construction: [{ goodType: WOOD, amount: 1 }],
+          },
+        ],
+        // The plate opens with a trade nobody of the seat holds, so the seat may not make it yet.
+        tribes: base.tribes.map((t) =>
+          t.typeId !== VIKING
+            ? t
+            : { ...t, jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'good', targetId: PLATE }] },
+        ),
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.enqueueSetup({
@@ -1783,41 +1802,43 @@ describe('workforce module - the barracks and craft selections', () => {
     const ORNAMENT = 9;
     const HUT = 18;
     const UPGRADED_HUT = 19;
-    const content = parseContentSet({
-      ...base,
-      goods: [...base.goods, { typeId: PILLAR, id: 'pillar' }, { typeId: ORNAMENT, id: 'ornament' }],
-      jobs: [...base.jobs, { typeId: MASON, id: 'mason' }],
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: HUT,
-          id: 'work_mason_hut_00',
-          kind: 'workplace',
-          workers: [{ jobType: MASON, count: 1 }],
-          produces: [PILLAR],
-          recipes: [{ inputs: [], outputs: [{ goodType: PILLAR, amount: 1 }] }],
-          stock: [{ goodType: PILLAR, capacity: 10 }],
-          construction: [{ goodType: 1, amount: 1 }],
-          upgradeTarget: UPGRADED_HUT,
-        },
-        {
-          typeId: UPGRADED_HUT,
-          id: 'work_mason_hut_01',
-          kind: 'workplace',
-          workers: [{ jobType: MASON, count: 1 }],
-          produces: [PILLAR, ORNAMENT],
-          recipes: [
-            { inputs: [], outputs: [{ goodType: PILLAR, amount: 1 }] },
-            { inputs: [], outputs: [{ goodType: ORNAMENT, amount: 1 }] },
-          ],
-          stock: [
-            { goodType: PILLAR, capacity: 10 },
-            { goodType: ORNAMENT, capacity: 10 },
-          ],
-          construction: [{ goodType: 1, amount: 1 }],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        goods: [...base.goods, { typeId: PILLAR, id: 'pillar' }, { typeId: ORNAMENT, id: 'ornament' }],
+        jobs: [...base.jobs, { typeId: MASON, id: 'mason' }],
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: HUT,
+            id: 'work_mason_hut_00',
+            kind: 'workplace',
+            workers: [{ jobType: MASON, count: 1 }],
+            produces: [PILLAR],
+            recipes: [{ inputs: [], outputs: [{ goodType: PILLAR, amount: 1 }] }],
+            stock: [{ goodType: PILLAR, capacity: 10 }],
+            construction: [{ goodType: 1, amount: 1 }],
+            upgradeTarget: UPGRADED_HUT,
+          },
+          {
+            typeId: UPGRADED_HUT,
+            id: 'work_mason_hut_01',
+            kind: 'workplace',
+            workers: [{ jobType: MASON, count: 1 }],
+            produces: [PILLAR, ORNAMENT],
+            recipes: [
+              { inputs: [], outputs: [{ goodType: PILLAR, amount: 1 }] },
+              { inputs: [], outputs: [{ goodType: ORNAMENT, amount: 1 }] },
+            ],
+            stock: [
+              { goodType: PILLAR, capacity: 10 },
+              { goodType: ORNAMENT, capacity: 10 },
+            ],
+            construction: [{ goodType: 1, amount: 1 }],
+          },
+        ],
+      }),
+    );
     const sim = aiSim(1, content);
     const ctx = { ...ctxOf(sim), content };
     sim.enqueueSetup({ kind: 'placeBuilding', buildingType: HUT, x: 40, y: 16, tribe: VIKING, owner: SEAT });
@@ -2096,25 +2117,27 @@ describe('workforce module - the barracks and craft selections', () => {
       [LEATHER_ARMOUR]: { goodType: LEATHER, amount: 2 },
       [TUNIC]: { goodType: WOOL, amount: 2 },
     };
-    return parseContentSet({
-      ...recast,
-      goods: [
-        ...recast.goods,
-        { typeId: LEATHER, id: 'leather', weight: 1 },
-        { typeId: WOOL, id: 'wool', weight: 1 },
-      ],
-      buildings: recast.buildings.map((b) =>
-        b.typeId !== JOINERY_TYPE
-          ? b
-          : {
-              ...b,
-              recipes: b.recipes.map((r) => {
-                const input = inputs[r.outputs[0]?.goodType ?? -1];
-                return input === undefined ? r : { ...r, inputs: [input] };
-              }),
-            },
-      ),
-    });
+    return parseContentSet(
+      withLooks({
+        ...recast,
+        goods: [
+          ...recast.goods,
+          { typeId: LEATHER, id: 'leather', weight: 1 },
+          { typeId: WOOL, id: 'wool', weight: 1 },
+        ],
+        buildings: recast.buildings.map((b) =>
+          b.typeId !== JOINERY_TYPE
+            ? b
+            : {
+                ...b,
+                recipes: b.recipes.map((r) => {
+                  const input = inputs[r.outputs[0]?.goodType ?? -1];
+                  return input === undefined ? r : { ...r, inputs: [input] };
+                }),
+              },
+        ),
+      }),
+    );
   }
 
   it('sews leather armour on an iron seat only until plate is earned or for the amulets, and shoes past them', () => {
@@ -2152,22 +2175,24 @@ describe('workforce module - the barracks and craft selections', () => {
   it('keeps the upgraded joinery on iron tools while the seat has yet to earn the handcart', () => {
     const base = aiContent();
     const content = withUnearned(
-      parseContentSet({
-        ...base,
-        goods: [...base.goods, { typeId: HANDCART, id: 'handcart', weight: 1 }],
-        buildings: base.buildings.map((b) =>
-          b.typeId !== JOINERY_TYPE
-            ? b
-            : {
-                ...b,
-                id: 'work_joinery_02',
-                recipes: [
-                  ...b.recipes,
-                  { inputs: [], outputs: [{ goodType: HANDCART, amount: 1 }], ticks: 180 },
-                ],
-              },
-        ),
-      }),
+      parseContentSet(
+        withLooks({
+          ...base,
+          goods: [...base.goods, { typeId: HANDCART, id: 'handcart', weight: 1 }],
+          buildings: base.buildings.map((b) =>
+            b.typeId !== JOINERY_TYPE
+              ? b
+              : {
+                  ...b,
+                  id: 'work_joinery_02',
+                  recipes: [
+                    ...b.recipes,
+                    { inputs: [], outputs: [{ goodType: HANDCART, amount: 1 }], ticks: 180 },
+                  ],
+                },
+          ),
+        }),
+      ),
       [HANDCART],
     );
     const joiners = crewedWorkshops(content, 1, 1);
@@ -2184,29 +2209,31 @@ describe('workforce module - the barracks and craft selections', () => {
     building?: { readonly typeId: number; readonly id: string },
   ): ContentSet {
     const extra = building === undefined ? [] : [building];
-    return parseContentSet({
-      ...content,
-      buildings: [
-        ...content.buildings,
-        ...extra.map((b) => ({
-          ...b,
-          kind: 'workplace' as const,
-          workers: [],
-          construction: [{ goodType: WOOD, amount: 1 }],
-        })),
-      ],
-      tribes: content.tribes.map((t) =>
-        t.typeId !== VIKING
-          ? t
-          : {
-              ...t,
-              jobEnables: [
-                ...t.jobEnables,
-                ...unearned.map((good) => ({ jobType: MILLER, kind: 'good' as const, targetId: good })),
-              ],
-            },
-      ),
-    });
+    return parseContentSet(
+      withLooks({
+        ...content,
+        buildings: [
+          ...content.buildings,
+          ...extra.map((b) => ({
+            ...b,
+            kind: 'workplace' as const,
+            workers: [],
+            construction: [{ goodType: WOOD, amount: 1 }],
+          })),
+        ],
+        tribes: content.tribes.map((t) =>
+          t.typeId !== VIKING
+            ? t
+            : {
+                ...t,
+                jobEnables: [
+                  ...t.jobEnables,
+                  ...unearned.map((good) => ({ jobType: MILLER, kind: 'good' as const, targetId: good })),
+                ],
+              },
+        ),
+      }),
+    );
   }
 
   /** The fixture joinery recast as the upper druid hut, its potions in `unearned` not yet earned, and a
@@ -2379,27 +2406,29 @@ describe('workforce module - the barracks and craft selections', () => {
   it('runs a porter at the mill until the seat has earned the baker, and none once it has', () => {
     const base = aiContent();
     // The baker opens from the miller's work, a trade nobody of the seat holds yet.
-    const content = parseContentSet({
-      ...base,
-      tribes: base.tribes.map((t) =>
-        t.typeId !== VIKING
-          ? t
-          : {
-              ...t,
-              jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'job' as const, targetId: BAKER }],
-              jobRequirements: [
-                ...t.jobRequirements,
-                {
-                  requirement: 'need' as const,
-                  target: 'job' as const,
-                  targetId: BAKER,
-                  amount: 10,
-                  experienceTypes: [],
-                },
-              ],
-            },
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        tribes: base.tribes.map((t) =>
+          t.typeId !== VIKING
+            ? t
+            : {
+                ...t,
+                jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'job' as const, targetId: BAKER }],
+                jobRequirements: [
+                  ...t.jobRequirements,
+                  {
+                    requirement: 'need' as const,
+                    target: 'job' as const,
+                    targetId: BAKER,
+                    amount: 10,
+                    experienceTypes: [],
+                  },
+                ],
+              },
+        ),
+      }),
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.enqueueSetup({

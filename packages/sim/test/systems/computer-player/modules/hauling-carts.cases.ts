@@ -15,6 +15,7 @@ import {
 import { assignHaulingCarts } from '../../../../src/systems/computer-player/workforce/hauling-carts.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   BUILDER,
@@ -44,46 +45,48 @@ const CART_SPACING = 4;
 /** The fixture joinery recast as the upgraded tools joinery, with a handcart recipe and its vehicle. */
 function cartContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: HANDCART_GOOD, id: 'handcart', weight: 0, vehicleHouse: HANDCART_HOUSE },
-    ],
-    buildings: [
-      ...base.buildings.map((b) =>
-        b.typeId === JOINERY_TYPE
-          ? {
-              ...b,
-              id: 'work_joinery_02',
-              recipes: [
-                ...b.recipes,
-                { inputs: [], outputs: [{ goodType: HANDCART_GOOD, amount: 1 }], ticks: 180 },
-              ],
-            }
-          : b,
-      ),
-      {
-        typeId: HANDCART_HOUSE,
-        id: 'handcart',
-        kind: 'vehicle',
-        vehicleType: HANDCART,
-        construction: [{ goodType: 1, amount: 2 }],
-      },
-    ],
-    vehicles: [
-      {
-        typeId: HANDCART,
-        id: 'handcart',
-        jobId: 50,
-        stockSlots: 15,
-        logicSize: 0,
-        cargoGoods: [1],
-        passengerJobs: [CARRIER],
-        hitpoints: 1000,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: HANDCART_GOOD, id: 'handcart', weight: 0, vehicleHouse: HANDCART_HOUSE },
+      ],
+      buildings: [
+        ...base.buildings.map((b) =>
+          b.typeId === JOINERY_TYPE
+            ? {
+                ...b,
+                id: 'work_joinery_02',
+                recipes: [
+                  ...b.recipes,
+                  { inputs: [], outputs: [{ goodType: HANDCART_GOOD, amount: 1 }], ticks: 180 },
+                ],
+              }
+            : b,
+        ),
+        {
+          typeId: HANDCART_HOUSE,
+          id: 'handcart',
+          kind: 'vehicle',
+          vehicleType: HANDCART,
+          construction: [{ goodType: 1, amount: 2 }],
+        },
+      ],
+      vehicles: [
+        {
+          typeId: HANDCART,
+          id: 'handcart',
+          jobId: 50,
+          stockSlots: 15,
+          logicSize: 0,
+          cargoGoods: [1],
+          passengerJobs: [CARRIER],
+          hitpoints: 1000,
+        },
+      ],
+    }),
+  );
 }
 
 /** The upgraded joinery with `joiners` of `crew` builders hired as joiners and the rest as its carrier, on a

@@ -43,6 +43,7 @@ import {
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
 import { runningWorld } from '../../../../fixtures/colony-scenarios.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { SEAT, VIKING } from '../../support.js';
 
@@ -68,15 +69,17 @@ function armoryChainContent(): ContentSet {
   const content = overflowContent();
   const armory = content.buildings.find((b) => b.typeId === ARMORY_TYPE);
   if (armory === undefined) throw new Error('fixture: no armory');
-  return parseContentSet({
-    ...content,
-    buildings: [
-      ...content.buildings.map((b) =>
-        b.typeId === ARMORY_TYPE ? { ...b, upgradeTarget: ARMORY_TOP_TYPE } : b,
-      ),
-      { ...armory, typeId: ARMORY_TOP_TYPE, id: 'work_armory_01' },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...content,
+      buildings: [
+        ...content.buildings.map((b) =>
+          b.typeId === ARMORY_TYPE ? { ...b, upgradeTarget: ARMORY_TOP_TYPE } : b,
+        ),
+        { ...armory, typeId: ARMORY_TOP_TYPE, id: 'work_armory_01' },
+      ],
+    }),
+  );
 }
 
 const handedOver = (sim: Simulation): readonly string[] =>

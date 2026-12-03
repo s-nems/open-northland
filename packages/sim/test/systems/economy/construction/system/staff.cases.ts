@@ -22,6 +22,7 @@ import { forceFinishConstruction } from '../../../../../src/systems/economy/cons
 import { craftablePool } from '../../../../../src/systems/economy/production.js';
 import { constructionWorkCells, dynamicBlockOverlay } from '../../../../../src/systems/footprint/index.js';
 import { assignWorker } from '../../../../../src/systems/orders/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../../fixtures/content.js';
 import { ctxOf, grassMap } from './support.js';
 
@@ -58,70 +59,72 @@ const NODES_W = 40;
 const NODES_H = 4;
 
 function staffContent(extraProduct = false): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: STONE, id: 'stone' },
-      { typeId: WOOD, id: 'wood' },
-    ],
-    jobs: [
-      { typeId: IDLE, id: 'idle' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [39] },
-      { typeId: CARRIER, id: 'carrier' },
-      { typeId: MASON, id: 'mason', allowedAtomics: [39] },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: STORE,
-        id: 'headquarters',
-        kind: 'storage',
-        stock: [
-          { goodType: STONE, capacity: 10 },
-          { goodType: WOOD, capacity: 10 },
-        ],
-      },
-      {
-        typeId: SMITHY_L0,
-        id: 'work_smithy_00',
-        kind: 'workplace',
-        produces: [STONE],
-        recipes: [{ inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] }],
-        stock: [
-          { goodType: WOOD, capacity: 10 },
-          { goodType: STONE, capacity: 10 },
-        ],
-        workers: [
-          { jobType: MASON, count: 1 },
-          { jobType: CARRIER, count: 1 },
-        ],
-        construction: [{ goodType: STONE, amount: 2 }],
-        upgradeTarget: SMITHY_L1,
-      },
-      {
-        typeId: SMITHY_L1,
-        id: 'work_smithy_01',
-        kind: 'workplace',
-        produces: extraProduct ? [STONE, WOOD] : [STONE],
-        recipes: [
-          { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] },
-          ...(extraProduct
-            ? [{ inputs: [{ goodType: STONE, amount: 1 }], outputs: [{ goodType: WOOD, amount: 1 }] }]
-            : []),
-        ],
-        stock: [
-          { goodType: WOOD, capacity: 10 },
-          { goodType: STONE, capacity: 10 },
-        ],
-        workers: [
-          { jobType: MASON, count: 2 },
-          { jobType: CARRIER, count: 1 },
-        ],
-        construction: [{ goodType: STONE, amount: 3 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: STONE, id: 'stone' },
+        { typeId: WOOD, id: 'wood' },
+      ],
+      jobs: [
+        { typeId: IDLE, id: 'idle' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [39] },
+        { typeId: CARRIER, id: 'carrier' },
+        { typeId: MASON, id: 'mason', allowedAtomics: [39] },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: STORE,
+          id: 'headquarters',
+          kind: 'storage',
+          stock: [
+            { goodType: STONE, capacity: 10 },
+            { goodType: WOOD, capacity: 10 },
+          ],
+        },
+        {
+          typeId: SMITHY_L0,
+          id: 'work_smithy_00',
+          kind: 'workplace',
+          produces: [STONE],
+          recipes: [{ inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] }],
+          stock: [
+            { goodType: WOOD, capacity: 10 },
+            { goodType: STONE, capacity: 10 },
+          ],
+          workers: [
+            { jobType: MASON, count: 1 },
+            { jobType: CARRIER, count: 1 },
+          ],
+          construction: [{ goodType: STONE, amount: 2 }],
+          upgradeTarget: SMITHY_L1,
+        },
+        {
+          typeId: SMITHY_L1,
+          id: 'work_smithy_01',
+          kind: 'workplace',
+          produces: extraProduct ? [STONE, WOOD] : [STONE],
+          recipes: [
+            { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: STONE, amount: 1 }] },
+            ...(extraProduct
+              ? [{ inputs: [{ goodType: STONE, amount: 1 }], outputs: [{ goodType: WOOD, amount: 1 }] }]
+              : []),
+          ],
+          stock: [
+            { goodType: WOOD, capacity: 10 },
+            { goodType: STONE, capacity: 10 },
+          ],
+          workers: [
+            { jobType: MASON, count: 2 },
+            { jobType: CARRIER, count: 1 },
+          ],
+          construction: [{ goodType: STONE, amount: 3 }],
+        },
+      ],
+    }),
+  );
 }
 
 function buildingAt(

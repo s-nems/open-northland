@@ -19,6 +19,7 @@ import { heldGatherGood, holdToGatherGood } from '../../../src/systems/economy/g
 import { learn } from '../../../src/systems/orders/education.js';
 import { needSubjectOf, settlerMeetsNeed } from '../../../src/systems/progression/index.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { plannerContextAt } from '../../fixtures/planner.js';
@@ -52,31 +53,33 @@ function planLessonStep(sim: Simulation, pupil: Entity): void {
 
 it('refuses a school course until the profession is discovered', () => {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((t) => ({
-      ...t,
-      technology: { houses: [] },
-      jobEnables: [{ jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER }],
-      jobRequirements: [
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'need',
-          amount: 1,
-          experienceTypes: [WOOD_TRACK],
-        },
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((t) => ({
+        ...t,
+        technology: { houses: [] },
+        jobEnables: [{ jobType: WOODCUTTER, kind: 'job', targetId: CARPENTER }],
+        jobRequirements: [
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'need',
+            amount: 1,
+            experienceTypes: [WOOD_TRACK],
+          },
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 3, content, map: grassCellMap(12, 12) });
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
@@ -96,38 +99,40 @@ it('refuses a school course until the profession is discovered', () => {
 
 it('a school lesson qualifies only its chosen target and survives a saved in-progress lesson', () => {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((t) => ({
-      ...t,
-      jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
-      jobRequirements: [
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'need',
-          amount: 50,
-          experienceTypes: [WOOD_TRACK],
-        },
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'train',
-          amount: 2,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-        {
-          target: 'good',
-          targetId: PLANK,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-        { target: 'job', targetId: SMITH, requirement: 'need', amount: 50, experienceTypes: [WOOD_TRACK] },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((t) => ({
+        ...t,
+        jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
+        jobRequirements: [
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'need',
+            amount: 50,
+            experienceTypes: [WOOD_TRACK],
+          },
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'train',
+            amount: 2,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+          {
+            target: 'good',
+            targetId: PLANK,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+          { target: 'job', targetId: SMITH, requirement: 'need', amount: 50, experienceTypes: [WOOD_TRACK] },
+        ],
+      })),
+    }),
+  );
   const map = grassCellMap(12, 12);
   const sim = new Simulation({ seed: 2, content, map });
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
@@ -213,31 +218,39 @@ it.each([false, true])(
   'a method course grants its trade only while it remains permitted (ban: %s)',
   (banned) => {
     const base = testContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-      tribes: base.tribes.map((tribe) => ({
-        ...tribe,
-        jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
-        jobRequirements: [
-          {
-            target: 'job',
-            targetId: CARPENTER,
-            requirement: 'need',
-            amount: 50,
-            experienceTypes: [WOOD_TRACK],
-          },
-          { target: 'good', targetId: PLANK, requirement: 'need', amount: 50, experienceTypes: [WOOD_TRACK] },
-          {
-            target: 'good',
-            targetId: PLANK,
-            requirement: 'train',
-            amount: 1,
-            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-          },
-        ],
-      })),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+        tribes: base.tribes.map((tribe) => ({
+          ...tribe,
+          jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
+          jobRequirements: [
+            {
+              target: 'job',
+              targetId: CARPENTER,
+              requirement: 'need',
+              amount: 50,
+              experienceTypes: [WOOD_TRACK],
+            },
+            {
+              target: 'good',
+              targetId: PLANK,
+              requirement: 'need',
+              amount: 50,
+              experienceTypes: [WOOD_TRACK],
+            },
+            {
+              target: 'good',
+              targetId: PLANK,
+              requirement: 'train',
+              amount: 1,
+              experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+            },
+          ],
+        })),
+      }),
+    );
     const sim = new Simulation({ seed: 4, content, map: grassCellMap(12, 12) });
     const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
     sim.world.add(pupil, Owner, { player: 0 });
@@ -290,19 +303,25 @@ it.each([PLAIN_SHIP, TRADE_SHIP])('teaches both ships with a lesson in either (g
     amount: 1,
     experienceTypes: [TRAINING_EXPERIENCE_TYPE],
   }));
-  const content = parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: PLAIN_SHIP, id: 'ship_small' }, { typeId: TRADE_SHIP, id: 'ship_big' }],
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobEnables: [
-        { jobType: CARPENTER, kind: 'good', targetId: PLAIN_SHIP },
-        { jobType: CARPENTER, kind: 'good', targetId: TRADE_SHIP },
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: PLAIN_SHIP, id: 'ship_small' },
+        { typeId: TRADE_SHIP, id: 'ship_big' },
       ],
-      jobRequirements: shipLessons,
-    })),
-  });
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobEnables: [
+          { jobType: CARPENTER, kind: 'good', targetId: PLAIN_SHIP },
+          { jobType: CARPENTER, kind: 'good', targetId: TRADE_SHIP },
+        ],
+        jobRequirements: shipLessons,
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 6, content, map: grassCellMap(12, 12) });
   const pupil = settlerAt(sim, { jobType: CARPENTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
@@ -325,22 +344,24 @@ it.each([PLAIN_SHIP, TRADE_SHIP])('teaches both ships with a lesson in either (g
 
 it('keeps a served lesson when the school is razed before the pupil plans again', () => {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobRequirements: [
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobRequirements: [
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 5, content, map: grassCellMap(12, 12) });
   const pupil = settlerAt(sim, { jobType: WOODCUTTER, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
@@ -369,22 +390,24 @@ it('keeps a served lesson when the school is razed before the pupil plans again'
 /** A world with a built school teaching carpentry, discovered for seat 0, and a seat-0 pupil of `jobType`. */
 function carpentrySchool(jobType: number): { sim: Simulation; pupil: Entity; school: Entity } {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobRequirements: [
-        {
-          target: 'job',
-          targetId: CARPENTER,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobRequirements: [
+          {
+            target: 'job',
+            targetId: CARPENTER,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 6, content, map: grassCellMap(12, 12) });
   const pupil = settlerAt(sim, { jobType, tribe: TRIBE });
   sim.world.add(pupil, Owner, { player: 0 });
@@ -491,23 +514,25 @@ it('refuses a lesson in a trade the pupil already learned', () => {
 
 it('still teaches a new method of the trade the pupil already practises', () => {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
-      jobRequirements: [
-        {
-          target: 'good',
-          targetId: PLANK,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobEnables: [{ jobType: CARPENTER, kind: 'good', targetId: PLANK }],
+        jobRequirements: [
+          {
+            target: 'good',
+            targetId: PLANK,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 7, content, map: grassCellMap(12, 12) });
   const carpenter = settlerAt(sim, { jobType: CARPENTER, tribe: TRIBE });
   sim.world.add(carpenter, Owner, { player: 0 });
@@ -535,23 +560,25 @@ const ORE = 4;
 /** A seat-0 collector mid-lesson in ORE at a built school; `finish` serves the lesson's last repetition. */
 function collectorLesson(): { sim: Simulation; collector: Entity; finish: () => void } {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobEnables: [{ jobType: COLLECTOR, kind: 'good', targetId: ORE }],
-      jobRequirements: [
-        {
-          target: 'good',
-          targetId: ORE,
-          requirement: 'train',
-          amount: 1,
-          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
-        },
-      ],
-    })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobEnables: [{ jobType: COLLECTOR, kind: 'good', targetId: ORE }],
+        jobRequirements: [
+          {
+            target: 'good',
+            targetId: ORE,
+            requirement: 'train',
+            amount: 1,
+            experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+          },
+        ],
+      })),
+    }),
+  );
   const sim = new Simulation({ seed: 8, content, map: grassCellMap(12, 12) });
   const collector = settlerAt(sim, { jobType: COLLECTOR, tribe: TRIBE });
   sim.world.add(collector, Owner, { player: 0 });

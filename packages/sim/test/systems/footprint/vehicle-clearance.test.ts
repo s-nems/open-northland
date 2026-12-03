@@ -10,6 +10,7 @@ import { dynamicBlockOverlay } from '../../../src/systems/footprint/blocked.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { removeLandscapes } from '../../../src/systems/landscape/edits.js';
 import { landscapeBlocks, RETAINED_VIEWS } from '../../../src/systems/landscape/view.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -28,16 +29,18 @@ const SITE_AT = { hx: 10, hy: 6 };
 const JOURNAL_OVERFLOW_WRITES = 1100;
 
 function siteSim(): Simulation {
-  const content = parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      { typeId: BLOCK_TYPE, id: 'block', kind: 'storage', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
-      { typeId: OPEN_TYPE, id: 'open', kind: 'storage' },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        { typeId: BLOCK_TYPE, id: 'block', kind: 'storage', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
+        { typeId: OPEN_TYPE, id: 'open', kind: 'storage' },
+      ],
+    }),
+  );
   return new Simulation({ seed: 1, content, map: grassNodeMap(24, 12) });
 }
 

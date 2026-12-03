@@ -98,6 +98,7 @@ import { canPlaceWorkFlag, dynamicBlockOverlay, type SystemContext } from '../..
 import { setAssistantMoveFlags } from '../../../../src/systems/orders/assistant.js';
 import { networkLimitAt } from '../../../../src/systems/signposts/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { gatherPick } from '../../../fixtures/production-counters.js';
 import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
 import {
@@ -182,20 +183,22 @@ function workshopContent(): ContentSet {
     construction: [{ goodType: WOOD, amount: 2 }],
     stock: [{ goodType: input, capacity: 5, input: false }],
   });
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: POTTER, id: 'potter' }, { typeId: SMITH, id: 'smith' }],
-    buildings: [
-      ...base.buildings.map((b) =>
-        b.id === 'headquarters'
-          ? { ...b, stock: [...b.stock, { goodType: IRON, capacity: 150, input: false }] }
-          : b,
-      ),
-      workshop(POTTERY_00_TYPE, 'work_pottery_00', POTTER, 1, MUD),
-      workshop(POTTERY_01_TYPE, 'work_pottery_01', POTTER, 2, MUD),
-      workshop(SMITHY_TYPE, 'work_smithy_01', SMITH, 2, IRON),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: POTTER, id: 'potter' }, { typeId: SMITH, id: 'smith' }],
+      buildings: [
+        ...base.buildings.map((b) =>
+          b.id === 'headquarters'
+            ? { ...b, stock: [...b.stock, { goodType: IRON, capacity: 150, input: false }] }
+            : b,
+        ),
+        workshop(POTTERY_00_TYPE, 'work_pottery_00', POTTER, 1, MUD),
+        workshop(POTTERY_01_TYPE, 'work_pottery_01', POTTER, 2, MUD),
+        workshop(SMITHY_TYPE, 'work_smithy_01', SMITH, 2, IRON),
+      ],
+    }),
+  );
 }
 
 /** The fixture's eaten food good (`food_simple`). */
@@ -204,23 +207,25 @@ const FOOD = 3;
 /** The AI fixture whose bakery bakes the eaten food out of wood, so it makes food. */
 function bakingContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === BAKERY_TYPE
-        ? {
-            ...b,
-            recipes: [
-              {
-                inputs: [{ goodType: WOOD, amount: 1 }],
-                outputs: [{ goodType: FOOD, amount: 1 }],
-                ticks: 180,
-              },
-            ],
-          }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === BAKERY_TYPE
+          ? {
+              ...b,
+              recipes: [
+                {
+                  inputs: [{ goodType: WOOD, amount: 1 }],
+                  outputs: [{ goodType: FOOD, amount: 1 }],
+                  ticks: 180,
+                },
+              ],
+            }
+          : b,
+      ),
+    }),
+  );
 }
 
 /** A free fixture id for {@link shedContent}'s one-node building. */
@@ -229,19 +234,21 @@ const SHED_TYPE = 33;
 /** The AI fixture plus a shed whose body blocks the one node it stands on. */
 function shedContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: SHED_TYPE,
-        id: 'test_shed',
-        kind: 'home',
-        homeSize: 1,
-        footprint: { blocked: [{ dx: 0, dy: 0 }] },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SHED_TYPE,
+          id: 'test_shed',
+          kind: 'home',
+          homeSize: 1,
+          footprint: { blocked: [{ dx: 0, dy: 0 }] },
+        },
+      ],
+    }),
+  );
 }
 
 /** The cell column of {@link waterSim}'s strip: its node columns lie between the HQ (hx 30) and

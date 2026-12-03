@@ -27,6 +27,7 @@ import { firingBuildings, isFleeThreat } from '../../../src/systems/conflict/tar
 import { dynamicBlockOverlay, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance, manhattan } from '../../../src/systems/spatial/metric.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -54,46 +55,48 @@ const BUILDING_HP = 1000;
 
 function content(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: HOUSE,
-        id: 'house',
-        kind: 'home',
-        hitpoints: BUILDING_HP,
-        footprint: { blocked: HOUSE_WALLS },
-      },
-      {
-        typeId: TOWER,
-        id: 'tower',
-        kind: 'tower',
-        hitpoints: BUILDING_HP,
-        workers: [{ jobType: SOLDIER_JOB, count: 1 }],
-        footprint: { blocked: [{ dx: 0, dy: 0 }] },
-      },
-      {
-        typeId: SHELTER,
-        id: 'shelter',
-        kind: 'tower',
-        hitpoints: BUILDING_HP,
-        shelterCapacity: SHELTER_CAPACITY,
-        footprint: { blocked: [{ dx: 0, dy: 0 }] },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: HOUSE_BOW,
-        id: 'house_bow',
-        tribeType: VIKING,
-        minRange: 1,
-        maxRange: HOUSE_BOW_RANGE,
-        damage: {},
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: HOUSE,
+          id: 'house',
+          kind: 'home',
+          hitpoints: BUILDING_HP,
+          footprint: { blocked: HOUSE_WALLS },
+        },
+        {
+          typeId: TOWER,
+          id: 'tower',
+          kind: 'tower',
+          hitpoints: BUILDING_HP,
+          workers: [{ jobType: SOLDIER_JOB, count: 1 }],
+          footprint: { blocked: [{ dx: 0, dy: 0 }] },
+        },
+        {
+          typeId: SHELTER,
+          id: 'shelter',
+          kind: 'tower',
+          hitpoints: BUILDING_HP,
+          shelterCapacity: SHELTER_CAPACITY,
+          footprint: { blocked: [{ dx: 0, dy: 0 }] },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: HOUSE_BOW,
+          id: 'house_bow',
+          tribeType: VIKING,
+          minRange: 1,
+          maxRange: HOUSE_BOW_RANGE,
+          damage: {},
+        },
+      ],
+    }),
+  );
 }
 
 function sim(map = grassNodeMap(64, 64)): Simulation {

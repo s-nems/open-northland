@@ -29,6 +29,7 @@ import {
   mooredShip,
   stepUntil,
 } from '../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { FARM_TYPE, HQ_TYPE, SEAT, VIKING } from '../support.js';
 
@@ -50,10 +51,12 @@ const EAST_SHORE_NODE_X = 200;
 /** A seat whose every wife is wed, with each husband posted to `type`'s workplace. */
 function postedHusbands(type: number): { readonly sim: Simulation; readonly land: number } {
   const content = colonyContent();
-  const feeding = parseContentSet({
-    ...content,
-    buildings: content.buildings.map((b) => (b.typeId === FARM_TYPE ? { ...b, produces: [FOOD] } : b)),
-  });
+  const feeding = parseContentSet(
+    withLooks({
+      ...content,
+      buildings: content.buildings.map((b) => (b.typeId === FARM_TYPE ? { ...b, produces: [FOOD] } : b)),
+    }),
+  );
   const sim = colonyWorld(SEED, feeding);
   sim.enqueueSetup({
     kind: 'placeBuilding',

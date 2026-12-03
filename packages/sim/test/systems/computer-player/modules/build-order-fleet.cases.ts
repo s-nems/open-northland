@@ -53,6 +53,7 @@ import type { SystemContext } from '../../../../src/systems/index.js';
 import { createVehicle, removeVehicle } from '../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { blankColony, editColony } from '../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   BARRACKS_TYPE,
   BUILDER,
@@ -144,109 +145,114 @@ function fleetContent(hidesInShips = false): ContentSet {
   const base = aiContent();
   const bill = [{ goodType: WOOD, amount: 2 }];
   const hide = { goodType: HIDE_GOOD, amount: 1 };
-  return parseContentSet({
-    ...base,
-    landscape: [...(base.landscape ?? []), { typeId: SCREE, id: 'scree', walkable: true, buildable: false }],
-    goods: [
-      ...base.goods,
-      { typeId: SHIP_GOOD, id: 'ship_small', weight: 0, vehicleHouse: SHIP_HOUSE_TYPE },
-      { typeId: TRADE_SHIP_GOOD, id: 'ship_big', weight: 0, vehicleHouse: TRADE_SHIP_HOUSE_TYPE },
-      { typeId: CATAPULT_GOOD, id: 'catapult', weight: 0, vehicleHouse: CATAPULT_HOUSE_TYPE },
-      { typeId: HIDE_GOOD, id: 'leather', weight: 1 },
-    ],
-    buildings: [
-      ...base.buildings.map((b) =>
-        b.typeId === JOINERY_TYPE ? { ...b, upgradeTarget: JOINERY_02_TYPE } : b,
-      ),
-      {
-        typeId: JOINERY_02_TYPE,
-        id: 'work_joinery_02',
-        kind: 'workplace',
-        upgradeTarget: JOINERY_03_TYPE,
-        construction: bill,
-      },
-      {
-        typeId: JOINERY_03_TYPE,
-        id: 'work_joinery_03',
-        kind: 'workplace',
-        construction: bill,
-        workers: [
-          { jobType: JOINER, count: TOP_JOINERY_JOINERS },
-          { jobType: CARRIER, count: 1 },
-        ],
-        produces: [SHIP_GOOD, TRADE_SHIP_GOOD, CATAPULT_GOOD, TOOL_IRON],
-        recipes: [SHIP_GOOD, TRADE_SHIP_GOOD, CATAPULT_GOOD, TOOL_IRON].map((goodType) => ({
-          inputs: hidesInShips && goodType === TOOL_IRON ? [hide] : [],
-          outputs: [{ goodType, amount: 1 }],
-          ticks: 180,
-        })),
-      },
-      { typeId: DRUID_TYPE, id: 'work_druid_01', kind: 'workplace', construction: bill },
-      {
-        typeId: SHIP_HOUSE_TYPE,
-        id: 'ship_small',
-        kind: 'vehicle',
-        vehicleType: SHIP_SMALL,
-        ignoreContinents: true,
-        construction: hidesInShips ? [...bill, hide] : bill,
-        footprint: { blocked: SHIP_HULL, familyBody: SHIP_HULL, reserved: SHIP_HULL, door: SHIP_DOOR },
-      },
-      {
-        typeId: TRADE_SHIP_HOUSE_TYPE,
-        id: 'ship_big',
-        kind: 'vehicle',
-        vehicleType: SHIP_BIG,
-        ignoreContinents: true,
-        construction: bill,
-        footprint: { blocked: SHIP_HULL, familyBody: SHIP_HULL, reserved: SHIP_HULL, door: SHIP_DOOR },
-      },
-      {
-        typeId: CATAPULT_HOUSE_TYPE,
-        id: 'catapult',
-        kind: 'vehicle',
-        vehicleType: CATAPULT,
-        construction: bill,
-        footprint: {
-          blocked: CATAPULT_BODY,
-          familyBody: CATAPULT_BODY,
-          reserved: CATAPULT_BODY,
-          door: CATAPULT_DOOR,
+  return parseContentSet(
+    withLooks({
+      ...base,
+      landscape: [
+        ...(base.landscape ?? []),
+        { typeId: SCREE, id: 'scree', walkable: true, buildable: false },
+      ],
+      goods: [
+        ...base.goods,
+        { typeId: SHIP_GOOD, id: 'ship_small', weight: 0, vehicleHouse: SHIP_HOUSE_TYPE },
+        { typeId: TRADE_SHIP_GOOD, id: 'ship_big', weight: 0, vehicleHouse: TRADE_SHIP_HOUSE_TYPE },
+        { typeId: CATAPULT_GOOD, id: 'catapult', weight: 0, vehicleHouse: CATAPULT_HOUSE_TYPE },
+        { typeId: HIDE_GOOD, id: 'leather', weight: 1 },
+      ],
+      buildings: [
+        ...base.buildings.map((b) =>
+          b.typeId === JOINERY_TYPE ? { ...b, upgradeTarget: JOINERY_02_TYPE } : b,
+        ),
+        {
+          typeId: JOINERY_02_TYPE,
+          id: 'work_joinery_02',
+          kind: 'workplace',
+          upgradeTarget: JOINERY_03_TYPE,
+          construction: bill,
         },
-      },
-    ],
-    vehicles: [
-      {
-        typeId: SHIP_SMALL,
-        id: 'ship_small',
-        jobId: 52,
-        hitpoints: 5000,
-        stockSlots: 50,
-        passengerSlots: 19,
-        logicSize: SHIP_LOGIC_SIZE,
-        cargoGoods: [WOOD],
-      },
-      {
-        typeId: SHIP_BIG,
-        id: 'ship_big',
-        jobId: 53,
-        hitpoints: 5000,
-        stockSlots: 200,
-        passengerSlots: 9,
-        logicSize: SHIP_LOGIC_SIZE,
-        cargoGoods: [WOOD],
-      },
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: 54,
-        hitpoints: 3000,
-        stockSlots: 0,
-        passengerSlots: 0,
-        logicSize: CATAPULT_LOGIC_SIZE,
-        cargoGoods: [],
-      },
-    ],
-  });
+        {
+          typeId: JOINERY_03_TYPE,
+          id: 'work_joinery_03',
+          kind: 'workplace',
+          construction: bill,
+          workers: [
+            { jobType: JOINER, count: TOP_JOINERY_JOINERS },
+            { jobType: CARRIER, count: 1 },
+          ],
+          produces: [SHIP_GOOD, TRADE_SHIP_GOOD, CATAPULT_GOOD, TOOL_IRON],
+          recipes: [SHIP_GOOD, TRADE_SHIP_GOOD, CATAPULT_GOOD, TOOL_IRON].map((goodType) => ({
+            inputs: hidesInShips && goodType === TOOL_IRON ? [hide] : [],
+            outputs: [{ goodType, amount: 1 }],
+            ticks: 180,
+          })),
+        },
+        { typeId: DRUID_TYPE, id: 'work_druid_01', kind: 'workplace', construction: bill },
+        {
+          typeId: SHIP_HOUSE_TYPE,
+          id: 'ship_small',
+          kind: 'vehicle',
+          vehicleType: SHIP_SMALL,
+          ignoreContinents: true,
+          construction: hidesInShips ? [...bill, hide] : bill,
+          footprint: { blocked: SHIP_HULL, familyBody: SHIP_HULL, reserved: SHIP_HULL, door: SHIP_DOOR },
+        },
+        {
+          typeId: TRADE_SHIP_HOUSE_TYPE,
+          id: 'ship_big',
+          kind: 'vehicle',
+          vehicleType: SHIP_BIG,
+          ignoreContinents: true,
+          construction: bill,
+          footprint: { blocked: SHIP_HULL, familyBody: SHIP_HULL, reserved: SHIP_HULL, door: SHIP_DOOR },
+        },
+        {
+          typeId: CATAPULT_HOUSE_TYPE,
+          id: 'catapult',
+          kind: 'vehicle',
+          vehicleType: CATAPULT,
+          construction: bill,
+          footprint: {
+            blocked: CATAPULT_BODY,
+            familyBody: CATAPULT_BODY,
+            reserved: CATAPULT_BODY,
+            door: CATAPULT_DOOR,
+          },
+        },
+      ],
+      vehicles: [
+        {
+          typeId: SHIP_SMALL,
+          id: 'ship_small',
+          jobId: 52,
+          hitpoints: 5000,
+          stockSlots: 50,
+          passengerSlots: 19,
+          logicSize: SHIP_LOGIC_SIZE,
+          cargoGoods: [WOOD],
+        },
+        {
+          typeId: SHIP_BIG,
+          id: 'ship_big',
+          jobId: 53,
+          hitpoints: 5000,
+          stockSlots: 200,
+          passengerSlots: 9,
+          logicSize: SHIP_LOGIC_SIZE,
+          cargoGoods: [WOOD],
+        },
+        {
+          typeId: CATAPULT,
+          id: 'catapult',
+          jobId: 54,
+          hitpoints: 3000,
+          stockSlots: 0,
+          passengerSlots: 0,
+          logicSize: CATAPULT_LOGIC_SIZE,
+          cargoGoods: [],
+        },
+      ],
+    }),
+  );
 }
 
 /** A colony waiting for its second ship; the case adds the scout ship. */

@@ -47,6 +47,7 @@ import { BARRACKS_DRILL_TICKS } from '../../../../src/systems/settlers/drives/tr
 import { interactionCell } from '../../../../src/systems/settlers/targets/index.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, grassMap } from '../../../fixtures/needs.js';
 import { setNeeds } from '../../../fixtures/settler.js';
@@ -100,59 +101,61 @@ function barracksContent(): ContentSet {
   const base = testContent();
   const viking = base.tribes[0];
   if (viking === undefined) throw new Error('fixture tribe missing');
-  return parseContentSet({
-    ...base,
-    weapons: [
-      ...base.weapons,
-      // A real class row, so a `trainSword` booking has a good to shop for: the sword is the base
-      // soldier class's weapon, and taking it up keeps the trade.
-      {
-        typeId: 30,
-        id: 'test_sword',
-        tribeType: VIKING,
-        jobType: SOLDIER_JOB,
-        mainType: SWORD_CLASS,
-        goodType: SWORD_GOOD,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 50 },
-      },
-    ],
-    buildings: [
-      ...base.buildings,
-      // The real barracks shape: a LEARN house that also employs haulers, which is what tells it apart
-      // from the school (`isBarracksType`).
-      {
-        typeId: BARRACKS_TYPE,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER_JOB, count: 4 }],
-        // Flagged `logicCanEnableDefenceMode` like the real one; the single seat is fixture scale.
-        canEnableDefenceMode: true,
-        shelterCapacity: 1,
-        construction: [{ goodType: WOOD_GOOD, amount: BARRACKS_WOOD }],
-      },
-    ],
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_exercise',
-        name: 'viking_exercise',
-        length: EXERCISE_CLIP_TICKS,
-        events: [{ at: 2, type: 29, value: 1 }],
-      },
-    ],
-    tribes: [
-      {
-        ...viking,
-        atomicBindings: [
-          ...viking.atomicBindings,
-          { jobType: CIVILIST_JOB, atomicId: EXERCISE_ATOMIC, animation: 'viking_exercise' },
-        ],
-      },
-      ...base.tribes.slice(1),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      weapons: [
+        ...base.weapons,
+        // A real class row, so a `trainSword` booking has a good to shop for: the sword is the base
+        // soldier class's weapon, and taking it up keeps the trade.
+        {
+          typeId: 30,
+          id: 'test_sword',
+          tribeType: VIKING,
+          jobType: SOLDIER_JOB,
+          mainType: SWORD_CLASS,
+          goodType: SWORD_GOOD,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 50 },
+        },
+      ],
+      buildings: [
+        ...base.buildings,
+        // The real barracks shape: a LEARN house that also employs haulers, which is what tells it apart
+        // from the school (`isBarracksType`).
+        {
+          typeId: BARRACKS_TYPE,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER_JOB, count: 4 }],
+          // Flagged `logicCanEnableDefenceMode` like the real one; the single seat is fixture scale.
+          canEnableDefenceMode: true,
+          shelterCapacity: 1,
+          construction: [{ goodType: WOOD_GOOD, amount: BARRACKS_WOOD }],
+        },
+      ],
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_exercise',
+          name: 'viking_exercise',
+          length: EXERCISE_CLIP_TICKS,
+          events: [{ at: 2, type: 29, value: 1 }],
+        },
+      ],
+      tribes: [
+        {
+          ...viking,
+          atomicBindings: [
+            ...viking.atomicBindings,
+            { jobType: CIVILIST_JOB, atomicId: EXERCISE_ATOMIC, animation: 'viking_exercise' },
+          ],
+        },
+        ...base.tribes.slice(1),
+      ],
+    }),
+  );
 }
 
 function simWithBarracks(): Simulation {

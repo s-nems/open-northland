@@ -14,6 +14,7 @@ import type { SystemContext } from '../../../../src/systems/index.js';
 import { WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { cellOfNode } from '../../../../src/systems/vision/gates.js';
 import type { FogState } from '../../../../src/systems/vision/state.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   collectModule,
@@ -47,28 +48,30 @@ const WOLVES = 3;
 /** {@link huntingContent} plus an aggressive wolf and a bow for the viking hunter. */
 function wolfContent(hitpoints = WOLF_HITPOINTS): ContentSet {
   const base = huntingContent();
-  return parseContentSet({
-    ...base,
-    tribes: [...base.tribes, { typeId: WOLF, id: 'wolves' }],
-    animals: [
-      ...base.animals,
-      { id: 'wolves', tribeType: WOLF, aggressive: true, hitpointsAdult: hitpoints },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: HUNTER_BOW,
-        id: 'viking_bow_hunter',
-        tribeType: VIKING,
-        jobType: HUNTER,
-        mainType: WEAPON_MAIN_TYPE.BOW,
-        munitionType: 1,
-        speed: 8,
-        minRange: 3,
-        maxRange: 17,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [...base.tribes, { typeId: WOLF, id: 'wolves' }],
+      animals: [
+        ...base.animals,
+        { id: 'wolves', tribeType: WOLF, aggressive: true, hitpointsAdult: hitpoints },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: HUNTER_BOW,
+          id: 'viking_bow_hunter',
+          tribeType: VIKING,
+          jobType: HUNTER,
+          mainType: WEAPON_MAIN_TYPE.BOW,
+          munitionType: 1,
+          speed: 8,
+          minRange: 3,
+          maxRange: 17,
+        },
+      ],
+    }),
+  );
 }
 
 /** A seat with a headquarters, `hunters` unposted hunters, `spare` civilians and `wolves` wolves beside

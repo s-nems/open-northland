@@ -24,6 +24,7 @@ import {
 } from '../../../../src/index.js';
 import { markStructureDamaged, needsRepair } from '../../../../src/systems/economy/repair.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 
@@ -58,33 +59,42 @@ const REPAIR_TICKS = 6000;
 const PLAN_TICKS = 200;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    buildings: [{ typeId: HOUSE, id: 'home_small', kind: 'home', homeSize: 1, hitpoints: HOUSE_HITPOINTS }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    vehicles: [
-      {
-        typeId: SHIP,
-        id: 'ship_small',
-        jobId: 52,
-        stockSlots: 0,
-        logicSize: 2,
-        passengerSlots: 4,
-        passengerVector: { direction: 2, distance: DOOR_DISTANCE },
-        hitpoints: SHIP_HITPOINTS,
-      },
-      { typeId: HANDCART, id: 'handcart', jobId: 50, stockSlots: 5, logicSize: 1, hitpoints: CART_HITPOINTS },
-    ],
-    tribes: [{ typeId: VIKING, id: 'viking' }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      buildings: [{ typeId: HOUSE, id: 'home_small', kind: 'home', homeSize: 1, hitpoints: HOUSE_HITPOINTS }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC] },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      vehicles: [
+        {
+          typeId: SHIP,
+          id: 'ship_small',
+          jobId: 52,
+          stockSlots: 0,
+          logicSize: 2,
+          passengerSlots: 4,
+          passengerVector: { direction: 2, distance: DOOR_DISTANCE },
+          hitpoints: SHIP_HITPOINTS,
+        },
+        {
+          typeId: HANDCART,
+          id: 'handcart',
+          jobId: 50,
+          stockSlots: 5,
+          logicSize: 1,
+          hitpoints: CART_HITPOINTS,
+        },
+      ],
+      tribes: [{ typeId: VIKING, id: 'viking' }],
+    }),
+  );
 }
 
 function sim(): Simulation {

@@ -1,4 +1,4 @@
-import { type ContentSet, GROUND_LAND, GROUND_WATER } from '@open-northland/data';
+import { type ContentSet, GROUND_LAND, GROUND_WATER, parseContentSet } from '@open-northland/data';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addPerson,
@@ -40,6 +40,7 @@ import { syncWorkFlagToJob } from '../../../src/systems/economy/work-flag.js';
 import { wearStepOf } from '../../../src/systems/equipment/index.js';
 import { assignWorker, setProductionCount, unassignWorker } from '../../../src/systems/orders/index.js';
 import { CATCH_SIGHT_NODES, FogState } from '../../../src/systems/vision/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -650,14 +651,16 @@ describe('workplaceShoreSearchRadius', () => {
     const base = fishingContent();
     const template = base.buildings[0];
     if (template === undefined) throw new Error('the fixture has no building');
-    return {
-      ...base,
-      buildings: [
-        ...base.buildings,
-        { ...template, typeId: LODGE, id: 'lodge', footprint: { ...ANCHOR_ONLY, door: DOOR } },
-        { ...template, typeId: BARE, id: 'bare', footprint: ANCHOR_ONLY },
-      ],
-    };
+    return parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          { ...template, typeId: LODGE, id: 'lodge', footprint: { ...ANCHOR_ONLY, door: DOOR } },
+          { ...template, typeId: BARE, id: 'bare', footprint: ANCHOR_ONLY },
+        ],
+      }),
+    );
   }
 
   it("shrinks the shore search by the door's Manhattan offset from the anchor, row parity included", () => {

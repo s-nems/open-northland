@@ -51,6 +51,7 @@ import {
   MILITARY_MODE,
   WILDLIFE_DAMAGE_COLUMN,
 } from '../../../src/systems/readviews/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -110,84 +111,86 @@ const SHOT_LAND_TICKS = 15;
 const FIRST_STEP: Fixed = fx.mulDiv(fx.fromInt(SHOT_TILES), fx.fromInt(1), fx.fromInt(SHOT_LAND_TICKS - 1));
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-projectile-test' }, locale: 'eng' },
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: COIN, id: 'coin' },
-    ],
-    jobs: [
-      { typeId: IDLE, id: 'idle' },
-      { typeId: ARCHER, id: 'soldier_bow_short' },
-      { typeId: HERO, id: 'hero_archer' },
-    ],
-    buildings: [
-      { typeId: 1, id: 'headquarters', kind: 'storage' },
-      {
-        typeId: HUT,
-        id: 'hut',
-        kind: 'home',
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 2 } },
-      },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    weapons: [
-      {
-        typeId: BOW,
-        id: 'viking_bow',
-        tribeType: VIKING,
-        jobType: ARCHER,
-        mainType: 6, // bow class
-        munitionType: ARROW, // ranged marker - makes this a projectile weapon
-        speed: BOW_SPEED,
-        minRange: BOW_MIN,
-        maxRange: BOW_MAX,
-        damage: {
-          '0': BOW_DAMAGE,
-          [CHAIN]: BOW_DAMAGE_VS_CHAIN,
-          [ARMOR_MATERIAL.HOUSE]: BOW_DAMAGE_VS_HOUSE,
-          [WILDLIFE_DAMAGE_COLUMN]: BOW_DAMAGE_VS_WILDLIFE,
+  return parseContentSet(
+    withLooks({
+      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-projectile-test' }, locale: 'eng' },
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: COIN, id: 'coin' },
+      ],
+      jobs: [
+        { typeId: IDLE, id: 'idle' },
+        { typeId: ARCHER, id: 'soldier_bow_short' },
+        { typeId: HERO, id: 'hero_archer' },
+      ],
+      buildings: [
+        { typeId: 1, id: 'headquarters', kind: 'storage' },
+        {
+          typeId: HUT,
+          id: 'hut',
+          kind: 'home',
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 0, dy: 2 } },
         },
-        hitSounds: { '0': BOW_HIT_SOUND, [CHAIN]: BOW_HIT_SOUND_VS_CHAIN },
-      },
-      {
-        typeId: HERO_BOW,
-        id: 'viking_hero_bow',
-        tribeType: VIKING,
-        jobType: HERO,
-        mainType: 6,
-        munitionType: ARROW,
-        speed: BOW_SPEED,
-        minRange: BOW_MIN,
-        maxRange: BOW_MAX,
-        damage: { '0': BOW_DAMAGE },
-      },
-    ],
-    armor: [
-      { typeId: PROOF_CHAIN, id: 'proof_chain', materialType: CHAIN, blockingValue: BOW_DAMAGE_VS_CHAIN },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        // The archer's attack atomic (81) binds to a bow draw whose ATTACK event (type 25) sits at the
-        // release frame - the projectile is loosed there, not at the draw's completion.
-        atomicBindings: [
-          { jobType: ARCHER, atomicId: 81, animation: 'viking_bow_attack' },
-          { jobType: HERO, atomicId: 81, animation: 'viking_bow_attack' },
-        ],
-        jobEnables: [{ jobType: ARCHER, kind: 'good', targetId: COIN }],
-      },
-    ],
-    atomicAnimations: [
-      {
-        id: 'viking_bow_attack',
-        name: 'viking_bow_attack',
-        length: BOW_LEN,
-        events: [{ at: RELEASE_FRAME, type: 25 }],
-      },
-    ],
-  });
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      weapons: [
+        {
+          typeId: BOW,
+          id: 'viking_bow',
+          tribeType: VIKING,
+          jobType: ARCHER,
+          mainType: 6, // bow class
+          munitionType: ARROW, // ranged marker - makes this a projectile weapon
+          speed: BOW_SPEED,
+          minRange: BOW_MIN,
+          maxRange: BOW_MAX,
+          damage: {
+            '0': BOW_DAMAGE,
+            [CHAIN]: BOW_DAMAGE_VS_CHAIN,
+            [ARMOR_MATERIAL.HOUSE]: BOW_DAMAGE_VS_HOUSE,
+            [WILDLIFE_DAMAGE_COLUMN]: BOW_DAMAGE_VS_WILDLIFE,
+          },
+          hitSounds: { '0': BOW_HIT_SOUND, [CHAIN]: BOW_HIT_SOUND_VS_CHAIN },
+        },
+        {
+          typeId: HERO_BOW,
+          id: 'viking_hero_bow',
+          tribeType: VIKING,
+          jobType: HERO,
+          mainType: 6,
+          munitionType: ARROW,
+          speed: BOW_SPEED,
+          minRange: BOW_MIN,
+          maxRange: BOW_MAX,
+          damage: { '0': BOW_DAMAGE },
+        },
+      ],
+      armor: [
+        { typeId: PROOF_CHAIN, id: 'proof_chain', materialType: CHAIN, blockingValue: BOW_DAMAGE_VS_CHAIN },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          // The archer's attack atomic (81) binds to a bow draw whose ATTACK event (type 25) sits at the
+          // release frame - the projectile is loosed there, not at the draw's completion.
+          atomicBindings: [
+            { jobType: ARCHER, atomicId: 81, animation: 'viking_bow_attack' },
+            { jobType: HERO, atomicId: 81, animation: 'viking_bow_attack' },
+          ],
+          jobEnables: [{ jobType: ARCHER, kind: 'good', targetId: COIN }],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'viking_bow_attack',
+          name: 'viking_bow_attack',
+          length: BOW_LEN,
+          events: [{ at: RELEASE_FRAME, type: 25 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** A combatant: a settler with a Health pool at (x,y). `tribe`/`jobType` decide its weapon. */

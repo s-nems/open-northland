@@ -7,6 +7,7 @@ import { type HalfCellNode, nodeOfPosition } from '../../../../src/nav/halfcell.
 import type { MissionGoalOp, MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { MAX_GROUND_STACK } from '../../../../src/systems/stores/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import {
   enableMissions,
@@ -53,19 +54,21 @@ const SHED = 40;
 
 function shedContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: SHED,
-        id: 'shed',
-        kind: 'storage',
-        stock: [{ goodType: WOOD, capacity: 50, input: false }],
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SHED,
+          id: 'shed',
+          kind: 'storage',
+          stock: [{ goodType: WOOD, capacity: 50, input: false }],
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 interface HouseSpec {

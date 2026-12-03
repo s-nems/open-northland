@@ -50,6 +50,7 @@ import {
 import { attackMoveUnit } from '../../../../src/systems/orders/index.js';
 import { releaseWallBreaches } from '../../../../src/systems/palisades/breach.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../../src/systems/readviews/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { addSettlerOfTribe } from '../../../fixtures/settler.js';
 import { ctxOf, fighterAt, grassMap, HARVEST_ATOMIC, P0, P1, VIKING, WOOD, WOODCUTTER } from './support.js';
@@ -69,31 +70,33 @@ const UNARMED_TRIBE = 99;
 /** The shared fixture plus the wall post and the soldier's mace. */
 function siegeContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: WALL,
-        id: 'wall_post',
-        kind: 'home',
-        hitpoints: 1000,
-        footprint: { blocked: [{ dx: 0, dy: 0 }] },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: MACE,
-        id: 'test_mace',
-        tribeType: VIKING,
-        jobType: SOLDIER,
-        minRange: 1,
-        maxRange: 1,
-        damage: { '0': 50 },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: WALL,
+          id: 'wall_post',
+          kind: 'home',
+          hitpoints: 1000,
+          footprint: { blocked: [{ dx: 0, dy: 0 }] },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: MACE,
+          id: 'test_mace',
+          tribeType: VIKING,
+          jobType: SOLDIER,
+          minRange: 1,
+          maxRange: 1,
+          damage: { '0': 50 },
+        },
+      ],
+    }),
+  );
 }
 
 /** Chebyshev radius of a ring in half-cell nodes: the 5×5 ring leaves a 3×3 pocket holding every cell of the

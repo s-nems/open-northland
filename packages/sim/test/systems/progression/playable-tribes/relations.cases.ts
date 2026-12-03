@@ -1,6 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { mayAttack, mayHunt } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { tribeContent } from './support.js';
 
@@ -67,17 +68,19 @@ describe('mayAttack (the combat hostility relation)', () => {
   });
 
   it('exempts a cannotBeAttacked animal from a civilization, while it can still attack', () => {
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [{ typeId: 0, id: 'idle' }],
-      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-      tribes: [
-        { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
-        { typeId: 5, id: 'bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
-      ],
-      animals: [{ id: 'bee', tribeType: 5, aggressive: true, cannotBeAttacked: true, hitpointsAdult: 200 }],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [{ typeId: 0, id: 'idle' }],
+        buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+        tribes: [
+          { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
+          { typeId: 5, id: 'bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
+        ],
+        animals: [{ id: 'bee', tribeType: 5, aggressive: true, cannotBeAttacked: true, hitpointsAdult: 200 }],
+      }),
+    );
     expect(mayAttack(content, 1, 5)).toBe(false); // viking cannot attack the bee (decorative-fauna exempt)
     expect(mayAttack(content, 5, 1)).toBe(true); // but the aggressive bee can attack the viking
   });
@@ -95,25 +98,27 @@ describe('mayHunt (the hunter predation relation)', () => {
   });
 
   it('still exempts a cannotBeAttacked animal even when warrantable', () => {
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [
-        { typeId: 0, id: 'none' },
-        { typeId: 21, id: 'meat', atomics: { harvest: 33 } },
-      ],
-      jobs: [
-        { typeId: 0, id: 'idle' },
-        { typeId: HUNTER_JOB, id: 'hunter' },
-      ],
-      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-      tribes: [
-        { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
-        { typeId: 5, id: 'tame_bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
-      ],
-      animals: [
-        { id: 'tame_bee', tribeType: 5, cannotBeAttacked: true, warrantable: true, hitpointsAdult: 200 },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [
+          { typeId: 0, id: 'none' },
+          { typeId: 21, id: 'meat', atomics: { harvest: 33 } },
+        ],
+        jobs: [
+          { typeId: 0, id: 'idle' },
+          { typeId: HUNTER_JOB, id: 'hunter' },
+        ],
+        buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+        tribes: [
+          { typeId: 1, id: 'viking', jobEnables: [{ jobType: 0, kind: 'good', targetId: 0 }] },
+          { typeId: 5, id: 'tame_bees', atomicBindings: [{ jobType: 0, atomicId: 1, animation: 'b' }] },
+        ],
+        animals: [
+          { id: 'tame_bee', tribeType: 5, cannotBeAttacked: true, warrantable: true, hitpointsAdult: 200 },
+        ],
+      }),
+    );
     // The cannotBeAttacked exemption holds for hunting too - a hunter can no more strike it than a soldier.
     expect(mayHunt(content, HUNTER_JOB, 5)).toBe(false);
   });

@@ -47,6 +47,7 @@ import { interactionCell } from '../../../src/systems/settlers/targets/index.js'
 import { rankFromSpot, walkLengthsFrom } from '../../../src/systems/signposts/index.js';
 import { manhattan } from '../../../src/systems/spatial/metric.js';
 import { rankWalk } from '../../../src/systems/spatial/walk-rank.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -254,17 +255,19 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
   it('ON: the druid roams like the scout, read off its content role', () => {
     const DRUID = 30;
     const FARMER = 1;
-    const content = parseContentSet({
-      manifest: TEST_MANIFEST,
-      goods: [{ typeId: 0, id: 'none' }],
-      jobs: [
-        { typeId: 0, id: 'idle' },
-        { typeId: FARMER, id: 'farmer' },
-        { typeId: DRUID, id: 'druid' },
-      ],
-      buildings: [],
-      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    });
+    const content = parseContentSet(
+      withLooks({
+        manifest: TEST_MANIFEST,
+        goods: [{ typeId: 0, id: 'none' }],
+        jobs: [
+          { typeId: 0, id: 'idle' },
+          { typeId: FARMER, id: 'farmer' },
+          { typeId: DRUID, id: 'druid' },
+        ],
+        buildings: [],
+        landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      }),
+    );
     const sim = new Simulation({ seed: 5, content, map: grassMap(128, 8) });
     sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
     sim.step();

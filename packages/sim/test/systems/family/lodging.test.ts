@@ -27,6 +27,7 @@ import { familySystem } from '../../../src/systems/family/index.js';
 import { wearLodging } from '../../../src/systems/family/lodging.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
 import { collectSupplyTally } from '../../../src/systems/stores/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { setNeeds } from '../../fixtures/settler.js';
@@ -60,61 +61,63 @@ const LARDER = 5;
 const CHILD_FOOD = 2;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: FOOD, id: 'food_simple' },
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: CHILD_WEAR, sleep: SLEEP_WEAR, meal: MEAL_WEAR },
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: FOOD, id: 'food_simple' },
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: CHILD_WEAR, sleep: SLEEP_WEAR, meal: MEAL_WEAR },
+          },
         },
-      },
-    ],
-    jobs: [
-      { typeId: JOB, id: 'civilian' },
-      { typeId: WOMAN, id: 'woman' },
-    ],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home',
-        kind: 'home',
-        homeSize: BASE_FAMILIES,
-        furnishedFamilies: FURNISHED_FAMILIES,
-        stock: [{ goodType: FOOD, capacity: LARDER }],
-      },
-    ],
-    tribes: [
-      {
-        typeId: TRIBE,
-        id: 'viking',
-        jobEnables: [{ jobType: JOB, kind: 'job', targetId: JOB }],
-        atomicBindings: [
-          { jobType: JOB, atomicId: SLEEP_ATOMIC, animation: 'civilist_sleep' },
-          { jobType: JOB, atomicId: EAT_ATOMIC, animation: 'civilist_eat' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      {
-        id: 'civilist_sleep',
-        name: 'civilist_sleep',
-        length: CLIP_TICKS,
-        events: [{ at: 0, type: REST_CHANNEL, value: CLIP_PAYS }],
-      },
-      {
-        id: 'civilist_eat',
-        name: 'civilist_eat',
-        length: CLIP_TICKS,
-        events: [{ at: 0, type: HUNGER_CHANNEL, value: CLIP_PAYS }],
-      },
-    ],
-  });
+      ],
+      jobs: [
+        { typeId: JOB, id: 'civilian' },
+        { typeId: WOMAN, id: 'woman' },
+      ],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home',
+          kind: 'home',
+          homeSize: BASE_FAMILIES,
+          furnishedFamilies: FURNISHED_FAMILIES,
+          stock: [{ goodType: FOOD, capacity: LARDER }],
+        },
+      ],
+      tribes: [
+        {
+          typeId: TRIBE,
+          id: 'viking',
+          jobEnables: [{ jobType: JOB, kind: 'job', targetId: JOB }],
+          atomicBindings: [
+            { jobType: JOB, atomicId: SLEEP_ATOMIC, animation: 'civilist_sleep' },
+            { jobType: JOB, atomicId: EAT_ATOMIC, animation: 'civilist_eat' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'civilist_sleep',
+          name: 'civilist_sleep',
+          length: CLIP_TICKS,
+          events: [{ at: 0, type: REST_CHANNEL, value: CLIP_PAYS }],
+        },
+        {
+          id: 'civilist_eat',
+          name: 'civilist_eat',
+          length: CLIP_TICKS,
+          events: [{ at: 0, type: HUNGER_CHANNEL, value: CLIP_PAYS }],
+        },
+      ],
+    }),
+  );
 }
 
 function setup(): { sim: Simulation; home: Entity } {

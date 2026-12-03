@@ -4,6 +4,7 @@ import * as components from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, nodeOfPosition, Simulation } from '../../../../src/index.js';
 import { applySow, plannerSystem, stampResourceFootprintData } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { setNeeds } from '../../../fixtures/settler.js';
 import {
@@ -170,14 +171,16 @@ it('opens the finished farm doorway and banks a carried sheaf inside', () => {
   const wall = [-1, 0, 1].flatMap((dy) =>
     [-1, 0, 1].filter((dx) => dx !== 0 || dy !== 0).map((dx) => ({ dx, dy })),
   );
-  const content = parseContentSet({
-    ...base,
-    buildings: base.buildings.map((building) =>
-      building.typeId === 5
-        ? { ...building, footprint: { blocked: wall, door: { dx: 0, dy: 0 } } }
-        : building,
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((building) =>
+        building.typeId === 5
+          ? { ...building, footprint: { blocked: wall, door: { dx: 0, dy: 0 } } }
+          : building,
+      ),
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassMap(9, 9) });
   const farm = farmAt(sim, 4, 4);
   const farmer = farmerAt(sim, 2, 4, farm);

@@ -75,6 +75,7 @@ import { createVehicle } from '../../../../../../src/systems/vehicles/index.js';
 import { crewInside } from '../../../../../../src/systems/vehicles/movement.js';
 import { aiContent } from '../../../../../fixtures/ai-content.js';
 import { blankColony } from '../../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../../fixtures/context.js';
 
 const VIKING = 1;
@@ -191,27 +192,31 @@ interface ContentOptions {
 function landingContent({ shelterFire, armed, seats }: ContentOptions): ContentSet {
   const base = aiContent();
   const damage = Object.fromEntries(ARMOUR_MATERIALS.map((m) => [m, SPEAR_DAMAGE]));
-  return parseContentSet({
-    ...base,
-    weapons: base.weapons
-      .filter((w) => shelterFire || w.id !== 'house_bow')
-      .map((w) => (armed && w.jobType === SPEARMAN ? { ...w, damage } : w)),
-    buildings: base.buildings.map((b) => (b.typeId === FARM_TYPE ? { ...b, hitpoints: FARM_HITPOINTS } : b)),
-    vehicles: [
-      {
-        typeId: SHIP,
-        id: 'ship_small',
-        jobId: 52,
-        stockSlots: 0,
-        passengerSlots: seats,
-        logicSize: 2,
-        passengerJobs: [SPEARMAN],
-        commanderJob: 24,
-        passengerVector: { direction: 2, distance: SHIP_DOOR_DISTANCE },
-        hitpoints: 5000,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      weapons: base.weapons
+        .filter((w) => shelterFire || w.id !== 'house_bow')
+        .map((w) => (armed && w.jobType === SPEARMAN ? { ...w, damage } : w)),
+      buildings: base.buildings.map((b) =>
+        b.typeId === FARM_TYPE ? { ...b, hitpoints: FARM_HITPOINTS } : b,
+      ),
+      vehicles: [
+        {
+          typeId: SHIP,
+          id: 'ship_small',
+          jobId: 52,
+          stockSlots: 0,
+          passengerSlots: seats,
+          logicSize: 2,
+          passengerJobs: [SPEARMAN],
+          commanderJob: 24,
+          passengerVector: { direction: 2, distance: SHIP_DOOR_DISTANCE },
+          hitpoints: 5000,
+        },
+      ],
+    }),
+  );
 }
 
 /** Cell rows of the channel that, with `colony`, cuts the east island in two: the foe's headquarters north

@@ -25,6 +25,7 @@ import { learn } from '../../../src/systems/orders/education.js';
 import { planTraining } from '../../../src/systems/settlers/drives/training.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { plannerContextAt } from '../../fixtures/planner.js';
@@ -70,24 +71,26 @@ function school(
 ): { sim: Simulation; pupil: Entity; house: Entity } {
   const methods = target === 'good' ? [course, ...otherMethods] : [];
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      jobEnables: [
-        ...tribe.jobEnables,
-        ...methods.map((targetId) => ({ jobType: CARPENTER, kind: 'good' as const, targetId })),
-      ],
-      jobRequirements: [course, ...otherMethods].map((targetId) => ({
-        target,
-        targetId,
-        requirement: 'train' as const,
-        amount: 1,
-        experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [...base.buildings, { typeId: SCHOOL, id: 'school', kind: 'training', schoolSize: 1 }],
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        jobEnables: [
+          ...tribe.jobEnables,
+          ...methods.map((targetId) => ({ jobType: CARPENTER, kind: 'good' as const, targetId })),
+        ],
+        jobRequirements: [course, ...otherMethods].map((targetId) => ({
+          target,
+          targetId,
+          requirement: 'train' as const,
+          amount: 1,
+          experienceTypes: [TRAINING_EXPERIENCE_TYPE],
+        })),
       })),
-    })),
-  });
+    }),
+  );
   const sim = new Simulation({ seed: 7, content, map });
   setNeedsEnabled(sim.world, false); // keep the needs drives off the idle tail
   const pupil = settlerAt(sim, {

@@ -21,6 +21,7 @@ import { VISION_CADENCE_TICKS } from '../../../src/systems/vision/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -65,23 +66,25 @@ function spawn(sim: Simulation, jobType: number, owner: number, at = CAMP): Enti
 
 /** The synthetic content with a weapon for the catapult's crew, so the catapult is armed. */
 function armedVehicleContent() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    jobs: [...economyContent.jobs, { typeId: CATAPULT_JOB, id: 'vehicle_catapult' }],
-    weapons: [
-      ...combatContent.weapons,
-      {
-        typeId: CATAPULT_WEAPON,
-        id: 'catapult',
-        tribeType: VIKING,
-        jobType: CATAPULT_JOB,
-        mainType: CATAPULT_MAIN_TYPE,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      jobs: [...economyContent.jobs, { typeId: CATAPULT_JOB, id: 'vehicle_catapult' }],
+      weapons: [
+        ...combatContent.weapons,
+        {
+          typeId: CATAPULT_WEAPON,
+          id: 'catapult',
+          tribeType: VIKING,
+          jobType: CATAPULT_JOB,
+          mainType: CATAPULT_MAIN_TYPE,
+        },
+      ],
+    }),
+  );
 }
 
 /** A world with one of `FOE`'s vehicles of `vehicleType`, nobody aboard, parked on the camp. */

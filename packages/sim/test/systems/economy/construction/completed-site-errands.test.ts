@@ -34,6 +34,7 @@ import {
   walkBlockedBodyOf,
 } from '../../../../src/systems/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/supply-tally.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { settlerAt } from '../../../fixtures/settler.js';
@@ -41,29 +42,33 @@ import { grassNodeMap } from '../../../fixtures/terrain.js';
 
 function scenario() {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    jobs: base.jobs.map((job) => (job.typeId === 7 ? { ...job, id: 'builder', allowedAtomics: [39] } : job)),
-    buildings: [
-      ...base.buildings.filter((b) => b.typeId !== 2),
-      {
-        typeId: 2,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 1,
-        upgradeTarget: 98,
-        footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 1, dy: 0 } },
-      },
-      {
-        typeId: 98,
-        id: 'home_large',
-        kind: 'home',
-        homeSize: 2,
-        construction: [{ goodType: 1, amount: 1 }],
-        footprint: { blocked: [-2, -1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
-      },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      jobs: base.jobs.map((job) =>
+        job.typeId === 7 ? { ...job, id: 'builder', allowedAtomics: [39] } : job,
+      ),
+      buildings: [
+        ...base.buildings.filter((b) => b.typeId !== 2),
+        {
+          typeId: 2,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 1,
+          upgradeTarget: 98,
+          footprint: { blocked: [{ dx: 0, dy: 0 }], door: { dx: 1, dy: 0 } },
+        },
+        {
+          typeId: 98,
+          id: 'home_large',
+          kind: 'home',
+          homeSize: 2,
+          construction: [{ goodType: 1, amount: 1 }],
+          footprint: { blocked: [-2, -1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
+        },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(128, 40) });
   const site = sim.world.create();
   sim.world.add(site, Position, positionOfNode(90, 20));

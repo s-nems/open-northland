@@ -5,6 +5,7 @@ import type { Command } from '../../../../../src/core/commands/index.js';
 import type { BuildOrderEntry } from '../../../../../src/systems/computer-player/index.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
   BAKERY_TOP_TYPE,
@@ -25,15 +26,17 @@ function threeTierBakeries(): ContentSet {
   const base = aiContent();
   const upper = base.buildings.find((b) => b.typeId === BAKERY_TOP_TYPE);
   if (upper === undefined) throw new Error('fixture: no upper bakery');
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings.map((b) =>
-        b.typeId === BAKERY_TOP_TYPE ? { ...b, upgradeTarget: BAKERY_THIRD_TYPE } : b,
-      ),
-      { ...upper, typeId: BAKERY_THIRD_TYPE, id: 'work_bakery_02' },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings.map((b) =>
+          b.typeId === BAKERY_TOP_TYPE ? { ...b, upgradeTarget: BAKERY_THIRD_TYPE } : b,
+        ),
+        { ...upper, typeId: BAKERY_THIRD_TYPE, id: 'work_bakery_02' },
+      ],
+    }),
+  );
 }
 
 function placedType(

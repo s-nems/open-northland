@@ -21,6 +21,7 @@ import { bindHaulFlag } from '../../../src/systems/economy/work-flag.js';
 import { takeMealUnit } from '../../../src/systems/settlers/atomics/effects/goods/consume.js';
 import { pickupFromStore } from '../../../src/systems/settlers/atomics/effects/goods/transfer.js';
 import { storedFoodGood } from '../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import {
   BREAD,
   buildingAt,
@@ -80,18 +81,20 @@ function world(width = MAP_WIDTH, content: ContentSet = utilityContent()): Simul
 
 function withWaterHut(): ContentSet {
   const base = utilityContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: WATER_HUT,
-        id: 'water_hut',
-        kind: 'home',
-        stock: [{ goodType: WATER, capacity: WATER_HUT_CAPACITY, input: false }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: WATER_HUT,
+          id: 'water_hut',
+          kind: 'home',
+          stock: [{ goodType: WATER, capacity: WATER_HUT_CAPACITY, input: false }],
+        },
+      ],
+    }),
+  );
 }
 
 function owned(sim: Simulation, e: Entity): Entity {

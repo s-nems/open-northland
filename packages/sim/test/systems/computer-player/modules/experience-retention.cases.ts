@@ -14,6 +14,7 @@ import { classifyWorkforce, SpareForce } from '../../../../src/systems/ai-shared
 import type { WantedGood } from '../../../../src/systems/computer-player/workforce/collectors/index.js';
 import { reserveBuilders } from '../../../../src/systems/computer-player/workforce/staffing.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   BUILDER,
@@ -51,44 +52,46 @@ const VETERAN_XP = VETERAN_REPEATS * XP_FACTOR;
 /** The AI fixture plus a mason hut with two mason seats and the three tracks the cases rank by. */
 function experienceContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: MASON, id: 'mason' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: MASON_HUT_TYPE,
-        id: 'work_mason_hut_00',
-        kind: 'workplace' as const,
-        workers: [{ jobType: MASON, count: 2 }],
-        construction: [{ goodType: WOOD, amount: 2 }],
-      },
-    ],
-    jobExperience: [
-      ...base.jobExperience,
-      {
-        typeId: BUILDER_XP_TRACK,
-        id: 'builder_general',
-        jobType: BUILDER,
-        goodTypes: [],
-        experienceFactor: BUILDER_XP_FACTOR,
-      },
-      {
-        typeId: WOOD_XP_TRACK,
-        id: 'collector_wood',
-        jobType: COLLECTOR,
-        goodTypes: [WOOD],
-        experienceFactor: XP_FACTOR,
-      },
-      {
-        typeId: MASON_XP_TRACK,
-        id: 'mason_general',
-        jobType: MASON,
-        goodTypes: [],
-        experienceFactor: XP_FACTOR,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: MASON, id: 'mason' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: MASON_HUT_TYPE,
+          id: 'work_mason_hut_00',
+          kind: 'workplace' as const,
+          workers: [{ jobType: MASON, count: 2 }],
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+      ],
+      jobExperience: [
+        ...base.jobExperience,
+        {
+          typeId: BUILDER_XP_TRACK,
+          id: 'builder_general',
+          jobType: BUILDER,
+          goodTypes: [],
+          experienceFactor: BUILDER_XP_FACTOR,
+        },
+        {
+          typeId: WOOD_XP_TRACK,
+          id: 'collector_wood',
+          jobType: COLLECTOR,
+          goodTypes: [WOOD],
+          experienceFactor: XP_FACTOR,
+        },
+        {
+          typeId: MASON_XP_TRACK,
+          id: 'mason_general',
+          jobType: MASON,
+          goodTypes: [],
+          experienceFactor: XP_FACTOR,
+        },
+      ],
+    }),
+  );
 }
 
 interface Seat {

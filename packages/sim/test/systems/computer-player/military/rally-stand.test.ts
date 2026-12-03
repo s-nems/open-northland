@@ -11,6 +11,7 @@ import { TEMPLE_STATION_INSET_NODES } from '../../../../src/systems/computer-pla
 import type { SystemContext } from '../../../../src/systems/context.js';
 import { TEMPLE_AURA_RANGE } from '../../../../src/systems/lifecycle/temple/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { BARRACKS_TYPE, HOME_TYPE, HQ_TYPE, SEAT, VIKING } from '../support.js';
 
@@ -30,13 +31,15 @@ const TEMPLE = { x: 8, y: 40 };
 
 function templeContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      { typeId: TEMPLE_TYPE, id: 'work_temple', kind: 'workplace', prayerSite: 'temple' },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        { typeId: TEMPLE_TYPE, id: 'work_temple', kind: 'workplace', prayerSite: 'temple' },
+      ],
+    }),
+  );
 }
 
 function setup(temple = false): { sim: Simulation; ctx: SystemContext; barracks: Entity } {

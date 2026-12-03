@@ -57,6 +57,7 @@ import {
   vehicleRouteTo,
   vehicleWalkBlocks,
 } from '../../../src/systems/vehicles/movement.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -870,24 +871,26 @@ const MARCH_BUDGET_TICKS = 3000;
 
 function houseContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: NOTCHED_HOUSE,
-        id: 'notched_house',
-        kind: 'workplace',
-        hitpoints: 100,
-        footprint: {
-          blocked: NOTCHED_BODY,
-          familyBody: NOTCHED_BODY,
-          reserved: NOTCHED_BODY,
-          door: { dx: 0, dy: 1 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: NOTCHED_HOUSE,
+          id: 'notched_house',
+          kind: 'workplace',
+          hitpoints: 100,
+          footprint: {
+            blocked: NOTCHED_BODY,
+            familyBody: NOTCHED_BODY,
+            reserved: NOTCHED_BODY,
+            door: { dx: 0, dy: 1 },
+          },
         },
-      },
-    ],
-  });
+      ],
+    }),
+  );
 }
 
 describe('settling', () => {

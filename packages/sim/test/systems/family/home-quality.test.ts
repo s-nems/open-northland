@@ -44,6 +44,7 @@ import { pileupIntoStore } from '../../../src/systems/settlers/atomics/effects/g
 import { atomicSystem } from '../../../src/systems/settlers/atomics/system.js';
 import { planHomeTopUp } from '../../../src/systems/settlers/drives/at-home.js';
 import { collectSupplyTally } from '../../../src/systems/stores/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 
@@ -67,79 +68,86 @@ const FURNITURE_PIECE = 1000;
 const FURNISHED_FAMILIES = 2;
 
 function content() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: FOOD, id: 'food_simple' },
-      {
-        typeId: CROCKERY,
-        id: 'crockery',
-        homeQuality: {
-          effect: 'cooking',
-          deliveryValue: 100,
-          capacity: 500,
-          useCost: 5,
-          fetchBelow: 100,
-          minimumHomeLevel: 0,
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: FOOD, id: 'food_simple' },
+        {
+          typeId: CROCKERY,
+          id: 'crockery',
+          homeQuality: {
+            effect: 'cooking',
+            deliveryValue: 100,
+            capacity: 500,
+            useCost: 5,
+            fetchBelow: 100,
+            minimumHomeLevel: 0,
+          },
         },
-      },
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: FURNITURE_PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: 100, sleep: 10, meal: 10 },
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: FURNITURE_PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: 100, sleep: 10, meal: 10 },
+          },
         },
-      },
-      {
-        typeId: OIL,
-        id: 'holy_oil',
-        homeQuality: {
-          effect: 'piety',
-          deliveryValue: 1000,
-          capacity: 5000,
-          useCost: 3,
-          fetchBelow: 3000,
-          minimumHomeLevel: 2,
+        {
+          typeId: OIL,
+          id: 'holy_oil',
+          homeQuality: {
+            effect: 'piety',
+            deliveryValue: 1000,
+            capacity: 5000,
+            useCost: 3,
+            fetchBelow: 3000,
+            minimumHomeLevel: 2,
+          },
         },
-      },
-    ],
-    jobs: [{ typeId: JOB, id: 'civilian', needsReligion: true }],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home',
-        kind: 'home',
-        homeSize: 1,
-        furnishedFamilies: FURNISHED_FAMILIES,
-        stock: [{ goodType: FOOD, capacity: 5 }],
-      },
-      {
-        typeId: TEMPLE,
-        id: 'work_temple',
-        kind: 'workplace',
-        prayerSite: 'temple',
-        stock: [{ goodType: OIL, capacity: TEMPLE_OIL_CAPACITY }],
-      },
-    ],
-    tribes: [
-      {
-        typeId: TRIBE,
-        id: 'viking',
-        jobEnables: [{ jobType: JOB, kind: 'job', targetId: JOB }],
-        atomicBindings: [
-          { jobType: JOB, atomicId: SLEEP_ATOMIC, animation: 'civilist_sleep' },
-          { jobType: JOB, atomicId: 12, animation: 'civilist_pray' },
-        ],
-      },
-    ],
-    atomicAnimations: [
-      { id: 'civilist_sleep', name: 'civilist_sleep', length: 2, events: [{ at: 0, type: 1, value: 1000 }] },
-      { id: 'civilist_pray', name: 'civilist_pray', length: 2, events: [{ at: 0, type: 4, value: 1000 }] },
-    ],
-  });
+      ],
+      jobs: [{ typeId: JOB, id: 'civilian', needsReligion: true }],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home',
+          kind: 'home',
+          homeSize: 1,
+          furnishedFamilies: FURNISHED_FAMILIES,
+          stock: [{ goodType: FOOD, capacity: 5 }],
+        },
+        {
+          typeId: TEMPLE,
+          id: 'work_temple',
+          kind: 'workplace',
+          prayerSite: 'temple',
+          stock: [{ goodType: OIL, capacity: TEMPLE_OIL_CAPACITY }],
+        },
+      ],
+      tribes: [
+        {
+          typeId: TRIBE,
+          id: 'viking',
+          jobEnables: [{ jobType: JOB, kind: 'job', targetId: JOB }],
+          atomicBindings: [
+            { jobType: JOB, atomicId: SLEEP_ATOMIC, animation: 'civilist_sleep' },
+            { jobType: JOB, atomicId: 12, animation: 'civilist_pray' },
+          ],
+        },
+      ],
+      atomicAnimations: [
+        {
+          id: 'civilist_sleep',
+          name: 'civilist_sleep',
+          length: 2,
+          events: [{ at: 0, type: 1, value: 1000 }],
+        },
+        { id: 'civilist_pray', name: 'civilist_pray', length: 2, events: [{ at: 0, type: 4, value: 1000 }] },
+      ],
+    }),
+  );
 }
 
 /** Player 0 with one mature home; holy oil is switched on unless `oilAllowed` is false. */

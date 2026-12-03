@@ -28,6 +28,7 @@ import { createVehicle } from '../../../src/systems/vehicles/create.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
@@ -52,14 +53,16 @@ const LAND = { hx: 6, hy: 6 };
 const SEA = { hx: 2 * WATER_COLUMN, hy: 6 };
 
 function aftermathContent() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    tribes: [...societyContent.tribes, { typeId: CHICKEN, id: 'chicken' }],
-    animals: [...societyContent.animals, { id: 'chicken', tribeType: CHICKEN, hitpointsAdult: 50 }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      tribes: [...societyContent.tribes, { typeId: CHICKEN, id: 'chicken' }],
+      animals: [...societyContent.animals, { id: 'chicken', tribeType: CHICKEN, hitpointsAdult: 50 }],
+    }),
+  );
 }
 
 function matchSim(goals: readonly MatchGoal[]): Simulation {

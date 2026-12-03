@@ -11,6 +11,7 @@ import {
   WELL_REACH_NODES,
 } from '../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   BREWERY_TYPE,
@@ -56,33 +57,35 @@ function workshop(typeId: number, id: string, output: number, upgradeTarget?: nu
  *  billing both; the pottery has a third tier billing bricks alone. */
 function materialsContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: BRICK, id: 'brick' }, { typeId: PILLAR, id: 'pillar' }],
-    buildings: [
-      ...base.buildings,
-      workshop(POTTERY, 'work_pottery_00', BRICK, POTTERY_UPGRADED),
-      {
-        ...workshop(POTTERY_UPGRADED, 'work_pottery_01', BRICK, POTTERY_TOP),
-        construction: [
-          { goodType: BRICK, amount: POTTERY_BILL.bricks },
-          { goodType: PILLAR, amount: POTTERY_BILL.pillars },
-        ],
-      },
-      {
-        ...workshop(POTTERY_TOP, 'work_pottery_03', BRICK),
-        construction: [{ goodType: BRICK, amount: POTTERY_TOP_BRICKS }],
-      },
-      workshop(MASON_HUT, 'work_mason_hut_00', PILLAR, MASON_HUT_UPGRADED),
-      {
-        ...workshop(MASON_HUT_UPGRADED, 'work_mason_hut_01', PILLAR),
-        construction: [
-          { goodType: BRICK, amount: MASON_BILL.bricks },
-          { goodType: PILLAR, amount: MASON_BILL.pillars },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: BRICK, id: 'brick' }, { typeId: PILLAR, id: 'pillar' }],
+      buildings: [
+        ...base.buildings,
+        workshop(POTTERY, 'work_pottery_00', BRICK, POTTERY_UPGRADED),
+        {
+          ...workshop(POTTERY_UPGRADED, 'work_pottery_01', BRICK, POTTERY_TOP),
+          construction: [
+            { goodType: BRICK, amount: POTTERY_BILL.bricks },
+            { goodType: PILLAR, amount: POTTERY_BILL.pillars },
+          ],
+        },
+        {
+          ...workshop(POTTERY_TOP, 'work_pottery_03', BRICK),
+          construction: [{ goodType: BRICK, amount: POTTERY_TOP_BRICKS }],
+        },
+        workshop(MASON_HUT, 'work_mason_hut_00', PILLAR, MASON_HUT_UPGRADED),
+        {
+          ...workshop(MASON_HUT_UPGRADED, 'work_mason_hut_01', PILLAR),
+          construction: [
+            { goodType: BRICK, amount: MASON_BILL.bricks },
+            { goodType: PILLAR, amount: MASON_BILL.pillars },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 const UPGRADES = buildOrderModule(

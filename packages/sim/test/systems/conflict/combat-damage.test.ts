@@ -6,6 +6,7 @@ import {
   armorMaterialForGood,
   weaponDamageVsMaterial,
 } from '../../../src/systems/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 
 /**
@@ -25,30 +26,32 @@ const UNRECORDED_CLASS = 9;
 const UNLISTED_MATERIAL = 99;
 
 function combatContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: UNCLAIMED_GOOD, id: 'none' },
-      { typeId: WOOL_GOOD, id: 'woolen', classification: { producedInHouse: true } },
-      { typeId: PLATE_GOOD, id: 'plate', classification: { producedInHouse: true } },
-    ],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    buildings: [],
-    weapons: [
-      {
-        typeId: SWORD,
-        id: 'sword',
-        tribeType: 1,
-        mainType: 3,
-        damage: { '0': 100, '1': 80, '2': 60, '3': 40, '4': 20, '6': 30, '7': 55 },
-      },
-      { typeId: DAGGER, id: 'dagger', tribeType: 1, mainType: 3, damage: { '0': 10, '1': 7, '4': 3 } },
-    ],
-    armor: [
-      { typeId: 1, id: 'woolen_armor', goodType: WOOL_GOOD, materialType: 1, blockingValue: 5 },
-      { typeId: PLATE_CLASS, id: 'plate_armor', goodType: PLATE_GOOD, materialType: 4, blockingValue: 5 },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: UNCLAIMED_GOOD, id: 'none' },
+        { typeId: WOOL_GOOD, id: 'woolen', classification: { producedInHouse: true } },
+        { typeId: PLATE_GOOD, id: 'plate', classification: { producedInHouse: true } },
+      ],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      buildings: [],
+      weapons: [
+        {
+          typeId: SWORD,
+          id: 'sword',
+          tribeType: 1,
+          mainType: 3,
+          damage: { '0': 100, '1': 80, '2': 60, '3': 40, '4': 20, '6': 30, '7': 55 },
+        },
+        { typeId: DAGGER, id: 'dagger', tribeType: 1, mainType: 3, damage: { '0': 10, '1': 7, '4': 3 } },
+      ],
+      armor: [
+        { typeId: 1, id: 'woolen_armor', goodType: WOOL_GOOD, materialType: 1, blockingValue: 5 },
+        { typeId: PLATE_CLASS, id: 'plate_armor', goodType: PLATE_GOOD, materialType: 4, blockingValue: 5 },
+      ],
+    }),
+  );
 }
 
 function weapon(id: string): ContentSet['weapons'][number] {

@@ -21,6 +21,7 @@ import {
   collectTargets,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../../fixtures/context.js';
 import { needsSettlerAt } from '../../../fixtures/needs.js';
@@ -60,33 +61,35 @@ function neighbourPairs<T>(kinds: readonly T[]): Array<{ near: T; far: T }> {
 
 function fixture() {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: FOOD_PROCESSOR,
-        id: 'food_processor',
-        kind: 'workplace',
-        stock: [
-          { goodType: FOOD, capacity: 5 },
-          { goodType: BREAD, capacity: 5 },
-        ],
-        recipes: [
-          { inputs: [{ goodType: FOOD, amount: 1 }], outputs: [{ goodType: BREAD, amount: 1 }], ticks: 20 },
-        ],
-        produces: [BREAD],
-      },
-      {
-        typeId: HOME,
-        id: 'home_small',
-        kind: 'home',
-        homeSize: 2,
-        stock: [{ goodType: FOOD, capacity: 5 }],
-      },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: FOOD_PROCESSOR,
+          id: 'food_processor',
+          kind: 'workplace',
+          stock: [
+            { goodType: FOOD, capacity: 5 },
+            { goodType: BREAD, capacity: 5 },
+          ],
+          recipes: [
+            { inputs: [{ goodType: FOOD, amount: 1 }], outputs: [{ goodType: BREAD, amount: 1 }], ticks: 20 },
+          ],
+          produces: [BREAD],
+        },
+        {
+          typeId: HOME,
+          id: 'home_small',
+          kind: 'home',
+          homeSize: 2,
+          stock: [{ goodType: FOOD, capacity: 5 }],
+        },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 7, content, map: grassNodeMap(160, 20) });
   const eater = needsSettlerAt(sim, 1, 3, { hunger: ONE });
   sim.world.add(eater, Owner, { player: 0 });

@@ -4,6 +4,7 @@ import { Simulation, type TerrainMap } from '../../../../../src/index.js';
 import { HOME_FARM_MARGIN_NODES } from '../../../../../src/systems/computer-player/build-order/ground/placement.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf, FARM_TYPE, oneLine, placeHq, SEAT, STOCK_TYPE, VIKING } from '../../support.js';
 
 /** Synthetic fixture ground ids. */
@@ -40,15 +41,17 @@ function islandMap(farShore: boolean): TerrainMap {
 
 describe('build-order placement - homes and field farms', () => {
   const base = aiContent();
-  const content = parseContentSet({
-    ...base,
-    goods: base.goods.map((g) =>
-      g.id === 'food_simple'
-        ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: FIELD_RADIUS, maxFields: 25 } }
-        : g,
-    ),
-    buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: base.goods.map((g) =>
+        g.id === 'food_simple'
+          ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: FIELD_RADIUS, maxFields: 25 } }
+          : g,
+      ),
+      buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
+    }),
+  );
 
   function homeSpot(farShore: boolean) {
     const sim = new Simulation({ seed: 1, content, map: islandMap(farShore) });

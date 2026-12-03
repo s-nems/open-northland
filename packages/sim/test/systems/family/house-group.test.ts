@@ -30,6 +30,7 @@ import { assignHouse, assignHouseGroup } from '../../../src/systems/orders/index
 import { stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap as grassMap } from '../../fixtures/terrain.js';
@@ -52,20 +53,22 @@ const BIG_HOME_SIZE = 5;
 const GRASS = 0;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilian' },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      { typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: HOME_SIZE },
-      { typeId: BIG_HOME, id: 'home_level_04', kind: 'home', homeSize: BIG_HOME_SIZE },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: CIVILIST, id: 'civilian' },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        { typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: HOME_SIZE },
+        { typeId: BIG_HOME, id: 'home_level_04', kind: 'home', homeSize: BIG_HOME_SIZE },
+      ],
+    }),
+  );
 }
 
 function homeAt(sim: Simulation, x: number, buildingType = HOME): Entity {

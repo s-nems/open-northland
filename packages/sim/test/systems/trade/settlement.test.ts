@@ -34,6 +34,7 @@ import { isLoosePile, isWorkplaceOutput } from '../../../src/systems/stores/inde
 import { sameFoodClass } from '../../../src/systems/trade/goods.js';
 import { settlementHouses, standsForSettlement } from '../../../src/systems/trade/settlement.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
@@ -106,14 +107,16 @@ function newSim(map = grassMap(MAP_W, MAP_H), content: ContentSet = testContent(
 /** The fixture content with {@link WALLED_HUT}. */
 function walledContent(): ContentSet {
   const content = testContent();
-  return parseContentSet({
-    ...content,
-    manifest: TEST_MANIFEST,
-    buildings: [
-      ...content.buildings,
-      { typeId: WALLED_HUT, id: 'walled_hut', kind: 'home', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...content,
+      manifest: TEST_MANIFEST,
+      buildings: [
+        ...content.buildings,
+        { typeId: WALLED_HUT, id: 'walled_hut', kind: 'home', footprint: { blocked: [{ dx: 0, dy: 0 }] } },
+      ],
+    }),
+  );
 }
 
 function houseAt(

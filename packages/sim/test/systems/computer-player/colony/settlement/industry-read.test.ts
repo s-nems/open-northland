@@ -26,6 +26,7 @@ import {
   SPEAR,
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../fixtures/context.js';
 import { BARRACKS_TYPE, SEAT, STOCK_TOP_TYPE, VIKING, WOOD } from '../../support.js';
 
@@ -53,39 +54,41 @@ const DRUID_HUT_AT = { x: 60, y: 96 };
 /** {@link overflowContent} with a druid hut boiling holy oil and a temple, the armourer's prayer place. */
 function templeContent(): ContentSet {
   const base = overflowContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: HOLY_OIL, id: 'holy_oil', weight: 1 },
-      { typeId: MUSHROOM, id: 'mushroom', weight: 1 },
-    ],
-    jobs: [...base.jobs, { typeId: DRUID, id: 'druid' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: DRUID_HUT_TYPE,
-        id: 'work_druid_00',
-        kind: 'workplace',
-        workers: [{ jobType: DRUID, count: 1 }],
-        recipes: [
-          {
-            inputs: [{ goodType: MUSHROOM, amount: 1 }],
-            outputs: [{ goodType: HOLY_OIL, amount: 1 }],
-            ticks: 180,
-          },
-        ],
-        construction: [{ goodType: WOOD, amount: 2 }],
-      },
-      {
-        typeId: TEMPLE_TYPE,
-        id: 'work_temple',
-        kind: 'workplace',
-        workers: [],
-        construction: [{ goodType: WOOD, amount: 2 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: HOLY_OIL, id: 'holy_oil', weight: 1 },
+        { typeId: MUSHROOM, id: 'mushroom', weight: 1 },
+      ],
+      jobs: [...base.jobs, { typeId: DRUID, id: 'druid' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: DRUID_HUT_TYPE,
+          id: 'work_druid_00',
+          kind: 'workplace',
+          workers: [{ jobType: DRUID, count: 1 }],
+          recipes: [
+            {
+              inputs: [{ goodType: MUSHROOM, amount: 1 }],
+              outputs: [{ goodType: HOLY_OIL, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+        {
+          typeId: TEMPLE_TYPE,
+          id: 'work_temple',
+          kind: 'workplace',
+          workers: [],
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** The mushrooms an armoury's bill takes in {@link mushroomArmoryContent}. */
@@ -94,15 +97,17 @@ const ARMORY_MUSHROOMS = 2;
 /** {@link overflowContent} with an armoury whose bill takes mushrooms, a good neither settlement has. */
 function mushroomArmoryContent(): ContentSet {
   const base = overflowContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: MUSHROOM, id: 'mushroom', weight: 1 }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === ARMORY_TYPE
-        ? { ...b, construction: [...b.construction, { goodType: MUSHROOM, amount: ARMORY_MUSHROOMS }] }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: MUSHROOM, id: 'mushroom', weight: 1 }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === ARMORY_TYPE
+          ? { ...b, construction: [...b.construction, { goodType: MUSHROOM, amount: ARMORY_MUSHROOMS }] }
+          : b,
+      ),
+    }),
+  );
 }
 
 function placeAtHome(sim: Simulation, buildingType: number, at: { x: number; y: number }): void {

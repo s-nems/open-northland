@@ -4,6 +4,7 @@ import { Owner, Stockpile, StorePriority } from '../../../src/components/index.j
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCommand, Simulation } from '../../../src/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { buildingAt, grassMap, settlerAt, WOOD } from './production/producer-supply/support.js';
 import { BAKERY, CARRIER, utilityContent, WAREHOUSE } from './production/utility-content.js';
@@ -38,12 +39,14 @@ const UNSHELVED = 999;
 /** The fixture warehouse with porter slots, as the real storehouses post them. */
 function staffedWarehouseContent(): ContentSet {
   const base = utilityContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === WAREHOUSE ? { ...b, workers: [{ jobType: CARRIER, count: 2 }] } : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === WAREHOUSE ? { ...b, workers: [{ jobType: CARRIER, count: 2 }] } : b,
+      ),
+    }),
+  );
 }
 
 function owned(sim: Simulation, e: Entity): Entity {

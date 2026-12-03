@@ -32,6 +32,7 @@ import {
   resolveChestReward,
 } from '../../../src/systems/chests/index.js';
 import { resourceBlockedCells } from '../../../src/systems/footprint/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
@@ -79,30 +80,32 @@ function fresh(): Simulation {
 
 function workshopSim(): Simulation {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: LONG_SWORD, id: 'sword_long', weight: 1 }],
-    buildings: [...base.buildings, { typeId: SMITHY_LEVEL_2, id: 'work_smithy_01', kind: 'workplace' }],
-    tribes: base.tribes.map((tribe) =>
-      tribe.typeId !== VIKING
-        ? tribe
-        : {
-            ...tribe,
-            technology: { houses: [] },
-            jobEnables: [...tribe.jobEnables, { jobType: SMITH, kind: 'good', targetId: LONG_SWORD }],
-            jobRequirements: [
-              ...tribe.jobRequirements,
-              {
-                requirement: 'need',
-                target: 'job',
-                targetId: SMITH,
-                amount: 1,
-                experienceTypes: [1],
-              },
-            ],
-          },
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: LONG_SWORD, id: 'sword_long', weight: 1 }],
+      buildings: [...base.buildings, { typeId: SMITHY_LEVEL_2, id: 'work_smithy_01', kind: 'workplace' }],
+      tribes: base.tribes.map((tribe) =>
+        tribe.typeId !== VIKING
+          ? tribe
+          : {
+              ...tribe,
+              technology: { houses: [] },
+              jobEnables: [...tribe.jobEnables, { jobType: SMITH, kind: 'good', targetId: LONG_SWORD }],
+              jobRequirements: [
+                ...tribe.jobRequirements,
+                {
+                  requirement: 'need',
+                  target: 'job',
+                  targetId: SMITH,
+                  amount: 1,
+                  experienceTypes: [1],
+                },
+              ],
+            },
+      ),
+    }),
+  );
   return new Simulation({ seed: 7, content, map: grassCellMap(16, 16) });
 }
 
@@ -291,20 +294,22 @@ describe('the openChest order', () => {
       const base = workshopSim().content;
       const home = base.tribes.find((tribe) => tribe.typeId === VIKING);
       if (home === undefined) throw new Error('fixture needs a home nation');
-      const content = parseContentSet({
-        ...base,
-        tribes: [
-          ...base.tribes,
-          { ...home, typeId: 2, id: 'frank' },
-          { ...home, typeId: 3, id: 'byzantine' },
-        ],
-        jobs: [
-          ...base.jobs,
-          { typeId: 9, id: 'woman' },
-          { typeId: 35, id: 'soldier_sword_long' },
-          { typeId: 39, id: 'soldier_bow_long' },
-        ],
-      });
+      const content = parseContentSet(
+        withLooks({
+          ...base,
+          tribes: [
+            ...base.tribes,
+            { ...home, typeId: 2, id: 'frank' },
+            { ...home, typeId: 3, id: 'byzantine' },
+          ],
+          jobs: [
+            ...base.jobs,
+            { typeId: 9, id: 'woman' },
+            { typeId: 35, id: 'soldier_sword_long' },
+            { typeId: 39, id: 'soldier_bow_long' },
+          ],
+        }),
+      );
       const sim = new Simulation({ seed: 7, content, map: grassCellMap(16, 16) });
       for (const [player, tribe] of [
         [0, 2],

@@ -21,6 +21,7 @@ import type { StaffingTally } from '../../../../src/systems/computer-player/work
 import { HUNT_PREY_SCORE_CEILING } from '../../../../src/systems/conflict/hunting/index.js';
 import { addFishSwarms } from '../../../../src/systems/economy/fish.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -63,12 +64,14 @@ const FULL_LARDER = 200;
 /** {@link huntingContent} plus a deer, a warrantable type and so game. */
 function gameContent(): ContentSet {
   const base = huntingContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: MEAT, id: 'meat', weight: 1, atomics: { harvest: MEAT_HARVEST } }],
-    tribes: [...base.tribes, { typeId: DEER, id: 'deer' }],
-    animals: [...base.animals, { id: 'deer', tribeType: DEER, warrantable: true, hitpointsAdult: 1000 }],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: MEAT, id: 'meat', weight: 1, atomics: { harvest: MEAT_HARVEST } }],
+      tribes: [...base.tribes, { typeId: DEER, id: 'deer' }],
+      animals: [...base.animals, { id: 'deer', tribeType: DEER, warrantable: true, hitpointsAdult: 1000 }],
+    }),
+  );
 }
 
 /** The hunter's general track, the original's id. */
@@ -77,33 +80,35 @@ const HUNTER_TRACK = 37;
 /** {@link gameContent} under a technology table whose breeder only a hunter with ten kills discovers. */
 function huntGatedContent(): ContentSet {
   const base = gameContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
-    jobExperience: [
-      ...base.jobExperience,
-      { typeId: HUNTER_TRACK, id: 'hunter_general', jobType: HUNTER, goodTypes: [], experienceFactor: 200 },
-    ],
-    tribes: base.tribes.map((t) =>
-      t.typeId !== VIKING
-        ? t
-        : {
-            ...t,
-            technology: { houses: [] },
-            jobEnables: [...t.jobEnables, { jobType: HUNTER, kind: 'job', targetId: BREEDER }],
-            jobRequirements: [
-              ...t.jobRequirements,
-              {
-                requirement: 'need',
-                target: 'job',
-                targetId: BREEDER,
-                amount: 10,
-                experienceTypes: [HUNTER_TRACK],
-              },
-            ],
-          },
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
+      jobExperience: [
+        ...base.jobExperience,
+        { typeId: HUNTER_TRACK, id: 'hunter_general', jobType: HUNTER, goodTypes: [], experienceFactor: 200 },
+      ],
+      tribes: base.tribes.map((t) =>
+        t.typeId !== VIKING
+          ? t
+          : {
+              ...t,
+              technology: { houses: [] },
+              jobEnables: [...t.jobEnables, { jobType: HUNTER, kind: 'job', targetId: BREEDER }],
+              jobRequirements: [
+                ...t.jobRequirements,
+                {
+                  requirement: 'need',
+                  target: 'job',
+                  targetId: BREEDER,
+                  amount: 10,
+                  experienceTypes: [HUNTER_TRACK],
+                },
+              ],
+            },
+      ),
+    }),
+  );
 }
 
 /** Game too tough to pick: its hit points alone reach the hunter's prey score ceiling. */
@@ -124,20 +129,22 @@ const ANIMAL_FARM_TYPE = 40;
  *  no recipe, as the real farm butchers meat. */
 function animalFarmContent(): ContentSet {
   const base = gameContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: ANIMAL_FARM_TYPE,
-        id: 'work_animal_farm',
-        kind: 'workplace',
-        workers: [{ jobType: BREEDER, count: 1 }],
-        produces: [FOOD],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: BREEDER, id: 'breeder' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: ANIMAL_FARM_TYPE,
+          id: 'work_animal_farm',
+          kind: 'workplace',
+          workers: [{ jobType: BREEDER, count: 1 }],
+          produces: [FOOD],
+        },
+      ],
+    }),
+  );
 }
 
 /** A free fixture job id for {@link fishingGameContent}'s fisher, spelled `fisher` so its role reads. */
@@ -150,13 +157,15 @@ const LAKE_SWARM = { hx: HQ_X + 4, hy: HQ_Y + 6 };
 /** {@link gameContent} plus a fisher trade the headquarters seats, so a seat by the water plans fishing. */
 function fishingGameContent(): ContentSet {
   const base = gameContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: FISHER_ATOMICS }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HQ_TYPE ? { ...b, workers: [...b.workers, { jobType: FISHER, count: 3 }] } : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: FISHER_ATOMICS }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HQ_TYPE ? { ...b, workers: [...b.workers, { jobType: FISHER, count: 3 }] } : b,
+      ),
+    }),
+  );
 }
 
 function spawnDeer(sim: Simulation, x: number, y: number): Entity {

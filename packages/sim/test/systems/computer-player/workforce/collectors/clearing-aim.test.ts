@@ -6,6 +6,7 @@ import type { BuildOrder } from '../../../../../src/systems/computer-player/inde
 import { clearingAim } from '../../../../../src/systems/computer-player/workforce/collectors/index.js';
 import { resourcesAtNode } from '../../../../../src/systems/spatial/resources.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { ctxOf, makeAiSeat, placeResources, RESOURCE_SPOTS, SEAT, VIKING } from '../../support.js';
 
 const GRASS = 0;
@@ -37,16 +38,18 @@ function stripSim(
   deposits: readonly { x: number; y: number }[] = [],
 ): Simulation {
   const base = aiContent();
-  const content = parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.id === 'home_level_00'
-        ? { ...b, footprint: { blocked: HOME_ZONE, reserved: HOME_ZONE, door: { dx: 0, dy: 1 } } }
-        : b,
-    ),
-    // Every resource's walk body blocks its own node, as a real tree's or rock's does.
-    landscapeGfx: base.landscapeGfx.map((gfx) => ({ ...gfx, walkBlockAreas: [ANCHOR_WALK_BODY] })),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.id === 'home_level_00'
+          ? { ...b, footprint: { blocked: HOME_ZONE, reserved: HOME_ZONE, door: { dx: 0, dy: 1 } } }
+          : b,
+      ),
+      // Every resource's walk body blocks its own node, as a real tree's or rock's does.
+      landscapeGfx: base.landscapeGfx.map((gfx) => ({ ...gfx, walkBlockAreas: [ANCHOR_WALK_BODY] })),
+    }),
+  );
   const typeIds = new Array<number>(WIDTH * HEIGHT).fill(WATER);
   for (const strip of [NEAR_STRIP, FAR_STRIP])
     for (let dx = -2; dx <= 2; dx++) typeIds[strip.y * WIDTH + strip.x + dx] = GRASS;

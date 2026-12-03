@@ -12,6 +12,7 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { type SimEvent, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -38,34 +39,36 @@ const OPEN_PILE_X = 30;
 const HAUL_TICKS = 2000;
 
 function hoardContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: FOOD, id: 'food_simple' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        stock: [{ goodType: FOOD, capacity: LARDER_SLOT }],
-      },
-      {
-        typeId: HALL,
-        id: 'hall',
-        kind: 'workplace',
-        footprint: { blocked: [-1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
-      },
-    ],
-    tribes: [{ typeId: VIKING, id: 'viking' }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: FOOD, id: 'food_simple' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          stock: [{ goodType: FOOD, capacity: LARDER_SLOT }],
+        },
+        {
+          typeId: HALL,
+          id: 'hall',
+          kind: 'workplace',
+          footprint: { blocked: [-1, 0, 1].map((dx) => ({ dx, dy: 0 })), door: { dx: 2, dy: 0 } },
+        },
+      ],
+      tribes: [{ typeId: VIKING, id: 'viking' }],
+    }),
+  );
 }
 
 /** A housed woman, a hall between her home and the one pile on open ground, and a pile inside the hall's

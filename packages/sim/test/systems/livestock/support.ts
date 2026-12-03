@@ -16,6 +16,7 @@ import { isCatchableAnimal } from '../../../src/systems/readviews/index.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { TEST_MANIFEST } from '../../fixtures/content/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { societyContent } from '../../fixtures/content/societies.js';
 import { settlerAt } from '../../fixtures/settler.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -82,110 +83,112 @@ const PUT_GOOD_IN_STOCK = 27;
 const VIKING_TRIBE = 1;
 
 export function livestockContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...societyContent,
-    tribes: societyContent.tribes.map((t) =>
-      t.typeId === VIKING_TRIBE
-        ? {
-            ...t,
-            atomicBindings: [
-              ...(t.atomicBindings ?? []),
-              { jobType: BREEDER, atomicId: BREED_ATOMIC, animation: BREED_CLIP },
-              { jobType: BREEDER, atomicId: DEER_BREED_ATOMIC, animation: DEER_BREED_CLIP },
-              { jobType: BREEDER, atomicId: SLAY_ATOMIC, animation: SLAY_CLIP },
-            ],
-          }
-        : t,
-    ),
-    ...combatContent,
-    ...economyContent,
-    atomicAnimations: [
-      ...societyContent.atomicAnimations,
-      { id: BREED_CLIP, name: BREED_CLIP, length: SLAY_CLIP_TICKS, events: [] },
-      { id: DEER_BREED_CLIP, name: DEER_BREED_CLIP, length: SLAY_CLIP_TICKS, events: [] },
-      {
-        id: SLAY_CLIP,
-        name: SLAY_CLIP,
-        length: SLAY_CLIP_TICKS,
-        events: SLAY_DEPOSITS.map(([at, good]) => ({ at, type: PUT_GOOD_IN_STOCK, value: good })),
-      },
-    ],
-    goods: [
-      ...economyContent.goods,
-      { typeId: WATER, id: 'test_water' },
-      { typeId: COW_GOOD, id: 'test_cow', atomics: { produce: BREED_ATOMIC } },
-      { typeId: DEER_GOOD, id: 'test_deer', atomics: { produce: DEER_BREED_ATOMIC } },
-      { typeId: WOOL, id: 'test_wool' },
-    ],
-    jobs: [
-      ...economyContent.jobs,
-      {
-        typeId: BREEDER,
-        id: 'breeder',
-        allowedAtomics: [BREED_ATOMIC, DEER_BREED_ATOMIC, SLAY_ATOMIC],
-      },
-    ],
-    jobExperience: [
-      ...societyContent.jobExperience,
-      {
-        typeId: BREEDER_TRACK,
-        id: 'breeder_general',
-        name: 'breeder general',
-        jobType: BREEDER,
-        experienceFactor: BREEDER_XP_PER_REPEAT,
-      },
-    ],
-    buildings: [
-      // The headquarters doubles as the warehouse a farm's wares are carried out to, so the flush has
-      // somewhere to go.
-      ...economyContent.buildings.map((b) =>
-        b.typeId === HEADQUARTERS
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...societyContent,
+      tribes: societyContent.tribes.map((t) =>
+        t.typeId === VIKING_TRIBE
           ? {
-              ...b,
-              stock: [
-                ...(b.stock ?? []),
-                { goodType: WOOL, capacity: 20, input: false },
-                { goodType: MEAT, capacity: 20, input: false },
+              ...t,
+              atomicBindings: [
+                ...(t.atomicBindings ?? []),
+                { jobType: BREEDER, atomicId: BREED_ATOMIC, animation: BREED_CLIP },
+                { jobType: BREEDER, atomicId: DEER_BREED_ATOMIC, animation: DEER_BREED_CLIP },
+                { jobType: BREEDER, atomicId: SLAY_ATOMIC, animation: SLAY_CLIP },
               ],
             }
-          : b,
+          : t,
       ),
-      {
-        typeId: FARM,
-        id: 'animal_farm',
-        kind: 'workplace',
-        workers: [{ jobType: BREEDER, count: 2 }],
-        stock: [
-          { goodType: WATER, capacity: 10, input: false },
-          { goodType: WHEAT, capacity: 10, input: false },
-          { goodType: COW_GOOD, capacity: HERD_CAPACITY, input: false },
-          { goodType: DEER_GOOD, capacity: HERD_CAPACITY, input: false },
-          { goodType: WOOL, capacity: WOOL_CAPACITY, input: false },
-          { goodType: MEAT, capacity: MEAT_CAPACITY, input: false },
-        ],
-        produces: [COW_GOOD, DEER_GOOD, WOOL, MEAT],
-        recipes: [
-          {
-            inputs: [
-              { goodType: WATER, amount: 1 },
-              { goodType: WHEAT, amount: 2 },
-            ],
-            outputs: [{ goodType: COW_GOOD, amount: 1 }],
-            ticks: BREED_TICKS,
-          },
-          {
-            inputs: [
-              { goodType: WATER, amount: 1 },
-              { goodType: WHEAT, amount: 2 },
-            ],
-            outputs: [{ goodType: DEER_GOOD, amount: 1 }],
-            ticks: BREED_TICKS,
-          },
-        ],
-      },
-    ],
-  });
+      ...combatContent,
+      ...economyContent,
+      atomicAnimations: [
+        ...societyContent.atomicAnimations,
+        { id: BREED_CLIP, name: BREED_CLIP, length: SLAY_CLIP_TICKS, events: [] },
+        { id: DEER_BREED_CLIP, name: DEER_BREED_CLIP, length: SLAY_CLIP_TICKS, events: [] },
+        {
+          id: SLAY_CLIP,
+          name: SLAY_CLIP,
+          length: SLAY_CLIP_TICKS,
+          events: SLAY_DEPOSITS.map(([at, good]) => ({ at, type: PUT_GOOD_IN_STOCK, value: good })),
+        },
+      ],
+      goods: [
+        ...economyContent.goods,
+        { typeId: WATER, id: 'test_water' },
+        { typeId: COW_GOOD, id: 'test_cow', atomics: { produce: BREED_ATOMIC } },
+        { typeId: DEER_GOOD, id: 'test_deer', atomics: { produce: DEER_BREED_ATOMIC } },
+        { typeId: WOOL, id: 'test_wool' },
+      ],
+      jobs: [
+        ...economyContent.jobs,
+        {
+          typeId: BREEDER,
+          id: 'breeder',
+          allowedAtomics: [BREED_ATOMIC, DEER_BREED_ATOMIC, SLAY_ATOMIC],
+        },
+      ],
+      jobExperience: [
+        ...societyContent.jobExperience,
+        {
+          typeId: BREEDER_TRACK,
+          id: 'breeder_general',
+          name: 'breeder general',
+          jobType: BREEDER,
+          experienceFactor: BREEDER_XP_PER_REPEAT,
+        },
+      ],
+      buildings: [
+        // The headquarters doubles as the warehouse a farm's wares are carried out to, so the flush has
+        // somewhere to go.
+        ...economyContent.buildings.map((b) =>
+          b.typeId === HEADQUARTERS
+            ? {
+                ...b,
+                stock: [
+                  ...(b.stock ?? []),
+                  { goodType: WOOL, capacity: 20, input: false },
+                  { goodType: MEAT, capacity: 20, input: false },
+                ],
+              }
+            : b,
+        ),
+        {
+          typeId: FARM,
+          id: 'animal_farm',
+          kind: 'workplace',
+          workers: [{ jobType: BREEDER, count: 2 }],
+          stock: [
+            { goodType: WATER, capacity: 10, input: false },
+            { goodType: WHEAT, capacity: 10, input: false },
+            { goodType: COW_GOOD, capacity: HERD_CAPACITY, input: false },
+            { goodType: DEER_GOOD, capacity: HERD_CAPACITY, input: false },
+            { goodType: WOOL, capacity: WOOL_CAPACITY, input: false },
+            { goodType: MEAT, capacity: MEAT_CAPACITY, input: false },
+          ],
+          produces: [COW_GOOD, DEER_GOOD, WOOL, MEAT],
+          recipes: [
+            {
+              inputs: [
+                { goodType: WATER, amount: 1 },
+                { goodType: WHEAT, amount: 2 },
+              ],
+              outputs: [{ goodType: COW_GOOD, amount: 1 }],
+              ticks: BREED_TICKS,
+            },
+            {
+              inputs: [
+                { goodType: WATER, amount: 1 },
+                { goodType: WHEAT, amount: 2 },
+              ],
+              outputs: [{ goodType: DEER_GOOD, amount: 1 }],
+              ticks: BREED_TICKS,
+            },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 export function livestockMap(): ReturnType<typeof grassCellMap> {

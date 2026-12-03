@@ -41,6 +41,7 @@ import {
   WOOD_HARVEST,
 } from '../systems/computer-player/support.js';
 import { aiContent } from './ai-content.js';
+import { withLooks } from './content/looks.js';
 import { ctxOf } from './context.js';
 
 export const SMALL_SHIP = 3;
@@ -132,44 +133,48 @@ export function colonyContent(tradeShip = false): ContentSet {
     hitpoints: HULL,
   });
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: TRADER, id: 'trader' }],
-    // The warehouse chain a colony founds on, its first store raised straight at the top tier as the route
-    // asks (owner ruling).
-    buildings: base.buildings.map((b) =>
-      b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
-        ? {
-            ...b,
-            ...(b.typeId === STOCK_TYPE ? { upgradeTarget: STOCK_TOP_TYPE } : {}),
-            stock: CARGO_GOODS.map((goodType) => ({ goodType, capacity: STORE_SLOT, input: false })),
-          }
-        : b,
-    ),
-    goods: [
-      ...base.goods,
-      { typeId: WHEAT, id: 'wheat', weight: 1 },
-      ...(tradeShip ? [{ typeId: TRADE_SHIP_GOOD, id: 'ship_big', weight: 0 }] : []),
-    ],
-    vehicles: [
-      ship(SMALL_SHIP, 'ship_small', HOLD_SMALL, SEATS_SMALL),
-      ship(BIG_SHIP, 'ship_big', HOLD_BIG, SEATS_BIG),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: TRADER, id: 'trader' }],
+      // The warehouse chain a colony founds on, its first store raised straight at the top tier as the route
+      // asks (owner ruling).
+      buildings: base.buildings.map((b) =>
+        b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
+          ? {
+              ...b,
+              ...(b.typeId === STOCK_TYPE ? { upgradeTarget: STOCK_TOP_TYPE } : {}),
+              stock: CARGO_GOODS.map((goodType) => ({ goodType, capacity: STORE_SLOT, input: false })),
+            }
+          : b,
+      ),
+      goods: [
+        ...base.goods,
+        { typeId: WHEAT, id: 'wheat', weight: 1 },
+        ...(tradeShip ? [{ typeId: TRADE_SHIP_GOOD, id: 'ship_big', weight: 0 }] : []),
+      ],
+      vehicles: [
+        ship(SMALL_SHIP, 'ship_small', HOLD_SMALL, SEATS_SMALL),
+        ship(BIG_SHIP, 'ship_big', HOLD_BIG, SEATS_BIG),
+      ],
+    }),
+  );
 }
 
 /** {@link colonyContent} whose warehouses offer a hunter seat at every tier, as the real ones do. */
 export function huntingColonyContent(): ContentSet {
   const base = colonyContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: HUNTER, id: 'hunter' }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
-        ? { ...b, workers: [...b.workers, { jobType: HUNTER, count: HUNTER_SEATS }] }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: HUNTER, id: 'hunter' }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
+          ? { ...b, workers: [...b.workers, { jobType: HUNTER, count: HUNTER_SEATS }] }
+          : b,
+      ),
+    }),
+  );
 }
 
 const FISH = 47;
@@ -181,16 +186,18 @@ const FISHER_ATOMICS = [36, 37, 38];
 /** {@link colonyContent} with fish, the fisher trade and the warehouse's fisher seat, as the real one has. */
 export function fishingColonyContent(): ContentSet {
   const base = colonyContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
-    jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: FISHER_ATOMICS }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === STOCK_TYPE
-        ? { ...b, workers: [...b.workers, { jobType: FISHER, count: FISHER_SEATS }] }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: FISH, id: 'fish', weight: 1 }],
+      jobs: [...base.jobs, { typeId: FISHER, id: 'fisher', allowedAtomics: FISHER_ATOMICS }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === STOCK_TYPE
+          ? { ...b, workers: [...b.workers, { jobType: FISHER, count: FISHER_SEATS }] }
+          : b,
+      ),
+    }),
+  );
 }
 
 /** The fighter classes of the base fixture: the wooden spear and the short bow, which mans its tower. */
@@ -207,34 +214,38 @@ const HIT_EVENT = 25;
 /** {@link colonyContent} whose ships seat the fighters a garrison sails with, and whose spearmen strike. */
 export function garrisonContent(): ContentSet {
   const base = colonyContent();
-  return parseContentSet({
-    ...base,
-    vehicles: base.vehicles.map((ship) => ({
-      ...ship,
-      passengerJobs: [...ship.passengerJobs, SPEARMAN, BOWMAN],
-    })),
-    weapons: base.weapons.map((w) => (w.jobType === SPEARMAN ? { ...w, damage: { '0': SPEAR_DAMAGE } } : w)),
-    tribes: base.tribes.map((t) =>
-      t.typeId === VIKING
-        ? {
-            ...t,
-            atomicBindings: [
-              ...t.atomicBindings,
-              { jobType: SPEARMAN, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
-            ],
-          }
-        : t,
-    ),
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_attack',
-        name: 'viking_attack',
-        length: SWING_TICKS,
-        events: [{ at: SWING_TICKS, type: HIT_EVENT }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      vehicles: base.vehicles.map((ship) => ({
+        ...ship,
+        passengerJobs: [...ship.passengerJobs, SPEARMAN, BOWMAN],
+      })),
+      weapons: base.weapons.map((w) =>
+        w.jobType === SPEARMAN ? { ...w, damage: { '0': SPEAR_DAMAGE } } : w,
+      ),
+      tribes: base.tribes.map((t) =>
+        t.typeId === VIKING
+          ? {
+              ...t,
+              atomicBindings: [
+                ...t.atomicBindings,
+                { jobType: SPEARMAN, atomicId: ATTACK_ATOMIC, animation: 'viking_attack' },
+              ],
+            }
+          : t,
+      ),
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_attack',
+          name: 'viking_attack',
+          length: SWING_TICKS,
+          events: [{ at: SWING_TICKS, type: HIT_EVENT }],
+        },
+      ],
+    }),
+  );
 }
 
 export const SPEAR = 46;
@@ -245,41 +256,47 @@ const SHELF_UNITS = 10;
 /** {@link colonyContent} with the armory a seat with no room hands over: spears from wood. */
 export function overflowContent(): ContentSet {
   const base = colonyContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: SPEAR, id: 'spear_wooden', weight: 1 }],
-    jobs: [...base.jobs, { typeId: ARMORER, id: 'armorer' }],
-    vehicles: base.vehicles.map((ship) => ({
-      ...ship,
-      cargoGoods: [...ship.cargoGoods, SPEAR],
-      passengerJobs: [...ship.passengerJobs, ARMORER],
-    })),
-    buildings: [
-      // The warehouses take spears as the game's do, so the colony's armory has a store to clear to.
-      ...base.buildings.map((b) =>
-        b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
-          ? { ...b, stock: [...b.stock, { goodType: SPEAR, capacity: STORE_SLOT, input: false }] }
-          : b,
-      ),
-      {
-        typeId: ARMORY_TYPE,
-        id: 'work_armory_00',
-        kind: 'workplace',
-        workers: [
-          { jobType: ARMORER, count: 1 },
-          { jobType: CARRIER, count: 1 },
-        ],
-        recipes: [
-          { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: SPEAR, amount: 1 }], ticks: 180 },
-        ],
-        construction: [{ goodType: WOOD, amount: 2 }],
-        stock: [
-          { goodType: WOOD, capacity: SHELF_UNITS, input: false },
-          { goodType: SPEAR, capacity: SHELF_UNITS, input: false },
-        ],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: SPEAR, id: 'spear_wooden', weight: 1 }],
+      jobs: [...base.jobs, { typeId: ARMORER, id: 'armorer' }],
+      vehicles: base.vehicles.map((ship) => ({
+        ...ship,
+        cargoGoods: [...ship.cargoGoods, SPEAR],
+        passengerJobs: [...ship.passengerJobs, ARMORER],
+      })),
+      buildings: [
+        // The warehouses take spears as the game's do, so the colony's armory has a store to clear to.
+        ...base.buildings.map((b) =>
+          b.typeId === STOCK_TYPE || b.typeId === STOCK_TOP_TYPE
+            ? { ...b, stock: [...b.stock, { goodType: SPEAR, capacity: STORE_SLOT, input: false }] }
+            : b,
+        ),
+        {
+          typeId: ARMORY_TYPE,
+          id: 'work_armory_00',
+          kind: 'workplace',
+          workers: [
+            { jobType: ARMORER, count: 1 },
+            { jobType: CARRIER, count: 1 },
+          ],
+          recipes: [
+            {
+              inputs: [{ goodType: WOOD, amount: 1 }],
+              outputs: [{ goodType: SPEAR, amount: 1 }],
+              ticks: 180,
+            },
+          ],
+          construction: [{ goodType: WOOD, amount: 2 }],
+          stock: [
+            { goodType: WOOD, capacity: SHELF_UNITS, input: false },
+            { goodType: SPEAR, capacity: SHELF_UNITS, input: false },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 export function colonyIslands(): TerrainMap {

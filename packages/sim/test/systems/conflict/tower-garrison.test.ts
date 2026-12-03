@@ -31,6 +31,7 @@ import { plannerSystem } from '../../../src/systems/index.js';
 import { razeBuilding } from '../../../src/systems/lifecycle/cleanup.js';
 import { MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, grassMap } from '../../fixtures/needs.js';
 import { needsOf, setNeeds } from '../../fixtures/settler.js';
@@ -82,42 +83,44 @@ const SOLID_BODY: TowerBody = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => 
 
 function towerContent(body: TowerBody = ANCHOR_ONLY): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: TOWER_TYPE,
-        id: 'tower',
-        kind: 'tower',
-        // The real shape: the fighting-class posts plus the haulers that keep the tower stocked.
-        workers: [
-          { jobType: SOLDIER_JOB, count: 1 },
-          { jobType: CARRIER_JOB, count: 1 },
-        ],
-        stock: [{ goodType: FOOD_GOOD, capacity: 25, input: false }],
-        // A door two nodes off the anchor: without it the interaction cell IS the tower tile and every
-        // "he stands on the post, not the doorstep" assertion below would hold vacuously.
-        footprint: { blocked: [...body], door: { dx: 2, dy: 0 } },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: 20,
-        id: 'test_garrison_bow',
-        tribeType: VIKING,
-        jobType: SOLDIER_JOB,
-        munitionType: ARROW_MUNITION,
-        speed: 8,
-        minRange: 2,
-        maxRange: GARRISON_BOW_RANGE,
-        // Column 7 is the vs-building one, so an attacker that cannot reach the garrison can still
-        // batter the tower it hides in.
-        damage: { '0': 400, '7': 400 },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: TOWER_TYPE,
+          id: 'tower',
+          kind: 'tower',
+          // The real shape: the fighting-class posts plus the haulers that keep the tower stocked.
+          workers: [
+            { jobType: SOLDIER_JOB, count: 1 },
+            { jobType: CARRIER_JOB, count: 1 },
+          ],
+          stock: [{ goodType: FOOD_GOOD, capacity: 25, input: false }],
+          // A door two nodes off the anchor: without it the interaction cell IS the tower tile and every
+          // "he stands on the post, not the doorstep" assertion below would hold vacuously.
+          footprint: { blocked: [...body], door: { dx: 2, dy: 0 } },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: 20,
+          id: 'test_garrison_bow',
+          tribeType: VIKING,
+          jobType: SOLDIER_JOB,
+          munitionType: ARROW_MUNITION,
+          speed: 8,
+          minRange: 2,
+          maxRange: GARRISON_BOW_RANGE,
+          // Column 7 is the vs-building one, so an attacker that cannot reach the garrison can still
+          // batter the tower it hides in.
+          damage: { '0': 400, '7': 400 },
+        },
+      ],
+    }),
+  );
 }
 
 function simWithTower(body?: TowerBody): Simulation {

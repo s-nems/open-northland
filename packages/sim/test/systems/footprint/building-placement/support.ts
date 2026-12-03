@@ -17,6 +17,7 @@ import {
   OBSTACLE,
   PALISADE_BODY,
 } from '../../../../src/systems/footprint/placement/blockers.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 
 /**
@@ -62,34 +63,38 @@ export const HUT_FOOTPRINT = {
 
 export function placementContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: HUT,
-        id: 'hut',
-        kind: 'workplace',
-        workers: [{ jobType: WOODCUTTER, count: 1 }],
-        stock: [
-          { goodType: 1, capacity: 10, input: false },
-          { goodType: 2, capacity: 10, input: false },
-        ],
-        recipes: [{ inputs: [{ goodType: 1, amount: 1 }], outputs: [{ goodType: 2, amount: 1 }], ticks: 20 }],
-        footprint: HUT_FOOTPRINT,
-      },
-      {
-        typeId: BIO_HUT,
-        id: 'bio_hut',
-        kind: 'workplace',
-        buildOnBioPattern: true,
-        workers: [{ jobType: WOODCUTTER, count: 1 }],
-        stock: [],
-        recipes: [],
-        footprint: HUT_FOOTPRINT,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: HUT,
+          id: 'hut',
+          kind: 'workplace',
+          workers: [{ jobType: WOODCUTTER, count: 1 }],
+          stock: [
+            { goodType: 1, capacity: 10, input: false },
+            { goodType: 2, capacity: 10, input: false },
+          ],
+          recipes: [
+            { inputs: [{ goodType: 1, amount: 1 }], outputs: [{ goodType: 2, amount: 1 }], ticks: 20 },
+          ],
+          footprint: HUT_FOOTPRINT,
+        },
+        {
+          typeId: BIO_HUT,
+          id: 'bio_hut',
+          kind: 'workplace',
+          buildOnBioPattern: true,
+          workers: [{ jobType: WOODCUTTER, count: 1 }],
+          stock: [],
+          recipes: [],
+          footprint: HUT_FOOTPRINT,
+        },
+      ],
+    }),
+  );
 }
 
 /** A W×H cell-resolution grass grid whose cells a test can overwrite before upsampling - each cell

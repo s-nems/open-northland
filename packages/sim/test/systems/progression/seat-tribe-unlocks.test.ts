@@ -33,6 +33,7 @@ import {
   jobEnabled,
   workplaceRecipeEnabled,
 } from '../../../src/systems/progression/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -60,14 +61,16 @@ function twoTribeContent(technology = false): ContentSet {
   const viking = base.tribes.find((tribe) => tribe.typeId === VIKING);
   if (viking === undefined) throw new Error('fixture lacks the viking tribe');
   const tabled = technology ? { ...viking, technology: { houses: [] } } : viking;
-  return parseContentSet({
-    ...base,
-    tribes: [
-      ...base.tribes.filter((tribe) => tribe.typeId !== VIKING),
-      tabled,
-      { ...tabled, typeId: FRANK, id: 'frank' },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [
+        ...base.tribes.filter((tribe) => tribe.typeId !== VIKING),
+        tabled,
+        { ...tabled, typeId: FRANK, id: 'frank' },
+      ],
+    }),
+  );
 }
 
 /** A two-tribe world whose seat declares the viking nation only, as a map roster does. */

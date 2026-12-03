@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, HomeQuality, Lodgings, Owner } from '../../src/components/index.js';
 import { fx, homeFamilyCapacityView, ONE, Simulation } from '../../src/index.js';
 import { homeFamilyCapacity, setHouseholdGoodUse } from '../../src/systems/family/home-quality.js';
+import { withLooks } from '../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../fixtures/content.js';
 import { ctxOf } from '../fixtures/context.js';
 
@@ -17,31 +18,33 @@ const PIECE = 1000;
 const FURNITURE_LEVEL = 1;
 
 function content() {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: PIECE,
-          minimumHomeLevel: FURNITURE_LEVEL,
-          wear: { child: 100, sleep: 10, meal: 10 },
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: PIECE,
+            minimumHomeLevel: FURNITURE_LEVEL,
+            wear: { child: 100, sleep: 10, meal: 10 },
+          },
         },
-      },
-    ],
-    jobs: [],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home',
-        kind: 'home',
-        homeSize: BASE_FAMILIES,
-        furnishedFamilies: FURNISHED_FAMILIES,
-      },
-    ],
-  });
+      ],
+      jobs: [],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home',
+          kind: 'home',
+          homeSize: BASE_FAMILIES,
+          furnishedFamilies: FURNISHED_FAMILIES,
+        },
+      ],
+    }),
+  );
 }
 
 describe('homeFamilyCapacityView', () => {

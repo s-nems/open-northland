@@ -5,6 +5,7 @@ import { fx, positionOfNode, type Simulation } from '../../src/index.js';
 import { combatContent } from './content/combat.js';
 import { economyContent } from './content/economy.js';
 import { TEST_MANIFEST } from './content/index.js';
+import { withLooks } from './content/looks.js';
 import { societyContent } from './content/societies.js';
 import { addSettlerOfTribe } from './settler.js';
 
@@ -21,35 +22,41 @@ const PLENTY_OF_FOOD = 1_000_000;
 
 /** The test content plus the {@link STAG} and {@link LYNX} records. */
 export function wildContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    ...economyContent,
-    ...combatContent,
-    ...societyContent,
-    tribes: [...societyContent.tribes, { typeId: STAG, id: 'test_stag' }, { typeId: LYNX, id: 'test_lynx' }],
-    animals: [
-      ...societyContent.animals,
-      {
-        id: 'stag',
-        tribeType: STAG,
-        hitpointsAdult: WILD_HITPOINTS,
-        maximumGroupSize: 4,
-        searchForLeader: true,
-        maximumLeaderDistance: 3,
-        maximumDistanceToBirthPoint: 10,
-        maximumDistanceToStayPoint: 4,
-      },
-      {
-        id: 'lynx',
-        tribeType: LYNX,
-        hitpointsAdult: WILD_HITPOINTS,
-        maximumGroupSize: 3,
-        maximumLeaderDistance: 3,
-        maximumDistanceToBirthPoint: 10,
-        maximumDistanceToStayPoint: 4,
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      ...economyContent,
+      ...combatContent,
+      ...societyContent,
+      tribes: [
+        ...societyContent.tribes,
+        { typeId: STAG, id: 'test_stag' },
+        { typeId: LYNX, id: 'test_lynx' },
+      ],
+      animals: [
+        ...societyContent.animals,
+        {
+          id: 'stag',
+          tribeType: STAG,
+          hitpointsAdult: WILD_HITPOINTS,
+          maximumGroupSize: 4,
+          searchForLeader: true,
+          maximumLeaderDistance: 3,
+          maximumDistanceToBirthPoint: 10,
+          maximumDistanceToStayPoint: 4,
+        },
+        {
+          id: 'lynx',
+          tribeType: LYNX,
+          hitpointsAdult: WILD_HITPOINTS,
+          maximumGroupSize: 3,
+          maximumLeaderDistance: 3,
+          maximumDistanceToBirthPoint: 10,
+          maximumDistanceToStayPoint: 4,
+        },
+      ],
+    }),
+  );
 }
 
 /**

@@ -6,6 +6,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { ACCEPT_ALL } from '../../../../src/systems/settlers/targets/cell-index.js';
 import { mealCells } from '../../../../src/systems/settlers/targets/meal-cells.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
@@ -17,21 +18,23 @@ const footprint = (dx: number) => ({ blocked: [], door: { dx, dy: 0 } });
 
 function fixture() {
   const base = testContent();
-  const content = parseContentSet({
-    ...base,
-    tribes: [...base.tribes, { typeId: 7, id: 'meal_test_tribe' }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: STORE,
-        id: 'meal_store',
-        kind: 'storage',
-        footprint: footprint(-4),
-        tribeVariants: [{ tribe: 7, footprint: footprint(4) }],
-      },
-      { typeId: OTHER_STORE, id: 'other_meal_store', kind: 'storage', footprint: footprint(6) },
-    ],
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [...base.tribes, { typeId: 7, id: 'meal_test_tribe' }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: STORE,
+          id: 'meal_store',
+          kind: 'storage',
+          footprint: footprint(-4),
+          tribeVariants: [{ tribe: 7, footprint: footprint(4) }],
+        },
+        { typeId: OTHER_STORE, id: 'other_meal_store', kind: 'storage', footprint: footprint(6) },
+      ],
+    }),
+  );
   const sim = new Simulation({ seed: 1, content, map: grassNodeMap(40, 12) });
   const terrain = sim.terrain;
   if (terrain === undefined) throw new Error('fixture terrain missing');

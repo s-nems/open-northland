@@ -21,6 +21,7 @@ import {
   barracksPriorityOrders,
 } from '../../../../src/systems/computer-player/military/outfit.js';
 import { armorGoodsByProtection, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap } from '../../../fixtures/terrain.js';
@@ -204,49 +205,51 @@ function barracksContent(): ContentSet {
     FOREIGN_AXE,
     FOOD,
   ];
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: ARMOR_33, id: 'armor_wool', equip: { category: 'armor' } },
-      { typeId: MEAD, id: 'mead' },
-      { typeId: POTION_HEAL_BIG, id: 'potion_heal_big', equip: { category: 'misc' } },
-      { typeId: AMULET_FOOD, id: 'amulet_food', equip: { category: 'misc' } },
-      { typeId: AMULET_SPEED, id: 'amulet_speed', equip: { category: 'misc' } },
-      { typeId: FOREIGN_AXE, id: 'axe' },
-      { typeId: SWORD_LONG, id: 'sword_long', weight: 1 },
-    ],
-    jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long' }],
-    armor: [{ typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_33, materialType: 1 }],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: LONG_SWORD_WEAPON,
-        id: 'viking_sword_long',
-        tribeType: VIKING,
-        jobType: LONG_SWORDSMAN,
-        mainType: WEAPON_MAIN_TYPE.SWORD,
-        goodType: SWORD_LONG,
-        minRange: 1,
-        maxRange: 1,
-      },
-      {
-        typeId: 9,
-        id: 'foreign_axe',
-        tribeType: OTHER_TRIBE,
-        jobType: 34,
-        mainType: 1,
-        goodType: FOREIGN_AXE,
-        minRange: 1,
-        maxRange: 1,
-      },
-    ],
-    buildings: base.buildings.map((b) =>
-      b.typeId === BARRACKS_TYPE
-        ? { ...b, stock: shelved.map((goodType) => ({ goodType, capacity: SHELF, input: false })) }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: ARMOR_33, id: 'armor_wool', equip: { category: 'armor' } },
+        { typeId: MEAD, id: 'mead' },
+        { typeId: POTION_HEAL_BIG, id: 'potion_heal_big', equip: { category: 'misc' } },
+        { typeId: AMULET_FOOD, id: 'amulet_food', equip: { category: 'misc' } },
+        { typeId: AMULET_SPEED, id: 'amulet_speed', equip: { category: 'misc' } },
+        { typeId: FOREIGN_AXE, id: 'axe' },
+        { typeId: SWORD_LONG, id: 'sword_long', weight: 1 },
+      ],
+      jobs: [...base.jobs, { typeId: LONG_SWORDSMAN, id: 'soldier_sword_long' }],
+      armor: [{ typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_33, materialType: 1 }],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: LONG_SWORD_WEAPON,
+          id: 'viking_sword_long',
+          tribeType: VIKING,
+          jobType: LONG_SWORDSMAN,
+          mainType: WEAPON_MAIN_TYPE.SWORD,
+          goodType: SWORD_LONG,
+          minRange: 1,
+          maxRange: 1,
+        },
+        {
+          typeId: 9,
+          id: 'foreign_axe',
+          tribeType: OTHER_TRIBE,
+          jobType: 34,
+          mainType: 1,
+          goodType: FOREIGN_AXE,
+          minRange: 1,
+          maxRange: 1,
+        },
+      ],
+      buildings: base.buildings.map((b) =>
+        b.typeId === BARRACKS_TYPE
+          ? { ...b, stock: shelved.map((goodType) => ({ goodType, capacity: SHELF, input: false })) }
+          : b,
+      ),
+    }),
+  );
 }
 
 function placeBarracks(sim: Simulation, at: { x: number; y: number }, underConstruction = false): void {

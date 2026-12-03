@@ -32,6 +32,7 @@ import {
 import { landedDamage } from '../../../src/systems/settlers/atomics/effects/combat/hit/damage.js';
 import type { PendingHitReaction } from '../../../src/systems/settlers/atomics/effects/combat/hit/reaction.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import {
   ARMOR_BLOCKING,
   CHAIN_CLASS,
@@ -176,14 +177,16 @@ describe('landedDamage - animals and buildings', () => {
     const WERESNAKE = 5;
     const DRAGON = 42;
     const base = combatCadenceContent();
-    const content = parseContentSet({
-      ...base,
-      tribes: [
-        ...base.tribes,
-        { typeId: WERESNAKE, id: 'weresnake', monster: { hide: true } },
-        { typeId: DRAGON, id: 'dragon', monster: {} },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        tribes: [
+          ...base.tribes,
+          { typeId: WERESNAKE, id: 'weresnake', monster: { hide: true } },
+          { typeId: DRAGON, id: 'dragon', monster: {} },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grass(6, 6) });
     const snake = fighterAtNode(sim, VICTIM.hx, VICTIM.hy, WERESNAKE, null);
     const dragon = fighterAtNode(sim, 0, 4, DRAGON, null);

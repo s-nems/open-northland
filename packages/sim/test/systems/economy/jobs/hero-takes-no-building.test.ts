@@ -18,6 +18,7 @@ import {
   assignWorkerGroup,
   setJob,
 } from '../../../../src/systems/orders/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 
@@ -32,20 +33,22 @@ const SAWMILL = 2;
 const HOME = 3;
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: CARPENTER, id: 'carpenter' },
-      { typeId: CIVILIST, id: 'civilian' },
-      { typeId: HERO, id: 'hero_saber_hatschi' },
-    ],
-    buildings: [
-      { typeId: SAWMILL, id: 'sawmill', kind: 'workplace', workers: [{ jobType: CARPENTER, count: 1 }] },
-      { typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: 1 },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: CARPENTER, id: 'carpenter' },
+        { typeId: CIVILIST, id: 'civilian' },
+        { typeId: HERO, id: 'hero_saber_hatschi' },
+      ],
+      buildings: [
+        { typeId: SAWMILL, id: 'sawmill', kind: 'workplace', workers: [{ jobType: CARPENTER, count: 1 }] },
+        { typeId: HOME, id: 'home_level_00', kind: 'home', homeSize: 1 },
+      ],
+    }),
+  );
 }
 
 function buildingAt(sim: Simulation, buildingType: number): Entity {

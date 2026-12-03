@@ -48,6 +48,7 @@ import {
 } from '../../../../../src/systems/readviews/animations.js';
 import { MILITARY_MODE } from '../../../../../src/systems/readviews/index.js';
 import { lungeForward } from '../../../../../src/systems/settlers/atomics/effects/combat/index.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import { fixtureTick, nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
   ADULT_ANIMAL_JOB,
@@ -82,35 +83,37 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     const idleJob = base.jobs[0];
     const weapon = base.weapons[0];
     if (idleJob === undefined || weapon === undefined) throw new Error('missing test content');
-    const content = parseContentSet({
-      ...base,
-      jobs: [...base.jobs, { ...idleJob, typeId: ADULT_ANIMAL_JOB, id: 'adult_animal' }],
-      tribes: base.tribes.map((tribe) =>
-        tribe.typeId === WOLF_TRIBE
-          ? {
-              ...tribe,
-              atomicBindings: [
-                ...tribe.atomicBindings,
-                { jobType: ADULT_ANIMAL_JOB, atomicId: ATTACK_ATOMIC, animation: 'animal_test_attack' },
-              ],
-            }
-          : tribe,
-      ),
-      atomicAnimations: [
-        ...base.atomicAnimations,
-        {
-          id: 'animal_test_attack',
-          name: 'animal_test_attack',
-          length: 24,
-          events: [
-            { at: 0, type: ATOMIC_EVENT_TYPE_PLAY_SOUND_FX, value: CUED_SOUND },
-            { at: 6, type: ATOMIC_EVENT_TYPE_ATTACK },
-            { at: 10, type: ATOMIC_EVENT_TYPE_ATTACK },
-            { at: 22, type: ATOMIC_EVENT_TYPE_MOVE_FORWARD },
-          ],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: [...base.jobs, { ...idleJob, typeId: ADULT_ANIMAL_JOB, id: 'adult_animal' }],
+        tribes: base.tribes.map((tribe) =>
+          tribe.typeId === WOLF_TRIBE
+            ? {
+                ...tribe,
+                atomicBindings: [
+                  ...tribe.atomicBindings,
+                  { jobType: ADULT_ANIMAL_JOB, atomicId: ATTACK_ATOMIC, animation: 'animal_test_attack' },
+                ],
+              }
+            : tribe,
+        ),
+        atomicAnimations: [
+          ...base.atomicAnimations,
+          {
+            id: 'animal_test_attack',
+            name: 'animal_test_attack',
+            length: 24,
+            events: [
+              { at: 0, type: ATOMIC_EVENT_TYPE_PLAY_SOUND_FX, value: CUED_SOUND },
+              { at: 6, type: ATOMIC_EVENT_TYPE_ATTACK },
+              { at: 10, type: ATOMIC_EVENT_TYPE_ATTACK },
+              { at: 22, type: ATOMIC_EVENT_TYPE_MOVE_FORWARD },
+            ],
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grass(3, 1) });
     const wolf = fighterAtNode(sim, 0, 0, WOLF_TRIBE, null);
     const target = fighterAtNode(sim, 1, 0, OTHER, null);
@@ -145,56 +148,58 @@ describe('combatSystem - the swing carries the ATTACK-event hit-frame + the weap
     const idleJob = base.jobs[0];
     const soldierWeapon = base.weapons[1];
     if (idleJob === undefined || soldierWeapon === undefined) throw new Error('missing test content');
-    const content = parseContentSet({
-      ...base,
-      jobs: [...base.jobs, { ...idleJob, typeId: QUIET_FORM_JOB, id: 'animal_form' }],
-      tribes: base.tribes.map((tribe) =>
-        tribe.typeId === VIKING
-          ? {
-              ...tribe,
-              typeId: WERESNAKE_TRIBE,
-              id: 'weresnake',
-              naturalWeaponType: FIST_WEAPON_TYPE,
-              jobEnables: [],
-              atomicBindings: [
-                ...tribe.atomicBindings,
-                { jobType: SOLDIER_SPEAR, atomicId: ATTACK_ATOMIC, animation: 'animal_form_attack' },
-                { jobType: QUIET_FORM_JOB, atomicId: ATTACK_ATOMIC, animation: 'quiet_form_attack' },
-              ],
-            }
-          : tribe,
-      ),
-      weapons: [
-        {
-          ...soldierWeapon,
-          id: 'earlier_form_weapon',
-          tribeType: WERESNAKE_TRIBE,
-          jobType: QUIET_FORM_JOB,
-          damage: { '0': 100 },
-        },
-        ...base.weapons.map((weapon) =>
-          weapon.tribeType === VIKING ? { ...weapon, tribeType: WERESNAKE_TRIBE } : weapon,
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        jobs: [...base.jobs, { ...idleJob, typeId: QUIET_FORM_JOB, id: 'animal_form' }],
+        tribes: base.tribes.map((tribe) =>
+          tribe.typeId === VIKING
+            ? {
+                ...tribe,
+                typeId: WERESNAKE_TRIBE,
+                id: 'weresnake',
+                naturalWeaponType: FIST_WEAPON_TYPE,
+                jobEnables: [],
+                atomicBindings: [
+                  ...tribe.atomicBindings,
+                  { jobType: SOLDIER_SPEAR, atomicId: ATTACK_ATOMIC, animation: 'animal_form_attack' },
+                  { jobType: QUIET_FORM_JOB, atomicId: ATTACK_ATOMIC, animation: 'quiet_form_attack' },
+                ],
+              }
+            : tribe,
         ),
-      ],
-      atomicAnimations: [
-        ...base.atomicAnimations,
-        {
-          id: 'animal_form_attack',
-          name: 'animal_form_attack',
-          length: 24,
-          events: [
-            { at: 6, type: ATOMIC_EVENT_TYPE_ATTACK },
-            { at: 22, type: ATOMIC_EVENT_TYPE_MOVE_FORWARD },
-          ],
-        },
-        {
-          id: 'quiet_form_attack',
-          name: 'quiet_form_attack',
-          length: 4,
-          events: [{ at: 1, type: ATOMIC_EVENT_TYPE_PLAY_SOUND_FX, value: CUED_SOUND }],
-        },
-      ],
-    });
+        weapons: [
+          {
+            ...soldierWeapon,
+            id: 'earlier_form_weapon',
+            tribeType: WERESNAKE_TRIBE,
+            jobType: QUIET_FORM_JOB,
+            damage: { '0': 100 },
+          },
+          ...base.weapons.map((weapon) =>
+            weapon.tribeType === VIKING ? { ...weapon, tribeType: WERESNAKE_TRIBE } : weapon,
+          ),
+        ],
+        atomicAnimations: [
+          ...base.atomicAnimations,
+          {
+            id: 'animal_form_attack',
+            name: 'animal_form_attack',
+            length: 24,
+            events: [
+              { at: 6, type: ATOMIC_EVENT_TYPE_ATTACK },
+              { at: 22, type: ATOMIC_EVENT_TYPE_MOVE_FORWARD },
+            ],
+          },
+          {
+            id: 'quiet_form_attack',
+            name: 'quiet_form_attack',
+            length: 4,
+            events: [{ at: 1, type: ATOMIC_EVENT_TYPE_PLAY_SOUND_FX, value: CUED_SOUND }],
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({ seed: 1, content, map: grass(3, 1) });
     const form = fighterAtNode(sim, 0, 0, WERESNAKE_TRIBE, SOLDIER_SPEAR);
     const target = fighterAtNode(sim, 1, 0, OTHER, null);

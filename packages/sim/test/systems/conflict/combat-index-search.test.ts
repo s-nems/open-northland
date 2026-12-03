@@ -28,6 +28,7 @@ import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../src/systems/spatial/metric.js';
 import { canonicalById, entityNode, NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
@@ -113,58 +114,62 @@ function lcg(seed: number): () => number {
  *  real body. */
 function indexContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: KEEP,
-        id: 'keep',
-        kind: 'tower',
-        hitpoints: KEEP_HP,
-        workers: [{ jobType: WOODCUTTER, count: 1 }],
-        footprint: { blocked: KEEP_WALLS },
-      },
-      {
-        typeId: LONG_KEEP,
-        id: 'long_keep',
-        kind: 'tower',
-        hitpoints: KEEP_HP,
-        workers: [{ jobType: WOODCUTTER, count: 1 }],
-        footprint: { blocked: LONG_KEEP_WALLS },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: KEEP,
+          id: 'keep',
+          kind: 'tower',
+          hitpoints: KEEP_HP,
+          workers: [{ jobType: WOODCUTTER, count: 1 }],
+          footprint: { blocked: KEEP_WALLS },
+        },
+        {
+          typeId: LONG_KEEP,
+          id: 'long_keep',
+          kind: 'tower',
+          hitpoints: KEEP_HP,
+          workers: [{ jobType: WOODCUTTER, count: 1 }],
+          footprint: { blocked: LONG_KEEP_WALLS },
+        },
+      ],
+    }),
+  );
 }
 
 /** {@link indexContent} plus the {@link SHELTER} and the house bow it shoots. */
 function firstTierContent(): ContentSet {
   const base = indexContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: SHELTER,
-        id: 'shelter',
-        kind: 'home',
-        hitpoints: KEEP_HP,
-        shelterCapacity: SHELTER_CAPACITY,
-        footprint: { blocked: KEEP_WALLS },
-      },
-    ],
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: HOUSE_BOW,
-        id: 'house_bow',
-        tribeType: VIKING,
-        minRange: 1,
-        maxRange: HOUSE_BOW_RANGE,
-        damage: {},
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: SHELTER,
+          id: 'shelter',
+          kind: 'home',
+          hitpoints: KEEP_HP,
+          shelterCapacity: SHELTER_CAPACITY,
+          footprint: { blocked: KEEP_WALLS },
+        },
+      ],
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: HOUSE_BOW,
+          id: 'house_bow',
+          tribeType: VIKING,
+          minRange: 1,
+          maxRange: HOUSE_BOW_RANGE,
+          damage: {},
+        },
+      ],
+    }),
+  );
 }
 
 function mappedSim(seed: number): Simulation {

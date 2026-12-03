@@ -9,6 +9,7 @@ import {
   SHIP_FIRE_HEALTH_PERCENT,
 } from '../../../src/systems/vehicles/hull-fire.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -32,36 +33,38 @@ const SEA_NODE = { x: 20, y: 10 };
 const SHORE_NODE = { x: 4, y: 10 };
 
 function content(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    buildings: [],
-    jobs: [{ typeId: 0, id: 'idle' }],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    vehicles: [
-      {
-        typeId: SHIP,
-        id: 'ship_small',
-        jobId: 52,
-        stockSlots: 50,
-        logicSize: 2,
-        passengerSlots: SHIP_SEATS,
-        hitpoints: SHIP_HITPOINTS,
-      },
-      {
-        typeId: CATAPULT,
-        id: 'catapult',
-        jobId: 54,
-        stockSlots: 0,
-        logicSize: 1,
-        hitpoints: CATAPULT_HITPOINTS,
-      },
-    ],
-    tribes: [{ typeId: VIKING, id: 'viking' }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      buildings: [],
+      jobs: [{ typeId: 0, id: 'idle' }],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      vehicles: [
+        {
+          typeId: SHIP,
+          id: 'ship_small',
+          jobId: 52,
+          stockSlots: 50,
+          logicSize: 2,
+          passengerSlots: SHIP_SEATS,
+          hitpoints: SHIP_HITPOINTS,
+        },
+        {
+          typeId: CATAPULT,
+          id: 'catapult',
+          jobId: 54,
+          stockSlots: 0,
+          logicSize: 1,
+          hitpoints: CATAPULT_HITPOINTS,
+        },
+      ],
+      tribes: [{ typeId: VIKING, id: 'viking' }],
+    }),
+  );
 }
 
 function sim(): Simulation {

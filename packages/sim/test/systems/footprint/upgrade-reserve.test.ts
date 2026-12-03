@@ -14,6 +14,7 @@ import {
 import type { MissionPass } from '../../../src/systems/missions/pass.js';
 import { setScriptedHouseLevel } from '../../../src/systems/missions/results/houses.js';
 import { layRoad } from '../../../src/systems/roads/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
   grassMap,
@@ -71,35 +72,39 @@ const WALL: ScriptLandscapeType = {
 function upgradeContent() {
   const base = placementContent();
   const hut = { kind: 'workplace', workers: [{ jobType: WOODCUTTER, count: 1 }], stock: [], recipes: [] };
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      { ...hut, typeId: GROWING_HUT, id: 'growing_hut', upgradeTarget: GROWN_HUT, footprint: HUT_FOOTPRINT },
-      {
-        ...hut,
-        typeId: GROWN_HUT,
-        id: 'grown_hut',
-        // A bill keeps an upgrade a site until it is finished on purpose.
-        construction: [{ goodType: WALL_GOOD, amount: 1 }],
-        footprint: { ...HUT_FOOTPRINT, blocked: HUT_FOOTPRINT.familyBody },
-      },
-      ...chain(hut, SHRINKING, [
-        [CELL_A, CELL_B, CELL_OLD],
-        [CELL_A, CELL_B],
-        [CELL_A, CELL_B, CELL_C],
-      ]),
-      ...chain(hut, STEPPING, [[CELL_A], [CELL_A, CELL_B], [CELL_A, CELL_B, CELL_C]]),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          ...hut,
+          typeId: GROWING_HUT,
+          id: 'growing_hut',
+          upgradeTarget: GROWN_HUT,
+          footprint: HUT_FOOTPRINT,
+        },
+        {
+          ...hut,
+          typeId: GROWN_HUT,
+          id: 'grown_hut',
+          // A bill keeps an upgrade a site until it is finished on purpose.
+          construction: [{ goodType: WALL_GOOD, amount: 1 }],
+          footprint: { ...HUT_FOOTPRINT, blocked: HUT_FOOTPRINT.familyBody },
+        },
+        ...chain(hut, SHRINKING, [
+          [CELL_A, CELL_B, CELL_OLD],
+          [CELL_A, CELL_B],
+          [CELL_A, CELL_B, CELL_C],
+        ]),
+        ...chain(hut, STEPPING, [[CELL_A], [CELL_A, CELL_B], [CELL_A, CELL_B, CELL_C]]),
+      ],
+    }),
+  );
 }
 
 /** Three levels from `firstType` up, each standing on its row of `bodies`, sharing the union as family body. */
-function chain(
-  hut: object,
-  firstType: number,
-  bodies: readonly (readonly { dx: number; dy: number }[])[],
-): object[] {
+function chain(hut: object, firstType: number, bodies: readonly (readonly { dx: number; dy: number }[])[]) {
   const family = [...new Map(bodies.flat().map((c) => [`${c.dx},${c.dy}`, c])).values()];
   return bodies.map((blocked, level) => ({
     ...hut,

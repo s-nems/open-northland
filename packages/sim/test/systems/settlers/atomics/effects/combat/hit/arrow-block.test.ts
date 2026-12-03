@@ -18,6 +18,7 @@ import { hexNeighboursOf } from '../../../../../../../src/nav/halfcell.js';
 import { projectileSystem } from '../../../../../../../src/systems/conflict/projectile.js';
 import { FIGHT_EXPERIENCE_TYPE } from '../../../../../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../../../../../src/systems/readviews/index.js';
+import { withLooks } from '../../../../../../fixtures/content/looks.js';
 import { fixtureTick, nextTickCtxOf } from '../../../../../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../../../../../fixtures/settler.js';
 import { grassCellMap } from '../../../../../../fixtures/terrain.js';
@@ -50,36 +51,38 @@ const VICTIM = { hx: 4, hy: 4 } as const;
 const [EAST, WEST, NORTH_WEST, NORTH_EAST] = hexNeighboursOf(VICTIM.hx, VICTIM.hy);
 
 function content(chancePct = CERTAIN_PCT) {
-  return parseContentSet({
-    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-arrow-block-test' }, locale: 'eng' },
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: IDLE, id: 'idle' },
-      { typeId: SHIELD_BEARER, id: 'soldier_sword_short' },
-      { typeId: PLAIN_SWORDSMAN, id: 'soldier_sword_long' },
-    ],
-    buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    weapons: [
-      {
-        typeId: SHIELD_SWORD,
-        id: 'shield_sword',
-        tribeType: SHIELD_TRIBE,
-        jobType: SHIELD_BEARER,
-        mainType: SWORD_MAIN_TYPE,
-        damage: { '0': ARROW_DAMAGE },
-        arrowBlock: { chancePct, soundType: BLOCK_SOUND },
-      },
-      {
-        typeId: PLAIN_SWORD,
-        id: 'plain_sword',
-        tribeType: SHIELD_TRIBE,
-        jobType: PLAIN_SWORDSMAN,
-        mainType: SWORD_MAIN_TYPE,
-        damage: { '0': ARROW_DAMAGE },
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-arrow-block-test' }, locale: 'eng' },
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: IDLE, id: 'idle' },
+        { typeId: SHIELD_BEARER, id: 'soldier_sword_short' },
+        { typeId: PLAIN_SWORDSMAN, id: 'soldier_sword_long' },
+      ],
+      buildings: [{ typeId: 1, id: 'headquarters', kind: 'storage' }],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      weapons: [
+        {
+          typeId: SHIELD_SWORD,
+          id: 'shield_sword',
+          tribeType: SHIELD_TRIBE,
+          jobType: SHIELD_BEARER,
+          mainType: SWORD_MAIN_TYPE,
+          damage: { '0': ARROW_DAMAGE },
+          arrowBlock: { chancePct, soundType: BLOCK_SOUND },
+        },
+        {
+          typeId: PLAIN_SWORD,
+          id: 'plain_sword',
+          tribeType: SHIELD_TRIBE,
+          jobType: PLAIN_SWORDSMAN,
+          mainType: SWORD_MAIN_TYPE,
+          damage: { '0': ARROW_DAMAGE },
+        },
+      ],
+    }),
+  );
 }
 
 function settlerAt(sim: Simulation, at: { x: Fixed; y: Fixed }, tribe: number, jobType: number): Entity {

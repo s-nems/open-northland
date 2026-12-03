@@ -46,6 +46,7 @@ import { BARRACKS_DRILL_TICKS } from '../../../src/systems/settlers/drives/train
 import { ASSISTANT_SCAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/assistant-grants.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -106,107 +107,109 @@ function trainContent(): ContentSet {
   const base = testContent();
   const viking = base.tribes[0];
   if (viking === undefined) throw new Error('fixture tribe missing');
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      { typeId: SWORD_SHORT_GOOD, id: 'sword_short', equip: { category: 'weapon' } },
-      { typeId: SWORD_LONG_GOOD, id: 'sword_long', equip: { category: 'weapon' } },
-      { typeId: ARMOR_WOOL_GOOD, id: 'armor_wool', equip: { category: 'armor' } },
-      { typeId: ARMOR_CHAIN_GOOD, id: 'armor_chain', equip: { category: 'armor' } },
-    ],
-    jobs: [
-      ...base.jobs,
-      { typeId: SWORDSMAN_SHORT, id: 'soldier_sword_short' },
-      { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long' },
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BARRACKS_TYPE,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER, count: BARRACKS_WORKER_SLOTS }],
-      },
-    ],
-    // The sword pair: the long blade out-damages the short one, so the arming preference must fetch
-    // it first when both are in store (bare-target damage decides, never the good id).
-    weapons: [
-      ...base.weapons,
-      {
-        typeId: SWORD_SHORT_WEAPON,
-        id: 'short_sword',
-        tribeType: VIKING,
-        mainType: 3,
-        goodType: SWORD_SHORT_GOOD,
-        jobType: SWORDSMAN_SHORT,
-        minRange: 1,
-        maxRange: 1,
-        damage: { '0': 1600 },
-      },
-      {
-        typeId: SWORD_LONG_WEAPON,
-        id: 'long_sword',
-        tribeType: VIKING,
-        mainType: 3,
-        goodType: SWORD_LONG_GOOD,
-        jobType: SWORDSMAN_LONG,
-        minRange: 1,
-        maxRange: 2,
-        damage: { '0': 3800 },
-      },
-    ],
-    armor: [
-      { typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_WOOL_GOOD, materialType: 1 },
-      { typeId: 3, id: 'armor_chain', mainType: 2, goodType: ARMOR_CHAIN_GOOD, materialType: 3 },
-    ],
-    atomicAnimations: [
-      ...base.atomicAnimations,
-      {
-        id: 'viking_exercise',
-        name: 'viking_exercise',
-        length: EXERCISE_CLIP_TICKS,
-        events: [{ at: 2, type: TRAINING_EVENT_TYPE, value: 1 }],
-      },
-    ],
-    tribes: [
-      {
-        ...viking,
-        atomicBindings: [
-          ...viking.atomicBindings,
-          { jobType: CIVILIST, atomicId: EXERCISE_ATOMIC, animation: 'viking_exercise' },
-        ],
-        jobRequirements: [
-          ...viking.jobRequirements,
-          {
-            requirement: 'train',
-            target: 'job',
-            targetId: SOLDIER,
-            amount: 5,
-            experienceTypes: [TRAINING_TRACK],
-          },
-          // Unbankable on purpose: the weapon-class flip must IGNORE trainfor rows - a soldier
-          // handles any weapon handed to him, the barracks only unlocks the base profession
-          // (user rule 2026-08-01). The long-sword test proves the rows never gate the flip.
-          {
-            requirement: 'train',
-            target: 'job',
-            targetId: SWORDSMAN_SHORT,
-            amount: UNBANKABLE_TRAINING,
-            experienceTypes: [TRAINING_TRACK],
-          },
-          {
-            requirement: 'train',
-            target: 'job',
-            targetId: SWORDSMAN_LONG,
-            amount: UNBANKABLE_TRAINING,
-            experienceTypes: [TRAINING_TRACK],
-          },
-        ],
-      },
-      ...base.tribes.slice(1),
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        { typeId: SWORD_SHORT_GOOD, id: 'sword_short', equip: { category: 'weapon' } },
+        { typeId: SWORD_LONG_GOOD, id: 'sword_long', equip: { category: 'weapon' } },
+        { typeId: ARMOR_WOOL_GOOD, id: 'armor_wool', equip: { category: 'armor' } },
+        { typeId: ARMOR_CHAIN_GOOD, id: 'armor_chain', equip: { category: 'armor' } },
+      ],
+      jobs: [
+        ...base.jobs,
+        { typeId: SWORDSMAN_SHORT, id: 'soldier_sword_short' },
+        { typeId: SWORDSMAN_LONG, id: 'soldier_sword_long' },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BARRACKS_TYPE,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER, count: BARRACKS_WORKER_SLOTS }],
+        },
+      ],
+      // The sword pair: the long blade out-damages the short one, so the arming preference must fetch
+      // it first when both are in store (bare-target damage decides, never the good id).
+      weapons: [
+        ...base.weapons,
+        {
+          typeId: SWORD_SHORT_WEAPON,
+          id: 'short_sword',
+          tribeType: VIKING,
+          mainType: 3,
+          goodType: SWORD_SHORT_GOOD,
+          jobType: SWORDSMAN_SHORT,
+          minRange: 1,
+          maxRange: 1,
+          damage: { '0': 1600 },
+        },
+        {
+          typeId: SWORD_LONG_WEAPON,
+          id: 'long_sword',
+          tribeType: VIKING,
+          mainType: 3,
+          goodType: SWORD_LONG_GOOD,
+          jobType: SWORDSMAN_LONG,
+          minRange: 1,
+          maxRange: 2,
+          damage: { '0': 3800 },
+        },
+      ],
+      armor: [
+        { typeId: 1, id: 'armor_wool', mainType: 1, goodType: ARMOR_WOOL_GOOD, materialType: 1 },
+        { typeId: 3, id: 'armor_chain', mainType: 2, goodType: ARMOR_CHAIN_GOOD, materialType: 3 },
+      ],
+      atomicAnimations: [
+        ...base.atomicAnimations,
+        {
+          id: 'viking_exercise',
+          name: 'viking_exercise',
+          length: EXERCISE_CLIP_TICKS,
+          events: [{ at: 2, type: TRAINING_EVENT_TYPE, value: 1 }],
+        },
+      ],
+      tribes: [
+        {
+          ...viking,
+          atomicBindings: [
+            ...viking.atomicBindings,
+            { jobType: CIVILIST, atomicId: EXERCISE_ATOMIC, animation: 'viking_exercise' },
+          ],
+          jobRequirements: [
+            ...viking.jobRequirements,
+            {
+              requirement: 'train',
+              target: 'job',
+              targetId: SOLDIER,
+              amount: 5,
+              experienceTypes: [TRAINING_TRACK],
+            },
+            // Unbankable on purpose: the weapon-class flip must IGNORE trainfor rows - a soldier
+            // handles any weapon handed to him, the barracks only unlocks the base profession
+            // (user rule 2026-08-01). The long-sword test proves the rows never gate the flip.
+            {
+              requirement: 'train',
+              target: 'job',
+              targetId: SWORDSMAN_SHORT,
+              amount: UNBANKABLE_TRAINING,
+              experienceTypes: [TRAINING_TRACK],
+            },
+            {
+              requirement: 'train',
+              target: 'job',
+              targetId: SWORDSMAN_LONG,
+              amount: UNBANKABLE_TRAINING,
+              experienceTypes: [TRAINING_TRACK],
+            },
+          ],
+        },
+        ...base.tribes.slice(1),
+      ],
+    }),
+  );
 }
 
 function trainSim(map = grassMap(16, 6)): Simulation {
@@ -1284,33 +1287,35 @@ const HOME = 2;
 const BABY_FEMALE_JOB = 1;
 
 function birthContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: FOOD, id: 'food_simple' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: BABY_FEMALE_JOB, id: 'baby_female' },
-      { typeId: 2, id: 'baby_male' },
-      { typeId: 3, id: 'child_female' },
-      { typeId: 4, id: 'child_male' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilian' },
-      { typeId: SOLDIER, id: 'soldier_unarmed', ignoresHomeHouse: true },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        stock: [{ goodType: FOOD, capacity: 5 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: FOOD, id: 'food_simple' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: BABY_FEMALE_JOB, id: 'baby_female' },
+        { typeId: 2, id: 'baby_male' },
+        { typeId: 3, id: 'child_female' },
+        { typeId: 4, id: 'child_male' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: CIVILIST, id: 'civilian' },
+        { typeId: SOLDIER, id: 'soldier_unarmed', ignoresHomeHouse: true },
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          stock: [{ goodType: FOOD, capacity: 5 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** A housed, married couple with a stocked larder - everything short of the child order itself. */

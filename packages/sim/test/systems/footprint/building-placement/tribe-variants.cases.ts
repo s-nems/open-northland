@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Health } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { buildingBlockedCells, canPlaceBuilding } from '../../../../src/systems/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf, grassMap, HUT, placedBuilding, placementContent, terrainOf, VIKING } from './support.js';
 
 /** One typeId, two civilizations: a saracen hut stands on a longer body three nodes further east and
@@ -19,21 +20,23 @@ const SARACEN_HUT_FOOTPRINT = {
 
 function tribeVariantSim(): Simulation {
   const base = placementContent();
-  const content = parseContentSet({
-    ...base,
-    tribes: [...base.tribes, { ...base.tribes[0], typeId: SARACEN, id: 'saracen' }],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HUT
-        ? {
-            ...b,
-            hitpoints: HUT_HITPOINTS,
-            tribeVariants: [
-              { tribe: SARACEN, footprint: SARACEN_HUT_FOOTPRINT, hitpoints: SARACEN_HUT_HITPOINTS },
-            ],
-          }
-        : b,
-    ),
-  });
+  const content = parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [...base.tribes, { ...base.tribes[0], typeId: SARACEN, id: 'saracen' }],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HUT
+          ? {
+              ...b,
+              hitpoints: HUT_HITPOINTS,
+              tribeVariants: [
+                { tribe: SARACEN, footprint: SARACEN_HUT_FOOTPRINT, hitpoints: SARACEN_HUT_HITPOINTS },
+              ],
+            }
+          : b,
+      ),
+    }),
+  );
   return new Simulation({ seed: 1, content, map: grassMap(16, 16) });
 }
 
@@ -85,14 +88,19 @@ describe("a house record's own footprint", () => {
 
   function recordSim(): Simulation {
     const base = placementContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId === HUT
-          ? { ...b, recordFootprints: [{ tribe: VIKING, editName: HALL, footprint: SARACEN_HUT_FOOTPRINT }] }
-          : b,
-      ),
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === HUT
+            ? {
+                ...b,
+                recordFootprints: [{ tribe: VIKING, editName: HALL, footprint: SARACEN_HUT_FOOTPRINT }],
+              }
+            : b,
+        ),
+      }),
+    );
     return new Simulation({ seed: 1, content, map: grassMap(16, 16) });
   }
 

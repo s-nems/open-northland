@@ -61,6 +61,7 @@ import { PRAY_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/idle-replan.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { noteUnreachableGoal } from '../../../src/systems/settlers/unreachable-goals.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
@@ -110,64 +111,66 @@ const CRAFT_CLIP_TICKS = 1000;
 const MEAL = needBar(4000);
 
 function familyContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: FOOD, id: 'food_simple' },
-      { typeId: FOOD_EXTRA, id: 'food_extra' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: BABY_FEMALE, id: 'baby_female' },
-      { typeId: 2, id: 'baby_male' },
-      { typeId: 3, id: 'child_female' },
-      { typeId: 4, id: 'child_male' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilian' },
-      { typeId: WOODCUTTER, id: 'woodcutter' },
-      // A smith's trade prays and needs religion, so its piety bar presses with no temple to serve it.
-      { typeId: SMITH, id: 'smith', allowedAtomics: [PRAY_ATOMIC_ID], needsReligion: true },
-      // Every real soldier trade carries `ignoresHomeHouseFlag 1`.
-      { typeId: SOLDIER, id: 'soldier_unarmed', ignoresHomeHouse: true },
-    ],
-    landscape: [
-      { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
-      { typeId: WATER, id: 'water', walkable: false, buildable: false },
-    ],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        // Every real larder slots both foods.
-        stock: [
-          { goodType: FOOD, capacity: LARDER_SLOT },
-          { goodType: FOOD_EXTRA, capacity: LARDER_SLOT },
-        ],
-      },
-      // A non-home food store (the settlement HQ): its stock feeds anyone, unlike a home larder.
-      { typeId: WAREHOUSE, id: 'warehouse', kind: 'storage', stock: [{ goodType: FOOD, capacity: 99 }] },
-    ],
-    tribes: [
-      {
-        typeId: VIKING,
-        id: 'viking',
-        // One `jobEnables` edge makes it a tribe with an economy behind it, which is what gives its
-        // settlers needs at all; the edge itself gates nothing these cases exercise.
-        jobEnables: [{ jobType: CIVILIST, kind: 'job', targetId: SOLDIER }],
-        atomicBindings: [
-          { jobType: WOMAN, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
-          { jobType: CIVILIST, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
-        ],
-      },
-    ],
-    // The eat clip's single `event <at> 2 +4000`: what one meal is worth to the eater's hunger.
-    atomicAnimations: [
-      { id: 'viking_eat', name: 'viking_eat', length: 5, events: [{ at: 3, type: 2, value: 4000 }] },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: FOOD, id: 'food_simple' },
+        { typeId: FOOD_EXTRA, id: 'food_extra' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: BABY_FEMALE, id: 'baby_female' },
+        { typeId: 2, id: 'baby_male' },
+        { typeId: 3, id: 'child_female' },
+        { typeId: 4, id: 'child_male' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: CIVILIST, id: 'civilian' },
+        { typeId: WOODCUTTER, id: 'woodcutter' },
+        // A smith's trade prays and needs religion, so its piety bar presses with no temple to serve it.
+        { typeId: SMITH, id: 'smith', allowedAtomics: [PRAY_ATOMIC_ID], needsReligion: true },
+        // Every real soldier trade carries `ignoresHomeHouseFlag 1`.
+        { typeId: SOLDIER, id: 'soldier_unarmed', ignoresHomeHouse: true },
+      ],
+      landscape: [
+        { typeId: GRASS, id: 'grass', walkable: true, buildable: true },
+        { typeId: WATER, id: 'water', walkable: false, buildable: false },
+      ],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          // Every real larder slots both foods.
+          stock: [
+            { goodType: FOOD, capacity: LARDER_SLOT },
+            { goodType: FOOD_EXTRA, capacity: LARDER_SLOT },
+          ],
+        },
+        // A non-home food store (the settlement HQ): its stock feeds anyone, unlike a home larder.
+        { typeId: WAREHOUSE, id: 'warehouse', kind: 'storage', stock: [{ goodType: FOOD, capacity: 99 }] },
+      ],
+      tribes: [
+        {
+          typeId: VIKING,
+          id: 'viking',
+          // One `jobEnables` edge makes it a tribe with an economy behind it, which is what gives its
+          // settlers needs at all; the edge itself gates nothing these cases exercise.
+          jobEnables: [{ jobType: CIVILIST, kind: 'job', targetId: SOLDIER }],
+          atomicBindings: [
+            { jobType: WOMAN, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
+            { jobType: CIVILIST, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
+          ],
+        },
+      ],
+      // The eat clip's single `event <at> 2 +4000`: what one meal is worth to the eater's hunger.
+      atomicAnimations: [
+        { id: 'viking_eat', name: 'viking_eat', length: 5, events: [{ at: 3, type: 2, value: 4000 }] },
+      ],
+    }),
+  );
 }
 
 /** Build the world: a woman and a man near a built home, with loose food piles to stock it from. */
@@ -441,19 +444,21 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     ['assistant', 'cancelled'],
   ] as const)('finishes an in-flight %s birth while the home upgrade is %s', (source, outcome) => {
     const base = familyContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings.map((b) => (b.typeId === HOME ? { ...b, upgradeTarget: 98 } : b)),
-        {
-          typeId: 98,
-          id: 'home_level_01',
-          kind: 'home',
-          homeSize: 4,
-          construction: [{ goodType: FOOD_EXTRA, amount: 1 }],
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings.map((b) => (b.typeId === HOME ? { ...b, upgradeTarget: 98 } : b)),
+          {
+            typeId: 98,
+            id: 'home_level_01',
+            kind: 'home',
+            homeSize: 4,
+            construction: [{ goodType: FOOD_EXTRA, amount: 1 }],
+          },
+        ],
+      }),
+    );
     const { sim, woman, man, home } = familySim(3, content);
     sim.world.add(woman(), Marriage, { spouse: man(), child: null });
     sim.world.add(man(), Marriage, { spouse: woman(), child: null });

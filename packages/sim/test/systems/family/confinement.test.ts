@@ -17,6 +17,7 @@ import { type Fixed, fx, ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { stepToIdleReplan } from '../../fixtures/idle-replan.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
@@ -43,28 +44,30 @@ const OUT_OF_AREA = 40;
 const FAR_SETTLEMENT = 150;
 
 function familyContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [
-      { typeId: 0, id: 'none' },
-      { typeId: FOOD, id: 'food_simple' },
-    ],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: CIVILIST, id: 'civilian' },
-    ],
-    landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
-    buildings: [
-      {
-        typeId: HOME,
-        id: 'home_level_00',
-        kind: 'home',
-        homeSize: 3,
-        stock: [{ goodType: FOOD, capacity: 5 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [
+        { typeId: 0, id: 'none' },
+        { typeId: FOOD, id: 'food_simple' },
+      ],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: CIVILIST, id: 'civilian' },
+      ],
+      landscape: [{ typeId: GRASS, id: 'grass', walkable: true, buildable: true }],
+      buildings: [
+        {
+          typeId: HOME,
+          id: 'home_level_00',
+          kind: 'home',
+          homeSize: 3,
+          stock: [{ goodType: FOOD, capacity: 5 }],
+        },
+      ],
+    }),
+  );
 }
 
 function confinedSim(): Simulation {

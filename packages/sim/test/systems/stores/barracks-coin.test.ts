@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Owner, StorePriority } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { grassMap, siteAt, WOOD } from '../economy/production/producer-supply/support.js';
 import { CARRIER, utilityContent } from '../economy/production/utility-content.js';
 
@@ -16,21 +17,23 @@ const MAP_WIDTH = 16;
 /** A barracks with porters and a coin shelf: `isBarracks` takes a training house that employs anybody. */
 function barracksContent(): ContentSet {
   const base = utilityContent();
-  return parseContentSet({
-    ...base,
-    goods: [...base.goods, { typeId: COIN, id: 'coin', weight: 1 }],
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: BARRACKS,
-        id: 'barracks',
-        kind: 'training',
-        workers: [{ jobType: CARRIER, count: 1 }],
-        stock: [{ goodType: COIN, capacity: COIN_SHELF, input: false }],
-        construction: [{ goodType: WOOD, amount: 1 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [...base.goods, { typeId: COIN, id: 'coin', weight: 1 }],
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: BARRACKS,
+          id: 'barracks',
+          kind: 'training',
+          workers: [{ jobType: CARRIER, count: 1 }],
+          stock: [{ goodType: COIN, capacity: COIN_SHELF, input: false }],
+          construction: [{ goodType: WOOD, amount: 1 }],
+        },
+      ],
+    }),
+  );
 }
 
 describe('barracks coin priority', () => {

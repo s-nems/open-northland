@@ -18,6 +18,7 @@ import { fx, Simulation } from '../../../../src/index.js';
 import { productionSystem } from '../../../../src/systems/index.js';
 import { stockCapacity } from '../../../../src/systems/stores/index.js';
 import { workshopWorkforce } from '../../../../src/systems/stores/workshop-workforce.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -45,15 +46,17 @@ function technologyContent(bakers = 1, plankLocked = false) {
   const bakehouse = base.buildings.find((building) => building.typeId === BAKEHOUSE);
   if (bakehouse === undefined) throw new Error('missing fixture bakehouse');
   bakehouse.workers = [{ jobType: CARPENTER, count: bakers }];
-  return parseContentSet({
-    ...base,
-    tribes: base.tribes.map((tribe) => ({
-      ...tribe,
-      technology: { houses: [] },
-      jobEnables: plankLocked ? [{ jobType: CARPENTER, kind: 'good' as const, targetId: PLANK }] : [],
-      jobRequirements: [],
-    })),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: base.tribes.map((tribe) => ({
+        ...tribe,
+        technology: { houses: [] },
+        jobEnables: plankLocked ? [{ jobType: CARPENTER, kind: 'good' as const, targetId: PLANK }] : [],
+        jobRequirements: [],
+      })),
+    }),
+  );
 }
 
 /** Every entity the world is asked about while `run` executes. */

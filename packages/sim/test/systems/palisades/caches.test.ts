@@ -12,6 +12,7 @@ import {
 import { claimSite, releaseSiteClaim } from '../../../src/systems/economy/site-claim.js';
 import { buildingBlockedCells, placementBlockerVersion } from '../../../src/systems/footprint/index.js';
 import { standingWallCells } from '../../../src/systems/footprint/standing-walls.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -109,18 +110,20 @@ describe('wall caches', () => {
 
   it('leave a building door and the ground beside a wall joint open', () => {
     const base = testContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: [
-        ...base.buildings,
-        {
-          typeId: DOORED_HUT,
-          id: 'doored_hut',
-          kind: 'workplace',
-          footprint: { blocked: [{ dx: 0, dy: 0 }], familyBody: [{ dx: 0, dy: 0 }], door: HUT_DOOR },
-        },
-      ],
-    });
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          {
+            typeId: DOORED_HUT,
+            id: 'doored_hut',
+            kind: 'workplace',
+            footprint: { blocked: [{ dx: 0, dy: 0 }], familyBody: [{ dx: 0, dy: 0 }], door: HUT_DOOR },
+          },
+        ],
+      }),
+    );
     const sim = new Simulation({
       seed: 1,
       content,

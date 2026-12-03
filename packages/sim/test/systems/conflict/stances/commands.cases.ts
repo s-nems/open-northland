@@ -14,6 +14,7 @@ import { setAiControl } from '../../../../src/systems/orders/ai.js';
 import { setJob, setStance } from '../../../../src/systems/orders/index.js';
 import { defaultStance, MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { spawnSettler } from '../../../../src/systems/spawn/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { cell, combatant, ctxOf, grassMap, P0, VIKING, WOODCUTTER } from './support.js';
 
@@ -23,15 +24,17 @@ const DRAGON_HITPOINTS = 20000;
 /** The fixture plus the monster tribes with the rules the app stamps on them. */
 function monsterContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    tribes: [
-      ...base.tribes,
-      { typeId: WERESNAKE_TRIBE, id: 'weresnake', monster: { startsInAttack: true } },
-      { typeId: WEREWOLF_TRIBE, id: 'werewolf', monster: { startsInAttack: true } },
-      { typeId: DRAGON_TRIBE, id: 'dragon', monster: { hitpoints: DRAGON_HITPOINTS } },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes: [
+        ...base.tribes,
+        { typeId: WERESNAKE_TRIBE, id: 'weresnake', monster: { startsInAttack: true } },
+        { typeId: WEREWOLF_TRIBE, id: 'werewolf', monster: { startsInAttack: true } },
+        { typeId: DRAGON_TRIBE, id: 'dragon', monster: { hitpoints: DRAGON_HITPOINTS } },
+      ],
+    }),
+  );
 }
 
 describe('stance defaults - the job → military-mode lookup', () => {

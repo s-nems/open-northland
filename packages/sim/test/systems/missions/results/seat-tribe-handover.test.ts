@@ -5,6 +5,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import type { MissionResultOp, MissionSeatTribe } from '../../../../src/systems/missions/index.js';
 import { missionObjects } from '../../../../src/systems/missions/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   enableMissions,
@@ -60,23 +61,28 @@ const DAMAGED_HUT_HITPOINTS = VIKING_HUT_HITPOINTS / 4;
 function variantContent(shift: number): ContentSet {
   const base = houseContent();
   const viking = base.tribes.find((tribe) => tribe.typeId === VIKING);
-  return parseContentSet({
-    ...base,
-    tribes:
-      viking === undefined ? base.tribes : [...base.tribes, { ...viking, typeId: SARACEN, id: 'saracen' }],
-    buildings: base.buildings.map((type) => {
-      const footprint = type.footprint;
-      if (type.typeId !== HUT || footprint === undefined) return type;
-      const moved = { ...footprint, blocked: footprint.blocked.map((c) => ({ dx: c.dx + shift, dy: c.dy })) };
-      return {
-        ...type,
-        tribeVariants: [
-          { tribe: VIKING, footprint: structuredClone(footprint), hitpoints: VIKING_HUT_HITPOINTS },
-          { tribe: SARACEN, footprint: moved, hitpoints: SARACEN_HUT_HITPOINTS },
-        ],
-      };
+  return parseContentSet(
+    withLooks({
+      ...base,
+      tribes:
+        viking === undefined ? base.tribes : [...base.tribes, { ...viking, typeId: SARACEN, id: 'saracen' }],
+      buildings: base.buildings.map((type) => {
+        const footprint = type.footprint;
+        if (type.typeId !== HUT || footprint === undefined) return type;
+        const moved = {
+          ...footprint,
+          blocked: footprint.blocked.map((c) => ({ dx: c.dx + shift, dy: c.dy })),
+        };
+        return {
+          ...type,
+          tribeVariants: [
+            { tribe: VIKING, footprint: structuredClone(footprint), hitpoints: VIKING_HUT_HITPOINTS },
+            { tribe: SARACEN, footprint: moved, hitpoints: SARACEN_HUT_HITPOINTS },
+          ],
+        };
+      }),
     }),
-  });
+  );
 }
 
 function handoverSim(

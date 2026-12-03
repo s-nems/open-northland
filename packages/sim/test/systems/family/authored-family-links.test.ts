@@ -5,6 +5,7 @@ import type { Command } from '../../../src/core/commands/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -32,21 +33,23 @@ const HOME_FOOTPRINT = {
 };
 
 function familyContent(): ContentSet {
-  return parseContentSet({
-    manifest: TEST_MANIFEST,
-    goods: [{ typeId: 0, id: 'none' }],
-    jobs: [
-      { typeId: 0, id: 'idle' },
-      { typeId: BABY_FEMALE, id: 'baby_female' },
-      { typeId: WOMAN, id: 'woman' },
-      { typeId: SMITH, id: 'smith' },
-    ],
-    buildings: [
-      { typeId: HOME, id: 'home', kind: 'home', homeSize: 1, footprint: HOME_FOOTPRINT },
-      { typeId: SMITHY, id: 'smithy', kind: 'workplace', workers: [{ jobType: SMITH, count: 1 }] },
-    ],
-    landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
-  });
+  return parseContentSet(
+    withLooks({
+      manifest: TEST_MANIFEST,
+      goods: [{ typeId: 0, id: 'none' }],
+      jobs: [
+        { typeId: 0, id: 'idle' },
+        { typeId: BABY_FEMALE, id: 'baby_female' },
+        { typeId: WOMAN, id: 'woman' },
+        { typeId: SMITH, id: 'smith' },
+      ],
+      buildings: [
+        { typeId: HOME, id: 'home', kind: 'home', homeSize: 1, footprint: HOME_FOOTPRINT },
+        { typeId: SMITHY, id: 'smithy', kind: 'workplace', workers: [{ jobType: SMITH, count: 1 }] },
+      ],
+      landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
+    }),
+  );
 }
 
 type Setup = Extract<

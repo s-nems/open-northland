@@ -21,6 +21,7 @@ import {
   missionObjects,
   SUCCESSFUL_IF,
 } from '../../../src/systems/missions/index.js';
+import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -59,38 +60,40 @@ const HUT_FOOTPRINT = {
 
 export function houseContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: HUT,
-        id: 'hut',
-        kind: 'home',
-        homeSize: 1,
-        hitpoints: 100,
-        // A build bill, so a site raised by the script stays one until someone hauls the wood in.
-        construction: [{ goodType: 1, amount: 1 }],
-        upgradeTarget: HUT_LARGE,
-        footprint: HUT_FOOTPRINT,
-      },
-      {
-        typeId: HUT_LARGE,
-        id: 'hut_large',
-        kind: 'home',
-        homeSize: 2,
-        hitpoints: 300,
-        footprint: HUT_FOOTPRINT,
-      },
-    ],
-    // Both civilizations bind the same two types, the shape the shipped house table has.
-    buildingBobs: [
-      { tribeId: VIKING, typeId: HUT, level: 0, bmd: 'hut', paletteName: 'house01', bobId: 0 },
-      { tribeId: VIKING, typeId: HUT_LARGE, level: 1, bmd: 'hut', paletteName: 'house01', bobId: 1 },
-      { tribeId: FRANK, typeId: HUT, level: 0, bmd: 'hut', paletteName: 'house02', bobId: 2 },
-      { tribeId: FRANK, typeId: HUT_LARGE, level: 1, bmd: 'hut', paletteName: 'house02', bobId: 3 },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: HUT,
+          id: 'hut',
+          kind: 'home',
+          homeSize: 1,
+          hitpoints: 100,
+          // A build bill, so a site raised by the script stays one until someone hauls the wood in.
+          construction: [{ goodType: 1, amount: 1 }],
+          upgradeTarget: HUT_LARGE,
+          footprint: HUT_FOOTPRINT,
+        },
+        {
+          typeId: HUT_LARGE,
+          id: 'hut_large',
+          kind: 'home',
+          homeSize: 2,
+          hitpoints: 300,
+          footprint: HUT_FOOTPRINT,
+        },
+      ],
+      // Both civilizations bind the same two types, the shape the shipped house table has.
+      buildingBobs: [
+        { tribeId: VIKING, typeId: HUT, level: 0, bmd: 'hut', paletteName: 'house01', bobId: 0 },
+        { tribeId: VIKING, typeId: HUT_LARGE, level: 1, bmd: 'hut', paletteName: 'house01', bobId: 1 },
+        { tribeId: FRANK, typeId: HUT, level: 0, bmd: 'hut', paletteName: 'house02', bobId: 2 },
+        { tribeId: FRANK, typeId: HUT_LARGE, level: 1, bmd: 'hut', paletteName: 'house02', bobId: 3 },
+      ],
+    }),
+  );
 }
 
 /** A world carrying the script with `MissionRules` still off; {@link enableMissions} turns it on. */

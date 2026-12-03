@@ -4,6 +4,7 @@ import { setStockAmount } from '../../../../../src/components/index.js';
 import { ownedBuildings } from '../../../../../src/systems/ai-shared/seat-roster.js';
 import { suppliedUpgrade } from '../../../../../src/systems/computer-player/build-order/supply/upgrade-supply.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
   BAKERY_TOP_TYPE,
@@ -28,20 +29,23 @@ const RECIPE_TICKS = 180;
 describe('suppliedUpgrade', () => {
   it('lets a step ahead of the sites start on a bill the stock holds, whatever the sites still lack', () => {
     const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      buildings: base.buildings.map((b) => {
-        if (b.typeId === BAKERY_TYPE)
-          return {
-            ...b,
-            recipes: [{ inputs: [], outputs: [{ goodType: BREAD, amount: 1 }], ticks: RECIPE_TICKS }],
-          };
-        if (b.typeId === BAKERY_TOP_TYPE)
-          return { ...b, construction: [{ goodType: BREAD, amount: BILL_UNITS }] };
-        if (b.typeId === HOME_TYPE) return { ...b, construction: [{ goodType: BREAD, amount: BILL_UNITS }] };
-        return b;
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) => {
+          if (b.typeId === BAKERY_TYPE)
+            return {
+              ...b,
+              recipes: [{ inputs: [], outputs: [{ goodType: BREAD, amount: 1 }], ticks: RECIPE_TICKS }],
+            };
+          if (b.typeId === BAKERY_TOP_TYPE)
+            return { ...b, construction: [{ goodType: BREAD, amount: BILL_UNITS }] };
+          if (b.typeId === HOME_TYPE)
+            return { ...b, construction: [{ goodType: BREAD, amount: BILL_UNITS }] };
+          return b;
+        }),
       }),
-    });
+    );
     const sim = aiSim(1, content);
     placeHq(sim);
     sim.enqueueSetup({

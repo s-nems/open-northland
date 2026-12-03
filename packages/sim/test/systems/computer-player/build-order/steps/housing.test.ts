@@ -15,6 +15,7 @@ import { AI_PROFILES } from '../../../../../src/systems/computer-player/difficul
 import { SITES_GROW_FROM_TICKS } from '../../../../../src/systems/computer-player/game-phase.js';
 import { buildOrderModule } from '../../../../../src/systems/computer-player/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
+import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   ANIMAL_FARM_TYPE,
   aiSim,
@@ -68,14 +69,16 @@ const HELD_MILL: BuildOrderEntry = {
 /** The fixture with a bakery that bakes the edible good, so it counts as a food workshop. */
 function bakingContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: base.buildings.map((b) =>
-      b.typeId === BAKERY_TYPE
-        ? { ...b, recipes: [{ inputs: [], outputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], ticks: 180 }] }
-        : b,
-    ),
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: base.buildings.map((b) =>
+        b.typeId === BAKERY_TYPE
+          ? { ...b, recipes: [{ inputs: [], outputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], ticks: 180 }] }
+          : b,
+      ),
+    }),
+  );
 }
 
 /** Extra families the fixture's base home takes while furnished. */
@@ -87,44 +90,48 @@ const FURNITURE_PIECE = 1000;
 /** The fixture with furniture that lets the base home take {@link FURNISHED_FAMILIES} more families. */
 function furnishedContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: FURNITURE,
-        id: 'furniture',
-        weight: 1,
-        homeQuality: {
-          effect: 'lodging',
-          deliveryValue: FURNITURE_PIECE,
-          minimumHomeLevel: 0,
-          wear: { child: 1, sleep: 1, meal: 1 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      goods: [
+        ...base.goods,
+        {
+          typeId: FURNITURE,
+          id: 'furniture',
+          weight: 1,
+          homeQuality: {
+            effect: 'lodging',
+            deliveryValue: FURNITURE_PIECE,
+            minimumHomeLevel: 0,
+            wear: { child: 1, sleep: 1, meal: 1 },
+          },
         },
-      },
-    ],
-    buildings: base.buildings.map((b) =>
-      b.typeId === HOME_TYPE ? { ...b, furnishedFamilies: FURNISHED_FAMILIES } : b,
-    ),
-  });
+      ],
+      buildings: base.buildings.map((b) =>
+        b.typeId === HOME_TYPE ? { ...b, furnishedFamilies: FURNISHED_FAMILIES } : b,
+      ),
+    }),
+  );
 }
 
 /** The fixture with an animal farm that makes the edible good, so it counts as a food workshop. */
 function herdingContent(): ContentSet {
   const base = aiContent();
-  return parseContentSet({
-    ...base,
-    buildings: [
-      ...base.buildings,
-      {
-        typeId: ANIMAL_FARM_TYPE,
-        id: 'work_animal_farm',
-        kind: 'workplace' as const,
-        recipes: [{ inputs: [], outputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], ticks: 180 }],
-        construction: [{ goodType: WOOD, amount: 2 }],
-      },
-    ],
-  });
+  return parseContentSet(
+    withLooks({
+      ...base,
+      buildings: [
+        ...base.buildings,
+        {
+          typeId: ANIMAL_FARM_TYPE,
+          id: 'work_animal_farm',
+          kind: 'workplace' as const,
+          recipes: [{ inputs: [], outputs: [{ goodType: FOOD_SIMPLE, amount: 1 }], ticks: 180 }],
+          construction: [{ goodType: WOOD, amount: 2 }],
+        },
+      ],
+    }),
+  );
 }
 
 /** The fixture's fisher trade, spelled `fisher` since the role is read off the id. */
@@ -376,12 +383,14 @@ describe('the housing lane', () => {
 
     it('lifts a home through no tier whose bill nothing the seat owns makes and the store lacks', () => {
       // The top tier asks for wooden tools, which no building of the fixture makes.
-      const toolTop = parseContentSet({
-        ...content,
-        buildings: content.buildings.map((b) =>
-          b.typeId === HOME_TOP_TYPE ? { ...b, construction: [{ goodType: TOOL_WOODEN, amount: 1 }] } : b,
-        ),
-      });
+      const toolTop = parseContentSet(
+        withLooks({
+          ...content,
+          buildings: content.buildings.map((b) =>
+            b.typeId === HOME_TOP_TYPE ? { ...b, construction: [{ goodType: TOOL_WOODEN, amount: 1 }] } : b,
+          ),
+        }),
+      );
       const sim = seatWithWomen(BASE_SLOTS, CHILD_FOOD_UNITS, toolTop);
       const place = (buildingType: number, x: number, y: number) =>
         sim.enqueueSetup({ kind: 'placeBuilding', buildingType, x, y, tribe: VIKING, owner: SEAT });
@@ -455,12 +464,14 @@ describe('the housing lane', () => {
 
     it('places a new home at the capped tier only while the ceiling has room', () => {
       // The capped tier holds so many families that it is the cheapest slot whenever the ceiling allows it.
-      const roomyTop = parseContentSet({
-        ...content,
-        buildings: content.buildings.map((b) =>
-          b.typeId === HOME_TOP_TYPE ? { ...b, homeSize: ROOMY_TOP_HOME_SLOTS } : b,
-        ),
-      });
+      const roomyTop = parseContentSet(
+        withLooks({
+          ...content,
+          buildings: content.buildings.map((b) =>
+            b.typeId === HOME_TOP_TYPE ? { ...b, homeSize: ROOMY_TOP_HOME_SLOTS } : b,
+          ),
+        }),
+      );
       // Women enough that the slots stay short through the walk, and no home yet: every pick is a new home.
       const sim = herdingSeat(0, roomyTop);
       const women = HOMES_CAP * ROOMY_TOP_HOME_SLOTS;

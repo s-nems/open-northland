@@ -40,6 +40,7 @@ import { setProductionGoods } from '../../../../src/systems/orders/index.js';
 import { BUILD_HOUSE_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { UNREACHABLE_GOAL_MEMO_TICKS } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
+import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { SHIP_DOOR, SHIP_HULL, SHIP_WORK_AREA } from '../../../fixtures/ship-yard.js';
@@ -110,97 +111,99 @@ const CART_TURN_BUDGET_TICKS = 200;
  *  stays put. */
 function yardContent(): ContentSet {
   const base = testContent();
-  return parseContentSet({
-    ...base,
-    jobs: [...base.jobs, { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC_ID] }],
-    // Each vehicle good pairs with the yard house that builds it (the real `vehicleHouse` shape).
-    goods: [
-      ...base.goods,
-      { typeId: HANDCART_GOOD, id: 'handcart', weight: 1, vehicleHouse: HANDCART_YARD },
-      { typeId: SHIP_GOOD, id: 'ship_small', weight: 1, vehicleHouse: SHIP_YARD },
-    ],
-    buildings: [
-      ...base.buildings,
-      {
-        // The handcart yard (the real house 42 shape: `vehicle` kind, `logicvehicletype 1`, 2 wood) with
-        // the real footprint, door on the south-west.
-        typeId: HANDCART_YARD,
-        id: 'handcart_yard',
-        kind: 'vehicle',
-        vehicleType: HANDCART,
-        construction: [{ goodType: WOOD, amount: HANDCART_WOOD }],
-        hitpoints: 100,
-        footprint: {
-          blocked: [
-            { dx: 0, dy: -1 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 0, dy: 1 },
-          ],
-          familyBody: [
-            { dx: 0, dy: -1 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 0, dy: 1 },
-          ],
-          reserved: [
-            { dx: -1, dy: -1 },
-            { dx: 0, dy: -1 },
-            { dx: 1, dy: -1 },
-            { dx: -1, dy: 0 },
-            { dx: 0, dy: 0 },
-            { dx: 1, dy: 0 },
-            { dx: 2, dy: 0 },
-            { dx: -1, dy: 1 },
-            { dx: 0, dy: 1 },
-            { dx: 1, dy: 1 },
-          ],
-          door: { dx: -1, dy: 1 },
+  return parseContentSet(
+    withLooks({
+      ...base,
+      jobs: [...base.jobs, { typeId: BUILDER, id: 'builder', allowedAtomics: [BUILD_HOUSE_ATOMIC_ID] }],
+      // Each vehicle good pairs with the yard house that builds it (the real `vehicleHouse` shape).
+      goods: [
+        ...base.goods,
+        { typeId: HANDCART_GOOD, id: 'handcart', weight: 1, vehicleHouse: HANDCART_YARD },
+        { typeId: SHIP_GOOD, id: 'ship_small', weight: 1, vehicleHouse: SHIP_YARD },
+      ],
+      buildings: [
+        ...base.buildings,
+        {
+          // The handcart yard (the real house 42 shape: `vehicle` kind, `logicvehicletype 1`, 2 wood) with
+          // the real footprint, door on the south-west.
+          typeId: HANDCART_YARD,
+          id: 'handcart_yard',
+          kind: 'vehicle',
+          vehicleType: HANDCART,
+          construction: [{ goodType: WOOD, amount: HANDCART_WOOD }],
+          hitpoints: 100,
+          footprint: {
+            blocked: [
+              { dx: 0, dy: -1 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 0, dy: 1 },
+            ],
+            familyBody: [
+              { dx: 0, dy: -1 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 0, dy: 1 },
+            ],
+            reserved: [
+              { dx: -1, dy: -1 },
+              { dx: 0, dy: -1 },
+              { dx: 1, dy: -1 },
+              { dx: -1, dy: 0 },
+              { dx: 0, dy: 0 },
+              { dx: 1, dy: 0 },
+              { dx: 2, dy: 0 },
+              { dx: -1, dy: 1 },
+              { dx: 0, dy: 1 },
+              { dx: 1, dy: 1 },
+            ],
+            door: { dx: -1, dy: 1 },
+          },
         },
-      },
-      {
-        // The small-ship yard (the real house 44: `logicignorecontinentsflag 1`, a hull two rows deep
-        // either side of the anchor, its work area the ring around it): the hull's shoreward rows lie
-        // against the land, so only the anchor carries the ship's `logicSize` 2 clearance.
-        typeId: SHIP_YARD,
-        id: 'ship_yard',
-        kind: 'vehicle',
-        vehicleType: SHIP_SMALL,
-        ignoreContinents: true,
-        construction: [{ goodType: WOOD, amount: 3 }],
-        hitpoints: 100,
-        footprint: {
-          blocked: SHIP_HULL,
-          familyBody: SHIP_HULL,
-          reserved: SHIP_HULL,
-          door: SHIP_DOOR,
-          workArea: SHIP_WORK_AREA,
+        {
+          // The small-ship yard (the real house 44: `logicignorecontinentsflag 1`, a hull two rows deep
+          // either side of the anchor, its work area the ring around it): the hull's shoreward rows lie
+          // against the land, so only the anchor carries the ship's `logicSize` 2 clearance.
+          typeId: SHIP_YARD,
+          id: 'ship_yard',
+          kind: 'vehicle',
+          vehicleType: SHIP_SMALL,
+          ignoreContinents: true,
+          construction: [{ goodType: WOOD, amount: 3 }],
+          hitpoints: 100,
+          footprint: {
+            blocked: SHIP_HULL,
+            familyBody: SHIP_HULL,
+            reserved: SHIP_HULL,
+            door: SHIP_DOOR,
+            workArea: SHIP_WORK_AREA,
+          },
         },
-      },
-      {
-        // The joinery shape that lists vehicle goods among its products (real joinery 02:
-        // `logicproduction 59`, `logicstock 59 20 0`) beside wood -> plank.
-        typeId: WAINWRIGHT,
-        id: 'wainwright',
-        kind: 'workplace',
-        workers: [{ jobType: CARPENTER, count: 1 }],
-        // A bill, so its foundation stands open for a builder's pin.
-        construction: [{ goodType: WOOD, amount: 1 }],
-        stock: [
-          { goodType: WOOD, capacity: 20, input: false },
-          { goodType: PLANK, capacity: 20, input: false },
-          { goodType: HANDCART_GOOD, capacity: 20, input: false },
-          { goodType: SHIP_GOOD, capacity: 20, input: false },
-        ],
-        produces: [PLANK, HANDCART_GOOD, SHIP_GOOD],
-        recipes: [
-          { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
-          { inputs: [], outputs: [{ goodType: HANDCART_GOOD, amount: 1 }], ticks: 20 },
-          { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
-        ],
-      },
-    ],
-  });
+        {
+          // The joinery shape that lists vehicle goods among its products (real joinery 02:
+          // `logicproduction 59`, `logicstock 59 20 0`) beside wood -> plank.
+          typeId: WAINWRIGHT,
+          id: 'wainwright',
+          kind: 'workplace',
+          workers: [{ jobType: CARPENTER, count: 1 }],
+          // A bill, so its foundation stands open for a builder's pin.
+          construction: [{ goodType: WOOD, amount: 1 }],
+          stock: [
+            { goodType: WOOD, capacity: 20, input: false },
+            { goodType: PLANK, capacity: 20, input: false },
+            { goodType: HANDCART_GOOD, capacity: 20, input: false },
+            { goodType: SHIP_GOOD, capacity: 20, input: false },
+          ],
+          produces: [PLANK, HANDCART_GOOD, SHIP_GOOD],
+          recipes: [
+            { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
+            { inputs: [], outputs: [{ goodType: HANDCART_GOOD, amount: 1 }], ticks: 20 },
+            { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 function sim(map: TerrainMap = grassCellMap(MAP_CELLS, MAP_CELLS)): Simulation {
