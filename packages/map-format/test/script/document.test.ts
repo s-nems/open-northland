@@ -90,8 +90,8 @@ const script = blank({
       trades: [{ give: { good: 'wood', amount: 10 }, take: { good: 'stone', amount: 5 } }],
     },
   ],
-  signals: [{ id: 'sg4', slot: 4 }],
-  tributes: [{ id: 'tr0', slot: 0, label: 'Danina' }],
+  signals: [{ id: 'sg4' }],
+  tributes: [{ id: 'tr0', label: 'Danina' }],
   units: [
     {
       id: 'u1',

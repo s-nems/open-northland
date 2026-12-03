@@ -88,8 +88,6 @@ export const signals = {
     lines: plural('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
     waits: 'Spariscono con esso le condizioni del computer che aspettano questo segnale: {conditions}.',
     emptied: 'Bisognerà completare ciò che le aspettava: {rows}.',
-    counted:
-      'Questo segnale non si può eliminare: altre condizioni contano il tempo dalle condizioni che lo aspettano: {rows}. Cambia prima quelle.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Elimina il tributo',
     confirmSignal: 'Elimina il segnale',

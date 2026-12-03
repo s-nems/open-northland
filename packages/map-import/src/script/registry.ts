@@ -1,4 +1,3 @@
-import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import {
   type AreaId,
   type Group,
@@ -8,17 +7,27 @@ import {
   numberedGroup,
   type Place,
   type PointId,
-  type SignalId,
+  SignalId,
   type SquareId,
   slotTakesGroup,
-  type TributeId,
+  TributeId,
 } from '@open-northland/map-format';
 import { Unstorable, withinCap } from './report.js';
 import { isCount, isInt32 } from './values.js';
 
 type GroupKind = Group['kind'];
-type Signal = { readonly id: SignalId; readonly slot: number };
-type Tribute = { readonly id: TributeId; readonly slot: number };
+
+/** `id` as `schema` reads it; throws {@link Unstorable} for an id whose number the format does not hold. */
+function storedId<Id extends string>(
+  schema: { safeParse(value: unknown): { success: true; data: Id } | { success: false } },
+  id: string,
+): Id {
+  const parsed = schema.safeParse(id);
+  if (!parsed.success) throw new Unstorable('valueOutOfRange');
+  return parsed.data;
+}
+type Signal = { readonly id: SignalId };
+type Tribute = { readonly id: TributeId };
 
 /** What the registry holds at one moment, to take a refused row's entries back out. */
 interface Mark {
@@ -82,9 +91,8 @@ export class ScriptRegistry {
    * meets a group of another kind throws.
    */
   group(kind: GroupKind, number: number): GroupId {
-    const id = groupIdOf(kind, number);
     // A number no group id carries: 0, past nine digits, or the people number `keep` stands for.
-    if (!GroupId.safeParse(id).success) throw new Unstorable('valueOutOfRange');
+    const id = storedId(GroupId, groupIdOf(kind, number));
     const known = this.groupOf(id);
     if (known !== undefined) {
       if (!slotTakesGroup(kind, known.kind)) throw new Unstorable('groupOfOtherKind');
@@ -109,20 +117,18 @@ export class ScriptRegistry {
     this.groups[at] = change(group);
   }
 
+  /** The signal of slot `slot`, whose id carries it. */
   signal(slot: number): SignalId {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= MAP_AI_CONDITION_SLOTS)
-      throw new Unstorable('valueOutOfRange');
-    const known = this.signals.get(slot) ?? { id: `sg${slot}`, slot };
-    this.signals.set(slot, known);
-    return known.id;
+    const id = storedId(SignalId, `sg${slot}`);
+    this.signals.set(slot, { id });
+    return id;
   }
 
+  /** The tribute of slot `slot`, whose id carries it. */
   tribute(slot: number): TributeId {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= MISSION_TRIBUTE_SLOTS)
-      throw new Unstorable('valueOutOfRange');
-    const known = this.tributes.get(slot) ?? { id: `tr${slot}`, slot };
-    this.tributes.set(slot, known);
-    return known.id;
+    const id = storedId(TributeId, `tr${slot}`);
+    this.tributes.set(slot, { id });
+    return id;
   }
 
   /**
@@ -150,12 +156,13 @@ export class ScriptRegistry {
     readonly signals: Signal[];
     readonly tributes: Tribute[];
   } {
-    const bySlot = (a: { readonly slot: number }, b: { readonly slot: number }) => a.slot - b.slot;
+    const bySlot = <Row>(rows: ReadonlyMap<number, Row>): Row[] =>
+      [...rows.entries()].sort(([a], [b]) => a - b).map(([, row]) => row);
     return {
       places: [...this.places],
       groups: [...this.groups],
-      signals: [...this.signals.values()].sort(bySlot),
-      tributes: [...this.tributes.values()].sort(bySlot),
+      signals: bySlot(this.signals),
+      tributes: bySlot(this.tributes),
     };
   }
 

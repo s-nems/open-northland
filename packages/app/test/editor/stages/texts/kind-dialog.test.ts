@@ -57,7 +57,7 @@ describe('what „Zmienić rodzaj mapy” says', () => {
     const { script } = model.main;
     const plan = {
       seat: 1,
-      conditions: [{ slot: 1, kind: 'always' as const }],
+      conditions: [{ id: 'c1' as const, kind: 'always' as const }],
       tasks: [],
     };
     // No goal row holds the goods ending's numbers any more.

@@ -41,8 +41,8 @@ export function rulesScript(): ScriptDocument {
       { id: 'gp200', kind: 'people', label: 'Bjarni' },
       { id: 'go300', kind: 'buildings' },
     ],
-    signals: [{ id: 'sg1', slot: 3, label: 'Atak' }],
-    tributes: [{ id: 'tr1', slot: 0 }],
+    signals: [{ id: 'sg1', label: 'Atak' }],
+    tributes: [{ id: 'tr1' }],
     units: [
       { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
       { id: 'u2', kind: 'building', hx: 4, hy: 4, seat: 1, house: 'viking hq', level: 0, group: 'go300' },
@@ -123,7 +123,7 @@ export function rulesScript(): ScriptDocument {
         idleArea: 'a2',
         conditions: [{ kind: 'signalRaised', signal: 'sg1' }],
         tasks: [
-          { kind: 'defend', weight: 1, condition: 3, area: 'a2', soldiers: { min: 2, max: 10 } },
+          { kind: 'defend', weight: 1, condition: 'sg1', area: 'a2', soldiers: { min: 2, max: 10 } },
           {
             kind: 'spawnPeople',
             weight: 1,
@@ -131,7 +131,7 @@ export function rulesScript(): ScriptDocument {
             tribe: 'viking',
             job: 'carrier',
             point: 'p1',
-            group: 'gp200',
+            people: 'gp200',
             count: 4,
             once: true,
           },
@@ -276,8 +276,8 @@ export function largeScript(): ScriptDocument {
       ...Array.from({ length: areas }, (_, n) => ({ id: area(n), kind: 'area', hx: n, hy: n, range: 5 })),
     ],
     groups: Array.from({ length: LARGE_GROUPS }, (_, n) => ({ id: group(n), kind: 'people' })),
-    signals: Array.from({ length: LARGE_SIGNALS }, (_, n) => ({ id: `sg${n}`, slot: n })),
-    tributes: Array.from({ length: LARGE_TRIBUTES }, (_, n) => ({ id: tribute(n), slot: n })),
+    signals: Array.from({ length: LARGE_SIGNALS }, (_, n) => ({ id: `sg${n}` })),
+    tributes: Array.from({ length: LARGE_TRIBUTES }, (_, n) => ({ id: tribute(n) })),
     units: Array.from({ length: units }, (_, n) => ({
       id: `u${n}`,
       kind: 'person',

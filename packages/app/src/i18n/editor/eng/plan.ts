@@ -32,7 +32,7 @@ export const planVocabulary = {
     attack:
       '{condition}: attack area {area} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
     spawnPeople:
-      '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {group}]',
+      '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}]',
     setStance: '{condition}: attitude toward player {to}: {stance}, once',
     disband: '{condition}: this player lets all its people go, once',
   },
@@ -173,8 +173,6 @@ export const planWords = {
     tasksFull: 'The plan has {count} tasks already, as many as a map holds.',
     nameTaken: 'This player has a condition “{name}” already.',
     nameLong: 'A name holds at most {count} characters.',
-    countedFrom: 'First change the conditions that count their time from this one: {names}.',
-    noSource: 'This condition counts its time from another one: add a condition first.',
     combinedFull: 'The condition joins {count} conditions already, as many as the game reads.',
     combinedLast: 'A condition joins at least one condition.',
     past: 'More than usual (from {min} to {max}). “Done” once more writes {value}.',
@@ -197,7 +195,7 @@ export const planWords = {
     houseType: 'building',
     job: 'profession',
     tribe: 'tribe',
-    group: 'group',
+    people: 'group',
     stance: 'attitude',
     orders: 'stance',
     count: 'number',

@@ -1,23 +1,26 @@
 import type { ComputerSeat } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { emptyPlanFields, slotUsers, soldierShares } from '../../../src/players/plan/read.js';
+import { emptyPlanFields, refUsers, soldierShares } from '../../../src/players/plan/read.js';
 
 const plan: ComputerSeat = {
   seat: 2,
   idleArea: null,
-  conditions: [{ slot: 4, kind: 'combined', require: 'any', conditions: [4, 7, 'always'] }],
+  conditions: [
+    { id: 'c4', kind: 'combined', require: 'any', conditions: ['c4', 'sg7', 'always'] },
+    { id: 'c5', kind: 'delayedChange', of: 'sg7', delaySeconds: 1 },
+  ],
   tasks: [
-    { kind: 'defend', weight: 10, condition: 4, area: 'a1', soldiers: { min: 0, max: 5 } },
+    { kind: 'defend', weight: 10, condition: 'c4', area: 'a1', soldiers: { min: 0, max: 5 } },
     {
       kind: 'attack',
       weight: 30,
-      condition: 7,
+      condition: 'sg7',
       area: null,
       soldiers: { min: 0, max: 5 },
       rally: 'p1',
       orders: 'attack',
     },
-    { kind: 'disband', condition: 4 },
+    { kind: 'disband', condition: 'c4' },
   ],
 };
 
@@ -30,8 +33,9 @@ describe('reading a computer plan', () => {
     expect(emptyPlanFields(plan)).toEqual([['idleArea'], ['tasks', 1, 'area']]);
   });
 
-  it('names the rows that wait for a slot, join it or count from it', () => {
-    expect(slotUsers(plan, 4)).toEqual({ conditions: [0], tasks: [0, 2] });
-    expect(slotUsers(plan, 9)).toEqual({ conditions: [], tasks: [] });
+  it('names the rows that wait for a condition, join it or count from it', () => {
+    expect(refUsers(plan, 'c4')).toEqual({ conditions: [0], tasks: [0, 2] });
+    expect(refUsers(plan, 'sg7')).toEqual({ conditions: [0, 1], tasks: [1] });
+    expect(refUsers(plan, 'c9')).toEqual({ conditions: [], tasks: [] });
   });
 });

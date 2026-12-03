@@ -135,7 +135,7 @@ describe('the entries of a slot list', () => {
   it('names a tribute by its name or what it asks, a signal by its name, the number beside it', async () => {
     const from = await source();
     expect(slotChoices({ kind: 'tribute' }, from)).toEqual([
-      { label: 'Trybut bez nazwy', detail: 'nr 0', value: 'tr1' },
+      { label: 'Trybut bez nazwy', detail: 'nr 1', value: 'tr1' },
     ]);
     // Asked for goods, the tribute without a name is titled by them, each good once.
     const base = rulesScript();
@@ -154,6 +154,6 @@ describe('the entries of a slot list', () => {
       folders: [{ ...first, rules: [{ ...rule, actions }, ...others] }, ...rest],
     });
     expect(slotChoices({ kind: 'tribute' }, await source(asking))?.[0]?.label).toBe('20 × wood, 5 × stone');
-    expect(slotChoices({ kind: 'signal' }, from)).toEqual([{ label: 'Atak', detail: 'nr 3', value: 'sg1' }]);
+    expect(slotChoices({ kind: 'signal' }, from)).toEqual([{ label: 'Atak', detail: 'nr 1', value: 'sg1' }]);
   });
 });

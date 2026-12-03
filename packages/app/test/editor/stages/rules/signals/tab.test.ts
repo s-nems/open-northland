@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
@@ -35,8 +36,8 @@ function tributes(): ScriptDocument {
   return ScriptSchema.parse({
     ...base,
     tributes: [
-      { id: 'tr1', slot: 0, label: 'Okup' },
-      { id: 'tr2', slot: 1, label: 'Myto' },
+      { id: 'tr1', label: 'Okup' },
+      { id: 'tr2', label: 'Myto' },
     ],
     folders: base.folders.map((folder) => ({
       ...folder,
@@ -122,24 +123,24 @@ describe('the Trybuty i sygnały tab', () => {
   it('lists the tributes and the signals by name, number and the rules that use them', async () => {
     await openTab();
     expect(rows()).toEqual([
-      ['Okup', 'nr 0', '2 reguły'],
-      ['Myto', 'nr 1', 'bez reguł'],
-      ['Atak', 'nr 3', '1 reguła'],
+      ['Okup', 'nr 1', '2 reguły'],
+      ['Myto', 'nr 2', 'bez reguł'],
+      ['Atak', 'nr 1', '1 reguła'],
     ]);
     expect(row('Okup').getAttribute('aria-current')).toBe('true');
     expect(nameField().value).toBe('Okup');
     expect(form().querySelector('.editor-thing__about')?.textContent).toBe(
-      'Nazwę widzi tylko autor. Gra zna ten trybut jako nr 0, który edytor nadał sam.',
+      'Nazwę widzi tylko autor. Gra zna ten trybut jako nr 1, który edytor nadał sam.',
     );
     click(row('Atak'));
     expect(nameField().value).toBe('Atak');
     expect(nameField().getAttribute('aria-label')).toBe('Nazwa sygnału');
   });
 
-  it('adds a tribute under the next free name, its name selected, as one undo step', async () => {
+  it('adds a tribute under the next free name and the lowest free number, its name selected, as one undo step', async () => {
     const { model, history, stage } = await openTab();
     addThing('Trybut');
-    expect(model.main.script.tributes.at(-1)).toEqual({ id: 'tr3', slot: 2, label: 'Trybut 3' });
+    expect(model.main.script.tributes.at(-1)).toEqual({ id: 'tr0', label: 'Trybut 3' });
     expect(document.activeElement).toBe(nameField());
     expect(history.nextUndo?.name.key).toBe('rules.steps.newTribute');
     history.undo();
@@ -297,7 +298,7 @@ describe('the Trybuty i sygnały tab', () => {
     await openTab({ ...script, computer: [{ ...computer, seat: 7 }] });
     click(row('Atak'));
     expect(form().querySelector('.editor-thing__waits li button')?.textContent).toBe(
-      'gracz 7 (nie ma na mapie), warunek nr 3',
+      'gracz 7 (nie ma na mapie), warunek nr 1',
     );
   });
 
@@ -357,7 +358,7 @@ describe('the Trybuty i sygnały tab', () => {
     click(buttonNamed('Dodaj regułę, która go nadaje'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Nadaj sygnał „Sygnał 2”',
-      actions: [{ kind: 'setSignal', signal: 'sg2', seat: null, raised: true }],
+      actions: [{ kind: 'setSignal', signal: 'sg0', seat: null, raised: true }],
     });
   });
 
@@ -452,32 +453,31 @@ describe('the Trybuty i sygnały tab', () => {
       (note) => note.textContent,
     );
     expect(notes).toContain(
-      'Znikną warunki komputerów, które czekają na ten sygnał: gracz 1 (czerwony), warunek nr 3.',
+      'Znikną warunki komputerów, które czekają na ten sygnał: gracz 1 (czerwony), warunek nr 1.',
     );
     expect(notes).toContain('Trzeba będzie uzupełnić to, co na nie czekało: gracz 1 (czerwony), zadanie 1.');
   });
 
-  it('refuses to delete a signal while a delay counts from a condition that waits for it', async () => {
+  it('deletes a signal a delay counts from, leaving the delay to be filled in', async () => {
     const base = tributes();
     const computer = base.computer[0];
     if (computer === undefined) throw new Error('no computer');
-    const delay = {
-      slot: 7,
-      kind: 'delayedChange',
-      of: 3,
-      delaySeconds: 5,
-    } as const;
-    const { model, toasts } = await openTab({
+    const delay = { id: 'c7', kind: 'delayedChange', of: 'sg1', delaySeconds: 5 } as const;
+    const { model } = await openTab({
       ...base,
       computer: [{ ...computer, conditions: [...computer.conditions, delay] }],
     });
     click(row('Atak'));
     click(deleteButton());
-    expect(document.querySelector('dialog')).toBeNull();
-    expect(toasts.at(-1)).toBe(
-      'Tego sygnału nie da się usunąć: od warunków, które na niego czekają, liczą czas inne warunki: gracz 1 (czerwony), warunek 8. Najpierw je zmień.',
+    const notes = [...(document.querySelector('dialog')?.querySelectorAll('p') ?? [])].map(
+      (note) => note.textContent,
     );
-    expect(model.main.script.signals.map((signal) => signal.id)).toEqual(['sg1']);
+    expect(notes).toContain(
+      'Trzeba będzie uzupełnić to, co na nie czekało: gracz 1 (czerwony), warunek 8, gracz 1 (czerwony), zadanie 1.',
+    );
+    click(buttonNamed('Usuń sygnał'));
+    expect(model.main.script.signals).toEqual([]);
+    expect(model.main.script.computer[0]?.conditions).toEqual([{ ...delay, of: null }]);
   });
 
   it("shows a signal's senders and the computers that wait for it, and whether a rule reaches them", async () => {
@@ -498,8 +498,8 @@ describe('the Trybuty i sygnały tab', () => {
     click(row('Atak'));
     expect(links()).toEqual([['Nadają go', '#2']]);
     expect([...form().querySelectorAll('.editor-thing__waits li')].map((item) => item.textContent)).toEqual([
-      'gracz 1 (czerwony), warunek nr 3',
-      'gracz 2 (żółty), warunek nr 3 „Brama”nadany na starcie, żadna reguła nie nadaje go temu graczowi',
+      'gracz 1 (czerwony), warunek nr 1',
+      'gracz 2 (żółty), warunek nr 1 „Brama”nadany na starcie, żadna reguła nie nadaje go temu graczowi',
     ]);
   });
 
@@ -513,7 +513,7 @@ describe('the Trybuty i sygnały tab', () => {
 
   it('proposes a free name in the tab and in a slot alike', async () => {
     const script = tributes();
-    const { model } = await openTab({ ...script, tributes: [{ id: 'tr1', slot: 0, label: 'Trybut 2' }] });
+    const { model } = await openTab({ ...script, tributes: [{ id: 'tr1', label: 'Trybut 2' }] });
     addThing('Trybut');
     expect(model.main.script.tributes.at(-1)?.label).toBe('Trybut 3');
     showTab('Reguły');
@@ -533,8 +533,8 @@ describe('the Trybuty i sygnały tab', () => {
     click(slot('conditions:2:slot:tribute'));
     click(buttonNamed('Nowy trybut'));
     name('Danina');
-    expect(model.main.script.tributes.at(-1)).toMatchObject({ id: 'tr3', label: 'Danina' });
-    expect(rulesOf(model)[4]?.conditions[2]).toEqual({ kind: 'tributePaid', tribute: 'tr3' });
+    expect(model.main.script.tributes.at(-1)).toMatchObject({ id: 'tr0', label: 'Danina' });
+    expect(rulesOf(model)[4]?.conditions[2]).toEqual({ kind: 'tributePaid', tribute: 'tr0' });
     expect(nameField().value).toBe('Danina');
     expect(document.activeElement).toBe(keyed('opening.payer'));
 
@@ -543,22 +543,19 @@ describe('the Trybuty i sygnały tab', () => {
     click(slot('actions:0:slot:tribute'));
     click(buttonNamed('Nowy trybut'));
     name('Myto 2');
-    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ tribute: 'tr4' });
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ tribute: 'tr3' });
     expect(document.activeElement).toBe(slot('actions:0:slot:tribute'));
   });
 
-  it('draws a tribute that holds the largest id and refuses a new one after it with a toast', async () => {
-    const { model, toasts } = await openTab({
+  it('refuses a new tribute once every number is taken', async () => {
+    const { model } = await openTab({
       ...tributes(),
-      tributes: [{ id: 'tr999999999', slot: 4, label: 'Ostatni' }],
+      tributes: Array.from({ length: MISSION_TRIBUTE_SLOTS }, (_, n) => ({ id: `tr${n}` as const })),
     });
-    expect(rows()[0]).toEqual(['Ostatni', 'nr 4', 'bez reguł']);
-    // Free slots leave the tribute open in „Dodaj”: only the press finds no id, and says so.
     const add = addEntry('Trybut');
-    expect(add.getAttribute('aria-disabled')).toBe('false');
+    expect(add.getAttribute('aria-disabled')).toBe('true');
     click(add);
-    expect(model.main.script.tributes).toHaveLength(1);
-    expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+    expect(model.main.script.tributes).toHaveLength(MISSION_TRIBUTE_SLOTS);
   });
 
   it('counts the lines past those a group lists, and reads a hostile name as text', async () => {
@@ -567,7 +564,7 @@ describe('the Trybuty i sygnały tab', () => {
     await openTab(
       ScriptSchema.parse({
         ...base,
-        tributes: [{ id: 'tr1', slot: 0, label: '__proto__' }],
+        tributes: [{ id: 'tr1', label: '__proto__' }],
         folders: base.folders.map((folder) => ({
           ...folder,
           rules: folder.rules.map((rule) => (rule.id === 'r1' ? { ...rule, actions: many } : rule)),

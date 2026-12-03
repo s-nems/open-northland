@@ -56,7 +56,7 @@ describe('map warnings', () => {
       relationFlags: [{ kind: 'hidden', a: 0, b: 2 }],
       units: [PERSON, { id: 'u2', kind: 'signpost', hx: 1, hy: 1, seat: 3 }],
       places: [POINT, AREA],
-      computer: [{ ...computerSeat(5), conditions: [{ slot: 1, kind: 'seatDefeated', seat: 6 }] }],
+      computer: [{ ...computerSeat(5), conditions: [{ id: 'c5', kind: 'seatDefeated', seat: 6 }] }],
     };
     expect(warned(fields)).toEqual([
       'script.unlistedSeat @ script relations.0.to',

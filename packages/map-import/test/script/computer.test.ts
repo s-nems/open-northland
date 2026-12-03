@@ -30,11 +30,11 @@ describe('computer seats', () => {
         switchedOff: ['military'],
         idleArea: 'a1',
         conditions: [
-          { slot: 0, kind: 'timeSinceStart', seconds: 120 },
+          { id: 'c0', kind: 'timeSinceStart', seconds: 120 },
           // A reference the game never holds is `never`.
-          { slot: 1, kind: 'combined', sticky: true, require: 'any', conditions: [0, 'always', 'never'] },
+          { id: 'c1', kind: 'combined', sticky: true, require: 'any', conditions: ['c0', 'always', 'never'] },
           {
-            slot: 2,
+            id: 'c2',
             kind: 'buildingInArea',
             area: 'a1',
             seat: 'any',
@@ -50,7 +50,7 @@ describe('computer seats', () => {
           {
             kind: 'attack',
             weight: 6,
-            condition: 1,
+            condition: 'c1',
             area: 'a2',
             soldiers: { min: 3 },
             rally: 'p1',
@@ -59,21 +59,21 @@ describe('computer seats', () => {
           {
             kind: 'spawnPeople',
             weight: 1,
-            condition: 0,
+            condition: 'c0',
             // The Byzantine wooden spearman is spawned as the dragon, as a placed one is.
             tribe: 'dragon',
             job: 'soldier_unarmed',
             point: 'p2',
-            group: 'gp44',
+            people: 'gp44',
             count: 5,
             once: true,
           },
-          { kind: 'setStance', inactive: true, weight: 1, condition: 2, to: 4, stance: 'enemy' },
+          { kind: 'setStance', inactive: true, weight: 1, condition: 'c2', to: 4, stance: 'enemy' },
         ],
       },
     ]);
     // A `signalRaised` condition names the signal of its slot.
-    expect(document.signals).toEqual([{ id: 'sg7', slot: 7 }]);
+    expect(document.signals).toEqual([{ id: 'sg7' }]);
     expect(document.groups).toEqual([{ id: 'gp44', kind: 'people' }]);
     // The indexed switch no reader decodes is left out.
     expect(report.dropped).toEqual({ undecodedLine: 1 });
@@ -103,25 +103,25 @@ describe('computer seats', () => {
         planOnly: true,
         civilians: { target: 40, cap: 250 },
         conditions: [
-          { slot: 0, kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', soldiersOnly: true },
-          { slot: 1, kind: 'seatMet', seer: 1, seen: 2 },
-          { slot: 2, kind: 'seatDefeated', seat: 0 },
-          { slot: 3, kind: 'soldierCount', seat: 'any', count: 6 },
-          { slot: 4, kind: 'stanceIs', from: 0, to: 2, stance: 'enemy' },
-          { slot: 5, kind: 'delayedChange', sticky: true, of: 0, onDeactivation: true, delaySeconds: 5 },
+          { id: 'c0', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', soldiersOnly: true },
+          { id: 'c1', kind: 'seatMet', seer: 1, seen: 2 },
+          { id: 'c2', kind: 'seatDefeated', seat: 0 },
+          { id: 'c3', kind: 'soldierCount', seat: 'any', count: 6 },
+          { id: 'c4', kind: 'stanceIs', from: 0, to: 2, stance: 'enemy' },
+          { id: 'c5', kind: 'delayedChange', sticky: true, of: 'c0', onDeactivation: true, delaySeconds: 5 },
           { kind: 'signalRaised', signal: 'sg6' },
         ],
         tasks: [
           {
             kind: 'spawnPeople',
             weight: 1,
-            condition: 0,
+            condition: 'c0',
             tribe: 'viking',
             job: 'collector',
             point: 'p1',
             count: 2,
           },
-          { kind: 'disband', condition: 2 },
+          { kind: 'disband', condition: 'c2' },
         ],
       },
       { seat: 2, civilians: { cap: 90 }, conditions: [], tasks: [] },
@@ -138,12 +138,61 @@ describe('computer seats', () => {
       ),
     );
     expect(lifted.document.computer[0]?.conditions).toEqual([
-      { slot: 4, kind: 'always' },
-      { slot: 5, kind: 'combined', require: 'not', conditions: [4] },
-      { slot: 6, kind: 'combined', require: 'never', conditions: [4] },
+      { id: 'c4', kind: 'always' },
+      { id: 'c5', kind: 'combined', require: 'not', conditions: ['c4'] },
+      { id: 'c6', kind: 'combined', require: 'never', conditions: ['c4'] },
     ]);
     expect(lifted.report.dropped).toEqual({ repeatedConditionSlot: 1 });
     expect(lifted.report.changed).toEqual({ surplusConditionSlots: 1, neverHolds: 1 });
+  });
+
+  it('names a condition by its slot, and a slot no condition holds as never', () => {
+    const lifted = liftIni(
+      ai(
+        'AI_SetCondition_True 1 42',
+        'AI_SetCondition_OnExternal 1 5 0',
+        'AI_SetCondition_OnConditions 1 7 0 2 42 5 3',
+        'AI_SetCondition_OnHouseInRange 1 3 0 4 4 2 0 0 0 0',
+        'AI_MainTask_SelfDestroyPlayer 1 5',
+        'AI_MainTask_SelfDestroyPlayer 1 8',
+      ),
+    );
+    expect(lifted.document.computer[0]).toEqual({
+      seat: 1,
+      conditions: [
+        { id: 'c42', kind: 'always' },
+        { kind: 'signalRaised', signal: 'sg5' },
+        { id: 'c7', kind: 'combined', require: 'any', conditions: ['c42', 'sg5', 'c3'] },
+        // House type 0 takes any building.
+        { id: 'c3', kind: 'buildingInArea', area: 'a1', seat: 0 },
+      ],
+      tasks: [
+        { kind: 'disband', condition: 'sg5' },
+        { kind: 'disband', condition: 'never' },
+      ],
+    });
+    expect(lifted.report.changed).toEqual({ neverHolds: 1 });
+  });
+
+  it('reads a condition lost on lifting as never, and loses a delay that counts from one', () => {
+    const lifted = liftIni(
+      ai(
+        'AI_SetCondition_OnPlayerDead 1 0 33',
+        'AI_SetCondition_OnConditionChangeDelayed 1 1 0 0 1 5',
+        'AI_SetCondition_OnConditionChangeDelayed 1 2 0 1 1 5',
+        'AI_SetCondition_OnConditionChangeDelayed 1 3 0 9 1 5',
+        'AI_SetCondition_OnConditions 1 4 0 2 0 2',
+        'AI_MainTask_SelfDestroyPlayer 1 1',
+      ),
+    );
+    expect(lifted.document.computer[0]).toEqual({
+      seat: 1,
+      conditions: [{ id: 'c4', kind: 'combined', require: 'any', conditions: ['never', 'never'] }],
+      tasks: [{ kind: 'disband', condition: 'never' }],
+    });
+    // The lost seat line, the two delays counting from it and the one counting from no condition.
+    expect(lifted.report.lost).toEqual({ valueOutOfRange: 4 });
+    expect(lifted.report.changed).toEqual({ neverHolds: 2 });
   });
 
   it('leaves out a row the typed form cannot hold and counts it as lost, by its reason', () => {
@@ -172,7 +221,7 @@ describe('computer seats', () => {
         seat: 1,
         disabled: true,
         conditions: [
-          { slot: 9, kind: 'timeSinceStart', seconds: 180 },
+          { id: 'c9', kind: 'timeSinceStart', seconds: 180 },
           { kind: 'signalRaised', signal: 'sg3' },
         ],
         tasks: [],
@@ -203,8 +252,8 @@ it('stores times in seconds, a time between two seconds as the nearer one', () =
     ),
   );
   expect(lifted.document.computer[0]?.conditions).toEqual([
-    { slot: 0, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 100, inactiveSeconds: 533 },
-    { slot: 1, kind: 'delayedChange', of: 0, delaySeconds: 30 },
+    { id: 'c0', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 100, inactiveSeconds: 533 },
+    { id: 'c1', kind: 'delayedChange', of: 'c0', delaySeconds: 30 },
   ]);
   // The limit the format leaves out by default is no field.
   expect(lifted.document.computer[0]?.civilians).toBeUndefined();

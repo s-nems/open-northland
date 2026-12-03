@@ -51,9 +51,10 @@ const script = {
       seat: 1,
       idleArea: null,
       conditions: [
-        { slot: 0, kind: 'combined', require: 'all', conditions: [null] },
-        { slot: 1, kind: 'someoneInArea', area: null, seat: 'any' },
-        { slot: 2, kind: 'buildingInArea', area: null, seat: 'any', houseType: 'any' },
+        { id: 'c0', kind: 'combined', require: 'all', conditions: [null] },
+        { id: 'c1', kind: 'someoneInArea', area: null, seat: 'any' },
+        { id: 'c2', kind: 'buildingInArea', area: null, seat: 'any' },
+        { id: 'c3', kind: 'delayedChange', of: null, delaySeconds: 0 },
       ],
       tasks: [
         { kind: 'defend', weight: 1, condition: null, area: null, soldiers: { min: 0 } },

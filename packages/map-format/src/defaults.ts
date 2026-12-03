@@ -29,7 +29,7 @@ const absent = (list: string, kinds: readonly string[], ...fields: readonly stri
     kinds.flatMap((kind) => fields.map((field) => [`${list}[kind=${kind}].${field}`, 'none' as const])),
   );
 const UNIT_KINDS = ['building', 'person', 'animal', 'vehicle', 'signpost'];
-const SLOTTED_CONDITIONS = [
+const IDENTIFIED_CONDITIONS = [
   'always',
   'timeSinceStart',
   'combined',
@@ -84,17 +84,18 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'computer.civilians.target': { value: FORMAT_AI_UNIT_LIMIT },
   'computer.civilians.cap': 'none',
   'computer.idleArea': 'standard',
-  ...absent('computer.conditions', [...SLOTTED_CONDITIONS, 'signalRaised'], 'label'),
+  ...absent('computer.conditions', [...IDENTIFIED_CONDITIONS, 'signalRaised'], 'label'),
   ...absent('computer.conditions', STICKY_CONDITIONS, 'sticky'),
   'computer.conditions[kind=delayedChange].onDeactivation': 'none',
   ...absent('computer.conditions', ['someoneInArea', 'buildingInArea'], 'enemiesOnly'),
   'computer.conditions[kind=someoneInArea].soldiersOnly': 'none',
   'computer.conditions[kind=buildingInArea].finishedOnly': 'none',
+  'computer.conditions[kind=buildingInArea].houseType': 'none',
   'computer.conditions[kind=signalRaised].raised': 'none',
   ...absent('computer.tasks', [...WEIGHTED_TASKS, 'disband'], 'label'),
   ...absent('computer.tasks', WEIGHTED_TASKS, 'inactive'),
   ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),
-  'computer.tasks[kind=spawnPeople].group': 'none',
+  'computer.tasks[kind=spawnPeople].people': 'none',
   'computer.tasks[kind=spawnPeople].once': 'none',
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',

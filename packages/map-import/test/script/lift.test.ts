@@ -292,7 +292,7 @@ describe('liftScript on hostile scripts', () => {
       hidden: [0],
     });
     expect(script.computer.map((row) => [row.seat, row.conditions.length])).toEqual([[0, 1]]);
-    expect(script.tributes).toEqual([{ id: 'tr3', slot: 3 }]);
+    expect(script.tributes).toEqual([{ id: 'tr3' }]);
     expect(script.units.map((unit) => [unit.kind, 'group' in unit ? unit.group : undefined])).toEqual([
       ['building', 'go6'],
       ['animal', 'go7'],

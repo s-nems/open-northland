@@ -1,22 +1,22 @@
-import { type ComputerSeat, computerReferences } from '@open-northland/map-format';
+import { type ComputerSeat, type ConditionRef, computerReferences } from '@open-northland/map-format';
 import { weighted } from './fields.js';
 
 /** Whole percent, the share a weight takes. */
 const PERCENT = 100;
 
-/** The rows of `plan` that name slot `slot`, by index: conditions that join it or count their delay
- *  from it, and tasks that wait for it. */
-export function slotUsers(
+/** The rows of `plan` that name its condition `ref`, by index: conditions that join it or count their
+ *  delay from it, and tasks that wait for it. */
+export function refUsers(
   plan: ComputerSeat,
-  slot: number,
+  ref: ConditionRef,
 ): { readonly conditions: readonly number[]; readonly tasks: readonly number[] } {
   const conditions = plan.conditions.flatMap((row, at) =>
-    (row.kind === 'combined' && row.conditions.includes(slot)) ||
-    (row.kind === 'delayedChange' && row.of === slot)
+    (row.kind === 'combined' && row.conditions.includes(ref)) ||
+    (row.kind === 'delayedChange' && row.of === ref)
       ? [at]
       : [],
   );
-  const tasks = plan.tasks.flatMap((task, at) => (task.condition === slot ? [at] : []));
+  const tasks = plan.tasks.flatMap((task, at) => (task.condition === ref ? [at] : []));
   return { conditions, tasks };
 }
 

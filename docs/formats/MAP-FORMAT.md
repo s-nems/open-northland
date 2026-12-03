@@ -168,13 +168,16 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`) | everywhere |
 | sub-map | `s<n>` | the map |
 | rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles) or `go<n>` (buildings and animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
+| computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
 | seat | 0..15 (`MAP_PLAYER_SLOTS`) | the script |
 
 - `n` is decimal, no leading zeros, at most 9 digits. For texts and pages it is the lowered number
   (the importer keeps the original string or cutscene id); for groups the game's mission object id
-  ([Places, groups, units](#places-groups-units)); elsewhere it means nothing.
+  ([Places, groups, units](#places-groups-units)); for a tribute its slot, 0..39; for a signal and a
+  computer condition the condition slot, 0..99 ([Computer seats](#computer-seats)); elsewhere it means
+  nothing.
 - A reference with the wrong prefix refuses the map.
 - Scope: the main map's script and meta reference the map's texts, briefing and assets; a sub-map's
   script its own texts and briefing and the map's assets.
@@ -410,8 +413,8 @@ Schema: `script/document.ts`. Keys follow this order:
 | `victory` | required | at most 19 rows |
 | `relations` | required | `{ from, to, stance }`, a set; one row per `(from, to)`, `from ≠ to`; a pair without a row starts neutral |
 | `relationFlags` | required | `{ kind, a, b }`, a set; `a < b`, one row per `(kind, a, b)` |
-| `signals` | required | `{ id, slot, label? }`, `slot` 0..99, unique: the computer condition slot it raises |
-| `tributes` | required | `{ id, slot, label? }`, `slot` 0..39, unique |
+| `signals` | required | `{ id, label? }`: the id's `n` is the computer condition slot it raises |
+| `tributes` | required | `{ id, label? }`: the id's `n` is the tribute's slot |
 | `folders` | required | at least one ("Rules") |
 | `computer` | required | a set by seat |
 | `modules` | required | `{}` for none |
@@ -621,7 +624,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep` | as `newPeople`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, or `'none'`: no group spared | group number; `'none'` picks the result that spares none |
-| `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n`; the slot |
+| `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n` |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
 | `personTraits`, `animalTraits`, `chestContents` | name list, possibly empty ("Masks") | the mask |
@@ -744,7 +747,7 @@ A computer seat is the plan its computer player runs beside its own play (`scrip
 | `switchedOff` | none | computer player parts that are off, a set |
 | `civilians` | value `{ target: 80 }` | `target` 0..2147483647 (`FORMAT_AI_UNIT_LIMIT`): civilian men the plan breeds towards; `cap` 1..2147483647, absent none: people it stops at. Counts only while the plan breeds: not `disabled`, and `planOnly` or `homeExpansion` off |
 | `idleArea` | standard | where idle soldiers stand. Absent: the plan posts them at the seat's center while the military part is off; the computer posts them while it runs |
-| `conditions`, `tasks` | required | what the plan watches, by slot; what it wants done |
+| `conditions`, `tasks` | required | what the plan watches; what it wants done |
 
 Each switch promises what the computer player stops doing while neither `disabled` nor `planOnly` is
 set; a new part falls under a switch or gets a new one, on by default. `houseUpgrade` gates nothing
@@ -761,11 +764,13 @@ and has no switch.
 
 - Times are seconds, 0..360000; lowering writes ticks, 12 a second. Lowering writes `combined.require`
   as `never` 0, `all` 1, `any` 2, `not` 3, `either` 4; `attack.orders` as `MILITARY_MODE_*` in listed
-  order from 0; `houseType: 'any'` as 0.
-- Unfilled or pointing at a deleted place, a task's `condition`, `area`, `rally`, `point`, a
-  `combined` entry, a condition's `area` or `idleArea` is `null`, refused at "References".
-- A condition has a `slot` 0..99, unique per seat (the game addresses it by number). `sticky: true`
-  keeps it held once it held. A condition reference (`AiRef`) holds a slot, `'always'` or `'never'`.
+  order from 0; an absent `houseType` as 0.
+- Unfilled or pointing at a deleted place or condition, a task's `condition`, `area`, `rally`,
+  `point`, a `combined` entry, a delay's `of`, a condition's `area` or `idleArea` is `null`, refused
+  at "References".
+- A condition has an `id` `c<n>`, unique per seat; `n` is the slot the game addresses it by. `sticky:
+  true` keeps it held once it held. A condition reference (`AiRef`) holds a condition's id, the signal
+  a `signalRaised` condition of the seat waits for, `'always'` or `'never'`.
 - Always sticky: `always`, `timeSinceStart`, `seatDefeated`. Never: `signalRaised`, `timerCycle`.
 - Kinds shared with rule lines mean the same. `timeSinceStart` counts from map start.
 
@@ -776,8 +781,8 @@ Conditions whose meaning the names do not give:
 | `timerCycle` | after `delaySeconds`, alternately for `activeSeconds`, then not for `inactiveSeconds` |
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two, `never` never. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
-| `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, `'any'` for all) of `seat` stands in `area`; `'any'` is any other seat; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
-| `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `slot`: it takes its signal's slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions; refused while a delay counts from one |
+| `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`; `'any'` is any other seat; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
+| `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
 A task has a `condition` (AiRef). Every kind except `disband` has a `weight` 1..2147483647 (its share)
 and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldier tasks have
@@ -787,7 +792,7 @@ and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldi
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
-| `spawnPeople` | places `count` people at `point`, in `group`; once with `once`, else repeatedly at the game's pace |
+| `spawnPeople` | places `count` people at `point`, in `people` (absent none); once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
 
 ### What a plan promises
@@ -1020,7 +1025,7 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
    `noseenfirstmessage`); `wonByRule`, `lostByRule` to `wonByMission`, `lostByMission`; computer kinds
-   to the game's, seconds to ticks, signals to slots. Absent flags become false, absent lists empty,
+   to the game's, seconds to ticks, condition, signal and tribute ids to their slots. Absent flags become false, absent lists empty,
    value defaults explicit: the game never interprets absence.
 5. **Terrain**: decode lanes; compute continents, brightness, roughness; apply exceptions; place fish;
    lay walkable `roads` nodes into the road network before the first tick.
@@ -1051,7 +1056,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; a computer seat's condition ids and slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`), a `chests` entry on an object the pack draws as no chest (`contentNames.notChest`), a chest without one (`contentNames.chestWithoutContents`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |

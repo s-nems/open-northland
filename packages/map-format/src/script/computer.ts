@@ -3,14 +3,23 @@ import {
   ContentName,
   Count,
   MAP_AI_COMBINED_CONDITIONS,
-  MAP_AI_CONDITION_SLOTS,
   MAX_SCHEDULE_SECONDS,
   Seat,
   Stance,
 } from '@open-northland/data';
 import { z } from 'zod';
 import { someSetOf } from '../canonical.js';
-import { AreaId, GroupId, Label, PointId, SignalId, seatOr } from '../ids.js';
+import {
+  AreaId,
+  ConditionId,
+  ConditionRef,
+  idNumber,
+  Label,
+  PeopleGroupId,
+  PointId,
+  SignalId,
+  seatOr,
+} from '../ids.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 export const AI_ALWAYS_REFERENCE = 100000;
@@ -20,9 +29,8 @@ export const AI_NEVER_REFERENCE = 100001;
 export const AI_COMBINATORS = ['never', 'all', 'any', 'not', 'either'] as const;
 /** The orders an attack's soldiers are given, by their `MILITARY_MODE_*` code. */
 export const AI_ATTACK_ORDERS = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
-/** The house type code of a building condition that takes any building, and the name it is stored by. */
+/** The house type code of a building condition that takes any building, which stores no house type. */
 export const AI_ANY_HOUSE_TYPE = 0;
-export const AI_ANY_HOUSE = 'any';
 
 /** `not` reads exactly one condition and `either` exactly two. */
 const NOT_CONDITIONS = 1;
@@ -41,15 +49,8 @@ const COMPUTER_SWITCHES = [
 export const ComputerSwitch = z.enum(COMPUTER_SWITCHES);
 export type ComputerSwitch = z.infer<typeof ComputerSwitch>;
 
-/** A condition's identity within its seat; a signal raises the conditions at its slot. */
-export const ConditionSlot = z
-  .number()
-  .int()
-  .min(0)
-  .max(MAP_AI_CONDITION_SLOTS - 1);
-
-/** A condition slot, or the loader's fixed answers. Unfilled while null. */
-const AiRef = z.union([ConditionSlot, z.enum(['always', 'never'])]).nullable();
+/** A condition of the seat, or the loader's fixed answers. Unfilled while null. */
+const AiRef = z.union([ConditionRef, z.enum(['always', 'never'])]).nullable();
 const AiArea = AreaId.nullable();
 const AiPoint = PointId.nullable();
 const label = Label.optional();
@@ -57,16 +58,16 @@ const label = Label.optional();
 const flag = z.literal(true).optional();
 /** A time of the plan in seconds of game time. */
 const PlanSeconds = z.number().int().min(0).max(MAX_SCHEDULE_SECONDS);
-/** A condition held by slot; `sticky` keeps it held once it held. */
-const slotted = { slot: ConditionSlot, label };
+/** A condition of the seat; `sticky` keeps it held once it held. */
+const identified = { id: ConditionId, label };
 
 /** One `AI_SetCondition_*` line. A kind a rule line shares means the same and names its fields alike. */
 export const AiCondition = z.discriminatedUnion('kind', [
-  z.strictObject({ ...slotted, kind: z.literal('always') }),
-  z.strictObject({ ...slotted, kind: z.literal('timeSinceStart'), seconds: PlanSeconds }),
+  z.strictObject({ ...identified, kind: z.literal('always') }),
+  z.strictObject({ ...identified, kind: z.literal('timeSinceStart'), seconds: PlanSeconds }),
   z
     .strictObject({
-      ...slotted,
+      ...identified,
       kind: z.literal('combined'),
       sticky: flag,
       require: z.enum(['all', 'any', 'not', 'either', 'never']),
@@ -79,17 +80,17 @@ export const AiCondition = z.discriminatedUnion('kind', [
       { message: '`not` combines one condition and `either` two', path: ['conditions'] },
     ),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('delayedChange'),
     sticky: flag,
-    /** The condition whose change it waits for. */
-    of: ConditionSlot,
+    /** The condition whose change it waits for. Unfilled while null. */
+    of: ConditionRef.nullable(),
     /** Counts from `of` turning off; absent, from its turning on. */
     onDeactivation: flag,
     delaySeconds: PlanSeconds,
   }),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('stanceIs'),
     sticky: flag,
     from: Seat,
@@ -97,7 +98,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
     stance: Stance,
   }),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('someoneInArea'),
     sticky: flag,
     area: AiArea,
@@ -106,30 +107,30 @@ export const AiCondition = z.discriminatedUnion('kind', [
     soldiersOnly: flag,
   }),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('buildingInArea'),
     sticky: flag,
     area: AiArea,
     seat: seatOr('any'),
     enemiesOnly: flag,
-    /** A house type, or `any`. */
-    houseType: ContentName,
+    /** A house type; absent, any. */
+    houseType: ContentName.optional(),
     finishedOnly: flag,
   }),
-  z.strictObject({ ...slotted, kind: z.literal('seatMet'), sticky: flag, seer: Seat, seen: Seat }),
-  z.strictObject({ ...slotted, kind: z.literal('seatDefeated'), seat: Seat }),
+  z.strictObject({ ...identified, kind: z.literal('seatMet'), sticky: flag, seer: Seat, seen: Seat }),
+  z.strictObject({ ...identified, kind: z.literal('seatDefeated'), seat: Seat }),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('soldierCount'),
     sticky: flag,
     seat: seatOr('any'),
     count: Count,
   }),
-  /** Holds while `signal` is raised for the seat, which it starts as with `raised`; its slot is the
-   *  signal's. */
+  /** Holds while `signal` is raised for the seat, which it starts as with `raised`; the signal's id
+   *  names it. */
   z.strictObject({ kind: z.literal('signalRaised'), label, signal: SignalId, raised: flag }),
   z.strictObject({
-    ...slotted,
+    ...identified,
     kind: z.literal('timerCycle'),
     delaySeconds: PlanSeconds,
     activeSeconds: PlanSeconds,
@@ -159,7 +160,7 @@ export const AiTask = z.discriminatedUnion('kind', [
     tribe: ContentName,
     job: ContentName,
     point: AiPoint,
-    group: GroupId.optional(),
+    people: PeopleGroupId.optional(),
     count: Count,
     once: flag,
   }),
@@ -200,29 +201,27 @@ type ComputerPath = readonly (string | number)[];
 
 /**
  * What a computer seat's program names. A place and a condition may be null, a field the author has
- * not filled; a filled condition is a slot number the game addresses directly, so it resolves to
- * nothing. A signal names one of the script's signals. The kind of group spawned people join is
- * not fixed, so a group only has to exist.
+ * not filled. A filled condition is one of the seat's own ({@link conditionRef}) or one of the loader's
+ * fixed answers. A signal names one of the script's signals, a group one of its people groups.
  */
 export type ComputerReference =
-  | { readonly path: ComputerPath; readonly names: 'place'; readonly value: string | null }
-  | { readonly path: ComputerPath; readonly names: 'condition'; readonly value: number | string | null }
+  | { readonly path: ComputerPath; readonly names: 'place' | 'condition'; readonly value: string | null }
   | { readonly path: ComputerPath; readonly names: 'group' | 'signal'; readonly value: string };
 
 export function computerReferences(computer: ComputerSeat): ComputerReference[] {
   const references: ComputerReference[] = [];
   const place = (path: ComputerPath, value: string | null) =>
     references.push({ path, names: 'place', value });
-  const condition = (path: ComputerPath, value: number | string | null) =>
+  const condition = (path: ComputerPath, value: string | null) =>
     references.push({ path, names: 'condition', value });
   if (computer.idleArea !== undefined) place(['idleArea'], computer.idleArea);
   for (const [index, row] of computer.conditions.entries()) {
     if ('area' in row) place(['conditions', index, 'area'], row.area);
     if (row.kind === 'signalRaised')
       references.push({ path: ['conditions', index, 'signal'], names: 'signal', value: row.signal });
+    if (row.kind === 'delayedChange') condition(['conditions', index, 'of'], row.of);
     if (row.kind !== 'combined') continue;
-    for (const [at, slot] of row.conditions.entries())
-      condition(['conditions', index, 'conditions', at], slot);
+    for (const [at, ref] of row.conditions.entries()) condition(['conditions', index, 'conditions', at], ref);
   }
   for (const [index, task] of computer.tasks.entries()) {
     condition(['tasks', index, 'condition'], task.condition);
@@ -230,24 +229,22 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
     if (task.kind !== 'spawnPeople') continue;
     place(['tasks', index, 'point'], task.point);
-    if (task.group !== undefined) {
-      references.push({ path: ['tasks', index, 'group'], names: 'group', value: task.group });
+    if (task.people !== undefined) {
+      references.push({ path: ['tasks', index, 'people'], names: 'group', value: task.people });
     }
   }
   return references;
 }
 
-/** The slot of each of a script's signals, by id. */
-export type SignalSlots = ReadonlyMap<string, number>;
-
-export function signalSlots(signals: readonly { readonly id: string; readonly slot: number }[]): SignalSlots {
-  return new Map(signals.map((signal) => [signal.id, signal.slot]));
+/** What the seat's references name `condition` by: its id, or the signal a `signalRaised` condition
+ *  waits for. */
+export function conditionRef(condition: AiCondition): ConditionRef {
+  return condition.kind === 'signalRaised' ? condition.signal : condition.id;
 }
 
-/** The slot `condition` holds in its seat: its own, or a `signalRaised` condition's signal's;
- *  undefined for a signal `signals` lacks. */
-export function conditionSlot(condition: AiCondition, signals: SignalSlots): number | undefined {
-  return condition.kind === 'signalRaised' ? signals.get(condition.signal) : condition.slot;
+/** The slot `condition` holds in its seat, which the game addresses it by: the number of its ref. */
+export function conditionSlot(condition: AiCondition): number {
+  return idNumber(conditionRef(condition));
 }
 
 /** The seats a computer seat's conditions and tasks name, each with its path; a named form such as

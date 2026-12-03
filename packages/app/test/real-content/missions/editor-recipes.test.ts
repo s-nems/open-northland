@@ -407,7 +407,8 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
           { folder: 'Trybut', opening: 'Trybut otwarty', paid: 'Trybut zapłacony', tribute: 'Trybut' },
         );
         commitDocumentEdit(model, history, edit.edit);
-        slot = model.main.script.tributes.at(-1)?.slot ?? 0;
+        const tribute = model.main.script.tributes.at(-1);
+        slot = tribute === undefined ? 0 : idNumber(tribute.id);
       });
       const log = createLog();
       run(sim, log, SECOND);

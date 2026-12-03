@@ -1,4 +1,4 @@
-import { KEEP_GROUP_NUMBER, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { KEEP_GROUP_NUMBER, MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addGroup,
@@ -50,22 +50,18 @@ describe('new things of the script', () => {
 
   it('puts a new tribute and a new signal at the lowest free slot, and refuses once none is free', () => {
     const script = rulesScript();
-    expect(addTribute(script, 'Danina').script.tributes.at(-1)).toEqual({
-      id: 'tr2',
-      slot: 1,
-      label: 'Danina',
-    });
-    expect(addSignal(script, undefined).script.signals.at(-1)).toEqual({ id: 'sg2', slot: 0 });
+    // The id carries the slot, and `tr1` and `sg1` are taken.
+    expect(addTribute(script, 'Danina').script.tributes.at(-1)).toEqual({ id: 'tr0', label: 'Danina' });
+    expect(addSignal(script, undefined).script.signals.at(-1)).toEqual({ id: 'sg0' });
     const full = {
       ...script,
-      tributes: Array.from({ length: MISSION_TRIBUTE_SLOTS }, (_, slot) => ({
-        id: `tr${slot + 1}` as const,
-        slot,
-      })),
+      tributes: Array.from({ length: MISSION_TRIBUTE_SLOTS }, (_, slot) => ({ id: `tr${slot}` as const })),
+      signals: Array.from({ length: MAP_AI_CONDITION_SLOTS }, (_, slot) => ({ id: `sg${slot}` as const })),
     };
-    const refused = addTribute(full, 'Danina');
-    expect(refused).toMatchObject({ id: null, refused: 'noFreeSlot' });
-    expect(refused.script).toBe(full);
+    for (const refused of [addTribute(full, 'Danina'), addSignal(full, 'Atak')]) {
+      expect(refused).toMatchObject({ id: null, refused: 'noFreeSlot' });
+      expect(refused.script).toBe(full);
+    }
   });
 
   it('refuses a new thing once its kind has used up the largest id, and leaves the script as it was', () => {
@@ -74,14 +70,10 @@ describe('new things of the script', () => {
       ...script,
       places: [...script.places, { id: 'p999999999', kind: 'point', hx: 0, hy: 0 } as const],
       groups: [...script.groups, { id: 'gp999999999', kind: 'people', label: 'Ostatnia' } as const],
-      tributes: [{ id: 'tr999999999', slot: 0 } as const],
-      signals: [{ id: 'sg999999999', slot: 0 } as const],
     };
     for (const made of [
       addPlace(last, { kind: 'point', hx: 1, hy: 1 }, 'Brod'),
       addGroup(last, 'people', 'Fala'),
-      addTribute(last, 'Danina'),
-      addSignal(last, 'Atak'),
     ]) {
       expect(made).toMatchObject({ id: null, refused: 'noFreeId' });
       expect(made.script).toBe(last);
@@ -102,8 +94,8 @@ describe('new things of the script', () => {
     const named = setThingLabel(script, 'tr1', 'Okup');
     expect(named).toMatchObject({ refused: null, step: { key: 'rules.steps.tributeLabel' } });
     expect(named.script.tributes).toEqual([
-      { id: 'tr1', slot: 0, label: 'Okup' },
-      { id: 'tr2', slot: 1, label: 'Myto' },
+      { id: 'tr1', label: 'Okup' },
+      { id: 'tr0', label: 'Myto' },
     ]);
     expect(named.script.signals).toBe(script.signals);
     const taken = setThingLabel(script, 'tr1', 'Myto');
@@ -112,7 +104,7 @@ describe('new things of the script', () => {
     // A signal may share a tribute's name: each kind has its own list.
     expect(setThingLabel(script, 'sg1', 'Myto')).toMatchObject({ refused: null });
     expect(setThingLabel(script, 'sg1', 'Atak').script).toBe(script);
-    expect(setThingLabel(script, 'sg1', '').script.signals).toEqual([{ id: 'sg1', slot: 3 }]);
+    expect(setThingLabel(script, 'sg1', '').script.signals).toEqual([{ id: 'sg1' }]);
     expect(() => setThingLabel(script, 'tr9', 'Okup')).toThrow(Error);
   });
 

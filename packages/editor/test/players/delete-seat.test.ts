@@ -87,7 +87,7 @@ describe('deleteSeat', () => {
         weather: [],
       },
       folders: [{ id: 'f1', rules: [] }],
-      computer: [{ ...heldPlan(0), conditions: [{ slot: 1, kind: 'seatDefeated', seat: 1 }] }],
+      computer: [{ ...heldPlan(0), conditions: [{ id: 'c1', kind: 'seatDefeated', seat: 1 }] }],
     });
     const model = mapWith(script);
     const edit = deleteSeat(model.main, 1);

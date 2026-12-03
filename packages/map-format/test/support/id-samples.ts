@@ -1,4 +1,10 @@
-import { AssetId, KEEP_GROUP_NUMBER, SubMapId } from '@open-northland/data';
+import {
+  AssetId,
+  KEEP_GROUP_NUMBER,
+  MAP_AI_CONDITION_SLOTS,
+  MISSION_TRIBUTE_SLOTS,
+  SubMapId,
+} from '@open-northland/data';
 import type { z } from 'zod';
 import { LanguageCode } from '../../src/canonical.js';
 import * as ids from '../../src/ids.js';
@@ -40,6 +46,16 @@ const group = (schema: z.ZodType, prefix: string, reserved: readonly string[]): 
   };
 };
 
+/** A numbered id whose `n` is a slot below `slots`. */
+const slot = (schema: z.ZodType, prefix: string, slots: number): IdSamples => {
+  const { refused } = numbered(schema, prefix);
+  return {
+    schema,
+    accepted: [`${prefix}0`, `${prefix}7`, `${prefix}${slots - 1}`],
+    refused: [...refused, `${prefix}${slots}`, `${prefix}${'9'.repeat(MAX_DIGITS)}`],
+  };
+};
+
 /** The samples of every id family whose published schema holds a pattern, by its name in `$defs`. */
 export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   MapId: {
@@ -62,8 +78,14 @@ export const ID_SAMPLES: Readonly<Record<string, IdSamples>> = {
   VehicleGroupId: group(ids.VehicleGroupId, 'gv', []),
   ObjectGroupId: group(ids.ObjectGroupId, 'go', []),
   UnitId: numbered(ids.UnitId, 'u'),
-  TributeId: numbered(ids.TributeId, 'tr'),
-  SignalId: numbered(ids.SignalId, 'sg'),
+  TributeId: slot(ids.TributeId, 'tr', MISSION_TRIBUTE_SLOTS),
+  SignalId: slot(ids.SignalId, 'sg', MAP_AI_CONDITION_SLOTS),
+  ConditionId: slot(ids.ConditionId, 'c', MAP_AI_CONDITION_SLOTS),
+  ConditionRef: {
+    schema: ids.ConditionRef,
+    accepted: ['c0', 'sg7', `c${MAP_AI_CONDITION_SLOTS - 1}`],
+    refused: ['c', 'g7', 'c01', 'tr7', `sg${MAP_AI_CONDITION_SLOTS}`, 'c7 '],
+  },
   TextId: numbered(ids.TextId, 't'),
   PageId: numbered(ids.PageId, 'pg'),
   AssetId: {

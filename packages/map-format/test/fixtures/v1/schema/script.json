@@ -681,16 +681,11 @@
           "id": {
             "$ref": "#/$defs/SignalId"
           },
-          "slot": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 99
-          },
           "label": {
             "$ref": "#/$defs/Label"
           }
         },
-        "required": ["id", "slot"],
+        "required": ["id"],
         "additionalProperties": false
       },
       "maxItems": 4096
@@ -703,16 +698,11 @@
           "id": {
             "$ref": "#/$defs/TributeId"
           },
-          "slot": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 39
-          },
           "label": {
             "$ref": "#/$defs/Label"
           }
         },
-        "required": ["id", "slot"],
+        "required": ["id"],
         "additionalProperties": false
       },
       "maxItems": 4096
@@ -5542,10 +5532,8 @@
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5555,16 +5543,14 @@
                       "const": "always"
                     }
                   },
-                  "required": ["slot", "kind"],
+                  "required": ["id", "kind"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5579,16 +5565,14 @@
                       "maximum": 360000
                     }
                   },
-                  "required": ["slot", "kind", "seconds"],
+                  "required": ["id", "kind", "seconds"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5614,9 +5598,7 @@
                           {
                             "anyOf": [
                               {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 99
+                                "$ref": "#/$defs/ConditionRef"
                               },
                               {
                                 "type": "string",
@@ -5631,17 +5613,15 @@
                       }
                     }
                   },
-                  "required": ["slot", "kind", "require", "conditions"],
+                  "required": ["id", "kind", "require", "conditions"],
                   "additionalProperties": false,
                   "x-checks": ["`not` combines one condition and `either` two"]
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5655,9 +5635,14 @@
                       "const": true
                     },
                     "of": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/ConditionRef"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "onDeactivation": {
                       "type": "boolean",
@@ -5669,16 +5654,14 @@
                       "maximum": 360000
                     }
                   },
-                  "required": ["slot", "kind", "of", "delaySeconds"],
+                  "required": ["id", "kind", "of", "delaySeconds"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5701,16 +5684,14 @@
                       "$ref": "#/$defs/Stance"
                     }
                   },
-                  "required": ["slot", "kind", "from", "to", "stance"],
+                  "required": ["id", "kind", "from", "to", "stance"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5753,16 +5734,14 @@
                       "const": true
                     }
                   },
-                  "required": ["slot", "kind", "area", "seat"],
+                  "required": ["id", "kind", "area", "seat"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5808,16 +5787,14 @@
                       "const": true
                     }
                   },
-                  "required": ["slot", "kind", "area", "seat", "houseType"],
+                  "required": ["id", "kind", "area", "seat"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5837,16 +5814,14 @@
                       "$ref": "#/$defs/Seat"
                     }
                   },
-                  "required": ["slot", "kind", "seer", "seen"],
+                  "required": ["id", "kind", "seer", "seen"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5859,16 +5834,14 @@
                       "$ref": "#/$defs/Seat"
                     }
                   },
-                  "required": ["slot", "kind", "seat"],
+                  "required": ["id", "kind", "seat"],
                   "additionalProperties": false
                 },
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5896,7 +5869,7 @@
                       "$ref": "#/$defs/Count"
                     }
                   },
-                  "required": ["slot", "kind", "seat", "count"],
+                  "required": ["id", "kind", "seat", "count"],
                   "additionalProperties": false
                 },
                 {
@@ -5923,10 +5896,8 @@
                 {
                   "type": "object",
                   "properties": {
-                    "slot": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 99
+                    "id": {
+                      "$ref": "#/$defs/ConditionId"
                     },
                     "label": {
                       "$ref": "#/$defs/Label"
@@ -5951,7 +5922,7 @@
                       "maximum": 360000
                     }
                   },
-                  "required": ["slot", "kind", "delaySeconds", "activeSeconds", "inactiveSeconds"],
+                  "required": ["id", "kind", "delaySeconds", "activeSeconds", "inactiveSeconds"],
                   "additionalProperties": false
                 }
               ]
@@ -5984,9 +5955,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 99
+                              "$ref": "#/$defs/ConditionRef"
                             },
                             {
                               "type": "string",
@@ -6048,9 +6017,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 99
+                              "$ref": "#/$defs/ConditionRef"
                             },
                             {
                               "type": "string",
@@ -6126,9 +6093,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 99
+                              "$ref": "#/$defs/ConditionRef"
                             },
                             {
                               "type": "string",
@@ -6157,8 +6122,8 @@
                         }
                       ]
                     },
-                    "group": {
-                      "$ref": "#/$defs/GroupId"
+                    "people": {
+                      "$ref": "#/$defs/PeopleGroupId"
                     },
                     "count": {
                       "$ref": "#/$defs/Count"
@@ -6193,9 +6158,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 99
+                              "$ref": "#/$defs/ConditionRef"
                             },
                             {
                               "type": "string",
@@ -6233,9 +6196,7 @@
                         {
                           "anyOf": [
                             {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 99
+                              "$ref": "#/$defs/ConditionRef"
                             },
                             {
                               "type": "string",
@@ -7384,6 +7345,14 @@
       "required": ["campaign", "mission"],
       "additionalProperties": false
     },
+    "ConditionId": {
+      "type": "string",
+      "pattern": "^c(0|[1-9][0-9]{0,0}|[1-9][0-9]{1})$"
+    },
+    "ConditionRef": {
+      "type": "string",
+      "pattern": "^(c|sg)(0|[1-9][0-9]{0,0}|[1-9][0-9]{1})$"
+    },
     "Count": {
       "type": "integer",
       "minimum": 0,
@@ -7438,7 +7407,7 @@
     },
     "SignalId": {
       "type": "string",
-      "pattern": "^sg(0|[1-9][0-9]{0,8})$"
+      "pattern": "^sg(0|[1-9][0-9]{0,0}|[1-9][0-9]{1})$"
     },
     "SquareId": {
       "type": "string",
@@ -7458,7 +7427,7 @@
     },
     "TributeId": {
       "type": "string",
-      "pattern": "^tr(0|[1-9][0-9]{0,8})$"
+      "pattern": "^tr(0|[1-9][0-9]{0,0}|[1-3][0-9]{1})$"
     },
     "UnitId": {
       "type": "string",

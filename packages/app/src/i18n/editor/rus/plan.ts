@@ -31,7 +31,7 @@ export const planVocabulary = {
     attack:
       '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {weight}, сбор в точке {rally}, режим: {orders}',
     spawnPeople:
-      '{condition}: этот игрок получает {count} × {job} в точке {point}[, племя: {tribe}][, группа: {group}]',
+      '{condition}: этот игрок получает {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}]',
     setStance: '{condition}: настрой к игроку {to}: {stance}, один раз',
     disband: '{condition}: этот игрок отпускает всех своих людей, один раз',
   },
@@ -171,8 +171,6 @@ export const planWords = {
     tasksFull: 'В плане уже {count} задач: больше карта не вмещает.',
     nameTaken: 'У этого игрока уже есть условие «{name}».',
     nameLong: 'Имя: не больше {count} знаков.',
-    countedFrom: 'Сначала измените условия, которые отсчитывают время от этого: {names}.',
-    noSource: 'Это условие отсчитывает время от другого: сначала добавьте условие.',
     combinedFull: 'Условие уже объединяет {count} условий: больше игра не читает.',
     combinedLast: 'Условие должно объединять хотя бы одно условие.',
     past: 'Больше обычного (от {min} до {max}). «Готово» ещё раз запишет {value}.',
@@ -195,7 +193,7 @@ export const planWords = {
     houseType: 'здание',
     job: 'профессия',
     tribe: 'племя',
-    group: 'группа',
+    people: 'группа',
     stance: 'настрой',
     orders: 'режим',
     count: 'число',

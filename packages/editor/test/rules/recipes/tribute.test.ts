@@ -23,7 +23,7 @@ describe('„Trybut: zapłać i dostań”', () => {
     const { model } = openWithScript(rulesScript());
     const { script, texts } = swapped(model, tributeReward(model, null, SHOP, NAMES));
     const tribute = script.tributes.at(-1);
-    expect(tribute).toMatchObject({ label: 'Trybut', slot: 1 });
+    expect(tribute).toEqual({ id: 'tr0', label: 'Trybut' });
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     const text = opening?.actions[0]?.kind === 'openTribute' ? opening.actions[0].text : null;
     expect(texts.texts[text ?? 't0']).toEqual({ pol: 'Miecze za złoto' });

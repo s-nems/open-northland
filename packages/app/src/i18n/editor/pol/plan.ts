@@ -31,7 +31,7 @@ export const planVocabulary = {
     attack:
       '{condition}: atakuj obszar {area}, od {min} do {max} żołnierzy, waga {weight}, zbiórka w punkcie {rally}, postawa: {orders}',
     spawnPeople:
-      '{condition}: ten gracz dostaje {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {group}]',
+      '{condition}: ten gracz dostaje {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}]',
     setStance: '{condition}: stosunek wobec gracza {to}: {stance}, raz',
     disband: '{condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz',
   },
@@ -171,8 +171,6 @@ export const planWords = {
     tasksFull: 'Plan ma już {count} zadań, najwięcej, ile mieści mapa.',
     nameTaken: 'Ten gracz ma już warunek „{name}”.',
     nameLong: 'Nazwa ma najwyżej {count} znaków.',
-    countedFrom: 'Najpierw zmień warunki, które liczą czas od tego: {names}.',
-    noSource: 'Ten warunek liczy czas od innego warunku: najpierw dodaj warunek.',
     combinedFull: 'Warunek łączy już {count} warunków, najwięcej, ile gra czyta.',
     combinedLast: 'Warunek łączy co najmniej jeden warunek.',
     past: 'Więcej niż zwykle (od {min} do {max}). „Gotowe” jeszcze raz zapisze {value}.',
@@ -195,7 +193,7 @@ export const planWords = {
     houseType: 'budynek',
     job: 'zawód',
     tribe: 'plemię',
-    group: 'grupa',
+    people: 'grupa',
     stance: 'stosunek',
     orders: 'postawa',
     count: 'liczba',

@@ -88,7 +88,7 @@ export function tributeField(
       { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
       ...ctx.scope.script.tributes.map((tribute) => ({
         id: tribute.id,
-        label: shownLabel(tribute.label) ?? formatMessage(values.numbered, { number: tribute.slot }),
+        label: shownLabel(tribute.label) ?? formatMessage(values.numbered, { number: idNumber(tribute.id) }),
       })),
     ],
     () => liveTribute(ctx, read()) ?? '',

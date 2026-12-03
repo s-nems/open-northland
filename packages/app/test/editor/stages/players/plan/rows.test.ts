@@ -9,27 +9,27 @@ import {
 } from '../../../../../src/editor/stages/players/plan/rows.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
-/** Seat 2's plan: a sticky range condition at slot 3, a condition waiting for a signal the map lacks,
- *  a combination of slot 3, and two tasks waiting for slot 3. */
+/** Seat 2's plan: a sticky range condition `c3`, a condition waiting for a signal the map lacks, a
+ *  combination of `c3`, and two tasks waiting for `c3`. */
 const plan: ComputerSeat = {
   seat: 2,
   conditions: [
     {
-      slot: 3,
+      id: 'c3',
       kind: 'someoneInArea',
       sticky: true,
       area: 'a1',
       seat: 'any',
     },
     { kind: 'signalRaised', signal: 'sg6' },
-    { slot: 7, kind: 'combined', require: 'all', conditions: [3] },
+    { id: 'c7', kind: 'combined', require: 'all', conditions: ['c3'] },
   ],
   tasks: [
-    { kind: 'defend', weight: 10, condition: 3, area: 'a1', soldiers: { min: 1, max: 3 } },
+    { kind: 'defend', weight: 10, condition: 'c3', area: 'a1', soldiers: { min: 1, max: 3 } },
     {
       kind: 'attack',
       weight: 30,
-      condition: 3,
+      condition: 'c3',
       area: 'a1',
       soldiers: { min: 1, max: 3 },
       rally: 'p1',
@@ -48,11 +48,10 @@ async function reading(): Promise<PlanReading> {
   return {
     context,
     names: {
-      condition: conditionNames(plan, context, new Map()),
+      condition: conditionNames(plan, context),
       signal: () => undefined,
       orders: (orders) => orders,
     },
-    signals: new Map(),
     words: words.players.plan,
     seldomSeconds: 50,
     tag: 'pl',
@@ -107,7 +106,7 @@ describe("the plan's lines", () => {
     const created = {
       kind: 'spawnPeople',
       weight: 100,
-      condition: 3,
+      condition: 'c3',
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',

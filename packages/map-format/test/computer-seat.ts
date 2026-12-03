@@ -4,14 +4,14 @@ export function computerSeat(seat: number) {
     seat,
     switchedOff: ['roadBuild', 'guideBuild'],
     conditions: [
-      { kind: 'signalRaised', signal: 'sg1', raised: true },
-      { slot: 5, kind: 'combined', require: 'either', conditions: [4, 'always'] },
+      { kind: 'signalRaised', signal: 'sg4', raised: true },
+      { id: 'c5', kind: 'combined', require: 'either', conditions: ['sg4', 'always'] },
     ],
     tasks: [
       {
         kind: 'attack',
         weight: 1,
-        condition: 5,
+        condition: 'c5',
         area: 'a2',
         soldiers: { min: 5, max: 20 },
         rally: 'p1',

@@ -11,7 +11,6 @@ import {
   type MapRelationFlag,
   type MapScript,
   MapWeatherRectangle,
-  MISSION_TRIBUTE_SLOTS,
   PersonEquipment,
   PLACED_SCALE_FULL_PCT,
   PLAYER_COLOR_NAMES,
@@ -43,7 +42,7 @@ import {
   VehicleGroupId,
 } from '../ids.js';
 import { Modules } from '../modules/schema.js';
-import { ComputerSeat, ConditionSlot } from './computer.js';
+import { ComputerSeat } from './computer.js';
 import { ActionLine, ConditionLine } from './lines.js';
 import { ANIMAL_TRAITS, maskNameList, PERSON_TRAITS } from './masks.js';
 
@@ -89,11 +88,6 @@ export const SEAT_PLAYER_TYPES = {
   computer: 'ai',
   none: 'none',
 } as const satisfies Readonly<Record<z.infer<typeof SeatControl>, MapPlayerSlot['type']>>;
-const TributeSlot = z
-  .number()
-  .int()
-  .min(0)
-  .max(MISSION_TRIBUTE_SLOTS - 1);
 /** A person's and an animal's behavior: the traits it has, absent rather than none. */
 const PersonBehavior = maskNameList(PERSON_TRAITS, 1).optional();
 const AnimalBehavior = maskNameList(ANIMAL_TRAITS, 1).optional();
@@ -433,9 +427,9 @@ export const ScriptShape = z.strictObject({
   start: Start,
   places: z.array(Place).max(MAX_LONG_LIST_ENTRIES),
   groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
-  /** A signal raises every seat's `signalRaised` conditions that name it, at its slot. */
-  signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
-  tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
+  /** A signal raises every seat's `signalRaised` conditions that name it. */
+  signals: z.array(z.strictObject({ id: SignalId, label: Label.optional() })),
+  tributes: z.array(z.strictObject({ id: TributeId, label: Label.optional() })),
   /** Rules in run order: the folders' rules one after another. */
   folders: z.array(Folder).min(1),
   computer: setOf(ComputerSeat, bySeat),

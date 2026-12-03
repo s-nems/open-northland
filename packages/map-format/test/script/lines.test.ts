@@ -534,8 +534,8 @@ describe('lowering a typed line', () => {
       ]),
     ),
     rules: new Map([['r1', 7]]),
-    signals: new Map([['sg1', { slot: 7 }]]),
-    tributes: new Map([['tr1', { slot: 7 }]]),
+    signals: new Map([['sg7', { id: 'sg7' }]]),
+    tributes: new Map([['tr7', { id: 'tr7' }]]),
     subMaps: [],
   };
   const NUMBER = 7;
@@ -570,8 +570,8 @@ describe('lowering a typed line', () => {
     rule: 'r1',
     text: 't7',
     page: 'pg7',
-    tribute: 'tr1',
-    signal: 'sg1',
+    tribute: 'tr7',
+    signal: 'sg7',
     map: { campaign: 7, mission: 7 },
     separateMap: { campaign: 7, mission: 7 },
     stance: 'enemy',

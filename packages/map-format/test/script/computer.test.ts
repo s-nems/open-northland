@@ -9,20 +9,38 @@ const accepts = (fields: object) => ComputerSeat.safeParse({ ...seat, ...fields 
 describe('computer seats', () => {
   it('combines one condition for not, two for either and one to ten otherwise', () => {
     const combining = (require: string, conditions: unknown[]) =>
-      accepts({ conditions: [{ slot: 1, kind: 'combined', sticky: true, require, conditions }] });
-    expect(combining('not', [2])).toBe(true);
-    expect(combining('not', [2, 3])).toBe(false);
-    expect(combining('either', [2])).toBe(false);
+      accepts({ conditions: [{ id: 'c1', kind: 'combined', sticky: true, require, conditions }] });
+    expect(combining('not', ['c2'])).toBe(true);
+    expect(combining('not', ['c2', 'sg3'])).toBe(false);
+    expect(combining('either', ['c2'])).toBe(false);
     expect(combining('all', [])).toBe(false);
-    expect(combining('any', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 'never'])).toBe(false);
+    const eleven = Array.from({ length: 11 }, (_, at) => `c${at}`);
+    expect(combining('any', eleven.slice(1))).toBe(true);
+    expect(combining('any', eleven)).toBe(false);
+  });
+
+  it('names a condition c0..c99, and a reference by a condition id or a waited signal', () => {
+    const named = (id: unknown, conditions: unknown[] = ['always']) =>
+      accepts({ conditions: [{ id, kind: 'combined', require: 'any', conditions }] });
+    expect([named('c0'), named('c99'), named('c100'), named('c07'), named(7)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect([named('c1', ['sg99']), named('c1', ['sg100']), named('c1', [4])]).toEqual([true, false, false]);
+    const delay = (of: unknown) =>
+      accepts({ conditions: [{ id: 'c1', kind: 'delayedChange', of, delaySeconds: 1 }] });
+    expect([delay('c2'), delay('sg2'), delay(null), delay('always')]).toEqual([true, true, true, false]);
   });
 
   it('keeps an unfilled condition, combined condition or place as null', () => {
     const unfilled = { weight: 1, condition: null, area: null, soldiers: { min: 0 } };
-    const people = { kind: 'spawnPeople', weight: 1, condition: 5, tribe: 'frank', job: 'soldier' };
+    const people = { kind: 'spawnPeople', weight: 1, condition: 'c5', tribe: 'frank', job: 'soldier' };
     expect(
       accepts({
-        conditions: [{ slot: 1, kind: 'combined', require: 'not', conditions: [null] }],
+        conditions: [{ id: 'c1', kind: 'combined', require: 'not', conditions: [null] }],
         tasks: [
           { kind: 'defend', ...unfilled },
           { kind: 'attack', ...unfilled, rally: null, orders: 'attack' },
@@ -32,6 +50,28 @@ describe('computer seats', () => {
       }),
     ).toBe(true);
     expect(accepts({ tasks: [{ ...people, count: 4, once: true }] })).toBe(false);
+  });
+
+  it('spawns people only into a people group, and takes any building without a house type', () => {
+    const spawned = (people: string) =>
+      accepts({
+        tasks: [
+          {
+            kind: 'spawnPeople',
+            weight: 1,
+            condition: 'c5',
+            tribe: 'frank',
+            job: 'soldier',
+            point: 'p1',
+            people,
+            count: 1,
+          },
+        ],
+      });
+    expect([spawned('gp4'), spawned('gv4'), spawned('go4')]).toEqual([true, false, false]);
+    const building = (fields: object) =>
+      accepts({ conditions: [{ id: 'c1', kind: 'buildingInArea', area: 'a1', seat: 'any', ...fields }] });
+    expect([building({}), building({ houseType: 'farm' })]).toEqual([true, true]);
   });
 
   it('lists its switched-off parts in their table order and leaves an empty list out', () => {
@@ -54,7 +94,7 @@ describe('computer seats', () => {
     expect(accepts({ disabled: false })).toBe(false);
     expect(accepts({ planOnly: false })).toBe(false);
     const sticky = (value: boolean) =>
-      accepts({ conditions: [{ slot: 1, kind: 'seatMet', sticky: value, seer: 0, seen: 1 }] });
+      accepts({ conditions: [{ id: 'c1', kind: 'seatMet', sticky: value, seer: 0, seen: 1 }] });
     expect([sticky(true), sticky(false)]).toEqual([true, false]);
   });
 
@@ -70,13 +110,13 @@ describe('computer seats', () => {
 
   it('counts times in whole seconds up to a hundred hours, and names a signal by its id', () => {
     const timer = (seconds: number) =>
-      accepts({ conditions: [{ slot: 1, kind: 'timeSinceStart', seconds }] });
+      accepts({ conditions: [{ id: 'c1', kind: 'timeSinceStart', seconds }] });
     expect(timer(MAX_SCHEDULE_SECONDS)).toBe(true);
     expect(timer(MAX_SCHEDULE_SECONDS + 1)).toBe(false);
     expect(timer(1.5)).toBe(false);
     const signal = (fields: object) => accepts({ conditions: [{ kind: 'signalRaised', ...fields }] });
     expect(signal({ signal: 'sg3' })).toBe(true);
-    expect(signal({ signal: 'sg3', slot: 3 })).toBe(false);
+    expect(signal({ signal: 'sg3', id: 'c3' })).toBe(false);
     expect(signal({ signal: null })).toBe(false);
   });
 });

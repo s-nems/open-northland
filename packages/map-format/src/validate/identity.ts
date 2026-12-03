@@ -1,6 +1,6 @@
 import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
-import { conditionSlot, signalSlots } from '../script/computer.js';
+import { conditionRef, conditionSlot } from '../script/computer.js';
 import {
   type FindingDocument,
   type FindingPath,
@@ -67,20 +67,6 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       ['seat'],
       'identity.repeatedSeat',
       ({ seat }) => ({ seat }),
-    );
-  const slot = <Item extends { readonly slot: number }>(
-    at: FindingDocument,
-    list: FindingPath,
-    items: readonly Item[],
-  ) =>
-    unique(
-      at,
-      list,
-      items,
-      (item) => item.slot,
-      ['slot'],
-      'identity.repeatedSlot',
-      ({ slot }) => ({ slot }),
     );
   const value = (at: FindingDocument, list: FindingPath, items: readonly string[]) =>
     unique(
@@ -157,9 +143,7 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     id(at, ['places'], script.places);
     id(at, ['groups'], script.groups);
     id(at, ['signals'], script.signals);
-    slot(at, ['signals'], script.signals);
     id(at, ['tributes'], script.tributes);
-    slot(at, ['tributes'], script.tributes);
     id(at, ['units'], script.units);
     for (const [index, unit] of script.units.entries()) {
       if ('stock' in unit && unit.stock !== undefined) {
@@ -193,22 +177,26 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
       seenRules.add(rule.id);
     }
-    // A `signalRaised` condition holds its signal's slot; one naming no signal is the references'.
-    const signals = signalSlots(script.signals);
+    // A `signalRaised` condition holds its signal's slot, so a condition id of that number repeats it.
     for (const [index, computer] of script.computer.entries()) {
       value(at, ['computer', index, 'switchedOff'], computer.switchedOff ?? []);
-      const held = new Set<number>();
+      const held = new Map<number, string>();
       let repeats = 0;
       for (const [row, condition] of computer.conditions.entries()) {
-        const own = conditionSlot(condition, signals);
-        if (own === undefined) continue;
-        if (held.has(own)) {
-          const field = condition.kind === 'signalRaised' ? 'signal' : 'slot';
-          const path = ['computer', index, 'conditions', row, field];
-          refusals.push(refusal('identity.repeatedSlot', at, path, { slot: own }));
+        const ref = conditionRef(condition);
+        const slot = conditionSlot(condition);
+        const holder = held.get(slot);
+        if (holder !== undefined) {
+          const signal = condition.kind === 'signalRaised';
+          const path = ['computer', index, 'conditions', row, signal ? 'signal' : 'id'];
+          refusals.push(
+            holder === ref && !signal
+              ? refusal('identity.repeatedId', at, path, { id: ref })
+              : refusal('identity.repeatedSlot', at, path, { slot }),
+          );
           if (++repeats === MAX_REFUSED_ENTRIES) break;
         }
-        held.add(own);
+        held.set(slot, ref);
       }
     }
 

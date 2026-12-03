@@ -200,13 +200,13 @@ function subMaps(source: ChoiceSource): SlotChoice[] {
 
 /** Signals by name, the number the game knows each by beside it. */
 function numbered(
-  rows: readonly { readonly id: string; readonly slot: number; readonly label?: string | undefined }[],
+  rows: readonly { readonly id: string; readonly label?: string | undefined }[],
   unnamed: string,
   slotWords: string,
 ): SlotChoice[] {
-  return rows.map(({ id, slot, label }) => ({
+  return rows.map(({ id, label }) => ({
     label: shownLabel(label) ?? unnamed,
-    detail: formatMessage(slotWords, { slot }),
+    detail: formatMessage(slotWords, { slot: idNumber(id) }),
     value: id,
   }));
 }
@@ -278,12 +278,12 @@ export function slotChoices(
     case 'page':
       return source.pages.map((page) => ({ label: shownMapText(page.label), value: page.id }));
     case 'tribute':
-      return source.script.tributes.map(({ id, slot, label }) => ({
+      return source.script.tributes.map(({ id, label }) => ({
         label:
           shownLabel(label) ??
           tributeAsks(source.index, id, reading.names, askWords(source.words)) ??
           slots.tributeUnnamed,
-        detail: formatMessage(slots.slot, { slot }),
+        detail: formatMessage(slots.slot, { slot: idNumber(id) }),
         value: id,
       }));
     case 'signal':

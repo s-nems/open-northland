@@ -67,7 +67,7 @@ export interface ThingDetail<Thing> {
 
 /** What deleting a thing says: the dialog's title and button, the toast after it, the dialog's count of
  *  the lines that name it, what else the deletion leaves as it is, and what it says of the computer
- *  plans that name the thing, with `{seats}`; or why the thing cannot go now, which a toast says. */
+ *  plans that name the thing, with `{seats}`. */
 export interface ThingDeleting {
   readonly title: string;
   readonly confirm: string;
@@ -75,7 +75,6 @@ export interface ThingDeleting {
   readonly lines: PluralForms;
   readonly notes: readonly string[];
   readonly computer?: string;
-  readonly refused?: string;
 }
 
 /** What a row of a tab says of a thing beside the rules that use it: its name and a line of detail. */
@@ -291,10 +290,6 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     const thing = thingOf(id);
     if (thing === undefined) return;
     const said = spec.deleting(thing);
-    if (said.refused !== undefined) {
-      deps.toast(said.refused);
-      return;
-    }
     const seats = computerUsers(index, id);
     const notes =
       said.computer === undefined || seats.length === 0

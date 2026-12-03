@@ -87,8 +87,6 @@ export const signals = {
     lines: plural('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
     waits: 'The computer conditions that wait for this signal go with it: {conditions}.',
     emptied: 'What waited for them will need filling in: {rows}.',
-    counted:
-      'This signal cannot be deleted: other conditions count time from the conditions that wait for it: {rows}. Change those first.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Delete the tribute',
     confirmSignal: 'Delete the signal',

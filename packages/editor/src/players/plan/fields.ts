@@ -1,12 +1,19 @@
 import { INT32_MAX, MAX_SCHEDULE_SECONDS, type Seat } from '@open-northland/data';
-import { type ComputerSeat, FORMAT_AI_UNIT_LIMIT, type SignalId } from '@open-northland/map-format';
+import {
+  type ComputerSeat,
+  type ConditionId,
+  type ConditionRef,
+  FORMAT_AI_UNIT_LIMIT,
+  type SignalId,
+} from '@open-northland/map-format';
 import type { Bounds } from '../../rules/modules/module.js';
 
 export type PlanCondition = ComputerSeat['conditions'][number];
 export type PlanTask = ComputerSeat['tasks'][number];
 export type ConditionKind = PlanCondition['kind'];
 export type TaskKind = PlanTask['kind'];
-/** What a task or a combined condition waits for: a condition's slot, `always`, `never`, or unfilled. */
+/** What a task or a combined condition waits for: a condition of the seat by its id or the signal it
+ *  waits for, `always`, `never`, or unfilled. */
 export type PlanRef = PlanTask['condition'];
 
 /** The conditions a plan offers, in the order the picker lists them. */
@@ -82,49 +89,47 @@ const NEW_ROW = {
 const ONE_OFF_WEIGHT = 100;
 
 /**
- * A new condition of `kind` at `slot`: a place and a combined reference unfilled, a seat the plan's own
- * or the other one the map has, a delay counted from `of`, the first other condition, a signal
- * `defaults.signal`, whose slot the condition takes. Null for a delay without a condition to count
- * from and a signal condition without a signal.
+ * A new condition of `kind` named `id`: a place and a combined reference unfilled, a seat the plan's
+ * own or the other one the map has, any building, a delay counted from `of`, the first other condition,
+ * a signal `defaults.signal`, which names the condition in place of `id`. Null for a delay without a
+ * condition to count from and a signal condition without a signal.
  */
 export function blankCondition(
   kind: ConditionKind,
-  slot: number,
-  of: number | null,
+  id: ConditionId,
+  of: ConditionRef | null,
   defaults: RowDefaults,
 ): PlanCondition | null {
   const { seat, other } = defaults;
   switch (kind) {
     case 'always':
-      return { slot, kind };
+      return { id, kind };
     case 'timeSinceStart':
-      return { slot, kind, seconds: NEW_ROW.waitSeconds };
+      return { id, kind, seconds: NEW_ROW.waitSeconds };
     case 'timerCycle':
       return {
-        slot,
+        id,
         kind,
         delaySeconds: 0,
         activeSeconds: NEW_ROW.minuteSeconds,
         inactiveSeconds: NEW_ROW.minuteSeconds,
       };
     case 'combined':
-      return { slot, kind, require: 'all', conditions: [null] };
+      return { id, kind, require: 'all', conditions: [null] };
     case 'delayedChange':
-      // A delay counts from another condition, which a plan without one lacks.
-      if (of === null) return null;
-      return { slot, kind, of, delaySeconds: NEW_ROW.minuteSeconds };
+      return { id, kind, of, delaySeconds: NEW_ROW.minuteSeconds };
     case 'stanceIs':
-      return { slot, kind, from: other, to: seat, stance: 'enemy' };
+      return { id, kind, from: other, to: seat, stance: 'enemy' };
     case 'someoneInArea':
-      return { slot, kind, area: null, seat: 'any', enemiesOnly: true };
+      return { id, kind, area: null, seat: 'any', enemiesOnly: true };
     case 'buildingInArea':
-      return { slot, kind, area: null, seat: 'any', enemiesOnly: true, houseType: 'any' };
+      return { id, kind, area: null, seat: 'any', enemiesOnly: true };
     case 'seatMet':
-      return { slot, kind, seer: seat, seen: other };
+      return { id, kind, seer: seat, seen: other };
     case 'seatDefeated':
-      return { slot, kind, seat: other };
+      return { id, kind, seat: other };
     case 'soldierCount':
-      return { slot, kind, seat, count: NEW_ROW.soldiers };
+      return { id, kind, seat, count: NEW_ROW.soldiers };
     case 'signalRaised':
       return defaults.signal === null ? null : { kind, signal: defaults.signal };
   }
@@ -167,7 +172,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
 /**
  * What a field of a row takes, which says the control that edits it: a condition reference, the one
  * condition a delay counts from, a seat (with `any`, every other seat, where the row takes it), a place,
- * a building type or `any`, a job, a tribe, a group of people or none, an attitude, the soldiers'
+ * a building type or any, a job, a tribe, a group of people or none, an attitude, the soldiers'
  * orders, how a combined condition counts its conditions, a signal, a number offered within `offered`
  * and stored within the format's bounds, or a time in seconds. Null for a flag, which the row's words
  * read, and for a field the row has not.
@@ -261,10 +266,17 @@ const ANY_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', '
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
-/** A field a row holds, or may hold: spawned people's group and a task's bounds of soldiers, of which
- *  the cap is optional. */
+/** The optional fields of a row that a control edits: a building condition's house type and spawned
+ *  people's group. */
+const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
+  buildingInArea: 'houseType',
+  spawnPeople: 'people',
+};
+
+/** A field a row holds, or may hold: an optional field and a task's bounds of soldiers, of which the
+ *  cap is optional. */
 const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
-  field in row || (field === 'group' && row.kind === 'spawnPeople') || isSoldierBound(row, field);
+  field in row || OPTIONAL_FIELDS[row.kind] === field || isSoldierBound(row, field);
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
   if (!holdsField(row, field) && combinedIndex(field) === null) return null;
@@ -282,7 +294,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'job':
     case 'tribe':
       return { kind: field };
-    case 'group':
+    case 'people':
       return { kind: 'group' };
     case 'require':
       return { kind: 'require' };

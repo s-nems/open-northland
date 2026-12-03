@@ -91,8 +91,6 @@ export const signals = {
     ),
     waits: 'Znikną warunki komputerów, które czekają na ten sygnał: {conditions}.',
     emptied: 'Trzeba będzie uzupełnić to, co na nie czekało: {rows}.',
-    counted:
-      'Tego sygnału nie da się usunąć: od warunków, które na niego czekają, liczą czas inne warunki: {rows}. Najpierw je zmień.',
     seatRow: '{seat}, {row}',
     confirmTribute: 'Usuń trybut',
     confirmSignal: 'Usuń sygnał',

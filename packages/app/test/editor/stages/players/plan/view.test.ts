@@ -14,8 +14,8 @@ import {
 
 usePlayersStageDom();
 
-/** Seat 1's plan: soldiers of seat 7, which the map lacks, at slot 2; a delay at slot 4 counted from
- *  slot 2; a task defending area a1 while slot 2 holds, and one while slot 4 holds. */
+/** Seat 1's plan: soldiers of seat 7, which the map lacks, as `c2`; a delay `c4` counted from `c2`; a
+ *  task defending area a1 while `c2` holds, and one while `c4` holds. */
 const PLANNED = {
   seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
   places: [{ id: 'a1', kind: 'area', hx: 20, hy: 20, range: 4, label: 'Brama' }],
@@ -23,17 +23,17 @@ const PLANNED = {
     {
       seat: 1,
       conditions: [
-        { slot: 2, kind: 'soldierCount', count: 5, seat: 7 },
+        { id: 'c2', kind: 'soldierCount', count: 5, seat: 7 },
         {
-          slot: 4,
+          id: 'c4',
           kind: 'delayedChange',
-          of: 2,
+          of: 'c2',
           delaySeconds: 60,
         },
       ],
       tasks: [
-        { kind: 'defend', weight: 10, condition: 2, area: 'a1', soldiers: { min: 1, max: 4 } },
-        { kind: 'defend', weight: 10, condition: 4, area: 'a1', soldiers: { min: 1, max: 4 } },
+        { kind: 'defend', weight: 10, condition: 'c2', area: 'a1', soldiers: { min: 1, max: 4 } },
+        { kind: 'defend', weight: 10, condition: 'c4', area: 'a1', soldiers: { min: 1, max: 4 } },
       ],
     },
   ],
@@ -77,7 +77,7 @@ describe('the computer plan', () => {
     );
   });
 
-  it('takes a pick as one undo step with the keyboard back on its slot, and refuses a removal a delay needs', async () => {
+  it('takes a pick as one undo step with the keyboard back on its slot, and a removal empties what named the row', async () => {
     const { model, history } = await openPlayersStage(PLANNED, 'scenario');
     const before = JSON.stringify(model.main.script);
     click(control('seat.1.number') as Element);
@@ -94,9 +94,10 @@ describe('the computer plan', () => {
     expect(JSON.stringify(model.main.script)).toBe(before);
     await drawn();
     click(planControl('conditions:0:remove') as Element);
-    expect(document.querySelector('.editor-plan .editor-fieldnote:not([hidden])')?.textContent).toBe(
-      'Najpierw zmień warunki, które liczą czas od tego: warunek 5.',
-    );
+    const [plan] = model.main.script.computer;
+    expect(plan?.conditions).toEqual([{ id: 'c4', kind: 'delayedChange', of: null, delaySeconds: 60 }]);
+    expect(plan?.tasks.map((task) => task.condition)).toEqual([null, 'c4']);
+    history.undo();
     expect(JSON.stringify(model.main.script)).toBe(before);
   });
 
@@ -170,7 +171,7 @@ describe('the computer plan', () => {
     const remove = planControl('actions:0:remove') as HTMLElement;
     remove.focus();
     remove.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
-    expect(model.main.script.computer[0]?.tasks.map((task) => task.condition)).toEqual([4, 2]);
+    expect(model.main.script.computer[0]?.tasks.map((task) => task.condition)).toEqual(['c4', 'c2']);
     expect(document.activeElement).toBe(planControl('actions:1:remove'));
     click(planControl('actions:add') as Element);
     const attack = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find(

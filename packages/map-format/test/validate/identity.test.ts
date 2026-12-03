@@ -54,14 +54,8 @@ describe('identity stage', () => {
         { id: 'go5', kind: 'animals' },
       ],
       units: [PERSON, PERSON],
-      signals: [
-        { id: 'sg1', slot: 1 },
-        { id: 'sg1', slot: 2 },
-      ],
-      tributes: [
-        { id: 'tr1', slot: 1 },
-        { id: 'tr1', slot: 2 },
-      ],
+      signals: [{ id: 'sg1' }, { id: 'sg1' }],
+      tributes: [{ id: 'tr1' }, { id: 'tr1' }],
       folders: [
         { id: 'f1', rules: [rule('r1', [], [])] },
         { id: 'f1', rules: [rule('r1', [], [])] },
@@ -83,35 +77,28 @@ describe('identity stage', () => {
     expect(refused({ folders: [{ id: 'f1', rules }] })).toHaveLength(MAX_REFUSED_ENTRIES);
   });
 
-  it('holds one signal and one tribute per slot, and one condition per slot of a computer seat', () => {
+  it('holds one condition per slot of a computer seat, a waited signal taking its own', () => {
     const fields = {
-      signals: [
-        { id: 'sg1', slot: 4 },
-        { id: 'sg2', slot: 4 },
-        { id: 'sg3', slot: 6 },
-      ],
-      tributes: [
-        { id: 'tr1', slot: 0 },
-        { id: 'tr2', slot: 0 },
-      ],
+      signals: [{ id: 'sg3' }, { id: 'sg6' }],
       computer: [
         {
           ...computerSeat(0),
           tasks: [],
           conditions: [
-            { slot: 4, kind: 'always' },
-            { slot: 4, kind: 'timeSinceStart', seconds: 1 },
-            { slot: 6, kind: 'always' },
+            { id: 'c4', kind: 'always' },
+            { id: 'c4', kind: 'timeSinceStart', seconds: 1 },
+            { id: 'c3', kind: 'always' },
             { kind: 'signalRaised', signal: 'sg3' },
+            { kind: 'signalRaised', signal: 'sg6' },
+            { kind: 'signalRaised', signal: 'sg6' },
           ],
         },
       ],
     };
     expect(refused(fields)).toEqual([
-      'identity.repeatedSlot @ script signals.1.slot',
-      'identity.repeatedSlot @ script tributes.1.slot',
-      'identity.repeatedSlot @ script computer.0.conditions.1.slot',
+      'identity.repeatedId @ script computer.0.conditions.1.id',
       'identity.repeatedSlot @ script computer.0.conditions.3.signal',
+      'identity.repeatedSlot @ script computer.0.conditions.5.signal',
     ]);
   });
 

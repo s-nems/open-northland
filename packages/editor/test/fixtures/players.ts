@@ -47,6 +47,6 @@ export const oneSeatScript = (units: readonly Unit[], fields: Readonly<Record<st
 /** A plan of `seat` holding one condition, so it is not blank. */
 export const heldPlan = (seat: number) => ({
   seat,
-  conditions: [{ slot: 1, kind: 'always' }],
+  conditions: [{ id: 'c1', kind: 'always' }],
   tasks: [],
 });

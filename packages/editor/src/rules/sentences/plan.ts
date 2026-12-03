@@ -1,10 +1,10 @@
 import {
-  AI_ANY_HOUSE,
   type AiCondition,
   type AiTask,
   type ComputerSeat,
+  type ConditionRef,
+  conditionRef,
   conditionSlot,
-  type SignalSlots,
 } from '@open-northland/map-format';
 import {
   combinedField,
@@ -25,9 +25,9 @@ type Orders = Extract<AiTask, { kind: 'attack' }>['orders'];
 /** What a plan's sentences name beyond a rule's: the plan's own conditions, the map's signals and
  *  the game's words for a soldier's orders. */
 export interface PlanNames {
-  /** The condition at `slot` as a reference reads it, its name or its number; undefined for a slot
-   *  no condition holds. */
-  condition(slot: number): string | undefined;
+  /** The condition `ref` names as a reference reads it, its name or its number; undefined for a
+   *  condition the plan lacks. */
+  condition(ref: ConditionRef): string | undefined;
   /** The signal `id` names, by its name or its slot; undefined for one the map lacks. */
   signal(id: string): Numbered | undefined;
   /** The orders the game names in its soldier panel. */
@@ -43,7 +43,7 @@ interface PlanRendering {
   readonly words: PlanVocabulary;
 }
 
-const GROUP_FIELD = 'group';
+const PEOPLE_FIELD = 'people';
 const ORDERS_FIELD = 'orders';
 /** The field a combined condition's `{conditions}` stands for. */
 const COMBINED = 'conditions';
@@ -103,14 +103,12 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'rally':
       return placeText(String(value), context);
     case 'houseType':
-      return value === AI_ANY_HOUSE
-        ? words.values.anyHouse
-        : context.names.content('houseType', String(value));
+      return value === undefined ? words.values.anyHouse : context.names.content('houseType', String(value));
     case 'job':
       return context.names.content('job', String(value));
     case TRIBE_FIELD:
       return context.names.content('tribe', String(value));
-    case GROUP_FIELD:
+    case PEOPLE_FIELD:
       return value === undefined ? null : groupText(String(value), context);
     case 'stance':
       return context.names.stance(value as 'friend' | 'neutral' | 'enemy');
@@ -119,7 +117,7 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'require':
       return words.require[value as keyof PlanVocabulary['require']];
     case 'of':
-      return refText(value as number, { names, words });
+      return refText(value as ConditionRef, { names, words });
     case 'seconds':
     case 'delaySeconds':
     case 'activeSeconds':
@@ -219,25 +217,21 @@ export function planTaskSentence(
  *  another condition changes. */
 const FIRST_NUMBER = 1;
 
-/** How a reference to each slot of `plan` reads: a condition's name in quotes, or its number, which
- *  stays the condition's while the list around it changes; a signal condition holds its signal's
- *  slot of `signals`. */
+/** How a reference to each condition of `plan` reads: its name in quotes, or the number of its slot,
+ *  which stays the condition's while the list around it changes. */
 export function conditionNames(
   plan: ComputerSeat,
   context: SentenceContext,
-  signals: SignalSlots,
-): (slot: number) => string | undefined {
+): (ref: ConditionRef) => string | undefined {
   const { values, plan: words } = context.vocabulary;
   const named = new Map(
-    plan.conditions.flatMap((row) => {
-      const slot = conditionSlot(row, signals);
-      if (slot === undefined) return [];
+    plan.conditions.map((row) => {
       const text =
         row.label === undefined
-          ? fill(words.values.condition, { number: slot + FIRST_NUMBER })
+          ? fill(words.values.condition, { number: conditionSlot(row) + FIRST_NUMBER })
           : fill(values.quoted, { text: row.label });
-      return [[slot, text] as const];
+      return [conditionRef(row), text] as const;
     }),
   );
-  return (slot) => named.get(slot);
+  return (ref) => named.get(ref);
 }

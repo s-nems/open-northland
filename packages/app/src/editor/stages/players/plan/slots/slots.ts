@@ -31,7 +31,7 @@ import { typedContent } from './typed.js';
 
 /** A created person's optional tribe and group. */
 const TRIBE = 'tribe';
-const GROUP = 'group';
+const GROUP = 'people';
 
 /** A slot of a plan's line the author opened. */
 export interface PlanSlotTarget {

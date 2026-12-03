@@ -1,7 +1,7 @@
 import type { Seat } from '@open-northland/data';
 import { type PlanRefusal, seatPlan } from '@open-northland/editor/players';
 import { conditionNames, type PlanNames } from '@open-northland/editor/rules';
-import { type ComputerSeat, type SignalSlots, signalSlots } from '@open-northland/map-format';
+import { type ComputerSeat, idNumber } from '@open-northland/map-format';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
 import type { RuleReading } from '../../../reading/reading.js';
@@ -19,7 +19,6 @@ export interface ShownPlan {
   /** The plan shown, as the script holds it, or blank. */
   plan(): ComputerSeat;
   names(): PlanNames;
-  signals(): SignalSlots;
   planReading(): PlanReading;
   /** The words of a refusal of the plan. */
   refusal(change: PlanRefusal): string;
@@ -31,15 +30,14 @@ export function shownPlan(ctx: PlayersContext, reading: RuleReading, seat: () =>
   const tag = bcp47Tag();
   const hud = messages().hud;
   const plan = (): ComputerSeat => seatPlan(ctx.scope.script, seat() ?? 0);
-  const slotsOf = () => signalSlots(ctx.scope.script.signals);
   const names = (): PlanNames => {
     const current = plan();
     const { signals } = ctx.scope.script;
     return {
-      condition: conditionNames(current, reading.context, slotsOf()),
+      condition: conditionNames(current, reading.context),
       signal: (id) => {
         const signal = signals.find((each) => each.id === id);
-        return signal === undefined ? undefined : { label: signal.label, number: signal.slot };
+        return signal === undefined ? undefined : { label: signal.label, number: idNumber(signal.id) };
       },
       orders: (orders) => hud[orders],
     };
@@ -48,16 +46,13 @@ export function shownPlan(ctx: PlayersContext, reading: RuleReading, seat: () =>
     seat,
     plan,
     names,
-    signals: slotsOf,
     planReading: () => ({
       context: reading.context,
       names: names(),
-      signals: slotsOf(),
       words: own,
       seldomSeconds: SELDOM_SECONDS,
       tag,
     }),
-    refusal: (change) =>
-      planRefusalText(own.refusals, change, plan(), names(), words.rules.vocabulary.values.list),
+    refusal: (change) => planRefusalText(own.refusals, change),
   };
 }

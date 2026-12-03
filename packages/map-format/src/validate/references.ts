@@ -1,7 +1,7 @@
 import { type AssetKind, assetKindOf } from '../assets.js';
 import type { MapDocuments } from '../files.js';
 import { moduleTexts } from '../modules/texts.js';
-import { computerReferences } from '../script/computer.js';
+import { computerReferences, conditionRef } from '../script/computer.js';
 import type { Group, ScriptDocument, Unit } from '../script/document.js';
 import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../script/lines.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
@@ -124,11 +124,15 @@ export function referenceRefusals(
       }
     }
     for (const [index, computer] of script.computer.entries()) {
+      const conditions = new Set<string>(computer.conditions.map(conditionRef));
       for (const reference of computerReferences(computer)) {
         const path = ['computer', index, ...reference.path];
         if (reference.names === 'group') known(path, reference.value, ids.groups);
         else if (reference.names === 'signal') known(path, reference.value, ids.signals);
-        else if (reference.names === 'condition') filled(path, reference.value, () => {});
+        else if (reference.names === 'condition')
+          filled(path, reference.value, (ref) => {
+            if (ref !== 'always' && ref !== 'never') known(path, ref, conditions);
+          });
         else filled(path, reference.value, (place) => named(path, 'place', place));
       }
     }

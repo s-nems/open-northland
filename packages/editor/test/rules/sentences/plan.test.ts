@@ -11,32 +11,31 @@ import { testContext } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
 
-/** Seat 2's plan: an unnamed condition at slot 7, then one named „Gate” at slot 4. */
+/** Seat 2's plan: an unnamed condition `c7`, then one named „Gate”, `c4`. */
 const plan: ComputerSeat = {
   seat: 2,
   conditions: [
     {
-      slot: 7,
+      id: 'c7',
       kind: 'buildingInArea',
       sticky: true,
       area: 'a1',
       seat: 'any',
       enemiesOnly: true,
-      houseType: 'any',
     },
     {
-      slot: 4,
+      id: 'c4',
       kind: 'combined',
       label: 'Gate',
       require: 'any',
-      conditions: [7, 'always', null, 30],
+      conditions: ['c7', 'always', null, 'c30'],
     },
   ],
   tasks: [],
 };
 
 const names: PlanNames = {
-  condition: conditionNames(plan, context, new Map()),
+  condition: conditionNames(plan, context),
   signal: (id) => (id === 'sg1' ? { label: 'Horn', number: 12 } : undefined),
   orders: (orders) => `game ${orders}`,
 };
@@ -46,7 +45,7 @@ const task = (row: ComputerSeat['tasks'][number]) =>
   sentenceText(planTaskSentence(row, plan.seat, context, names));
 
 describe('plan sentences', () => {
-  it('name a condition by its name or a number its slot keeps, and a slot no condition holds as missing', () => {
+  it('name a condition by its name or a number its slot keeps, and one the plan lacks as missing', () => {
     expect(plan.conditions.map(condition)).toEqual([
       'house any=another player area=120, 88 (range 3 hexes (few)) type=any building +enemies +sticky',
       'any of: condition 8, always, …, no such condition',
@@ -57,22 +56,22 @@ describe('plan sentences', () => {
     const defend = {
       kind: 'defend',
       weight: 5,
-      condition: 4,
+      condition: 'c4',
       area: null,
       soldiers: { min: 1, max: 3 },
     } as const;
     expect(task(defend)).toBe('while "Gate": defend area=… min=1 max=3 weight=5');
     expect(task({ ...defend, condition: 'always' })).toBe('all match: defend area=… min=1 max=3 weight=5');
-    expect(task({ kind: 'disband', condition: 7 })).toBe('when condition 8: let go');
+    expect(task({ kind: 'disband', condition: 'c7' })).toBe('when condition 8: let go');
     expect(task({ kind: 'disband', condition: 'always' })).toBe('at once: let go');
     expect(task({ kind: 'disband', condition: null })).toBe('…: let go');
   });
 
   it("read times in minutes and seconds, a seat the roster lacks and the soldiers stance in the game's words", () => {
     expect(
-      condition({ slot: 1, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 }),
+      condition({ id: 'c1', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 }),
     ).toBe('timer delay=0 s on=1 min off=8 min 53 s');
-    expect(condition({ slot: 1, kind: 'seatDefeated', seat: 6 })).toBe('dead player=6');
+    expect(condition({ id: 'c1', kind: 'seatDefeated', seat: 6 })).toBe('dead player=6');
     expect(
       task({
         kind: 'attack',
@@ -105,13 +104,13 @@ describe('plan sentences', () => {
       );
     expect(parts(create)).toEqual([
       ['tribe', false],
-      ['group', false],
+      ['people', false],
     ]);
-    expect(parts({ ...create, tribe: 'frank', group: 'gp200' })).toEqual([
+    expect(parts({ ...create, tribe: 'frank', people: 'gp200' })).toEqual([
       ['tribe', true],
-      ['group', true],
+      ['people', true],
     ]);
-    expect(task({ ...create, group: 'gp200' })).toBe(
+    expect(task({ ...create, people: 'gp200' })).toBe(
       'at once: create count=3 job=job:soldier point="Beach" group="Wave" +once',
     );
   });
@@ -133,11 +132,11 @@ describe('plan sentences', () => {
     expect(task({ ...defend, inactive: true })).toBe('all match: defend area=… min=1 max=any weight=5 +off');
   });
 
-  it("number a signal condition by its signal's slot", () => {
+  it("name a signal condition by its signal and number it by the signal's slot", () => {
     const waiting: ComputerSeat = {
       ...plan,
       conditions: [{ kind: 'signalRaised', signal: 'sg1' }],
     };
-    expect(conditionNames(waiting, context, new Map([['sg1', 12]]))(12)).toBe('condition 13');
+    expect(conditionNames(waiting, context)('sg1')).toBe('condition 2');
   });
 });

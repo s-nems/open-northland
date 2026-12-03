@@ -33,9 +33,9 @@ export interface LineScope {
   readonly groups: ReadonlyMap<string, Group>;
   /** Each rule's index in run order. */
   readonly rules: ReadonlyMap<string, number>;
-  /** Each signal's and tribute's slot. */
-  readonly signals: ReadonlyMap<string, { readonly slot: number }>;
-  readonly tributes: ReadonlyMap<string, { readonly slot: number }>;
+  /** The signals and tributes, whose ids carry their slots. */
+  readonly signals: ReadonlyMap<string, { readonly id: string }>;
+  readonly tributes: ReadonlyMap<string, { readonly id: string }>;
   /** The map's sub-maps, in the order the lowered pairs number them from 1. */
   readonly subMaps: readonly string[];
 }
@@ -147,10 +147,10 @@ function lowerField(
       params[first] = idNumber(String(value));
       return;
     case 'tribute':
-      params[first] = named(scope.tributes, String(value), where).slot;
+      params[first] = idNumber(named(scope.tributes, String(value), where).id);
       return;
     case 'signal':
-      params[first] = named(scope.signals, String(value), where).slot;
+      params[first] = idNumber(named(scope.signals, String(value), where).id);
       return;
     case 'map':
     case 'separateMap': {

@@ -85,10 +85,10 @@ function appended<Id extends string, Row>(
   return { ...edit(script, put(inserted(rows, rows.length, row(id), max)), step), id, refused: null };
 }
 
-/** The lowest slot below `slots` no row of `rows` takes; null when every one is taken. */
-function freeSlot(rows: readonly { readonly slot: number }[], slots: number): number | null {
+/** The lowest slot below `slots` no id of `rows` carries; null when every one is taken. */
+function freeSlot(rows: readonly { readonly id: string }[], slots: number): number | null {
   const slot = lowestFree(
-    rows.map((row) => row.slot),
+    rows.map((row) => idNumber(row.id)),
     FIRST_SLOT,
   );
   return slot < slots ? slot : null;
@@ -178,11 +178,8 @@ export function addTribute(script: ScriptDocument, label: string | undefined): N
 
 /** The script with a new tribute named `label` at slot `slot`, which no tribute takes yet. */
 function addTributeAt(script: ScriptDocument, slot: number, label: string | undefined): NewThing<TributeId> {
-  const id = freeId(
-    'tr',
-    script.tributes.map((tribute) => tribute.id),
-  );
-  const row = (free: TributeId) => named({ id: free, slot }, label);
+  const id: TributeId = `tr${slot}`;
+  const row = (free: TributeId) => named({ id: free }, label);
   const put = (tributes: ScriptDocument['tributes']) => ({ ...script, tributes });
   return appended(script, script.tributes, MAX_LIST_ENTRIES, id, row, put, 'newTribute');
 }
@@ -200,11 +197,8 @@ export function addSignalAt(
   slot: number,
   label: string | undefined,
 ): NewThing<SignalId> {
-  const id = freeId(
-    'sg',
-    script.signals.map((signal) => signal.id),
-  );
-  const row = (free: SignalId) => named({ id: free, slot }, label);
+  const id: SignalId = `sg${slot}`;
+  const row = (free: SignalId) => named({ id: free }, label);
   const put = (signals: ScriptDocument['signals']) => ({ ...script, signals });
   return appended(script, script.signals, MAX_LIST_ENTRIES, id, row, put, 'newSignal');
 }

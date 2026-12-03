@@ -10,10 +10,9 @@ import {
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import { FORMAT_AI_UNIT_LIMIT } from '../defaults.js';
-import { idNumber } from '../ids.js';
+import { type ConditionRef, idNumber } from '../ids.js';
 import {
   AI_ALWAYS_REFERENCE,
-  AI_ANY_HOUSE,
   AI_ANY_HOUSE_TYPE,
   AI_ATTACK_ORDERS,
   AI_COMBINATORS,
@@ -27,15 +26,16 @@ import type { LoweringNames } from './names.js';
 import { filled, named } from './refusal.js';
 
 type Scope = Pick<LineScope, 'places' | 'groups' | 'signals'>;
-type AiRef = number | 'always' | 'never' | null;
+type AiRef = ConditionRef | 'always' | 'never' | null;
 
 /** A plan time in seconds as the game's ticks. */
 const ticks = (seconds: number): number => seconds * MAP_AI_TICKS_PER_SECOND;
 
+/** A reference as the slot it names, or the loader's number of a fixed answer. */
 function reference(ref: AiRef, where: string): number {
   const value = filled(ref, where);
   if (value === 'always') return AI_ALWAYS_REFERENCE;
-  return value === 'never' ? AI_NEVER_REFERENCE : value;
+  return value === 'never' ? AI_NEVER_REFERENCE : idNumber(value);
 }
 
 /** The script player a range condition counts: `any` is player 20. */
@@ -55,10 +55,10 @@ function lowerCondition(
   where: string,
 ): MapAiCondition {
   if (condition.kind === 'signalRaised') {
-    const { slot } = named(scope.signals, condition.signal, `${where}.signal`);
-    return { kind: 'onExternal', slot, raised: condition.raised === true };
+    const { id } = named(scope.signals, condition.signal, `${where}.signal`);
+    return { kind: 'onExternal', slot: idNumber(id), raised: condition.raised === true };
   }
-  const { slot } = condition;
+  const slot = idNumber(condition.id);
   const sticky = 'sticky' in condition && condition.sticky === true;
   switch (condition.kind) {
     case 'always':
@@ -78,7 +78,7 @@ function lowerCondition(
         kind: 'onConditionChangeDelayed',
         slot,
         sticky,
-        source: condition.of,
+        source: reference(condition.of, `${where}.of`),
         onActivation: condition.onDeactivation !== true,
         delayTicks: ticks(condition.delaySeconds),
       };
@@ -98,7 +98,7 @@ function lowerCondition(
       };
     case 'buildingInArea': {
       const houseType =
-        condition.houseType === AI_ANY_HOUSE
+        condition.houseType === undefined
           ? AI_ANY_HOUSE_TYPE
           : names.houseType(condition.houseType, `${where}.houseType`);
       return {
@@ -177,9 +177,9 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         x: point.hx,
         y: point.hy,
         missionId:
-          task.group === undefined
+          task.people === undefined
             ? UNTAGGED_GROUP_NUMBER
-            : idNumber(named(scope.groups, task.group, `${where}.group`).id),
+            : idNumber(named(scope.groups, task.people, `${where}.people`).id),
         count: task.count,
         once: task.once === true,
       };

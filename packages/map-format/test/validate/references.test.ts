@@ -39,13 +39,14 @@ describe('references stage', () => {
     ]);
   });
 
-  it('refuses a computer seat with an unfilled condition, combined condition or place', () => {
+  it('refuses a computer seat with an unfilled condition, combined condition, delay or place', () => {
     const computer = {
       ...computerSeat(0),
       idleArea: null,
       conditions: [
-        { slot: 1, kind: 'combined', require: 'any', conditions: [7, null] },
-        { slot: 2, kind: 'someoneInArea', area: null, seat: 'any' },
+        { id: 'c1', kind: 'combined', require: 'any', conditions: ['c2', null] },
+        { id: 'c2', kind: 'someoneInArea', area: null, seat: 'any' },
+        { id: 'c3', kind: 'delayedChange', of: null, delaySeconds: 1 },
       ],
       tasks: [
         {
@@ -73,6 +74,7 @@ describe('references stage', () => {
       'references.emptyField @ script computer.0.idleArea',
       'references.emptyField @ script computer.0.conditions.0.conditions.1',
       'references.emptyField @ script computer.0.conditions.1.area',
+      'references.emptyField @ script computer.0.conditions.2.of',
       'references.emptyField @ script computer.0.tasks.0.condition',
       'references.emptyField @ script computer.0.tasks.0.area',
       'references.emptyField @ script computer.0.tasks.0.rally',
@@ -194,8 +196,24 @@ describe('references stage', () => {
       'references.dangling @ script computer.0.tasks.0.area',
       'references.dangling @ script computer.0.tasks.0.rally',
     ]);
-    const signals = [{ id: 'sg1', slot: 4 }];
+    const signals = [{ id: 'sg3' }, { id: 'sg4' }];
     expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA], signals })).toEqual([]);
+  });
+
+  it("names only the seat's own conditions and the signals it waits for", () => {
+    const seat = computerSeat(0);
+    const conditions = [
+      ...seat.conditions,
+      { id: 'c1', kind: 'combined', require: 'any', conditions: ['c9', 'sg3', 'c5'] },
+      { id: 'c2', kind: 'delayedChange', of: 'c8', delaySeconds: 1 },
+    ];
+    const signals = [{ id: 'sg3' }, { id: 'sg4' }];
+    const other = { ...seat, seat: 1, conditions: [{ id: 'c9', kind: 'always' }], tasks: [] };
+    expect(refused({ computer: [{ ...seat, conditions }, other], places: [POINT, AREA], signals })).toEqual([
+      'references.dangling @ script computer.0.conditions.2.conditions.0',
+      'references.dangling @ script computer.0.conditions.2.conditions.1',
+      'references.dangling @ script computer.0.conditions.3.of',
+    ]);
   });
 
   it("resolves a sub-map's texts in its own texts document, and assets in the map's", () => {

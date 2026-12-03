@@ -17,7 +17,7 @@ import {
   planConditionSentence,
   sentenceText,
 } from '@open-northland/editor/rules';
-import { conditionSlot, type ScriptDocument, signalSlots } from '@open-northland/map-format';
+import { conditionRef, idNumber, type ScriptDocument } from '@open-northland/map-format';
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
@@ -142,15 +142,14 @@ export function slotListing(
           { label: vocabulary.plan.values.never, detail: own.choices.never, value: 'never' },
         ]
       : [];
-    const signals = signalSlots(scope.script.signals);
     const others = plan.conditions.flatMap((row, at) => {
-      const slot = conditionSlot(row, signals);
-      if (slot === undefined || (target.list === 'conditions' && at === target.index)) return [];
+      if (target.list === 'conditions' && at === target.index) return [];
+      const ref = conditionRef(row);
       return [
         {
-          label: names.condition(slot) ?? GAP,
+          label: names.condition(ref) ?? GAP,
           detail: sentenceText(planConditionSentence(row, plan.seat, reading.context, names), GAP),
-          value: slot,
+          value: ref,
         },
       ];
     });
@@ -199,8 +198,7 @@ export function slotListing(
               deps.toast(slots.noFreeSignal);
               return;
             }
-            const signals = signalSlots(made.script.signals);
-            editing.edit(target, (plan) => setSignal(plan, target.index, id, signals), made.script);
+            editing.edit(target, (plan) => setSignal(plan, target.index, id), made.script);
           },
           closed: () => {
             editing.dialog(null);
@@ -243,7 +241,8 @@ export function slotListing(
       return { ...listing(places, held, { peeks: true }), buttons: [pickNew(pick.place)] };
     }
     case 'houseType': {
-      const any = { label: vocabulary.plan.values.anyHouse, value: 'any' };
+      // Any building is the absent house type.
+      const any = { label: vocabulary.plan.values.anyHouse, value: undefined };
       const types = slotChoices({ kind: 'content', content: 'houseType' }, source()) ?? [];
       return listing([any, ...types], held);
     }
@@ -268,14 +267,12 @@ export function slotListing(
         .filter((signal) => !waited.has(signal.id))
         .map((signal) => ({
           label: signal.label ?? slots.signalUnnamed,
-          detail: formatMessage(slots.slot, { slot: signal.slot }),
+          detail: formatMessage(slots.slot, { slot: idNumber(signal.id) }),
           value: signal.id,
         }));
-      const known = signalSlots(scope.script.signals);
       const pickSignal = (id: unknown): void => {
         const signal = scope.script.signals.find((each) => each.id === id);
-        if (signal !== undefined)
-          editing.edit(target, (plan) => setSignal(plan, target.index, signal.id, known));
+        if (signal !== undefined) editing.edit(target, (plan) => setSignal(plan, target.index, signal.id));
       };
       return { ...listing(signals, held, { pick: pickSignal }), buttons: [newSignal()] };
     }

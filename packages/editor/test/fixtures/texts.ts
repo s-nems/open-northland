@@ -47,7 +47,7 @@ function scriptDocument(): ScriptDocument {
     places: [],
     groups: [{ id: 'gp200', kind: 'people', name: 't5' }],
     signals: [],
-    tributes: [{ id: 'tr1', slot: 0 }],
+    tributes: [{ id: 'tr1' }],
     units: [
       { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier', group: 'gp200' },
       { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },

@@ -7,7 +7,14 @@ import {
   type TributeOpening,
   tributeLines,
 } from '@open-northland/editor/rules';
-import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-northland/map-format';
+import {
+  type Folder,
+  type FolderId,
+  idNumber,
+  type RuleId,
+  type ScriptDocument,
+  type TributeId,
+} from '@open-northland/map-format';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -115,8 +122,8 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
         label: tribute.label,
         // Without a name the head reads the goods asked, as the list titles the tribute.
         unnamed: tributeAsks(index, tribute.id, reading.names, askWords(words)) ?? words.slots.tributeUnnamed,
-        number: formatMessage(words.slots.slot, { slot: tribute.slot }),
-        about: formatMessage(own.aboutTribute, { slot: tribute.slot }),
+        number: formatMessage(words.slots.slot, { slot: idNumber(tribute.id) }),
+        about: formatMessage(own.aboutTribute, { slot: idNumber(tribute.id) }),
       });
       const lines = tributeLines(index, tribute.id);
       opens = (lines.get('opens')?.length ?? 0) > 0;

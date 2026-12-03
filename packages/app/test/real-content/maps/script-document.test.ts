@@ -29,9 +29,9 @@ import {
 } from '@open-northland/editor/rules';
 import {
   ComputerSeat,
+  idNumber,
   type MetaDocument,
   type ScriptDocument,
-  signalSlots,
   type TextsDocument,
 } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
@@ -85,12 +85,11 @@ function writtenBack(
   script: ScriptDocument,
 ): ComputerSeat | null {
   if (field === SIGNAL_FIELD && row.kind === 'signalRaised') {
-    const signals = signalSlots(script.signals);
-    const held = heldSlots(plan, signals);
-    const free = script.signals.find((signal) => !held.has(signal.slot));
+    const held = heldSlots(plan);
+    const free = script.signals.find((signal) => !held.has(idNumber(signal.id)));
     if (free === undefined) return plan;
-    const away = setSignal(plan, at, free.id, signals);
-    const back = 'plan' in away ? setSignal(away.plan, at, row.signal, signals) : away;
+    const away = setSignal(plan, at, free.id);
+    const back = 'plan' in away ? setSignal(away.plan, at, row.signal) : away;
     return 'plan' in back ? back.plan : null;
   }
   const value = heldValue(row, field);
@@ -309,13 +308,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       for (const plan of map.script.computer) {
         counted.seats += 1;
         const text = planText(plan);
-        const signals = signalSlots(map.script.signals);
+        const signals = new Set<string>(map.script.signals.map((signal) => signal.id));
         const planNames: PlanNames = {
-          condition: conditionNames(plan, context, signals),
-          signal: (id) => {
-            const slot = signals.get(id);
-            return slot === undefined ? undefined : { number: slot };
-          },
+          condition: conditionNames(plan, context),
+          signal: (id) => (signals.has(id) ? { number: idNumber(id) } : undefined),
           orders: (orders) => orders,
         };
         const writes = (row: PlanCondition | PlanTask, at: number, fields: readonly string[]) => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { conditionSlot, signalSlots } from '@open-northland/map-format';
+import { conditionRef } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import {
@@ -15,20 +15,17 @@ import {
 
 usePlayersStageDom();
 
-/** Seat 1's plan: a condition waiting for the unnamed signal at slot 2, a timer at slot 5, and the
- *  map's signal „Róg” at slot 5. */
+/** Seat 1's plan: a condition waiting for the unnamed signal at slot 2, a timer `c5`, and the map's
+ *  signal „Róg” at slot 5. */
 const SIGNALLED = {
   seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')],
-  signals: [
-    { id: 'sg1', slot: 5, label: 'Róg' },
-    { id: 'sg2', slot: 2 },
-  ],
+  signals: [{ id: 'sg5', label: 'Róg' }, { id: 'sg2' }],
   computer: [
     {
       seat: 1,
       conditions: [
         { kind: 'signalRaised', signal: 'sg2' },
-        { slot: 5, kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 },
+        { id: 'c5', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 60, inactiveSeconds: 533 },
       ],
       tasks: [],
     },
@@ -55,9 +52,7 @@ describe("a plan's slots", () => {
     click(planControl('conditions:0:slot:signal') as Element);
     click(entry('Róg') as Element);
     const { script } = model.main;
-    const slots = signalSlots(script.signals);
-    expect(script.computer[0]?.conditions.map((row) => conditionSlot(row, slots))).toEqual([5, 0]);
-    expect(script.computer[0]?.conditions[0]).toMatchObject({ signal: 'sg1' });
+    expect(script.computer[0]?.conditions.map(conditionRef)).toEqual(['sg5', 'c0']);
     expect(toasts.at(-1)).toEqual({
       text: 'Wybór sygnału zmienił numery warunków: warunek 3 to teraz warunek 6, warunek 6 to teraz warunek 1.',
       action: 'Cofnij',

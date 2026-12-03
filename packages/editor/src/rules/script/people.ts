@@ -93,7 +93,7 @@ export function ownGroups(script: ScriptDocument): ReadonlySet<GroupId> {
   for (const unit of script.units) if ('group' in unit && unit.group !== undefined) shared.add(unit.group);
   for (const seat of script.computer)
     for (const task of seat.tasks)
-      if (task.kind === 'spawnPeople' && task.group !== undefined) shared.add(task.group);
+      if (task.kind === 'spawnPeople' && task.people !== undefined) shared.add(task.people);
   const reach = new Map<GroupId, Reach>();
   const of = (group: GroupId): Reach => {
     const held = reach.get(group) ?? { fills: 0, peopleOnly: true, equipped: 0, following: 0 };

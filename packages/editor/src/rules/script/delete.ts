@@ -17,7 +17,6 @@ import {
   type ScriptDocument,
   type SignalId,
   type SquareId,
-  signalSlots,
   storedIn,
   type TributeId,
 } from '@open-northland/map-format';
@@ -86,8 +85,7 @@ export function deleteFolder(script: ScriptDocument, id: FolderId): ScriptDocume
  * The script without the place, group, tribute or signal `id`. Every field that names it is emptied:
  * a line's or a computer seat's field holds null, which the game refuses until the author fills it, and
  * a unit or a created creature leaves the group. A computer condition that waits for a signal goes with
- * it, as removing it from the plan goes; throws while a delay counts from one (`signalWaitUsers`), which
- * the caller refuses first.
+ * it, as removing it from the plan goes.
  */
 export function deleteFromScript(script: ScriptDocument, id: ScriptThing): ScriptEdit {
   const keep = <Row extends { readonly id: string }>(rows: Row[]) => {
@@ -103,10 +101,9 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
   };
   const step = DELETED.find(([list]) => without[list] !== script[list])?.[1];
   if (step === undefined) throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
-  const signals = signalSlots(script.signals);
   const computer =
     step === 'deleteSignal'
-      ? rewritten(without.computer, (seat) => withoutSignalWaits(seat, id as SignalId, signals))
+      ? rewritten(without.computer, (seat) => withoutSignalWaits(seat, id as SignalId))
       : without.computer;
   const cleared = clearReferences({ ...without, computer }, new Set([id]), 'clear');
   const parts: readonly ModelPart[] =

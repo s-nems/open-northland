@@ -8,7 +8,7 @@ import {
   signalWaits,
   type ThingLine,
 } from '@open-northland/editor/rules';
-import type { RuleId, ScriptDocument, SignalId } from '@open-northland/map-format';
+import { idNumber, type RuleId, type ScriptDocument, type SignalId } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -94,12 +94,13 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
     element: root,
     show(signal) {
       shown = signal;
+      const slot = idNumber(signal.id);
       head.show({
         field: own.signalName,
         label: signal.label,
         unnamed: words.slots.signalUnnamed,
-        number: formatMessage(words.slots.slot, { slot: signal.slot }),
-        about: formatMessage(own.aboutSignal, { slot: signal.slot }),
+        number: formatMessage(words.slots.slot, { slot }),
+        about: formatMessage(own.aboutSignal, { slot }),
       });
       const { lines, sentTo } = signalLines(index, signal.id);
       uses.show(
@@ -113,7 +114,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         waiting,
         (wait) => {
           const item = element('li', 'editor-thing__use');
-          const where = { seat: reading.names.seatText(wait.seat), slot: signal.slot };
+          const where = { seat: reading.names.seatText(wait.seat), slot };
           // The line leads into the plan, on the condition that waits.
           const line = button('editor-thing__link');
           line.addEventListener('click', () =>

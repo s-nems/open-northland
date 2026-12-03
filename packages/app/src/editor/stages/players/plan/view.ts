@@ -10,7 +10,7 @@ import { conditionNames, GAP } from '@open-northland/editor/rules';
 import {
   type ComputerSeat,
   computerReferences,
-  conditionSlot,
+  conditionRef,
   type Place,
   type ScriptDocument,
 } from '@open-northland/map-format';
@@ -123,14 +123,13 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   /** Each condition without a name whose number a change of a row moved, in the words before and
    *  after it, said in a toast with „Cofnij”. */
   function sayRenumbered(before: ComputerSeat, after: ComputerSeat): void {
-    const signals = shown.signals();
-    const was = conditionNames(before, reading.context, signals);
-    const now = conditionNames(after, reading.context, signals);
+    const was = conditionNames(before, reading.context);
+    const now = conditionNames(after, reading.context);
     const changes = after.conditions.flatMap((row, at) => {
       const old = before.conditions[at];
-      const from = old === undefined ? undefined : conditionSlot(old, signals);
-      const to = conditionSlot(row, signals);
-      if (from === undefined || to === undefined || from === to || row.label !== undefined) return [];
+      const from = old === undefined ? undefined : conditionRef(old);
+      const to = conditionRef(row);
+      if (from === undefined || from === to || row.label !== undefined) return [];
       return [formatMessage(own.renumbered.each, { from: was(from) ?? GAP, to: now(to) ?? GAP })];
     });
     if (changes.length === 0) return;

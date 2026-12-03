@@ -73,14 +73,14 @@ describe('content name stage', () => {
         {
           ...computerSeat(0),
           conditions: [
-            { slot: 1, kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'any' },
-            { slot: 2, kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'farm' },
+            { id: 'c1', kind: 'buildingInArea', area: 'a2', seat: 'any' },
+            { id: 'c2', kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'farm' },
           ],
           tasks: [
             {
               kind: 'spawnPeople',
               weight: 1,
-              condition: 1,
+              condition: 'c1',
               tribe: 'viking',
               job: 'witch',
               point: 'p1',

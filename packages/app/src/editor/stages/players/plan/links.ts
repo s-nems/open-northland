@@ -1,6 +1,6 @@
 import { isPlanCondition } from '@open-northland/editor/players';
 import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
-import { type ComputerSeat, conditionSlot } from '@open-northland/map-format';
+import { type ComputerSeat, conditionRef } from '@open-northland/map-format';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import { choiceList } from '../../../rule-lines/choice-list.js';
@@ -50,14 +50,13 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
   /** What leads from condition `index` to the rows that use it: its mark's key and its own name. */
   const usesOf = (index: number, current: ComputerSeat) => {
     const row = current.conditions[index];
-    const slot = row === undefined ? undefined : conditionSlot(row, shown.signals());
-    return slot === undefined
-      ? null
-      : {
-          slot,
-          from: lineKey('conditions', index, `mark:${USES_MARK}`),
-          name: shown.names().condition(slot) ?? GAP,
-        };
+    if (row === undefined) return null;
+    const ref = conditionRef(row);
+    return {
+      ref,
+      from: lineKey('conditions', index, `mark:${USES_MARK}`),
+      name: shown.names().condition(ref) ?? GAP,
+    };
   };
   const goToUser = (index: number, user: PlanUser): void => {
     const current = shown.plan();
@@ -66,16 +65,15 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
     goTo(user.list, user.index, userName(current, user, shown.planReading()), uses.from, uses.name);
   };
   const links: PlanLinks = {
-    condition(slot, line, field) {
+    condition(ref, line, field) {
       const current = shown.plan();
-      const signals = shown.signals();
-      const at = current.conditions.findIndex((row) => conditionSlot(row, signals) === slot);
+      const at = current.conditions.findIndex((row) => conditionRef(row) === ref);
       if (at < 0) return;
       const from = userName(current, { list: line.list, index: line.index }, shown.planReading());
       goTo(
         'conditions',
         at,
-        shown.names().condition(slot) ?? GAP,
+        shown.names().condition(ref) ?? GAP,
         lineKey(line.list, line.index, `lead:${field}`),
         from,
       );
@@ -98,7 +96,7 @@ export function createPlanLinks(deps: PlanLinksDeps): PlanLineLinks {
           GAP,
         );
       };
-      const entries = usersOf(current, uses.slot).map((user) => ({
+      const entries = usersOf(current, uses.ref).map((user) => ({
         label: userName(current, user, read),
         detail: sentenceOf(user),
         chosen: false,

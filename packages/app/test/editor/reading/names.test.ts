@@ -101,6 +101,6 @@ describe("the map's names in a rule's sentence", () => {
     expect(names.text('t1')).toBe('Witaj');
     expect(names.subMap('s1')).toBe('Jaskinia');
     expect(names.place('p1')?.label).toBe('Plaża');
-    expect(names.signal('sg1')).toEqual({ label: 'Atak', number: 3 });
+    expect(names.signal('sg1')).toEqual({ label: 'Atak', number: 1 });
   });
 });

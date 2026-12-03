@@ -117,8 +117,6 @@ const MODULE_NAMES: Readonly<Record<ModuleContentKind, PlainKind>> = {
 const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
-/** `buildingInArea` takes this in place of a house type. */
-const ANY_HOUSE_TYPE = 'any';
 
 /**
  * A placed person's own goods and body, at `path`: each good the pack has fills its slot and is one
@@ -291,9 +289,8 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
   });
   for (const [seat, computer] of script.computer.entries()) {
     for (const [row, condition] of computer.conditions.entries()) {
-      if (condition.kind === 'buildingInArea' && condition.houseType !== ANY_HOUSE_TYPE) {
+      if (condition.kind === 'buildingInArea')
         name(['computer', seat, 'conditions', row, 'houseType'], 'houseType', condition.houseType);
-      }
     }
     for (const [row, task] of computer.tasks.entries()) {
       if (task.kind !== 'spawnPeople') continue;

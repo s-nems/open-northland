@@ -102,12 +102,12 @@ export {
   TASK_KINDS,
   type TaskKind,
 } from './plan/fields.js';
-export { emptyPlanFields, slotUsers, soldierShares } from './plan/read.js';
+export { emptyPlanFields, refUsers, soldierShares } from './plan/read.js';
 export {
   addCombined,
   addCondition,
   addTask,
-  freeConditionSlot,
+  freeConditionId,
   heldSlots,
   moveCondition,
   moveTask,

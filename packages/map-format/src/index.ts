@@ -76,6 +76,8 @@ export { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind, placedDocu
 export {
   AreaId,
   CampaignPair,
+  ConditionId,
+  ConditionRef,
   FolderId,
   GroupId,
   idNumber,
@@ -131,7 +133,6 @@ export { moduleTexts } from './modules/texts.js';
 export { PNG_SIGNATURE, pictureSides, webpLargestSides, webpPicture } from './picture.js';
 export {
   AI_ALWAYS_REFERENCE,
-  AI_ANY_HOUSE,
   AI_ANY_HOUSE_TYPE,
   AI_ATTACK_ORDERS,
   AI_COMBINATORS,
@@ -142,9 +143,8 @@ export {
   ComputerSwitch,
   computerReferences,
   computerSeats,
+  conditionRef,
   conditionSlot,
-  type SignalSlots,
-  signalSlots,
 } from './script/computer.js';
 export {
   BAN_KINDS,

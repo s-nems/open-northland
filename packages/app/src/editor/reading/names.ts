@@ -1,7 +1,13 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
-import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/map-format';
+import {
+  idNumber,
+  type MetaDocument,
+  type RuleId,
+  type ScriptDocument,
+  type TextId,
+} from '@open-northland/map-format';
 import { localizedMapText } from '../../game/map/strings.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
@@ -120,11 +126,11 @@ export function mapNames(
     },
     tribute(id) {
       const found = tributes(scope.script.tributes).get(id);
-      return found === undefined ? undefined : { label: found.label, number: found.slot };
+      return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
     },
     signal(id) {
       const found = signals(scope.script.signals).get(id);
-      return found === undefined ? undefined : { label: found.label, number: found.slot };
+      return found === undefined ? undefined : { label: found.label, number: idNumber(found.id) };
     },
     page: (id) => shownLabel(scope.briefing.pages.find((page) => page.id === id)?.label),
     subMap: (id) => shownLabel(subMapName(meta(), id, language, words.rules.slots.subMapApart)),

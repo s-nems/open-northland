@@ -1,6 +1,22 @@
-import { KEEP_GROUP_NUMBER, SubMapId } from '@open-northland/data';
+import {
+  KEEP_GROUP_NUMBER,
+  MAP_AI_CONDITION_SLOTS,
+  MISSION_TRIBUTE_SLOTS,
+  SubMapId,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { CampaignPair, GroupId, MapId, SquareId, SUB_MAP_CAMPAIGN_ID, TextId } from '../src/ids.js';
+import {
+  CampaignPair,
+  ConditionId,
+  ConditionRef,
+  GroupId,
+  MapId,
+  SignalId,
+  SquareId,
+  SUB_MAP_CAMPAIGN_ID,
+  TextId,
+  TributeId,
+} from '../src/ids.js';
 import { ScriptDocument } from '../src/script/document.js';
 import { script } from './validate/fixture.js';
 
@@ -24,6 +40,26 @@ describe('identifiers', () => {
     expect(groups({ id: 'go5', kind: 'buildings' }, { id: 'go6', kind: 'animals' })).toBe(true);
     expect(groups({ id: 'gp5', kind: 'vehicles' })).toBe(false);
     expect(groups({ id: 'gv5', kind: 'animals' })).toBe(false);
+  });
+
+  it('numbers a computer condition and a signal by a condition slot and a tribute by a tribute slot', () => {
+    const bounded = [
+      { id: ConditionId, prefix: 'c', slots: MAP_AI_CONDITION_SLOTS },
+      { id: SignalId, prefix: 'sg', slots: MAP_AI_CONDITION_SLOTS },
+      { id: TributeId, prefix: 'tr', slots: MISSION_TRIBUTE_SLOTS },
+    ];
+    for (const { id, prefix, slots } of bounded) {
+      const held = Array.from({ length: slots + 2 }, (_, n) => id.safeParse(`${prefix}${n}`).success);
+      expect(held).toEqual([...new Array<boolean>(slots).fill(true), false, false]);
+      expect(id.safeParse(`${prefix}01`).success).toBe(false);
+    }
+    expect(['c7', 'sg7', 'c100', 'sg100', 'tr7'].map((ref) => ConditionRef.safeParse(ref).success)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('takes a folder slug or a lowercase UUID as a map id', () => {

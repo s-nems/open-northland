@@ -1,4 +1,12 @@
-import { ID_DIGITS, Int32, KEEP_GROUP_NUMBER, numberedId, Seat } from '@open-northland/data';
+import {
+  ID_DIGITS,
+  Int32,
+  KEEP_GROUP_NUMBER,
+  MAP_AI_CONDITION_SLOTS,
+  MISSION_TRIBUTE_SLOTS,
+  numberedId,
+  Seat,
+} from '@open-northland/data';
 import { z } from 'zod';
 
 /** The most characters a map's id holds. */
@@ -47,10 +55,42 @@ export const GroupId = z
 export type GroupId = z.infer<typeof GroupId>;
 export const UnitId = numberedId('u');
 export type UnitId = z.infer<typeof UnitId>;
-export const TributeId = numberedId('tr');
+
+/** The pattern of a decimal number below `limit` without leading zeros: the shorter numbers, then
+ *  those of the largest's length up to it. */
+function numberBelow(limit: number): string {
+  const largest = String(limit - 1);
+  const digits = (count: number) => (count === 0 ? '' : `[0-9]{${count}}`);
+  /** The numbers of `top`'s length up to `top` whose first digit is at least `low`. */
+  const upTo = (top: string, low: number): string[] => {
+    const first = Number(top[0]);
+    const rest = top.slice(1);
+    if (/^9*$/.test(rest)) return [`[${low}-${first}]${digits(rest.length)}`];
+    const below = first > low ? [`[${low}-${first - 1}]${digits(rest.length)}`] : [];
+    return [...below, ...upTo(rest, 0).map((tail) => `${first}${tail}`)];
+  };
+  if (largest.length === 1) return `[0-${largest}]`;
+  const shorter = ['0', `[1-9][0-9]{0,${largest.length - 2}}`];
+  return `(${[...shorter, ...upTo(largest, 1)].join('|')})`;
+}
+
+/** A tribute's `n` is its slot of the game's. */
+export const TributeId = numberedId('tr', numberBelow(MISSION_TRIBUTE_SLOTS));
 export type TributeId = z.infer<typeof TributeId>;
-export const SignalId = numberedId('sg');
+/** `n` of a computer condition slot. */
+const SLOT_NUMBER = numberBelow(MAP_AI_CONDITION_SLOTS);
+/** A signal's `n` is the computer condition slot it raises. */
+export const SignalId = numberedId('sg', SLOT_NUMBER);
 export type SignalId = z.infer<typeof SignalId>;
+/** A computer condition's `n` is its slot in its seat, which a signal it does not wait for never has. */
+export const ConditionId = numberedId('c', SLOT_NUMBER);
+export type ConditionId = z.infer<typeof ConditionId>;
+/** What names a computer condition in its seat: its id, or the signal a `signalRaised` condition waits
+ *  for. */
+export const ConditionRef = z
+  .templateLiteral([z.enum(['c', 'sg']), z.number()])
+  .check(z.regex(new RegExp(`^(c|sg)${SLOT_NUMBER}$`)));
+export type ConditionRef = z.infer<typeof ConditionRef>;
 /** Its `n` is the string id the lowered program uses. */
 export const TextId = numberedId('t');
 export type TextId = z.infer<typeof TextId>;

@@ -5,10 +5,9 @@ import {
   blankTask,
   CONDITION_KINDS,
   type ConditionKind,
-  freeConditionSlot,
+  freeConditionId,
   moveCondition,
   moveTask,
-  type PlanChange,
   type PlanStep,
   planFlag,
   type RowDefaults,
@@ -21,12 +20,7 @@ import {
   type TaskKind,
 } from '@open-northland/editor/players';
 import { GAP, planConditionSentence, planTaskSentence, sentenceText } from '@open-northland/editor/rules';
-import {
-  type ComputerSeat,
-  conditionSlot,
-  type ScriptDocument,
-  signalSlots,
-} from '@open-northland/map-format';
+import { type ComputerSeat, conditionRef, type ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -42,7 +36,7 @@ import {
 } from '../../../rule-lines/line-view.js';
 import type { LineList, LineView } from '../../../rule-lines/lines.js';
 import type { PlanFocus } from './focus.js';
-import { conditionViews, leadSlot, type PlanLinks, type PlanReading, taskViews } from './rows.js';
+import { conditionViews, leadRef, type PlanLinks, type PlanReading, taskViews } from './rows.js';
 import type { ShownPlan } from './shown.js';
 import type { PlanSlotDeps, PlanSlots } from './slots/slots.js';
 import type { PlanViewDeps } from './view.js';
@@ -54,6 +48,8 @@ export const ADD_KEYS: Readonly<Record<LineList, string>> = {
 };
 /** The undo step of each edit of a line of either list. */
 type RowEdit = 'remove' | 'move' | 'change';
+/** The id an example condition reads while every slot is held. */
+const FIRST_CONDITION = 'c0';
 const ROW_STEPS: Readonly<Record<LineList, Readonly<Record<RowEdit, PlanStep>>>> = {
   conditions: { remove: 'conditionRemove', move: 'conditionMove', change: 'condition' },
   actions: { remove: 'taskRemove', move: 'taskMove', change: 'task' },
@@ -96,15 +92,9 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
   const actions: LineActions = {
     remove(line) {
       const current = plan();
-      const change: PlanChange =
-        line.list === 'conditions'
-          ? removeCondition(current, line.index, shown.signals())
-          : { plan: removeTask(current, line.index) };
-      if (!('plan' in change)) {
-        notes[line.list].say(shown.refusal(change));
-        return;
-      }
-      deps.commit(change.plan, step(line.list, 'remove'), line.index);
+      const next =
+        line.list === 'conditions' ? removeCondition(current, line.index) : removeTask(current, line.index);
+      deps.commit(next, step(line.list, 'remove'), line.index);
       // The keyboard goes to the line before, else to the one that took the first's place, else to the
       // list's add button.
       const near = Math.max(0, line.index - 1);
@@ -173,8 +163,8 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
       label: own.goCondition,
       run(line: LineView, field: string) {
         const row = line.list === 'conditions' ? plan().conditions[line.index] : plan().tasks[line.index];
-        const slot = row === undefined ? undefined : leadSlot(row, field);
-        if (slot !== undefined) deps.links.condition(slot, line, field);
+        const ref = row === undefined ? undefined : leadRef(row, field);
+        if (ref !== undefined) deps.links.condition(ref, line, field);
       },
     },
     showOnMap: {
@@ -210,17 +200,20 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     const current = plan();
     const made = defaults().row;
     const named = shown.names();
-    const signals = shown.signals();
     const example = (kind: ConditionKind | TaskKind): string => {
       if (list === 'actions')
         return sentenceText(
           planTaskSentence(blankTask(kind as TaskKind, made), current.seat, reading.context, named),
           GAP,
         );
-      const slot = freeConditionSlot(current, signals) ?? 0;
+      const id = freeConditionId(current) ?? FIRST_CONDITION;
       const first = current.conditions[0];
-      const source = (first === undefined ? undefined : conditionSlot(first, signals)) ?? slot;
-      const row = blankCondition(kind as ConditionKind, slot, source, made);
+      const row = blankCondition(
+        kind as ConditionKind,
+        id,
+        first === undefined ? id : conditionRef(first),
+        made,
+      );
       return row === null
         ? ''
         : sentenceText(planConditionSentence(row, current.seat, reading.context, named), GAP);
@@ -260,7 +253,7 @@ export function createPlanLists(deps: PlanListsDeps): PlanLists {
     const { row, made } = defaults();
     const change =
       list === 'conditions'
-        ? addCondition(current, kind as ConditionKind, row, signalSlots(made.signals))
+        ? addCondition(current, kind as ConditionKind, row)
         : addTask(current, kind as TaskKind, row);
     if (!('plan' in change)) {
       notes[list].say(shown.refusal(change));
