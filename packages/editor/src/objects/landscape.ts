@@ -79,7 +79,7 @@ const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_
 const CHEST_EDIT_GROUP = 'chests';
 
 /** The edit groups of „Ozdoby”, by the start of the group's name: ruins and rubble, wrecks, bones,
- *  statues and story figures, tents, stone circles and the like. */
+ *  statues and story figures, tents, houses that stand for show, stone circles and the like. */
 const DECOR_EDIT_GROUPS: readonly string[] = [
   'ruins_',
   'misc_shipwrecks',
@@ -92,6 +92,11 @@ const DECOR_EDIT_GROUPS: readonly string[] = [
   'misc_gathering',
   'misc_scenarioGfx',
   'houses vikings',
+  'c1 buildings',
+  'c1 ruins',
+  'c1 statues',
+  'c1 props',
+  'c1 figures',
 ];
 
 /** The category of graphic `name` none of the categories of its logic type takes: a wall or a gate a

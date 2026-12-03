@@ -211,6 +211,7 @@ const WORDS = {
     dungeon: 'Lochy i jaskinie',
     bridges: 'Mosty i przystanie',
     rest: 'Pozostałe',
+    buildings: 'Budynki i namioty',
     ruins: 'Ruiny i gruz',
     wrecks: 'Wraki i kości',
     figures: 'Posągi i postacie',

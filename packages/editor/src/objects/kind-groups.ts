@@ -3,7 +3,7 @@ export const PLANT_GROUPS = ['trees', 'bushes', 'mushrooms', 'crops', 'meadow'] 
 /** The parts „Inne” shows apart, in their order. */
 export const OTHER_GROUPS = ['gathered', 'dungeon', 'bridges', 'rest'] as const;
 /** The parts „Ozdoby” shows apart, in their order. */
-export const DECOR_GROUPS = ['ruins', 'wrecks', 'figures', 'ornaments'] as const;
+export const DECOR_GROUPS = ['buildings', 'ruins', 'wrecks', 'figures', 'ornaments'] as const;
 /** A part of „Rośliny”, „Inne” or „Ozdoby”. */
 export type KindGroup =
   | (typeof PLANT_GROUPS)[number]
@@ -59,16 +59,22 @@ const EDIT_GROUP_PARTS: readonly (readonly [prefix: string, part: SceneryGroup])
   ['xMissionCD_Dungeon', 'dungeon'],
   ['misc_caves', 'dungeon'],
   ['ruins_', 'ruins'],
+  ['c1 ruins', 'ruins'],
+  ['houses vikings', 'buildings'],
+  ['c1 buildings', 'buildings'],
   ['misc_shipwrecks', 'wrecks'],
   ['misc_skeletons', 'wrecks'],
   ['misc_storyCreatures', 'figures'],
   ['misc_sirens', 'figures'],
   ['xMissionCD_goetter', 'figures'],
+  ['c1 statues', 'figures'],
+  ['c1 figures', 'figures'],
 ];
 
-/** Families of the parts of „Inne” that sit in mixed edit groups. Editor design values. */
+/** Families of the parts of „Inne” and „Ozdoby” that sit in mixed edit groups. Editor design values. */
 const FAMILY_PARTS: Readonly<Record<string, SceneryGroup>> = {
   'ice bridge': 'bridges',
+  tent: 'buildings',
 };
 
 /** The part of „Inne” or „Ozdoby” a graphic shows in: gathered pieces first, then the part its family or
