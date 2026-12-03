@@ -135,7 +135,7 @@ export const check = {
       offerAtNoComputer:
         'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
       foreignBuildings:
-        'Spieler {seat} ({seatName}) besitzt Gebäude eines anderen Stammes ({buildings}). Das Spiel stellt sie auf, und seine Leute arbeiten darin, aber bei eingeschalteter „Berufsentwicklung“, wie standardmäßig, kann der Spieler sie nicht ausbauen.',
+        'Spieler {seat} ({seatName}) besitzt Gebäude aus dem Gebäudesatz eines anderen Stammes ({buildings}). Das Spiel stellt sie auf, und seine Leute arbeiten darin, aber bei eingeschalteter „Berufsentwicklung“, wie standardmäßig, kann der Spieler sie nicht ausbauen. Gebäudesätze, die alle Stämme teilen, zählen nicht.',
       startApart: {
         one: '{count} Start liegt auf einem anderen Land als die meisten: Seine Leute können die anderen nicht zu Fuß erreichen.',
         few: '{count} Starts liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',

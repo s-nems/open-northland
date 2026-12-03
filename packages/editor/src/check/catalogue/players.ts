@@ -146,13 +146,15 @@ export const planTraps: Check<MapModel> = {
 };
 
 /**
- * The buildings of a seat that are of another people than the seat's, one row per seat with their count.
- * The game stands, draws and staffs such a building as its own people's, but its owner raises it a level
- * only where the professions' progression opens that people's buildings to it, which it does not by
- * default. A monster people has no buildings of its own and raises none, so its seat is left out.
+ * The buildings of a seat whose building set is another people's than the seat's, one row per seat with
+ * their count. The game stands, draws and staffs such a building as its own people's, but its owner
+ * raises it a level only where the professions' progression opens that people's buildings to it, which
+ * it does not by default. A set every nation shares, as the walls and the wonders, is no people's, so its
+ * buildings never count. A monster people has no buildings of its own and raises none, so its seat is
+ * left out.
  */
 export function foreignBuildings(
-  houseTribe: (house: BuildingHouse) => string | undefined,
+  houseNation: (house: BuildingHouse) => string | undefined,
   isMonster: MonsterTest,
 ): Check<MapModel> {
   return {
@@ -168,8 +170,8 @@ export function foreignBuildings(
         for (const unit of script.units) {
           if (unit.kind !== 'building') continue;
           const own = tribes.get(unit.seat);
-          const tribe = houseTribe(unit);
-          if (own !== undefined && tribe !== undefined && tribe !== own)
+          const nation = houseNation(unit);
+          if (own !== undefined && nation !== undefined && nation !== own)
             foreign.set(unit.seat, (foreign.get(unit.seat) ?? 0) + 1);
         }
         return [...foreign].map(([seat, buildings]) =>

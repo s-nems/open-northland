@@ -75,14 +75,30 @@ export interface PlayerChoices {
   /** The building `house` is of, its type and the tribe its record is of; undefined for a house the
    *  content lacks. */
   houseType(house: BuildingHouse): HouseType | undefined;
-  /** The people a building of `house` is of; undefined for a house the content lacks. */
+  /** The people the house record of `house` is of, whose art draws it; undefined for a house the
+   *  content lacks. */
   houseTribe(house: BuildingHouse): string | undefined;
-  /** The house `tribe` puts building `slug` up as: the look its building set builds the type as, else
-   *  the look of a set every nation shares, at the look's first stage; a wonder at its last, the
-   *  finished wonder, whose earlier stages are its ruin and building stages. */
-  houseOfType(slug: string, tribe: string): BuildingHouse | undefined;
-  /** The stages of the look `house` stands as, from the first; none for a house the content lacks. */
-  houseStages(house: BuildingHouse): readonly number[];
+  /** The people whose building set `house` is of; undefined for a set every nation shares and for a
+   *  house the content lacks. */
+  houseNation(house: BuildingHouse): string | undefined;
+  /** The building sets, in the pack's order. */
+  readonly buildingSets: readonly BuildingSetChoice[];
+  /** The building types set `set` has a look of, in the pack's order of their first looks. */
+  typesIn(set: string): readonly string[];
+  /** The sets with a look of building type `houseType`, in the pack's order. */
+  setsWith(houseType: string): readonly BuildingSetChoice[];
+  /** The looks of the type of `house` in its set, in the pack's order; none for a pair the content
+   *  lacks. */
+  looksOf(house: BuildingHouse): readonly HouseLook[];
+  /** The house „Postaw” puts building type `houseType` of set `set` up as: the look a nation building
+   *  with the set builds, else the pair's first, at its first stage; a wonder at its last, the finished
+   *  wonder, whose earlier stages are its ruin and building stages. Undefined where the set lacks the
+   *  type. */
+  houseIn(set: string, houseType: string): BuildingHouse | undefined;
+  /** `house` moved to set `set`: the look of the same variant where the set has it, else the one
+   *  {@link houseIn} puts up, at the same stage where that look has it, else at its last. Undefined
+   *  where the set lacks the type. */
+  inSet(house: BuildingHouse, set: string): BuildingHouse | undefined;
   /** The goods a building of `house` stores, each with what its slot holds as the game reads it before a
    *  lobby's storage rule multiplies a store's; undefined for a house the content lacks. */
   stockSlots(house: BuildingHouse): ReadonlyMap<string, number> | undefined;
@@ -176,6 +192,22 @@ export interface HouseType {
   readonly typeId: number;
   readonly tribe: number;
   readonly record: string;
+}
+
+/** A building set: its id and the slug of the people whose buildings it holds, undefined for a set every
+ *  nation shares. */
+export interface BuildingSetChoice {
+  readonly id: string;
+  readonly nation: string | undefined;
+}
+
+/** A look of a building type in a set: the house it stands as at its first stage, its variant id where
+ *  the pair has several looks, its stage count, and whether only a map places it, never a player. */
+export interface HouseLook {
+  readonly house: BuildingHouse;
+  readonly variant: string | undefined;
+  readonly stages: number;
+  readonly mapOnly: boolean;
 }
 
 /** The life stages a start's people stand in besides their trades: children, women and men without a
@@ -307,16 +339,29 @@ export function playerChoices(
   /** `look` at `stage`, as a unit names it. */
   const lookHouse = (look: BuildingLookEntry, stage: number): BuildingHouse =>
     houseOf({ houseType: look.houseType, set: look.set, variant: look.variant, stage });
-  const houseOfType = (slug: string, tribe: string): BuildingHouse | undefined => {
-    const building = buildingBySlug.get(slug);
-    if (building === undefined) return undefined;
-    const own = setOf(tribe);
-    const look = [...(own === undefined ? [] : [own]), ...sharedSets]
-      .map((set) => looks.buildDefault(set, building.typeId))
-      .find((found) => found !== undefined);
+  const buildingSets: BuildingSetChoice[] = looks.sets.map((set) => ({
+    id: set.id,
+    nation: set.nation === undefined ? undefined : tribeSlugs.get(set.nation),
+  }));
+  /** The looks of type `typeId` in set `set`, in the pack's order. */
+  const pairLooks = (set: string, typeId: number): BuildingLookEntry[] =>
+    looks.looksOf(set).filter((look) => look.typeId === typeId);
+  /** The look of `typeId` in `set` „Postaw” puts up, at the stage it puts it up at. */
+  const placedLook = (set: string, typeId: number): BuildingHouse | undefined => {
+    const look = looks.buildDefault(set, typeId) ?? pairLooks(set, typeId)[0];
     if (look === undefined) return undefined;
-    const wonder = building.kind === BUILDING_KIND.wonder;
+    const wonder = buildings.get(typeId)?.kind === BUILDING_KIND.wonder;
     return lookHouse(look, wonder ? look.stageLevels.length - 1 : 0);
+  };
+  const houseIn = (set: string, slug: string): BuildingHouse | undefined => {
+    const typeId = buildingBySlug.get(slug)?.typeId;
+    return typeId === undefined ? undefined : placedLook(set, typeId);
+  };
+  const houseOfType = (slug: string, tribe: string): BuildingHouse | undefined => {
+    const own = setOf(tribe);
+    return [...(own === undefined ? [] : [own]), ...sharedSets]
+      .map((set) => houseIn(set, slug))
+      .find((found) => found !== undefined);
   };
   /**
    * The house `tribe` raises the building of `house` as. A house of a set every nation shares stays as
@@ -376,10 +421,39 @@ export function playerChoices(
       const tribe = houseType(house)?.tribe;
       return tribe === undefined ? undefined : tribeSlugs.get(tribe);
     },
-    houseOfType,
-    houseStages(house) {
-      const look = looks.resolve(houseOf({ ...house, stage: 0 }));
-      return 'miss' in look ? [] : Array.from({ length: look.stages }, (_, stage) => stage);
+    houseNation(house) {
+      const look = looks.resolve(house);
+      return 'miss' in look || look.nation === undefined ? undefined : tribeSlugs.get(look.nation);
+    },
+    buildingSets,
+    typesIn(set) {
+      return [...new Set(looks.looksOf(set).map((look) => look.houseType))];
+    },
+    setsWith(slug) {
+      const typeId = buildingBySlug.get(slug)?.typeId;
+      return typeId === undefined ? [] : buildingSets.filter((set) => pairLooks(set.id, typeId).length > 0);
+    },
+    looksOf(house) {
+      const typeId = buildingBySlug.get(house.houseType)?.typeId;
+      return typeId === undefined
+        ? []
+        : pairLooks(house.set, typeId).map((look) => ({
+            house: lookHouse(look, 0),
+            variant: look.variant,
+            stages: look.stageLevels.length,
+            mapOnly: look.mapOnly,
+          }));
+    },
+    houseIn,
+    inSet(house, set) {
+      const typeId = buildingBySlug.get(house.houseType)?.typeId;
+      if (typeId === undefined) return undefined;
+      const pair = pairLooks(set, typeId);
+      const look =
+        pair.find((each) => each.variant === house.variant) ?? looks.buildDefault(set, typeId) ?? pair[0];
+      return look === undefined
+        ? undefined
+        : lookHouse(look, Math.min(houseStage(house), look.stageLevels.length - 1));
     },
     stockSlots,
     hitpoints(house) {

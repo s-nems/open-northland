@@ -124,7 +124,7 @@ export const check = {
       offerAtNoComputer:
         'Gracz {seat} ({seatName}) ma oferty handlowe, ale gra handluje tylko w budynkach graczy, którymi steruje komputer: te oferty nie działają.',
       foreignBuildings:
-        'Gracz {seat} ({seatName}) ma budynki innego plemienia ({buildings}). Gra je stawia i jego ludzie w nich pracują, ale przy włączonym rozwoju zawodów, jak domyślnie, gracz nie rozbuduje ich na wyższy poziom.',
+        'Gracz {seat} ({seatName}) ma budynki z zestawu innego plemienia ({buildings}). Gra je stawia i jego ludzie w nich pracują, ale przy włączonym rozwoju zawodów, jak domyślnie, gracz nie rozbuduje ich na wyższy poziom. Zestawy wspólne dla wszystkich plemion się nie liczą.',
       startApart: {
         one: '{count} start leży na innym lądzie niż większość startów: ludzie z niego nie dojdą do pozostałych pieszo.',
         few: '{count} starty leżą na innym lądzie niż większość startów: ludzie z nich nie dojdą do pozostałych pieszo.',

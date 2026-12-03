@@ -1,4 +1,5 @@
 import {
+  buildingLooks,
   type ContentSet,
   type FootprintCell,
   footprintCellMaxAbsDx,
@@ -79,6 +80,7 @@ export function objectsContent(
     (a, b) => order(a) - order(b),
   );
   const tribeTypes = new Map(content.tribes.map((tribe) => [tribe.id, tribe.typeId]));
+  const looks = buildingLooks(content);
   const names = new Map(
     content.landscapeGfx.flatMap(({ index, editName }) =>
       editName === undefined ? [] : [[index, editName]],
@@ -123,20 +125,15 @@ export function objectsContent(
       const typeId = tribeTypes.get(tribe);
       return typeId === undefined ? null : tribeEmblem(typeId, 'editor-objects__emblem');
     },
+    housePicture(image, house, boxPx) {
+      const look = looks.resolve(house);
+      if ('miss' in look) return false;
+      const { typeId, tribeId: tribe, editName, level } = look;
+      return unitPictures().house(image, { typeId, tribe, editName, level }, boxPx);
+    },
     ownedPicture(image, kind, slug, people, boxPx) {
       const tribe = tribeTypes.get(people);
       switch (kind) {
-        case 'building': {
-          const building = content.buildings.find((row) => row.id === slug);
-          // The building as its people draws it, else as the first people that raises it.
-          const raiser =
-            tribe ?? content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
-          return (
-            building !== undefined &&
-            raiser !== undefined &&
-            art.buildingThumb(image, building.typeId, boxPx, raiser)
-          );
-        }
         case 'person': {
           const job = content.jobs.find((row) => row.id === slug);
           return (

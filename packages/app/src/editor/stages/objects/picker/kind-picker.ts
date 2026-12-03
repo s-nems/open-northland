@@ -1,4 +1,5 @@
 import {
+  type BuildingHouse,
   DECOR_GROUPS,
   type KindGroup,
   OBJECT_CATEGORIES,
@@ -33,17 +34,22 @@ const ALIKE_MARK = '≈';
  *  into `image`, `boxPx` square; false where it has none. */
 export type OwnedPicture = (
   image: HTMLImageElement,
-  kind: OwnedKind,
+  kind: Exclude<OwnedKind, 'building'>,
   slug: string,
   tribe: string,
   boxPx: number,
 ) => boolean;
+
+/** Paints the game's picture of a building standing as `house` into `image`, `boxPx` square; false
+ *  where it has none. */
+export type HousePicture = (image: HTMLImageElement, house: BuildingHouse, boxPx: number) => boolean;
 
 /** The pictures of the catalogue's kinds: a landscape kind's sprite from the map's loader, and a unit's,
  *  an animal's and the swarm fish from the game's art. */
 export interface KindPictures {
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
   readonly owned: OwnedPicture;
+  readonly house: HousePicture;
   readonly animal: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
   readonly fish: (frame: HTMLElement, boxPx: number) => void;
   /** The emblem of a people by its slug; null where the art has none. */
@@ -72,7 +78,7 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
  * How „Postaw” lists what it places: a chip for every category; a category's presets under „Mieszanki”
  * before its single kinds, the editor lists' groups first in the part their face stands in or under
  * „Grupy”, „Rośliny” in its parts after them, „Inne” and „Ozdoby” under their headings,
- * „Budynki” with the wonders apart, „Ludzie” in its parts: the soldiers, the life stages, the other
+ * „Budynki” by building set, „Ludzie” in its parts: the soldiers, the life stages, the other
  * trades, the heroes of the people `nation` names and of the others, and the monsters; what an author
  * rarely places last under „Etapy i znaczniki”; each tile's look. A chip leads to the first entry that
  * keeps the way of placing `brushing` says: a preset while the brush is chosen, else a single kind.
@@ -83,6 +89,7 @@ export function placePickerKinds(
   presetArt: (preset: ScatterPreset, image: HTMLImageElement) => Promise<boolean>,
   brushing: () => boolean,
   nation: () => string,
+  setName: (set: string) => string,
 ): PickerKinds<PlaceChoice> {
   const kindLook = kindTileLook(words, pictures, createObjectThumbs());
   return {
@@ -127,11 +134,16 @@ export function placePickerKinds(
           { heading: words.monsters, entries: part('monster') },
         ];
       }
-      if (category === 'buildings')
-        return [
-          { heading: null, entries: part(null) },
-          { heading: words.wonders, entries: part('wonder') },
+      if (category === 'buildings') {
+        // One part per building set, in the order the catalogue lists the sets.
+        const sets = [
+          ...new Set(ordinary.flatMap((entry) => (entry.thing === 'owned' ? [entry.house?.set ?? ''] : []))),
         ];
+        return sets.map((set) => ({
+          heading: setName(set),
+          entries: ordinary.filter((entry) => entry.thing === 'owned' && (entry.house?.set ?? '') === set),
+        }));
+      }
       const grouped = offeredGroups.length > 0;
       if (presets.length === 0 && !grouped) return [{ heading: null, entries: ordinary }, ...markers];
       return [
@@ -176,8 +188,12 @@ function kindTileLook(
   return {
     label: (entry) => entry.label,
     tip(entry) {
-      if (entry.thing === 'owned' && tipped(entry.group))
-        return formatMessage(words.groupTips[entry.group], { name: entry.label, people: entry.people });
+      if (entry.thing === 'owned') {
+        const tip = tipped(entry.group)
+          ? formatMessage(words.groupTips[entry.group], { name: entry.label, people: entry.people })
+          : entry.label;
+        return entry.looks > 1 ? `${tip} · ${formatMessage(words.looks.count, { count: entry.looks })}` : tip;
+      }
       let tip =
         entry.thing === 'landscape'
           ? formatMessage(words.tileTip, { name: entry.label, graphic: entry.kind.name })
@@ -207,6 +223,12 @@ function kindTileLook(
         write(mark, ALIKE_MARK);
         marks.push(mark);
       }
+      // A building whose set has several looks of its type says how many; „Wygląd” picks one.
+      if (entry.thing === 'owned' && entry.looks > 1) {
+        const mark = element('span', 'editor-objects__look-count');
+        write(mark, String(entry.looks));
+        marks.push(mark);
+      }
       // A hero wears his people's look, which its emblem names: two heroes of one name stand apart.
       const emblem = entry.thing === 'owned' && entry.group === 'hero' ? pictures.emblem(entry.tribe) : null;
       if (emblem !== null) {
@@ -218,7 +240,9 @@ function kindTileLook(
     },
     async paint(entry, image) {
       if (entry.thing === 'owned')
-        return pictures.owned(image, entry.kind, entry.slug, entry.tribe, THUMB_PX);
+        return entry.kind === 'building'
+          ? entry.house !== null && pictures.house(image, entry.house, THUMB_PX)
+          : pictures.owned(image, entry.kind, entry.slug, entry.tribe, THUMB_PX);
       if (entry.thing === 'herd') return pictures.animal(image, entry.species, THUMB_PX);
       if (entry.thing === 'shoal') return paintShoal(image, pictures.fish);
       const picture = pictureOf(entry);

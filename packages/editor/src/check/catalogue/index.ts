@@ -16,8 +16,9 @@ export interface CheckContent {
   readonly isHeadquarters: HeadquartersTest;
   /** What a building and a person are to a home or workplace link. */
   readonly links: LinkRules;
-  /** The people slug `house` is of; undefined for a house the content lacks. */
-  readonly houseTribe: (house: BuildingHouse) => string | undefined;
+  /** The people whose building set `house` is of; undefined for a set every nation shares and for a
+   *  house the content lacks. */
+  readonly houseNation: (house: BuildingHouse) => string | undefined;
   readonly houseType: HouseTypeOf;
   readonly isMonster: MonsterTest;
 }
@@ -30,7 +31,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
   return [
     firstSteps,
     seatChecks(indexOf, content.isHeadquarters),
-    foreignBuildings(content.houseTribe, content.isMonster),
+    foreignBuildings(content.houseNation, content.isMonster),
     planTraps,
     matchEnding,
     endingFolderGone,

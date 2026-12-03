@@ -1,6 +1,6 @@
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { commitUnitsEdit, type OwnedUnit } from '@open-northland/editor/objects';
+import { commitUnitsEdit, houseOf, type OwnedUnit } from '@open-northland/editor/objects';
 import { mapTexts } from '@open-northland/editor/texts';
 import type { ScriptDocument, TextId, UnitId } from '@open-northland/map-format';
 import { systems } from '@open-northland/sim';
@@ -57,9 +57,11 @@ export interface OwnedUnitsDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: PlayerChoices;
+  /** Each building set's name by its id. */
+  readonly setNames: ReadonlyMap<string, string>;
   readonly content: Pick<
     ObjectsContent,
-    'vehicles' | 'vehicleName' | 'signpost' | 'tribeTypes' | 'ownedPicture'
+    'vehicles' | 'vehicleName' | 'signpost' | 'tribeTypes' | 'ownedPicture' | 'housePicture'
   >;
   readonly map: ObjectsMap;
   /** What of the documents takes a node in the world the view shows, which „Zastępuj” takes off. */
@@ -81,20 +83,21 @@ export interface OwnedUnitsDeps {
   readonly openText: (text: TextId) => void;
 }
 
-/** The catalogue's kinds of the units a seat owns: of each playable people the buildings it raises, the
- *  soldier classes and the other trades it may take up, the life stages and its heroes, and the vehicles;
- *  the wonders, the monsters and the signpost. A soldier class is a trade whose people fight by it. */
+/** The catalogue's kinds of the units a seat owns: the building types of every building set; of each
+ *  playable people the soldier classes and the other trades it may take up, the life stages and its
+ *  heroes, and the vehicles; the monsters and the signpost. A soldier class is a trade whose people fight
+ *  by it. */
 export function ownedCatalogue(
   choices: PlayerChoices,
   content: OwnedUnitsDeps['content'],
   words: EditorMessages['objects'],
+  setNames: ReadonlyMap<string, string>,
 ): readonly OwnedEntry[] {
   // A trade no people may take up shows under every people, as a life stage does.
   const trades = new Set(
     choices.tribes.flatMap((tribe) => choices.bansOf(tribe.slug).job.map((job) => job.slug)),
   );
   const stages = new Set(choices.lifeStages.map(({ slug }) => slug));
-  // A wonder stands apart as the building of the people its records draw it for, not under each people.
   const wonders = new Set(choices.wonders.map(({ slug }) => slug));
   // A life stage whose name another shares, as the game's two babies, takes its sex beside the name.
   const stageNames = new Map<string, number>();
@@ -120,14 +123,27 @@ export function ownedCatalogue(
     });
   const ofEvery = (rows: readonly NamedSlug[]): PeopleKind[] =>
     choices.tribes.flatMap((tribe) => rows.map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })));
+  const peopleName = (tribe: string): string => choices.name('tribe', tribe) ?? tribe;
+  // A set of a people the switch lacks shows under every people, as a set every nation shares does.
+  const playable = new Set(choices.tribes.map(({ slug }) => slug));
   const kinds: OwnedKinds = {
-    buildings: choices.tribes.flatMap((tribe) =>
-      choices
-        .buildingsOf(tribe.slug)
-        .filter(({ slug }) => !wonders.has(slug))
-        .map(({ slug, name }) => ({ slug, name, tribe: tribe.slug })),
+    buildings: choices.buildingSets.flatMap((set) =>
+      choices.typesIn(set.id).flatMap((slug) => {
+        const house = choices.houseIn(set.id, slug);
+        if (house === undefined) return [];
+        return [
+          {
+            slug,
+            name: choices.name('houseType', slug) ?? slug,
+            tribe: set.nation !== undefined && playable.has(set.nation) ? set.nation : '',
+            house,
+            looks: choices.looksOf(house).length,
+            setName: setNames.get(set.id) ?? set.id,
+            wonder: wonders.has(slug),
+          },
+        ];
+      }),
     ),
-    wonders: choices.wonders,
     soldiers: tradesOf(true),
     people: tradesOf(false),
     stages: ofEvery(lifeStages),
@@ -139,7 +155,7 @@ export function ownedCatalogue(
       content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
     ),
     signpost: content.signpost,
-    peopleName: (tribe) => choices.name('tribe', tribe) ?? tribe,
+    peopleName,
   };
   return ownedEntries(kinds, words, bcp47Tag());
 }
@@ -208,12 +224,8 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   });
   const picture = (image: HTMLImageElement, unit: OwnedUnit): boolean => {
     switch (unit.kind) {
-      case 'building': {
-        const type = choices.houseType(unit);
-        if (type === undefined) return false;
-        const tribe = choices.houseTribe(unit) ?? '';
-        return content.ownedPicture(image, unit.kind, type.building, tribe, HEADER_ART_PX);
-      }
+      case 'building':
+        return content.housePicture(image, unit, HEADER_ART_PX);
       case 'person':
         // A man of no people is drawn nowhere.
         return (
@@ -236,6 +248,8 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     folds: deps.folds,
     crew,
     picture,
+    housePicture: content.housePicture,
+    setNames: deps.setNames,
     owners: deps.owners,
     commit,
     model,
@@ -328,9 +342,8 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
       const owner = unit.seat;
       switch (unit.kind) {
         case 'building': {
-          const type = choices.houseType(unit);
-          const tribe = [...content.tribeTypes].find(([, typeId]) => typeId === type?.tribe)?.[0] ?? '';
-          return { kind: unit.kind, slug: type?.building ?? '', tribe, owner };
+          const tribe = choices.houseNation(unit) ?? '';
+          return { kind: unit.kind, slug: unit.houseType, tribe, owner, house: houseOf(unit) };
         }
         case 'person': {
           if (unit.noPeople === true) return null;

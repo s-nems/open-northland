@@ -22,6 +22,7 @@ import {
   type SectionView,
 } from '../inspector/parts.js';
 import type { OwnerChoice } from '../options/options.js';
+import type { HousePicture } from '../picker/kind-picker.js';
 import { basicsSection } from './basics.js';
 import { behaviourRows, behavioursOn, OFFERED_BEHAVIOUR, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, peopleBody } from './body.js';
@@ -46,7 +47,9 @@ type KeptField = (typeof KEPT_FIELDS)[number];
 export type UnitStep =
   | 'label'
   | 'owner'
-  | 'level'
+  | 'set'
+  | 'look'
+  | 'stage'
   | 'condition'
   | 'job'
   | 'stock'
@@ -80,6 +83,9 @@ export interface OwnedPropertiesDeps
   readonly folds: SectionFolds;
   /** Paints the game's picture of `unit`; false where it has none. */
   readonly picture: (image: HTMLImageElement, unit: OwnedUnit) => boolean;
+  readonly housePicture: HousePicture;
+  /** Each building set's name by its id. */
+  readonly setNames: ReadonlyMap<string, string>;
   /** The players a unit may belong to, by script number. */
   readonly owners: () => readonly OwnerChoice[];
   /** Put `next` in place as one undo step named `step` of the unit `unit`; `placed`, the units it put on

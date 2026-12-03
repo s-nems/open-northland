@@ -1,5 +1,5 @@
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
-import { copiedLandscape, nodeIndex } from '@open-northland/editor/objects';
+import { type BuildingHouse, copiedLandscape, nodeIndex } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -30,6 +30,8 @@ export type Taken =
       readonly owner: number | null;
       /** A person's kit, which people placed of his kind take. */
       readonly kit?: PersonKit | undefined;
+      /** A building's look and stage, which buildings placed of its type in its set take. */
+      readonly house?: BuildingHouse | undefined;
     };
 
 /** The kind of an owned unit standing on node `(hx, hy)` of the documents, as the catalogue lists it: its
@@ -76,7 +78,10 @@ export function takenEntry(
               ? entry.thing === 'owned' &&
                 entry.kind === taken.kind &&
                 entry.slug === taken.slug &&
-                entry.tribe === taken.tribe
+                // A building is its type in its set, whatever people the set is of.
+                (taken.house === undefined
+                  ? entry.tribe === taken.tribe
+                  : entry.house?.set === taken.house.set)
               : entry.thing === 'shoal',
         );
   if (entry?.thing === 'landscape' && entry.drawnAs !== null)

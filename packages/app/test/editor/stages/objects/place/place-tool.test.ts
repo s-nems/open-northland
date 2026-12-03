@@ -318,6 +318,8 @@ function buildingOver(
       tribe: 'viking',
       people: 'Wikingowie',
       label: 'Kwatera',
+      house: { houseType: 'hq', set: 'viking' },
+      looks: 1,
       search: SEARCH,
     },
   };
@@ -829,6 +831,8 @@ describe('the place tool', () => {
       group: null,
       tribe: '',
       people: '',
+      house: null,
+      looks: 0,
       label: 'Drogowskaz',
       search: SEARCH,
     };

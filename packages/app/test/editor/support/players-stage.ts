@@ -60,8 +60,14 @@ export const CHOICES: PlayerChoices = {
       ? { building: 'headquarters', typeId: 1, tribe: houseType === HQ ? 1 : 2, record: houseType }
       : undefined,
   houseTribe: ({ houseType }) => (houseType === HQ ? 'viking' : houseType === FRANK_HQ ? 'frank' : undefined),
-  houseOfType: () => undefined,
-  houseStages: () => [],
+  houseNation: ({ houseType }) =>
+    houseType === HQ ? 'viking' : houseType === FRANK_HQ ? 'frank' : undefined,
+  buildingSets: [],
+  typesIn: () => [],
+  setsWith: () => [],
+  looksOf: () => [],
+  houseIn: () => undefined,
+  inSet: () => undefined,
   stockSlots: ({ houseType }) => (houseType === HQ ? new Map([['wood', HQ_WOOD_SLOT]]) : undefined),
   hitpoints: () => undefined,
   footprint: (_house, at) => ({ kept: [at], walls: [at], grass: [] }),

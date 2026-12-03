@@ -22,6 +22,7 @@ import type { NodeRange } from '../../layers/range.js';
 import { keepKeyboardOnPanel } from '../../shell/frame/panel-keyboard.js';
 import type { PlayerChoices } from '../../units/choices.js';
 import type { Clothing } from '../../units/clothing.js';
+import { buildingSetNames } from '../../units/names.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
 import {
   type CatalogueEntry,
@@ -45,9 +46,11 @@ import type { ChestRewardName } from './options/chest-choices.js';
 import { createKindSettings, ownerChoices } from './options/kind-settings.js';
 import { createPlaceOptions } from './options/options.js';
 import { createNationSwitch } from './owned/nations.js';
+import { createPlacingLook } from './owned/placing-look.js';
 import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import {
   choiceCategory,
+  type HousePicture,
   type OwnedPicture,
   type PlaceChoice,
   placePickerKinds,
@@ -122,6 +125,9 @@ export interface ObjectsContent {
    *  `image`, `boxPx` square: a building type, a trade, a vehicle type or the signpost; false where it has
    *  none. */
   readonly ownedPicture: OwnedPicture;
+  /** Paint the game's picture of a building standing as `house`, at its look's stage, into `image`,
+   *  `boxPx` square; false for a house the content lacks or cannot draw. */
+  readonly housePicture: HousePicture;
   /** Each people's type number by its slug. */
   readonly tribeTypes: ReadonlyMap<string, number>;
   /** The emblem of people `tribe`, null for one the content cannot draw. */
@@ -212,9 +218,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const { model, scope, content } = deps;
   const words = deps.words.objects;
   const lifetime = new AbortController();
+  const setNames = buildingSetNames(
+    deps.choices.buildingSets,
+    (tribe) => deps.choices.name('tribe', tribe) ?? tribe,
+    words.buildingSets,
+  );
   const catalogue: readonly CatalogueEntry[] = [
     ...content.catalogue,
-    ...ownedCatalogue(deps.choices, content, words),
+    ...ownedCatalogue(deps.choices, content, words, setNames),
   ];
   const byName = new Map(
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
@@ -334,6 +345,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       {
         sprite: content.sprite,
         owned: content.ownedPicture,
+        house: content.housePicture,
         animal: content.animalPicture,
         fish: content.fishPicture,
         emblem: content.nationEmblem,
@@ -346,6 +358,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       }),
       () => mode === 'brush',
       () => nations.nation(),
+      (set) => setNames.get(set) ?? set,
     ),
     label: words.catalogue,
     onChoose(entry, remembered) {
@@ -468,6 +481,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scope,
     history: deps.history,
     choices: deps.choices,
+    setNames,
     content,
     map: deps.map,
     thingOn,
@@ -482,7 +496,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     openText: deps.openText,
   });
   const owned = ownedUnits.names;
-  options.element.append(ownedUnits.placingKit.element);
+  const placingLook = createPlacingLook(
+    { words: deps.words, choices: deps.choices, housePicture: content.housePicture },
+    () => placeTool.refresh(),
+  );
+  options.element.append(placingLook.element, ownedUnits.placingKit.element);
   const foot = createFindFoot({
     words,
     scope: () => scope,
@@ -543,6 +561,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
           level: settings.placedLevelOf(chosen),
           owner: settings.ownerOf(chosen),
           kit: ownedUnits.placingKit.of(chosen),
+          house: placingLook.of(chosen),
           refusal: null,
         };
   const placeTool = createPlaceTool({
@@ -634,7 +653,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     }
     settings.take(taken, entry);
     if (taken.thing === 'owned' && taken.tribe !== '') nations.pick(taken.tribe);
-    if (taken.thing === 'owned' && entry.thing === 'owned') ownedUnits.placingKit.take(entry, taken.kit);
+    if (taken.thing === 'owned' && entry.thing === 'owned') {
+      ownedUnits.placingKit.take(entry, taken.kit);
+      if (taken.house !== undefined) placingLook.take(entry, taken.house);
+    }
     chosenByHand = true;
     picker.remember(entry);
     select(entry);
@@ -665,6 +687,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (kind !== null) options.show(kind, settings.levelOf(kind), settings.ownerOf(kind), single);
     options.showReplace(single ? replace : null);
     ownedUnits.placingKit.show(single ? kind : null);
+    placingLook.show(single ? kind : null);
     // The owner stands over the tiles, out of the options' block, and goes with the options.
     if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);
@@ -784,8 +807,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function select(choice: PlaceChoice, arm = true): void {
     chosen = choice;
     turnViewTo(choice);
-    // A hero, a monster or a wonder of another people than the switch's needs that people's art.
-    const tribe = choice.thing === 'owned' ? content.tribeTypes.get(choice.tribe) : undefined;
+    // A hero, a monster or a building of another people than the switch's needs that people's art; a
+    // building draws as the people of its house record.
+    const people =
+      choice.thing !== 'owned'
+        ? undefined
+        : choice.house === null
+          ? choice.tribe
+          : deps.choices.houseTribe(choice.house);
+    const tribe = people === undefined ? undefined : content.tribeTypes.get(people);
     if (tribe !== undefined) deps.map.prepareTribe(tribe);
     variants.reset();
     if (arm) chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);

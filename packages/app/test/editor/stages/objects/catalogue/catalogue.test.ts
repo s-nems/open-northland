@@ -434,13 +434,27 @@ describe('the objects catalogue', () => {
   });
 
   it('files each unit a seat owns under its own category, which search finds it by', () => {
+    const building = (set: string, slug: string, name: string, setName: string) => ({
+      slug,
+      name,
+      tribe: set,
+      house: { houseType: slug, set },
+      looks: 1,
+      setName,
+      wonder: false,
+    });
     const owned = ownedEntries(
       {
         buildings: [
-          { slug: 'home', name: 'Dom', tribe: 'viking' },
-          { slug: 'home', name: 'Dom', tribe: 'frank' },
+          building('viking', 'home', 'Dom', 'Wikingowie'),
+          building('frank', 'home', 'Dom', 'Frankowie'),
+          // A set every nation shares stands under every people's switch.
+          {
+            ...building('wonders', 'wonder_pyramid_of_gizeh', 'Piramida', 'Cuda świata'),
+            tribe: '',
+            wonder: true,
+          },
         ],
-        wonders: [{ slug: 'wonder_pyramid_of_gizeh', name: 'Piramida', tribe: 'weresnake' }],
         soldiers: [{ slug: 'soldier_sword_short', name: 'Miecznik', tribe: 'viking' }],
         people: [{ slug: 'smith', name: 'Kowal', tribe: 'viking' }],
         stages: [
@@ -462,7 +476,7 @@ describe('the objects catalogue', () => {
     const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
     expect(vikings.map((entry) => [entry.label, categoryOf(entry), entry.group, entry.tribe])).toEqual([
       ['Dom', 'buildings', null, 'viking'],
-      ['Piramida', 'buildings', 'wonder', 'weresnake'],
+      ['Piramida', 'buildings', 'wonder', ''],
       // The soldiers lead „Ludzie”.
       ['Miecznik', 'people', 'soldier', 'viking'],
       // The life stages stand by age, not by name.
@@ -485,6 +499,8 @@ describe('the objects catalogue', () => {
       'Miecznik',
     ]);
     expect(searchCatalogue(vikings, 'potwory').byCategory.map((entry) => entry.label)).toEqual(['Wężołak']);
+    // A building is found by its set's name too.
+    expect(searchCatalogue(vikings, 'cuda').byCategory.map((entry) => entry.label)).toEqual(['Piramida']);
     // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
     expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([
       'Dom',

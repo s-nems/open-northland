@@ -225,6 +225,8 @@ species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in `houseTy
   (a set with several looks of a type names each); `stage`, the look's stage 0..255, counted from 0
   over the record levels that draw the look in ascending order. The names view lists every look with
   its stage count (`buildingLooks`). Set and variant ids take no alias: the pack never renames them.
+  Any seat may hold a look of any set, a look only maps place (`mapOnly`) included; the look's record
+  draws it whatever the seat's tribe.
 - Modules use the same slugs. A content name holds 1..256 characters (`MAX_NAME_CHARS`).
 - `chests` (`MapContentNames.chests`) is no space of its own: the `landscape` names a closed chest
   stands as ("Chests"), renamed with them.

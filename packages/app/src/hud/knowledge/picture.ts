@@ -59,3 +59,25 @@ export function buildingPicture(
   }
   return null;
 }
+
+/** The house record whose body a picture of one look of a building shows: its type, tribe, name and the
+ *  record level of the look's stage. */
+export interface HouseRecordLevel {
+  readonly typeId: number;
+  readonly tribe: number;
+  readonly editName: string;
+  readonly level: number;
+}
+
+/** The picture of `house`'s record at its level, with the landscape parts that level names, as the map
+ *  stands it; null when no row of the record draws that level. */
+export function houseRecordPicture(ir: ContentIr, house: HouseRecordLevel): readonly PictureLayer[] | null {
+  const row = ir.buildingBobs?.find(
+    (each) =>
+      each.tribeId === house.tribe &&
+      each.typeId === house.typeId &&
+      each.level === house.level &&
+      each.editName === house.editName,
+  );
+  return row === undefined ? null : layersOf(ir, house.tribe, row);
+}

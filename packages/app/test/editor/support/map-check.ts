@@ -20,7 +20,7 @@ export const FIXTURE_CHECK_CONTENT = {
  *  link is known. */
 export const FIXTURE_EDITOR_CHECKS: CheckContent = {
   isHeadquarters: () => false,
-  houseTribe: () => undefined,
+  houseNation: () => undefined,
   houseType: () => undefined,
   isMonster: () => false,
   links: { building: () => undefined, person: () => ({ home: false, work: false }) },

@@ -301,7 +301,7 @@ describe('a check run again', () => {
       mapChecks(model, {
         isHeadquarters: () => false,
         links: UNKNOWN_LINKS,
-        houseTribe: () => undefined,
+        houseNation: () => undefined,
         houseType: () => undefined,
         isMonster: () => false,
       }),

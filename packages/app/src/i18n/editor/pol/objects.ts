@@ -121,6 +121,22 @@ export const objects = {
   monsters: 'Potwory',
   stageSex: { female: '{name} (dziewczynka)', male: '{name} (chłopiec)' },
   wonders: 'Cuda świata',
+  buildingSets: {
+    names: { walls: 'Mury', wonders: 'Cuda świata' },
+    another: '{nation} ({set})',
+  },
+  looks: {
+    set: 'Zestaw',
+    setTip:
+      'Zestaw budynków, z którego ten budynek bierze wygląd. Rodzaj budynku, zapasy i powiązania zostają.',
+    look: 'Wygląd',
+    lookTip: 'Wygląd {variant}',
+    mapOnly: 'tylko mapa',
+    mapOnlyTip: 'Wygląd {variant} stawia tylko mapa: gracz nie zbuduje go w grze.',
+    count: 'wyglądy: {count}',
+    stage: 'Etap',
+    stageLine: 'Etap {stage}',
+  },
   groupTips: {
     hero: '{name} · {people}. Walczy po stronie wybranego gracza, nawet z innego plemienia, w stroju i z bronią swojego plemienia.',
     monster: '{name}, potwór. Walczy po stronie wybranego gracza.',
@@ -1179,7 +1195,6 @@ export const objects = {
       few: 'W załodze są {count} osoby. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoby innego gracza opuszczą załogę.',
       many: 'W załodze jest {count} osób. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoby innego gracza opuszczą załogę.',
     },
-    level: 'Poziom',
     wonderStages: {
       line: '{level}: {stage}',
       first: 'ruina albo początek budowy',
@@ -1426,7 +1441,9 @@ export const objects = {
       family: 'rodzina: {kind}',
       name: 'imię: {kind}',
       owner: 'właściciel: {kind}',
-      level: 'poziom: {kind}',
+      stage: 'etap: {kind}',
+      set: 'zestaw: {kind}',
+      look: 'wygląd: {kind}',
       condition: 'zdrowie: {kind}',
       job: 'zawód: {kind}',
       stock: 'zapasy: {kind}',

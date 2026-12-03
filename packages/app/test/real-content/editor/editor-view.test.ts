@@ -744,9 +744,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       if (entry === undefined || origin === undefined)
         throw new Error(`${mapId} has an open player with a unit`);
       const { seat, tribe } = entry;
+      const set = choices.buildingSets.find((row) => row.nation === tribe)?.id ?? tribe;
       const house = choices
         .buildingsOf(tribe)
-        .map(({ slug }) => choices.houseOfType(slug, tribe))
+        .map(({ slug }) => choices.houseIn(set, slug))
         .find((record) => record !== undefined && !choices.isHeadquarters(record));
       if (house === undefined) throw new Error(`${tribe} raises a building besides its headquarters`);
 

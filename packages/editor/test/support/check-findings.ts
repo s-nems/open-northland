@@ -8,8 +8,12 @@ import { openWithScript } from '../fixtures/rules.js';
 
 /** The house type of a headquarters. */
 const HQ = 'viking hq';
-/** The people whose buildings each set of the fixture holds. */
-const SET_TRIBES: Readonly<Record<string, string>> = { viking: 'viking', frank: 'frank' };
+/** The people whose buildings each set of the fixture holds; `walls` is every nation's. */
+const SET_TRIBES: Readonly<Record<string, string | undefined>> = {
+  viking: 'viking',
+  frank: 'frank',
+  walls: undefined,
+};
 /** The monster people of the fixture. */
 export const MONSTER = 'weresnake';
 
@@ -26,7 +30,7 @@ export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script
 export const checkContent = (links: LinkRules = UNKNOWN_LINKS): CheckContent => ({
   isHeadquarters: ({ houseType }) => houseType === HQ,
   links,
-  houseTribe: ({ set }) => SET_TRIBES[set],
+  houseNation: ({ set }) => SET_TRIBES[set],
   houseType: (house, level) => `${house} ${level}`,
   isMonster: (tribe) => tribe === MONSTER,
 });

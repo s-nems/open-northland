@@ -128,6 +128,22 @@ export const objects = {
   monsters: 'Monster',
   stageSex: { female: '{name} (Mädchen)', male: '{name} (Junge)' },
   wonders: 'Weltwunder',
+  buildingSets: {
+    names: { walls: 'Mauern', wonders: 'Weltwunder' },
+    another: '{nation} ({set})',
+  },
+  looks: {
+    set: 'Gebäudesatz',
+    setTip:
+      'Der Gebäudesatz, aus dem dieses Gebäude sein Aussehen nimmt. Art, Vorräte und Verknüpfungen bleiben.',
+    look: 'Aussehen',
+    lookTip: 'Aussehen {variant}',
+    mapOnly: 'nur Karte',
+    mapOnlyTip: 'Aussehen {variant} stellt nur eine Karte auf: Ein Spieler baut es im Spiel nie.',
+    count: 'Aussehen: {count}',
+    stage: 'Ausbaustufe',
+    stageLine: 'Ausbaustufe {stage}',
+  },
   groupTips: {
     hero: '{name} · {people}. Kämpft für den gewählten Spieler, auch wenn der einem anderen Volk angehört, in Kleidung und mit Waffen seines eigenen Volkes.',
     monster: '{name}, ein Monster. Kämpft für den gewählten Spieler.',
@@ -1198,7 +1214,6 @@ export const objects = {
       few: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
       many: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
     },
-    level: 'Stufe',
     wonderStages: {
       line: '{level}: {stage}',
       first: 'Ruine oder Baubeginn',
@@ -1450,7 +1465,9 @@ export const objects = {
       family: 'Familie: {kind}',
       name: 'Name: {kind}',
       owner: 'Besitzer: {kind}',
-      level: 'Stufe: {kind}',
+      stage: 'Ausbaustufe: {kind}',
+      set: 'Gebäudesatz: {kind}',
+      look: 'Aussehen: {kind}',
       condition: 'Gesundheit: {kind}',
       job: 'Beruf: {kind}',
       stock: 'Vorräte: {kind}',

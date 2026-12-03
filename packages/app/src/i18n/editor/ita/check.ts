@@ -128,7 +128,7 @@ export const check = {
       offerAtNoComputer:
         'Il giocatore {seat} ({seatName}) ha offerte commerciali, ma il gioco commercia solo negli edifici dei giocatori guidati dal computer: queste offerte non funzionano.',
       foreignBuildings:
-        "Il giocatore {seat} ({seatName}) possiede edifici di un'altra tribù ({buildings}). Il gioco li posa e la sua gente ci lavora, ma con lo «Sviluppo delle professioni» attivo, come di norma, il giocatore non può ampliarli.",
+        "Il giocatore {seat} ({seatName}) possiede edifici del set di un'altra tribù ({buildings}). Il gioco li posa e la sua gente ci lavora, ma con lo «Sviluppo delle professioni» attivo, come di norma, il giocatore non può ampliarli. I set comuni a tutte le tribù non contano.",
       startApart: {
         one: '{count} partenza è su una terra diversa da quella della maggior parte delle partenze: la sua gente non raggiunge le altre a piedi.',
         few: '{count} partenze sono su una terra diversa da quella della maggior parte delle partenze: la loro gente non raggiunge le altre a piedi.',

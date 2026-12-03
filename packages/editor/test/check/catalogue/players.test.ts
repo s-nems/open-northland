@@ -161,7 +161,7 @@ describe('the seat checks', () => {
     ]);
   });
 
-  it("names a seat's buildings of another people, counted, and none of its own people's", () => {
+  it("names a seat's buildings of another people's set, counted, and none of its own or a shared set", () => {
     const frankHome = (id: string) => ({ ...hq(id, 0), hx: 8, houseType: 'home', set: 'frank' });
     const model = mapOf(
       playersScript({
@@ -170,6 +170,8 @@ describe('the seat checks', () => {
           hq('u0', 0),
           frankHome('u1'),
           frankHome('u2'),
+          // A wall of the set every nation shares is no people's.
+          { ...hq('u3', 0), hx: 12, houseType: 'wall', set: 'walls' },
           // A monster people has no buildings of its own, so none of its seat's is foreign.
           { ...frankHome('u4'), seat: 1 },
         ],

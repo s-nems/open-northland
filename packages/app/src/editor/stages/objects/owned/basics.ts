@@ -1,8 +1,8 @@
 import type { MapNode } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
-  atHouseStage,
-  houseStage,
+  type BuildingHouse,
+  houseText,
   type OwnedUnit,
   setGathers,
   setJob,
@@ -10,7 +10,6 @@ import {
   setUnitLabel,
   withHouse,
 } from '@open-northland/editor/objects';
-import { GAP } from '@open-northland/editor/rules';
 import { MAX_LABEL_CHARS, type ScriptDocument } from '@open-northland/map-format';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, setTip, write } from '../../../../hud/dom/parts/dom.js';
@@ -23,12 +22,13 @@ import { noteLine } from '../../../controls/note.js';
 import { writeStored } from '../../../controls/stored-text.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { PlayerChoices } from '../../../units/choices.js';
-import { buildingName, contentName } from '../../../units/names.js';
+import { contentName } from '../../../units/names.js';
 import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
 import { buildingConditionRow } from './condition.js';
+import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -37,7 +37,6 @@ type Unit = ScriptDocument['units'][number];
 const KEYS = {
   label: 'unit.label',
   owner: 'unit.owner',
-  level: 'unit.level',
   job: 'unit.job',
   gathers: 'unit.gathers',
   x: 'unit.x',
@@ -46,8 +45,10 @@ const KEYS = {
 /** The dropdown entry that frees a gatherer to take whatever his trade gathers; no good's slug is empty. */
 const ANY_GOOD = '';
 
-export interface BasicsDeps {
+export interface BasicsDeps extends LookRowsDeps {
   readonly words: EditorMessages;
+  /** Each building set's name by its id. */
+  readonly setNames: ReadonlyMap<string, string>;
   /** The main map or the sub-map the view shows, whose units the section edits. */
   readonly scope: MapScopeModel;
   readonly choices: PlayerChoices;
@@ -59,7 +60,7 @@ export interface BasicsDeps {
    *  they did not hold, show until the world has them. */
   readonly commit: (
     next: ScriptDocument,
-    step: 'label' | 'owner' | 'level' | 'condition' | 'job' | 'gathers',
+    step: 'label' | 'owner' | 'set' | 'look' | 'stage' | 'condition' | 'job' | 'gathers',
     unit: OwnedUnit,
     placed?: readonly Unit[],
   ) => void;
@@ -72,12 +73,13 @@ export interface BasicsDeps {
 /**
  * „Podstawy” of a building, person, vehicle or signpost: the author's label of it, which the game does
  * not read; „Właściciel”, the players' chips, and what the
- * change does to a crew; a building's level and its condition; a person's trade and the good a gatherer
+ * change does to a crew; a building's set, look, stage and condition; a person's trade and the good a gatherer
  * is held to; and „Pozycja (hexy)”. A refused move or level says why beside its control.
  */
 export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<OwnedUnit> {
   const { scope } = deps;
   const own = deps.words.objects.properties;
+  const { looks } = deps.words.objects;
   const ownerChips = createOwnerChips(deps.words.objects, deps.words.objects.options.owner, KEYS.owner);
 
   /** The author's label of `unit`: typed and taken on leaving the field, emptied to take it off. */
@@ -138,45 +140,44 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [note];
   }
 
-  /** A wonder's stage as it shows, counted from one as the rules count it: its ruin or the start of its
-   *  building, its building stages and the finished wonder. */
-  function wonderStage(stages: readonly number[], stage: number): string {
-    const words = own.wonderStages;
-    const shown = stage === 0 ? words.first : stage === stages.length - 1 ? words.finished : words.building;
-    return formatMessage(words.line, { level: stage + 1, stage: shown });
-  }
-
-  function levelRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
-    const stages = deps.choices.houseStages(unit);
-    if (stages.length <= 1) return [];
-    const type = deps.choices.houseType(unit);
-    // A wonder keeps its name at every stage, which shows its ruin, its building stages or the wonder.
-    const wonder = type !== undefined && deps.choices.wonders.some(({ slug }) => slug === type.building);
-    const pick = dropdownControl<string>({
-      label: own.level,
+  /** „Zestaw”, the sets with a look of the building's type, and the building's look and stage in its
+   *  set. A pick stands the building anew, as its footprint may change; its type, stock and links stay. */
+  function lookRowsOf(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
+    const restand = (next: BuildingHouse, step: 'set' | 'look' | 'stage', key: string): void => {
+      const stood = withHouse(unit, next);
+      const trial = deps.placing.restand(stood);
+      if ('refusal' in trial) notes.tell(key, formatMessage(own.refused, { reason: trial.refusal }));
+      else deps.commit(trial.script, step, stood, trial.placed);
+    };
+    const sets = deps.choices.setsWith(unit.houseType);
+    const known = sets.some(({ id }) => id === unit.set);
+    const setPick = dropdownControl<string>({
+      label: looks.set,
       className: 'on-res-select',
-      entries: stages.map((stage) => ({
-        id: String(stage),
-        label: wonder ? wonderStage(stages, stage) : buildingName(deps, atHouseStage(unit, stage)),
-      })),
-      active: String(houseStage(unit)),
-      onPick(id) {
-        const next = withHouse(unit, atHouseStage(unit, Number(id)));
-        const trial = deps.placing.restand(next);
-        if ('refusal' in trial) notes.tell(KEYS.level, formatMessage(own.refused, { reason: trial.refusal }));
-        else deps.commit(trial.script, 'level', next, trial.placed);
+      entries: [
+        ...sets.map(({ id }) => ({ id, label: deps.setNames.get(id) ?? id })),
+        ...(known ? [] : [{ id: unit.set, label: houseText(unit) }]),
+      ],
+      active: unit.set,
+      onPick(set) {
+        const next = deps.choices.inSet(unit, set);
+        if (next !== undefined) restand(next, 'set', LOOK_KEYS.set);
       },
     });
-    pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.level);
-    // The rule that raises or lowers a wonder in the game, as „Skrypty” offers it.
-    if (wonder) {
-      const rule = formatMessage(deps.words.rules.vocabulary.results.setBuildingLevel, {
-        buildings: GAP,
-        level: GAP,
-      });
-      setTip(pick.button, formatMessage(own.wonderStages.tip, { rule }));
-    }
-    return [inspectorRow(own.level, [pick.root, notes.said(KEYS.level)])];
+    setPick.button.setAttribute(KEY_ATTRIBUTE, LOOK_KEYS.set);
+    setTip(setPick.button, looks.setTip);
+    const setRow = inspectorRow(looks.set, [setPick.root, notes.said(LOOK_KEYS.set)]);
+    const rows = lookRows(
+      deps,
+      unit,
+      (next) =>
+        next.variant === unit.variant
+          ? restand(next, 'stage', LOOK_KEYS.stage)
+          : restand(next, 'look', LOOK_KEYS.look),
+      inspectorRow,
+      { look: notes.said(LOOK_KEYS.look), stage: notes.said(LOOK_KEYS.stage) },
+    );
+    return [setRow, ...rows];
   }
 
   function conditionRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
@@ -260,7 +261,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     rows: [
       labelRow(unit),
       ownerRow(unit),
-      ...(unit.kind === 'building' ? [...levelRow(unit), ...conditionRow(unit)] : []),
+      ...(unit.kind === 'building' ? [...lookRowsOf(unit), ...conditionRow(unit)] : []),
       ...(unit.kind === 'person' ? [jobRow(unit), ...gathersRow(unit)] : []),
       positionRow({
         words: deps.words,

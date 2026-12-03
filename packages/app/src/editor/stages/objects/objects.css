@@ -332,6 +332,18 @@
   flex-shrink: 0;
 }
 /* A hero's people, by its emblem in the tile's corner. */
+/* How many looks a building's type has in its set. */
+.on-hud .editor-objects__look-count {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  min-width: 14px;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #0d100dd9;
+  color: #fff6de;
+  font: 700 10.5px / 14px var(--font-body);
+}
 .on-hud .editor-objects__people {
   position: absolute;
   top: 2px;
@@ -796,7 +808,7 @@
   gap: 8px;
 }
 .on-hud .editor-inspector .editor-objects__field,
-.on-hud .editor-objects__kit .editor-objects__field {
+.on-hud :is(.editor-objects__kit, .editor-objects__placing-look) .editor-objects__field {
   display: grid;
   grid-template-columns: var(--editor-inspector-caption, 104px) minmax(0, 1fr);
   /* A caption stands on the line of its control's words, whatever the control's height. */
@@ -804,12 +816,15 @@
   gap: 4px 10px;
 }
 .on-hud .editor-inspector .editor-objects__field > *,
-.on-hud .editor-objects__kit .editor-objects__field > * {
+.on-hud :is(.editor-objects__kit, .editor-objects__placing-look) .editor-objects__field > * {
   grid-column: 2;
   min-width: 0;
 }
 .on-hud .editor-inspector .editor-objects__field > .editor-objects__caption,
-.on-hud .editor-objects__kit .editor-objects__field > .editor-objects__caption {
+.on-hud
+  :is(.editor-objects__kit, .editor-objects__placing-look)
+  .editor-objects__field
+  > .editor-objects__caption {
   grid-column: 1;
   overflow-wrap: anywhere;
 }
@@ -821,17 +836,49 @@
   display: none;
 }
 /* A silent note keeps no line in a row: the rows under it would stand apart for nothing. */
-.on-hud :is(.editor-inspector, .editor-objects__kit) .editor-fieldnote.editor-fieldnote--reserved[hidden] {
+.on-hud
+  :is(.editor-inspector, .editor-objects__kit, .editor-objects__placing-look)
+  .editor-fieldnote.editor-fieldnote--reserved[hidden] {
   display: none;
 }
-.on-hud :is(.editor-inspector, .editor-objects__kit) .editor-fieldnote {
+.on-hud :is(.editor-inspector, .editor-objects__kit, .editor-objects__placing-look) .editor-fieldnote {
   margin: 0;
 }
-/* What „Postaw” gives the people it places: the inspector's rows, under the catalogue. */
-.on-hud .editor-objects__kit:not([hidden]) {
+/* What „Postaw” gives the people it places and the look of a building: the inspector's rows. */
+.on-hud :is(.editor-objects__kit, .editor-objects__placing-look):not([hidden]) {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* „Wygląd”: a building's looks in its set, each its picture over its id. */
+.on-hud .editor-objects__looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.on-hud .editor-objects__look {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 52px;
+  padding: 3px 4px;
+}
+.on-hud .editor-objects__look[aria-checked="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: -2px;
+}
+.on-hud .editor-objects__look-art {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.on-hud .editor-objects__look-id {
+  font: 600 11px / 13px var(--font-body);
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-objects__look-map-only {
+  color: var(--muted);
+  font: 400 10px / 12px var(--font-body);
 }
 .on-hud .editor-inspector__line {
   display: flex;

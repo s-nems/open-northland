@@ -11,7 +11,12 @@ import {
 import { humanPaletteBook } from '../../../content/sprite-sheet/human-palettes.js';
 import { diag } from '../../../diag/index.js';
 import { knowledgeFilm } from '../../knowledge/film.js';
-import { buildingPicture, type PictureLayer } from '../../knowledge/picture.js';
+import {
+  buildingPicture,
+  type HouseRecordLevel,
+  houseRecordPicture,
+  type PictureLayer,
+} from '../../knowledge/picture.js';
 import { type BuildingThumbs, THUMB_BACKING_SCALE, thumbFit } from '../building-thumb.js';
 import type { GoodIconPainter } from '../good-art.js';
 import { createStaticPictures, type StaticPicture, showPicture } from '../static-picture.js';
@@ -257,6 +262,8 @@ export interface UnitPictures {
   vehicle(image: HTMLImageElement, vehicleType: number, tribe: number, boxPx: number): boolean;
   /** A signpost, a post with one board, in the single-colour bake. */
   signpost(image: HTMLImageElement, boxPx: number): boolean;
+  /** A building as one house record draws it at one level, a vehicle's house as its vehicle. */
+  house(image: HTMLImageElement, house: HouseRecordLevel, boxPx: number): boolean;
 }
 
 /** {@link UnitPictures} of the served IR, each composed the first time a caller asks and kept. A person
@@ -301,6 +308,16 @@ export function createUnitPictures(ir: ContentIr): UnitPictures {
         y: 0,
       }));
       paint(image, 'signpost', layers, boxPx, THUMB_BACKING_SCALE);
+      return true;
+    },
+    house(image, house, boxPx) {
+      const { typeId, tribe, editName, level } = house;
+      const vehicle = vehiclePicture(ir, typeId, tribe);
+      const layers = houseRecordPicture(ir, house);
+      const key = `house:${typeId}:${tribe}:${editName}:${level}`;
+      if (vehicle !== null) paint(image, key, async () => (await vehicle()) ?? layers, boxPx);
+      else if (layers !== null) paint(image, key, layers, boxPx);
+      else return false;
       return true;
     },
   };

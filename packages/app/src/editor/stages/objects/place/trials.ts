@@ -1,6 +1,7 @@
 import type { MapNode } from '@open-northland/data';
 import { IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import {
+  type BuildingHouse,
   copiedLandscape,
   type ErasedObjects,
   EVERY_OBJECT,
@@ -47,6 +48,7 @@ export interface OwnedTried {
   readonly entry: OwnedEntry;
   readonly owner: number | null;
   readonly kit: PersonKit | undefined;
+  readonly house: BuildingHouse | null;
   readonly at: Tile;
   readonly replace: boolean;
   readonly refusal: string | null;
@@ -173,21 +175,23 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
     const { script } = scope;
     const { owner, kit } = placing;
+    const house = placing.house ?? null;
     const replace = deps.replaces();
     const same =
       tried?.script === script &&
       tried.entry === entry &&
       tried.owner === owner &&
       tried.kit === kit &&
+      tried.house === house &&
       tried.replace === replace &&
       tried.at.col === at.col &&
       tried.at.row === at.row;
     if (same && tried !== null) return tried;
-    const made = deps.owned.unitOf(entry, owner);
+    const made = deps.owned.unitOf(entry, owner, house);
     const unit =
       'refusal' in made || made.kind !== 'person' || kit === undefined ? made : { ...made, ...kit };
     const node = { hx: at.col, hy: at.row };
-    const base = { script, entry, owner, kit, at, replace, cleared: NOTHING_CLEARED };
+    const base = { script, entry, owner, kit, house, at, replace, cleared: NOTHING_CLEARED };
     if ('refusal' in unit) {
       tried = { ...base, refusal: unit.refusal, unit: null, shown: null };
       return tried;

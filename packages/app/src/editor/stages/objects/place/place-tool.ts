@@ -1,6 +1,6 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { FreeNodes, GroundCover, LandscapeKind } from '@open-northland/editor/objects';
+import type { BuildingHouse, FreeNodes, GroundCover, LandscapeKind } from '@open-northland/editor/objects';
 import type { GroundTable } from '@open-northland/map-format';
 import type { MapObjectSprite } from '@open-northland/render';
 import { components } from '@open-northland/sim';
@@ -35,6 +35,8 @@ export interface Placing {
   readonly level: number;
   readonly owner: number | null;
   readonly kit?: PersonKit | undefined;
+  /** The look and stage a building is put up at; null or absent for any other kind. */
+  readonly house?: BuildingHouse | null | undefined;
   readonly refusal: string | null;
   /** The label of the group the kind was drawn from, which names a press of several copies. */
   readonly drawnFrom?: string | undefined;

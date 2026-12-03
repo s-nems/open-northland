@@ -75,10 +75,10 @@ export function createStartBlock(
   const ground = (seat: Seat) => placing.ground(seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
 
-  /** The headquarters by the game's name, with its people where they are not the player's. */
+  /** The headquarters by the game's name, with the people of its set where they are not the player's. */
   function headquartersName(entry: SeatEntry, headquarters: Building): string {
     const building = buildingName(ctx, headquarters);
-    const tribe = ctx.choices.houseTribe(headquarters);
+    const tribe = ctx.choices.houseNation(headquarters);
     return tribe === undefined || tribe === entry.tribe
       ? building
       : formatMessage(own.foreign, { building, tribe: contentName(ctx.words, ctx.choices, 'tribe', tribe) });

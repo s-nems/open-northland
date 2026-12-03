@@ -4,7 +4,7 @@ import { type Group, idNumber, type Person } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
-import type { NamedKind, PlayerChoices } from './choices.js';
+import type { BuildingSetChoice, NamedKind, PlayerChoices } from './choices.js';
 
 /** A content name as the game names it, or one the content lacks as „<slug> (nie ma w grze)”. */
 export function contentName(
@@ -34,6 +34,39 @@ export function buildingName(
   return type === undefined
     ? houseText(building)
     : contentName(ctx.words, ctx.choices, 'houseType', type.building);
+}
+
+/**
+ * Each building set's name by its id: a set of a people by the people's name, a later set of the same
+ * people by that name with the set's id, which the pack gives no name of its own; a set every nation
+ * shares by the editor's word for it, else by its id.
+ */
+export function buildingSetNames(
+  sets: readonly BuildingSetChoice[],
+  tribeName: (tribe: string) => string,
+  words: EditorMessages['objects']['buildingSets'],
+): ReadonlyMap<string, string> {
+  const named = new Set<string>();
+  const shared: Readonly<Record<string, string | undefined>> = words.names;
+  return new Map(
+    sets.map(({ id, nation }) => {
+      if (nation === undefined) return [id, (Object.hasOwn(shared, id) ? shared[id] : undefined) ?? id];
+      const first = !named.has(nation);
+      named.add(nation);
+      const people = tribeName(nation);
+      return [id, first ? people : formatMessage(words.another, { nation: people, set: id })];
+    }),
+  );
+}
+
+/** Stage `stage` of a look of `stages`, counted from one: a wonder's as its ruin, its building or the
+ *  finished wonder, any other look's by its number. */
+export function stageLabel(words: EditorMessages, wonder: boolean, stages: number, stage: number): string {
+  const { looks, properties } = words.objects;
+  if (!wonder) return formatMessage(looks.stageLine, { stage: stage + 1 });
+  const named = properties.wonderStages;
+  const shown = stage === 0 ? named.first : stage === stages - 1 ? named.finished : named.building;
+  return formatMessage(named.line, { level: stage + 1, stage: shown });
 }
 
 /** Group `group` as a sentence names it: its name in quotes, or „nr 12” when it has none. */

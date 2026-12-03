@@ -57,6 +57,9 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - A text a rule, slot or form names goes through `writtenText` (`texts/records.ts`).
 - A building unit's house fields are read and written only in `objects/building-house.ts` and the
   app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
+- The editor offers every look of every building set for any seat. Nothing assumes one set per tribe
+  or a set id equal to a tribe id. An edit of a placed building's set, look or stage stands it anew
+  (`restand`), keeping its id, stock and links, and is refused where the new footprint does not fit.
 - Asset bytes stay in `assetFiles` for the session, so undo and redo of a file edit find them.
 - `decodedTerrainOf` shares the model's lanes until the next edit; a worker gets a clone, never a
   transfer.
@@ -92,6 +95,8 @@ copy here.
   editor adds no blocking rule.
 - Editor check ids are `<stage>.<camelCase>` (`check/ids.ts`); each finding names the control that
   fixes it (`FixPlace`).
+- `players.foreignBuildings` counts a seat's buildings whose set has a nation other than the seat's
+  tribe; a set no nation owns, such as walls and wonders, never counts.
 
 ## Layout
 

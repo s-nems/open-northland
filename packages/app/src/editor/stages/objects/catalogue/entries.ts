@@ -1,5 +1,6 @@
 import { CHEST_TYPE_NAMES, CHEST_TYPES, type ChestKind, MIN_OBJECT_LEVEL } from '@open-northland/data';
 import {
+  type BuildingHouse,
   type CopiedLandscape,
   HERD_SIZE,
   type KindGroup,
@@ -91,7 +92,7 @@ export type OwnedGroup = 'soldier' | 'stage' | 'hero' | 'monster' | 'wonder';
 const EVERY_NATION: ReadonlySet<OwnedGroup> = new Set(['hero', 'monster', 'wonder']);
 
 /** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
- *  by its type as a people raises it, a person by trade, life stage, as a hero of a people or as a monster,
+ *  by its type in a building set, a person by trade, life stage, as a hero of a people or as a monster,
  *  a vehicle by type of a people, or the signpost. */
 export interface OwnedEntry {
   readonly thing: 'owned';
@@ -100,8 +101,14 @@ export interface OwnedEntry {
   readonly slug: string;
   /** The part of its category it shows under; null for a people's own trades, buildings and vehicles. */
   readonly group: OwnedGroup | null;
-  /** The people's slug the unit is of, whatever people its owner is; empty for the signpost. */
+  /** The people's slug the unit is of, whatever people its owner is: a building's that of its set; empty
+   *  for the signpost and a building of a set every nation shares. */
   readonly tribe: string;
+  /** A building's look in its set as „Postaw” puts it up unless the author picks another; null for any
+   *  other kind. */
+  readonly house: BuildingHouse | null;
+  /** How many looks the building's type has in its set; none for any other kind. */
+  readonly looks: number;
   /** The game's name of that people; empty for the signpost. */
   readonly people: string;
   readonly label: string;

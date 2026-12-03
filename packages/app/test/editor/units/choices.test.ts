@@ -148,8 +148,7 @@ describe('playerChoices', () => {
   it('puts a building up at its first stage and a wonder finished, at its last', () => {
     const base = sandboxContent();
     const home = base.buildings.find((row) => row.id === 'home_level_00');
-    const tribe = base.tribes.find((row) => row.typeId === VIKING)?.id;
-    if (home === undefined || tribe === undefined) throw new Error('the sandbox lacks a home or the Vikings');
+    if (home === undefined) throw new Error('the sandbox lacks a home');
     const wonder = { ...home, typeId: WONDER_TYPE, id: 'wonder_lighthouse', kind: 'wonder' as const };
     const record = (typeId: number, editName: string, level: number) => ({
       tribeId: VIKING,
@@ -181,10 +180,73 @@ describe('playerChoices', () => {
       },
       names,
     );
-    expect([choices.houseOfType(home.id, tribe), choices.houseOfType(wonder.id, tribe)]).toEqual([
+    expect([choices.houseIn('viking', home.id), choices.houseIn('viking', wonder.id)]).toEqual([
       { houseType: home.id, set: 'viking' },
       { houseType: wonder.id, set: 'viking', stage: 2 },
     ]);
+  });
+
+  it('offers every look of a type in each set that has it, and moves a house between sets', () => {
+    const base = sandboxContent();
+    const home = base.buildings.find((row) => row.id === 'home_level_00');
+    if (home === undefined) throw new Error('the sandbox lacks a home');
+    const look = (set: string, variant: string | undefined, stageLevels: number[], mapOnly = false) => ({
+      set,
+      typeId: home.typeId,
+      ...(variant === undefined ? {} : { variant }),
+      record: { tribeId: VIKING, editName: `${set} ${variant ?? 'house'}` },
+      stageLevels,
+      ...(mapOnly ? { mapOnly: true as const } : {}),
+    });
+    const choices = playerChoices(
+      {
+        ...base,
+        buildingSets: [
+          { id: 'viking', nation: VIKING },
+          { id: 'viking_old', nation: VIKING },
+          { id: 'ruins' },
+        ],
+        buildingLooks: [
+          // A look only maps place comes first: „Postaw” still puts up the one the set builds.
+          look('viking', 'burnt', [0], true),
+          look('viking', undefined, [0, 1]),
+          look('viking', 'tall', [0, 1, 2]),
+          look('viking_old', 'tall', [0]),
+        ],
+      },
+      names,
+    );
+    expect(choices.buildingSets).toEqual([
+      { id: 'viking', nation: 'viking' },
+      { id: 'viking_old', nation: 'viking' },
+      { id: 'ruins', nation: undefined },
+    ]);
+    expect(choices.typesIn('viking')).toEqual([home.id]);
+    expect(choices.setsWith(home.id).map(({ id }) => id)).toEqual(['viking', 'viking_old']);
+    expect(choices.houseIn('viking', home.id)).toEqual({ houseType: home.id, set: 'viking' });
+    expect(
+      choices
+        .looksOf({ houseType: home.id, set: 'viking' })
+        .map((each) => [each.variant, each.stages, each.mapOnly]),
+    ).toEqual([
+      ['burnt', 1, true],
+      [undefined, 2, false],
+      ['tall', 3, false],
+    ]);
+    // The same variant where the other set has it, at the stage it reaches; else the look it builds.
+    const tall = { houseType: home.id, set: 'viking', variant: 'tall', stage: 2 };
+    expect(choices.inSet(tall, 'viking_old')).toEqual({
+      houseType: home.id,
+      set: 'viking_old',
+      variant: 'tall',
+    });
+    expect(choices.inSet({ houseType: home.id, set: 'viking_old', variant: 'tall' }, 'viking')).toEqual({
+      houseType: home.id,
+      set: 'viking',
+      variant: 'tall',
+    });
+    expect(choices.inSet(tall, 'ruins')).toBeUndefined();
+    expect(choices.houseNation(tall)).toBe('viking');
   });
 
   it('offers a gatherer the goods his flag takes, a vehicle its hold and its seats, and tells a hero', () => {

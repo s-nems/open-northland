@@ -1,5 +1,6 @@
 import { type ContentSet, fullStateBlockAreaCells } from '@open-northland/data';
 import {
+  type BuildingHouse,
   displacementSetsOf,
   hiddenGraphic,
   type KindGroup,
@@ -383,11 +384,19 @@ export interface PeopleKind {
   readonly tribe: string;
 }
 
+/** A building type of a set by the game's name: the look „Postaw” puts it up as, how many looks the
+ *  type has in the set, the set's name, which search finds it by, and a wonder's part. */
+export interface SetKind extends PeopleKind {
+  readonly house: BuildingHouse;
+  readonly looks: number;
+  readonly setName: string;
+  readonly wonder: boolean;
+}
+
 /** What „Budynki”, „Ludzie”, „Wehikuły” and „Drogowskazy” list, each kind by the game's name. */
 export interface OwnedKinds {
-  readonly buildings: readonly PeopleKind[];
-  /** The wonders, which „Budynki” lists apart. */
-  readonly wonders: readonly PeopleKind[];
+  /** The building types of each set, the sets in the pack's order. */
+  readonly buildings: readonly SetKind[];
   /** The soldier classes of each people, which „Ludzie” lists first and apart. */
   readonly soldiers: readonly PeopleKind[];
   /** The other trades of each people. */
@@ -405,10 +414,11 @@ export interface OwnedKinds {
 }
 
 /**
- * The kinds of the units a seat owns: the buildings each playable people raises and the wonders, the soldier
- * classes, the other trades and the life stages of each people, the heroes of each and the monsters, the vehicles of each people, and the
- * signpost, by the game's name and ordered by it within its kind, the life stages by age; search finds them
- * by that name, their slug and their category's and part's words.
+ * The kinds of the units a seat owns: the building types of each set, the sets in the pack's order; the
+ * soldier classes, the other trades and the life stages of each people, the heroes of each and the
+ * monsters, the vehicles of each people, and the signpost. Each is named by the game and ordered by that
+ * name within its kind or set, the life stages by age; search finds them by that name, their slug and
+ * their category's, part's and set's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
@@ -442,12 +452,42 @@ export function ownedEntries(
       tribe: row.tribe,
       people: row.tribe === '' ? '' : kinds.peopleName(row.tribe),
       label: row.name,
+      house: null,
+      looks: 0,
       search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
     }));
   };
+  const { label, words: everyday } = words.categories.buildings;
+  // The sets keep the pack's order, the types of each stand by name.
+  const setOrder = new Map<string, number>();
+  for (const row of kinds.buildings)
+    if (!setOrder.has(row.house.set)) setOrder.set(row.house.set, setOrder.size);
+  const setAt = (row: SetKind): number => setOrder.get(row.house.set) ?? 0;
+  const buildingRows = [...kinds.buildings].sort(
+    (a, b) => setAt(a) - setAt(b) || compare(a.name, b.name) || compare(a.slug, b.slug),
+  );
+  const buildings = buildingRows.map((row): OwnedEntry => {
+    const group: OwnedGroup | null = row.wonder ? 'wonder' : null;
+    const heading = group === null ? '' : headings[group];
+    return {
+      thing: 'owned',
+      kind: 'building',
+      slug: row.slug,
+      group,
+      tribe: row.tribe,
+      people: row.tribe === '' ? '' : kinds.peopleName(row.tribe),
+      label: row.name,
+      house: row.house,
+      looks: row.looks,
+      search: {
+        name: textWords(row.name),
+        graphic: textWords(row.slug.replace(/_/g, ' ')),
+        category: textWords(`${label} ${everyday} ${row.setName} ${heading}`),
+      },
+    };
+  });
   return [
-    ...entriesOf('building', kinds.buildings),
-    ...entriesOf('building', kinds.wonders, 'wonder'),
+    ...buildings,
     ...entriesOf('person', kinds.soldiers, 'soldier'),
     ...entriesOf('person', kinds.stages, 'stage'),
     ...entriesOf('person', kinds.people),

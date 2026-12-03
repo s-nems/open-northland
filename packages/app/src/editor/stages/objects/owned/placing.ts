@@ -1,6 +1,7 @@
 import type { Language, MapNode, Seat } from '@open-northland/data';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
+  type BuildingHouse,
   type ErasedObjects,
   houseOf,
   isOwnedUnit,
@@ -45,9 +46,14 @@ export type OwnedTrial =
 
 /** Tries the edits that stand a seat's building, person, vehicle or signpost on a node. */
 export interface OwnedPlacing {
-  /** The unit of kind `entry` that „Postaw” places for `seat`, of the entry's people whatever people the
-   *  seat is, or why none in words: no player is chosen, or the people has no record of the building. */
-  unitOf(entry: OwnedEntry, seat: Seat | null): NewOwnedUnit | { readonly refusal: string };
+  /** The unit of kind `entry` that „Postaw” places for `seat`, of the entry's people or set whatever
+   *  people the seat is, a building standing as `house`, else as the entry's own look; or why none in
+   *  words: no player is chosen, or the building has no look. */
+  unitOf(
+    entry: OwnedEntry,
+    seat: Seat | null,
+    house?: BuildingHouse | null,
+  ): NewOwnedUnit | { readonly refusal: string };
   /** Why `unit`, new, may not stand on `at` for its seat, in words, or null where it may: what a pointer
    *  asks on every node it passes, which costs the units near the node. What `cleared` takes off in the
    *  same step stands in nobody's way. */
@@ -259,18 +265,18 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     return { refusal: changeRefusal(refused, unit.kind === 'building'), by };
   };
   return {
-    unitOf(entry, seat) {
+    unitOf(entry, seat, house) {
       const listed = seat !== null && deps.scope.script.seats.some((row) => row.seat === seat);
       if (seat === null || !listed) return { refusal: own.noOwner };
       const { tribe } = entry;
       switch (entry.kind) {
         case 'building': {
-          const record = choices.houseOfType(entry.slug, tribe);
-          if (record === undefined) {
+          const stands = house ?? entry.house;
+          if (stands === null) {
             const name = contentName(deps.words, choices, 'tribe', tribe);
             return { refusal: formatMessage(own.noRecord, { tribe: name }) };
           }
-          return { kind: 'building', seat, ...houseOf(record) };
+          return { kind: 'building', seat, ...houseOf(stands) };
         }
         case 'person':
           return { kind: 'person', seat, tribe, job: entry.slug };

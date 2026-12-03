@@ -126,7 +126,7 @@ export const check = {
       offerAtNoComputer:
         'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
       foreignBuildings:
-        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
+        "Player {seat} ({seatName}) owns buildings of another tribe's set ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them. Sets every tribe shares do not count.",
       startApart: {
         one: '{count} start lies on another land than most starts: its people cannot walk to the others.',
         few: '{count} starts lie on another land than most starts: their people cannot walk to the others.',
