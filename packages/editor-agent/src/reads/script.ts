@@ -27,6 +27,10 @@ const Scalar = z.union([z.string(), z.number(), z.boolean()]);
 export const DETAILS = ['labels', 'summary', 'full'] as const;
 export type Detail = (typeof DETAILS)[number];
 
+/** More matching rules than this answer as labels unless `detail` or `ids` says otherwise. An agent
+ *  design value: about the summaries of this many rules fill one page. */
+export const LABELS_ABOVE_RULES = 20;
+
 export const ReadScriptArgs = z.strictObject({
   scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
   ids: z.array(z.string()).optional().describe('Rule ids to read, such as ["r12", "r13"].'),
@@ -34,33 +38,21 @@ export const ReadScriptArgs = z.strictObject({
   kinds: z
     .array(z.string())
     .optional()
-    .describe('Line kinds: rules holding a line of any of them, such as ["spawnPeople"].'),
+    .describe('Rules holding a line of any of these, such as ["spawnPeople"].'),
   where: z
     .record(z.string(), z.union([Scalar, z.strictObject({ not: Scalar })]))
     .optional()
     .describe(
-      'Fields one line (of kinds, when given) must hold: {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (* ends a start).',
+      'Fields one line (of kinds) holds: {"seat": 1}, {"seat": {"not": 1}}, {"job": "soldier*"} (a prefix).',
     ),
-  uses_of: z
-    .string()
-    .optional()
-    .describe('An id of a place, group, signal, tribute, text, page or rule: the rules naming it.'),
-  query: z
-    .string()
-    .optional()
-    .describe('Kind names, ids or words, every one required; the answer says how it read them.'),
+  uses_of: z.string().optional().describe('An id: the rules naming it.'),
+  query: z.string().optional().describe('Line kinds, ids or words, all required.'),
   detail: z
     .enum(DETAILS)
     .optional()
-    .describe(
-      '"labels": one short line per rule. "summary": its sentence. "full": also its etag and JSON. Default: labels for uses_of or over 20 rules without ids, else summary.',
-    ),
+    .describe(`Default: labels for uses_of or over ${LABELS_ABOVE_RULES} rules without ids, else summary.`),
   cursor: z.string().optional().describe('The cursor the end of a cut answer gives.'),
 });
-
-/** More matching rules than this answer as labels unless `detail` or `ids` says otherwise. An agent
- *  design value: about the summaries of this many rules fill one page. */
-export const LABELS_ABOVE_RULES = 20;
 
 /** What `uses_of` may name: what a rule's lines name. */
 const USED_KINDS: ReadonlySet<ThingKind> = new Set([

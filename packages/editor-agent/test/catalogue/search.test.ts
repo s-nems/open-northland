@@ -17,6 +17,38 @@ describe('searchCatalogue', () => {
     expect(names({ query: 'buildingInArea' })[0]).toBe('buildingInArea');
   });
 
+  it('answers every kind the query names whole first, in its order, past the limit', () => {
+    const query = 'showInfoText clearInfoLine timePassed spawnPeople setStance winMatch';
+    const hits = searchCatalogue(ports, { query }).hits;
+    const exact = hits.filter((hit) => query.split(' ').includes(hit.name));
+    expect(hits.slice(0, exact.length)).toEqual(exact);
+    expect([...new Set(exact.map((hit) => hit.name))]).toEqual([
+      'showInfoText',
+      'clearInfoLine',
+      'timePassed',
+      'spawnPeople',
+      'setStance',
+      'winMatch',
+    ]);
+  });
+
+  it('says plan and recipe hits are reference only, and notes where a sentence counts from one', () => {
+    const plan = renderCatalogueHits(searchCatalogue(ports, { query: 'defend', in: 'plan' }));
+    expect(plan.split('\n')[1]).toBe(
+      'The plan hits are reference only, not writable yet: no tool here writes them.',
+    );
+    const level = searchCatalogue(ports, { query: 'setBuildingLevel' }).hits[0];
+    expect(level?.notes).toContain(
+      'level counts from 0 in JSON; a sentence counts it from 1, so 0 reads "1".',
+    );
+  });
+
+  it('writes the group legend with its article', () => {
+    const legend = searchCatalogue(ports, { query: 'animalsGone spawnAnimal' }).legend.join('\n');
+    expect(legend).toContain('an animal group id "g<n>"');
+    expect(legend).not.toContain('a animals');
+  });
+
   it('finds by any word and ranks entries that match more words first', () => {
     const answer = searchCatalogue(ports, { query: 'switch rule', in: 'actions', limit: 50 });
     expect(answer.match).toBe('matched');

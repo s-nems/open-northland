@@ -30,7 +30,7 @@ export { FOUND_KINDS, type FoundKind, TEXT_ROW_CHARS } from './thing-rows.js';
 
 export const FindThingsArgs = z.strictObject({
   scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
-  ids: z.array(z.string()).optional().describe('Only these things, such as ["t104", "pg1"].'),
+  ids: z.array(z.string()).optional().describe('Only these things.'),
   kinds: z.array(z.enum(FOUND_KINDS)).optional().describe('Only these kinds; all when left out.'),
   seat: z
     .union([z.number().int().min(0), z.literal('wild')])
@@ -40,18 +40,10 @@ export const FindThingsArgs = z.strictObject({
     .strictObject({ node: NodeArg, distance: z.number().int().min(0) })
     .optional()
     .describe('Only places and units at most `distance` hexes from `node`.'),
-  label_like: z
-    .string()
-    .optional()
-    .describe("Case-insensitive part of a label, a group's or page's name, a unit's content name or a text."),
+  label_like: z.string().optional().describe('Part of a label, name or text, case ignored.'),
   unused: z.boolean().optional().describe('true: only things nothing names (a group also without members).'),
   uses_of: z.string().optional().describe('A rule id: only the things that rule names.'),
-  detail: z
-    .enum(['row', 'full'])
-    .optional()
-    .describe(
-      '"full": a text in every language, a page\'s whole content, every rule of a tribute, a group\'s members. Default "row".',
-    ),
+  detail: z.enum(['row', 'full']).optional().describe('"full": what a row leaves out. Default "row".'),
   cursor: z.string().optional().describe('The cursor the end of a cut answer gives.'),
 });
 

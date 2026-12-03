@@ -40,10 +40,10 @@ export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'read_script',
     description: [
-      'Reads the rules of one scope. Call it to see what the map already does before writing rules, to find the rule a request is about, or to get the JSON and etag a replace needs.',
-      'Answers one line per rule under its folder heading. detail "labels": `r12 [on, visible] "label": when tributePaid -> spawnPeople ×16, showInfoText`, the kinds of its lines. "summary": its English sentence instead, naming each thing with its id in parentheses and its objective\'s text; alike actions in a row read once ("16 × ..." or one line with the values that differ). "full": also its etag for if_match, the exact JSON you would write back (`repeat` folds the pacing time condition: false, true, {"every": s} or {"pause": s}), and which action rows span several raw lines.',
-      'A sentence that counts a number otherwise than the JSON (an info line or a level from 1, a density in percent) shows the stored value after it: `info line 1 ("line": 0)`.',
-      'Filters, combined with AND: ids, folder, kinds, where, uses_of, query. query reads each word as a line kind, an id (the rules naming it) or a word of labels, of texts the rule names, then of sentences; a rule must hold every one, else the nearest rules answer, and the answer says how it read the query. Unknown ids and kinds are refused with the nearest that exist.',
+      'Reads the rules of one scope: to see what the map does before writing, to find the rule a request is about, or to get the JSON and etag a replace needs.',
+      'One line per rule under its folder heading. detail "labels": `r12 [on, visible] "label": when tributePaid -> spawnPeople ×16, showInfoText`. "summary": the English sentence, each thing named with its id in parentheses, the objective quoted, alike actions in a row written once ("16 × ..."). "full": adds the etag for if_match, the exact JSON to write back (`repeat` folds the pacing time condition: false, true, {"every": s} or {"pause": s}) and action rows spanning several raw lines.',
+      'Where a sentence counts a number otherwise than the JSON, the stored value follows: `info line 1 ("infoLine": 0)`.',
+      'Filters, combined with AND: ids, folder, kinds, where, uses_of, query. query reads each word as a line kind, an id (the rules naming it) or a word of labels and named texts, then of sentences; a rule must hold all, else the nearest answer. Unknown ids and kinds are refused with the nearest.',
       PAGING,
       IDS,
     ].join('\n'),
@@ -54,10 +54,10 @@ export const READ_TOOLS: readonly AgentTool[] = [
     name: 'find_things',
     description: [
       'Lists what rules name and where things stand: places (kinds point, area, square), groups, units, signals, tributes, texts and briefing pages of one scope. Call it to find an id to write, to check what exists near a node, or to find what nothing uses.',
-      'One row per thing: id, kind, label, node and range where it has one, a group\'s name and member count, a signal\'s slot, a tribute\'s slot with the goods each rule adds to it and the rules opening it and waiting for its payment, a text in the main language (clipped) with the map languages it misses, and "used by" the rules and seat plans naming it. Units carry no "used by": rules reach them through their group.',
-      'detail "full", best with ids, adds what a row leaves out: a text in every language, a page\'s whole content top down, every rule of a tribute, a group\'s members.',
+      'One row per thing: id, kind, label, node and range, a group\'s name and member count, a signal\'s slot, a tribute\'s slot with the goods each rule adds and the rules opening it and awaiting payment, a text in the main language (clipped) with the languages it misses, and "used by" (rules and seat plans). Units carry no "used by": rules reach them through their group.',
+      'detail "full", best with ids: a text in every language, a page\'s whole content, every rule of a tribute, a group\'s members.',
       `When more than ${MAX_UNIT_ROWS} units match they are counted by seat and kind instead of listed; narrow to list them.`,
-      'Filters, combined with AND: ids, kinds (any of point, area, square, group, unit, signal, tribute, text, page), seat (a seat number or "wild": units of it and groups with a member of it), within ({"node": "hx,hy", "distance": hexes}: places and units that close), label_like (part of a label, a group\'s name, a page\'s title, a tribute\'s offer text, a unit\'s content name or a text, in any language), unused (true: things nothing names, a group also without members; units are left out), uses_of (a rule id: the things that rule names).',
+      'Filters, combined with AND: ids, kinds (any of point, area, square, group, unit, signal, tribute, text, page), seat (a seat number or "wild": units of it and groups with a member of it), within ({"node": "hx,hy", "distance": hexes}: places and units that close), label_like (part of a label, name, page title, tribute offer text, unit content name or text, any language), unused (true: things nothing names, a group also without members; units are left out), uses_of (a rule id: the things that rule names).',
       PAGING,
       IDS,
     ].join('\n'),

@@ -90,6 +90,9 @@ describe('a line an agent writes', () => {
     expect(check(SPAWN).map((each) => [each.path?.at(-1), each.code])).toEqual([['seat', 'missingField']]);
     expect(check({ ...SPAWN, seat: 2 })).toEqual([]);
     expect(check({ ...SPAWN, seat: 'wild', tribe: 'wolves' })).toEqual([]);
+    expect(check({ ...SPAWN, seat: 'wild' }).map((each) => [each.path?.at(-1), each.code])).toEqual([
+      ['tribe', 'missingField'],
+    ]);
   });
 
   it('reports every problem of a line, checking the fields whose form passed', () => {

@@ -34,7 +34,7 @@ type TypedLine = ConditionLine | ActionLine;
 /** The legend key of the signature notation every line kind uses. */
 export const FIELDS_KEY = 'fields';
 export const FIELDS_LEGEND =
-  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names: write the tribe where that seat is "wild" or one the map does not list. Write every line as {"kind": ..., fields}; null is never a valid value.';
+  'fields: "name: type" must be written; "name?: type = v" is optional, v is its neutral value. "the seat\'s tribe" is the tribe of the seat the line names; beside "wild" write the tribe. Write every line as {"kind": ..., fields}; null is never a valid value.';
 
 /** What an optional tribe beside a seat holds at rest. */
 const SEAT_TRIBE_TEXT = "the seat's tribe";
