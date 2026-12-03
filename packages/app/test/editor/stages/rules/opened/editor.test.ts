@@ -216,7 +216,7 @@ describe('the opened rule', () => {
     dragGrip('conditions:0', ruleRow(3), 0);
     expect(rulesOf(model)[2]?.conditions.map((line) => line.kind)).toEqual([
       'seatDefeated',
-      'peopleInArea',
+      'groupInArea',
       'timePassed',
     ]);
   });

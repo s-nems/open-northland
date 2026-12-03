@@ -50,11 +50,11 @@ function takenLine(writer: RecipeWriter, player: Seat, taken: Taken): ActionLine
     }
     case 'people': {
       const people = writer.group(taken.group, 'people');
-      return people === null ? null : { kind: 'transferPeople', people, seat: player };
+      return people === null ? null : { kind: 'transferGroup', group: people, to: player };
     }
     case 'vehicles': {
       const vehicles = writer.group(taken.group, 'vehicles');
-      return vehicles === null ? null : { kind: 'transferVehicles', vehicles, seat: player };
+      return vehicles === null ? null : { kind: 'transferGroup', group: vehicles, to: player };
     }
   }
 }

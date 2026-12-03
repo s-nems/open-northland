@@ -60,7 +60,7 @@ describe('„Gracz pokonany”, „Zabij grupę” and „Wiadomość po czasie�
       return rule;
     });
     expect(rules.map((rule) => rule?.conditions)).toEqual([
-      [{ kind: 'peopleGone', people: 'g1' }],
+      [{ kind: 'groupGone', group: 'g1' }],
       [{ kind: 'timePassed', seconds: 900 }],
     ]);
     expect(() => followUp(model, null, { trigger: { kind: 'start' }, after: NO_OUTCOME }, NAMES)).toThrow(

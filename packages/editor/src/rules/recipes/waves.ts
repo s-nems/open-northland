@@ -124,12 +124,12 @@ export function attackWaves(
     });
     if (target !== undefined)
       wave.push(
-        ...[...marching].map((people): ActionLine => ({ kind: 'sendPeople', people, point: target })),
+        ...[...marching].map((people): ActionLine => ({ kind: 'sendGroup', group: people, point: target })),
       );
     /** What a wave after the first waits for: its time, or nobody of the wave's groups alive. */
     const waits = (seconds: number): ConditionLine[] =>
       died
-        ? [...marching].map((people): ConditionLine => ({ kind: 'peopleGone', people }))
+        ? [...marching].map((people): ConditionLine => ({ kind: 'groupGone', group: people }))
         : [{ kind: 'timePassed', seconds }];
     const rule = (id: RuleId, at: number, label: string, next?: RuleId): RecipeRule => ({
       id,

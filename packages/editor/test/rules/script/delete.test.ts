@@ -24,7 +24,7 @@ describe('deleting from the script', () => {
     const edit = deleteRules(rulesScript(), ['r2', 'r4'], 'remove');
     expect(order(edit.script)).toEqual(['r1', 'r3', 'r5']);
     expect(ruleOf(edit.script, 'r1').actions.map((line) => line.kind)).toEqual(['showPage', 'revealArea']);
-    expect(ruleOf(edit.script, 'r3').actions.map((line) => line.kind)).toEqual(['sendPeople']);
+    expect(ruleOf(edit.script, 'r3').actions.map((line) => line.kind)).toEqual(['sendGroup']);
     expect(ruleOf(edit.script, 'r5')).toEqual(ruleOf(rulesScript(), 'r5'));
     expect(() => deleteRules(rulesScript(), ['r2', 'r9'], 'clear')).toThrow('lacks a rule');
   });
@@ -71,7 +71,7 @@ describe('deleting from the script', () => {
   it('deletes a place and empties every line and computer field that names it', () => {
     const edit = deleteFromScript(rulesScript(), 'p1');
     expect(edit.script.places.map((place) => place.id)).toEqual(['a1', 'a2', 'sq1']);
-    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendPeople', people: 'g1', point: null });
+    expect(ruleOf(edit.script, 'r3').actions[0]).toEqual({ kind: 'sendGroup', group: 'g1', point: null });
     expect(edit.script.computer[0]?.tasks[1]).toMatchObject({ kind: 'spawnPeople', point: null });
     expect(edit.step.key).toBe('rules.steps.deletePlace');
     expect(edit.parts).toEqual(['rules', 'seats']);
@@ -84,8 +84,8 @@ describe('deleting from the script', () => {
     const edit = deleteFromScript(rulesScript(), 'g1');
     expect(edit.script.groups.map((group) => group.id)).toEqual(['g2']);
     expect(ruleOf(edit.script, 'r2').conditions[0]).toEqual({
-      kind: 'peopleInArea',
-      people: null,
+      kind: 'groupInArea',
+      group: null,
       area: 'a1',
     });
     expect(edit.script.units.map((unit) => 'group' in unit && unit.group)).toEqual([false, 'g2', false]);

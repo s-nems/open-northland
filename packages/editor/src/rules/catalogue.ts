@@ -10,10 +10,12 @@ import {
   type BuildingTrait,
   type ConditionLine,
   GOAL_KINDS,
+  type Group,
   LINE_CHOICES,
   type PERSON_TRAITS,
   RESULT_KINDS,
 } from '@open-northland/map-format';
+import type { SentenceNames } from './sentences/values.js';
 
 // Editor design values: the categories, the common lists (basis: corpus use), the
 // script words search matches and the trait presets (basis: corpus masks) are the editor's choices.
@@ -55,16 +57,17 @@ export type Figure =
   | { readonly kind: 'count'; readonly count: number }
   | { readonly kind: 'implied'; readonly count: number };
 
-/** The readings a template comes in, and the one that reads a line. */
+/** The readings a template comes in, and the one that reads a line, which may hang on the kind of a
+ *  group the line names. */
 interface Readings<Line, Names extends readonly string[] = readonly string[]> {
   readonly names: Names;
-  pick(line: Line): Names[number];
+  pick(line: Line, names: SentenceNames): Names[number];
 }
 
 /** Readings whose `pick` can only answer one of `names`. */
 function reads<Line, const Names extends readonly string[]>(
   names: Names,
-  pick: (line: Line) => Names[number],
+  pick: (line: Line, names: SentenceNames) => Names[number],
 ): Readings<Line, Names> {
   return { names, pick };
 }
@@ -100,6 +103,43 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
     line[field] === form ? form : 'seat',
   );
 }
+
+type GroupKind = Group['kind'];
+/** The named group of every person never given a group, which reads as a people group. */
+const UNTAGGED = 'untagged';
+
+/** The kind of the group `value` names among `kinds`: `untagged` is people, and a group unfilled, gone
+ *  or of a kind the line does not take reads as the first kind. */
+function groupKindIn<const Kinds extends readonly [GroupKind, ...GroupKind[]]>(
+  kinds: Kinds,
+  value: string | null,
+  names: SentenceNames,
+): Kinds[number] {
+  const kind = value === UNTAGGED ? 'people' : value === null ? undefined : names.group(value)?.kind;
+  return kinds.find((each) => each === kind) ?? kinds[0];
+}
+
+/** One reading for each kind of group field `field` takes, in the order the field lists them. */
+function byGroup<const Field extends string, const Kinds extends readonly [GroupKind, ...GroupKind[]]>(
+  field: Field,
+  kinds: Kinds,
+) {
+  return reads(kinds, (line: { readonly [F in Field]: string | null }, names) =>
+    groupKindIn(kinds, line[field], names),
+  );
+}
+
+const EVERY_GROUP = ['people', 'vehicles', 'buildings', 'animals'] as const;
+const MOVING_GROUPS = ['people', 'vehicles'] as const;
+/** How a group near another reads, by the kind of each. */
+const NEAR_READINGS = {
+  people: { people: 'peopleNearPeople', vehicles: 'peopleNearVehicles', buildings: 'peopleNearBuildings' },
+  vehicles: {
+    people: 'vehiclesNearPeople',
+    vehicles: 'vehiclesNearVehicles',
+    buildings: 'vehiclesNearBuildings',
+  },
+} as const;
 
 const count = (value: number): Figure => ({ kind: 'count', count: value });
 /** The fewest people a line gives, and what a new one gives. */
@@ -172,7 +212,11 @@ export const GOAL_ROWS = {
     aliases: ['job', 'workplace', 'worker'],
   },
   peopleHaveJob: { category: 'people', aliases: ['job', 'profession'] },
-  peopleGone: { category: 'people', aliases: ['died', 'dead', 'kill', 'die'] },
+  groupGone: {
+    category: 'people',
+    readings: byGroup('group', EVERY_GROUP),
+    aliases: ['died', 'dead', 'kill', 'die', 'animal', 'hunted', 'vehicle', 'ship', 'destroyed', 'house'],
+  },
   casualtyCount: {
     category: 'people',
     counted: 'count',
@@ -182,7 +226,6 @@ export const GOAL_ROWS = {
     ),
     aliases: ['died', 'losses', 'killed', 'kill'],
   },
-  animalsGone: { category: 'people', aliases: ['animal', 'died', 'hunted'] },
   animalCount: {
     category: 'people',
     counted: 'count',
@@ -191,10 +234,31 @@ export const GOAL_ROWS = {
   },
 
   seatInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
-  peopleInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
-  peopleNearPeople: { category: 'places', counted: 'range', aliases: ['near', 'meet', 'distance'] },
+  groupInArea: {
+    category: 'places',
+    readings: byGroup('group', MOVING_GROUPS),
+    aliases: ['reach', 'enter', 'arrive', 'vehicle', 'ship'],
+  },
+  groupNear: {
+    category: 'places',
+    counted: 'range',
+    readings: reads(
+      [
+        'peopleNearPeople',
+        'vehiclesNearPeople',
+        'peopleNearVehicles',
+        'vehiclesNearVehicles',
+        'peopleNearBuildings',
+        'vehiclesNearBuildings',
+      ],
+      (line: GoalOf<'groupNear'>, names) =>
+        NEAR_READINGS[groupKindIn(MOVING_GROUPS, line.group, names)][
+          groupKindIn(['people', 'vehicles', 'buildings'], line.otherGroup, names)
+        ],
+    ),
+    aliases: ['near', 'meet', 'distance', 'house', 'vehicle'],
+  },
   seatNearPeople: { category: 'places', counted: 'range', aliases: ['near', 'distance'] },
-  peopleNearBuildings: { category: 'places', counted: 'range', aliases: ['near', 'distance', 'house'] },
   soldierCountInArea: { category: 'places', counted: 'count', aliases: ['army', 'warriors'] },
   civilianCountInArea: { category: 'places', counted: 'count', aliases: ['civilians', 'settlers'] },
   animalCountInArea: {
@@ -204,14 +268,14 @@ export const GOAL_ROWS = {
     aliases: ['animal', 'herd'],
   },
   pointRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen', 'reveal'] },
-  peopleRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen'] },
-  animalsRevealed: { category: 'places', aliases: ['explore', 'fog', 'seen', 'animal'] },
+  groupRevealed: {
+    category: 'places',
+    readings: byGroup('group', EVERY_GROUP),
+    aliases: ['explore', 'fog', 'seen', 'animal', 'vehicle', 'ship', 'house'],
+  },
   signpostInArea: { category: 'places', aliases: ['guide', 'signpost'] },
   peopleOnLand: { category: 'places', aliases: ['continent', 'island', 'land'] },
 
-  vehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'ship', 'reach'] },
-  vehiclesRevealed: { category: 'vehicles', aliases: ['vehicle', 'ship', 'explore', 'fog'] },
-  vehiclesGone: { category: 'vehicles', aliases: ['vehicle', 'ship', 'destroyed'] },
   vehicleCount: {
     category: 'vehicles',
     counted: 'count',
@@ -219,28 +283,22 @@ export const GOAL_ROWS = {
     aliases: ['vehicle', 'ship', 'count', 'tag'],
   },
   vehicleCountInArea: { category: 'vehicles', counted: 'count', aliases: ['vehicle', 'ship'] },
-  goodsAmountInVehicleGroup: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
   goodsAmountInVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
   peopleAboard: { category: 'vehicles', aliases: ['vehicle', 'aboard', 'ship'] },
-  vehiclesNearPeople: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'distance'] },
-  vehiclesNearVehicles: {
-    category: 'vehicles',
-    counted: 'range',
-    aliases: ['vehicle', 'near', 'distance'],
-  },
-  vehiclesNearBuildings: { category: 'vehicles', counted: 'range', aliases: ['vehicle', 'near', 'house'] },
 
   buildingCount: { category: 'buildings', optional: { buildings: NO_GROUP }, aliases: ['house', 'build'] },
   buildingCountInArea: { category: 'buildings', aliases: ['house', 'build'] },
-  buildingsGone: { category: 'buildings', aliases: ['house', 'destroyed'] },
-  buildingsRevealed: { category: 'buildings', aliases: ['house', 'explore', 'fog'] },
   buildingOnLand: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
 
   tributePaid: { category: 'goods', aliases: ['tribute', 'pay', 'trade'] },
   goodsAmountInArea: { category: 'goods', aliases: ['goods', 'deliver', 'bring'] },
   goodsAmountInBuildingsInArea: { category: 'goods', aliases: ['goods', 'stock'] },
   goodsAmount: { category: 'goods', aliases: ['goods', 'stock'] },
-  goodsAmountInBuildingGroup: { category: 'goods', aliases: ['goods', 'stock', 'house'] },
+  goodsAmountInGroup: {
+    category: 'goods',
+    readings: byGroup('group', ['vehicles', 'buildings']),
+    aliases: ['goods', 'stock', 'house', 'vehicle', 'cargo', 'ship'],
+  },
   tradedGoodsAmount: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
   goodProducible: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['produce', 'technology'] },
   jobDiscovered: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['job', 'technology'] },
@@ -288,10 +346,17 @@ export const RESULT_ROWS = {
     optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_TRAITS },
     aliases: [...SPAWN, 'animal', 'herd'],
   },
-  removePeople: { category: 'people', aliases: ['remove', 'delete'] },
-  removeAnimals: { category: 'people', aliases: ['remove', 'animal'] },
+  removeGroup: {
+    category: 'people',
+    readings: byGroup('group', EVERY_GROUP),
+    aliases: ['remove', 'delete', 'animal', 'vehicle', 'house', 'destroy'],
+  },
   removePeopleInArea: { category: 'people', aliases: ['remove', 'clear'] },
-  transferPeople: { category: 'people', aliases: ['owner', 'join'] },
+  transferGroup: {
+    category: 'people',
+    readings: byGroup('group', ['people', 'vehicles', 'buildings']),
+    aliases: ['owner', 'join', 'vehicle', 'house'],
+  },
   transferAnimalsInArea: {
     category: 'people',
     readings: reads(['seats', 'fromWild'], (line: ResultOf<'transferAnimalsInArea'>) =>
@@ -318,7 +383,11 @@ export const RESULT_ROWS = {
   },
   namePerson: { category: 'people', aliases: ['name', 'hero'] },
 
-  sendPeople: { category: 'places', aliases: ['send', 'walk', 'march', 'attack'] },
+  sendGroup: {
+    category: 'places',
+    readings: byGroup('group', MOVING_GROUPS),
+    aliases: ['send', 'walk', 'march', 'attack', 'vehicle', 'ship'],
+  },
   teleportPeople: {
     category: 'places',
     figures: { most: () => count(MISSION_TELEPORT_HUMANS) },
@@ -347,12 +416,9 @@ export const RESULT_ROWS = {
     optional: { tribe: SEAT_TRIBE, vehicles: NO_GROUP },
     aliases: [...SPAWN, 'vehicle', 'ship'],
   },
-  sendVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'send'] },
   dockVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'dock', 'landing'] },
   embarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'board', 'embark'] },
   disembarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'disembark', 'landing'] },
-  transferVehicles: { category: 'vehicles', aliases: ['vehicle', 'owner'] },
-  removeVehicles: { category: 'vehicles', aliases: ['vehicle', 'remove'] },
   removeVehiclesCapped: {
     category: 'vehicles',
     readings: byFlag('withCrew'),
@@ -379,8 +445,6 @@ export const RESULT_ROWS = {
     optional: { buildings: NO_GROUP },
     aliases: [...SPAWN, 'house', 'build'],
   },
-  removeBuildings: { category: 'buildings', aliases: ['house', 'remove', 'destroy'] },
-  transferBuildings: { category: 'buildings', aliases: ['house', 'owner'] },
   damageBuildingsInArea: {
     category: 'buildings',
     counted: 'hitpoints',
@@ -415,9 +479,12 @@ export const RESULT_ROWS = {
   openTribute: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
   addTributeGoods: { category: 'goods', aliases: ['tribute', 'trade', 'price'] },
   withdrawTribute: { category: 'goods', aliases: ['tribute', 'trade'] },
-  addGoodsToBuildings: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
+  addGoodsToGroup: {
+    category: 'goods',
+    readings: byGroup('group', ['buildings', 'vehicles']),
+    aliases: ['goods', 'reward', 'give', 'cargo', 'vehicle'],
+  },
   addGoodsToStock: { category: 'goods', aliases: ['goods', 'reward', 'give'] },
-  addGoodsToVehicles: { category: 'goods', aliases: ['goods', 'cargo', 'vehicle'] },
   addGoodsInArea: {
     category: 'goods',
     readings: byFlag('housesFirst'),
@@ -596,8 +663,8 @@ export const COMMON_GOALS: readonly CatalogueEntry[] = (
     'timePassed',
     'seatInArea',
     'tributePaid',
-    'peopleInArea',
-    'peopleGone',
+    'groupInArea',
+    'groupGone',
     'ruleLastHeld',
     'always',
     'seatDefeated',
@@ -625,12 +692,12 @@ export const COMMON_RESULTS: readonly CatalogueEntry[] = (
     'withdrawTribute',
     'setStance',
     'spawnAnimal',
-    'sendPeople',
+    'sendGroup',
     'setRuleVisible',
     'playSound',
-    'addGoodsToBuildings',
+    'addGoodsToGroup',
     'removeObject',
-    'transferPeople',
+    'transferGroup',
     'setWeather',
     'moveCamera',
     'winMatch',

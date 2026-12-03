@@ -153,11 +153,6 @@ export const check = {
         few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
         many: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
-      animalsReadBuildings: {
-        one: 'In {count} Regelzeile steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
-        few: 'In {count} Regelzeilen steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
-        many: 'In {count} Regelzeilen steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
-      },
       placeOffMap: {
         one: '{count} Ort liegt außerhalb der Karte: Die Regeln, die ihn nutzen, finden dort nichts.',
         few: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',

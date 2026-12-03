@@ -255,23 +255,23 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 1 | `BuildVehicles` | `vehicleCount` | 1, 5, 7, 12 | the player owns at least `amount` vehicles of the type; every match gets object id `arg4` | 2 |
 | 2 | `BuildHumans` | `personCount` | 1, 4, 7, 10 | the player has at least `amount` humans with the job; every match gets object id `arg4` (0 clears the id it carried) unless `arg4` is 12345 | 21 |
 | 3 | `BuildHouses` | `buildingCount` | 1, 15, 7, 14 | the player owns at least `amount` finished houses of the type; every match gets object id `arg4`, 0 and 12345 included | 165 |
-| 4 | `GoodsInVehicles` | `goodsAmountInVehicleGroup` | 12, 6, 7 | vehicles with the id hold at least `amount` of the good in total, read under the hold's alias | 3 |
-| 5 | `GoodsInHouses` | `goodsAmountInBuildingGroup` | 14, 6, 7 | houses with the id hold at least `amount` of the good in total | 10 |
+| 4 | `GoodsInVehicles` | `goodsAmountInGroup` (vehicles) | 12, 6, 7 | vehicles with the id hold at least `amount` of the good in total, read under the hold's alias | 3 |
+| 5 | `GoodsInHouses` | `goodsAmountInGroup` (buildings) | 14, 6, 7 | houses with the id hold at least `amount` of the good in total | 10 |
 | 6 | `GoodsGlobal` | `goodsAmount` | 1, 6, 7 | the player's houses hold at least `amount` of the good as their own stock: everything a storage or a home shelves, of a workplace only what it makes, never its inputs | 11 |
 | 7 | `FindPos` | `pointRevealed` | 1, 16, 17 | the map point has been explored by the player (player 16 or more: always) | 23 |
-| 8 | `FindHumans` | `peopleRevealed` | 1, 10 | any human with the id stands on a point explored by the player, a human aboard a vehicle counting where the vehicle stands | 0 |
-| 9 | `FindVehicles` | `vehiclesRevealed` | 1, 12 | as above for vehicles | 6 |
-| 10 | `FindHouses` | `buildingsRevealed` | 1, 14 | as above for houses | 0 |
-| 11 | `FindPosByHumans` | `peopleInArea` | 10, 16, 17, 9 | any human with the id is within `range` of the point, a human aboard a vehicle counting where the vehicle stands; id 0 names every human carrying no id, of any player, since the original's id lookup has no exception for 0 (reading) | 589 |
-| 12 | `FindPosByVehicles` | `vehiclesInArea` | 12, 16, 17, 9 | as above for vehicles | 46 |
-| 13 | `FindHumansByHumans` | `peopleNearPeople` | 10, 11, 9 | any human with id A is within `range` of any human with id B | 20 |
-| 14 | `FindHumansByVehicles` | `vehiclesNearPeople` | 12, 10, 9 | any vehicle with id A is within `range` of any human with id B | 0 |
-| 15 | `FindVehiclesByVehicles` | `vehiclesNearVehicles` | 12, 13, 9 | vehicle-to-vehicle range test | 0 |
-| 16 | `FindHousesByHumans` | `peopleNearBuildings` | 10, 14, 9 | any human with id A is within `range` of any house with id B | 0 |
-| 17 | `FindHousesByVehicles` | `vehiclesNearBuildings` | 12, 14, 9 | vehicle-to-house range test | 0 |
-| 18 | `HumansDied` | `peopleGone` | 10 | no living human carries the id | 326 |
-| 19 | `VehiclesDied` | `vehiclesGone` | 12 | no vehicle carries the id | 1 |
-| 20 | `HousesDied` | `buildingsGone` | 14 | no house carries the id | 41 |
+| 8 | `FindHumans` | `groupRevealed` (people) | 1, 10 | any human with the id stands on a point explored by the player, a human aboard a vehicle counting where the vehicle stands | 0 |
+| 9 | `FindVehicles` | `groupRevealed` (vehicles) | 1, 12 | as above for vehicles | 6 |
+| 10 | `FindHouses` | `groupRevealed` (buildings) | 1, 14 | as above for houses | 0 |
+| 11 | `FindPosByHumans` | `groupInArea` (people) | 10, 16, 17, 9 | any human with the id is within `range` of the point, a human aboard a vehicle counting where the vehicle stands; id 0 names every human carrying no id, of any player, since the original's id lookup has no exception for 0 (reading) | 589 |
+| 12 | `FindPosByVehicles` | `groupInArea` (vehicles) | 12, 16, 17, 9 | as above for vehicles | 46 |
+| 13 | `FindHumansByHumans` | `groupNear` (people, people) | 10, 11, 9 | any human with id A is within `range` of any human with id B | 20 |
+| 14 | `FindHumansByVehicles` | `groupNear` (vehicles, people) | 12, 10, 9 | any vehicle with id A is within `range` of any human with id B | 0 |
+| 15 | `FindVehiclesByVehicles` | `groupNear` (vehicles, vehicles) | 12, 13, 9 | vehicle-to-vehicle range test | 0 |
+| 16 | `FindHousesByHumans` | `groupNear` (people, buildings) | 10, 14, 9 | any human with id A is within `range` of any house with id B | 0 |
+| 17 | `FindHousesByVehicles` | `groupNear` (vehicles, buildings) | 12, 14, 9 | vehicle-to-house range test | 0 |
+| 18 | `HumansDied` | `groupGone` (people) | 10 | no living human carries the id | 326 |
+| 19 | `VehiclesDied` | `groupGone` (vehicles) | 12 | no vehicle carries the id | 1 |
+| 20 | `HousesDied` | `groupGone` (buildings) | 14 | no house carries the id | 41 |
 | 21 | `PlayerDied` | `seatDefeated` | 1 | the player's dead flag is set (see statistics) | 223 |
 | 22 | `FindPosByPlayersMapMoveable` | `seatInArea` | 1, 16, 17, 9 | any human or vehicle of the player is within `range` of the point | 1135 |
 | 23 | `BuildHouseOnContinent` | `buildingOnLand` | 1, 16, 17, 15 | the player has a finished house of the type whose anchor shares the authored continent of the point | 0 |
@@ -287,12 +287,12 @@ goals, the near-point goals and the death tallies compare once after counting, s
 | 33 | `IsHumanInVehicle` | `peopleAboard` | 10, 12 | every human with the id is aboard a vehicle with the vehicle id; nobody with the id holds | 0 |
 | 34 | `FindHumansByPlayersMM` | `seatNearPeople` | 10, 1, 9 | any human with the id has a human or vehicle of the player within `range` | 14 |
 | 35 | `SoldiersDied` | `casualtyCount` (`soldiersLost`) | 1, 7 | at least `amount` soldiers of the player have died | 15 |
-| 36 | `AnimalsDied` | `animalsGone` | 14 | no animal carries the id | 10 |
+| 36 | `AnimalsDied` | `groupGone` (animals) | 14 | no animal carries the id | 10 |
 | 37 | `PlayerAttackedByPlayer` | `seatAttacked` | 2, 1 | the first player has had a human damaged by the second (the victim's row, one direction) | 5 |
 | 38 | `JobEnabled` | `jobDiscovered` | 1, 3, 4 | the job is enabled for the player's tribe | 34 |
 | 39 | `GoodProduceable` | `goodProducible` | 1, 3, 6 | the good is produceable for the player's tribe | 150 |
 | 40 | `NumberOfHumansDied` | `casualtyCount` (`peopleLost`) | 1, 7 | at least `amount` humans of the player have died | 118 |
-| 41 | `FindAnimals` | `animalsRevealed` | 1, 14 | any animal with the id stands on a point explored by the player | 8 |
+| 41 | `FindAnimals` | `groupRevealed` (animals) | 1, 14 | any animal with the id stands on a point explored by the player | 8 |
 | 42 | `NumberOfGoodsTraded` | `tradedGoodsAmount` | 1, 2, 7 | the first player's traders have taken at least `amount` goods aboard out of the second player's houses under a trade agreement: one per unit of the agreement's take good, the goods handed over not counted (byte-level) | 3 |
 | 43 | `HumanAttachedToWorkHouse` | `workerCount` | 1, 4, 7 | at least `amount` humans of the player with the job are attached to a workplace | 17 |
 | 44 | `CheckNumberOfWildAnimals` | `animalCount` (`'wild'`) | 3, 7 | at least `amount` ownerless animals of the species (zero still needs a match) | 0 |
@@ -340,9 +340,9 @@ of each.
 | 2 | `SetVehicle` | `spawnVehicle` | 1, 3, 5, 16, 17, 12, 30 | spawn a vehicle with the id; with the captain flag also spawn its commander of the type's `logiccommander` trade at the door, carrying the vehicle's id, attach and board it, and take the human back when either is refused ([VEHICLES.md](VEHICLES.md#map-scripts)) | sim | 154 |
 | 3 | `SetHouse` | `spawnBuilding` | 1, 19, 8, 20, 16, 17, 14 | place a house of the named type at the nearest buildable spot within 12 points, finished when the built flag is set and as a construction site when it is 0, with the id; warns when no spot exists | sim | 30 |
 | 4 | `SetLandscape` | `placeObject` | 16, 17, 18, 8, 32 | lay the named graphic at the point at the given size, replacing what is anchored there; size 0 clears the point, and the force flag skips the free-ground check (rules below) | both | 760 |
-| 5 | `RemoveHumans` | `removePeople` | 10 | remove every human with the id, silently (no death statistics, no cadaver); id 0 removes every human without an id, of every player | sim | 96 |
-| 6 | `RemoveVehicles` | `removeVehicles` | 12 | remove every vehicle with the id, no wreck and no spill; a crew steps onto a door on land | sim | 16 |
-| 7 | `RemoveHouses` | `removeBuildings` | 14 | remove every house with the id | sim | 3 |
+| 5 | `RemoveHumans` | `removeGroup` (people) | 10 | remove every human with the id, silently (no death statistics, no cadaver); id 0 removes every human without an id, of every player | sim | 96 |
+| 6 | `RemoveVehicles` | `removeGroup` (vehicles) | 12 | remove every vehicle with the id, no wreck and no spill; a crew steps onto a door on land | sim | 16 |
+| 7 | `RemoveHouses` | `removeGroup` (buildings) | 14 | remove every house with the id | sim | 3 |
 | 8 | `RemoveLandscape` | `removeObject` | 16, 17 | remove the live landscape at the point and its sprite | both | 446 |
 | 9 | `PlayCutscene` | `showPage` | 34, 33 | open briefing page `NNNN.hlt` in the mission window and add it to the shown-page history; with the replay flag the page is also stored as the map's current briefing, which the window opens on from the tool button; raises the pass's stop flag; plays the briefing pop-up sound (reading). Here: the `missionCutscene` event, the `MissionBriefing` page, and the pass ends after this mission; the pop-up sound is not in the decoded bank | both | 1450 |
 | 10 | `ActivateMission` | `switchOnRule` | 21 | set the active flag (records the activation counter on the transition) | sim | 4665 |
@@ -356,26 +356,26 @@ of each.
 | 18 | `SetExternalFlag` | `setSignal` | 1, 24, 32 | set or clear condition slot `n` (below 100) of the player's scripted AI, accepted only when that slot is an external-activate condition of its `ai.inc`; a seat without one drops it. Here: kept per player with no reader (see below) | sim | 67 |
 | 19 | `SetDiplomacy` | `setStance` | 1, 2, 25 | set the first player's stance toward the second (one direction only, both slots in use), through any lock on the pair; the original sends a message unless the pair is hidden (`relationhide`) | sim | 632 |
 | 20 | `SetVisible` | `setRuleVisible` | 21, 32 | show or hide mission `n` in the mission window | app | 506 |
-| 21 | `ChangeHumanPlayerId` | `transferPeople` | 10, 1 | hand every human with the id to the player, cut loose: out of its home, school, workplace and the site, road or wall it built on, a trader without its route, its family links cleared on both sides, and ordered out of a vehicle another player owns (here a ship at sea holds that order until it moors, approximation). A soldier or hero forgets its targets, takes the defend mode and may eat and sleep again (the map AI's prohibition does not carry over), as on every change of player. A walk it is on stands | sim | 266 |
+| 21 | `ChangeHumanPlayerId` | `transferGroup` (people) | 10, 1 | hand every human with the id to the player, cut loose: out of its home, school, workplace and the site, road or wall it built on, a trader without its route, its family links cleared on both sides, and ordered out of a vehicle another player owns (here a ship at sea holds that order until it moors, approximation). A soldier or hero forgets its targets, takes the defend mode and may eat and sleep again (the map AI's prohibition does not carry over), as on every change of player. A walk it is on stands | sim | 266 |
 | 22 | `ChangePlayerPlayerId` | `transferEverything` | 1, 2 | hand every vehicle, house, human, animal, and guide of the first player to the second; nobody is cut loose, a soldier or hero stands down as under `ChangeHumanPlayerId`, and an animal leaves its herd and farm | sim | 68 |
-| 23 | `SendHuman` | `sendPeople` | 10, 16, 17 | order every human with the id to walk to the nearest unblocked point; the walk is queued outright, so the signpost confinement a player's order obeys does not apply. Here (authored): each human walks to his own place around the point, seated as a player's group order seats a band but avoiding only standing fighters, and a fighter goes on an attack-move, fighting what he meets; a man whose order already leads into that formation, or a fighter fighting within it, keeps it, and a man the line adds takes a place nobody holds; a passenger of a moored ship or a standing land vehicle steps out at the door first; aboard a ship at sea the order is dropped for him without a note and nothing waits for landfall, and a moving land vehicle is stopped and his walk dropped (the original, unconfirmed against the running original); one whose detach is already held for the mooring walks on from the shore | sim | 521 |
-| 24 | `SendVehicle` | `sendVehicles` | 12, 16, 17 | order every vehicle with the id to drive there: the seat's goto, snapped within radius 9 on the vehicle's continent and refused like a click. It never docks or unloads by itself; on arrival a ship moors only when its commander is not aboard and land lies on its door ring ([VEHICLES.md](VEHICLES.md#ships-and-docking)) | sim | 49 |
+| 23 | `SendHuman` | `sendGroup` (people) | 10, 16, 17 | order every human with the id to walk to the nearest unblocked point; the walk is queued outright, so the signpost confinement a player's order obeys does not apply. Here (authored): each human walks to his own place around the point, seated as a player's group order seats a band but avoiding only standing fighters, and a fighter goes on an attack-move, fighting what he meets; a man whose order already leads into that formation, or a fighter fighting within it, keeps it, and a man the line adds takes a place nobody holds; a passenger of a moored ship or a standing land vehicle steps out at the door first; aboard a ship at sea the order is dropped for him without a note and nothing waits for landfall, and a moving land vehicle is stopped and his walk dropped (the original, unconfirmed against the running original); one whose detach is already held for the mooring walks on from the shore | sim | 521 |
+| 24 | `SendVehicle` | `sendGroup` (vehicles) | 12, 16, 17 | order every vehicle with the id to drive there: the seat's goto, snapped within radius 9 on the vehicle's continent and refused like a click. It never docks or unloads by itself; on arrival a ship moors only when its commander is not aboard and land lies on its door ring ([VEHICLES.md](VEHICLES.md#ships-and-docking)) | sim | 49 |
 | 25 | `DockVehicle` | `dockVehicles` | 12, 16, 17 | order every ship with the id to dock at the shore point: snap a blocked point to an open node on its terrain component within nine hexagon rings, then use the seat's dock order. The boundary is tested synthetically; the original's no-snap fallback remains unconfirmed (here, the authored point is retained) | sim | 30 |
 | 26 | `PlaySound` | `playSound` | 26, 16, 17 | play the sound effect at the point; the id is an `ATOMIC_ANIMATION_EVENT_SOUND_FX_TYPE_*` value (`logicdefines.inc`), the sound bank's `logicSoundType` (reading of the corpus's 56, 58, 60 against the bank). Here: the `missionSound` event, played by the audio director like an animation's cue | app | 498 |
 | 27 | `CreateTribute` | `openTribute` | 28, 1, 2, 27 | open tribute slot `n` from the first player to the second with the description string, over whatever the slot held; starts paid and empty (reading) | sim | 995 |
 | 28 | `AddTributeGoods` | `addTributeGoods` | 28, 6, 7 | add to the slot's demand for the good or append a new one, up to 5 kinds, and mark the slot unpaid; skipped on a closed slot (reading) | sim | 1135 |
 | 29 | `AllowJob` | `allowJob` | 1, 3, 4 | allow the job for the player's tribe and refresh its humans | sim | 5 |
 | 30 | `AllowHouse` | `allowHouseType` | 1, 3, 15 | allow the house type for the player's tribe | sim | 11 |
-| 31 | `AddGoodsToHouses` | `addGoodsToBuildings` | 14, 6, 7 | add the amount to every house with the id that has a slot for the good, up to the slot's capacity (the original's write is not capped; a refill every pass would show stocks far past the slot) | sim | 459 |
+| 31 | `AddGoodsToHouses` | `addGoodsToGroup` (buildings) | 14, 6, 7 | add the amount to every house with the id that has a slot for the good, up to the slot's capacity (the original's write is not capped; a refill every pass would show stocks far past the slot) | sim | 459 |
 | 32 | `StartSubMission` | `travelToMap` | 31, 22 | after the pass: resolve campaign/map pair, freeze and embed parent save, load a separate world | both | 46 |
 | 33 | `EndSubMission` | `returnToMainMap` | | after the pass: validate and restore the embedded parent world | both | 42 |
-| 34 | `ChangeVehiclesPlayerId` | `transferVehicles` | 12, 1 | hand vehicles with the id to the player; the crews keep their owner and their seats | sim | 28 |
-| 35 | `ChangeHousesPlayerId` | `transferBuildings` | 14, 1 | hand houses with the id to the player | sim | 28 |
+| 34 | `ChangeVehiclesPlayerId` | `transferGroup` (vehicles) | 12, 1 | hand vehicles with the id to the player; the crews keep their owner and their seats | sim | 28 |
+| 35 | `ChangeHousesPlayerId` | `transferGroup` (buildings) | 14, 1 | hand houses with the id to the player | sim | 28 |
 | 36 | `SetImportHumanFlag` | `setPeopleBehavior` (`['imported']`) | 10, 32 | set or clear behaviour bit 7 on humans with the id | sim | 8 |
 | 37 | `EnableJob` | `discoverJob` | 1, 3, 4 | enable the job for the player's tribe | sim | 21 |
 | 38 | `EnableHouse` | `discoverHouseType` | 1, 3, 15 | enable the house type and its well, beehive or animal-farm goods; catalog-name bindings | sim | 75 |
 | 39 | `DisableAll` | `switchOffAllRules` | | deactivate every mission | sim | 83 |
-| 40 | `AddGoodsToVehicle` | `addGoodsToVehicles` | 12, 6, 7 | on every vehicle with the id that can carry the good: book, stow and ask for the amount, each write clamped to the type's budget; with no carrier attached the stow first sets wanted to the new actual amount ([VEHICLES.md](VEHICLES.md#cargo)) | sim | 14 |
+| 40 | `AddGoodsToVehicle` | `addGoodsToGroup` (vehicles) | 12, 6, 7 | on every vehicle with the id that can carry the good: book, stow and ask for the amount, each write clamped to the type's budget; with no carrier attached the stow first sets wanted to the new actual amount ([VEHICLES.md](VEHICLES.md#cargo)) | sim | 14 |
 | 41 | `AddGoodsToAnyStock` | `addGoodsToStock` | 1, 6, 7 | fill the player's warehouses that store the good, spilling to the next until the amount is placed | sim | 29 |
 | 42 | `AllowGood` | `allowGood` | 1, 3, 6 | allow the good for the player's tribe | sim | 34 |
 | 43 | `EnableGood` | `discoverGood` | 1, 3, 6 | mark the good produceable for the player's tribe; the producing job is untouched (only a chest reward enables it) | sim | 101 |
@@ -390,7 +390,7 @@ of each.
 | 52 | `RemoveHumansNearPos` | `removePeopleInArea` | 16, 17, 9 | mark every human within `range` for removal | sim | 20 |
 | 53 | `StopHumanByPlayerId` | `stopPeople` | 1 | stop every walking human of the player and reset its work target | sim | 45 |
 | 54 | `SetAnimal` | `spawnAnimal` | 1, 3, 4, 16, 17, 14, 29 | spawn one animal with the id and the behaviour as its `setanimal` flags word (`ANIMAL_FLAG`), as a placed one carries it (reading). The age `baby_animal` spawns it young, on its species' `hitpoints_baby` pool, grown up 3600 ticks later as a farm-born calf is (approximation); any other age spawns it grown | sim | 591 |
-| 55 | `RemoveAnimals` | `removeAnimals` | 14 | remove every animal with the id, silently | sim | 22 |
+| 55 | `RemoveAnimals` | `removeGroup` (animals) | 14 | remove every animal with the id, silently | sim | 22 |
 | 56 | `ChangeHumanObjectIdInArea` | `groupPeopleInArea` | 1, 16, 17, 9, 10 | give the player's humans within `range` the id | sim | 16 |
 | 57 | `HealHumansInArea` | `healPeopleInArea` | 16, 17, 9 | set every human within `range` to full hit points | sim | 31 |
 | 58 | `ClearTribute` | `withdrawTribute` | 28 | close the tribute slot; its data stays for a later `CreateTribute` to replace (reading) | sim | 818 |
@@ -472,8 +472,10 @@ and the results `MissionMissionFailed` (8), `DisableMission` (4), `SetLandspace`
 
 A map document stores each line as its "Kind" above (`packages/map-format/src/script/line-kinds.ts`;
 fields in [MAP-FORMAT.md "Typed lines"](MAP-FORMAT.md#typed-lines)). The editor's picker accepts
-either name. A kind several goals or results share picks among them by the value in brackets: a
-tally, a named form, an object class, a flag or a style, else the line lowers to the unbracketed one.
+either name. A kind several goals or results share picks among them by what the brackets name: a
+tally, a named form, an object class, a flag, a style or the kind of each group the line names, else
+the line lowers to the unbracketed one. `groupNear` of a people group near a vehicles group lowers to
+`FindHumansByVehicles` with its two groups the other way round.
 `removeObjectsInArea` of `all` stores the circle the other removals clear and lowers its `range` one
 wider, since its result clears strictly inside it. `ChangeHumanObjectIdInArea` and
 `ChangeMissionIdOfHumanInRange` share `groupPeopleInArea`, which lowers as the first and is imported

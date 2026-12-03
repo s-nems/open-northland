@@ -22,6 +22,12 @@ export const slots = {
   anywhere: 'irgendwo: eine zufällige Stelle der Karte',
   all: 'alle',
   newGroup: 'Neue Gruppe',
+  newGroups: {
+    people: 'Neue Menschengruppe',
+    vehicles: 'Neue Fahrzeuggruppe',
+    buildings: 'Neue Gebäudegruppe',
+    animals: 'Neue Tiergruppe',
+  },
   groupSubtitle: 'Die Nummer der Gruppe im Skript vergibt der Editor selbst.',
   groupProposed: 'Gruppe {number}',
   addGroup: 'Gruppe hinzufügen',

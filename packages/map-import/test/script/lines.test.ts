@@ -1,7 +1,8 @@
 import { UINT32_MAX } from '@open-northland/data';
-import { CHEST_CONTENTS, MAX_LABEL_CHARS, maskNames } from '@open-northland/map-format';
+import { CHEST_CONTENTS, lowerScript, MAX_LABEL_CHARS, maskNames } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
+import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The rules of the lifted document, in run order. */
@@ -19,8 +20,8 @@ describe('typed lines', () => {
     const [rule] = document.folders[0]?.rules ?? [];
     // The same node and range make one area, the same number one group.
     expect(rule?.conditions).toEqual([
-      { kind: 'peopleInArea', people: 'g1', area: 'a1' },
-      { kind: 'peopleInArea', people: 'g1', area: 'a1' },
+      { kind: 'groupInArea', group: 'g1', area: 'a1' },
+      { kind: 'groupInArea', group: 'g1', area: 'a1' },
     ]);
     expect(rule?.actions).toEqual([
       {
@@ -84,7 +85,7 @@ describe('typed lines', () => {
         to: 1,
       },
       // No group is `none` where a line gives one and `untagged` where it reads people of no group.
-      { kind: 'removePeople', people: 'untagged' },
+      { kind: 'removeGroup', group: 'untagged' },
       { kind: 'regroupVehicles', vehicles: 'g1', toVehicles: 'none' },
     ]);
   });
@@ -328,6 +329,39 @@ describe('a line no typed line holds', () => {
     ]);
   });
 
+  it('reads the goals of each kind of group as one kind, the group naming the goal it ran', () => {
+    const lifted = liftIni(
+      ruleOf(
+        'goal "HumansDied" 5',
+        'goal "VehiclesDied" 6',
+        'goal "HousesDied" 7',
+        'goal "AnimalsDied" 8',
+        'goal "FindHumansByVehicles" 6 5 3',
+      ),
+    );
+    expect(lifted.document.groups.map(({ id, kind }) => [id, kind])).toEqual([
+      ['g1', 'people'],
+      ['g2', 'vehicles'],
+      ['g3', 'buildings'],
+      ['g4', 'animals'],
+    ]);
+    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
+      { kind: 'groupGone', group: 'g1' },
+      { kind: 'groupGone', group: 'g2' },
+      { kind: 'groupGone', group: 'g3' },
+      { kind: 'groupGone', group: 'g4' },
+      { kind: 'groupNear', group: 'g2', otherGroup: 'g1', range: 3 },
+    ]);
+    const [rule] = lowerScript(lifted.document, CONVERSION_VIEW.joins).script.missions;
+    expect(rule?.goals.map((goal) => goal.opcode)).toEqual([
+      'HumansDied',
+      'VehiclesDied',
+      'HousesDied',
+      'AnimalsDied',
+      'FindHumansByVehicles',
+    ]);
+  });
+
   it('resolves a building slot where its number is an animals group of placed animals', () => {
     const lifted = liftIni(
       `[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n${ruleOf('goal "HousesDied" 5', 'goal "AnimalsDied" 5')}`,
@@ -335,7 +369,7 @@ describe('a line no typed line holds', () => {
     // No building carries the number of an animals group, so none of its buildings is left.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
       { kind: 'always' },
-      { kind: 'animalsGone', animals: 'g1' },
+      { kind: 'groupGone', group: 'g1' },
     ]);
     expect(lifted.report.untypedLines).toEqual({ groupOfOtherKind: 1 });
   });

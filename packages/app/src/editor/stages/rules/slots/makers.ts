@@ -184,28 +184,16 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       }
       case 'group': {
         const held = typeof value === 'string' ? reading.names.group(value) : undefined;
-        // A slot of several kinds of group makes none, since its new group would have no one kind.
-        const [group, ...more] = pick.groups;
-        const kin = scope.script.groups.filter((each) => each.kind === group);
-        const proposed = freeLabel(kin, (number) => formatMessage(slots.groupProposed, { number }));
-        const newGroup =
-          group === undefined || more.length > 0
-            ? []
-            : [
-                wide(slots.newGroup, () =>
-                  askName(
-                    editing,
-                    {
-                      title: slots.newGroup,
-                      subtitle: slots.groupSubtitle,
-                      proposed,
-                      confirm: slots.addGroup,
-                    },
-                    kin,
-                    (script, name) => addGroup(script, group, name),
-                  ),
-                ),
-              ];
+        // A slot of several kinds of group makes a new group of each, named by the kind it makes.
+        const newGroup = pick.groups.map((kind) => {
+          const kin = scope.script.groups.filter((each) => each.kind === kind);
+          const proposed = freeLabel(kin, (number) => formatMessage(slots.groupProposed, { number }));
+          const title = pick.groups.length > 1 ? slots.newGroups[kind] : slots.newGroup;
+          const texts = { title, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup };
+          return wide(title, () =>
+            askName(editing, texts, kin, (script, name) => addGroup(script, kind, name)),
+          );
+        });
         if (held === undefined) return [...newGroup, noteLine(slots.groupHint)];
         const quoted = (other: Group): string =>
           formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });

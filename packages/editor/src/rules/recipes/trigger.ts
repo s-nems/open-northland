@@ -60,7 +60,7 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly C
     }
     case 'died': {
       const people = writer.group(trigger.people, 'people');
-      return people === null ? null : [{ kind: 'peopleGone', people }];
+      return people === null ? null : [{ kind: 'groupGone', group: people }];
     }
     case 'defeated':
       return [{ kind: 'seatDefeated', seat: trigger.player }];
@@ -72,5 +72,5 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly C
 function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): ConditionLine | null {
   if ('seat' in who) return { kind: 'seatInArea', seat: who.seat, area };
   const people = writer.group(who.group, 'people');
-  return people === null ? null : { kind: 'peopleInArea', people, area };
+  return people === null ? null : { kind: 'groupInArea', group: people, area };
 }

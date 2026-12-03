@@ -259,9 +259,9 @@ const KIND_FIELDS = {
   point: { field: 'point', value: 'point' },
   range: { field: 'range', value: 'range' },
   humanId: { field: 'people', value: 'people' },
-  otherHumanId: { field: 'otherPeople', value: 'people' },
+  otherHumanId: { field: 'otherGroup', value: 'people' },
   vehicleId: { field: 'vehicles', value: 'vehicles' },
-  otherVehicleId: { field: 'otherVehicles', value: 'vehicles' },
+  otherVehicleId: { field: 'otherGroup', value: 'vehicles' },
   objectId: { field: 'buildings', value: 'buildings' },
   missionIndex: { field: 'rule', value: 'rule' },
   stringId: { field: 'text', value: 'text' },
@@ -311,9 +311,22 @@ type Overrides = {
   };
 };
 
-const ANIMALS = { field: 'animals', value: 'animals' } as const;
 /** The people of a line the game also runs for every person never given a group. */
 const PEOPLE_OR_UNTAGGED = { field: 'people', value: 'peopleOrUntagged' } as const;
+/** The group of a kind of several kinds of group, as each of its opcodes reads it: the group's kind
+ *  picks the opcode. */
+const GROUP = {
+  people: { field: 'group', value: 'people' },
+  peopleOrUntagged: { field: 'group', value: 'peopleOrUntagged' },
+  vehicles: { field: 'group', value: 'vehicles' },
+  buildings: { field: 'group', value: 'buildings' },
+  animals: { field: 'group', value: 'animals' },
+} as const;
+/** The second group of a kind that reads two, where its opcode reads no second group of that kind. */
+const OTHER_GROUP = {
+  people: { field: 'otherGroup', value: 'people' },
+  buildings: { field: 'otherGroup', value: 'buildings' },
+} as const;
 const NEW_PEOPLE = { field: 'people', value: 'newPeople' } as const;
 /** The group the people a line spawns join. */
 const INTO_PEOPLE = { field: 'into', value: 'newPeople' } as const;
@@ -358,11 +371,25 @@ const LINE_OVERRIDES = {
   BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: NEW_VEHICLES },
   BuildHumans: { amount: AT_LEAST_ONE, humanId: { field: 'people', value: 'newPeopleOrKeep' } },
   BuildHouses: { amount: AT_LEAST_ONE, objectId: NEW_BUILDINGS },
-  FindPosByHumans: { humanId: PEOPLE_OR_UNTAGGED },
+  GoodsInVehicles: { vehicleId: GROUP.vehicles },
+  GoodsInHouses: { objectId: GROUP.buildings },
+  FindHumans: { humanId: GROUP.people },
+  FindVehicles: { vehicleId: GROUP.vehicles },
+  FindHouses: { objectId: GROUP.buildings },
+  FindPosByHumans: { humanId: GROUP.peopleOrUntagged },
+  FindPosByVehicles: { vehicleId: GROUP.vehicles },
+  FindHumansByHumans: { humanId: GROUP.people },
+  FindHumansByVehicles: { vehicleId: GROUP.vehicles, humanId: OTHER_GROUP.people },
+  FindVehiclesByVehicles: { vehicleId: GROUP.vehicles },
+  FindHousesByHumans: { humanId: GROUP.people, objectId: OTHER_GROUP.buildings },
+  FindHousesByVehicles: { vehicleId: GROUP.vehicles, objectId: OTHER_GROUP.buildings },
+  HumansDied: { humanId: GROUP.people },
+  VehiclesDied: { vehicleId: GROUP.vehicles },
+  HousesDied: { objectId: GROUP.buildings },
   HumansWithHome: { amount: AT_LEAST_ONE },
   NumberOfSoldiers: { amount: AT_LEAST_ONE },
   Population: { amount: AT_LEAST_ONE },
-  AnimalsDied: { objectId: ANIMALS },
+  AnimalsDied: { objectId: GROUP.animals },
   /** The original reads the victim first. */
   PlayerAttackedByPlayer: {
     otherPlayer: { field: 'victim', value: 'seat' },
@@ -381,7 +408,7 @@ const LINE_OVERRIDES = {
   NumberOfCivilainsNearPos: { amount: COUNT },
   NumberOfHousesInArea: { amount: COUNT },
   NumberOfVehiclesInArea: { amount: COUNT },
-  FindAnimals: { objectId: ANIMALS },
+  FindAnimals: { objectId: GROUP.animals },
   HumanAttachedToWorkHouse: { amount: AT_LEAST_ONE },
   CheckNumberOfWildAnimals: { tribeName: SPECIES, amount: AT_LEAST_ONE },
   NumberOfAnimals: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
@@ -394,15 +421,22 @@ const LINE_OVERRIDES = {
     level: { field: 'size', value: 'landscapeSize' },
     flag: { field: 'force', value: 'flag' },
   },
-  RemoveHumans: { humanId: PEOPLE_OR_UNTAGGED },
+  RemoveHumans: { humanId: GROUP.peopleOrUntagged },
+  RemoveVehicles: { vehicleId: GROUP.vehicles },
+  RemoveHouses: { objectId: GROUP.buildings },
   AllowMap: { 'campaignId+mapId': SEPARATE_MAP },
   ExploreArea: { 'point+range': { field: 'area', value: 'areaOrWholeMap' } },
   SetExternalFlag: { flag: { field: 'raised', value: 'flag' } },
   SetDiplomacy: SEAT_PAIR,
-  ChangeHumanPlayerId: { humanId: PEOPLE_OR_UNTAGGED },
+  ChangeHumanPlayerId: { humanId: GROUP.peopleOrUntagged, player: TO },
   ChangePlayerPlayerId: SEAT_PAIR,
-  SendHuman: { humanId: PEOPLE_OR_UNTAGGED },
+  SendHuman: { humanId: GROUP.peopleOrUntagged },
+  SendVehicle: { vehicleId: GROUP.vehicles },
   CreateTribute: SEAT_PAIR,
+  AddGoodsToHouses: { objectId: GROUP.buildings },
+  ChangeVehiclesPlayerId: { vehicleId: GROUP.vehicles, player: TO },
+  ChangeHousesPlayerId: { objectId: GROUP.buildings, player: TO },
+  AddGoodsToVehicle: { vehicleId: GROUP.vehicles },
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
   SetImportHumanFlag: { humanId: PEOPLE_OR_UNTAGGED, flag: ACTIVE },
@@ -425,7 +459,7 @@ const LINE_OVERRIDES = {
     objectId: { field: 'animals', value: 'newAnimals' },
     behaviourFlags: { field: 'behavior', value: 'animalTraits' },
   },
-  RemoveAnimals: { objectId: ANIMALS },
+  RemoveAnimals: { objectId: GROUP.animals },
   ChangeHumanObjectIdInArea: { humanId: NEW_PEOPLE },
   SetGuiMarker: {
     objectId: { field: 'marker', value: 'marker' },
@@ -620,6 +654,20 @@ const LINE_PICKS = {
       { opcode: 'RemoveFX2LandscapeInArea', values: { objects: 'fireAndSmoke' } },
     ],
   },
+  /** A kind of several kinds of group runs the opcode that reads the kinds its groups are. */
+  groupGone: { stores: 'HumansDied' },
+  groupRevealed: { stores: 'FindHumans' },
+  groupInArea: { stores: 'FindPosByHumans' },
+  /** A people group near a vehicles group is a vehicles group near a people group. */
+  groupNear: {
+    stores: 'FindHumansByHumans',
+    swaps: [{ opcode: 'FindHumansByVehicles', fields: ['group', 'otherGroup'] }],
+  },
+  goodsAmountInGroup: { stores: 'GoodsInHouses' },
+  removeGroup: { stores: 'RemoveHumans' },
+  transferGroup: { stores: 'ChangeHumanPlayerId' },
+  sendGroup: { stores: 'SendHuman' },
+  addGoodsToGroup: { stores: 'AddGoodsToHouses' },
   /** The game runs both results alike; the alias reads its parameters in another order. */
   groupPeopleInArea: { stores: 'ChangeHumanObjectIdInArea', aliases: ['ChangeMissionIdOfHumanInRange'] },
 } as const satisfies { readonly [Kind in FormatKind]?: PickSpec<MissionGoalName | MissionResultName> };

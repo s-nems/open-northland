@@ -142,11 +142,6 @@ export const check = {
         few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
         many: '{count} reguł powtarza się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
       },
-      animalsReadBuildings: {
-        one: 'W {count} linii reguł grupa budynków stoi tam, gdzie gra szuka zwierząt: nie znajdzie żadnego.',
-        few: 'W {count} liniach reguł grupa budynków stoi tam, gdzie gra szuka zwierząt: nie znajdzie żadnego.',
-        many: 'W {count} liniach reguł grupa budynków stoi tam, gdzie gra szuka zwierząt: nie znajdzie żadnego.',
-      },
       placeOffMap: {
         one: '{count} miejsce leży poza mapą: reguły, które go używają, nic tam nie znajdą.',
         few: '{count} miejsca leżą poza mapą: reguły, które ich używają, nic tam nie znajdą.',

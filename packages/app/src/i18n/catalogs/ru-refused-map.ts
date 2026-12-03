@@ -18,6 +18,8 @@ export const ruRefusedMap = {
     unliftable: 'Карта сделана в более старой версии игры, и перенести её в эту не удалось.',
     emptyField: 'В правилах карты осталось незаполненное поле.',
     dangling: 'Карта ссылается на то, чего в ней уже нет.',
+    wrongGroupKind: 'Правило карты называет группу {found} там, где нужна группа {expected}.',
+    groupKinds: { people: 'людей', vehicles: 'машин', buildings: 'зданий', animals: 'животных' },
     subMapStartsItself: 'Вложенная карта запускает саму себя.',
     subMapCycle: 'Вложенные карты бесконечно запускают друг друга.',
     missingNames: {

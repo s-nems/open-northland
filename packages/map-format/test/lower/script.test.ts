@@ -63,7 +63,7 @@ describe('lowerScript, rules', () => {
         rule(
           'r0',
           [
-            { kind: 'peopleInArea', people: 'g1', area: 'a1' },
+            { kind: 'groupInArea', group: 'g1', area: 'a1' },
             { kind: 'personCount', seat: 0, job: 'soldier', count: 4, people: 'keep' },
             { kind: 'animalCount', seat: 'wild', species: 'bears', count: 2 },
             { kind: 'seatAttacked', victim: 1, attacker: 2 },

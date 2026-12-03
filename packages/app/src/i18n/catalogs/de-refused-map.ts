@@ -19,6 +19,9 @@ export const deRefusedMap = {
     unliftable: 'Die Karte stammt aus einer älteren Spielversion und ließ sich nicht in diese übertragen.',
     emptyField: 'In den Regeln der Karte ist ein Feld nicht ausgefüllt.',
     dangling: 'Die Karte verweist auf etwas, das es in ihr nicht mehr gibt.',
+    wrongGroupKind:
+      'Eine Regel der Karte nennt eine Gruppe von {found}, wo sie eine Gruppe von {expected} verlangt.',
+    groupKinds: { people: 'Menschen', vehicles: 'Fahrzeugen', buildings: 'Gebäuden', animals: 'Tieren' },
     subMapStartsItself: 'Eine Unterkarte startet sich selbst.',
     subMapCycle: 'Die Unterkarten starten sich gegenseitig ohne Ende.',
     missingNames: {

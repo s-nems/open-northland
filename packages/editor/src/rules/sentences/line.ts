@@ -23,7 +23,7 @@ import { blankGoal, blankResult } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
-import { duration, type SentenceContext, slotText } from './values.js';
+import { duration, type SentenceContext, type SentenceNames, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
 type TypedLine = ConditionLine | ActionLine;
@@ -34,7 +34,10 @@ const HOUSE_LEVEL_FIELD = 'level';
 export interface RowView {
   readonly counted?: string;
   readonly optional?: Readonly<Record<string, Neutral>>;
-  readonly readings?: { readonly names: readonly string[]; pick(line: TypedLine): string };
+  readonly readings?: {
+    readonly names: readonly string[];
+    pick(line: TypedLine, names: SentenceNames): string;
+  };
   readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
   readonly fromOne?: readonly string[];
 }
@@ -56,7 +59,8 @@ export function isCountForms(entry: TemplateEntry | undefined): entry is CountFo
 /** The text a line reads in: its reading, then the plural form of its counted field; an unfilled count
  *  reads in the many form. */
 function templateFor(entry: TemplateEntry, { row, line, context }: Rendering): string {
-  const form = row.readings === undefined ? entry : readingOf(entry, row.readings.pick(line), line.kind);
+  const form =
+    row.readings === undefined ? entry : readingOf(entry, row.readings.pick(line, context.names), line.kind);
   if (typeof form === 'string') return form;
   if (row.counted === undefined || !isCountForms(form)) throw new Error(`${line.kind} reads one form`);
   const figure = row.figures?.[row.counted]?.(line);

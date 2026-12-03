@@ -19,6 +19,8 @@ export const itRefusedMap = {
       'La mappa viene da una versione precedente del gioco e non è stato possibile portarla a questa.',
     emptyField: 'Nelle regole della mappa è rimasto un campo da compilare.',
     dangling: 'La mappa rimanda a qualcosa che non contiene più.',
+    wrongGroupKind: 'Una regola della mappa indica un gruppo di {found} dove serve un gruppo di {expected}.',
+    groupKinds: { people: 'persone', vehicles: 'veicoli', buildings: 'edifici', animals: 'animali' },
     subMapStartsItself: 'Una sottomappa avvia se stessa.',
     subMapCycle: 'Le sottomappe si avviano a vicenda senza fine.',
     missingNames: {

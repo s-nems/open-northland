@@ -1,6 +1,10 @@
-import { GOAL_FIELDS, RESULT_FIELDS } from '@open-northland/map-format';
+import { GOAL_FIELDS, type Group, RESULT_FIELDS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { entryFacts, GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
+import { testNames } from '../support/rule-vocabulary.js';
+
+/** The kind whose readings name the kinds of its two groups. */
+const NEAR = 'groupNear';
 
 describe('rule catalogue', () => {
   it('counts every plural form by a number field or a count figure of its line', () => {
@@ -21,6 +25,51 @@ describe('rule catalogue', () => {
       ),
     );
     expect(wrong).toEqual([]);
+  });
+
+  it('reads a line of one group field of several kinds once for each kind, in the order of the field', () => {
+    const tables = [
+      [GOAL_ROWS, GOAL_FIELDS],
+      [RESULT_ROWS, RESULT_FIELDS],
+    ] as const;
+    const wrong = tables.flatMap(([rows, fields]) =>
+      Object.entries(fields).flatMap(([kind, list]) => {
+        const groups = list.find((field) => field.name === 'group')?.groups;
+        if (groups === undefined || kind === NEAR) return [];
+        const row = (
+          rows as Readonly<Record<string, { readonly readings?: { readonly names: readonly string[] } }>>
+        )[kind];
+        return row?.readings?.names.join() === groups.join() ? [] : [kind];
+      }),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('reads a line of several kinds of group by the kind of the group it names, an unfilled one as the first', () => {
+    const others: Readonly<Record<string, Group>> = {
+      g3: { id: 'g3', kind: 'buildings', number: 4 },
+      g4: { id: 'g4', kind: 'animals', number: 5 },
+    };
+    const known = testNames();
+    const names = testNames({ group: (id) => known.group(id) ?? others[id] });
+    const gone = (group: string | null) => GOAL_ROWS.groupGone.readings.pick({ group }, names);
+    expect(['g1', 'g2', 'g3', 'g4', null].map(gone)).toEqual([
+      'people',
+      'vehicles',
+      'buildings',
+      'animals',
+      'people',
+    ]);
+    const near = (group: `g${number}` | null, otherGroup: `g${number}` | null) =>
+      GOAL_ROWS.groupNear.readings.pick({ kind: NEAR, group, otherGroup, range: 2 }, names);
+    expect([near('g1', 'g2'), near('g2', 'g1'), near('g2', 'g3'), near(null, null)]).toEqual([
+      'peopleNearVehicles',
+      'vehiclesNearPeople',
+      'vehiclesNearBuildings',
+      'peopleNearPeople',
+    ]);
+    const send = RESULT_ROWS.sendGroup.readings.pick({ group: 'untagged' }, names);
+    expect(send).toBe('people');
   });
 
   it('names the category and the original names of an entry, a shortcut by both of its lines', () => {

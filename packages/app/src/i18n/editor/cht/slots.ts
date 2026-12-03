@@ -22,6 +22,12 @@ export const slots = {
   anywhere: '任意位置：地圖上的隨機位置',
   all: '全部',
   newGroup: '新建群組',
+  newGroups: {
+    people: '新建人員群組',
+    vehicles: '新建載具群組',
+    buildings: '新建建築群組',
+    animals: '新建動物群組',
+  },
   groupSubtitle: '群組在腳本中的編號由編輯器自動分配。',
   groupProposed: '群組 {number}',
   addGroup: '新增群組',

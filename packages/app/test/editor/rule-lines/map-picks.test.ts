@@ -36,7 +36,7 @@ function measuring() {
   if (start === undefined || end === undefined) throw new Error('no folders');
   const [r1, ...rest] = start.rules;
   if (r1 === undefined) throw new Error('no rule');
-  const near = { kind: 'peopleNearPeople', people: 'g1', otherPeople: 'g1', range: 5 } as const;
+  const near = { kind: 'groupNear', group: 'g1', otherGroup: 'g1', range: 5 } as const;
   return { ...script, folders: [{ ...start, rules: [{ ...r1, conditions: [near] }, ...rest] }, end] };
 }
 
@@ -105,7 +105,7 @@ describe('the map of the opened rule', () => {
   it('puts the placements clicked into the group while the map stays armed, and says when none stands there', async () => {
     const { model, history, map, toasts } = await openRulesStage();
     click(ruleRow(3));
-    click(control('actions:0:slot:people'));
+    click(control('actions:0:slot:group'));
     click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
     expect(map.marks()?.members.every((member) => member.lit)).toBe(true);
     map.click(7, 6);
@@ -163,10 +163,10 @@ describe('a pick armed for a slot', () => {
     click(control('actions:2:remove'));
     expect(map.armed()).toBeNull();
     click(ruleRow(3));
-    click(control('actions:0:slot:people'));
-    click(buttonNamed('Nowa grupa'));
+    click(control('actions:0:slot:group'));
+    click(buttonNamed('Nowa grupa ludzi'));
     key(dialogInputs()[0] as HTMLInputElement, { key: 'Enter' });
-    click(control('actions:0:slot:people'));
+    click(control('actions:0:slot:group'));
     click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
     expect(map.armed()).not.toBeNull();
     history.undo();
@@ -218,7 +218,7 @@ describe('members picked on the map', () => {
   it('takes a placement from another group saying so, and a member clicked again leaves', async () => {
     const { model, history, map, toasts } = await openRulesStage(scouting());
     click(ruleRow(3));
-    click(control('actions:0:slot:people'));
+    click(control('actions:0:slot:group'));
     click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
     expect(map.armed()?.end).toBe('Zakończ');
     map.click(6, 6);

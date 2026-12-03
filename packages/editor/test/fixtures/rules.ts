@@ -68,7 +68,7 @@ export function rulesScript(): ScriptDocument {
           {
             id: 'r2',
             require: 'all',
-            conditions: [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
+            conditions: [{ kind: 'groupInArea', group: 'g1', area: 'a1' }],
             actions: [
               { kind: 'openTribute', tribute: 'tr1', from: 0, to: 1, text: 't1' },
               { kind: 'setSignal', seat: 1, signal: 'sg1', raised: true },
@@ -83,7 +83,7 @@ export function rulesScript(): ScriptDocument {
               { kind: 'timePassed', seconds: 60 },
             ],
             actions: [
-              { kind: 'sendPeople', people: 'g1', point: 'p1' },
+              { kind: 'sendGroup', group: 'g1', point: 'p1' },
               { kind: 'switchOffRule', rule: 'r2' },
             ],
             repeat: true,
@@ -111,7 +111,7 @@ export function rulesScript(): ScriptDocument {
             actions: [
               { kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 },
               { kind: 'switchOnRule', rule: 'r5' },
-              { kind: 'sendPeople', people: 'untagged', point: null },
+              { kind: 'sendGroup', group: 'untagged', point: null },
             ],
           },
         ],
@@ -224,7 +224,7 @@ export function largeScript(): ScriptDocument {
       case 1:
         return { kind: 'ruleLastHeld', rule: rule(n - 1) };
       case 2:
-        return { kind: 'peopleInArea', people: group(n), area: area(n) };
+        return { kind: 'groupInArea', group: group(n), area: area(n) };
       default:
         return { kind: 'tributePaid', tribute: tribute(n) };
     }
@@ -248,7 +248,7 @@ export function largeScript(): ScriptDocument {
           count: 4,
         };
       case 3:
-        return { kind: 'sendPeople', people: group(k), point: place(k + 1) };
+        return { kind: 'sendGroup', group: group(k), point: place(k + 1) };
       case 4:
         return { kind: 'openTribute', tribute: tribute(k), from: 0, to: 1, text: 't1' };
       case 5:

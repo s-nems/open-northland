@@ -18,6 +18,8 @@ export const plRefusedMap = {
     unliftable: 'Mapa pochodzi ze starszej wersji gry i nie dało się jej przenieść do tej.',
     emptyField: 'W regułach mapy zostało niewypełnione pole.',
     dangling: 'Mapa wskazuje coś, czego już w niej nie ma.',
+    wrongGroupKind: 'Reguła mapy wskazuje grupę {found} tam, gdzie przyjmuje grupę {expected}.',
+    groupKinds: { people: 'ludzi', vehicles: 'wehikułów', buildings: 'budynków', animals: 'zwierząt' },
     subMapStartsItself: 'Mapa podrzędna uruchamia samą siebie.',
     subMapCycle: 'Mapy podrzędne uruchamiają się nawzajem bez końca.',
     missingNames: {

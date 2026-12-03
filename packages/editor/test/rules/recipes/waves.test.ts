@@ -63,7 +63,7 @@ describe('„Fale ataków”', () => {
         actions: [
           { ...spawned, job: 'swordsman', count: 8 },
           { ...spawned, job: 'archer', count: 4 },
-          { kind: 'sendPeople', people: group?.id, point: 'p1' },
+          { kind: 'sendGroup', group: group?.id, point: 'p1' },
         ],
       },
     ]);
@@ -88,8 +88,8 @@ describe('„Fale ataków”', () => {
       'equipPeople',
       'equipPeople',
       'spawnPeople',
-      'sendPeople',
-      'sendPeople',
+      'sendGroup',
+      'sendGroup',
     ]);
     expect(arming(armed?.id)).toEqual(troops[0]?.arming);
     expect(arming(wave?.id)).toEqual([]);
@@ -100,7 +100,7 @@ describe('„Fale ataków”', () => {
       [5, 1],
       [6, 1],
     ]);
-    expect(actions.filter((line) => line.kind === 'sendPeople').map((line) => line.people)).toEqual([
+    expect(actions.filter((line) => line.kind === 'sendGroup').map((line) => line.group)).toEqual([
       armed?.id,
       wave?.id,
     ]);
@@ -138,7 +138,7 @@ describe('„Fale ataków”', () => {
     expect(rules.map((rule) => rule.actions.at(-1))).toEqual([
       { kind: 'switchOnRule', rule: rules[1]?.id },
       { kind: 'switchOnRule', rule: rules[2]?.id },
-      { kind: 'sendPeople', people: script.groups.at(-1)?.id, point: 'p1' },
+      { kind: 'sendGroup', group: script.groups.at(-1)?.id, point: 'p1' },
     ]);
     expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
   });
@@ -168,7 +168,7 @@ describe('„Fale ataków”', () => {
     expect(wave).toMatchObject({
       repeat: true,
       conditions: [
-        { kind: 'peopleGone', people: group },
+        { kind: 'groupGone', group: group },
         { kind: 'timePassed', seconds: 60 },
       ],
     });
@@ -176,7 +176,7 @@ describe('„Fale ataków”', () => {
     const rules = counted.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.active, rule.repeat, rule.conditions[0]?.kind])).toEqual([
       [true, undefined, 'timePassed'],
-      [undefined, undefined, 'peopleGone'],
+      [undefined, undefined, 'groupGone'],
     ]);
   });
 });

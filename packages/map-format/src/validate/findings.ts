@@ -210,8 +210,6 @@ export interface WarningParams {
   'script.placeOffMap': OfId;
   /** A repeating rule without a time condition. */
   'script.repeatWithoutTime': OfId;
-  /** A slot that reads a `buildings` group as animals. */
-  'script.animalsReadBuildings': OfId;
   /** Goal table rows on a map without a lobby table, which the game does not read. */
   'script.victoryWithoutLobby': None;
   'texts.missingMainLanguage': OfId & { readonly language: string };

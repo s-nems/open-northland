@@ -63,8 +63,8 @@ describe('game stage findings', () => {
     ]);
   });
 
-  /** A line that reads a buildings group as animals, which the validator warns of. */
-  const misread = { kind: 'removeAnimals', animals: 'g1' } as const;
+  /** A line that hands a group to a seat the roster lacks, which the validator warns of. */
+  const misread = { kind: 'transferGroup', group: 'g1', to: 3 } as const;
   const groups = [{ id: 'g1', kind: 'buildings', number: 1 }] as const;
 
   it('names a warning after the editor check that lists it, leading to its rule line', () => {
@@ -79,7 +79,7 @@ describe('game stage findings', () => {
         groups,
       }),
     );
-    expect(rowsOf(model, 'rules.animalsReadBuildings')).toEqual([
+    expect(rowsOf(model, 'players.unlistedSeat')).toEqual([
       {
         subject: { subMap: null, thing: { kind: 'id', id: 'r5' } },
         stage: undefined,
@@ -87,7 +87,7 @@ describe('game stage findings', () => {
           label: { key: 'check.fix.line.actions', params: { number: 1, index: 1 } },
           to: { kind: 'rule', rule: 'r5', line: { list: 'actions', index: 0 } },
         },
-        message: { key: 'check.problems.rules.animalsReadBuildings', params: {} },
+        message: { key: 'check.problems.players.unlistedSeat', params: { seat: 3 } },
       },
     ]);
   });
@@ -108,9 +108,7 @@ describe('game stage findings', () => {
       groups,
     });
     model.setDocument(SUB_MAP, 'script', script, ['rules']);
-    expect(
-      rowsOf(model, 'rules.animalsReadBuildings').filter((row) => row.subject.subMap === SUB_MAP),
-    ).toEqual([
+    expect(rowsOf(model, 'players.unlistedSeat').filter((row) => row.subject.subMap === SUB_MAP)).toEqual([
       {
         subject: { subMap: SUB_MAP, thing: { kind: 'id', id: 'r1' } },
         stage: undefined,
@@ -119,7 +117,7 @@ describe('game stage findings', () => {
           label: { key: 'check.fix.line.actions', params: { number: 2, index: 1 } },
           to: { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } },
         },
-        message: { key: 'check.problems.rules.animalsReadBuildings', params: {} },
+        message: { key: 'check.problems.players.unlistedSeat', params: { seat: 3 } },
       },
     ]);
   });

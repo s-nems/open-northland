@@ -156,7 +156,7 @@ function bySea(
       id: seen,
       label: names.arrived,
       active: false,
-      conditions: [{ kind: 'peopleInArea', people, area: landing }],
+      conditions: [{ kind: 'groupInArea', group: people, area: landing }],
       actions: arrivedLines(values, arrival, page),
     },
   ];

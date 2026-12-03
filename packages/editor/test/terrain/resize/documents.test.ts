@@ -180,7 +180,7 @@ describe('moved script', () => {
     ]);
     expect(moved.places.map((place) => place.id)).toEqual(['p1', 'a2']);
     const lines = moved.folders.flatMap((folder) => folder.rules.flatMap((rule) => rule.conditions));
-    expect(lines).toContainEqual({ kind: 'peopleInArea', people: 'g1', area: null });
+    expect(lines).toContainEqual({ kind: 'groupInArea', group: 'g1', area: null });
 
     expect(lost.weather).toEqual({ clipped: 1, removed: 1 });
     expect(moved.start.weather.map((area) => [area.kind, area.max])).toEqual([

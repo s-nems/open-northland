@@ -98,7 +98,7 @@ describe('whether two scripts draw the same editor world', () => {
               ? {
                   ...rule,
                   actions: rule.actions.map((line) =>
-                    line.kind === 'sendPeople' ? { ...line, point } : line,
+                    line.kind === 'sendGroup' ? { ...line, point } : line,
                   ),
                 }
               : rule,

@@ -2129,7 +2129,7 @@
             },
             {
               "active": false,
-              "debugName": "goodsAmountInVehicleGroup",
+              "debugName": "goodsAmountInGroup",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -2140,18 +2140,7 @@
                   },
                   "opcode": "GoodsInVehicles",
                   "vehicleId": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "goodsAmountInBuildingGroup",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "amount": 1,
                   "good": {
@@ -2208,44 +2197,27 @@
             },
             {
               "active": false,
-              "debugName": "peopleRevealed",
+              "debugName": "groupRevealed",
               "descriptionStringId": -1,
               "goals": [
                 {
                   "humanId": 1,
                   "opcode": "FindHumans",
                   "player": 0
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesRevealed",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "opcode": "FindVehicles",
                   "player": 0,
                   "vehicleId": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "buildingsRevealed",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "objectId": 2,
                   "opcode": "FindHouses",
+                  "player": 0
+                },
+                {
+                  "objectId": 4,
+                  "opcode": "FindAnimals",
                   "player": 0
                 }
               ],
@@ -2256,7 +2228,7 @@
             },
             {
               "active": false,
-              "debugName": "peopleInArea",
+              "debugName": "groupInArea",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -2276,18 +2248,7 @@
                     "hy": 8
                   },
                   "range": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesInArea",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "opcode": "FindPosByVehicles",
                   "point": {
@@ -2305,7 +2266,7 @@
             },
             {
               "active": false,
-              "debugName": "peopleNearPeople",
+              "debugName": "groupNear",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -2313,69 +2274,31 @@
                   "opcode": "FindHumansByHumans",
                   "otherHumanId": 1,
                   "range": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesNearPeople",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "humanId": 1,
                   "opcode": "FindHumansByVehicles",
                   "range": 3,
                   "vehicleId": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesNearVehicles",
-              "descriptionStringId": -1,
-              "goals": [
+                },
+                {
+                  "humanId": 1,
+                  "opcode": "FindHumansByVehicles",
+                  "range": 3,
+                  "vehicleId": 3
+                },
                 {
                   "opcode": "FindVehiclesByVehicles",
                   "otherVehicleId": 3,
                   "range": 3,
                   "vehicleId": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "peopleNearBuildings",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "humanId": 1,
                   "objectId": 2,
                   "opcode": "FindHousesByHumans",
                   "range": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesNearBuildings",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "objectId": 2,
                   "opcode": "FindHousesByVehicles",
@@ -2390,42 +2313,24 @@
             },
             {
               "active": false,
-              "debugName": "peopleGone",
+              "debugName": "groupGone",
               "descriptionStringId": -1,
               "goals": [
                 {
                   "humanId": 1,
                   "opcode": "HumansDied"
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "vehiclesGone",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "opcode": "VehiclesDied",
                   "vehicleId": 3
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "buildingsGone",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
                   "objectId": 2,
                   "opcode": "HousesDied"
+                },
+                {
+                  "objectId": 4,
+                  "opcode": "AnimalsDied"
                 }
               ],
               "other": [],
@@ -2710,21 +2615,6 @@
             },
             {
               "active": false,
-              "debugName": "animalsGone",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "objectId": 4,
-                  "opcode": "AnimalsDied"
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "seatAttacked",
               "descriptionStringId": -1,
               "goals": [
@@ -2778,22 +2668,6 @@
                     "name": "fjordfolk",
                     "ref": "name"
                   }
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "animalsRevealed",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "objectId": 4,
-                  "opcode": "FindAnimals",
-                  "player": 0
                 }
               ],
               "other": [],
@@ -3337,7 +3211,7 @@
             },
             {
               "active": false,
-              "debugName": "removePeople",
+              "debugName": "removeGroup",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -3353,44 +3227,18 @@
                 {
                   "humanId": 0,
                   "opcode": "RemoveHumans"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeVehicles",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
+                },
                 {
                   "opcode": "RemoveVehicles",
                   "vehicleId": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeBuildings",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
+                },
                 {
                   "objectId": 2,
                   "opcode": "RemoveHouses"
+                },
+                {
+                  "objectId": 4,
+                  "opcode": "RemoveAnimals"
                 }
               ],
               "successfullIf": 0,
@@ -3651,7 +3499,7 @@
             },
             {
               "active": false,
-              "debugName": "transferPeople",
+              "debugName": "transferGroup",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -3663,6 +3511,16 @@
                 {
                   "humanId": 1,
                   "opcode": "ChangeHumanPlayerId",
+                  "player": 0
+                },
+                {
+                  "opcode": "ChangeVehiclesPlayerId",
+                  "player": 0,
+                  "vehicleId": 3
+                },
+                {
+                  "objectId": 2,
+                  "opcode": "ChangeHousesPlayerId",
                   "player": 0
                 }
               ],
@@ -3691,7 +3549,7 @@
             },
             {
               "active": false,
-              "debugName": "sendPeople",
+              "debugName": "sendGroup",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -3707,22 +3565,7 @@
                     "hx": 4,
                     "hy": 4
                   }
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "sendVehicles",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
+                },
                 {
                   "opcode": "SendVehicle",
                   "point": {
@@ -3883,7 +3726,7 @@
             },
             {
               "active": false,
-              "debugName": "addGoodsToBuildings",
+              "debugName": "addGoodsToGroup",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -3900,6 +3743,15 @@
                   },
                   "objectId": 2,
                   "opcode": "AddGoodsToHouses"
+                },
+                {
+                  "amount": 1,
+                  "good": {
+                    "name": "axe",
+                    "ref": "name"
+                  },
+                  "opcode": "AddGoodsToVehicle",
+                  "vehicleId": 3
                 }
               ],
               "successfullIf": 0,
@@ -3938,46 +3790,6 @@
               "results": [
                 {
                   "opcode": "EndSubMission"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "transferVehicles",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "ChangeVehiclesPlayerId",
-                  "player": 0,
-                  "vehicleId": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "transferBuildings",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "objectId": 2,
-                  "opcode": "ChangeHousesPlayerId",
-                  "player": 0
                 }
               ],
               "successfullIf": 0,
@@ -4050,30 +3862,6 @@
               "results": [
                 {
                   "opcode": "DisableAll"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "addGoodsToVehicles",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "amount": 1,
-                  "good": {
-                    "name": "axe",
-                    "ref": "name"
-                  },
-                  "opcode": "AddGoodsToVehicle",
-                  "vehicleId": 3
                 }
               ],
               "successfullIf": 0,
@@ -4381,25 +4169,6 @@
                     "name": "elk",
                     "ref": "name"
                   }
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeAnimals",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "objectId": 4,
-                  "opcode": "RemoveAnimals"
                 }
               ],
               "successfullIf": 0,

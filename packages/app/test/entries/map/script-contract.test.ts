@@ -242,12 +242,12 @@ describe('the rule semantics a map document relies on', () => {
             id: 'f1',
             rules: [
               // Nobody was ever put in g2, so nobody of it is alive.
-              rule('r1', { conditions: [{ kind: 'peopleGone', people: 'g2' }] }),
-              rule('r2', { conditions: [{ kind: 'peopleGone', people: 'g1' }] }),
+              rule('r1', { conditions: [{ kind: 'groupGone', group: 'g2' }] }),
+              rule('r2', { conditions: [{ kind: 'groupGone', group: 'g1' }] }),
               // The people of both seats without a group go; a wave for the closed seat places nobody.
               rule('r3', {
                 actions: [
-                  { kind: 'removePeople', people: 'untagged' },
+                  { kind: 'removeGroup', group: 'untagged' },
                   wave(CLOSED_SEAT, 'g3'),
                   wave(OPEN_SEAT, 'g4'),
                 ],

@@ -51,7 +51,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
                   id: 'r1',
                   active: true,
                   require: 'all',
-                  conditions: [{ kind: 'animalsGone', animals: 'g1' }],
+                  conditions: [{ kind: 'groupGone', group: 'g1' }],
                   actions: [],
                 },
               ],

@@ -133,9 +133,6 @@ function scriptWarnings(
       const value = storedIn(line, field);
       const fieldPath = [...path, field.name];
       if (SEAT_VALUES.has(field.value)) seat(fieldPath, value);
-      if (field.value === 'animals' && typeof value === 'string' && ids.groups.get(value) === 'buildings') {
-        warnings.push(warning('script.animalsReadBuildings', at, fieldPath, { id: value }));
-      }
     }
   });
   for (const [folderAt, folder] of script.folders.entries()) {

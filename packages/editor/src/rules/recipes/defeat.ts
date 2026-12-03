@@ -38,7 +38,7 @@ export function defeatOnDeath(
     return oneRule(
       writer,
       names,
-      group === null ? null : [{ kind: 'peopleGone', people: group }],
+      group === null ? null : [{ kind: 'groupGone', group }],
       page === null ? null : [...page, ...lost],
       NO_OUTCOME,
     );

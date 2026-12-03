@@ -101,10 +101,9 @@ describe('hostile input', () => {
     const extra = 5;
     const count = MAX_LISTED_FINDINGS + extra;
     const units = Array.from({ length: count }, (_, at) => ({ ...PERSON, id: `u${at}`, hx: 99 }));
-    // A buildings group where the game looks for animals: a warning a line.
-    const groups = [{ id: 'g1', kind: 'buildings', number: 1 }];
-    const rules = [rule('r1', [], new Array(count).fill({ kind: 'removeAnimals', animals: 'g1' }))];
-    const result = validate(draft({ script: scriptWithRules(rules, { units, groups }) }));
+    // A repeating rule that waits for no time: a warning a rule.
+    const rules = Array.from({ length: count }, (_, at) => ({ ...rule(`r${at}`, [], []), repeat: true }));
+    const result = validate(draft({ script: scriptWithRules(rules, { units }) }));
     expect(result).toMatchObject({ ok: false, stage: 'fit', omitted: extra, omittedWarnings: extra });
     expect(result.ok ? 0 : result.refusals.length).toBe(MAX_LISTED_FINDINGS);
     expect(result.warnings).toHaveLength(MAX_LISTED_FINDINGS);

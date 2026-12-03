@@ -83,7 +83,7 @@ describe('„Otwórz przejście”', () => {
     );
     const [rule] = swapped(model, written).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions]).toEqual([
-      [{ kind: 'peopleGone', people: 'g1' }],
+      [{ kind: 'groupGone', group: 'g1' }],
       [
         { kind: 'removeObject', point: 'p1' },
         { kind: 'placeObject', point: 'p1', object: 'door_open', size: 1, force: true },

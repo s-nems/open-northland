@@ -24,8 +24,8 @@ const PEOPLE: readonly Group['kind'][] = ['people'];
 /** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
 const LOOKED_AT: readonly Group['kind'][] = ['people', 'vehicles', 'buildings'];
 
-/** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
- *  takes a `buildings` group, since the two share their numbers, and only warns. */
+/** Whether a slot of `expected` groups takes a group of `kind`: a slot of animals also takes a
+ *  `buildings` group, since the two share their numbers. */
 export function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
   return kind === expected || (expected === 'animals' && kind === 'buildings');
 }

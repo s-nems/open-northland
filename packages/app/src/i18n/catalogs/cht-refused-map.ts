@@ -18,6 +18,8 @@ export const chtRefusedMap = {
     unliftable: '地圖用較舊版本的遊戲製作，無法轉換到目前版本。',
     emptyField: '地圖規則中還有未填寫的欄位。',
     dangling: '地圖指向了其中已不存在的內容。',
+    wrongGroupKind: '地圖的一條規則在需要{expected}群組的地方指定了{found}群組。',
+    groupKinds: { people: '人員', vehicles: '載具', buildings: '建築', animals: '動物' },
     subMapStartsItself: '某張子地圖會啟動它自己。',
     subMapCycle: '子地圖相互啟動，永無止境。',
     missingNames: {

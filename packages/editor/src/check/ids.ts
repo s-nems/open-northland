@@ -55,7 +55,6 @@ export const CHECKS = {
   'rules.untaggedGroup': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.emptyGroupDied': { severity: 'warning', reads: ['rules', 'units'] },
   'rules.repeatWithoutPause': { severity: 'warning', reads: WHOLE_MAP },
-  'rules.animalsReadBuildings': { severity: 'warning', reads: WHOLE_MAP },
   'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
   'rules.unusedPlace': { severity: 'warning', reads: ['rules', 'seats'] },
   'rules.unusedGroup': { severity: 'warning', reads: ['rules', 'seats', 'units'] },

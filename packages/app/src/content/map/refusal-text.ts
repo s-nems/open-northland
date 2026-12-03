@@ -48,6 +48,27 @@ export interface SeatNaming {
   readonly editor: boolean;
 }
 
+/** How the format's references stage joins the kinds a field takes into one parameter. */
+const EXPECTED_KINDS_SEPARATOR = '|';
+
+/**
+ * A group of another kind than a rule's field takes, told by the kinds: the field's as alternatives
+ * in the reader's language. Any other id of a wrong kind reads as one the map does not hold.
+ */
+function wrongKindText(params: ShownRefusal['params'], reasons: Reasons): string {
+  const words = reasons.groupKinds;
+  const isGroupKind = (kind: string): kind is keyof typeof words => Object.hasOwn(words, kind);
+  const found = stringParam(params, 'found');
+  const expected = stringParam(params, 'expected')?.split(EXPECTED_KINDS_SEPARATOR) ?? [];
+  if (found === undefined || !isGroupKind(found) || expected.length === 0 || !expected.every(isGroupKind))
+    return reasons.dangling;
+  const alternatives = new Intl.ListFormat(bcp47Tag(), { type: 'disjunction' });
+  return formatMessage(reasons.wrongGroupKind, {
+    found: words[found],
+    expected: alternatives.format(expected.map((kind) => words[kind])),
+  });
+}
+
 /** A seat as the game's lobby counts it, from one. */
 const LOBBY_SEAT_BASE = 1;
 
@@ -133,8 +154,9 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'references.emptyField':
       return reasons.emptyField;
     case 'references.dangling':
-    case 'references.wrongKind':
       return reasons.dangling;
+    case 'references.wrongKind':
+      return wrongKindText(params, reasons);
     case 'references.subMapStartsItself':
       return reasons.subMapStartsItself;
     case 'references.subMapCycle':

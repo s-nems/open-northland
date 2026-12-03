@@ -195,8 +195,8 @@ describe('the Grupy tab', () => {
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['g2', 'g3', 'g4']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
-      kind: 'sendPeople',
-      people: null,
+      kind: 'sendGroup',
+      group: null,
       point: 'p1',
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deleteGroup');
@@ -258,7 +258,7 @@ describe('the Grupy tab', () => {
     expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
     showTab('Reguły');
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
-      (each) => each.dataset.focus === 'actions:0:slot:people',
+      (each) => each.dataset.focus === 'actions:0:slot:group',
     );
     click(slot as Element);
     const open = [...document.querySelectorAll('button')].find(
@@ -331,7 +331,7 @@ describe('the Grupy tab', () => {
     showTab('Reguły');
     click(ruleRow(3));
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
-      (each) => each.dataset.focus === 'actions:0:slot:people',
+      (each) => each.dataset.focus === 'actions:0:slot:group',
     );
     click(slot as Element);
     click(

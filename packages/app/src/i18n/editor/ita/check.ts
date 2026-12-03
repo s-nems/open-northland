@@ -146,11 +146,6 @@ export const check = {
         few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
         many: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
       },
-      animalsReadBuildings: {
-        one: "In {count} riga di regola c'è un gruppo di edifici dove il gioco cerca animali: non ne trova nessuno.",
-        few: "In {count} righe di regole c'è un gruppo di edifici dove il gioco cerca animali: non ne trova nessuno.",
-        many: "In {count} righe di regole c'è un gruppo di edifici dove il gioco cerca animali: non ne trova nessuno.",
-      },
       placeOffMap: {
         one: '{count} luogo è fuori dalla mappa: le regole che lo usano non vi trovano nulla.',
         few: '{count} luoghi sono fuori dalla mappa: le regole che li usano non vi trovano nulla.',

@@ -208,7 +208,7 @@ function randomSiegeEdit(
 const ENTRIES: readonly CatalogueEntry[] = [
   { table: 'goals', kind: 'timePassed' },
   { table: 'goals', kind: 'seatDefeated' },
-  { table: 'results', kind: 'sendPeople' },
+  { table: 'results', kind: 'sendGroup' },
   { table: 'results', kind: 'setStance' },
   { table: 'shortcuts', kind: 'unlockHouse' },
 ];
@@ -308,9 +308,9 @@ function randomEdit(
     { list: 'conditions', line: { kind: 'timePassed', seconds: 30 } },
     { list: 'conditions', line: { kind: 'randomTimePassed', seconds: 90 } },
     { list: 'conditions', line: { kind: 'ruleLastHeld', rule: other } },
-    { list: 'conditions', line: { kind: 'peopleInArea', people: 'g1', area: 'a1' } },
+    { list: 'conditions', line: { kind: 'groupInArea', group: 'g1', area: 'a1' } },
     { list: 'actions', line: { kind: 'switchOnRule', rule: other } },
-    { list: 'actions', line: { kind: 'sendPeople', people: 'g1', point: 'p1' } },
+    { list: 'actions', line: { kind: 'sendGroup', group: 'g1', point: 'p1' } },
     { list: 'actions', line: { kind: 'setStance', from: 0, to: 2, stance: 'enemy' } },
   ];
   const list = draw(2) === 0 ? 'conditions' : 'actions';
@@ -485,8 +485,8 @@ describe('script index', () => {
         skipped: false,
         list: 'conditions',
         index: 0,
-        kind: 'peopleInArea',
-        field: 'people',
+        kind: 'groupInArea',
+        field: 'group',
       },
       {
         where: 'line',
@@ -494,8 +494,8 @@ describe('script index', () => {
         skipped: false,
         list: 'actions',
         index: 0,
-        kind: 'sendPeople',
-        field: 'people',
+        kind: 'sendGroup',
+        field: 'group',
       },
       { where: 'computer', seat: 1, path: ['tasks', 1, 'group'] },
     ]);

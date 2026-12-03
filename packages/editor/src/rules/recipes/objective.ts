@@ -77,7 +77,7 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly Condit
  * „Cel do wykonania”: one rule, on at the start or switched on later by another rule, and listed in the
  * mission objectives with its text where it has one: once the seat does what is asked, it gets the
  * reward, switches on and shows the next objective, then the page shows. The usual asks of the corpus
- * are `goodsAmountInArea`, `peopleInArea`, `buildingCount` and `tributePaid`.
+ * are `goodsAmountInArea`, `groupInArea`, `buildingCount` and `tributePaid`.
  */
 export function objective(
   map: MapContent,

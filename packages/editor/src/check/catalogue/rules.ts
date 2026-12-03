@@ -10,8 +10,9 @@ import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
 /** The value a group field holds for everyone never given a group, of every player. */
 const UNTAGGED = 'untagged';
-/** The condition that holds while nobody of a group is alive, a group nothing filled included. */
-const NOBODY_ALIVE = 'peopleGone';
+/** The condition that holds while nothing of a group is left, a group nothing filled included. */
+const NOBODY_ALIVE = 'groupGone';
+const PEOPLE = 'people';
 /** The fields through which a line puts the people it makes, counts or renumbers into a group. */
 const PEOPLE_GIVEN: ReadonlySet<LineValue> = new Set(['newPeople', 'newPeopleOrKeep']);
 const WINS = 'winMatch';
@@ -24,7 +25,7 @@ const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
  * The traps in the rules the game plays, of the main map and of each sub-map: a
  * rule off at the start that nothing brings into play, one waiting for any of no conditions, a
  * repeating rule whose last time paces nothing, a line acting on everyone without a group, and a wait
- * for nobody of a group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
+ * for nobody of a people group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
  * is no trap.
  */
 export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
@@ -45,6 +46,7 @@ export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check
 /** What {@link ruleTraps} finds in the rules of `scope`. */
 function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
   const filled = filledGroups(script);
+  const people = new Set(script.groups.filter((group) => group.kind === PEOPLE).map((group) => group.id));
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
@@ -68,8 +70,8 @@ function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: Scri
         );
       // Only a field that picks by a group takes it: a line that gives a group names none as `none`.
       if (fields.some((field) => storedIn(line, field) === UNTAGGED)) atLine('rules.untaggedGroup');
-      if (line.kind === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
-        atLine('rules.emptyGroupDied');
+      const gone = line.kind === NOBODY_ALIVE ? line.group : null;
+      if (gone !== null && people.has(gone) && !filled.has(gone)) atLine('rules.emptyGroupDied');
     });
   }
   return findings;

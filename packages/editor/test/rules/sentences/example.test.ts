@@ -18,8 +18,8 @@ describe('picker examples', () => {
     expect(example(entryExample({ table: 'goals', kind: 'animalCount' }, context))).toContain(
       'species=tribe:wolves',
     );
-    expect(example(entryExample({ table: 'goals', kind: 'vehiclesInArea' }, context))).toBe(
-      'vehiclesInArea vehicles="vehicles" area="area"',
+    expect(example(entryExample({ table: 'goals', kind: 'groupInArea' }, context))).toBe(
+      'groupInArea group="people" area="area" (people)',
     );
   });
 

@@ -21,6 +21,9 @@ export const enRefusedMap = {
     unliftable: 'The map was made with an older version of the game and could not be brought up to this one.',
     emptyField: 'A rule of the map has a field left to fill in.',
     dangling: 'The map points to something it no longer holds.',
+    /** A group of another kind than a rule's field takes; each kind as `{found}` and `{expected}` read it. */
+    wrongGroupKind: 'A rule of the map names a group of {found} where it takes a group of {expected}.',
+    groupKinds: { people: 'people', vehicles: 'vehicles', buildings: 'buildings', animals: 'animals' },
     subMapStartsItself: 'A sub-map of the map starts itself.',
     subMapCycle: 'The map’s sub-maps start one another without end.',
     missingNames: {

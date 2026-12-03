@@ -38,10 +38,10 @@ function everything(model: MapModel) {
         id,
         label: 'Wszystko naraz',
         active: true,
-        conditions: [{ kind: 'peopleInArea', people: group, area: 'a1' }],
+        conditions: [{ kind: 'groupInArea', group: group, area: 'a1' }],
         actions: [
           { kind: 'showPage', page, current: false },
-          { kind: 'sendPeople', people: group, point },
+          { kind: 'sendGroup', group: group, point },
           { kind: 'withdrawTribute', tribute },
         ],
         goal: text,
@@ -145,7 +145,7 @@ describe('a recipe', () => {
             label: 'Dziura',
             active: true,
             conditions: [],
-            actions: [{ kind: 'sendPeople', people: 'g1', point: null }],
+            actions: [{ kind: 'sendGroup', group: 'g1', point: null }],
           },
         ];
       }),

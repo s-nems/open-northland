@@ -292,7 +292,7 @@ describe('the Miejsca tab', () => {
     click(dialogButton('Usuń obszar'));
     expect(model.main.script.places.map((place) => place.id)).toEqual(['p1', 'a2', 'sq1']);
     const waits = rulesOf(model).find((rule) => rule.id === 'r2')?.conditions[0];
-    expect(waits).toEqual({ kind: 'peopleInArea', people: 'g1', area: null });
+    expect(waits).toEqual({ kind: 'groupInArea', group: 'g1', area: null });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deletePlace');
     expect(toasts.at(-1)).toBe('Usunięto obszar „Wioska”.');
     expect(document.activeElement).toBe(row(UNNAMED_AREA));

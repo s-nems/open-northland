@@ -83,7 +83,7 @@ describe('references stage', () => {
   it('resolves every id a line names in its own script, texts and briefing', () => {
     const conditions = [
       { kind: 'pointRevealed', seat: 0, point: 'p9' },
-      { kind: 'peopleInArea', people: 'g9', area: 'a9' },
+      { kind: 'groupInArea', group: 'g9', area: 'a9' },
       { kind: 'ruleHolds', rule: 'r9' },
       { kind: 'tributePaid', tribute: 'tr9' },
     ];
@@ -95,13 +95,13 @@ describe('references stage', () => {
       { kind: 'travelToMap', map: 's9' },
       { kind: 'travelToMap', map: { campaign: 2, mission: 3 } },
       { kind: 'revealArea', seat: 0, area: 'wholeMap' },
-      { kind: 'removePeople', people: 'untagged' },
+      { kind: 'removeGroup', group: 'untagged' },
     ];
     const path = (list: string, at: number, field: string) =>
       `script folders.0.rules.0.${list}.${at}.${field}`;
     expect(refusedRule(conditions, actions)).toEqual([
       `references.dangling @ ${path('conditions', 0, 'point')}`,
-      `references.dangling @ ${path('conditions', 1, 'people')}`,
+      `references.dangling @ ${path('conditions', 1, 'group')}`,
       `references.dangling @ ${path('conditions', 1, 'area')}`,
       `references.dangling @ ${path('conditions', 2, 'rule')}`,
       `references.dangling @ ${path('conditions', 3, 'tribute')}`,
@@ -113,22 +113,29 @@ describe('references stage', () => {
     ]);
   });
 
-  it('takes a group only in a slot of its kind, except a buildings group read as animals, which warns', () => {
+  it('takes in a field of several kinds of group only a group of one of them', () => {
     const groups = [group('g1', 'people', 1), group('g2', 'buildings', 2), group('g3', 'animals', 3)];
     const conditions = [
-      { kind: 'buildingsRevealed', seat: 0, buildings: 'g1' },
-      { kind: 'buildingsRevealed', seat: 0, buildings: 'g3' },
-      { kind: 'animalsRevealed', seat: 0, animals: 'g2' },
+      { kind: 'groupInArea', group: 'g1', area: 'a2' },
+      { kind: 'groupInArea', group: 'g2', area: 'a2' },
+      { kind: 'groupNear', group: 'g1', otherGroup: 'g3', range: 2 },
     ];
-    expect(refusedRule(conditions, [], { groups })).toEqual([
-      'references.wrongKind @ script folders.0.rules.0.conditions.0.buildings',
-      'references.wrongKind @ script folders.0.rules.0.conditions.1.buildings',
+    const actions = [
+      { kind: 'addGoodsToGroup', group: 'g2', good: 'axe', amount: 1 },
+      { kind: 'addGoodsToGroup', group: 'g1', good: 'axe', amount: 1 },
+      { kind: 'transferGroup', group: 'g3', to: 0 },
+    ];
+    const at = (list: string, index: number, field: string) =>
+      `script folders.0.rules.0.${list}.${index}.${field}`;
+    expect(refusedRule(conditions, actions, { groups, places: [AREA] })).toEqual([
+      `references.wrongKind @ ${at('conditions', 1, 'group')}`,
+      `references.wrongKind @ ${at('conditions', 2, 'otherGroup')}`,
+      `references.wrongKind @ ${at('actions', 1, 'group')}`,
+      `references.wrongKind @ ${at('actions', 2, 'group')}`,
     ]);
-    const readAsAnimals = scriptWithRules([rule('r1', conditions.slice(2), [])], { groups });
-    expect(refusalsOf(draft({ script: readAsAnimals }))).toEqual([]);
-    expect(warningsOf(draft({ script: readAsAnimals }))).toEqual([
-      'script.animalsReadBuildings @ script folders.0.rules.0.conditions.0.animals',
-    ]);
+    const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'g3' }], [])], { groups });
+    expect(refusalsOf(draft({ script: animals }))).toEqual([]);
+    expect(warningsOf(draft({ script: animals }))).toEqual([]);
   });
 
   it('puts a unit into a group of its kind, a person into buildings and a vehicle, a family of people', () => {

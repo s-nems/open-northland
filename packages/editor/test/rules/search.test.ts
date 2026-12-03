@@ -35,12 +35,12 @@ describe('catalogue search', () => {
     expect(found('results', 'wojownik')).toEqual(['spawnPeople']);
     expect(found('goals', 'odliczanie')).toEqual(['timePassed']);
     expect(found('results', 'beam')).toEqual(['teleportPeople']);
-    expect(found('goals', 'miejsca ruch')).toContain('peopleInArea');
+    expect(found('goals', 'miejsca ruch')).toContain('groupInArea');
   });
 
   it('puts the entry named exactly by the query before the entries whose names contain it', () => {
     expect(found('results', 'SetMapAreaMarker')).toEqual(['setAreaMarkers']);
-    expect(found('goals', 'findhumans').slice(0, 2)).toEqual(['peopleRevealed', 'peopleNearPeople']);
+    expect(found('goals', 'findhumans').slice(0, 2)).toEqual(['groupRevealed', 'groupNear']);
   });
 
   it('ignores digits, case and diacritics, and finds nothing by the kind words alone', () => {

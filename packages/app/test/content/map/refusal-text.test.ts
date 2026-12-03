@@ -86,6 +86,18 @@ describe('refusalText', () => {
     );
   });
 
+  it('names the kinds of a group a field does not take, and any other wrong kind as a missing thing', () => {
+    const wrong = (expected: string, found: string): string =>
+      refusalText({
+        refusals: [{ reason: 'references.wrongKind', params: { id: 'g3', expected, found } }],
+        omitted: 0,
+      });
+    expect(wrong('people|vehicles', 'animals')).toBe(
+      'Reguła mapy wskazuje grupę zwierząt tam, gdzie przyjmuje grupę ludzi lub wehikułów.',
+    );
+    expect(wrong('picture', 'recording')).toBe('Mapa wskazuje coś, czego już w niej nie ma.');
+  });
+
   it('tells damaged files in one plain sentence whatever the stage found', () => {
     for (const reason of ['parse.invalidJson', 'shape.lane', 'identity.repeatedId'] as const)
       expect(

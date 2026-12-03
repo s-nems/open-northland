@@ -941,9 +941,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "goodsAmountInVehicleGroup"
+                            "const": "goodsAmountInGroup"
                           },
-                          "vehicles": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -974,48 +974,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "vehicles", "good", "amount"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "goodsAmountInBuildingGroup"
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "good": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "amount": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "buildings", "good", "amount"],
+                        "required": ["kind", "group", "good", "amount"],
                         "additionalProperties": false
                       },
                       {
@@ -1095,7 +1054,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "peopleRevealed"
+                            "const": "groupRevealed"
                           },
                           "seat": {
                             "anyOf": [
@@ -1107,7 +1066,7 @@
                               }
                             ]
                           },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -1118,7 +1077,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "people"],
+                        "required": ["kind", "seat", "group"],
                         "additionalProperties": false
                       },
                       {
@@ -1126,71 +1085,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "vehiclesRevealed"
+                            "const": "groupInArea"
                           },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "vehicles"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "buildingsRevealed"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "buildings"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "peopleInArea"
-                          },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.peopleOrUntagged"
@@ -1211,7 +1108,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "area"],
+                        "required": ["kind", "group", "area"],
                         "additionalProperties": false
                       },
                       {
@@ -1219,9 +1116,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "vehiclesInArea"
+                            "const": "groupNear"
                           },
-                          "vehicles": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -1231,38 +1128,7 @@
                               }
                             ]
                           },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "area"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "peopleNearPeople"
-                          },
-                          "people": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "otherPeople": {
+                          "otherGroup": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -1283,7 +1149,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "otherPeople", "range"],
+                        "required": ["kind", "group", "otherGroup", "range"],
                         "additionalProperties": false
                       },
                       {
@@ -1291,173 +1157,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "vehiclesNearPeople"
+                            "const": "groupGone"
                           },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "people": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "range": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "people", "range"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "vehiclesNearVehicles"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "otherVehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "range": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "otherVehicles", "range"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "peopleNearBuildings"
-                          },
-                          "people": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "range": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "people", "buildings", "range"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "vehiclesNearBuildings"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "range": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "buildings", "range"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "peopleGone"
-                          },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -1468,49 +1170,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "vehiclesGone"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "buildingsGone"
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "buildings"],
+                        "required": ["kind", "group"],
                         "additionalProperties": false
                       },
                       {
@@ -1983,27 +1643,6 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "animalsGone"
-                          },
-                          "animals": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "animals"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
                             "const": "seatAttacked"
                           },
                           "victim": {
@@ -2110,37 +1749,6 @@
                           }
                         },
                         "required": ["kind", "seat", "tribe", "good"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "animalsRevealed"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "animals": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "animals"],
                         "additionalProperties": false
                       },
                       {
@@ -3140,9 +2748,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "removePeople"
+                            "const": "removeGroup"
                           },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.peopleOrUntagged"
@@ -3153,49 +2761,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeVehicles"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeBuildings"
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "buildings"],
+                        "required": ["kind", "group"],
                         "additionalProperties": false
                       },
                       {
@@ -3494,9 +3060,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "transferPeople"
+                            "const": "transferGroup"
                           },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.peopleOrUntagged"
@@ -3506,7 +3072,7 @@
                               }
                             ]
                           },
-                          "seat": {
+                          "to": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Seat"
@@ -3517,7 +3083,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "seat"],
+                        "required": ["kind", "group", "to"],
                         "additionalProperties": false
                       },
                       {
@@ -3556,9 +3122,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "sendPeople"
+                            "const": "sendGroup"
                           },
-                          "people": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.peopleOrUntagged"
@@ -3579,38 +3145,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "point"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "sendVehicles"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "point": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/PointId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "point"],
+                        "required": ["kind", "group", "point"],
                         "additionalProperties": false
                       },
                       {
@@ -3854,9 +3389,9 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "addGoodsToBuildings"
+                            "const": "addGoodsToGroup"
                           },
-                          "buildings": {
+                          "group": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/GroupId"
@@ -3887,7 +3422,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "buildings", "good", "amount"],
+                        "required": ["kind", "group", "good", "amount"],
                         "additionalProperties": false
                       },
                       {
@@ -3920,68 +3455,6 @@
                           }
                         },
                         "required": ["kind"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "transferVehicles"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "seat"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "transferBuildings"
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "buildings", "seat"],
                         "additionalProperties": false
                       },
                       {
@@ -4109,47 +3582,6 @@
                           }
                         },
                         "required": ["kind"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "addGoodsToVehicles"
-                          },
-                          "vehicles": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "good": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "amount": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "vehicles", "good", "amount"],
                         "additionalProperties": false
                       },
                       {
@@ -4612,27 +4044,6 @@
                           }
                         },
                         "required": ["kind", "seat", "species", "age", "point", "animals", "behavior"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeAnimals"
-                          },
-                          "animals": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "animals"],
                         "additionalProperties": false
                       },
                       {

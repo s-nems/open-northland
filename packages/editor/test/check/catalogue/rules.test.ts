@@ -109,11 +109,11 @@ describe('the rule traps', () => {
       [
         rule('r1', {
           conditions: [
-            { kind: 'peopleGone', people: 'g1' },
-            { kind: 'peopleGone', people: 'g2' },
-            { kind: 'peopleGone', people: 'g3' },
+            { kind: 'groupGone', group: 'g1' },
+            { kind: 'groupGone', group: 'g2' },
+            { kind: 'groupGone', group: 'g3' },
           ],
-          actions: [{ kind: 'removePeople', people: 'untagged' }],
+          actions: [{ kind: 'removeGroup', group: 'untagged' }],
         }),
         rule('r2', {
           actions: [

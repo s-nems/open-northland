@@ -21,6 +21,13 @@ export const slots = {
   anywhere: 'anywhere: a random place on the map',
   all: 'all of them',
   newGroup: 'New group',
+  /** A new group of a slot that takes several kinds of group, by the kind it makes. */
+  newGroups: {
+    people: 'New group of people',
+    vehicles: 'New group of vehicles',
+    buildings: 'New group of buildings',
+    animals: 'New group of animals',
+  },
   groupSubtitle: 'The editor gives the group its number in the script.',
   groupProposed: 'Group {number}',
   addGroup: 'Add group',

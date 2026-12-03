@@ -51,7 +51,7 @@ describe('„Wioska się przyłącza” and „Postać dołącza”', () => {
     });
     expect(lines).toEqual([
       { kind: 'transferEverythingInArea', from: 1, to: 0, area: 'a1' },
-      { kind: 'transferPeople', people: 'g1', seat: 0 },
+      { kind: 'transferGroup', group: 'g1', to: 0 },
     ]);
     // A group of vehicles the map lacks is gone.
     expect(takeOver(model, null, values({ kind: 'vehicles', group: { held: 'g1' } }), NAMES).refused).toBe(

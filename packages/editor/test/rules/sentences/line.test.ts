@@ -105,12 +105,12 @@ describe('line sentences', () => {
   });
 
   it('names places, groups and rules by their label, and by their numbers without one', () => {
-    expect(goal({ kind: 'peopleInArea', people: 'g2', area: 'a1' })).toBe(
-      'peopleInArea people=no. 60 area=120, 88 (range 3 hexes (few))',
+    expect(goal({ kind: 'groupInArea', group: 'g2', area: 'a1' })).toBe(
+      'groupInArea group=no. 60 area=120, 88 (range 3 hexes (few)) (vehicles)',
     );
     expect(result({ kind: 'switchOnRule', rule: 'r2' })).toBe('switchOnRule rule=#7');
-    expect(goal({ kind: 'peopleInArea', people: 'untagged', area: 'a1' })).toBe(
-      'peopleInArea people=0 (untagged) area=120, 88 (range 3 hexes (few))',
+    expect(goal({ kind: 'groupInArea', group: 'untagged', area: 'a1' })).toBe(
+      'groupInArea group=0 (untagged) area=120, 88 (range 3 hexes (few)) (people)',
     );
     const renumbered = { kind: 'groupPeopleOfSeat', seat: 2, people: 'none' } as const;
     expect(result(renumbered)).toContain('people=0 (no group)');

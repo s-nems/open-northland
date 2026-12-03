@@ -43,7 +43,7 @@ describe("the picker's search words", () => {
   it('finds the conditions an author names in plain words, a keyword ahead of the rest', async () => {
     const found = await searching();
     expect(found('goals', 'gracz ginie')[0]).toBe('seatDefeated');
-    expect(found('goals', 'umiera')[0]).toBe('peopleGone');
+    expect(found('goals', 'umiera')[0]).toBe('groupGone');
     expect(found('goals', 'przegral')[0]).toBe('seatDefeated');
     expect(found('goals', 'player dies')[0]).toBe('seatDefeated');
     for (const query of ['po 10 minutach', 'po czasie', 'uplynelo'])

@@ -521,7 +521,7 @@ describe('„Gotowe reguły”', () => {
       [{ kind: 'disembarkPeople', people: model.main.script.groups.at(-2)?.id }],
     ]);
     expect([seen?.conditions[0]?.kind, seen?.actions.map((line) => line.kind)]).toEqual([
-      'peopleInArea',
+      'groupInArea',
       ['moveCamera'],
     ]);
   });

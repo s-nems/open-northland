@@ -497,10 +497,10 @@ export const rules = {
       infoLine: 'riga informativa',
       map: 'mappa',
       marker: 'segnalino',
-      otherPeople: 'secondo gruppo',
-      otherVehicles: 'secondo gruppo di veicoli',
+      otherGroup: 'secondo gruppo',
       page: 'briefing',
       people: 'gruppo',
+      group: 'gruppo',
       seat: 'giocatore',
       point: 'punto',
       range: 'quanti esagoni',
@@ -583,41 +583,54 @@ export const rules = {
       ),
       buildingCount:
         'il giocatore {seat} ha almeno {count} × {houseType} (cantieri esclusi[, gli edifici contati entrano nel gruppo {buildings}])',
-      goodsAmountInVehicleGroup:
-        'i veicoli del gruppo {vehicles} trasportano in tutto almeno {amount} × {good}',
-      goodsAmountInBuildingGroup:
-        'gli edifici del gruppo {buildings} hanno nelle scorte in tutto almeno {amount} × {good}',
+      goodsAmountInGroup: {
+        vehicles: 'i veicoli del gruppo {group} trasportano in tutto almeno {amount} × {good}',
+        buildings: 'gli edifici del gruppo {group} hanno nelle scorte in tutto almeno {amount} × {good}',
+      },
       goodsAmount: 'il giocatore {seat} ha nelle scorte almeno {amount} × {good}',
       pointRevealed: 'il giocatore {seat} ha già esplorato il punto {point}',
-      peopleRevealed: 'qualcuno del gruppo {people} si trova su terreno esplorato dal giocatore {seat}',
-      vehiclesRevealed: 'un veicolo del gruppo {vehicles} si trova su terreno esplorato dal giocatore {seat}',
-      buildingsRevealed:
-        'un edificio del gruppo {buildings} si trova su terreno esplorato dal giocatore {seat}',
-      peopleInArea: "qualcuno del gruppo {people} è nell'area {area}",
-      vehiclesInArea: "un veicolo del gruppo {vehicles} è nell'area {area}",
-      peopleNearPeople: hexes(
-        'qualcuno del gruppo {people} è a non più di',
-        'da qualcuno del gruppo {otherPeople}',
-      ),
-      vehiclesNearPeople: hexes(
-        'un veicolo del gruppo {vehicles} è a non più di',
-        'da qualcuno del gruppo {people}',
-      ),
-      vehiclesNearVehicles: hexes(
-        'un veicolo del gruppo {vehicles} è a non più di',
-        'da un veicolo del gruppo {otherVehicles}',
-      ),
-      peopleNearBuildings: hexes(
-        'qualcuno del gruppo {people} è a non più di',
-        'da un edificio del gruppo {buildings}',
-      ),
-      vehiclesNearBuildings: hexes(
-        'un veicolo del gruppo {vehicles} è a non più di',
-        'da un edificio del gruppo {buildings}',
-      ),
-      peopleGone: 'nessuno del gruppo {people} è ancora vivo',
-      vehiclesGone: 'non resta nessun veicolo del gruppo {vehicles}',
-      buildingsGone: 'non resta in piedi nessun edificio del gruppo {buildings}',
+      groupRevealed: {
+        people: 'qualcuno del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',
+        vehicles: 'un veicolo del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',
+        buildings: 'un edificio del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',
+        animals: 'un animale del gruppo {group} si trova su terreno esplorato dal giocatore {seat}',
+      },
+      groupInArea: {
+        people: "qualcuno del gruppo {group} è nell'area {area}",
+        vehicles: "un veicolo del gruppo {group} è nell'area {area}",
+      },
+      groupNear: {
+        peopleNearPeople: hexes(
+          'qualcuno del gruppo {group} è a non più di',
+          'da qualcuno del gruppo {otherGroup}',
+        ),
+        vehiclesNearPeople: hexes(
+          'un veicolo del gruppo {group} è a non più di',
+          'da qualcuno del gruppo {otherGroup}',
+        ),
+        peopleNearVehicles: hexes(
+          'qualcuno del gruppo {group} è a non più di',
+          'da un veicolo del gruppo {otherGroup}',
+        ),
+        vehiclesNearVehicles: hexes(
+          'un veicolo del gruppo {group} è a non più di',
+          'da un veicolo del gruppo {otherGroup}',
+        ),
+        peopleNearBuildings: hexes(
+          'qualcuno del gruppo {group} è a non più di',
+          'da un edificio del gruppo {otherGroup}',
+        ),
+        vehiclesNearBuildings: hexes(
+          'un veicolo del gruppo {group} è a non più di',
+          'da un edificio del gruppo {otherGroup}',
+        ),
+      },
+      groupGone: {
+        people: 'nessuno del gruppo {group} è ancora vivo',
+        vehicles: 'non resta nessun veicolo del gruppo {group}',
+        buildings: 'non resta in piedi nessun edificio del gruppo {group}',
+        animals: 'nessun animale del gruppo {group} è ancora vivo',
+      },
       seatDefeated: 'il giocatore {seat} è stato eliminato',
       seatInArea: "il giocatore {seat} ha qualcuno nell'area {area} (una persona oppure un veicolo)",
       buildingOnLand:
@@ -645,7 +658,6 @@ export const rules = {
         'una persona oppure un veicolo del giocatore {seat} è a non più di',
         'da qualcuno del gruppo {people}',
       ),
-      animalsGone: 'nessun animale del gruppo {animals} è ancora vivo',
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
       jobDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
       goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
@@ -663,7 +675,6 @@ export const rules = {
           'il giocatore {seat} ha già ucciso almeno {count} persone',
         ),
       },
-      animalsRevealed: 'un animale del gruppo {animals} si trova su terreno esplorato dal giocatore {seat}',
       tradedGoodsAmount: plural(
         'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzo di merce dal giocatore {partner}',
         'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzi di merce dal giocatore {partner}',
@@ -737,9 +748,12 @@ export const rules = {
         force: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}], anche su un posto occupato",
         clear: "togli l'oggetto dal punto {point} (dimensione 0)",
       },
-      removePeople: 'le persone del gruppo {people} spariscono dalla mappa (non contano come uccise)',
-      removeVehicles: 'i veicoli del gruppo {vehicles} spariscono dalla mappa',
-      removeBuildings: 'gli edifici del gruppo {buildings} spariscono dalla mappa',
+      removeGroup: {
+        people: 'le persone del gruppo {group} spariscono dalla mappa (non contano come uccise)',
+        vehicles: 'i veicoli del gruppo {group} spariscono dalla mappa',
+        buildings: 'gli edifici del gruppo {group} spariscono dalla mappa',
+        animals: 'il gruppo di animali {group} sparisce dalla mappa',
+      },
       removeObject: "togli l'oggetto dal punto {point}",
       showPage: {
         on: 'mostra il briefing {page} (il libro delle missioni si aprirà su di esso)',
@@ -764,10 +778,17 @@ export const rules = {
         on: 'mostra la regola {rule} negli obiettivi della missione',
         off: 'nascondi la regola {rule} dagli obiettivi della missione',
       },
-      transferPeople: 'il giocatore {seat} prende il controllo del gruppo {people}',
+      transferGroup: {
+        people: 'il giocatore {to} prende il controllo del gruppo {group}',
+        vehicles:
+          'il giocatore {to} prende il controllo dei veicoli del gruppo {group}, mentre gli equipaggi restano al proprietario di prima',
+        buildings: 'il giocatore {to} prende il controllo degli edifici del gruppo {group}',
+      },
       transferEverything: 'il giocatore {to} prende il controllo di tutto ciò che ha il giocatore {from}',
-      sendPeople: 'manda il gruppo {people} al punto {point}',
-      sendVehicles: 'manda i veicoli del gruppo {vehicles} al punto {point}',
+      sendGroup: {
+        people: 'manda il gruppo {group} al punto {point}',
+        vehicles: 'manda i veicoli del gruppo {group} al punto {point}',
+      },
       dockVehicles: 'le navi del gruppo {vehicles} attraccano alla riva nel punto {point}',
       playSound: 'riproduci il suono {sound} nel punto {point}',
       openTribute: 'apri il tributo {tribute} dal giocatore {from} al giocatore {to}, descrizione: {text}',
@@ -775,20 +796,19 @@ export const rules = {
       allowJob: 'togli al giocatore {seat} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
       allowHouseType:
         'togli al giocatore {seat} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
-      addGoodsToBuildings: 'metti negli edifici del gruppo {buildings}: {amount} × {good}',
+      addGoodsToGroup: {
+        buildings: 'metti negli edifici del gruppo {group}: {amount} × {good}',
+        vehicles: 'carica sui veicoli del gruppo {group}: {amount} × {good}',
+      },
       travelToMap: {
         subMap: 'passa alla sottomappa {map}',
         separate: 'passa alla mappa {map}',
       },
       returnToMainMap: 'torna alla mappa principale',
-      transferVehicles:
-        'il giocatore {seat} prende il controllo dei veicoli del gruppo {vehicles}, mentre gli equipaggi restano al proprietario di prima',
-      transferBuildings: 'il giocatore {seat} prende il controllo degli edifici del gruppo {buildings}',
       discoverJob: 'il giocatore {seat} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
       discoverHouseType:
         "il giocatore {seat} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
       switchOffAllRules: 'disattiva tutte le regole',
-      addGoodsToVehicles: 'carica sui veicoli del gruppo {vehicles}: {amount} × {good}',
       addGoodsToStock: 'metti nei magazzini del giocatore {seat}: {amount} × {good}',
       allowGood: 'togli al giocatore {seat} il divieto della mappa, prodotto: {good}[, tribù: {tribe}]',
       discoverGood: 'il giocatore {seat} riceve la scoperta del prodotto: {good}[, tribù: {tribe}]',
@@ -817,7 +837,6 @@ export const rules = {
       stopPeople: 'ferma tutte le persone in cammino del giocatore {seat}',
       spawnAnimal:
         'nel punto {point} compare un animale: {species}[, proprietario: giocatore {seat}][, gruppo: {animals}][, età: {age}][, comportamento: {behavior}]',
-      removeAnimals: 'il gruppo di animali {animals} sparisce dalla mappa',
       equipPeople: 'equipaggia il gruppo {people} con: {good}',
       healPeopleInArea: "cura tutti nell'area {area}",
       withdrawTribute: 'ritira il tributo {tribute}',
@@ -1096,10 +1115,10 @@ export const rules = {
         seatMet: 'contatto trovato incontrato',
         inhabitantCount: 'popolazione coloni abitanti',
         soldierCount: 'esercito guerrieri truppe soldati',
-        peopleGone: 'morto ucciso muore eroe morte',
+        groupGone: 'morto ucciso muore eroe morte',
         casualtyCount: 'perdite caduti morti',
         seatInArea: 'arriva entra raggiunge',
-        peopleInArea: 'arriva entra raggiunge scorta',
+        groupInArea: 'arriva entra raggiunge scorta',
         buildingCount: 'costruito costruire',
         tributePaid: 'pagamento prezzo paga',
         goodsAmountInArea: 'consegna porta raccogli merci risorse legno',
@@ -1113,7 +1132,7 @@ export const rules = {
         switchOffRule: 'disattiva ferma',
         equipPeople: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         spawnPeople: 'crea guerrieri esercito rinforzi soldati',
-        sendPeople: 'marcia attacco vai manda',
+        sendGroup: 'marcia attacco vai manda',
         teleportPeople: 'teletrasporto',
         teleportSeatFromArea: 'teletrasporto',
         revealArea: 'scopri svela esplora nebbia',
@@ -1123,7 +1142,7 @@ export const rules = {
         addTributeGoods: 'tributo prezzo',
         openTribute: 'pagamento prezzo negozio tributo',
         withdrawTribute: 'tributo rimuovi',
-        addGoodsToBuildings: 'ricompensa premio dai edificio',
+        addGoodsToGroup: 'ricompensa premio dai edificio',
         addGoodsToStock: 'ricompensa premio dai merci risorse legno magazzino',
         discoverHouseType: 'sblocca tecnologia scoperta',
         allowHouseType: 'sblocca divieto',
@@ -1133,7 +1152,7 @@ export const rules = {
         setRuleVisible: 'mostra nascondi obiettivo',
         playSound: 'suono musica',
         removeObject: 'apri passaggio masso rimuovi',
-        transferPeople: 'passa tradimento',
+        transferGroup: 'passa tradimento',
         setWeather: 'meteo pioggia neve',
         moveCamera: 'telecamera visuale vista',
         startEarthquake: 'terremoto scossa',

@@ -123,7 +123,7 @@ describe('„Posiłki”', () => {
     });
     expect(seen).toMatchObject({
       label: 'Posiłki przybyły',
-      conditions: [{ kind: 'peopleInArea', people: men?.id, area: landing?.id }],
+      conditions: [{ kind: 'groupInArea', group: men?.id, area: landing?.id }],
       actions: [
         { kind: 'moveCamera', point: 'p1' },
         { kind: 'showPage', page: 'pg1', current: false },

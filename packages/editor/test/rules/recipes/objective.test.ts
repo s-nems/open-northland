@@ -81,7 +81,7 @@ describe('„Cel do wykonania”', () => {
       reward: { kind: 'reveal', area: 'wholeMap' },
     });
     expect([reached?.conditions, reached?.actions]).toEqual([
-      [{ kind: 'peopleInArea', people: 'g1', area: 'a1' }],
+      [{ kind: 'groupInArea', group: 'g1', area: 'a1' }],
       [{ kind: 'revealArea', seat: 0, area: 'wholeMap' }],
     ]);
   });
@@ -104,7 +104,7 @@ describe('„Cel do wykonania”', () => {
       [{ kind: 'tributePaid', tribute: 'tr1' }],
       [{ kind: 'seatDefeated', seat: 2 }],
       [{ kind: 'seatMet', seer: 0, seen: 1 }],
-      [{ kind: 'peopleGone', people: 'g1' }],
+      [{ kind: 'groupGone', group: 'g1' }],
     ]);
   });
 

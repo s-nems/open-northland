@@ -18,6 +18,8 @@ export const chsRefusedMap = {
     unliftable: '地图用较旧版本的游戏制作，无法转换到当前版本。',
     emptyField: '地图规则中还有未填写的字段。',
     dangling: '地图指向了其中已不存在的内容。',
+    wrongGroupKind: '地图的一条规则在需要{expected}群组的地方指定了{found}群组。',
+    groupKinds: { people: '人员', vehicles: '载具', buildings: '建筑', animals: '动物' },
     subMapStartsItself: '某张子地图会启动它自己。',
     subMapCycle: '子地图相互启动，永无止境。',
     missingNames: {

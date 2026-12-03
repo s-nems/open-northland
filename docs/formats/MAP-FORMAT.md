@@ -593,7 +593,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 - A kind of several goals or results lowers to the first one its line's values pick (`GOAL_PICKS`,
   `RESULT_PICKS`): by a field no goal or result reads, by a named form or value of a field, or by the
   kind of group a field names. The import stores those values, so a line converts back to the opcode
-  it came from. `removeObjectsInArea` of `objects: 'all'` lowers its `range` plus one, so every removal
+  it came from. `groupNear` of a people group near a vehicles group runs `FindHumansByVehicles` with
+  its two groups the other way round; a group of a kind no goal or result reads is refused at
+  "References" (`references.wrongKind`). `removeObjectsInArea` of `objects: 'all'` lowers its `range` plus one, so every removal
   clears the circle its area draws ([MISSIONS.md](MISSIONS.md) result 69). An alias is only imported:
   `groupPeopleInArea` lowers as `ChangeHumanObjectIdInArea` and is imported from
   `ChangeMissionIdOfHumanInRange` too.
@@ -614,6 +616,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `square` | square id | node and range |
 | `people`, `vehicles`, `buildings`, `animals` | group id | group number |
 | `peopleOrUntagged` | people group id, or `'untagged'`: every person in no group, where the game reads that | group number; 0 |
+| `group`; `groupOrUntagged` | group id of a kind the field takes (`LineField.groups`); or also `'untagged'`, a people group | group number; its kind picks the goal or result |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep` | as `newPeople`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `buildingsOrNone` | buildings group id, or `'none'`: no group spared | group number; `'none'` picks the result that spares none |
@@ -707,9 +710,8 @@ MISSIONS.md's goal and result tables give.
 11. **What ends a pass.** `showPage` ends the pass after its rule's remaining actions.
     `switchOffAllRules` switches every rule off, its own included; its remaining actions still run.
     `travelToMap` and `returnToMainMap` act after the pass: an end beats any start; the last start wins.
-12. **Groups and seats.** An action on a group without living members does nothing. `peopleGone`,
-    `vehiclesGone`, `buildingsGone` and `animalsGone` hold while their group has no living member, even
-    if never filled. `'untagged'` is every person in no group, of every seat, whatever seat the line
+12. **Groups and seats.** An action on a group without living members does nothing. `groupGone`
+    holds while its group has no living member, even if never filled. `'untagged'` is every person in no group, of every seat, whatever seat the line
     names. Placing for, or handing to, an unplayed seat does nothing.
 13. **The first of a group.** One member (`namePerson`, `selectPerson`, the vehicle `embarkPeople`
     fills, a group's `name`, a briefing person view) or a capped number (clause 14) is taken in arrival
@@ -722,8 +724,8 @@ MISSIONS.md's goal and result tables give.
 15. **Counting conditions** hold when the tally reaches `count` or `amount`. `personCount`,
     `buildingCount`, `vehicleCount`, `inhabitantCount`, `soldierCount`, `housedCount`, `workerCount`,
     `animalCount` and `animalCountInArea` take `count` ≥ 1 (Original behavior: they
-    need one match even when asked for none). Asked for 0, `goodsAmountInBuildingGroup` and
-    `goodsAmountInVehicleGroup` still need one group member, and `goodsAmount` one seat building that
+    need one match even when asked for none). Asked for 0, `goodsAmountInGroup` still needs one group
+    member, and `goodsAmount` one seat building that
     can hold the good. Every other counting condition holds at once.
 16. **Info line texts.** In `showInfoText` and counting `showInfo*` texts, the first `%d` prints the
     live count, the second `secondNumber`; `showInfoText` prints 0 for both. Everything else prints as
@@ -1065,8 +1067,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
   never throws.
 
 Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.unlistedSeat`,
-`script.placeOffMap`, `script.repeatWithoutTime`, `script.animalsReadBuildings`
-(a `buildings` group a slot reads as animals), `script.victoryWithoutLobby`,
+`script.placeOffMap`, `script.repeatWithoutTime`, `script.victoryWithoutLobby`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,
 `terrain.unknownObjectType`. Warnings and the editor's own checks (`packages/editor/src/check/ids.ts`)

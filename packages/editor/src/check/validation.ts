@@ -19,7 +19,6 @@ const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'script.unlistedSeat': 'players.unlistedSeat',
   'script.placeOffMap': 'rules.placeOffMap',
   'script.repeatWithoutTime': 'rules.repeatWithoutPause',
-  'script.animalsReadBuildings': 'rules.animalsReadBuildings',
   'script.victoryWithoutLobby': 'rules.victoryWithoutLobby',
   'texts.missingMainLanguage': 'texts.missingMainLanguage',
   'meta.missingMainLanguage': 'texts.missingMainLanguage',
@@ -132,7 +131,6 @@ function warningMessage(warning: MapWarning): CatalogueText {
       return text(WARNING_CHECKS[warning.warning], { name: warning.params.name });
     case 'script.placeOffMap':
     case 'script.repeatWithoutTime':
-    case 'script.animalsReadBuildings':
     case 'script.victoryWithoutLobby':
     case 'texts.missingMainLanguage':
     case 'meta.missingMainLanguage':

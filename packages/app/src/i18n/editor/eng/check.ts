@@ -144,11 +144,6 @@ export const check = {
         few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
         many: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
       },
-      animalsReadBuildings: {
-        one: 'In {count} rule line a group of buildings stands where the game looks for animals: it finds none.',
-        few: 'In {count} rule lines a group of buildings stands where the game looks for animals: it finds none.',
-        many: 'In {count} rule lines a group of buildings stands where the game looks for animals: it finds none.',
-      },
       placeOffMap: {
         one: '{count} place lies off the map: the rules that use it find nothing there.',
         few: '{count} places lie off the map: the rules that use them find nothing there.',

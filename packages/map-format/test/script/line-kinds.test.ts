@@ -73,18 +73,30 @@ const startsWithWord = (kind: string, word: string): boolean =>
   kind.startsWith(word) && /^([A-Z0-9]|$)/.test(kind.slice(word.length));
 
 /** The kinds several goals share, each one operation whose line picks the goal by its fields. */
-const SHARED_CONDITIONS = ['animalCount', 'casualtyCount'];
+const SHARED_CONDITIONS = [
+  'animalCount',
+  'casualtyCount',
+  'goodsAmountInGroup',
+  'groupGone',
+  'groupInArea',
+  'groupNear',
+  'groupRevealed',
+];
 /** The kinds several results share: one operation picked by the line's fields, or, for
  *  `groupPeopleInArea`, two results the game runs by one branch. */
 const SHARED_ACTIONS = [
+  'addGoodsToGroup',
   'damageBuildingsInArea',
   'dropChest',
   'groupPeopleInArea',
+  'removeGroup',
   'removeObjectsInArea',
+  'sendGroup',
   'setAreaMarkers',
   'setPeopleBehavior',
   'spawnPeople',
   'tintArea',
+  'transferGroup',
 ];
 /** The result of that kind a line is imported from and never lowered to. */
 const IMPORTED_ONLY = ['ChangeMissionIdOfHumanInRange'];
@@ -94,11 +106,11 @@ const NAMED_AS_THE_ORIGINAL = [
   'allowGood',
   'allowJob',
   'playSound',
-  'removeAnimals',
-  'removeVehicles',
   'setWeather',
   'startEarthquake',
 ];
+/** The names of the fields that read several kinds of group: the first, and a second beside it. */
+const GROUP_FIELD_NAMES = ['group', 'otherGroup'];
 /** The names a boolean field never takes: it is named for the state it holds. */
 const REFUSED_BOOLEAN_NAMES = ['on', 'flag', 'value'];
 
@@ -117,16 +129,20 @@ describe('rule line kind names', () => {
     expect(Object.keys(ACTION_KINDS).sort()).toEqual([...results].sort());
     expect(GOAL_KINDS).toEqual(CONDITION_KINDS);
     expect(RESULT_KINDS).toEqual(ACTION_KINDS);
-    // A kind runs as the goals or results of its name, and a line of each is imported.
+    // A kind runs as the goals or results of its name, and a line of each is imported; a swap reads
+    // one goal twice.
     const picked = (
       picks: Readonly<Record<string, readonly LinePick[]>>,
       kinds: Readonly<Record<string, string>>,
-    ) =>
-      Object.entries(picks)
-        .flatMap(([kind, list]) => list.map((pick) => (kinds[pick.opcode] === kind ? pick.opcode : kind)))
-        .sort();
-    expect(picked(GOAL_PICKS, CONDITION_KINDS)).toEqual([...goals].sort());
-    expect(picked(RESULT_PICKS, ACTION_KINDS)).toEqual(
+    ) => [
+      ...new Set(
+        Object.entries(picks).flatMap(([kind, list]) =>
+          list.map((pick) => (kinds[pick.opcode] === kind ? pick.opcode : kind)),
+        ),
+      ),
+    ];
+    expect(picked(GOAL_PICKS, CONDITION_KINDS).sort()).toEqual([...goals].sort());
+    expect(picked(RESULT_PICKS, ACTION_KINDS).sort()).toEqual(
       results.filter((name) => !IMPORTED_ONLY.includes(name)).sort(),
     );
     expect(Object.keys(GOAL_IMPORTS).sort()).toEqual([...goals].sort());
@@ -176,6 +192,17 @@ describe('rule line kind names', () => {
       return (counts || weighs) && has('area') !== kind.endsWith('InArea');
     });
     expect(wrong.map(([kind]) => kind)).toEqual([]);
+  });
+
+  it('names a field of several kinds of group as a group, and a second one as the other group', () => {
+    const named = [GOAL_FIELDS, RESULT_FIELDS].flatMap((table) =>
+      Object.entries(table).flatMap(([kind, fields]) =>
+        fields
+          .filter((field) => field.groups !== undefined && !GROUP_FIELD_NAMES.includes(field.name))
+          .map((field) => `${kind}.${field.name}`),
+      ),
+    );
+    expect(named).toEqual([]);
   });
 
   it('names a boolean for the state it holds', () => {

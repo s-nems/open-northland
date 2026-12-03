@@ -107,11 +107,11 @@ describe('typed-line table', () => {
   });
 
   it('holds every field of the kind, an unfilled one as null, and no other', () => {
-    expect(ConditionLine.safeParse({ kind: 'peopleInArea', people: null, area: 'a2' }).success).toBe(true);
-    expect(ConditionLine.safeParse({ kind: 'peopleInArea', area: 'a2' }).success).toBe(false);
-    expect(
-      ConditionLine.safeParse({ kind: 'peopleInArea', people: 'g3', area: 'a2', range: 4 }).success,
-    ).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'groupInArea', group: null, area: 'a2' }).success).toBe(true);
+    expect(ConditionLine.safeParse({ kind: 'groupInArea', area: 'a2' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'groupInArea', group: 'g3', area: 'a2', range: 4 }).success).toBe(
+      false,
+    );
     expect(ConditionLine.safeParse({ kind: 'winMatch', seat: 0 }).success).toBe(false);
   });
 
@@ -204,7 +204,7 @@ describe('typed-line table', () => {
       ConditionLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, people: 'keep' })
         .success,
     ).toBe(true);
-    expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'keep' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'keep' }).success).toBe(false);
   });
 
   it('names no group by `none` where a line gives one, and by `untagged` only where the game reads people of no group', () => {
@@ -219,9 +219,9 @@ describe('typed-line table', () => {
     };
     expect(ActionLine.safeParse({ ...spawn, into: 'none' }).success).toBe(true);
     expect(ActionLine.safeParse({ ...spawn, into: 'untagged' }).success).toBe(false);
-    expect(ActionLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
-    expect(ActionLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
-    expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'untagged' }).success).toBe(false);
+    expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'untagged' }).success).toBe(true);
+    expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'none' }).success).toBe(false);
+    expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'untagged' }).success).toBe(false);
     const renumber = { kind: 'regroupVehicles', vehicles: 'g2', toVehicles: 'none' };
     expect(ActionLine.safeParse(renumber).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, vehicles: 'untagged' }).success).toBe(false);

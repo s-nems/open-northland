@@ -24,7 +24,7 @@ describe('„Porażka po śmierci postaci”', () => {
         label: 'Porażka',
         active: true,
         require: 'all',
-        conditions: [{ kind: 'peopleGone', people: group?.id }],
+        conditions: [{ kind: 'groupGone', group: group?.id }],
         actions: [
           { kind: 'showPage', page: briefing.pages.at(-1)?.id, current: false },
           { kind: 'loseMatch', seat: 0 },

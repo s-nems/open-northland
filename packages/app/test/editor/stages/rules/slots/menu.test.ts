@@ -89,7 +89,7 @@ describe('a slot of the opened rule', () => {
     expect(entries()).toEqual(['Plaża10, 12']);
     click(entry('Plaża'));
     expect(menu()).toBeNull();
-    expect(rulesOf(model)[4]?.actions[2]).toEqual({ kind: 'sendPeople', people: 'untagged', point: 'p1' });
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({ kind: 'sendGroup', group: 'untagged', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
     // A filled slot is named by what it is, not only by what it holds.
@@ -173,21 +173,23 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, tribe: 'frank' });
   });
 
-  it('makes a new group named in a dialog and sets it, both in one undo step', async () => {
+  it('makes a new group of a kind the slot takes, named in a dialog, and sets it in one undo step', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(3));
-    click(control('actions:0:slot:people'));
-    click(buttonNamed('Nowa grupa'));
+    click(control('actions:0:slot:group'));
+    // A line that sends people or vehicles offers a new group of either.
+    expect(buttonNamed('Nowa grupa wehikułów').textContent).toBe('Nowa grupa wehikułów');
+    click(buttonNamed('Nowa grupa ludzi'));
     const field = document.querySelector<HTMLInputElement>('dialog input');
     // One people group stands already, under a name of its own.
     expect(field?.value).toBe('Grupa 2');
     typeInto(field, 'Zwiad');
     expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
-    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendPeople', people: 'g3', point: 'p1' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ kind: 'sendGroup', group: 'g3', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
     history.undo();
     expect(model.main.script.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
-    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ people: 'g1' });
+    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ group: 'g1' });
   });
 
   it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
