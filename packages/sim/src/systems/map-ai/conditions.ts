@@ -158,6 +158,8 @@ function judge(
     case 'onHouseInRange':
       return houseInRange(world, seat, def);
     case 'onPlayerSeen':
+      // The recorded contact alone: no seat meets itself and nobody meets anyone with fog off, where
+      // the rule check holds at once.
       return hasMetContact(world, def.seer, def.seen);
     case 'onPlayerDead':
       if (ctx.tick <= PLAYER_DEAD_AFTER_TICK) return undefined;

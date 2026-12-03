@@ -722,9 +722,10 @@ MISSIONS.md's goal and result tables give.
     order: placed units in `units` order, then rule placements in placing order.
 14. **Caps per line.** 20 people moved (`teleportPeople`, `teleportSeatFromArea`), 20 vehicles moved
     (`teleportSeatFromArea`), 50 vehicles removed (`removeVehiclesCapped`), 500 people placed
-    (`spawnPeople`), 100 buildings damaged (`damageBuildingsInArea`), 10 levels changed
-    (`setBuildingLevel`), 50 animals handed over (`transferAnimalsInArea`, `limit: 'all'` = 50). A
-    tribute demands at most 5 goods; a sixth does nothing.
+    (`spawnPeople`, one run of a computer seat's `spawnPeople` task), 100 buildings damaged
+    (`damageBuildingsInArea`), 10 levels changed (`setBuildingLevel`), 50 animals handed over
+    (`transferAnimalsInArea`, `limit: 'all'` = 50). A tribute demands at most 5 goods; a sixth does
+    nothing.
 15. **Counting conditions** hold when the tally reaches `count` or `amount`. `personCount`,
     `buildingCount`, `vehicleCount`, `inhabitantCount`, `soldierCount`, `housedCount`, `workerCount`,
     `animalCount` and `animalCountInArea` take `count` ≥ 1 (Original behavior: they
@@ -782,6 +783,7 @@ Conditions whose meaning the names do not give:
 | `combined` | `require` over `conditions` (AiRef): `all`, `any`, `not` the one, `either` exactly one of two, `never` never. `not` takes 1 condition, `either` 2, others 1..10 |
 | `delayedChange` | `delaySeconds` after condition `of` last turned on (off with `onDeactivation`); never before a change |
 | `someoneInArea`, `buildingInArea` | while a person or building (of `houseType`, absent for all) of `seat` stands in `area`; `'any'` is any other seat; filtered by `enemiesOnly`, `soldiersOnly`, `finishedOnly` |
+| `seatMet` | once `seer` has met `seen` under fog of war; never for a seat itself or with fog off, where the rule kind holds at once |
 | `signalRaised` | while its `signal` is raised (initially with `raised`). It has no `id`: its signal names it and gives its slot, which counts among the seat's, so a rule's `setSignal` raises it. Deleting a signal deletes these conditions and empties what named them |
 
 A task has a `condition` (AiRef). Every kind except `disband` has a `weight` 1..2147483647 (its share)
@@ -792,7 +794,7 @@ and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldi
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
-| `spawnPeople` | places `count` people at `point`, in `people` (absent none); once with `once`, else repeatedly at the game's pace |
+| `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in `people` (absent none); once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
 
 ### What a plan promises

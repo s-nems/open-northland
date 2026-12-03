@@ -683,7 +683,7 @@ test holds strictly inside the range. Where a field is a player, 20 means any pl
 | `AI_SoldiersDefaultPosition` (`idleArea`) | 248 | `<x> <y> <range>`: where the men no task takes stand; without one, or with one in the border band or on water, the seat's centre with range 15 |
 | `AI_MainTask_Defend` (`defend`) | 962 | `<priority> <condition> <x> <y> <range> <min> <max>` |
 | `AI_MainTask_Attack` (`attack`) | 41 | `<priority> <condition> <x> <y> <range> <min> <max> <rallyX> <rallyY> <stance>` |
-| `AI_MainTask_CreateCreatures` (`spawnPeople`) | 237 | `<priority> <condition> <tribe> <job> <x> <y> <missionId> <count> <once>`: `count` humans of `tribe`/`job` at the point with behaviour mask 0, on every task recheck that finds the condition active, once only with `once` |
+| `AI_MainTask_CreateCreatures` (`spawnPeople`) | 237 | `<priority> <condition> <tribe> <job> <x> <y> <missionId> <count> <once>`: `count` humans of `tribe`/`job` at the point with behaviour mask 0, on every task recheck that finds the condition active, once only with `once`; this build places at most 500 a run |
 | `AI_MainTask_ChangeDiplomacy` (`setStance`) | 0 | `<priority> <condition> <player> <state>` (1 friend, 2 neutral, 3 enemy), once |
 | `AI_MainTask_SelfDestroyPlayer` (`disband`) | 0 | `<condition>`: frees every human of the seat, once, at priority 1 |
 | `AI_MainTask_BuildHouse` (no kind) | 0 | `<priority> <condition> <houseType name> <n> <x> <y> <n>`, not extracted |

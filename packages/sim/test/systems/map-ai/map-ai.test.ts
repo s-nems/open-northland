@@ -1,4 +1,9 @@
-import { hexDistanceBetween, type MapAiSeat, MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  hexDistanceBetween,
+  type MapAiSeat,
+  MISSION_BEHAVIOUR,
+  MISSION_SPAWN_HUMANS,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiOrder,
@@ -230,6 +235,29 @@ describe('ai program - CreateCreatures', () => {
     sim.run(AI_HANDLER_ROUND_TICKS);
     expect(soldiers()).toBe(5);
     expect(sim.checkInvariants()).toEqual([]);
+  });
+
+  it('places no more people in one run than a rule spawn line does', () => {
+    const sim = simWith([
+      seatRow({
+        tasks: [
+          {
+            kind: 'createCreatures',
+            priority: 100,
+            condition: CONDITION_ALWAYS,
+            tribe: VIKING,
+            job: SPEARMAN,
+            ...SPAWN,
+            missionId: 0,
+            count: MISSION_SPAWN_HUMANS + 1,
+            once: true,
+          },
+        ],
+      }),
+    ]);
+    sim.run(AI_HANDLER_ROUND_TICKS);
+    const placed = [...sim.world.query(Person, Owner)].filter((e) => sim.world.get(e, Owner).player === SEAT);
+    expect(placed).toHaveLength(MISSION_SPAWN_HUMANS);
   });
 });
 

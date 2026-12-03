@@ -1,4 +1,4 @@
-import type { MapAiTask } from '@open-northland/data';
+import { type MapAiTask, MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
   type DiplomacyState,
   isValidPlayer,
@@ -73,8 +73,9 @@ function runOnce(
   def: Exclude<MapAiTask, SoldierTask>,
 ): boolean {
   switch (def.kind) {
-    case 'createCreatures':
-      for (let i = 0; i < def.count; i++) {
+    case 'createCreatures': {
+      const wanted = Math.min(Math.max(def.count, 0), MISSION_SPAWN_HUMANS);
+      for (let i = 0; i < wanted; i++) {
         spawnSettler(world, ctx, {
           kind: 'spawnSettler',
           jobType: def.job,
@@ -86,6 +87,7 @@ function runOnce(
         });
       }
       return def.once;
+    }
     case 'changeDiplomacy': {
       const state = DIPLOMACY_BY_CODE[def.state];
       if (state !== undefined && isValidPlayer(def.player))
