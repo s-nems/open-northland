@@ -58,6 +58,7 @@ export function placeScriptedHouse(
       underConstruction: !op.built,
       force: true,
       missionId: op.objectId,
+      level: op.level,
       ...(record !== undefined ? { record } : {}),
     },
     false,

@@ -17,16 +17,19 @@ import { firingSim, HUT, HUT_LARGE, houseContent, LOAD_PASS, POINT, VIKING } fro
 
 const ID = 5;
 const WOOD = 1;
-/** A fixture wonder: one typeId whose `[GfxHouse]` record draws three levels, with a wood shelf. */
+/** A fixture wonder: one typeId whose `[GfxHouse]` record draws three levels, with a wood shelf and a
+ *  wood bill, so a scripted site stays one. */
 const WONDER = 40;
 const WONDER_TOP = 2;
 
-function setHouse(typeId: number, built = true): MissionResultOp {
+const WONDER_SECOND_STAGE = 1;
+
+function setHouse(typeId: number, built = true, level = 0): MissionResultOp {
   return {
     opcode: 'SetHouse',
     player: 1,
     houseName: { typeId, tribe: VIKING },
-    level: 0,
+    level,
     built,
     point: POINT,
     objectId: ID,
@@ -48,6 +51,7 @@ function wonderContent(): ContentSet {
         id: 'wonder',
         kind: 'wonder',
         hitpoints: 1000,
+        construction: [{ goodType: WOOD, amount: 1 }],
         stock: [{ goodType: WOOD, capacity: 10 }],
       },
     ],
@@ -74,6 +78,26 @@ function house(sim: Simulation): Entity {
 function failures(sim: Simulation): unknown[] {
   return sim.events.current().filter((e) => e.kind === 'missionResultFailed');
 }
+
+describe('SetHouse', () => {
+  it('stands a wonder at the stage the line names', () => {
+    const sim = firingSim([setHouse(WONDER, true, WONDER_SECOND_STAGE)], wonderContent());
+    sim.run(LOAD_PASS);
+    expect(sim.world.get(house(sim), Building)).toMatchObject({
+      buildingType: WONDER,
+      level: WONDER_SECOND_STAGE,
+      built: ONE,
+    });
+  });
+
+  it('lays a wonder site at the stage the line names', () => {
+    const sim = firingSim([setHouse(WONDER, false, WONDER_SECOND_STAGE)], wonderContent());
+    sim.run(LOAD_PASS);
+    const e = house(sim);
+    expect(sim.world.has(e, UnderConstruction)).toBe(true);
+    expect(sim.world.get(e, Building)).toMatchObject({ buildingType: WONDER, level: WONDER_SECOND_STAGE });
+  });
+});
 
 describe('SetHouseExtensionLevel', () => {
   it('sets the house again at the next type of its chain, finished, on the same anchor', () => {
