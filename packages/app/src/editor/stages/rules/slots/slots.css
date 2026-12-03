@@ -82,6 +82,24 @@
 .on-hud .editor-choices__entry[aria-pressed="true"]::before {
   content: "✓";
 }
+/* A list whose notes are long: each note under its entry's name, the tick beside both. */
+.on-hud .editor-choices--stacked .editor-choices__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1px;
+  padding: 4px 8px;
+}
+.on-hud .editor-choices--stacked .editor-choices__entry[aria-pressed="true"] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.on-hud .editor-choices--stacked .editor-choices__entry[aria-pressed="true"]::before {
+  grid-row: span 2;
+}
+.on-hud .editor-choices--stacked .editor-choices__entry small {
+  grid-column: -2;
+  margin-left: 0;
+  text-align: left;
+}
 /* A section's heading over its entries, quieter than an entry and never a stop of the keyboard. */
 .on-hud .editor-choices__section {
   padding: 6px 8px 2px;

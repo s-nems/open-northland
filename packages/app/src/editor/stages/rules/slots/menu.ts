@@ -309,6 +309,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           }
         : undefined;
     const list = choiceList(items, slots, target.noun, peek);
+    // A rule's note is the start of its sentence, too long to stand beside its name.
+    if (pick.kind === 'rule') list.classList.add('editor-choices--stacked');
     return played === null ? [list] : [list, failed];
   };
 

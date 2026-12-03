@@ -53,9 +53,23 @@ export interface ChoiceSource {
 }
 
 const SEAT_FIELD = 'seat';
+/** The characters of a rule's sentence its entry shows under the rule's title, an editor design
+ *  value: enough to tell rules of one name apart on one line of the popover. */
+const SENTENCE_START = 56;
+const ELLIPSIS = '…';
 /** The field that names the graphic of the chest whose contents a line names. */
 const CHEST_OBJECT_FIELD = 'object';
 const LEVEL_FIELD = 'level';
+
+/** The start of `sentence`: all of it within {@link SENTENCE_START} characters, else the whole words that
+ *  fit, or the characters where it has no space, and an ellipsis. */
+function sentenceStart(sentence: string): string {
+  const characters = [...sentence];
+  if (characters.length <= SENTENCE_START) return sentence;
+  const head = characters.slice(0, SENTENCE_START).join('');
+  const space = head.lastIndexOf(' ');
+  return `${(space > 0 ? head.slice(0, space) : head).trimEnd()}${ELLIPSIS}`;
+}
 
 /** A content list by name; a name two entries share shows the entry's own name in the content beside it. */
 function content(list: readonly ContentChoice[]): SlotChoice[] {
@@ -288,6 +302,7 @@ export function slotChoices(
           const done = waits ? doneAtStart(rule) : null;
           return {
             label: reading.title(rule.id),
+            detail: sentenceStart(reading.sentence(rule)),
             value: rule.id,
             ...(done === null ? {} : { refused: slots.doneAtStart[done] }),
           };

@@ -7,6 +7,8 @@ import { slotChoices } from '../../../src/editor/rule-lines/entries.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { NO_CHOICES, STORED_NAMES } from '../support/rules-stage.js';
 
+/** The characters of a rule's sentence its entry keeps. */
+const SENTENCE_START = 56;
 const HOUSES = [
   { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },
   { slug: 'frank hq', level: 0, tribe: 'frank', name: 'Zamek' },
@@ -51,6 +53,24 @@ describe('the entries of a slot list', () => {
     // Switching such a rule on is another matter: every rule is offered.
     const on = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('switchOnRule') });
     expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
+  });
+
+  it('names each rule by its number and name, its sentence beside cut to its start', async () => {
+    const from = await source();
+    const rules = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('switchOnRule') });
+    const sentences = from.script.folders.flatMap((folder) => folder.rules).map(from.reading.sentence);
+    expect(rules?.map((entry) => entry.label)).toEqual(
+      from.script.folders.flatMap((folder) => folder.rules).map((rule) => from.reading.title(rule.id)),
+    );
+    for (const [at, entry] of (rules ?? []).entries()) {
+      const sentence = sentences[at] ?? '';
+      const detail = entry.detail ?? '';
+      if (detail.endsWith('…')) expect(sentence.startsWith(detail.slice(0, -1))).toBe(true);
+      else expect(detail).toBe(sentence);
+      // The start the entry keeps, and its ellipsis.
+      expect([...detail].length).toBeLessThanOrEqual(SENTENCE_START + 1);
+    }
+    expect(rules?.some((entry) => entry.detail?.endsWith('…'))).toBe(true);
   });
 
   it('offers each sub-map of the map, one a start of would lead back refused with its reason', async () => {
