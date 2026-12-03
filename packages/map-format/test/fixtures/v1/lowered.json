@@ -920,7 +920,7 @@
                 {
                   "behaviour": 0,
                   "job": {
-                    "name": "grown",
+                    "name": "adult_animal",
                     "ref": "name"
                   },
                   "objectId": 32,
@@ -4137,7 +4137,7 @@
                 {
                   "behaviour": 31,
                   "job": {
-                    "name": "grown",
+                    "name": "adult_animal",
                     "ref": "name"
                   },
                   "objectId": 4,
@@ -4155,7 +4155,7 @@
                 {
                   "behaviour": 31,
                   "job": {
-                    "name": "grown",
+                    "name": "baby_animal",
                     "ref": "name"
                   },
                   "objectId": 0,
@@ -5264,6 +5264,973 @@
                   },
                   "humanId": 1,
                   "opcode": "EquipHumans"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "playSound every sound",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 1
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 2
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 3
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 4
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 5
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 6
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 7
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 8
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 9
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 10
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 11
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 12
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 13
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 14
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 15
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 16
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 17
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 18
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 19
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 20
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 21
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 22
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 23
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 24
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 25
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 26
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 27
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 28
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 29
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 30
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 31
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 32
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 33
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 34
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 35
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 36
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 37
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 38
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 39
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 40
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 41
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 42
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 43
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 44
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 45
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 46
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 47
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 48
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 49
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 50
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 51
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 52
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 53
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 54
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 55
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 56
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 57
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 58
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 59
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 60
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 61
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 62
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 63
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 64
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 65
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 66
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 67
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 68
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 69
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 70
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 71
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 72
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 73
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 74
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 75
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 76
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 77
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 78
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 79
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 80
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 81
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 82
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 83
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 84
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 85
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 86
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 87
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 88
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 89
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 90
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 91
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 92
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 93
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 94
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 95
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 96
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 97
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 98
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 99
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 100
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 101
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 102
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 103
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 104
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 105
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 106
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 107
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 108
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 109
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 110
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 111
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 112
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 113
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 114
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 115
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 116
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 117
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 118
+                },
+                {
+                  "opcode": "PlaySound",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "sound": 119
                 }
               ],
               "successfullIf": 0,

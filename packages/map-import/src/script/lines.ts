@@ -1,7 +1,9 @@
 import {
+  ANIMAL_AGE_JOBS,
   decodeOriginalGoal,
   decodeOriginalResult,
   KEEP_GROUP_NUMBER,
+  logicSoundName,
   type MapScriptLine,
   type MissionDecodeWarning,
   type MissionNameRef,
@@ -18,6 +20,7 @@ import {
   GOAL_KINDS,
   type GroupId,
   LANDSCAPE_SIZE_MAX,
+  LINE_VALUES,
   type LineField,
   type LinePick,
   type LineValue,
@@ -395,6 +398,23 @@ function storedValue(
     case 'marker':
     case 'infoLine':
       return value;
+    case 'film':
+    case 'overlay':
+    case 'tint':
+      if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
+      return value;
+    case 'sound': {
+      const sound = logicSoundName(numberOf(value));
+      if (sound === undefined) throw new Unstorable('valueOutOfRange');
+      return sound;
+    }
+    case 'animalAge': {
+      // Original behavior: the young animal's job spawns it young, any other job grown.
+      const job = names.job.resolve(value as MissionNameRef)?.slug;
+      if (job === ANIMAL_AGE_JOBS.young) return 'young';
+      if (job !== ANIMAL_AGE_JOBS.adult) draft.changes.push('grownAnimal');
+      return 'adult';
+    }
     default: {
       const unstored: never = field.value;
       throw new Error(`script lift: no reading for ${String(unstored)}`);

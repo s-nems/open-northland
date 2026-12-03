@@ -69,7 +69,7 @@ describe('typed lines', () => {
         kind: 'spawnAnimal',
         seat: 'wild',
         species: 'cattle',
-        age: 'collector',
+        age: 'adult',
         point: 'p1',
         into: 'none',
         behavior: [],
@@ -143,6 +143,23 @@ describe('typed lines', () => {
       { kind: 'personCount', seat: 1, job: 'soldier_spear_wooden', count: 1, into: 'none' },
     ]);
     expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
+  });
+
+  it("stores an animal's age by the job it spawns with, and a sound by its name", () => {
+    const lifted = liftIni(
+      ruleOf(
+        'result "SetAnimal" 20 "cattle" "baby_animal" 5 5 0 0',
+        'result "SetAnimal" 20 "cattle" "adult_animal" 5 5 0 0',
+        'result "SetAnimal" 20 "cattle" "collector" 5 5 0 0',
+        'result "PlaySound" 56 5 5',
+      ),
+    );
+    const [rule] = lifted.document.folders[0]?.rules ?? [];
+    expect(
+      rule?.actions.map((line) => ('age' in line ? line.age : 'sound' in line ? line.sound : null)),
+    ).toEqual(['young', 'adult', 'adult', 'openWoodenChest']);
+    // Original behavior: an animal of any other job spawns grown.
+    expect(lifted.report.changed).toMatchObject({ grownAnimal: 1 });
   });
 
   it('stores a line of each opcode a kind picks among with the values that pick that opcode', () => {
@@ -313,6 +330,26 @@ describe('a line no typed line holds', () => {
     ['valueOutOfRange', 'goal "PayTribute" 40', ['PayTribute', '40'], 'never'],
     ['valueOutOfRange', 'result "SetExternalFlag" 0 100 1', ['SetExternalFlag', '0', '100', '1'], 'dropped'],
     ['valueOutOfRange', 'goal "FindPosByHumans" -3 4 4 2', ['FindPosByHumans', '-3', '4', '4', '2'], 'never'],
+    // A sound the game names no sound by.
+    ['valueOutOfRange', 'result "PlaySound" 5663 4 4', ['PlaySound', '5663', '4', '4'], 'dropped'],
+    [
+      'valueOutOfRange',
+      'result "SetVertexColor" 4 4 2 256',
+      ['SetVertexColor', '4', '4', '2', '256'],
+      'dropped',
+    ],
+    [
+      'valueOutOfRange',
+      'result "SetHouseOverlayState" 9 10 1',
+      ['SetHouseOverlayState', '9', '10', '1'],
+      'dropped',
+    ],
+    [
+      'valueOutOfRange',
+      'result "Mission quit and play video" 16',
+      ['Mission quit and play video', '16'],
+      'dropped',
+    ],
     // Nothing carries such a number, so nothing of the group is left.
     ['valueOutOfRange', 'goal "HumansDied" -3', ['HumansDied', '-3'], 'always'],
   ];

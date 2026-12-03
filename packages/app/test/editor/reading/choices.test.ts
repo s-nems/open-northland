@@ -4,6 +4,9 @@ import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { contentChoices } from '../../../src/editor/reading/choices.js';
 import type { ContentNames } from '../../../src/editor/reading/content-names.js';
 
+/** A logic sound code past the last the game names. */
+const UNNAMED_SOUND = 195;
+
 const NAMES: ContentNames = {
   content: (_kind, name) => name,
   building: (house) => house,
@@ -75,7 +78,7 @@ describe('content choices of the add-on forms', () => {
         staticGroups: [
           {
             name: 'Horn',
-            logicSoundTypes: [7, 3],
+            logicSoundTypes: [7, 3, UNNAMED_SOUND],
             sfx: [{ file: 'static/horn.wav' }, { file: 'static/dummy.wav' }],
           },
           { name: 'Quiet', logicSoundTypes: [9], sfx: [{ file: 'static/dummy.wav' }] },
@@ -92,7 +95,7 @@ describe('content choices of the add-on forms', () => {
       'test_deer',
       'test_wolves',
     ]);
-    expect(slugs(choices.ages)).toEqual(['baby_animal', 'adult_animal']);
+    expect(slugs(choices.ages)).toEqual(['adult', 'young']);
     expect(slugs(choices.jobs)).not.toContain('adult_animal');
     expect(choices.jobs.filter((job) => job.slug === 'carrier')).toHaveLength(1);
     expect(choices.houses.map(({ level, tribe }) => [level, tribe])).toEqual([
@@ -103,12 +106,12 @@ describe('content choices of the add-on forms', () => {
       ['stone 01', 2],
       ['tree 01', 2],
     ]);
-    // Each id by the name the sentences give it, a number where they give none, with the clips the game
-    // plays for it: the data's silent placeholder plays nothing.
+    // Each named sound by the label the sentences give it, its name where they give none, with the clips
+    // the game plays for it: the data's silent placeholder plays nothing. A code no name stands for is none.
     expect(choices.sounds).toEqual([
-      { id: 3, name: '3', clips: ['static/horn.wav'] },
-      { id: 7, name: '7', clips: ['static/horn.wav'] },
-      { id: 9, name: '9', clips: [] },
+      { sound: 'hammerStone', label: 'hammerStone', clips: ['static/horn.wav'] },
+      { sound: 'shovelClay', label: 'shovelClay', clips: ['static/horn.wav'] },
+      { sound: 'woodcutterAxe', label: 'woodcutterAxe', clips: [] },
     ]);
   });
 });

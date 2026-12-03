@@ -1,3 +1,4 @@
+import { LOGIC_SOUND_NAMES } from '@open-northland/data';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   EQUIPMENT_FIELD,
@@ -257,7 +258,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       pick.kind === 'sound' ? createPreviewButtons(deps.sounds, words.shell.preview, failed) : null;
     previews = played;
     const items: ChoiceEntry[] = entries.map((entry) => {
-      const { value: id } = entry;
+      const sound = LOGIC_SOUND_NAMES.find((name) => name === entry.value);
       return {
         label: entry.label,
         ...(entry.section === undefined ? {} : { section: entry.section }),
@@ -266,12 +267,16 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         ...(entry.refused === undefined ? {} : { refused: entry.refused }),
         chosen: holds(entry),
         pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
-        ...(played === null || typeof id !== 'number'
+        ...(played === null || sound === undefined
           ? {}
           : {
               beside: () => {
                 const control = played.button();
-                control.show({ sound: { kind: 'sound', id }, name: entry.label, silent: slots.soundSilent });
+                control.show({
+                  sound: { kind: 'sound', sound },
+                  name: entry.label,
+                  silent: slots.soundSilent,
+                });
                 return control.element;
               },
             }),

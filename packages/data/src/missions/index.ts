@@ -32,6 +32,9 @@ export {
   type RowOf,
 } from './opcodes.js';
 export {
+  ANIMAL_AGE_JOBS,
+  ANIMAL_AGES,
+  type AnimalAge,
   KEEP_GROUP_NUMBER,
   MISSION_PARAMS,
   type MissionDiplomacyState,
@@ -48,3 +51,10 @@ export {
   MISSION_TRIBUTE_SLOTS,
   MISSION_WEATHER_DENSITY_SCALE,
 } from './slots.js';
+export {
+  FIRST_LOGIC_SOUND,
+  LOGIC_SOUND_NAMES,
+  type LogicSound,
+  logicSoundCode,
+  logicSoundName,
+} from './sounds.js';

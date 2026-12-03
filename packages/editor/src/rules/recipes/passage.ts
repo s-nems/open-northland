@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { LogicSound, SubMapId } from '@open-northland/data';
 import type { ActionLine } from '@open-northland/map-format';
 import type { MapContent } from '../../model/index.js';
 import { NO_OUTCOME, oneRule } from './outcome.js';
@@ -30,7 +30,7 @@ interface OpenPath {
   readonly objects: PassageObjects;
   readonly trigger: Trigger;
   /** A sound played at a point once the way is open; null for none. */
-  readonly sound: { readonly sound: number; readonly point: PlaceChoice<'point'> } | null;
+  readonly sound: { readonly sound: LogicSound; readonly point: PlaceChoice<'point'> } | null;
   /** The page shown after; null for none. */
   readonly page: PageChoice | null;
 }

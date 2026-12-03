@@ -471,8 +471,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     actions: subMapActions,
   });
   // One player of the game's sounds for every stage, so one sound plays at a time.
-  const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
-  const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
+  const soundClips = new Map(deps.ruleChoices.sounds.map(({ sound, clips }) => [sound, clips]));
+  const sounds = createGameSoundPlayer((sound) => soundClips.get(sound) ?? []);
   const rules = createRulesStage({
     words,
     model: deps.model,

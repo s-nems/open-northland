@@ -134,6 +134,8 @@ export const CONVERSION_VIEW: MapConversionView = {
       // Two trades share one slug, so the second has no slug of its own.
       { typeId: 50, id: 'trader' },
       { typeId: 51, id: 'trader', name: 'sea trader' },
+      { typeId: 60, id: 'baby_animal' },
+      { typeId: 61, id: 'adult_animal' },
     ],
     tribes: [
       { typeId: 1, id: 'viking' },

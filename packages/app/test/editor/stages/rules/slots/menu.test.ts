@@ -4,6 +4,7 @@ import { UINT32_MAX } from '@open-northland/data';
 import { CHEST_CONTENTS, maskNames } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import type { SoundChoice } from '../../../../../src/editor/reading/choices.js';
 import { stubMedia } from '../../../support/game-sounds.js';
 import {
   buttonNamed,
@@ -411,11 +412,11 @@ describe('a slot of the opened rule', () => {
   it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
     const media = stubMedia();
     const sounds = [
-      { id: 56, name: 'Magic Horn', clips: ['static/horn.wav'] },
-      { id: 58, name: 'Quiet', clips: [] },
-    ];
+      { sound: 'openWoodenChest', label: 'Magic Horn', clips: ['static/horn.wav'] },
+      { sound: 'switch', label: 'Quiet', clips: [] },
+    ] as const satisfies readonly SoundChoice[];
     const { stage, words, model } = await openRulesStage(
-      withActions({ kind: 'playSound', sound: 56, point: 'p1' }),
+      withActions({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' }),
       {
         ...NO_CHOICES,
         sounds,
@@ -442,7 +443,7 @@ describe('a slot of the opened rule', () => {
     click(play('Magic Horn'));
     // Picking an entry closes the popover, and the sound with it.
     click(entry('Quiet'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ sound: 58 });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ sound: 'switch' });
     expect(media.playing()).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { staticGroupsByLogicSoundType } from '@open-northland/audio';
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, logicSoundCode } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { localizedBuildingName } from '../../catalog/building-i18n.js';
 import type { UiString } from '../../content/gui/gfx.js';
@@ -28,8 +28,8 @@ const byId = <Row extends Typed>(rows: readonly Row[]): ReadonlyMap<string, Row>
  * The names of `content` in the shown language: a tribe, good or building as the game's catalogues
  * name it, a species, age or job as the game's string tables do, a building record with its level as
  * the catalogue names that level, a landscape graphic as the Obiekty catalogue labels it
- * (`landscapeLabel`). A sound keeps the data's own name, which no catalogue translates; a sound id names
- * the group the game plays for it. A name the content lacks reads as it is stored.
+ * (`landscapeLabel`). A sound keeps the data's own name, which no catalogue translates, of the group
+ * the game plays for it. A name the content lacks reads as it is stored.
  */
 export function contentNames(
   content: ContentSet,
@@ -98,6 +98,6 @@ export function contentNames(
       return row === undefined ? house : buildingName(row);
     },
     stance: (stance) => diplomacyStanceText(uiString, stance),
-    sound: (id) => sounds.get(id)?.name,
+    sound: (sound) => sounds.get(logicSoundCode(sound))?.name,
   };
 }

@@ -68,11 +68,11 @@ describe("the content's names in a rule's sentence", () => {
     expect(names.content('landscape', 'tree 01')).toBe('tree 01');
     // A landscape graphic reads as the Obiekty catalogue labels it.
     expect(names.content('landscape', 'beech 01')).toBe('Buk 1');
-    expect(names.sound(56)).toBe('Magic Horn');
-    expect(names.sound(57)).toBeUndefined();
+    expect(names.sound('openWoodenChest')).toBe('Magic Horn');
+    expect(names.sound('openMagicalChest')).toBeUndefined();
   });
 
-  it('names a sound id by the group the game plays for it: the last named group that binds it', () => {
-    expect(names.sound(44)).toBe('Generic Latin Female');
+  it('names a sound by the group the game plays for it: the last named group that binds it', () => {
+    expect(names.sound('genericFemale')).toBe('Generic Latin Female');
   });
 });

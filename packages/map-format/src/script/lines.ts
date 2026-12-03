@@ -1,8 +1,12 @@
 import {
   Amount,
+  ANIMAL_AGES,
+  CAMPAIGN_FILM_SLOTS,
   ContentName,
   Count,
+  HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   Int32,
+  LOGIC_SOUND_NAMES,
   MAP_WEATHER_DENSITY_FULL,
   MISSION_GOALS,
   MISSION_GUI_MARKERS,
@@ -22,6 +26,7 @@ import {
   Seat,
   Stance,
   SubMapId,
+  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { z } from 'zod';
 import {
@@ -169,6 +174,27 @@ export const LINE_VALUES = {
     .int()
     .min(0)
     .max(MISSION_INFO_LINES - 1),
+  /** A logic sound of the data pack's sound bank, by name. */
+  sound: z.enum(LOGIC_SOUND_NAMES),
+  /** A film of the map's campaign, by its number. */
+  film: z
+    .number()
+    .int()
+    .min(0)
+    .max(CAMPAIGN_FILM_SLOTS - 1),
+  /** An overlay slot of a house's graphics. */
+  overlay: z
+    .number()
+    .int()
+    .min(0)
+    .max(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
+  /** A row of the data pack's `vertexcolors` palette; 0 takes the tint off, as in the terrain's tints. */
+  tint: z
+    .number()
+    .int()
+    .min(0)
+    .max(VERTEX_PALETTE_ENTRIES - 1),
+  animalAge: z.enum(ANIMAL_AGES),
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -283,8 +309,7 @@ const KIND_FIELDS = {
   seconds: { field: 'seconds', value: 'seconds' },
   amount: { field: 'amount', value: 'count' },
   level: { field: 'level', value: 'count' },
-  /** A logic sound type of the data pack's sound bank. */
-  soundId: { field: 'sound', value: 'count' },
+  soundId: { field: 'sound', value: 'sound' },
   index: { field: 'index', value: 'integer' },
   extra: { field: 'extra', value: 'integer' },
 } as const satisfies Record<Exclude<MissionParamKind, UnnamedKind>, FieldSpec>;
@@ -356,8 +381,7 @@ const BEHAVIOUR = { field: 'behavior', value: 'personTraits' } as const;
 const ACTIVE = { field: 'active', value: 'flag' } as const;
 /** Whether a line's markers stand once it ran; false takes them away. */
 const PLACED = { field: 'placed', value: 'flag' } as const;
-/** A `vertexcolors` palette row of the data pack. */
-const TINT = { field: 'tint', value: 'count' } as const;
+const TINT = { field: 'tint', value: 'tint' } as const;
 /** The reward categories a chest draws from (`CHEST_CONTENTS`). */
 const CHEST_FIELD = { field: 'chestContents', value: 'chestContents' } as const;
 const STEP = { field: 'step', value: 'count' } as const;
@@ -450,16 +474,15 @@ const LINE_OVERRIDES = {
     flag: { field: 'locked', value: 'flag' },
   },
   '1 Open/0 CloseWallGate': { flag: { field: 'open', value: 'flag' } },
-  /** A campaign film by its number. */
-  'Mission quit and play video': { amount: { field: 'film', value: 'count' } },
+  'Mission quit and play video': { amount: { field: 'film', value: 'film' } },
   SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
   SetHumanBehaviourFlag: { humanId: PEOPLE_OR_UNTAGGED, amount: BEHAVIOUR, flag: ACTIVE },
   SetRandomChestOnRandomPos: { amount: CHEST_FIELD },
   SetAnimal: {
     player: WILD_SEAT,
     tribeName: SPECIES,
-    /** The original's row holds the animal's age under its job kind. */
-    jobName: { field: 'age', value: 'job' },
+    /** The original's row holds the animal's age as the job an animal of that age holds. */
+    jobName: { field: 'age', value: 'animalAge' },
     objectId: { field: 'into', value: 'newAnimals' },
     behaviourFlags: { field: 'behavior', value: 'animalTraits' },
   },
@@ -500,9 +523,8 @@ const LINE_OVERRIDES = {
   RemoveHPsOfHousesInArea: { amount: HITPOINTS },
   SetHumanX: { humanId: INTO_PEOPLE, amount: COUNT },
   RemoveHPsOfHousesInAreaX: { amount: HITPOINTS, objectId: { field: 'except', value: 'buildingsOrNone' } },
-  /** An overlay slot of the house's graphics. */
   SetHouseOverlayState: {
-    extra: { field: 'overlay', value: 'count' },
+    extra: { field: 'overlay', value: 'overlay' },
     flag: { field: 'shown', value: 'flag' },
   },
   AttachHumanToVehicle: { humanId: PEOPLE_OR_UNTAGGED },

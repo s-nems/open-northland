@@ -1,4 +1,4 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { LOGIC_SOUND_NAMES, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { WEATHER_DENSITY_STEP } from '../../src/script/lines.js';
 import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
 
@@ -24,7 +24,16 @@ const SAMPLE_RANGE = 3;
 
 const picture = storedAsset(MAP, 'fc25a5eaae747296', 'image/webp');
 
-const { everyKind: rules } = corpusLines();
+const { everyKind } = corpusLines();
+/** A rule that plays every sound a line can name, so each name stands in the corpus. */
+const everySound = {
+  id: 'r166',
+  label: 'playSound every sound',
+  require: 'all',
+  conditions: [{ kind: 'always' }],
+  actions: LOGIC_SOUND_NAMES.map((sound) => ({ kind: 'playSound', sound, point: 'p1' })),
+};
+const rules = [...everyKind, everySound];
 
 const script = {
   header: header('script'),

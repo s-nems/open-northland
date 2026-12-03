@@ -3167,7 +3167,7 @@
                           "sound": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.sound"
                               },
                               {
                                 "type": "null"
@@ -3835,7 +3835,7 @@
                           "film": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/Seat"
                               },
                               {
                                 "type": "null"
@@ -3983,7 +3983,7 @@
                           "age": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.animalAge"
                               },
                               {
                                 "type": "null"
@@ -4414,7 +4414,7 @@
                           "tint": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.landscapeSize"
                               },
                               {
                                 "type": "null"
@@ -5060,7 +5060,7 @@
                           "overlay": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.marker"
                               },
                               {
                                 "type": "null"
@@ -7437,6 +7437,10 @@
       "type": "string",
       "pattern": "^gv(?!12345$)[1-9][0-9]{0,8}$"
     },
+    "line.animalAge": {
+      "type": "string",
+      "enum": ["adult", "young"]
+    },
     "line.animalTraits": {
       "minItems": 0,
       "type": "array",
@@ -7645,6 +7649,35 @@
     "line.removalObjects": {
       "type": "string",
       "enum": ["all", "blockers", "waves", "smoke", "fogAndWaterfalls", "fireAndSmoke"]
+    },
+    "line.sound": {
+      "type": "string",
+      "enum": [
+        "hammerWood", "hammerWoodSign", "hammerStone", "hammerIron", "pickGold", "pickIron",
+        "shovelClay", "shovelClay2", "woodcutterAxe", "woodcutterTreefalling", "buildStreet",
+        "farmerScythe", "farmerWateringcan", "bakerShovelLong", "bakerShovelShort", "smithCoolwater",
+        "smithMeltiron", "fishermanIn", "fishermanOut1", "fishermanOut2", "fishermanOut2a",
+        "fishermanHumming", "carpenterHammer", "carpenterPlane", "carpenterSaw", "wellLever",
+        "hammerMarble", "masonThinking", "masonHammer", "sheep", "cattle", "eat", "sleepMan",
+        "sleepManShort", "yawnMan", "sleepWoman", "sleepWomanShort", "yawnWoman", "butcher", "potter",
+        "fireLoop", "houseCrash", "genericMale", "genericFemale", "genericChildren", "makeLove",
+        "kiss", "laughMan", "laughWoman", "laughChild", "ship1", "ship2", "ship3", "ship4",
+        "genericSnake", "openWoodenChest", "openMagicalChest", "switch", "switch2", "horn",
+        "socialtalkMale", "socialtalkFemale", "genericWerewolf", "weresnakeAttack1",
+        "weresnakeAttack2", "weresnakeAttack3", "weaponSpear", "weaponSpearHit",
+        "weaponSpearHitWater", "weaponSpearHitWood", "weaponSpearHitDirt", "weaponSpearHitStone",
+        "weaponBowShort", "weaponBowShortArrow", "weaponBowLong", "weaponBowLongArrow",
+        "weaponBowHit", "weaponBowHitWater", "weaponBowHitDirt", "weaponBowHitWood",
+        "weaponSwordShort", "weaponSwordShortHit", "weaponSwordShortHitWood",
+        "weaponSwordShortHitHouse", "weaponSwordLong", "weaponSwordLongHit", "weaponSwordLongHitWood",
+        "weaponSwordLongHitHouse", "weaponCatapult", "weaponCatapultHit", "weaponCatapultHitWater",
+        "weaponFist", "weaponFistManHit", "weaponFistManHitWood", "weaponFistWomanHit",
+        "weaponFistWomanHitWood", "womanGetHit", "manGetHit", "snakeGetHit", "snakeHit", "bearAttack",
+        "bearHit", "bearGetHit", "wolveAttack", "wolveHit", "wolveGetHit", "lionAttack", "lionHit",
+        "lionGetHit", "evilrabbitAttack", "evilrabbitHit", "evilrabbitGetHit", "talkVikingMale",
+        "talkVikingFemale", "talkFranksMale", "talkByzanzMale", "talkByzanzFemale", "talkArabsMale",
+        "werewolfAttack"
+      ]
     },
     "line.weather": {
       "type": "string",

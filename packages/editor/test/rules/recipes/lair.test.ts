@@ -48,7 +48,7 @@ describe('„Legowisko zwierząt”', () => {
           kind: 'spawnAnimal',
           seat: 'wild',
           species: 'wolves',
-          age: 'adult_animal',
+          age: 'adult',
           point: 'p1',
           into: 'none',
           behavior: LAIR_TRAITS,

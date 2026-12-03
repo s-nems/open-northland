@@ -9,10 +9,10 @@ import {
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { musicTrack, stubMedia, testSoundPlayer } from '../support/game-sounds.js';
 
-const HORN: GameSound = { kind: 'sound', id: 56 };
-const BELL: GameSound = { kind: 'sound', id: 57 };
-/** A sound id whose group the data leaves silent. */
-const QUIET: GameSound = { kind: 'sound', id: 58 };
+const HORN: GameSound = { kind: 'sound', sound: 'openWoodenChest' };
+const BELL: GameSound = { kind: 'sound', sound: 'openMagicalChest' };
+/** A sound whose group the data leaves silent. */
+const QUIET: GameSound = { kind: 'sound', sound: 'switch' };
 const THEME: GameSound = { kind: 'music', piece: 'cultureViking' };
 /** An attack piece the test's manifest did not render. */
 const UNRENDERED: GameSound = { kind: 'music', piece: 'attackViking' };
@@ -20,9 +20,9 @@ const UNRENDERED: GameSound = { kind: 'music', piece: 'attackViking' };
 const player = () =>
   testSoundPlayer(
     [
-      { id: 56, name: 'Magic Horn', clips: ['static/horn.wav', 'static/horn2.wav'] },
-      { id: 57, name: 'Bell', clips: ['static/bell.wav'] },
-      { id: 58, name: 'Quiet', clips: [] },
+      { sound: 'openWoodenChest', label: 'Magic Horn', clips: ['static/horn.wav', 'static/horn2.wav'] },
+      { sound: 'openMagicalChest', label: 'Bell', clips: ['static/bell.wav'] },
+      { sound: 'switch', label: 'Quiet', clips: [] },
     ],
     { theme_viking_neutral: musicTrack('theme_viking_neutral.ogg') },
   );
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe("the editor's player of the game's sounds", () => {
-  it('plays the first clip of a sound id, one sound at a time, and stops it on a second press', () => {
+  it('plays the first clip of a sound, one sound at a time, and stops it on a second press', () => {
     const sounds = player();
     sounds.toggle(HORN);
     expect(media.playing()?.getAttribute('src')).toMatch(/\/sounds\/static\/horn\.flac$/);

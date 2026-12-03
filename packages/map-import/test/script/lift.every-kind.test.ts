@@ -1,4 +1,5 @@
 import {
+  ANIMAL_AGE_JOBS,
   decodeOriginalGoal,
   decodeOriginalResult,
   MISSION_GOALS,
@@ -62,12 +63,18 @@ const TOKENS: Readonly<Record<MissionParamKind, readonly string[]>> = {
   extra: ['3'],
 };
 
+/** The tokens of a line that stores another value than the kind's token: an animal's age is its job. */
+const ROW_TOKENS: Readonly<Record<string, Partial<Record<MissionParamKind, readonly string[]>>>> = {
+  SetAnimal: { jobName: [ANIMAL_AGE_JOBS.adult] },
+};
+
 /** The original's line of `row`: its name, then a token for each parameter. */
 const lineOf = (row: readonly string[]): string[] => [
   row[0] ?? '',
   ...row.slice(1).flatMap((kind) => {
     if (!(kind in MISSION_PARAMS)) throw new Error(`no token for ${kind}`);
-    return TOKENS[kind as MissionParamKind];
+    const param = kind as MissionParamKind;
+    return ROW_TOKENS[row[0] ?? '']?.[param] ?? TOKENS[param];
   }),
 ];
 

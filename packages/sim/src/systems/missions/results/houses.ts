@@ -1,6 +1,6 @@
+import { HOUSE_LANDSCAPE_OVERLAY_SLOTS } from '@open-northland/data';
 import {
   Building,
-  HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   HouseLandscapeOverlays,
   MAX_BUILDING_LEVEL,
   ownerOf,

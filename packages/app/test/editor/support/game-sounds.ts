@@ -14,7 +14,7 @@ export function testSoundPlayer(
   tracks: MusicManifest['tracks'] = {},
 ): GameSoundPlayer {
   return createGameSoundPlayer(
-    (id) => sounds.find((sound) => sound.id === id)?.clips ?? [],
+    (sound) => sounds.find((choice) => choice.sound === sound)?.clips ?? [],
     async () => ({ tracks }),
   );
 }

@@ -146,7 +146,7 @@ describe('line sentences', () => {
       kind: 'spawnAnimal',
       seat: 'wild',
       species: 'wolves',
-      age: 'adult_animal',
+      age: 'adult',
       point: 'p1',
       into: 'none',
     } as const;
@@ -172,8 +172,10 @@ describe('line sentences', () => {
     expect(result({ ...house, into: 'none' })).toBe(
       'spawnBuilding seat=2 (red) house=smithy L1 point="Beach" (on)',
     );
-    expect(result({ kind: 'playSound', sound: 56, point: 'p1' })).toContain('sound="Magic Horn"');
-    expect(result({ kind: 'playSound', sound: 7, point: 'p1' })).toContain('sound=7');
+    expect(result({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' })).toContain(
+      'sound="Magic Horn"',
+    );
+    expect(result({ kind: 'playSound', sound: 'shovelClay', point: 'p1' })).toContain('sound=shovelClay');
     expect(result({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe('unlockMap map=5 of 2');
   });
 

@@ -9,6 +9,9 @@ const MovieAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.(webm|mp4)$/);
 const SubtitleAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.srt$/);
 const MapAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.png$/);
 const Slot = z.number().int().nonnegative();
+/** The films a campaign numbers for its maps to end with: a bound of ours, wide of the one film each
+ *  campaign of the data pack numbers. */
+export const CAMPAIGN_FILM_SLOTS = 16;
 const Language = z.enum(MAP_TEXT_LANGUAGES);
 /** A silent picture shared by every language, and this language's sound track cut to its length. */
 const Movie = z.strictObject({
@@ -35,7 +38,15 @@ export type LocalizedAsset = z.infer<typeof LocalizedAsset>;
 const LanguageMovies = z
   .strictObject({
     intro: Movie.optional(),
-    videos: z.array(Movie.extend({ sequence: Slot })),
+    videos: z.array(
+      Movie.extend({
+        sequence: z
+          .number()
+          .int()
+          .min(0)
+          .max(CAMPAIGN_FILM_SLOTS - 1),
+      }),
+    ),
   })
   .superRefine((movies, ctx) => {
     const sequences = movies.videos.map((movie) => movie.sequence);

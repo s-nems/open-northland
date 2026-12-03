@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { UI_CUE_FILES } from '@open-northland/audio';
 import {
+  logicSoundName,
   SOUND_BANKS_FILE,
   SOUND_EXTENSIONS,
   SOUND_QUALITIES,
@@ -107,5 +108,11 @@ describe.runIf(hasRealIr())('decoded sound bank', () => {
     );
     // The chicken's attack cues id 0, which no group binds in the original either.
     expect([...unbound]).toEqual([CHICKEN_ATTACK_SOUND]);
+  });
+
+  it('binds its groups only to sounds a script names', async () => {
+    const { real } = await loadContentUnderTest();
+    const codes = new Set(real.sounds.staticGroups.flatMap((g) => g.logicSoundTypes));
+    expect([...codes].filter((code) => logicSoundName(code) === undefined)).toEqual([]);
   });
 });

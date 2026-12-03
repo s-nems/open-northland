@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, hexDistanceBetween } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, hexDistanceBetween, type LogicSound } from '@open-northland/data';
 import { NO_OBJECT } from '@open-northland/editor/model';
 import {
   MAX_PASSAGE_OBJECTS,
@@ -43,7 +43,7 @@ interface Draft {
   area: PlaceChoice<'area'> | null;
   trigger: TriggerDraft;
   sound: boolean;
-  soundId: number | null;
+  soundName: LogicSound | null;
   soundPoint: PlaceChoice<'point'> | null;
   page: PageDraft;
   title: string;
@@ -63,7 +63,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     area: null,
     trigger: blankTrigger('reached'),
     sound: false,
-    soundId: null,
+    soundName: null,
     soundPoint: null,
     page: 'none',
     title: said.pageLabel,
@@ -221,10 +221,10 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     ctx,
     'recipe.passage.soundId',
     said.soundId,
-    () => ctx.choices.sounds.map((choice) => ({ id: String(choice.id), label: choice.name })),
-    () => (draft.soundId === null ? '' : String(draft.soundId)),
+    () => ctx.choices.sounds.map((choice) => ({ id: choice.sound, label: choice.label })),
+    () => draft.soundName ?? '',
     (id) => {
-      draft.soundId = ctx.choices.sounds.find((choice) => String(choice.id) === id)?.id ?? draft.soundId;
+      draft.soundName = ctx.choices.sounds.find((choice) => choice.sound === id)?.sound ?? draft.soundName;
     },
   );
   const soundPoint = placeField(ctx, {
@@ -308,7 +308,9 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
   }
   const soundOf = () => {
     const at = liveChoice(ctx, draft.soundPoint);
-    return !draft.sound || draft.soundId === null || at === null ? null : { sound: draft.soundId, point: at };
+    return !draft.sound || draft.soundName === null || at === null
+      ? null
+      : { sound: draft.soundName, point: at };
   };
 
   return {
@@ -340,7 +342,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       if (draft.kind === POINTS && draft.replace && draft.replacement === null)
         parts.push(said.parts.replacement);
       parts.push(...trigger.missing());
-      if (draft.sound && draft.soundId === null) parts.push(said.parts.sound);
+      if (draft.sound && draft.soundName === null) parts.push(said.parts.sound);
       if (draft.sound && liveChoice(ctx, draft.soundPoint) === null) parts.push(said.parts.soundPoint);
       if (pageGone(ctx, draft)) parts.push(own.field.page);
       else if (pageWaits(draft)) parts.push(said.parts.body);

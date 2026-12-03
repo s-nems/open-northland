@@ -1,4 +1,10 @@
-import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import {
+  ANIMAL_AGE_JOBS,
+  type AnimalAge,
+  type LogicSound,
+  NAMED_SEAT_PLAYER,
+  UNTAGGED_GROUP_NUMBER,
+} from '@open-northland/data';
 import {
   type ActionLine,
   ANIMAL_TRAITS,
@@ -57,8 +63,8 @@ export interface SentenceNames {
   /** A `[GfxHouse]` record on its chain, named with its level as the game names it. */
   building(house: string, level: number | null): string;
   stance(stance: 'friend' | 'neutral' | 'enemy'): string;
-  /** The sound bank's own name of the group a script sound id plays. */
-  sound(id: number): string | undefined;
+  /** The sound bank's own name of the group a script sound plays. */
+  sound(sound: LogicSound): string | undefined;
   place(id: string): Place | undefined;
   group(id: string): Group | undefined;
   /** `number` is the rule's run number. */
@@ -209,14 +215,15 @@ function mapText(value: unknown, context: SentenceContext): string {
   return title === undefined ? id : quoted(title, context);
 }
 
-function countText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
+function tintText(value: number, context: SentenceContext): string {
   const { values } = context.vocabulary;
-  if (name === 'tint') return value === NO_TINT ? values.noTint : fill(values.tint, { index: value });
-  if (name === 'sound') {
-    const sound = context.names.sound(value);
-    return sound === undefined ? String(value) : quoted(sound, context);
-  }
-  return String(style.fromOne ? value + 1 : value);
+  return value === NO_TINT ? values.noTint : fill(values.tint, { index: value });
+}
+
+/** A sound by the sound bank's name of its group, else the one the script stores. */
+function soundText(sound: LogicSound, context: SentenceContext): string {
+  const name = context.names.sound(sound);
+  return name === undefined ? sound : quoted(name, context);
 }
 
 /** How a filled field reads in a sentence; `level` stands beside a building. */
@@ -252,7 +259,9 @@ export function slotText(
       case 'infoLine':
         return String(value + FIRST_INFO_LINE);
       case 'count':
-        return countText(name, value, style, context);
+        return String(style.fromOne ? value + 1 : value);
+      case 'tint':
+        return tintText(value, context);
       case 'seat':
       case 'wildSeat':
       case 'everySeat':
@@ -324,6 +333,10 @@ export function slotText(
     case 'map':
     case 'separateMap':
       return mapText(value, context);
+    case 'sound':
+      return soundText(value as LogicSound, context);
+    case 'animalAge':
+      return names.content('job', ANIMAL_AGE_JOBS[value as AnimalAge]);
     case 'stance':
       return value === 'friend' || value === 'neutral' || value === 'enemy' ? names.stance(value) : value;
     default:

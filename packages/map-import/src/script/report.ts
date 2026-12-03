@@ -148,7 +148,10 @@ export type ChangeKind =
    *  half a second earlier or later. */
   | 'roundedTime'
   /** A rule's `debuginfo` longer than a label, cut to one: the player never sees it. */
-  | 'labelCut';
+  | 'labelCut'
+  /** An animal spawned at an age that is neither the adult's nor the young one's job, stored as
+   *  `adult`: the game spawns it grown. */
+  | 'grownAnimal';
 
 /** How the lift of one script went: what it resolved, lost, left out and changed, by reason. */
 export interface ScriptLiftReport {

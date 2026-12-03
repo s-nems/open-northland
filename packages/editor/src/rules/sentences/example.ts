@@ -95,6 +95,11 @@ const EXAMPLE_VALUES = {
   landscapeSize: 8,
   marker: 3,
   infoLine: 0,
+  sound: 'horn',
+  film: 0,
+  overlay: 1,
+  tint: 8,
+  animalAge: 'adult',
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
 /** Fields the example fills otherwise than by their kind: a level the game counts. */

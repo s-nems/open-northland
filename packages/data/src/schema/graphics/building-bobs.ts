@@ -137,12 +137,20 @@ export const BuildingOverlay = BuildingBobBase.extend({
 });
 export type BuildingOverlay = z.infer<typeof BuildingOverlay>;
 
+/** Original behavior: ten individually switchable landscape slots a house's graphics carry;
+ *  unconfirmed on the running original. */
+export const HOUSE_LANDSCAPE_OVERLAY_SLOTS = 10;
+
 /** `gfxoverlaylandscape <level> <slot> <x> <y> <landscape-name>`; enabled by mission state. */
 export const BuildingLandscapeOverlay = z.strictObject({
   tribeId: TypeId,
   typeId: TypeId,
   level: z.number().int().nonnegative(),
-  slot: z.number().int().min(0).max(9),
+  slot: z
+    .number()
+    .int()
+    .min(0)
+    .max(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
   x: z.number().int(),
   y: z.number().int(),
   landscape: z.string().min(1),

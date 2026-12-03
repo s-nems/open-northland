@@ -1,10 +1,15 @@
 import {
+  ANIMAL_AGE_JOBS,
+  CAMPAIGN_FILM_SLOTS,
   decodeOriginalGoal,
   decodeOriginalResult,
+  HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INT32_MAX,
+  logicSoundName,
   MISSION_GOALS,
   MISSION_RESULTS,
   RESULTS_NOT_RUN,
+  VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { type LineScope, lowerFields, lowerGoal, lowerLine, lowerResult } from '../../src/lower/lines.js';
@@ -281,6 +286,35 @@ describe('typed-line table', () => {
       true,
       false,
     ]);
+    const action = (line: object) => ActionLine.safeParse(line).success;
+    const film = (value: number) => action({ kind: 'endMapWithFilm', film: value });
+    expect([film(0), film(CAMPAIGN_FILM_SLOTS - 1), film(CAMPAIGN_FILM_SLOTS)]).toEqual([true, true, false]);
+    const overlay = (value: number) =>
+      action({ kind: 'setBuildingOverlay', buildings: 'go1', overlay: value, shown: true });
+    expect([
+      overlay(0),
+      overlay(HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1),
+      overlay(HOUSE_LANDSCAPE_OVERLAY_SLOTS),
+    ]).toEqual([true, true, false]);
+    const tint = (value: number) => action({ kind: 'tintArea', area: 'a1', tint: value, landOnly: false });
+    expect([tint(0), tint(VERTEX_PALETTE_ENTRIES - 1), tint(VERTEX_PALETTE_ENTRIES)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    const sound = (value: unknown) => action({ kind: 'playSound', sound: value, point: 'p1' });
+    expect([sound('horn'), sound('Horn'), sound(60)]).toEqual([true, false, false]);
+    const age = (value: unknown) =>
+      action({
+        kind: 'spawnAnimal',
+        seat: 'wild',
+        species: 'elk',
+        age: value,
+        point: 'p1',
+        into: 'none',
+        behavior: [],
+      });
+    expect([age('young'), age('adult'), age('adult_animal')]).toEqual([true, true, false]);
   });
 });
 
@@ -590,6 +624,8 @@ describe('lowering a typed line', () => {
     animalTraits: maskNames(ANIMAL_TRAITS, NUMBER),
     chestContents: maskNames(CHEST_CONTENTS, NUMBER),
     buildingTrait: nameOfBit(BUILDING_TRAITS, NUMBER),
+    sound: logicSoundName(NUMBER),
+    animalAge: 'adult',
   };
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
@@ -604,14 +640,16 @@ describe('lowering a typed line', () => {
     if (pick.ringsShort === undefined || range === undefined) return decoded;
     return { ...decoded, [range]: Number(decoded[range]) + pick.ringsShort };
   };
+  /** The job an animal's age stands for, where a line of sevens cannot name it. */
+  const AGE_TOKEN: Readonly<Record<string, string>> = { SetAnimal: ANIMAL_AGE_JOBS.adult };
   /** The original's line of the row: sevens, a stance by its name, and a name where one is read. */
   const tokensOf = (row: readonly string[]) => [
     row[0] ?? '',
-    ...row
-      .slice(1)
-      .flatMap((kind) =>
-        kind === 'point' ? [TOKEN, TOKEN] : kind === 'diplomacyName' ? ['enemy'] : [TOKEN],
-      ),
+    ...row.slice(1).flatMap((kind) => {
+      if (kind === 'point') return [TOKEN, TOKEN];
+      if (kind === 'diplomacyName') return ['enemy'];
+      return [(kind === 'jobName' ? AGE_TOKEN[row[0] ?? ''] : undefined) ?? TOKEN];
+    }),
   ];
   /** The result a line is imported from and lowered as another of its kind, which the game runs alike. */
   const LOWERED_AS: Readonly<Record<string, string>> = {

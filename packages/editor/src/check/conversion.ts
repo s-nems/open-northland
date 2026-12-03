@@ -102,6 +102,7 @@ const CHANGED: Readonly<Record<ChangeKind, ToldChange | null>> = {
   ownerless: null,
   roundedTime: 'roundedTimes',
   labelCut: null,
+  grownAnimal: null,
 };
 const TOLD_ORDER: readonly ToldChange[] = ['neverHolds', 'roundedTimes'];
 

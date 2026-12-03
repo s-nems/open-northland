@@ -62,7 +62,6 @@ export const slots = {
     'Unterkarten gibt es nur im Einzelspiel. Eine andere Karte wird mit der Nummer ihrer Kampagne und ihrer eigenen Nummer angegeben.',
   pair: { campaign: 'Kampagne', mission: 'Karte' },
   sizes: 'Größe 0 bis {largest}',
-  soundId: 'Nr. {id}',
   soundSilent: 'Dieses Geräusch ist im Spiel stumm: Die Daten geben ihm keine Aufnahme.',
   textNote: 'Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
   presets: 'Vorlagen',

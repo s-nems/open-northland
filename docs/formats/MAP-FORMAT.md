@@ -211,7 +211,7 @@ A seat missing from `seats` warns (`script.unlistedSeat`).
 
 A map names pack records by name, never by type id. Each space (`mapContentNames`, `content/names.ts`;
 `contentNameSpaces` in `contract.json`) is format API from release 0.9.0: `tribes` (an animal's
-species too), `jobs` (an animal's age too), `goods`, `vehicles`, `buildings` (house types, in
+species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in
 `houseType`), `houses` (`[GfxHouse]` EditNames at their chain's levels, in `house` with `level`),
 `experienceTracks` (`jobExperience` slugs), `palettes` (`randompalette.ini` recipes), `landscape`
 (`[GfxLandscape]` EditNames), `patterns` (`GfxPattern` EditNames, `ground.names`), `transitions`
@@ -644,6 +644,11 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
 | `landscapeSize` | 0..255; 0 clears the point | |
 | `marker`, `infoLine` | 0..9, 0..4 | |
+| `tint` | 0..255 (`VERTEX_PALETTE_ENTRIES - 1`), a row of the pack's `vertexcolors` palette; 0 takes the tint off | |
+| `film` | 0..15 (`CAMPAIGN_FILM_SLOTS - 1`) | |
+| `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`) | |
+| `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
+| `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
 
 Named forms (`'untagged'`, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -663,11 +668,10 @@ Fields with a meaning their name does not give:
 | `damageBuildingsInArea` | `except` | buildings group the damage spares |
 | `selectPerson` | `followOnly` | camera follows without selecting |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
-| `spawnAnimal` | `age` | `adult_animal` or `baby_animal` |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
-| `tintArea` | `tint`, `landOnly` | row of the pack's `vertexcolors` palette; tint the land cells alone |
-| `endMapWithFilm` | `film` | campaign film number |
-| `playSound` | `sound` | logic sound type of the pack's sound bank |
+| `tintArea` | `landOnly` | tint the land cells alone |
+| `endMapWithFilm` | `film` | number of the campaign's film it ends with |
+| `playSound` | `sound` | the logic sound the pack's sound bank plays a group of clips for |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
 | info line actions | `secondNumber` | what the text's second `%d` prints ("Rule semantics" 16) |
 

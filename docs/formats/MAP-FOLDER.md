@@ -60,6 +60,7 @@ change form as the game reads them; only `roundedTime` changes play:
 | `ExploreArea` with a zero in point or range | `'wholeMap'` |
 | `SetGuiMarker` to (0, 0) | `'clear'` |
 | `ChangeAnimalPlayerIdInArea` amount below 1 | `'all'` |
+| `SetAnimal` of a job neither `adult_animal` nor `baby_animal` | `'adult'` (`grownAnimal`): the game spawns it grown |
 | group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; `'untagged'` in a `peopleOrUntagged` field, where the game reads every person in no group; elsewhere the line is resolved (`untaggedNotRead`) |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |

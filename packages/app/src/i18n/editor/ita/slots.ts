@@ -62,7 +62,6 @@ export const slots = {
     "Le sottomappe si giocano solo in giocatore singolo. Un'altra mappa si indica con il numero della campagna e il suo numero.",
   pair: { campaign: 'Campagna', mission: 'Mappa' },
   sizes: 'dimensione da 0 a {largest}',
-  soundId: 'n. {id}',
   soundSilent: 'Nel gioco questo suono è muto: i dati non gli danno una registrazione.',
   textNote: 'Le traduzioni si aggiungono nella fase «Testi e file».',
   presets: 'Modelli pronti',

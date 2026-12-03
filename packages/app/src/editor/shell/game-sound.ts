@@ -4,7 +4,7 @@ import {
   MUSIC_VARIANTS,
   type MusicManifest,
 } from '@open-northland/audio';
-import { type MapMusic, SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
+import { type LogicSound, type MapMusic, SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
 import { loadMusicManifest } from '../../content/audio/music.js';
 import { contentUrl } from '../../content/url.js';
 import { GLYPH } from '../../hud/dom/icons.js';
@@ -21,10 +21,10 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 
-/** A sound of the game's content the editor plays to the author: what a script's sound id plays, or a
+/** A sound of the game's content the editor plays to the author: what a script's sound plays, or a
  *  map's music piece. */
 export type GameSound =
-  | { readonly kind: 'sound'; readonly id: number }
+  | { readonly kind: 'sound'; readonly sound: LogicSound }
   | { readonly kind: 'music'; readonly piece: MapMusic };
 
 /** What the player does with a sound: nothing, plays it (its file still loading included), or could
@@ -59,7 +59,7 @@ function musicStem(piece: MapMusic): string {
 }
 
 const keyOf = (sound: GameSound): string =>
-  sound.kind === 'sound' ? `sound:${sound.id}` : `music:${sound.piece}`;
+  sound.kind === 'sound' ? `sound:${sound.sound}` : `music:${sound.piece}`;
 
 /**
  * The player over the content: a sound id plays the first clip `clips` gives it, in the lossless encoding
@@ -68,7 +68,7 @@ const keyOf = (sound: GameSound): string =>
  * outside the game's mixer. A file the browser cannot fetch or play ends as a failure of its sound.
  */
 export function createGameSoundPlayer(
-  clips: (id: number) => readonly string[],
+  clips: (sound: LogicSound) => readonly string[],
   manifest: () => Promise<MusicManifest | null> = loadMusicManifest,
 ): GameSoundPlayer {
   const listeners = new Set<() => void>();
@@ -143,7 +143,7 @@ export function createGameSoundPlayer(
       );
       return;
     }
-    const [clip] = clips(sound.id);
+    const [clip] = clips(sound.sound);
     start(
       asked,
       key,
@@ -154,7 +154,7 @@ export function createGameSoundPlayer(
   };
 
   return {
-    has: (sound) => sound.kind === 'music' || clips(sound.id).length > 0,
+    has: (sound) => sound.kind === 'music' || clips(sound.sound).length > 0,
     toggle(sound) {
       if (current === keyOf(sound)) stop();
       else play(sound);

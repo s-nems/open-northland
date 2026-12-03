@@ -272,7 +272,7 @@ const mainScript = {
               kind: 'spawnAnimal',
               seat: 'wild',
               species: 'elk',
-              age: 'grown',
+              age: 'adult',
               point: 'p2',
               into: 'go32',
               behavior: [],

@@ -8,6 +8,15 @@ export const UNTAGGED_GROUP_NUMBER = 0;
  *  matches' ids alone for (reading), which `BuildHouses` and `BuildVehicles` follow here. */
 export const KEEP_GROUP_NUMBER = 12345;
 
+/** The ages a script spawns an animal at. */
+export const ANIMAL_AGES = ['adult', 'young'] as const;
+export type AnimalAge = (typeof ANIMAL_AGES)[number];
+/** The `jobtypes.ini` job an animal of each age holds. */
+export const ANIMAL_AGE_JOBS: Readonly<Record<AnimalAge, string>> = {
+  adult: 'adult_animal',
+  young: 'baby_animal',
+};
+
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];
 

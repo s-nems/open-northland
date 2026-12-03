@@ -56,7 +56,7 @@ import {
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
 const SOURCE_LINES = 49_160;
-const DROPPED_ACTIONS = 69;
+const DROPPED_ACTIONS = 72;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -139,13 +139,13 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 69 source actions
+    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 72 source actions
     // the game cannot act on are left out.
     expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
 
   it.runIf(hasScriptLiftReports())(
-    'resolve only the source lines of four reasons, each as the import names it',
+    'resolve only the source lines of five reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
@@ -156,6 +156,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
         untaggedNotRead: 33,
         // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
         nameUnresolved: 1,
+        // Three sounds of codes the game names no sound by: 195, 254 and 5663.
+        valueOutOfRange: 3,
       });
       const resolved = [...reports.values()].flatMap((report) => report.resolvedLines);
       const became = (how: string) => resolved.filter((line) => line.became === how).length;

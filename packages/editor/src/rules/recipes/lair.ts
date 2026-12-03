@@ -10,7 +10,7 @@ export const LAIR_RANGE = 25;
  *  lair alone decides how many there are. */
 const LAIR_TRAITS: readonly AnimalTrait[] = ['fixedPlace', 'neverBreeds', 'staysClose'];
 /** A lair's animal comes grown. */
-const GROWN = 'adult_animal';
+const GROWN = 'adult';
 
 /** What „Legowisko zwierząt” asks. */
 interface AnimalLair {

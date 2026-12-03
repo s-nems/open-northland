@@ -1,4 +1,6 @@
 import {
+  CAMPAIGN_FILM_SLOTS,
+  HOUSE_LANDSCAPE_OVERLAY_SLOTS,
   INT32_MAX,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
@@ -31,8 +33,6 @@ import type { SentenceNames } from './sentences/values.js';
 export const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names, {@link NO_TINT} taking the tint off. */
 const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
-/** The job an animal of `spawnAnimal` takes for its age. */
-const AGE_FIELD = { kind: 'spawnAnimal', field: 'age' } as const;
 /** The good `equipPeople` gives, which a slot of a person's equipment takes. */
 const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
@@ -78,11 +78,11 @@ interface NumberPick extends Bounds {
 export type SlotPick =
   // A seat, with the named form of script player 20 it may hold.
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
-  | { readonly kind: 'tribe' | 'species' | 'age' | 'house' | 'landscape' }
+  | { readonly kind: 'tribe' | 'species' | 'age' | 'sound' | 'house' | 'landscape' }
   | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
   // A limit also takes `all`.
-  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' | 'limit' })
+  | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'limit' })
   // A weather density, stored in steps of `step` and typed as their count.
   | (Bounds & { readonly kind: 'density'; readonly step: number })
   | {
@@ -120,17 +120,9 @@ const number = (min: number, max: number, fromOne = false): NumberPick => ({
   fromOne,
 });
 
-/** A typed value of `kind` from 0 to the largest number a field holds. */
-const upTo = <Kind extends 'time' | 'sound'>(kind: Kind) => ({ kind, min: 0, max: INT32_MAX });
-
-/** What a count field takes: a sound or a tint by its row of the game's table, else a number, which a
- *  condition waits for from one. */
+/** What a count field takes: a number, which a condition waits for from one. */
 function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
   switch (name) {
-    case 'sound':
-      return upTo('sound');
-    case 'tint':
-      return { kind: 'tint', ...TINT };
     case 'amount':
     case 'count':
       // A condition asked for none holds at once, which no author means.
@@ -179,9 +171,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'tribe':
       return { kind: row.optional?.[name] === SEAT_TRIBE ? 'tribe' : 'species' };
     case 'job':
-      return slot.line.kind === AGE_FIELD.kind && name === AGE_FIELD.field
-        ? { kind: 'age' }
-        : { kind: 'content', content: 'job' };
+      return { kind: 'content', content: 'job' };
+    case 'animalAge':
+      return { kind: 'age' };
+    case 'sound':
+      return { kind: 'sound' };
     case 'good':
       return slot.line.kind === EQUIP_FIELD.kind && name === EQUIP_FIELD.field
         ? { kind: 'content', content: 'equipment' }
@@ -206,7 +200,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'range':
       return { kind: 'range', min: 0, max: RANGE_MAX };
     case 'seconds':
-      return upTo('time');
+      return { kind: 'time', min: 0, max: INT32_MAX };
     case 'people':
     case 'peopleOrUntagged':
     case 'vehicles':
@@ -248,6 +242,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'chests' };
     case 'marker':
       return number(0, MISSION_GUI_MARKERS - 1);
+    case 'film':
+      return number(0, CAMPAIGN_FILM_SLOTS - 1);
+    case 'overlay':
+      return number(0, HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1);
+    case 'tint':
+      return { kind: 'tint', ...TINT };
     case 'buildingTrait':
       return { kind: 'buildingTrait', min: 0, max: MASK_BITS - 1 };
     case 'infoLine':

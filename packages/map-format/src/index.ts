@@ -189,6 +189,7 @@ export {
   LANDSCAPE_SIZE_MAX,
   LINE_CHOICES,
   LINE_TARGETS,
+  LINE_VALUES,
   type LineField,
   type LinePick,
   type LineValue,

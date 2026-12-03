@@ -292,11 +292,8 @@ export function slotChoices(
     case 'map':
       return pick.separate ? null : subMaps(source);
     case 'sound':
-      return choices.sounds.map(({ id, name }) => ({
-        label: name,
-        detail: formatMessage(slots.soundId, { id }),
-        value: id,
-      }));
+      // The sound bank's name beside the one the script stores.
+      return choices.sounds.map(({ sound, label }) => ({ label, detail: sound, value: sound }));
     case 'size':
     case 'number':
     case 'density':

@@ -1,5 +1,14 @@
 import { buildSoundIndex } from '@open-northland/audio';
-import { CHEST_KINDS, CHEST_LANDSCAPE_SLUG, type ContentSet, type EquipCategory } from '@open-northland/data';
+import {
+  ANIMAL_AGE_JOBS,
+  ANIMAL_AGES,
+  CHEST_KINDS,
+  CHEST_LANDSCAPE_SLUG,
+  type ContentSet,
+  type EquipCategory,
+  type LogicSound,
+  logicSoundName,
+} from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { compareLabels } from '../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
@@ -48,11 +57,11 @@ export interface PeopleJobs {
   readonly jobs: readonly ContentChoice[];
 }
 
-/** A script sound id, the sound bank's own name of the group that plays it and the group's clips, one
- *  of which a play picks; none for a group the data leaves silent. */
+/** A script sound, the sound bank's own name of the group that plays it, else its own, and the group's
+ *  clips, one of which a play picks; none for a group the data leaves silent. */
 export interface SoundChoice {
-  readonly id: number;
-  readonly name: string;
+  readonly sound: LogicSound;
+  readonly label: string;
   readonly clips: readonly string[];
 }
 
@@ -87,7 +96,7 @@ export interface ContentChoices {
   readonly peopleJobs: readonly PeopleJobs[];
   /** The slot of a person's equipment `good` fills; undefined for a good no slot takes. */
   equipSlot(good: string): EquipCategory | undefined;
-  /** The jobs an animal takes for its age. */
+  /** The ages an animal spawns at. */
   readonly ages: readonly ContentChoice[];
   readonly vehicles: readonly ContentChoice[];
   readonly goods: readonly ContentChoice[];
@@ -130,8 +139,8 @@ export function repeatedNames(list: readonly ContentChoice[]): ReadonlySet<strin
   return repeated;
 }
 
-/** The jobs `jobtypes.ini` gives an animal for its age, young then grown. */
-const ANIMAL_AGES: readonly string[] = ['baby_animal', 'adult_animal'];
+/** The jobs `jobtypes.ini` gives an animal for its age, which no person takes. */
+const AGE_JOBS: readonly string[] = Object.values(ANIMAL_AGE_JOBS);
 
 /** The section of `job` among the jobs of a line that gives people, by its role in the content: a
  *  soldier class, a child, a hero or a vehicle's job, else a grown civilian or trade. */
@@ -175,10 +184,10 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
   );
   const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
-  // The clips each sound id plays, as the game's sound bank binds them.
+  // The clips each logic sound plays, as the game's sound bank binds them.
   const sounds = buildSoundIndex(content.sounds, [], []).groupsByLogicSoundType;
   const jobs = choices('job', [
-    ...new Set(content.jobs.map((job) => job.id).filter((slug) => !ANIMAL_AGES.includes(slug))),
+    ...new Set(content.jobs.map((job) => job.id).filter((slug) => !AGE_JOBS.includes(slug))),
   ]);
   const equipSlots = new Map(
     content.goods.flatMap(({ id, equip }) => (equip === undefined ? [] : [[id, equip.category] as const])),
@@ -248,10 +257,10 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     jobs,
     peopleJobs: peopleJobs(content, jobs),
     equipSlot: (good) => equipSlots.get(good),
-    ages: ANIMAL_AGES.filter((slug) => content.jobs.some((job) => job.id === slug)).map((slug) => ({
-      slug,
-      name: names.content('job', slug),
-    })),
+    // An age reads as the content's name of the job an animal of that age holds.
+    ages: ANIMAL_AGES.filter((age) => content.jobs.some((job) => job.id === ANIMAL_AGE_JOBS[age])).map(
+      (age) => ({ slug: age, name: names.content('job', ANIMAL_AGE_JOBS[age]) }),
+    ),
     vehicles: choices(
       'vehicleType',
       vehicles.map((vehicle) => vehicle.id),
@@ -289,6 +298,9 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     }),
     sounds: [...sounds]
       .sort(([a], [b]) => a - b)
-      .map(([id, clips]) => ({ id, name: names.sound(id) ?? String(id), clips })),
+      .flatMap(([code, clips]) => {
+        const sound = logicSoundName(code);
+        return sound === undefined ? [] : [{ sound, label: names.sound(sound) ?? sound, clips }];
+      }),
   };
 }

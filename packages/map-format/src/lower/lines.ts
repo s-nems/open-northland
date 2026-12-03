@@ -1,5 +1,19 @@
-import type { MissionGoal, MissionNameRef, MissionPoint, MissionResult } from '@open-northland/data';
-import { INT32_MAX, KEEP_GROUP_NUMBER, NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import type {
+  AnimalAge,
+  LogicSound,
+  MissionGoal,
+  MissionNameRef,
+  MissionPoint,
+  MissionResult,
+} from '@open-northland/data';
+import {
+  ANIMAL_AGE_JOBS,
+  INT32_MAX,
+  KEEP_GROUP_NUMBER,
+  logicSoundCode,
+  NAMED_SEAT_PLAYER,
+  UNTAGGED_GROUP_NUMBER,
+} from '@open-northland/data';
 import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import type { Group, Place } from '../script/document.js';
 import {
@@ -192,6 +206,12 @@ function lowerField(
     case 'buildingTrait':
       params[first] = bitOfName(BUILDING_TRAITS, String(value));
       return;
+    case 'sound':
+      params[first] = logicSoundCode(value as LogicSound);
+      return;
+    case 'animalAge':
+      params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);
+      return;
     case 'house':
     case 'landscape':
     case 'stance':
@@ -204,6 +224,9 @@ function lowerField(
     case 'landscapeSize':
     case 'marker':
     case 'infoLine':
+    case 'film':
+    case 'overlay':
+    case 'tint':
       params[first] = value;
       return;
     case 'casualtyTally':

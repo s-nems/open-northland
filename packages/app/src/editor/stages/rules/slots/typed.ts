@@ -84,7 +84,6 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
       return spec(pick, { clock: true, hint: slots.timeNote }).element;
     case 'tint':
       return spec(pick, { hint: formatMessage(slots.tintNote, { max: pick.max }) }).element;
-    case 'sound':
     case 'limit':
       return spec(pick).element;
     case 'density':

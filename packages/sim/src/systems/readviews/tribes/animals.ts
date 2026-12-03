@@ -1,4 +1,4 @@
-import type { AnimalType, ContentSet } from '@open-northland/data';
+import { ANIMAL_AGE_JOBS, type AnimalType, type ContentSet } from '@open-northland/data';
 import { contentIndex } from '../../../core/content-index.js';
 
 /**
@@ -85,8 +85,8 @@ export function animalBabyHitpoints(content: ContentSet, tribeType: number): num
   return animal === null ? null : animal.hitpointsBaby;
 }
 
-/** The `jobtypes.ini` job of a young animal; `adult_animal` grows from it. */
-const YOUNG_ANIMAL_JOB = 'baby_animal';
+/** The `jobtypes.ini` job of a young animal; the adult's grows from it. */
+const YOUNG_ANIMAL_JOB = ANIMAL_AGE_JOBS.young;
 
 /** Whether `jobType` is the age a young animal holds, which a script spawns an animal at. */
 export function isYoungAnimalJob(content: ContentSet, jobType: number): boolean {

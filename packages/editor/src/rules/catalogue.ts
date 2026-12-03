@@ -167,7 +167,7 @@ export const TRIBE_FIELD = 'tribe';
  *  hide at rest. */
 const SPAWN_PARTS = { tribe: SEAT_TRIBE, into: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
-const ADULT_ANIMAL = 'adult_animal';
+const ADULT_ANIMAL = 'adult';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
 const SINGLE_SIZE = 1;
 const CLEARING_SIZE = 0;

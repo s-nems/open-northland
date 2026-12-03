@@ -62,7 +62,6 @@ export const slots = {
     'Mapy podrzędne działają tylko w grze jednoosobowej. Inną mapę podaje się numerem kampanii i numerem mapy.',
   pair: { campaign: 'Kampania', mission: 'Mapa' },
   sizes: 'rozmiar od 0 do {largest}',
-  soundId: 'nr {id}',
   soundSilent: 'W grze ten dźwięk jest cichy: dane nie dają mu nagrania.',
   textNote: 'Tłumaczenia dodasz w etapie Teksty i pliki.',
   presets: 'Gotowe zestawy',

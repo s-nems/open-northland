@@ -22,7 +22,7 @@ describe('„Otwórz przejście”', () => {
           replacement: null,
         },
         trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
-        sound: { sound: 12, point: { held: 'p1' } },
+        sound: { sound: 'farmerScythe', point: { held: 'p1' } },
         page: null,
       },
       NAMES,
@@ -36,7 +36,7 @@ describe('„Otwórz przejście”', () => {
       actions: [
         { kind: 'removeObject', point: made[0]?.id },
         { kind: 'removeObject', point: made[1]?.id },
-        { kind: 'playSound', sound: 12, point: 'p1' },
+        { kind: 'playSound', sound: 'farmerScythe', point: 'p1' },
       ],
     });
   });

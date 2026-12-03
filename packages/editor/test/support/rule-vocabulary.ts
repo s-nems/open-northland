@@ -221,7 +221,7 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     content: (kind, name) => `${kind}:${name}`,
     building: (house, level) => `${house} L${level ?? '?'}`,
     stance: (stance) => stance,
-    sound: (id) => (id === 56 ? 'Magic Horn' : undefined),
+    sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),
     place: (id) =>
       ({
         p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },
