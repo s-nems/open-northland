@@ -82,6 +82,31 @@ describe('the entries of a slot list', () => {
     expect(house(null)?.map((entry) => entry.detail)).toEqual(['viking', 'frank', 'frank']);
   });
 
+  it('lists the closed chests apart from the other objects, and names what each contents type hands out', async () => {
+    const from = await source();
+    const landscapes = [
+      { slug: 'chest wooden', name: 'chest wooden', largest: 1 },
+      { slug: 'tree pine', name: 'tree pine', largest: 3 },
+    ];
+    const choices = { ...from.choices, landscapes, chests: ['chest wooden'] };
+    const laid = { ...from, choices };
+    const chest = { list: 'actions', line: blankResult('placeChest') } as const;
+    expect(slotChoices({ kind: 'chest' }, laid, chest)).toEqual([
+      { label: 'chest wooden', value: 'chest wooden' },
+    ]);
+    expect(slotChoices({ kind: 'landscape' }, laid)?.map((entry) => entry.value)).toEqual(['tree pine']);
+    const contents = slotChoices({ kind: 'chestType' }, laid, chest);
+    expect(contents?.find((entry) => entry.value === 'empty')).toEqual({
+      label: 'nic (pusta skrzynia)',
+      detail: 'empty',
+      value: 'empty',
+    });
+    expect(contents?.find((entry) => entry.value === 'wolves')).toMatchObject({
+      label: 'wolves',
+      detail: 'wolves',
+    });
+  });
+
   it('adds the named form of player 20 only where the field takes it', async () => {
     const from = await source();
     const every = slotChoices({ kind: 'seat', form: 'every' }, from);

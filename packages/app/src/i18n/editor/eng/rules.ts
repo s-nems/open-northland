@@ -477,6 +477,7 @@ export const rules = {
       behavior: 'behaviour',
       buildings: 'building group',
       chestContents: 'chest contents',
+      contents: 'contents',
       density: 'density',
       destination: 'destination',
       film: 'film',
@@ -741,6 +742,10 @@ export const rules = {
         place: 'place object {object} at point {point}[, size {size}]',
         force: 'place object {object} at point {point}[, size {size}], even on taken ground',
         clear: 'remove the object at point {point} (size 0)',
+      },
+      placeChest: {
+        place: 'place chest {object} at point {point}, holding: {contents}',
+        force: 'place chest {object} at point {point}, holding: {contents}, even on taken ground',
       },
       removeGroup: {
         people: 'the people of group {group} vanish from the map (not counted as killed)',
@@ -1022,6 +1027,7 @@ export const rules = {
       density: '{percent}%',
       tint: 'no. {index} of the tint palette',
       noTint: 'none, the ground’s own colour',
+      emptyChest: 'nothing (an empty chest)',
       campaignMap: '{mission} of campaign {campaign}',
       noText: '(no text)',
       list: ', ',

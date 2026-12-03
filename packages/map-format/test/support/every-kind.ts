@@ -1,4 +1,4 @@
-import { LOGIC_SOUND_NAMES, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { CHEST_TYPE_NAMES, LOGIC_SOUND_NAMES, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { WEATHER_DENSITY_STEP } from '../../src/script/lines.js';
 import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
 
@@ -33,7 +33,21 @@ const everySound = {
   conditions: [{ kind: 'always' }],
   actions: LOGIC_SOUND_NAMES.map((sound) => ({ kind: 'playSound', sound, point: 'p1' })),
 };
-const rules = [...everyKind, everySound];
+/** A rule that lays a chest of every contents type, every other one by force. */
+const everyChest = {
+  id: 'r167',
+  label: 'placeChest every contents type',
+  require: 'all',
+  conditions: [{ kind: 'always' }],
+  actions: CHEST_TYPE_NAMES.map((contents, at) => ({
+    kind: 'placeChest',
+    point: 'p1',
+    object: 'chest wooden',
+    contents,
+    force: at % 2 === 0,
+  })),
+};
+const rules = [...everyKind, everySound, everyChest];
 
 const script = {
   header: header('script'),

@@ -53,6 +53,8 @@ export interface ScriptNames {
   isHome(name: string, level: number): boolean;
   /** The `[GfxLandscape]` EditName `name` names. */
   landscape(name: string): string | undefined;
+  /** Whether the `[GfxLandscape]` EditName `name` is a closed chest's. */
+  isChest(name: string): boolean;
   /** The animal tribe `name` names, with or without a living record. */
   species(name: string): string | undefined;
   /** The `jobExperience` slug of track `typeId`. */
@@ -65,8 +67,10 @@ export interface ScriptNames {
   playedIds(tribe: number, job: number): { readonly tribe: number; readonly job: number };
 }
 
-/** The names of `rows`, built once for every map a conversion lifts. */
-export function scriptNames(rows: ConversionJoinRows): ScriptNames {
+/** The names of `rows`, built once for every map a conversion lifts; `chests` are the EditNames of the
+ *  closed chests. */
+export function scriptNames(rows: ConversionJoinRows, chests: readonly string[]): ScriptNames {
+  const chestNames = new Set(chests);
   // An original spells a record as the original or as an older pack did.
   const joins = contentJoins(rows, LEGACY_SPELLINGS, CONTENT_NAME_ALIASES);
   const tribe = nameTable(rows.tribes, (name) => joins.tribe(name) ?? joins.species(name));
@@ -98,6 +102,7 @@ export function scriptNames(rows: ConversionJoinRows): ScriptNames {
       const editName = landscapeNames.get(index);
       return faithful(editName !== undefined && joins.landscape(editName) === index ? editName : undefined);
     },
+    isChest: (name) => chestNames.has(name),
     species: (name) => {
       const animal = (spelled: string) => joins.species(spelled) ?? joins.ambientSpecies(spelled);
       const typeId = animal(name);

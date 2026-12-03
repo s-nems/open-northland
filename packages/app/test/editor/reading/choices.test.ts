@@ -12,6 +12,7 @@ const NAMES: ContentNames = {
   building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
+  chestType: () => undefined,
 };
 const slugs = (list: readonly { readonly slug: string }[]) => list.map((choice) => choice.slug);
 

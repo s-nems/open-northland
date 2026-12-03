@@ -5450,6 +5450,50 @@
                         },
                         "required": ["kind", "people", "good"],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "placeChest"
+                          },
+                          "point": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/PointId"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "object": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Label"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contents": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/ChestType"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "force": {
+                            "type": ["boolean", "null"]
+                          }
+                        },
+                        "required": ["kind", "point", "object", "contents", "force"],
+                        "additionalProperties": false
                       }
                     ]
                   },
@@ -7344,6 +7388,21 @@
       },
       "required": ["campaign", "mission"],
       "additionalProperties": false
+    },
+    "ChestType": {
+      "type": "string",
+      "enum": [
+        "smallNourishingPotion", "largeNourishingPotion", "smallStaminaPotion", "largeStaminaPotion",
+        "smallHealingPotion", "largeHealingPotion", "nourishingAmulet", "staminaAmulet",
+        "strengthAmulet", "defenseAmulet", "precisionAmulet", "windAmulet", "empty", "food",
+        "largeNourishingPotions", "largeStaminaPotions", "largeHealingPotions", "chainMail",
+        "plateArmor", "shoes", "indulgence", "anyHousePaper", "towerPaper", "templePaper",
+        "barracksPaper", "warehousePaper", "smallDwellingPaper", "largeDwellingPaper", "wellPaper",
+        "farmPaper", "millPaper", "bakeryPaper", "headquartersPaper", "schoolPaper",
+        "smithyPaperAndSmith", "alchemistHut1PaperAndDruid", "coinMintPaperAndCoinMaker",
+        "alchemistHut2PaperAndDruid", "armoryPaperAndArmorer", "wolves", "catapult", "civilians",
+        "women", "swordsmen", "archers", "lions", "nothing"
+      ]
     },
     "ConditionId": {
       "type": "string",

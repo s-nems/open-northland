@@ -480,6 +480,7 @@ export const rules = {
       behavior: 'Verhalten',
       buildings: 'Gebäudegruppe',
       chestContents: 'Inhalt der Kiste',
+      contents: 'Inhalt',
       density: 'Dichte',
       destination: 'Ziel',
       film: 'Film',
@@ -755,6 +756,10 @@ export const rules = {
         place: 'setze Objekt {object} am Punkt {point}[, Größe {size}]',
         force: 'setze Objekt {object} am Punkt {point}[, Größe {size}], auch an einer belegten Stelle',
         clear: 'entferne das Objekt am Punkt {point} (Größe 0)',
+      },
+      placeChest: {
+        place: 'setze Kiste {object} am Punkt {point}, Inhalt: {contents}',
+        force: 'setze Kiste {object} am Punkt {point}, Inhalt: {contents}, auch an einer belegten Stelle',
       },
       removeGroup: {
         people:
@@ -1034,6 +1039,7 @@ export const rules = {
       density: '{percent} %',
       tint: 'Nr. {index} der Farbpalette',
       noTint: 'keine, die eigene Farbe des Bodens',
+      emptyChest: 'nichts (eine leere Kiste)',
       campaignMap: '{mission} aus Kampagne {campaign}',
       noText: '(kein Text)',
       list: ', ',

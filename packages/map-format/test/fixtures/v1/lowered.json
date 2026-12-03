@@ -6235,6 +6235,491 @@
               ],
               "successfullIf": 0,
               "visible": false
+            },
+            {
+              "active": false,
+              "debugName": "placeChest every contents type",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 1,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 2,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 3,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 4,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 5,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 6,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 7,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 8,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 9,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 10,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 11,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 12,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 13,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 20,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 21,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 22,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 23,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 24,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 25,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 26,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 50,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 51,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 52,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 53,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 54,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 55,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 56,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 57,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 60,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 61,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 62,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 63,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 64,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 65,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 70,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 71,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 72,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 73,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 74,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 90,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 91,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 92,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 93,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 94,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 95,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": false,
+                  "landscape": "chest wooden",
+                  "level": 96,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                },
+                {
+                  "flag": true,
+                  "landscape": "chest wooden",
+                  "level": 100,
+                  "opcode": "SetLandscape",
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  }
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
             }
           ],
           "modules": {
@@ -6569,7 +7054,7 @@
       }
     },
     "subMaps": {},
-    "verdict": "plays"
+    "verdict": ["contentNames.missing"]
   },
   "bare_fjord": {
     "main": {

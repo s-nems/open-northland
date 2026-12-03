@@ -339,7 +339,7 @@ of each.
 | 1 | `SetHuman` | `spawnPeople` (`count` 1) | 1, 3, 4, 16, 17, 10, 29 | spawn one human at the point with the id and behaviour flags | sim | 2067 |
 | 2 | `SetVehicle` | `spawnVehicle` | 1, 3, 5, 16, 17, 12, 30 | spawn a vehicle with the id; with the captain flag also spawn its commander of the type's `logiccommander` trade at the door, carrying the vehicle's id, attach and board it, and take the human back when either is refused ([VEHICLES.md](VEHICLES.md#map-scripts)) | sim | 154 |
 | 3 | `SetHouse` | `spawnBuilding` | 1, 19, 8, 20, 16, 17, 14 | place a house of the named type at the nearest buildable spot within 12 points, finished when the built flag is set and as a construction site when it is 0, with the id; warns when no spot exists | sim | 30 |
-| 4 | `SetLandscape` | `placeObject` | 16, 17, 18, 8, 32 | lay the named graphic at the point at the given size, replacing what is anchored there; size 0 clears the point, and the force flag skips the free-ground check (rules below) | both | 760 |
+| 4 | `SetLandscape` | `placeObject`, `placeChest` (a closed chest) | 16, 17, 18, 8, 32 | lay the named graphic at the point at the given size, replacing what is anchored there; size 0 clears the point, and the force flag skips the free-ground check (rules below) | both | 760 |
 | 5 | `RemoveHumans` | `removeGroup` (people) | 10 | remove every human with the id, silently (no death statistics, no cadaver); id 0 removes every human without an id, of every player | sim | 96 |
 | 6 | `RemoveVehicles` | `removeGroup` (vehicles) | 12 | remove every vehicle with the id, no wreck and no spill; a crew steps onto a door on land | sim | 16 |
 | 7 | `RemoveHouses` | `removeGroup` (buildings) | 14 | remove every house with the id | sim | 3 |
@@ -479,7 +479,9 @@ the line lowers to the unbracketed one. `groupNear` of a people group near a veh
 `removeObjectsInArea` of `all` stores the circle the other removals clear and lowers its `range` one
 wider, since its result clears strictly inside it. `ChangeHumanObjectIdInArea` and
 `ChangeMissionIdOfHumanInRange` share `groupPeopleInArea`, which lowers as the first and is imported
-from either. `CloseMap` has no kind (`RESULTS_NOT_RUN`).
+from either. `placeChest` lowers to `SetLandscape` with its contents' number as the size, and a
+`SetLandscape` line of a closed chest whose size the chest table names is imported as one.
+`CloseMap` has no kind (`RESULTS_NOT_RUN`).
 
 ## Human behaviour flags
 
@@ -1109,7 +1111,9 @@ sprite; ordinary maps keep the existing collision path.
   `RemoveLandscape` first.
 
 The shipped scripts set the force flag on most lines. Chest sizes reach 96 although their
-graphics have one frame state: the size cannot generally mean a frame number.
+graphics have one frame state: the size cannot generally mean a frame number. On a closed chest's
+graphic the size is the chest's type, a number of the chest table, as a map chest's level is; a
+`placeChest` line names it.
 
 `SetVertexColor point range index` stores one palette index per map cell. The point's cell takes it,
 and so do `range >> 1` less one rings of cells around it, clipped to the map; the index is the low

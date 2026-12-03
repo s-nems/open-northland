@@ -649,6 +649,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `overlay` | 0..9 (`HOUSE_LANDSCAPE_OVERLAY_SLOTS - 1`) | |
 | `sound` | a name of `LOGIC_SOUND_NAMES` (`packages/data/src/missions/sounds.ts`): the tail of a `logicdefines.inc` sound define in camelCase, `'horn'` for `..._HORN` | its code, 1..119 |
 | `animalAge` | `'adult' \| 'young'` | the job `adult_animal` or `baby_animal` |
+| `chestType` | a name of the chest table (`CHEST_TYPES`), as a terrain chest's `contents` | its number |
 
 Named forms (`'untagged'`, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
@@ -669,6 +670,7 @@ Fields with a meaning their name does not give:
 | `selectPerson` | `followOnly` | camera follows without selecting |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
+| `placeChest` | `object`, `contents`, `force` | a closed chest's graphic; what it hands out; as `placeObject` |
 | `tintArea` | `landOnly` | tint the land cells alone |
 | `endMapWithFilm` | `film` | number of the campaign's film it ends with |
 | `playSound` | `sound` | the logic sound the pack's sound bank plays a group of clips for |

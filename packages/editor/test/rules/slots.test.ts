@@ -43,6 +43,12 @@ describe('what a slot takes', () => {
     expect(slotPick(action(blankResult('setScreenMarker')), 'marker')).toMatchObject({ min: 0, max: 9 });
   });
 
+  it('lists the closed chests for the object of a chest line, and other objects for an object line', () => {
+    expect(slotPick(action(blankResult('placeChest')), 'object')).toEqual({ kind: 'chest' });
+    expect(slotPick(action(blankResult('placeChest')), 'contents')).toEqual({ kind: 'chestType' });
+    expect(slotPick(action(blankResult('placeObject')), 'object')).toEqual({ kind: 'landscape' });
+  });
+
   it('reads the place, group and seat kinds the field holds', () => {
     expect(slotPick(action(blankResult('revealArea')), 'area')).toEqual({
       kind: 'place',

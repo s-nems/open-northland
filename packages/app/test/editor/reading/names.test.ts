@@ -12,6 +12,7 @@ const CONTENT: ContentNames = {
   building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
+  chestType: () => undefined,
 };
 
 /** The fixture's rules script, seat 2 named by the text `t1` („Witaj”, Polish only). */

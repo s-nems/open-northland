@@ -100,6 +100,8 @@ const SHARED_ACTIONS = [
 ];
 /** The result of that kind a line is imported from and never lowered to. */
 const IMPORTED_ONLY = ['ChangeMissionIdOfHumanInRange'];
+/** The action kinds that run the result of another kind, by the result. */
+const RUNS_ANOTHER_KIND = { placeChest: 'SetLandscape' };
 /** The kinds whose name by the scheme is the original's, but for the case of its first letter. */
 const NAMED_AS_THE_ORIGINAL = [
   'addTributeGoods',
@@ -115,7 +117,7 @@ const GROUP_FIELD_NAMES = ['group', 'otherGroup'];
 const REFUSED_BOOLEAN_NAMES = ['on', 'flag', 'value'];
 
 const conditions: readonly string[] = Object.values(CONDITION_KINDS);
-const actions: readonly string[] = Object.values(ACTION_KINDS);
+const actions: readonly string[] = [...Object.values(ACTION_KINDS), ...Object.keys(RUNS_ANOTHER_KIND)];
 
 describe('rule line kind names', () => {
   it("names every goal and result the game runs, the original's and ours, and stores no other kind", () => {
@@ -143,8 +145,12 @@ describe('rule line kind names', () => {
     ];
     expect(picked(GOAL_PICKS, CONDITION_KINDS).sort()).toEqual([...goals].sort());
     expect(picked(RESULT_PICKS, ACTION_KINDS).sort()).toEqual(
-      results.filter((name) => !IMPORTED_ONLY.includes(name)).sort(),
+      [...results.filter((name) => !IMPORTED_ONLY.includes(name)), ...Object.keys(RUNS_ANOTHER_KIND)].sort(),
     );
+    for (const [kind, opcode] of Object.entries(RUNS_ANOTHER_KIND))
+      expect(RESULT_PICKS[kind as keyof typeof RUNS_ANOTHER_KIND].map((pick) => pick.opcode)).toEqual([
+        opcode,
+      ]);
     expect(Object.keys(GOAL_IMPORTS).sort()).toEqual([...goals].sort());
     expect(Object.keys(RESULT_IMPORTS).sort()).toEqual([...results].sort());
   });

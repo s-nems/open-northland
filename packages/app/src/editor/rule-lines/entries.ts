@@ -1,4 +1,4 @@
-import { NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { CHEST_TYPE_NAMES, NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
   doneAtStart,
   GAP,
@@ -53,6 +53,8 @@ export interface ChoiceSource {
 }
 
 const SEAT_FIELD = 'seat';
+/** The field that names the graphic of the chest whose contents a line names. */
+const CHEST_OBJECT_FIELD = 'object';
 const LEVEL_FIELD = 'level';
 
 /** A content list by name; a name two entries share shows the entry's own name in the content beside it. */
@@ -249,11 +251,27 @@ export function slotChoices(
     case 'house':
       return houses(source, slot === null ? null : storedIn(slot.line, SEAT_FIELD));
     case 'landscape':
-      return choices.landscapes.map(({ slug, largest }) => ({
-        label: reading.names.content('landscape', slug),
-        detail: formatMessage(slots.sizes, { largest }),
-        value: slug,
+    case 'chest': {
+      // A chest is laid with its contents, so only the line that names them takes one.
+      const chest = pick.kind === 'chest';
+      return choices.landscapes
+        .filter(({ slug }) => choices.chests.includes(slug) === chest)
+        .map(({ slug, largest }) => ({
+          label: reading.names.content('landscape', slug),
+          ...(chest ? {} : { detail: formatMessage(slots.sizes, { largest }) }),
+          value: slug,
+        }));
+    }
+    case 'chestType': {
+      // What the chest of the line hands out, beside the name the script stores.
+      const object = slot === null ? null : storedIn(slot.line, CHEST_OBJECT_FIELD);
+      const chest = typeof object === 'string' ? object : null;
+      return CHEST_TYPE_NAMES.map((contents) => ({
+        label: reading.names.chestType(contents, chest) ?? words.vocabulary.values.emptyChest,
+        detail: contents,
+        value: contents,
       }));
+    }
     case 'place':
       return places(source, pick.place, pick.named);
     case 'group':

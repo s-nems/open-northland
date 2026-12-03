@@ -117,6 +117,9 @@ const MODULE_NAMES: Readonly<Record<ModuleContentKind, PlainKind>> = {
 const HOUSE_LEVEL_FIELD = 'level';
 /** The line that gives people a good, which must be one a slot takes. */
 const EQUIPPING = { kind: 'equipPeople', field: 'good' } as const;
+/** The field of the graphic a line lays: a closed chest's on the line that names its contents, any
+ *  other graphic's on the line that lays objects. */
+const LAID_OBJECT = 'object';
 
 /**
  * A placed person's own goods and body, at `path`: each good the pack has fills its slot and is one
@@ -307,8 +310,8 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
  * are ones his job may hold, his own hit points and size are a grown person's, a line that gives
- * people a good gives one a slot takes, and the terrain names the contents of its chests and of
- * nothing else.
+ * people a good gives one a slot takes, and the terrain and the rules name the contents of their
+ * chests and of nothing else.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -368,6 +371,14 @@ export function contentNameRefusals(
       const good = line.kind === EQUIPPING.kind ? line[EQUIPPING.field] : undefined;
       if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
         refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
+      if (line.kind !== 'placeObject' && line.kind !== 'placeChest') return;
+      const name = line[LAID_OBJECT];
+      if (name === null || !index.landscape.has(name)) return;
+      const where = [...path, LAID_OBJECT];
+      if (line.kind === 'placeChest' && !index.chests.has(name))
+        refusals.push(refusal('contentNames.notChest', at, where, { name }));
+      if (line.kind === 'placeObject' && index.chests.has(name))
+        refusals.push(refusal('contentNames.chestWithoutContents', at, where, { name }));
     });
   }
   return refusals;

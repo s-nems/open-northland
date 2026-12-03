@@ -1,6 +1,7 @@
 import {
   ANIMAL_AGE_JOBS,
   type AnimalAge,
+  type ChestTypeName,
   type LogicSound,
   NAMED_SEAT_PLAYER,
   UNTAGGED_GROUP_NUMBER,
@@ -65,6 +66,9 @@ export interface SentenceNames {
   stance(stance: 'friend' | 'neutral' | 'enemy'): string;
   /** The sound bank's own name of the group a script sound plays. */
   sound(sound: LogicSound): string | undefined;
+  /** What a chest of contents type `contents` hands out, the chest the graphic `object` is, a wooden
+   *  one without it; undefined for one that hands out nothing. */
+  chestType(contents: ChestTypeName, object: string | null): string | undefined;
   place(id: string): Place | undefined;
   group(id: string): Group | undefined;
   /** `number` is the rule's run number. */
@@ -226,11 +230,18 @@ function soundText(sound: LogicSound, context: SentenceContext): string {
   return name === undefined ? sound : quoted(name, context);
 }
 
-/** How a filled field reads in a sentence; `level` stands beside a building. */
+/** The fields of its line a slot reads beside its own: the level a building stands at, and the graphic
+ *  of the chest whose contents it names. */
+export interface SlotBeside {
+  readonly level: number | null;
+  readonly object: string | null;
+}
+
+/** How a filled field reads in a sentence. */
 export function slotText(
   { name, value: kind }: LineField,
   value: string | number | boolean | object,
-  level: number | null,
+  { level, object }: SlotBeside,
   style: SlotStyle,
   context: SentenceContext,
 ): string {
@@ -337,6 +348,8 @@ export function slotText(
       return soundText(value as LogicSound, context);
     case 'animalAge':
       return names.content('job', ANIMAL_AGE_JOBS[value as AnimalAge]);
+    case 'chestType':
+      return names.chestType(value as ChestTypeName, object) ?? context.vocabulary.values.emptyChest;
     case 'stance':
       return value === 'friend' || value === 'neutral' || value === 'enemy' ? names.stance(value) : value;
     default:

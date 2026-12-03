@@ -191,6 +191,7 @@
       {"kind":"spawnVehicle","seat":null,"tribe":null,"vehicleType":null,"point":null,"into":null,"withCaptain":null},
       {"kind":"spawnBuilding","seat":null,"house":null,"level":null,"built":null,"point":null,"into":null},
       {"kind":"placeObject","point":null,"object":null,"size":null,"force":null},
+      {"kind":"placeChest","point":null,"object":null,"contents":null,"force":null},
       {"kind":"removeGroup","group":null},
       {"kind":"removeObject","point":null},
       {"kind":"showPage","page":null,"current":null},

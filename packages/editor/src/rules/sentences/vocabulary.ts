@@ -119,6 +119,8 @@ export interface RuleVocabulary {
     readonly tint: string;
     /** The tint that takes a tint off, the ground showing its own colour. */
     readonly noTint: string;
+    /** A chest's contents type that hands out nothing. */
+    readonly emptyChest: string;
     readonly campaignMap: string;
     readonly noText: string;
     /** Between the items of a list of traits or chest kinds. */

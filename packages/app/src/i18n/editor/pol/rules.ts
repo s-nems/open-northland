@@ -507,6 +507,7 @@ export const rules = {
       behavior: 'zachowanie',
       buildings: 'grupa budynków',
       chestContents: 'zawartość skrzyni',
+      contents: 'zawartość',
       density: 'natężenie',
       destination: 'dokąd',
       film: 'film',
@@ -777,6 +778,10 @@ export const rules = {
         place: 'postaw obiekt {object} w punkcie {point}[, rozmiar {size}]',
         force: 'postaw obiekt {object} w punkcie {point}[, rozmiar {size}], także na zajętym miejscu',
         clear: 'usuń obiekt z punktu {point} (rozmiar 0)',
+      },
+      placeChest: {
+        place: 'postaw skrzynię {object} w punkcie {point}, zawartość: {contents}',
+        force: 'postaw skrzynię {object} w punkcie {point}, zawartość: {contents}, także na zajętym miejscu',
       },
       removeGroup: {
         people: 'ludzie z grupy {group} znikają z mapy (nie liczą się jako zabici)',
@@ -1057,6 +1062,7 @@ export const rules = {
       density: '{percent} %',
       tint: 'nr {index} z palety barw',
       noTint: 'brak, własny kolor ziemi',
+      emptyChest: 'nic (pusta skrzynia)',
       campaignMap: '{mission} z kampanii {campaign}',
       noText: '(bez tekstu)',
       list: ', ',

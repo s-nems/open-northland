@@ -376,6 +376,7 @@
       "namePerson": ["people: peopleOrUntagged", "text: text"],
       "nothing": [],
       "openTribute": ["tribute: tribute", "from: seat", "to: seat", "text: text"],
+      "placeChest": ["point: point", "object: landscape", "contents: chestType", "force: flag"],
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
       "playSound": ["sound: sound", "point: point"],
       "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],

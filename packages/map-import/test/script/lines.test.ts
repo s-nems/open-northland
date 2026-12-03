@@ -162,6 +162,21 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toMatchObject({ grownAnimal: 1 });
   });
 
+  it('stores a chest a line lays with its contents, and one of a number the chest table lacks as an object', () => {
+    const [rule] = rulesOf(
+      ruleOf(
+        'result "SetLandscape" 4 4 "chest wooden" 51 1',
+        'result "SetLandscape" 4 4 "chest wooden" 66 1',
+        'result "SetLandscape" 4 4 "tree pine" 51 1',
+      ),
+    );
+    expect(rule?.actions).toEqual([
+      { kind: 'placeChest', point: 'p1', object: 'chest wooden', contents: 'anyHousePaper', force: true },
+      { kind: 'placeObject', point: 'p1', object: 'chest wooden', size: 66, force: true },
+      { kind: 'placeObject', point: 'p1', object: 'tree pine', size: 51, force: true },
+    ]);
+  });
+
   it('stores a line of each opcode a kind picks among with the values that pick that opcode', () => {
     const lifted = liftIni(
       ruleOf(

@@ -155,7 +155,10 @@ export const CONVERSION_VIEW: MapConversionView = {
       { typeId: 6, id: 'oxcart' },
       { typeId: 2, id: 'oxcart' },
     ],
-    landscapeGfx: [{ index: 0, editName: 'tree pine' }],
+    landscapeGfx: [
+      { index: 0, editName: 'tree pine' },
+      { index: 1, editName: 'chest wooden' },
+    ],
     animals: [
       { tribeType: 10, hitpointsAdult: 100 },
       { tribeType: 35, hitpointsAdult: 0 },

@@ -42,6 +42,7 @@ const EXPECTED: Expected = {
     density: ['percent'],
     tint: ['index'],
     noTint: [],
+    emptyChest: [],
     point: ['x', 'y'],
     area: ['x', 'y', 'range'],
     square: ['x', 'y', 'range'],

@@ -522,6 +522,13 @@ export const RESULT_ROWS = {
     ),
     aliases: ['chest', 'treasure', 'reward'],
   },
+  placeChest: {
+    category: 'goods',
+    readings: reads(['place', 'force'], (line: ResultOf<'placeChest'>) =>
+      line.force === true ? 'force' : 'place',
+    ),
+    aliases: ['chest', 'treasure', 'reward'],
+  },
 
   placeObject: {
     category: 'map',

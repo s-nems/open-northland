@@ -1,6 +1,7 @@
 import {
   ANIMAL_AGE_JOBS,
   CAMPAIGN_FILM_SLOTS,
+  CHEST_TYPES,
   decodeOriginalGoal,
   decodeOriginalResult,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
@@ -681,6 +682,13 @@ describe('lowering a typed line', () => {
         named({ ...decodedOf(decoded, pick), opcode: LOWERED_AS[row[0]] ?? row[0] }),
       );
     }
+  });
+
+  it('lowers a chest a line lays as the object line whose size is its contents type', () => {
+    const laid = { point: 'p1', object: 'chest wooden', force: true } as const;
+    expect(lowerResult(SCOPE, { kind: 'placeChest', ...laid, contents: 'anyHousePaper' }, 'line')).toEqual(
+      lowerResult(SCOPE, { kind: 'placeObject', ...laid, size: CHEST_TYPES.anyHousePaper }, 'line'),
+    );
   });
 
   it('lowers a named form to what the game reads it as', () => {

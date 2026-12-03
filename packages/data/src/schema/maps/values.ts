@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHEST_TYPE_NAMES } from '../../catalog/chest-types.js';
 import { MAX_MAP_POINT, MAX_NAME_CHARS } from '../../map-modules/limits.js';
 import { MapDiplomacy } from './script.js';
 
@@ -25,6 +26,9 @@ export const Stance = MapDiplomacy.shape.state;
 /** A content record by name: an IR slug, a `[GfxHouse]` EditName or a `[GfxLandscape]` EditName.
  *  Whether the running data pack holds it is checked apart from the document's shape. */
 export const ContentName = z.string().min(1).max(MAX_NAME_CHARS);
+
+/** A chest's contents type, by its name in the chest table: a chest of the terrain, or one a rule lays. */
+export const ChestType = z.enum(CHEST_TYPE_NAMES);
 
 /** The `DIPLOMACY_STATE_*` code of the first stance; the others follow in order. */
 const FIRST_STANCE_CODE = 1;

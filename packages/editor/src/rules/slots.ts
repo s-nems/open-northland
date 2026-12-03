@@ -35,6 +35,8 @@ export const RANGE_MAX = 2047;
 const TINT = { min: NO_TINT, max: VERTEX_PALETTE_ENTRIES - 1 } as const;
 /** The good `equipPeople` gives, which a slot of a person's equipment takes. */
 const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
+/** The graphic `placeChest` lays, which a slot of the closed chests takes. */
+const CHEST_FIELD = { kind: 'placeChest', field: 'object' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
 const FIRST_COUNT = 1;
 
@@ -78,7 +80,10 @@ interface NumberPick extends Bounds {
 export type SlotPick =
   // A seat, with the named form of script player 20 it may hold.
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
-  | { readonly kind: 'tribe' | 'species' | 'age' | 'sound' | 'house' | 'landscape' }
+  // `landscape` takes an object but a closed chest, `chest` a closed chest, `chestType` its contents.
+  | {
+      readonly kind: 'tribe' | 'species' | 'age' | 'sound' | 'house' | 'landscape' | 'chest' | 'chestType';
+    }
   | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
   // A limit also takes `all`.
@@ -186,7 +191,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'house':
       return { kind: 'house' };
     case 'landscape':
-      return { kind: 'landscape' };
+      return {
+        kind: slot.line.kind === CHEST_FIELD.kind && name === CHEST_FIELD.field ? 'chest' : 'landscape',
+      };
+    case 'chestType':
+      return { kind: 'chestType' };
     case 'point':
     case 'area':
     case 'square':

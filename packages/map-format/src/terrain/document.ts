@@ -1,4 +1,4 @@
-import { CHEST_TYPE_NAMES, MAX_NAME_CHARS, MapPoint } from '@open-northland/data';
+import { ChestType, MAX_NAME_CHARS, MapPoint } from '@open-northland/data';
 import { z } from 'zod';
 import { boundedLists, MAX_REFUSED_ENTRIES } from '../bounded.js';
 import { setOf } from '../canonical.js';
@@ -48,7 +48,7 @@ const Names = names(MAX_DICTIONARY_NAMES);
 const TransitionLayer = z.strictObject({ a: StoredLane, b: StoredLane });
 const side = z.number().int().min(1).max(MAX_MAP_SIDE);
 /** What the chest object on a node hands out, by its `CHEST_TYPES` name. */
-const ChestContents = z.strictObject({ hx: MapPoint, hy: MapPoint, contents: z.enum(CHEST_TYPE_NAMES) });
+const ChestContents = z.strictObject({ hx: MapPoint, hy: MapPoint, contents: ChestType });
 
 /**
  * The map's ground, heights, overlays and landscape objects. Cell lanes are row-major over the

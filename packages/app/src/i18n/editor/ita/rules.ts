@@ -484,6 +484,7 @@ export const rules = {
       behavior: 'comportamento',
       buildings: 'gruppo di edifici',
       chestContents: 'contenuto della cassa',
+      contents: 'contenuto',
       density: 'intensità',
       destination: 'destinazione',
       film: 'filmato',
@@ -759,6 +760,11 @@ export const rules = {
         place: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}]",
         force: "piazza l'oggetto {object} nel punto {point}[, dimensione {size}], anche su un posto occupato",
         clear: "togli l'oggetto dal punto {point} (dimensione 0)",
+      },
+      placeChest: {
+        place: 'piazza la cassa {object} nel punto {point}, contenuto: {contents}',
+        force:
+          'piazza la cassa {object} nel punto {point}, contenuto: {contents}, anche su un posto occupato',
       },
       removeGroup: {
         people: 'le persone del gruppo {group} spariscono dalla mappa (non contano come uccise)',
@@ -1041,6 +1047,7 @@ export const rules = {
       density: '{percent}%',
       tint: 'n. {index} della tavolozza delle tinte',
       noTint: 'nessuna, il colore proprio del suolo',
+      emptyChest: 'niente (una cassa vuota)',
       campaignMap: '{mission} della campagna {campaign}',
       noText: '(nessun testo)',
       list: ', ',

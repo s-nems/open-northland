@@ -2,6 +2,7 @@ import {
   Amount,
   ANIMAL_AGES,
   CAMPAIGN_FILM_SLOTS,
+  ChestType,
   ContentName,
   Count,
   HOUSE_LANDSCAPE_OVERLAY_SLOTS,
@@ -195,6 +196,7 @@ export const LINE_VALUES = {
     .min(0)
     .max(VERTEX_PALETTE_ENTRIES - 1),
   animalAge: z.enum(ANIMAL_AGES),
+  chestType: ChestType,
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
@@ -572,6 +574,28 @@ const OWN_RESULT_FIELDS = {
   Record<Exclude<MissionResultName, NameOf<typeof MISSION_RESULTS>>, readonly OwnField[]>
 >;
 
+/** A kind that runs the opcode another kind stores, over fields of its own, each under one of the
+ *  opcode's parameters. The import stores a line of the opcode as the opcode's kind, then as this one
+ *  where the content says the line is one of its. */
+interface SharedKind {
+  readonly runs: string;
+  readonly fields: readonly OwnField[];
+}
+
+/** The action kinds that run another kind's result: a chest `SetLandscape` lays, whose size is the
+ *  chest's contents type. */
+const SHARED_RESULT_KINDS = {
+  placeChest: {
+    runs: 'SetLandscape',
+    fields: [
+      { field: 'point', value: 'point', into: 'point' },
+      { field: 'object', value: 'landscape', into: 'landscape' },
+      { field: 'contents', value: 'chestType', into: 'level' },
+      { field: 'force', value: 'flag', into: 'flag' },
+    ],
+  },
+} as const satisfies Readonly<Record<string, SharedKind & { readonly runs: MissionResultName }>>;
+
 /**
  * The fields added to kinds after their first release, by kind, after the kind's own. Each is
  * optional with a default: a document written before the field is one written with the default.
@@ -747,6 +771,8 @@ export interface LineTableParts {
   readonly own: { readonly [name: string]: readonly OwnField[] };
   readonly added: { readonly [name: string]: readonly AddedField[] | undefined };
   readonly picks: { readonly [name: string]: PickSpec | undefined };
+  /** The kinds that run another kind's opcode ({@link SharedKind}), by kind. */
+  readonly shared?: { readonly [name: string]: SharedKind | undefined };
 }
 
 function ownField({ field, value, into, ...rest }: OwnField & { readonly default?: unknown }): LineField {
@@ -1030,6 +1056,17 @@ export function lineTable<Name extends string, Opcode extends string>(
       imports[op] = pick;
     }
   }
+  for (const [name, shared] of Object.entries(parts.shared ?? {})) {
+    if (shared === undefined) continue;
+    const params = (opcodeFields.get(shared.runs) ?? []).flatMap((field) => field.into);
+    const own = shared.fields.map(ownField);
+    const written = own.flatMap((field) => field.into);
+    if (name in fields) throw new Error(`${name}: a kind of an opcode already has the name`);
+    if (params.length !== written.length || !params.every((param) => written.includes(param)))
+      throw new Error(`${name}: its fields are not the parameters of ${shared.runs}`);
+    fields[name] = own;
+    picks[name] = [{ opcode: shared.runs, fields: own, values: {}, groupKinds: {} }];
+  }
   // Every opcode of the rows and of our own wrote the entries of its name.
   return { fields, picks, kinds, imports } as unknown as LineTable<Name, Opcode>;
 }
@@ -1129,6 +1166,13 @@ export type TypedLines<R extends OpcodeRows, Parts extends LineTypeParts, Withou
     Parts
   >;
 }[Exclude<NameOf<R>, Without | NotStored<R, Parts>>];
+/** The typed lines of the kinds that run another kind's opcode, by kind. */
+type SharedLines<
+  T extends Readonly<Record<string, { readonly fields: readonly unknown[] }>>,
+  Parts extends LineTypeParts,
+> = {
+  [K in keyof T]: TypedLine<K, T[K]['fields'], Parts>;
+}[keyof T];
 /** The typed lines of our own kinds, by the goal or result `T` holds each under. */
 type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>, Parts extends LineTypeParts> = {
   [N in keyof T]: TypedLine<KindName<N, Parts>, T[N], Parts>;
@@ -1149,7 +1193,8 @@ export type ConditionLine =
 /** An action of a rule. */
 export type ActionLine =
   | TypedLines<typeof MISSION_RESULTS, FormatParts, ResultNotRun>
-  | OwnLines<typeof OWN_RESULT_FIELDS, FormatParts>;
+  | OwnLines<typeof OWN_RESULT_FIELDS, FormatParts>
+  | SharedLines<typeof SHARED_RESULT_KINDS, FormatParts>;
 
 const NOT_RUN: ReadonlySet<string> = new Set(RESULTS_NOT_RUN);
 const PARTS = { overrides: LINE_OVERRIDES, names: KIND_NAMES, added: ADDED_FIELDS, picks: LINE_PICKS };
@@ -1160,7 +1205,7 @@ const GOALS = lineTable<ConditionLine['kind'], MissionGoalName>(MISSION_GOALS, {
 });
 const RESULTS = lineTable<ActionLine['kind'], MissionResultName>(
   MISSION_RESULTS.filter(([name]) => !NOT_RUN.has(name)),
-  { ...PARTS, own: OWN_RESULT_FIELDS },
+  { ...PARTS, own: OWN_RESULT_FIELDS, shared: SHARED_RESULT_KINDS },
 );
 /** The stored fields of every condition, by kind. */
 export const GOAL_FIELDS = GOALS.fields;

@@ -1,5 +1,6 @@
 import type {
   AnimalAge,
+  ChestTypeName,
   LogicSound,
   MissionGoal,
   MissionNameRef,
@@ -8,6 +9,7 @@ import type {
 } from '@open-northland/data';
 import {
   ANIMAL_AGE_JOBS,
+  CHEST_TYPES,
   INT32_MAX,
   KEEP_GROUP_NUMBER,
   logicSoundCode,
@@ -211,6 +213,9 @@ function lowerField(
       return;
     case 'animalAge':
       params[first] = nameRef(ANIMAL_AGE_JOBS[value as AnimalAge]);
+      return;
+    case 'chestType':
+      params[first] = CHEST_TYPES[value as ChestTypeName];
       return;
     case 'house':
     case 'landscape':

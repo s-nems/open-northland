@@ -414,6 +414,7 @@ export const rules = {
       behavior: '行为',
       buildings: '建筑群组',
       chestContents: '箱子内容',
+      contents: '内容',
       density: '强度',
       destination: '目的地',
       film: '影片',
@@ -608,6 +609,10 @@ export const rules = {
         place: '在点 {point} 放置物体：{object}[，大小 {size}]',
         force: '在点 {point} 放置物体：{object}[，大小 {size}]，即使该处已被占用',
         clear: '移除点 {point} 上的物体（大小 0）',
+      },
+      placeChest: {
+        place: '在点 {point} 放置箱子：{object}，内容：{contents}',
+        force: '在点 {point} 放置箱子：{object}，内容：{contents}，即使该处已被占用',
       },
       removeGroup: {
         people: '群组 {group}的人从地图上消失（不计为被杀）',
@@ -872,6 +877,7 @@ export const rules = {
       density: '{percent}%',
       tint: '色板中的 {index} 号',
       noTint: '无，地面本来的颜色',
+      emptyChest: '无（空箱子）',
       campaignMap: '{mission}（战役 {campaign}）',
       noText: '（无文本）',
       list: '、',

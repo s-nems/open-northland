@@ -100,6 +100,7 @@ const EXAMPLE_VALUES = {
   overlay: 1,
   tint: 8,
   animalAge: 'adult',
+  chestType: 'smallHealingPotion',
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
 /** Fields the example fills otherwise than by their kind: a level the game counts. */
@@ -151,12 +152,13 @@ function exampleNames(context: SentenceContext): SentenceNames {
       ? undefined
       : { ...numberedGroup(kind, idNumber(GROUPS[kind])), label: labels[kind] };
   };
-  const { content, building, stance, sound } = context.names;
+  const { content, building, stance, sound, chestType } = context.names;
   return {
     content,
     building,
     stance,
     sound,
+    chestType,
     seatName: () => undefined,
     seatTribe: () => EXAMPLE_VALUES.tribe,
     place,

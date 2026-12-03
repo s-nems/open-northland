@@ -8,6 +8,7 @@ import {
   type MissionDecodeWarning,
   type MissionNameRef,
   NAMED_SEAT_PLAYER,
+  nameOfChestType,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
@@ -415,6 +416,11 @@ function storedValue(
       if (job !== ANIMAL_AGE_JOBS.adult) draft.changes.push('grownAnimal');
       return 'adult';
     }
+    case 'chestType': {
+      const contents = nameOfChestType(numberOf(value));
+      if (contents === undefined) throw new Unstorable('valueOutOfRange');
+      return contents;
+    }
     default: {
       const unstored: never = field.value;
       throw new Error(`script lift: no reading for ${String(unstored)}`);
@@ -435,6 +441,18 @@ function spawnedUnit(context: LineContext, draft: LineDraft, op: string, decoded
   const played = names.unit(tribe, job);
   if (played.tribe !== tribe.slug || played.job !== job.slug) draft.changes.push('legacyUnit');
   return played;
+}
+
+/**
+ * A `placeObject` line that lays a closed chest at a size the chest table names, as the `placeChest`
+ * line it is; any other line as it is. A size the table lacks stays a `placeObject`: such a chest
+ * hands out nothing.
+ */
+function chestPlaced(context: LineContext, line: Readonly<Record<string, unknown>>) {
+  const { kind, object, size, ...rest } = line;
+  if (kind !== 'placeObject' || typeof object !== 'string' || !context.names.isChest(object)) return line;
+  const contents = typeof size === 'number' ? nameOfChestType(size) : undefined;
+  return contents === undefined ? line : { ...rest, kind: 'placeChest', object, contents };
 }
 
 /**
@@ -471,7 +489,7 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   for (const field of pick.fields)
     stored[field.name] = storedValue(context, draft, field, read, field.name in pick.groupKinds);
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
-  const parsed = (goal ? ConditionLine : ActionLine).safeParse(stored);
+  const parsed = (goal ? ConditionLine : ActionLine).safeParse(chestPlaced(context, stored));
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
   if (mismatches.length > 0) draft.changes.push('tokenCount');
   return parsed.data;

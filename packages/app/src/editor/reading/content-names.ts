@@ -1,14 +1,17 @@
 import { staticGroupsByLogicSoundType } from '@open-northland/audio';
-import { type ContentSet, logicSoundCode } from '@open-northland/data';
+import { CHEST_TYPES, type ChestKind, type ContentSet, logicSoundCode } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { localizedBuildingName } from '../../catalog/building-i18n.js';
 import type { UiString } from '../../content/gui/gfx.js';
+import { chestKindByLogicType } from '../../content/map/resources.js';
 import { technologyName } from '../../game/technology.js';
 import { diplomacyStanceText } from '../../hud/dom/diplomacy-window/model.js';
 import { goodName, messages } from '../../i18n/index.js';
+import { buildingLabelsFromContent } from '../../view/game-tool-panel.js';
+import { chestRewardLabel } from '../../view/unit-controls/action-hint/chest-contents.js';
 
 /** What a rule's sentence names from the data pack and the game's catalogues, the same on every map. */
-export type ContentNames = Pick<SentenceNames, 'content' | 'building' | 'stance' | 'sound'>;
+export type ContentNames = Pick<SentenceNames, 'content' | 'building' | 'stance' | 'sound' | 'chestType'>;
 
 /** The game's string tables, in the singular: the tribes names the animal species the app's catalogue
  *  leaves out, the jobs every job, soldier classes, heroes and animal ages among them. */
@@ -50,6 +53,15 @@ export function contentNames(
     houses.set(editName, levels.set(level, typeId));
   }
   const sounds = staticGroupsByLogicSoundType(content.sounds);
+  const chestKinds = chestKindsByGraphic(content);
+  const buildingLabels = buildingLabelsFromContent(content);
+  // A chest's reward names a paper as the game hands it out with papers allowed.
+  const chestNaming = {
+    content,
+    uiString,
+    buildingLabel: (typeId: number) => buildingLabels.get(typeId),
+    papersBanned: () => false,
+  };
   const tribeNames: Readonly<Record<number, string | undefined>> = messages().tribeNames;
   const buildingName = (row: Typed): string => localizedBuildingName(row.id, row.name ?? row.id);
 
@@ -99,5 +111,20 @@ export function contentNames(
     },
     stance: (stance) => diplomacyStanceText(uiString, stance),
     sound: (sound) => sounds.get(logicSoundCode(sound))?.name,
+    chestType: (contents, object) => {
+      const kind = (object === null ? undefined : chestKinds.get(object)) ?? 'wooden';
+      return chestRewardLabel(chestNaming, kind, CHEST_TYPES[contents]) ?? undefined;
+    },
   };
+}
+
+/** The kind of chest each closed chest's graphic is, by EditName. */
+function chestKindsByGraphic(content: ContentSet): ReadonlyMap<string, ChestKind> {
+  const kinds = chestKindByLogicType(content);
+  return new Map(
+    content.landscapeGfx.flatMap(({ editName, logicType }) => {
+      const kind = kinds.get(logicType);
+      return editName === undefined || kind === undefined ? [] : [[editName, kind] as const];
+    }),
+  );
 }

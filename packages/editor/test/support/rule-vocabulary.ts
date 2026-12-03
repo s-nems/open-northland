@@ -169,6 +169,7 @@ export function testVocabulary(): RuleVocabulary {
       density: '{percent}%',
       tint: 'tint {index}',
       noTint: 'no tint',
+      emptyChest: 'an empty chest',
       campaignMap: '{mission} of {campaign}',
       noText: '(no text)',
       list: ', ',
@@ -222,6 +223,8 @@ export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames
     building: (house, level) => `${house} L${level ?? '?'}`,
     stance: (stance) => stance,
     sound: (sound) => (sound === 'openWoodenChest' ? 'Magic Horn' : undefined),
+    chestType: (contents, object) =>
+      contents === 'empty' ? undefined : `${contents} in ${object ?? 'a chest'}`,
     place: (id) =>
       ({
         p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },

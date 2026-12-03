@@ -511,6 +511,7 @@ export const rules = {
       behavior: 'поведение',
       buildings: 'группа зданий',
       chestContents: 'содержимое сундука',
+      contents: 'содержимое',
       density: 'сила',
       destination: 'куда',
       film: 'фильм',
@@ -798,6 +799,10 @@ export const rules = {
         force: 'поставь объект {object} в точке {point}[, размер {size}], даже на занятом месте',
         clear: 'убери объект из точки {point} (размер 0)',
       },
+      placeChest: {
+        place: 'поставь сундук {object} в точке {point}, содержимое: {contents}',
+        force: 'поставь сундук {object} в точке {point}, содержимое: {contents}, даже на занятом месте',
+      },
       removeGroup: {
         people: 'люди из группы {group} исчезают с карты (не считаются убитыми)',
         vehicles: 'машины из группы {group} исчезают с карты',
@@ -1078,6 +1083,7 @@ export const rules = {
       density: '{percent} %',
       tint: '№ {index} из палитры оттенков',
       noTint: 'нет, собственный цвет земли',
+      emptyChest: 'ничего (пустой сундук)',
       campaignMap: '{mission} из кампании {campaign}',
       noText: '(без текста)',
       list: ', ',

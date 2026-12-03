@@ -198,6 +198,30 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('refuses a rule that lays a chest without its contents, or contents for an object that is no chest', () => {
+    const places = [{ id: 'p1', kind: 'point', hx: 2, hy: 2 }];
+    const laid = (actions: readonly Readonly<Record<string, unknown>>[]) =>
+      refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)], { places }) }));
+    const chest = {
+      kind: 'placeChest',
+      point: 'p1',
+      object: 'chest wooden',
+      contents: 'wolves',
+      force: true,
+    };
+    const tree = { kind: 'placeObject', point: 'p1', object: 'tree 01', size: 1, force: true };
+    expect(laid([chest, tree])).toEqual([]);
+    expect(
+      laid([
+        { ...chest, object: 'tree 01' },
+        { ...tree, object: 'chest wooden' },
+      ]),
+    ).toEqual([
+      'contentNames.notChest @ script folders.0.rules.0.actions.0.object',
+      'contentNames.chestWithoutContents @ script folders.0.rules.0.actions.1.object',
+    ]);
+  });
+
   it('refuses a missing name once, where the map first holds it', () => {
     const raiders = [PERSON, { ...PERSON, id: 'u2', job: 'pirate' }, { ...PERSON, id: 'u3', job: 'pirate' }];
     expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.job']);

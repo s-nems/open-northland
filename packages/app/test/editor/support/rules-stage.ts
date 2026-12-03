@@ -24,6 +24,7 @@ export const STORED_NAMES: ContentNames = {
   building: (house) => house,
   stance: (stance) => stance,
   sound: () => undefined,
+  chestType: (contents) => (contents === 'empty' ? undefined : contents),
 };
 /** Content that offers the add-on forms nothing. */
 export const NO_CHOICES: ContentChoices = {
