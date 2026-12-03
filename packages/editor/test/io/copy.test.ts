@@ -54,8 +54,8 @@ describe('a copy as an editor map', () => {
       music: 'cultureFranken',
     });
     expect(copyAsEditorMap(convertedOriginal('skirmish'), STAMP).meta.listing.types).toEqual([
-      'userMultiplayer',
       'userSinglePlayer',
+      'userMultiplayer',
     ]);
     const { map } = openedFixture();
     const listed = { ...map, meta: { ...map.meta, listing: { types: ['userMultiplayer' as const] } } };

@@ -24,7 +24,7 @@ const scenario = (fields: Partial<EditorDocument> = {}): Documents => ({
 const skirmish = (fields: Partial<EditorDocument> = {}): Documents => ({
   meta: {
     ...openedFixture().map.meta,
-    listing: { types: ['userMultiplayer', 'userSinglePlayer'], multiplayerOnly: true },
+    listing: { types: ['userSinglePlayer', 'userMultiplayer'], multiplayerOnly: true },
   },
   editor: { ...editorDocument(), kind: 'skirmish', ending: { choice: 'eliminate' }, ...fields },
 });
@@ -117,7 +117,7 @@ describe('changing the kind of a map', () => {
       LABEL('goods'),
     );
     const change = changeKind(scenario().meta, goods.editor, goods.script, 'skirmish', LABEL);
-    expect(change.meta.listing.types).toEqual(['userMultiplayer', 'userSinglePlayer']);
+    expect(change.meta.listing.types).toEqual(['userSinglePlayer', 'userMultiplayer']);
     expect(controls(change.script)).toEqual(['room', 'computer', 'computer']);
     expect(change.script.lobby?.offers).toEqual([{ seat: 0, allowed: ROOM }]);
     // Seat 1 and 2 are in no team together: the neutral stances turn hostile and their lock goes.

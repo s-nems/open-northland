@@ -24,6 +24,7 @@ import {
   MIN_TOWER_POSTS,
 } from '@open-northland/data';
 import { z } from 'zod';
+import { boundedSetOf } from '../canonical.js';
 import { MODULE_DEFAULTS } from '../defaults.js';
 import { TextId } from '../ids.js';
 
@@ -38,6 +39,8 @@ const seat = z
   .int()
   .min(0)
   .max(MAP_PLAYER_SLOTS - 1);
+/** Some of the map's seats, ascending. */
+const seatSet = boundedSetOf(seat, MIN_ENTRIES, MAP_PLAYER_SLOTS, (member) => member);
 /** A half-cell node of the map. */
 const node = z.strictObject({
   hx: z.number().int().min(0).max(MAX_MAP_POINT),
@@ -198,13 +201,13 @@ const GearStep = z
 /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. */
 const GearSchedule = z
   .strictObject({
-    seats: z.array(seat).min(MIN_ENTRIES).max(MAP_PLAYER_SLOTS),
+    seats: seatSet,
     steps: z.array(GearStep).min(MIN_ENTRIES).max(MAX_GEAR_STEPS),
   })
   .refine((schedule) => ascending(schedule.steps.map((row) => row.atSeconds)), 'gear steps must ascend');
 
 /** A fallen character of one of `withheldSeats` drops nothing: what it wore and carried stays. */
-const DeathDrops = z.strictObject({ withheldSeats: z.array(seat).min(MIN_ENTRIES).max(MAP_PLAYER_SLOTS) });
+const DeathDrops = z.strictObject({ withheldSeats: seatSet });
 
 /** The mechanics a map adds to its script; an absent one changes nothing. */
 export const Modules = z.strictObject({

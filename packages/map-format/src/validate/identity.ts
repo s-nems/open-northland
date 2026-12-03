@@ -93,8 +93,21 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       (item) => ({ value: item }),
     );
 
+  /** Refuses each seat of the set `seats` that an earlier entry already lists. */
+  const seatSet = (at: FindingDocument, list: FindingPath, seats: readonly number[]) =>
+    unique(
+      at,
+      list,
+      seats,
+      (listed) => listed,
+      [],
+      'identity.repeatedSeat',
+      (listed) => ({ seat: listed }),
+    );
+
   const meta: FindingDocument = { document: 'meta', subMap: null };
   id(meta, ['subMaps'], map.meta.subMaps);
+  value(meta, ['listing', 'types'], map.meta.listing.types);
   unique(
     meta,
     ['assets'],
@@ -117,18 +130,12 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       for (const [index, offer] of script.lobby.offers.entries()) {
         value(at, ['lobby', 'offers', index, 'allowed'], offer.allowed);
       }
-      unique(
-        at,
-        ['lobby', 'hidden'],
-        script.lobby.hidden ?? [],
-        (hidden) => hidden,
-        [],
-        'identity.repeatedSeat',
-        (hidden) => ({
-          seat: hidden,
-        }),
-      );
+      seatSet(at, ['lobby', 'hidden'], script.lobby.hidden ?? []);
     }
+    const { gearSchedule, deathDrops } = script.modules;
+    if (gearSchedule !== undefined) seatSet(at, ['modules', 'gearSchedule', 'seats'], gearSchedule.seats);
+    if (deathDrops !== undefined)
+      seatSet(at, ['modules', 'deathDrops', 'withheldSeats'], deathDrops.withheldSeats);
     unique(
       at,
       ['relations'],

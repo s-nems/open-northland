@@ -12,7 +12,7 @@ import {
 import { z } from 'zod';
 import { MapAssets } from './assets.js';
 import { boundedLists } from './bounded.js';
-import { LanguageCode } from './canonical.js';
+import { LanguageCode, setOf } from './canonical.js';
 import { documentHeader } from './header.js';
 import { CampaignPair, MapId } from './ids.js';
 import { mapText } from './texts/document.js';
@@ -78,7 +78,7 @@ const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', '
 
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
-  types: z.array(z.enum(LISTING_TYPES)),
+  types: setOf(z.enum(LISTING_TYPES), (type) => LISTING_TYPES.indexOf(type)),
   multiplayerOnly: z.literal(true).optional(),
   music: MapMusic.optional(),
   /** A converted campaign map's place in its campaign. */

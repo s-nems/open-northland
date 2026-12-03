@@ -57,6 +57,16 @@ export function setOf<Item extends z.ZodType>(item: Item, ...keys: SetKeys<Item>
   return z.array(item).transform(sortedBy(keys));
 }
 
+/** A {@link setOf} of `min` to `max` members. */
+export function boundedSetOf<Item extends z.ZodType>(
+  item: Item,
+  min: number,
+  max: number,
+  ...keys: SetKeys<Item>
+) {
+  return z.array(item).min(min).max(max).transform(sortedBy(keys));
+}
+
 /** A {@link setOf} that is left out when empty, so equal content keeps one form. */
 export function someSetOf<Item extends z.ZodType>(item: Item, ...keys: SetKeys<Item>) {
   return z.array(item).min(1).transform(sortedBy(keys)).optional();

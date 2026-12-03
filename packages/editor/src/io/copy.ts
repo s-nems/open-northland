@@ -24,7 +24,7 @@ export interface CopyStamp {
 
 /** The menu lists an editor map of each kind shows in (MAP-FORMAT.md "Meta document"). */
 export const LISTINGS_OF_KIND: Readonly<Record<EditorDocument['kind'], readonly ListingType[]>> = {
-  skirmish: ['userMultiplayer', 'userSinglePlayer'],
+  skirmish: ['userSinglePlayer', 'userMultiplayer'],
   scenario: ['userSinglePlayer'],
 };
 

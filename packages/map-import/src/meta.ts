@@ -26,7 +26,6 @@ import {
   CampaignPair,
   LISTING_TYPE_CODES,
   LISTING_TYPES,
-  type ListingType,
   MAP_FORMAT_VERSION,
   MAX_DESCRIPTION_CHARS,
   MAX_SOURCE_FOLDER_CHARS,
@@ -200,11 +199,6 @@ const MAP_MUSIC_OF_CODE: ReadonlyMap<number, MapMusic> = new Map(
   MAP_MUSIC_NAMES.map((name) => [MAP_MUSIC_CODES[name], name]),
 );
 
-/** The menu list each `[misc_maptype]` code puts a map in. */
-const LISTING_TYPE_OF_CODE: ReadonlyMap<number, ListingType> = new Map(
-  LISTING_TYPES.map((type) => [LISTING_TYPE_CODES[type], type]),
-);
-
 /** What a converted map's meta document is made of. */
 export interface MetaSource {
   readonly mapId: string;
@@ -259,7 +253,7 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
   const lifted = mode === undefined ? undefined : liftMode(mode, warn);
   const place = campaign === undefined ? undefined : campaignPlace(campaign, warn);
   return {
-    types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE.get(code) ?? []),
+    types: LISTING_TYPES.filter((type) => meta.mapTypes?.includes(LISTING_TYPE_CODES[type]) === true),
     ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(music === undefined ? {} : { music }),
     ...(place === undefined ? {} : { campaignMission: place }),

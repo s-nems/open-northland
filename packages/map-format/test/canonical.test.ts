@@ -63,6 +63,20 @@ describe('canonical writer', () => {
     );
   });
 
+  it('writes the menu lists and the seats a mechanic names in one order, whatever order they are read in', () => {
+    const meta = JSON.parse(committedText(MAP_DOCUMENT_SUFFIXES.meta));
+    const script = JSON.parse(committedText(SCRIPT_SUFFIX));
+    expect(meta.listing.types.length).toBeGreaterThan(1);
+    expect(script.modules.gearSchedule.seats.length).toBeGreaterThan(1);
+    meta.listing.types.reverse();
+    script.modules.gearSchedule.seats.reverse();
+    script.modules.deathDrops.withheldSeats.reverse();
+    expect(writeMapDocument(MetaDocument, MetaDocument.parse(meta))).toBe(
+      committedText(MAP_DOCUMENT_SUFFIXES.meta),
+    );
+    expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(script))).toBe(committedText(SCRIPT_SUFFIX));
+  });
+
   it('writes the members of a union in the order their own option declares', () => {
     const meta = MetaDocument.parse({
       header: { document: 'meta', format: MAP_FORMAT_VERSION, map: MAP },

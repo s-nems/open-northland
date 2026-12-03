@@ -542,7 +542,7 @@ const meta = {
   checkedAgainst: { pack: PACK },
   origin: { kind: 'editor', copyOf: { map: SOURCE_MAP, revision: SOURCE_REVISION } },
   listing: {
-    types: ['userMultiplayer', 'userSinglePlayer'],
+    types: ['userSinglePlayer', 'userMultiplayer'],
     multiplayerOnly: true,
     music: 'cultureArabs',
     mode: { of: MODE_OF, title: { pol: 'Szybka gra' }, description: { pol: 'Krótsze czasy ataków.' } },

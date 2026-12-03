@@ -36,7 +36,7 @@ describe('blank map', () => {
 
   it('writes the defaults of its kind: a skirmish its lobby table, the last one standing, both lists', () => {
     const skirmish = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, { ...maker, kind: 'skirmish' });
-    expect(skirmish.meta.listing).toEqual({ types: ['userMultiplayer', 'userSinglePlayer'] });
+    expect(skirmish.meta.listing).toEqual({ types: ['userSinglePlayer', 'userMultiplayer'] });
     expect(skirmish.editor).toMatchObject({
       kind: 'skirmish',
       ending: { choice: 'eliminate' },

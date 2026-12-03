@@ -240,8 +240,9 @@ lane width.
   siege target's `landings`, a gear step's `grants` and `weaponUpgrades`.
 - Value defaults ("Defaults") are left out, as is an empty `civilians`. Exception: parsing writes out
   the module defaults `chancePct`, `extraChancePct` and `revealNodes`.
-- Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden` ascending; a seat's
-  `allowed` and `switchedOff` in schema order; `relations` by `from`, `to`; `relationFlags` by `kind`,
+- Sets parse sorted: `seats`, `computer`, `lobby.offers` by seat; `lobby.hidden`, a gear schedule's
+  `seats` and `withheldSeats` ascending; a seat's `allowed`, `switchedOff` and `listing.types` in schema
+  order; `relations` by `from`, `to`; `relationFlags` by `kind`,
   `a`, `b`; mask names by bit. Id-keyed records ascend by number; language records as "Texts and
   languages". Other lists keep the author's order.
 - Lanes at narrowest width, sets gap-coded, an all-zero `tints` and a `roads.kinds` of no node left out. `shade` and `roughness` hold
@@ -783,14 +784,14 @@ one leaves the game's standard rules. Schemas: `modules/schema.ts`, bounds `map-
   `building`, `vehicle`, `radius`, `slots`, a notice's `detail`), the names `opennorthland.json` uses
   ([MAP-FOLDER.md](MAP-FOLDER.md#modules)).
 
-**`gearSchedule`**: gear over time for the soldiers of `seats` (1..16). `steps` (ascending by
+**`gearSchedule`**: gear over time for the soldiers of `seats` (1..16, each once). `steps` (ascending by
 `atSeconds`) reach every current and later soldier of those seats. A step has an optional `notice`,
 `grants` and `weaponUpgrades` (`{ from, to }`), at least one of the two. A grant is `{ goods,
 chancePct 1..100 (default 100), extraChancePct 0..100 (default 0) }`: each soldier draws `chancePct`
 for one of `goods`, then `extraChancePct` for a different one more. A `glows` soldier keeps what he was
 placed with.
 
-**`deathDrops`**: `{ withheldSeats }` (1..16): fallen characters of those seats drop nothing; what
+**`deathDrops`**: `{ withheldSeats }` (1..16, each once): fallen characters of those seats drop nothing; what
 they wore and carried stays.
 
 **`siege`**: a stronghold seat grows its garrison and attacks every occupied target seat on a fixed
@@ -828,7 +829,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `checkedAgainst` | none: exactly on a converted original | `{ pack }`: SHA-256 (64 lowercase hex) of the pack names were checked against |
 | `origin` | required | `{ kind: 'original' \| 'editor' \| 'generator', folder?, game?, copyOf? }`; `folder` (1..1024 characters) and `game` (`'asgard' \| 'northland' \| 'wonder'`) only on `original` |
 | `origin.copyOf` | none | `{ map, revision? }`: lineage only, need not resolve |
-| `listing.types` | required | subset of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'`; empty lists the map in no menu |
+| `listing.types` | required | set of `'campaign' \| 'singlePlayer' \| 'demo' \| 'multiplayer' \| 'userSinglePlayer' \| 'userMultiplayer'`; empty lists the map in no menu |
 | `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase |
 | `listing.mode` | none | `{ of?, title, description? }`: this map as another map under other rules; without `of`, the base of its modes. A dangling `of` only warns |
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
@@ -1011,7 +1012,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
 | 2. Version | a newer `format` in the meta document refuses as "made with release X" (`version.newer`) before stage 1, by the envelope alone; so does any newer document once parsed. Mixed formats: `version.mixed`. An older format is lifted by the migration chain; unliftable or a failing step: `version.unliftable`. `format` below 1 is a damaged file (`parse.unreadableHeader`) |
 | 3. Parse and header | every document present and valid JSON; `document` matches the file; one `map` everywhere; `subMap` exactly on listed sub-maps' files; more than 256 sub-maps refused before reading any. A room's copy holds the main map alone |
 | 4. Shape | strict schemas, types, bounds, enums, list lengths; lane tags, base64, lengths, value bounds; fish on the lattice; id prefixes; no repeated dictionary name. `origin.kind: 'original'` holds no action of ours such as `equipPeople` (`shape.editorOnly`); any other origin no `modules.siege` (`shape.originalOnly`) |
-| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; group numbers unique per kind; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
+| 5. Identity | ids unique per scope; page labels, asset ids, seats unique; each member of `listing.types`, `lobby.hidden`, `allowed`, `switchedOff` and a module's seats once; group numbers unique per kind; signal and tribute slots unique; a computer seat's condition slots unique (`signalRaised` taking its signal's slot); each pair's relation and relation flag once |
 | 6. References | every reference resolves in scope to the right kind; no rule line or computer seat field is `null`. No sub-map's `travelToMap` starts itself (`references.subMapStartsItself`) or reaches itself through others (`references.subMapCycle`) |
 | 7. Content names | against the running pack, unless `origin.kind` is `original`: every name in a document and the terrain dictionary names a lane uses; missing names come with `meta.checkedAgainst.pack`, each refused once, at its first place. Also `equipment` against its rule (`contentNames.unfitEquipment`), a baby's or child's `hitpoints` or `scalePct` (`contentNames.unfitBody`), an `equipPeople` good no slot takes (`contentNames.notEquipment`). A converted original gets only its persons' `equipment`, `hitpoints`, `scalePct` checked |
 | 8. Fit | units and module nodes on the lattice; every module seat in `seats` (`modules/fit.ts`); an editor page's text at most 4096 paragraphs per language |
