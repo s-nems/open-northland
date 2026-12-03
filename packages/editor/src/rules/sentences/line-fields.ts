@@ -14,6 +14,17 @@ export interface Flip {
 
 /** What a word of the changed words loses at its ends: punctuation and quotes. */
 const WORD_EDGES = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
+/** Each closing bracket by its opening one: the changed words keep a closing bracket whose opening one
+ *  they hold, as in "only the land (no water)". */
+const BRACKETS: Readonly<Record<string, string>> = { ')': '(', '）': '（', ']': '[' };
+
+/** `words` without the punctuation at its ends, but a closing bracket it opens inside. */
+function trimmedWords(words: string): string {
+  const inner = words.replace(WORD_EDGES, '');
+  const last = words.trimEnd().at(-1) ?? '';
+  const opening = BRACKETS[last];
+  return opening !== undefined && inner.includes(opening) ? `${inner}${last}` : inner;
+}
 
 /**
  * The words `after` changes of `before`, two readings of one line: what stands between the words both
@@ -32,10 +43,7 @@ export function changedWords(before: string, after: string): { readonly from: st
   )
     tail++;
   const middle = (words: readonly string[]): string =>
-    words
-      .slice(lead, words.length - tail)
-      .join(' ')
-      .replace(WORD_EDGES, '');
+    trimmedWords(words.slice(lead, words.length - tail).join(' '));
   return { from: middle(was), to: middle(is) };
 }
 

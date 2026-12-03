@@ -13,5 +13,10 @@ describe('the fields of a line as its sentence reads them', () => {
       from: '',
       to: 'księga się otworzy',
     });
+    // A bracket the changed words open inside stays closed.
+    expect(changedWords('tint the ground in area A', 'tint only the land (no water) in area A')).toEqual({
+      from: 'the ground',
+      to: 'only the land (no water)',
+    });
   });
 });
