@@ -137,7 +137,11 @@ export const slots = {
     animals: 'Wskaż na mapie, co należy do grupy',
   },
   noMember: 'Tu nie stoi nic, co ta grupa może objąć.',
-  figures: { own: 'Lud gracza ({people})', monsters: 'Potwory' },
+  figures: {
+    own: 'Lud gracza ({people})',
+    monsters: 'Potwory',
+    sexes: { female: 'dziewczynka', male: 'chłopiec' },
+  },
   equipment: {
     group: 'Posiłki {number}',
     newGroup: 'Wyposażenie dostaje grupa, więc edytor dopisze tych ludzi do nowej grupy {name}.',

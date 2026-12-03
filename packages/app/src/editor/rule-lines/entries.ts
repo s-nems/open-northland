@@ -1,6 +1,7 @@
 import {
   CHEST_TYPE_NAMES,
   CIVILIAN_PROFESSION,
+  FEMALE_SEX,
   type Figure,
   HERO_PROFESSION,
   NAMED_SEAT_PLAYER,
@@ -134,7 +135,8 @@ function offeredIdentities(offers: IdentityOffers): PersonIdentity[] {
 }
 
 /** The entries of the identities people `tribe` offers, each by the job the content plays it as, the
- *  value each writes made by `value`. */
+ *  value each writes made by `value`. A name two forms share, as the game's two babies, takes the sex
+ *  beside it. */
 function identityEntries(
   source: ChoiceSource,
   tribe: string,
@@ -142,8 +144,17 @@ function identityEntries(
   section?: string,
 ): SlotChoice[] {
   const { names } = source.reading;
-  return offeredIdentities(source.choices.offersOf(tribe)).map((identity) => ({
+  const sexes = source.words.slots.figures.sexes;
+  const named = offeredIdentities(source.choices.offersOf(tribe)).map((identity) => ({
+    identity,
     label: names.content('job', jobOfIdentity(identity, names.people, tribe) ?? identity.profession),
+  }));
+  const repeated = repeatedNames(named.map(({ label }) => ({ name: label })));
+  return named.map(({ identity, label }) => ({
+    label,
+    ...(repeated.has(label) && identity.profession === CIVILIAN_PROFESSION
+      ? { detail: identity.sex === FEMALE_SEX ? sexes.female : sexes.male }
+      : {}),
     ...(section === undefined ? {} : { section }),
     value: value(identity),
   }));

@@ -143,7 +143,11 @@ export const slots = {
     animals: 'Indica sulla mappa cosa fa parte del gruppo',
   },
   noMember: "Qui non c'è niente che questo gruppo possa accogliere.",
-  figures: { own: 'Popolo del giocatore ({people})', monsters: 'Mostri' },
+  figures: {
+    own: 'Popolo del giocatore ({people})',
+    monsters: 'Mostri',
+    sexes: { female: 'ragazzina', male: 'ragazzino' },
+  },
   equipment: {
     group: 'Rinforzi {number}',
     newGroup:

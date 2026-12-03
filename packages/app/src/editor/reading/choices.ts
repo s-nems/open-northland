@@ -144,7 +144,7 @@ function tributeGoods(content: ContentSet, names: ContentNames): TributeGoodChoi
 }
 
 /** The names two entries of `list` share, which a list tells apart by each entry's own name. */
-export function repeatedNames(list: readonly ContentChoice[]): ReadonlySet<string> {
+export function repeatedNames(list: readonly Pick<ContentChoice, 'name'>[]): ReadonlySet<string> {
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const { name } of list) {

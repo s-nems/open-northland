@@ -130,7 +130,7 @@ export const slots = {
     animals: '在地圖上指定群組成員',
   },
   noMember: '這裡沒有這個群組能接納的東西。',
-  figures: { own: '玩家的民族（{people}）', monsters: '怪物' },
+  figures: { own: '玩家的民族（{people}）', monsters: '怪物', sexes: { female: '女孩', male: '男孩' } },
   equipment: {
     group: '援軍 {number}',
     newGroup: '裝備是給群組的，所以編輯器會把這些人加入新群組 {name}。',

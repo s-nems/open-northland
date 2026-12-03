@@ -1,6 +1,8 @@
+import { identityOffers } from '@open-northland/editor/objects';
 import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { type ActionLine, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { PEOPLE_TABLE } from '../../../../editor/test/fixtures/people.js';
 import { openWithScript, rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { ruleReading } from '../../../src/editor/reading/reading.js';
 import { slotChoices } from '../../../src/editor/rule-lines/entries.js';
@@ -42,11 +44,11 @@ const HOUSES = [
   },
 ].map((house) => ({ mapOnly: false, ...house }));
 
-async function source(script = rulesScript()) {
+async function source(script = rulesScript(), names = STORED_NAMES) {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
   const index = scriptIndex(model.main);
-  const reading = ruleReading(model, model.main, index, STORED_NAMES, words);
+  const reading = ruleReading(model, model.main, index, names, words);
   return {
     script: model.main.script,
     index,
@@ -266,5 +268,22 @@ describe('the entries of a slot list', () => {
     });
     expect(slotChoices({ kind: 'tribute' }, await source(asking))?.[0]?.label).toBe('20 × wood, 5 × stone');
     expect(slotChoices({ kind: 'signal' }, from)).toEqual([{ label: 'Atak', detail: 'nr 1', value: 'sg1' }]);
+  });
+
+  it('tells apart two forms of a people the content names alike by their sex', async () => {
+    const babies = (_kind: string, name: string) => (name.startsWith('baby') ? 'Niemowlę' : name);
+    const from = await source(rulesScript(), { ...STORED_NAMES, content: babies });
+    const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe, []);
+    const entries = slotChoices(
+      { kind: 'figure' },
+      { ...from, choices: { ...from.choices, offersOf } },
+      {
+        list: 'actions',
+        line: { kind: 'spawnPerson', seat: 0 } as ActionLine,
+      },
+    );
+    const named = entries?.filter((entry) => entry.label === 'Niemowlę').slice(0, 2);
+    expect(named?.map((entry) => entry.detail)).toEqual(['dziewczynka', 'chłopiec']);
+    expect(entries?.find((entry) => entry.label === 'woman')).not.toHaveProperty('detail');
   });
 });

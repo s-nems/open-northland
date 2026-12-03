@@ -141,7 +141,11 @@ export const slots = {
     animals: 'Auf der Karte wählen, was zur Gruppe gehört',
   },
   noMember: 'Hier steht nichts, was diese Gruppe aufnehmen kann.',
-  figures: { own: 'Volk des Spielers ({people})', monsters: 'Ungeheuer' },
+  figures: {
+    own: 'Volk des Spielers ({people})',
+    monsters: 'Ungeheuer',
+    sexes: { female: 'Mädchen', male: 'Junge' },
+  },
   equipment: {
     group: 'Verstärkung {number}',
     newGroup:
