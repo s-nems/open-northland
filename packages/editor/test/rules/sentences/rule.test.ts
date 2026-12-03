@@ -109,6 +109,12 @@ describe('rule sentences', () => {
     );
   });
 
+  it('denies a goods condition asking for none, which fails while nothing can hold the good', () => {
+    const stock = (amount: number): ConditionLine => ({ kind: 'goodsAmount', seat: 2, good: 'wood', amount });
+    expect(read({ require: 'none', conditions: [stock(5)] })).toMatch(/^When not goodsAmount /);
+    expect(read({ require: 'none', conditions: [stock(0)] })).toMatch(/^When not so: goodsAmount /);
+  });
+
   it('leaves out a condition that always holds, which makes any of them hold and none of them fail', () => {
     expect(read({ conditions: [{ kind: 'always' }, dead] })).toBe(
       'When seatDefeated seat=3 (yellow): winMatch seat=2 (red). Once.',

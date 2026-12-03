@@ -14,6 +14,7 @@ import {
   LINE_CHOICES,
   type PERSON_TRAITS,
   RESULT_KINDS,
+  storedIn,
 } from '@open-northland/map-format';
 import type { SentenceNames } from './sentences/values.js';
 
@@ -711,6 +712,18 @@ const NEGATED: ReadonlySet<ConditionKind> = new Set(NEGATED_GOALS);
 /** Whether a condition of `kind` reads in words of its own as failing ({@link NEGATED_GOALS}). */
 export function isNegated(kind: ConditionKind): kind is NegatedKind {
   return NEGATED.has(kind);
+}
+
+/** The goods conditions that fail whatever the amount where nothing holds the good: no building of the
+ *  seat stocks it, or the group has no member. */
+const FAIL_WITHOUT_HOLDER: ReadonlySet<ConditionKind> = new Set(['goodsAmount', 'goodsAmountInGroup']);
+/** The field of a goods condition's amount. */
+const AMOUNT_FIELD = 'amount';
+
+/** Whether `line` asks for none of a good and can still fail, so its words as failing, „less than 0”,
+ *  would read as never; the rule's words that deny it read it instead. */
+export function failsAskingNone(line: ConditionLine): boolean {
+  return FAIL_WITHOUT_HOLDER.has(line.kind) && storedIn(line, AMOUNT_FIELD) === 0;
 }
 
 /** Sentences that stand for two lines the editor writes together:

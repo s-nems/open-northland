@@ -11,6 +11,7 @@ import {
   type CatalogueEntry,
   type ConditionKind,
   type Figure,
+  failsAskingNone,
   GOAL_ROWS,
   isNegated,
   type Neutral,
@@ -163,7 +164,8 @@ export function goalSentence(line: ConditionLine, context: SentenceContext, read
 /**
  * Condition `line` read as failing, for the one condition of a rule that requires none: its kind's
  * words as failing, or a time of play not yet passed; null for a kind or a time's role without them,
- * which the rule reads behind words that deny it.
+ * or a goods condition asking for none that can still fail, which the rule reads behind words that
+ * deny it.
  */
 export function negatedGoalSentence(
   line: ConditionLine,
@@ -173,7 +175,7 @@ export function negatedGoalSentence(
   const rendering = goalRendering(line, context);
   if (line.kind === 'timePassed' && reading !== undefined)
     return reading === 'afterStart' ? render(context.vocabulary.time.notYet, rendering) : null;
-  if (!isNegated(line.kind)) return null;
+  if (!isNegated(line.kind) || failsAskingNone(line)) return null;
   return render(templateFor(context.vocabulary.negated[line.kind], rendering), rendering);
 }
 
