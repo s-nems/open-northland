@@ -115,7 +115,7 @@ Paths below are under `editor/`.
   library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
   it. The editor then opens the map again, and a stored map that opens without a terrain preview
   stores one alone once its view shows it; such a write keeps no session version. The versions panel
-  works through `versions/open-map.ts`.
+  (`versions/panel.ts`) opens from the save state's popover and works through `versions/open-map.ts`.
 - A write that moves a stored map into a newer format goes through only after the store kept the
   stored files, unlifted, as a version (`keepBeforeMigration`); otherwise the save is refused
   (`migrationNotKept`) and the map stays readable in its older format.

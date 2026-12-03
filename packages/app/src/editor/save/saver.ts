@@ -57,6 +57,9 @@ export interface MapSaverDeps {
   readonly preview?: () => Promise<RgbaImage | null>;
 }
 
+/** What the library's copy of the open map says of its identity. */
+export type StoredIdentity = Pick<MetaDocument['identity'], 'revision' | 'version'>;
+
 /** What the top bar's save state shows. */
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed';
 
@@ -93,6 +96,9 @@ export interface MapSaver {
   readonly failure: SaveFailure | null;
   /** The instant of the newest save the library holds, UTC; null for a map it holds nothing of. */
   readonly savedAt: string | null;
+  /** The revision of the map the library holds and the version it names; null for a map it holds
+   *  nothing of. The model keeps the identity it opened with. */
+  readonly storedIdentity: StoredIdentity | null;
   /** Saves the map. A save of the same kind already asked for answers this one too while it carries
    *  the model as it stands; otherwise this one runs after the saves before it. */
   save(): Promise<SaveOutcome>;
@@ -160,6 +166,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let savedState = deps.history?.state;
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
+  const { version } = model.meta.identity;
+  /** The version the stored meta document names, as the last save the store took left it. */
+  let storedVersion = deps.stored ? version : undefined;
   /** The assets the library is known to hold: of a stored map, the listed ones it opened with. */
   let storedAssets: ReadonlySet<AssetId> = new Set(
     deps.stored
@@ -360,6 +369,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       savedState = state;
       wasUnsaved = unsaved();
       storedRevision = response.revision;
+      storedVersion = response.version;
       storedAssets = new Set(response.assets);
       if (!response.preview) previewAt = null;
       if (response.wrote || savedAt === null) savedAt = stamp.at;
@@ -451,6 +461,12 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     },
     get savedAt() {
       return savedAt;
+    },
+    get storedIdentity() {
+      if (storedRevision === null) return null;
+      return storedVersion === undefined
+        ? { revision: storedRevision }
+        : { revision: storedRevision, version: storedVersion };
     },
     save: () => start('plain'),
     saveCopy: (copy) => start('copy', copy),

@@ -97,6 +97,7 @@ function saverIn(state: Partial<SaverState>) {
     },
     nameVersion: async () => calls.next,
     storePreview: async () => undefined,
+    storedIdentity: null,
     setTyping: () => undefined,
     listen(listener) {
       listeners.add(listener);
@@ -172,6 +173,7 @@ function mounted(saver: MapSaver, autosaveOn = true) {
       return () => undefined;
     },
     busy: () => false,
+    versions: { label: 'Versions…', tip: '', open: () => undefined },
     clock: time.clock,
     autosaveOn,
     keepAutosave: (on) => kept.push(on),

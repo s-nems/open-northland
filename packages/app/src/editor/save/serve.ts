@@ -255,24 +255,28 @@ async function encodedPreview(image: RgbaImage, deps: SaveServerDeps): Promise<M
 
 function savedAs(id: number, wrote: boolean, stored: Stored): SaveResponse {
   const assets = [...stored.saved.assets].flatMap((suffix) => assetOfSuffix(suffix)?.id ?? []);
-  const revision = metaRevision(stored.saved);
-  if (revision === null) throw new Error('The stored map has no meta document');
+  const identity = metaIdentity(stored.saved);
+  if (identity === null) throw new Error('The stored map has no meta document');
   return {
     kind: 'saved',
     id,
     wrote,
     mapId: stored.record.mapId,
-    revision,
+    revision: identity.revision,
+    ...(identity.version === undefined ? {} : { version: identity.version }),
     assets,
     preview: stored.saved.preview !== undefined,
   };
 }
 
-/** The revision the stored meta document names; null without one. */
-function metaRevision({ stored }: SavedMap): number | null {
+/** The identity the stored meta document names; null without one. */
+function metaIdentity({ stored }: SavedMap): MetaDocument['identity'] | null {
   const { meta } = stored.documents;
-  return meta === undefined ? null : MetaDocument.parse(JSON.parse(meta)).identity.revision;
+  return meta === undefined ? null : MetaDocument.parse(JSON.parse(meta)).identity;
 }
+
+/** The revision the stored meta document names; null without one. */
+const metaRevision = (saved: SavedMap): number | null => metaIdentity(saved)?.revision ?? null;
 
 /** The store's copy of the session's map. Refuses with `removed` when the store holds none and with
  *  `binned` for one in the bin unless the save `restore`s it, and throws `InstalledMapChangedError`

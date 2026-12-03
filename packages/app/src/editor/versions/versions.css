@@ -1,0 +1,118 @@
+/* The versions panel: the current state, „Nazwij wersję” and the lists, which scroll on their own.
+   Sizes are design px. */
+.editor-versions .on-hud .editor-dialog__window > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.on-hud .editor-versions__current {
+  color: var(--text-hi);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-versions__name {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+.on-hud .editor-versions__caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.on-hud .editor-versions__input {
+  width: 100%;
+}
+.on-hud .editor-versions__lists {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(56vh, 520px);
+  padding: 2px 4px 2px 2px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-versions__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.on-hud .editor-versions__heading {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--font-title);
+  font-size: 15px;
+}
+.on-hud summary.editor-versions__heading {
+  cursor: pointer;
+}
+.on-hud .editor-versions__total {
+  padding-top: 8px;
+  border-top: 1px solid var(--bronze-lo);
+}
+.on-hud .editor-version {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+}
+/* An automatic version is the editor's, not the author's: quieter, as a kept map in the bin is. */
+.on-hud .editor-version--auto {
+  border-style: dashed;
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-version__head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+.on-hud .editor-version__title {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-version--auto .editor-version__title {
+  color: var(--text);
+}
+.on-hud .editor-version__badge {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  color: var(--bronze-hi);
+  font-size: 12px;
+}
+.on-hud .editor-version--auto .editor-version__badge {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.on-hud .editor-version__facts {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .editor-version__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.editor-versions .on-hud .editor-toasts {
+  bottom: 14px;
+}
+.on-hud :is(.editor-versions__current, .editor-versions__total)[hidden] {
+  display: none;
+}

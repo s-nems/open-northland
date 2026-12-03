@@ -31,6 +31,7 @@ import type { CameraController } from '../../view/camera/index.js';
 import { detailModeOf } from '../../view/graphics/enhancements.js';
 import { applyWhenWarmed } from '../../view/graphics/shader-warmup.js';
 import { nodeBounds, type Tile } from '../../view/picking.js';
+import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { patchStoredSettings, readStoredSettings } from '../../view/settings/store.js';
 import { createTooltip } from '../../view/tooltip.js';
 import { OPENING_STAGE } from '../address.js';
@@ -71,6 +72,8 @@ import { createScopeSwitch } from '../sub-maps/switch.js';
 import type { PlayerChoices } from '../units/choices.js';
 import type { Clothing } from '../units/clothing.js';
 import { createUploadConverter } from '../uploads/convert.js';
+import type { OpenMapVersions } from '../versions/open-map.js';
+import { createVersionsPanel } from '../versions/panel.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
@@ -212,6 +215,8 @@ export interface EditorShellDeps {
   readonly copyOf: CopyOf;
   /** A new identity for the map saved as a new one; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
+  /** The versions of the open map, which its versions panel lists and makes. */
+  readonly versions: OpenMapVersions;
   /** What „Moje mapy” reads and writes through. */
   readonly library: Pick<
     LibraryDeps,
@@ -794,6 +799,18 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clock: windowClock,
     autosaveOn: readStoredSettings().editorAutosave,
     keepAutosave: (on) => void patchStoredSettings({ editorAutosave: on }),
+    versions: { label: words.versions.open, tip: words.versions.openTip, open: () => versionsPanel.show() },
+  });
+  const versionsPanel = createVersionsPanel({
+    words,
+    versions: deps.versions,
+    saver: deps.saver,
+    scale: () => root.currentScale(),
+    trash: desktopMaps() !== null,
+    hold: (held) => hold.set(held),
+    reopen: (mapId) => deps.onOpen(mapId),
+    openMap: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
+    closed: () => top.save.focus({ preventScroll: true }),
   });
   // The way out asks first while the map holds changes no save stored; opening another map likewise.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
@@ -1186,6 +1203,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       unlistenName();
       camera.setEdgeHold(null);
       play.dispose();
+      versionsPanel.close();
       save.dispose();
       library.dispose();
       menus.dispose();

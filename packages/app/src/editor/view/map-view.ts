@@ -279,6 +279,7 @@ function mountMapView(
     saver,
     copyOf,
     copyStamp,
+    versions: session.versions,
     library: {
       store: installedMapStore,
       gameMapName,

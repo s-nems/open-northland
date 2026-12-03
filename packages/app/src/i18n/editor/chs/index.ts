@@ -11,10 +11,12 @@ import { shell } from './shell.js';
 import { subMaps } from './sub-maps.js';
 import { terrain } from './terrain.js';
 import { texts } from './texts.js';
+import { versions } from './versions.js';
 
 export const editorMessages = {
   shell,
   library,
+  versions,
   mapFile,
   first,
   help,

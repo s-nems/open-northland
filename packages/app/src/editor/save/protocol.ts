@@ -2,7 +2,7 @@ import type { AssetId } from '@open-northland/data';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { MapContent, PostedChange } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
-import type { LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/map-format';
+import type { LoweringRows, MapAssetFile, MapContentNames, MetaDocument } from '@open-northland/map-format';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { VersionPut } from '../versions/store.js';
 
@@ -91,9 +91,11 @@ export type SaveResponse =
       readonly id: number;
       /** False when the store already held the map as it stands. */
       readonly wrote: boolean;
-      /** The id the map is stored under, and the revision of its stored meta document. */
+      /** The id the map is stored under, and the revision of its stored meta document and the
+       *  version that document names. */
       readonly mapId: string;
       readonly revision: number;
+      readonly version?: NonNullable<MetaDocument['identity']['version']>;
       /** The assets the store holds of it. */
       readonly assets: readonly AssetId[];
       /** Whether the store holds a terrain preview of it. */
