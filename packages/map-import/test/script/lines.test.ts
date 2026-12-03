@@ -49,20 +49,18 @@ describe('typed lines', () => {
       ruleOf(
         'goal "BuildHumans" 0 "collector" 3 12345',
         'goal "GoodsGlobal" 0 2 50',
-        'goal "HumansDied" 0',
         'result "ExploreArea" 0 0 14 6',
         'result "SetAnimal" 20 "cattle" "collector" 5 5 0 0',
         'result "InfoShowString" 20 1 7',
         'result "SetGuiMarker" 2 0 0',
         'result "ChangeAnimalPlayerIdInArea" 20 "cattle" 5 5 3 0 1',
         'result "RemoveHumans" 0',
-        'result "ChangeMissionIdOfVehicles" 0 0',
+        'result "ChangeMissionIdOfVehicles" 40 0',
       ),
     );
     expect(rule?.conditions).toEqual([
       { kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'keep' },
       { kind: 'goodsAmount', seat: 0, good: 'stone', amount: 50 },
-      { kind: 'peopleGone', people: 'untagged' },
     ]);
     expect(rule?.actions).toEqual([
       { kind: 'revealArea', seat: 0, area: 'wholeMap' },
@@ -85,9 +83,9 @@ describe('typed lines', () => {
         limit: 'all',
         to: 1,
       },
-      // No group is `none` where a line gives one and `untagged` where it picks by one.
+      // No group is `none` where a line gives one and `untagged` where it reads people of no group.
       { kind: 'removePeople', people: 'untagged' },
-      { kind: 'regroupVehicles', vehicles: 'untagged', toVehicles: 'none' },
+      { kind: 'regroupVehicles', vehicles: 'g1', toVehicles: 'none' },
     ]);
   });
 
@@ -212,6 +210,18 @@ describe('a line no typed line holds', () => {
     ],
     ['playerNotASeat', 'goal "Population" 17 0', ['Population', '17', '0'], 'never'],
     ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
+    // Script player 20 is no seat where the field has no named form for it.
+    ['playerNotASeat', 'result "ExploreArea" 20 4 4 2', ['ExploreArea', '20', '4', '4', '2'], 'dropped'],
+    // Group 0 names no one where a line reads a group: nothing of it is left, and no one of it sits.
+    ['untaggedNotRead', 'goal "VehiclesDied" 0', ['VehiclesDied', '0'], 'always'],
+    ['untaggedNotRead', 'goal "IsHumanInVehicle" 0 40', ['IsHumanInVehicle', '0', '40'], 'always'],
+    ['untaggedNotRead', 'goal "IsHumanInVehicle" 7 0', ['IsHumanInVehicle', '7', '0'], 'never'],
+    [
+      'untaggedNotRead',
+      'result "ChangeMissionIdOfVehicles" 0 3',
+      ['ChangeMissionIdOfVehicles', '0', '3'],
+      'dropped',
+    ],
     ['ruleOutOfScript', 'goal "CheckMission" 1', ['CheckMission', '1'], 'never'],
     ['ruleOutOfScript', 'result "ActivateMission" 14', ['ActivateMission', '14'], 'dropped'],
     [

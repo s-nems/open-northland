@@ -16,7 +16,10 @@ export type UntypedReason =
   | 'valueOutOfRange'
   /** A slot reading buildings, or one whose group's kind picks the opcode, names the number of a
    *  group of another kind. */
-  | 'groupOfOtherKind';
+  | 'groupOfOtherKind'
+  /** A group field holds number 0 where the game reads it as no one: only the people fields that
+   *  store `untagged` read it as every person never given a group. */
+  | 'untaggedNotRead';
 
 /** Why a source row the game reads is left out: the typed form cannot hold it, so it may change play.
  *  No shipped map has one; each is counted and warned of. */

@@ -113,13 +113,14 @@ describe('map validation', () => {
   });
 
   it('gives the editor the warnings of a parsed map whatever stage refuses it', () => {
-    const unread = { kind: 'winMatch', seat: 'wild' };
-    const rules = { folders: [{ id: 'f1', rules: [{ ...RULE, actions: [unread] }] }] };
-    const result = validate(draft({ script: script({ ...rules, units: [{ ...PERSON, hx: 99 }] }) }));
+    const misread = { kind: 'removeAnimals', animals: 'g1' };
+    const rules = { folders: [{ id: 'f1', rules: [{ ...RULE, actions: [misread] }] }] };
+    const groups = [{ id: 'g1', kind: 'buildings', number: 1 }];
+    const result = validate(draft({ script: script({ ...rules, groups, units: [{ ...PERSON, hx: 99 }] }) }));
     expect(result).toMatchObject({ ok: false, stage: 'fit' });
     if (result.map === null) throw new Error('the map did not parse');
     expect(mapDocumentWarnings(result.map, NAMES)).toEqual({
-      warnings: [expect.objectContaining({ warning: 'script.wildSeatUnread' })],
+      warnings: [expect.objectContaining({ warning: 'script.animalsReadBuildings' })],
       omittedWarnings: 0,
     });
   });

@@ -282,6 +282,7 @@ export function slotText(
     case 'square':
       return placeText(value, context);
     case 'people':
+    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':

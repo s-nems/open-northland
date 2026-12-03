@@ -309,7 +309,7 @@ const mainScript = {
             { kind: 'tributePaid', tribute: 'tr1' },
             { kind: 'animalCount', seat: 'wild', species: 'elk', count: 2 },
             { kind: 'animalsGone', animals: 'g4' },
-            { kind: 'peopleNearPeople', people: 'g1', otherPeople: 'untagged', range: 6 },
+            { kind: 'peopleNearBuildings', people: 'g1', buildings: 'g2', range: 6 },
             { kind: 'vehicleCount', seat: 0, vehicleType: 'barrow', count: 1, vehicles: 'g3' },
           ],
           actions: [{ kind: 'loseMatch', seat: 1 }],

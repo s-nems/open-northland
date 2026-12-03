@@ -19,6 +19,7 @@ import {
   RESULTS_NOT_RUN,
   type ResultNotRun,
   type RowOf,
+  Seat,
   Stance,
   SubMapId,
 } from '@open-northland/data';
@@ -58,7 +59,7 @@ export const WEATHER_DENSITY_STEP = MISSION_WEATHER_DENSITY_SCALE;
 const LINE_WEATHERS = ['rain', 'snow'] as const;
 export type LineWeather = (typeof LINE_WEATHERS)[number];
 
-/** A group, or `untagged`: everything of the group's kind never given a group, of every player. */
+/** A group, or `untagged`: every person never given a group, of every player. */
 const GroupRef = z.union([GroupId, z.literal('untagged')]);
 /** The group a line gives what it makes or marks, or `none`: it gives no group and takes any away. */
 const NewGroup = z.union([GroupId, z.literal('none')]);
@@ -66,8 +67,7 @@ const NewGroup = z.union([GroupId, z.literal('none')]);
 /** What a typed line's field holds, by the name its field table gives it; every field is also null
  *  while unfilled. */
 export const LINE_VALUES = {
-  /** A seat; `wild` stands for script player 20, which the game reads there as no seat. */
-  seat: seatOr('wild'),
+  seat: Seat,
   /** A seat; `wild` is script player 20, the owner of wild animals. */
   wildSeat: seatOr('wild'),
   /** A seat; `every` is script player 20, every existing player. */
@@ -92,10 +92,12 @@ export const LINE_VALUES = {
   /** Hexes. */
   range: Count,
   seconds: Count,
-  people: GroupRef,
-  vehicles: GroupRef,
-  buildings: GroupRef,
-  animals: GroupRef,
+  people: GroupId,
+  /** A people group, or `untagged`, where the game also reads every person never given a group. */
+  peopleOrUntagged: GroupRef,
+  vehicles: GroupId,
+  buildings: GroupId,
+  animals: GroupId,
   newPeople: NewGroup,
   /** As `newPeople`, or `keep`: the people keep the groups they have. */
   newPeopleOrKeep: z.union([GroupId, z.literal('none'), z.literal('keep')]),
@@ -175,6 +177,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   areaOrWholeMap: 'place',
   square: 'place',
   people: 'people',
+  peopleOrUntagged: 'people',
   vehicles: 'vehicles',
   buildings: 'buildings',
   animals: 'animals',
@@ -277,6 +280,8 @@ type Overrides = {
 };
 
 const ANIMALS = { field: 'animals', value: 'animals' } as const;
+/** The people of a line the game also runs for every person never given a group. */
+const PEOPLE_OR_UNTAGGED = { field: 'people', value: 'peopleOrUntagged' } as const;
 const NEW_PEOPLE = { field: 'people', value: 'newPeople' } as const;
 const NEW_VEHICLES = { field: 'vehicles', value: 'newVehicles' } as const;
 const NEW_BUILDINGS = { field: 'buildings', value: 'newBuildings' } as const;
@@ -319,6 +324,7 @@ const LINE_OVERRIDES = {
   BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: NEW_VEHICLES },
   BuildHumans: { amount: AT_LEAST_ONE, humanId: { field: 'people', value: 'newPeopleOrKeep' } },
   BuildHouses: { amount: AT_LEAST_ONE, objectId: NEW_BUILDINGS },
+  FindPosByHumans: { humanId: PEOPLE_OR_UNTAGGED },
   HumansWithHome: { amount: AT_LEAST_ONE },
   NumberOfSoldiers: { amount: AT_LEAST_ONE },
   Population: { amount: AT_LEAST_ONE },
@@ -354,15 +360,18 @@ const LINE_OVERRIDES = {
     level: { field: 'size', value: 'landscapeSize' },
     flag: { field: 'force', value: 'flag' },
   },
+  RemoveHumans: { humanId: PEOPLE_OR_UNTAGGED },
   AllowMap: { 'campaignId+mapId': SEPARATE_MAP },
   ExploreArea: { 'point+range': { field: 'area', value: 'areaOrWholeMap' } },
   SetExternalFlag: { flag: { field: 'raised', value: 'flag' } },
   SetDiplomacy: SEAT_PAIR,
+  ChangeHumanPlayerId: { humanId: PEOPLE_OR_UNTAGGED },
   ChangePlayerPlayerId: SEAT_PAIR,
+  SendHuman: { humanId: PEOPLE_OR_UNTAGGED },
   CreateTribute: SEAT_PAIR,
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
-  SetImportHumanFlag: { flag: { field: 'marked', value: 'flag' } },
+  SetImportHumanFlag: { humanId: PEOPLE_OR_UNTAGGED, flag: { field: 'marked', value: 'flag' } },
   SetDiplomacyNotChangeableFlag: {
     player: { field: 'a', value: 'seat' },
     otherPlayer: { field: 'b', value: 'seat' },
@@ -372,7 +381,7 @@ const LINE_OVERRIDES = {
   /** A campaign film by its number. */
   'Mission quit and play video': { amount: { field: 'film', value: 'count' } },
   SetPlayerBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
-  SetHumanBehaviourFlag: { amount: BEHAVIOUR, flag: ACTIVE },
+  SetHumanBehaviourFlag: { humanId: PEOPLE_OR_UNTAGGED, amount: BEHAVIOUR, flag: ACTIVE },
   SetRandomChestOnRandomPos: { amount: CHEST_FIELD },
   SetAnimal: {
     player: WILD_SEAT,
@@ -388,13 +397,14 @@ const LINE_OVERRIDES = {
     objectId: { field: 'marker', value: 'marker' },
     point: { field: 'point', value: 'pointOrClear' },
   },
+  SetHumanName: { humanId: PEOPLE_OR_UNTAGGED },
   SetWeather: {
     'point+range': { field: 'square', value: 'square' },
     flag: { field: 'weather', value: 'weather' },
     amount: { field: 'density', value: 'density' },
   },
   /** True follows the person with the camera without selecting them. */
-  SelectHuman: { flag: { field: 'followOnly', value: 'flag' } },
+  SelectHuman: { humanId: PEOPLE_OR_UNTAGGED, flag: { field: 'followOnly', value: 'flag' } },
   AddGoodsToMapArea: { flag: HOUSES_FIRST },
   RemoveGoodsFromMapArea: { flag: HOUSES_FIRST },
   ChangeMissionIdOfHumanInRange: { humanId: NEW_PEOPLE },
@@ -413,7 +423,7 @@ const LINE_OVERRIDES = {
     player: { field: 'from', value: 'wildSeat' },
     tribeName: SPECIES,
     amount: { field: 'limit', value: 'limit' },
-    otherPlayer: { field: 'to', value: 'wildSeat' },
+    otherPlayer: TO,
   },
   RemoveHPsOfHousesInArea: { amount: HITPOINTS },
   SetHumanX: { humanId: NEW_PEOPLE, amount: COUNT },
@@ -423,7 +433,10 @@ const LINE_OVERRIDES = {
     extra: { field: 'overlay', value: 'count' },
     flag: { field: 'shown', value: 'flag' },
   },
+  AttachHumanToVehicle: { humanId: PEOPLE_OR_UNTAGGED },
+  DetachHumanFromVehicle: { humanId: PEOPLE_OR_UNTAGGED },
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
+  MoveHuman: { humanId: PEOPLE_OR_UNTAGGED },
   SetHouseBehaviourFlag: { index: { field: 'trait', value: 'buildingTrait' }, flag: ACTIVE },
   ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
@@ -458,7 +471,7 @@ const OWN_GOAL_FIELDS = {
 >;
 const OWN_RESULT_FIELDS = {
   EquipHumans: [
-    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'people', value: 'peopleOrUntagged', into: 'humanId' },
     { field: 'good', value: 'good', into: 'good' },
   ],
 } as const satisfies Readonly<

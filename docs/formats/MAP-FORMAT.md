@@ -180,11 +180,12 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 - A dangling reference refuses the map, naming the field's path and the id; the editor saves it as a
   draft. `listing.mode.of` need not resolve.
 
-A seat field holds 0..15 or a named form; each lowers to script player 20 ([MISSIONS.md](MISSIONS.md)):
+A seat field holds 0..15. Where the game reads script player 20, a named form stands for it and
+lowers to 20 ([MISSIONS.md](MISSIONS.md)):
 
 | Form | Means | Allowed in |
 | --- | --- | --- |
-| `'wild'` | owner of wild animals | every rule line `seat` field and both roles of two-seat kinds, except the info line actions. Read only in `seat` of `spawnAnimal`, `animalCount`, `animalCountInArea` and `from`, `to` of `transferAnimalsInArea`; elsewhere it warns (`script.wildSeatUnread`). The only owner of a wild animal unit |
+| `'wild'` | owner of wild animals | `seat` of `spawnAnimal`, `animalCount`, `animalCountInArea` and `from` of `transferAnimalsInArea`. The only owner of a wild animal unit |
 | `'every'` | every existing player | `seat` of `clearInfoLine`, `showInfoText` and the five counting `showInfo*` actions |
 | `'any'` | any seat | `seat` of the computer conditions `someoneInArea`, `buildingInArea`, `soldierCount` |
 
@@ -575,13 +576,14 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 
 | Type | Holds | Lowered |
 | --- | --- | --- |
-| `seat`; `wildSeat`; `everySeat` | seat 0..15 or `'wild'`; the same, as owner of wild animals; seat or `'every'` | the seat; named forms 20 |
+| `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `job`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
 | `house`; `landscape` | `[GfxHouse]` EditName with the line's `level`; `[GfxLandscape]` EditName | |
 | `point`; `pointOrClear` | point id; or `'clear'` (removes a marker) | its node |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
-| `people`, `vehicles`, `buildings`, `animals` | group id, or `'untagged'` | group number; 0 |
+| `people`, `vehicles`, `buildings`, `animals` | group id | group number |
+| `peopleOrUntagged` | people group id, or `'untagged'`: every person in no group, where the game reads that | group number; 0 |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep` | as `newPeople`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n`; the slot |
@@ -671,8 +673,8 @@ MISSIONS.md's goal and result tables give.
     `travelToMap` and `returnToMainMap` act after the pass: an end beats any start; the last start wins.
 12. **Groups and seats.** An action on a group without living members does nothing. `peopleGone`,
     `vehiclesGone`, `buildingsGone` and `animalsGone` hold while their group has no living member, even
-    if never filled. `'untagged'` is everything of the kind in no group, of every seat, whatever seat
-    the line names. Placing for, or handing to, an unplayed seat does nothing.
+    if never filled. `'untagged'` is every person in no group, of every seat, whatever seat the line
+    names. Placing for, or handing to, an unplayed seat does nothing.
 13. **The first of a group.** One member (`namePerson`, `selectPerson`, the vehicle `embarkPeople`
     fills, a group's `name`, a briefing person view) or a capped number (clause 14) is taken in arrival
     order: placed units in `units` order, then rule placements in placing order.
@@ -1026,7 +1028,7 @@ The loader checks in this order and stops at the first refusing stage (`validate
   never throws.
 
 Warnings never stop a load. The validator's (`<document>.<camelCase>`): `script.unlistedSeat`,
-`script.wildSeatUnread`, `script.placeOffMap`, `script.repeatWithoutTime`, `script.animalsReadBuildings`
+`script.placeOffMap`, `script.repeatWithoutTime`, `script.animalsReadBuildings`
 (a `buildings` group a slot reads as animals), `script.victoryWithoutLobby`,
 `texts.missingMainLanguage`, `meta.missingMainLanguage`, `meta.unreferencedAsset`,
 `terrain.unknownMaterial`, `terrain.unknownPattern`, `terrain.unknownTransition`,

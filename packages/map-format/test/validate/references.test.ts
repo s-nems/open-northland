@@ -86,7 +86,6 @@ describe('references stage', () => {
       { kind: 'peopleInArea', people: 'g9', area: 'a9' },
       { kind: 'ruleHolds', rule: 'r9' },
       { kind: 'tributePaid', tribute: 'tr9' },
-      { kind: 'peopleGone', people: 'untagged' },
     ];
     const actions = [
       { kind: 'setSignal', seat: 0, signal: 'sg9', raised: true },
@@ -96,6 +95,7 @@ describe('references stage', () => {
       { kind: 'travelToMap', map: 's9' },
       { kind: 'travelToMap', map: { campaign: 2, mission: 3 } },
       { kind: 'revealArea', seat: 0, area: 'wholeMap' },
+      { kind: 'removePeople', people: 'untagged' },
     ];
     const path = (list: string, at: number, field: string) =>
       `script folders.0.rules.0.${list}.${at}.${field}`;

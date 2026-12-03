@@ -153,11 +153,6 @@ export const check = {
         few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
         many: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
-      wildSeatUnread: {
-        one: 'In {count} Regelzeile steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeile bewirkt nichts.',
-        few: 'In {count} Regelzeilen steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeilen bewirken nichts.',
-        many: 'In {count} Regelzeilen steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeilen bewirken nichts.',
-      },
       animalsReadBuildings: {
         one: 'In {count} Regelzeile steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
         few: 'In {count} Regelzeilen steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
@@ -194,9 +189,9 @@ export const check = {
         many: '{count} Regeln wiederholen sich, und ihre letzte Zeitbedingung bremst die Wiederholungen nur, wenn alle Bedingungen gelten müssen: hier nicht.',
       },
       untaggedGroup: {
-        one: 'In {count} Regelzeile ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
-        few: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
-        many: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        one: 'In {count} Regelzeile ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        few: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        many: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen aller Spieler, und das Spielerfeld schränkt es nicht ein.',
       },
       emptyGroupDied: {
         one: '{count} Bedingung „niemand lebt mehr“ schaut auf eine Gruppe, in die nichts kommt: Sie gilt vom Spielbeginn an.',

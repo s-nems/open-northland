@@ -60,7 +60,7 @@ change form as the game reads them; only `roundedTime` changes play:
 | `ExploreArea` with a zero in point or range | `'wholeMap'` |
 | `SetGuiMarker` to (0, 0) | `'clear'` |
 | `ChangeAnimalPlayerIdInArea` amount below 1 | `'all'` |
-| group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; `'untagged'` where it picks by group |
+| group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; `'untagged'` in a `peopleOrUntagged` field, where the game reads every person in no group; elsewhere the line is resolved (`untaggedNotRead`) |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
 | `successfullif` none of 0..3 | `require: 'never'` |
@@ -87,22 +87,24 @@ signal or tribute.
   handling of the other reasons is unconfirmed. `CloseMap` is not run: this game keeps no locked maps.
 - A condition stays, because `any`, `half` and `none` rules count conditions. It becomes `always` for
   an unknown name, `HumansDied`, `VehiclesDied`, `HousesDied` or `AnimalsDied` on a group no line
-  can name, or a once-compared count asked for none or fewer
+  can name, `IsHumanInVehicle` of people group 0, or a once-compared count asked for none or fewer
   ([MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other becomes
   `never`. Approximations, none in shipped maps: `GoodsInHouses` and `GoodsInVehicles` asking
   for none of a recordless good hold once their group has a member; `BuildHouses` with an animals
-  group's number holds once enough houses stand.
+  group's number holds once enough houses stand; `IsHumanInVehicle` of vehicle group 0 holds while
+  its people group is empty.
 
 | `UntypedReason` | The line has |
 | --- | --- |
 | `unknownOpcode` | an opcode in neither table |
 | `notRun` | an opcode the game does not run (`CloseMap`) |
 | `nameUnresolved` | a content name joining no record |
-| `playerNotASeat` | a player neither 0..15 nor 20 |
+| `playerNotASeat` | a player neither 0..15 nor 20, or 20 in a field without a named form for it |
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
 | `groupOfOtherKind` | an animals group's number in a buildings slot, or a number of another kind of group where the group's kind picks the goal or result |
+| `untaggedNotRead` | group number 0 in a group field the game reads no one in |
 
 **Lost.** A row the game reads that no typed field holds is left out and counted as lost: it may
 change play. No shipped map has one.

@@ -124,10 +124,11 @@ function countPick(name: string, slot: SlotLine, row: RowView): SlotPick {
 }
 
 const GROUP_PICKS = {
-  people: { groups: ['people'], keep: false, noGroup: 'untagged' },
-  vehicles: { groups: ['vehicles'], keep: false, noGroup: 'untagged' },
-  buildings: { groups: ['buildings'], keep: false, noGroup: 'untagged' },
-  animals: { groups: ['animals'], keep: false, noGroup: 'untagged' },
+  people: { groups: ['people'], keep: false, noGroup: null },
+  peopleOrUntagged: { groups: ['people'], keep: false, noGroup: 'untagged' },
+  vehicles: { groups: ['vehicles'], keep: false, noGroup: null },
+  buildings: { groups: ['buildings'], keep: false, noGroup: null },
+  animals: { groups: ['animals'], keep: false, noGroup: null },
   newPeople: { groups: ['people'], keep: false, noGroup: 'none' },
   newPeopleOrKeep: { groups: ['people'], keep: true, noGroup: 'none' },
   newVehicles: { groups: ['vehicles'], keep: false, noGroup: 'none' },
@@ -186,6 +187,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'seconds':
       return upTo('time');
     case 'people':
+    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':

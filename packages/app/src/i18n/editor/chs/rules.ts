@@ -737,7 +737,6 @@ export const rules = {
       transferAnimalsInArea: {
         seats: '玩家 {to} 接管玩家 {from} 在区域 {area} 内的动物：{limit} {species}',
         fromWild: '玩家 {to} 收服区域 {area} 内的野生动物：{limit} {species}',
-        toWild: '玩家 {from} 在区域 {area} 内的动物变为野生：{limit} {species}',
       },
       damageBuildingsInArea: plural('使玩家 {seat} 在区域 {area} 内的建筑失去 {hitpoints} 点生命值'),
       removeBlockersInArea: '移除区域 {area} 内的隐形障碍',

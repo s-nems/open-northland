@@ -1044,8 +1044,8 @@
                 },
                 {
                   "humanId": 200,
-                  "opcode": "FindHumansByHumans",
-                  "otherHumanId": 0,
+                  "objectId": 31,
+                  "opcode": "FindHousesByHumans",
                   "range": 6
                 },
                 {
@@ -2026,7 +2026,7 @@
                 {
                   "amount": 2,
                   "opcode": "BuildVehicles",
-                  "player": 20,
+                  "player": 0,
                   "vehicleId": 0,
                   "vehicleType": {
                     "name": "barrow",
@@ -2124,15 +2124,6 @@
                   },
                   "opcode": "GoodsInVehicles",
                   "vehicleId": 3
-                },
-                {
-                  "amount": 1,
-                  "good": {
-                    "name": "axe",
-                    "ref": "name"
-                  },
-                  "opcode": "GoodsInVehicles",
-                  "vehicleId": 0
                 }
               ],
               "other": [],
@@ -2152,15 +2143,6 @@
                     "ref": "name"
                   },
                   "objectId": 2,
-                  "opcode": "GoodsInHouses"
-                },
-                {
-                  "amount": 1,
-                  "good": {
-                    "name": "axe",
-                    "ref": "name"
-                  },
-                  "objectId": 0,
                   "opcode": "GoodsInHouses"
                 }
               ],
@@ -2217,11 +2199,6 @@
                   "humanId": 1,
                   "opcode": "FindHumans",
                   "player": 0
-                },
-                {
-                  "humanId": 0,
-                  "opcode": "FindHumans",
-                  "player": 0
                 }
               ],
               "other": [],
@@ -2268,6 +2245,15 @@
               "goals": [
                 {
                   "humanId": 1,
+                  "opcode": "FindPosByHumans",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "humanId": 0,
                   "opcode": "FindPosByHumans",
                   "point": {
                     "hx": 8,
@@ -2703,10 +2689,6 @@
               "goals": [
                 {
                   "objectId": 4,
-                  "opcode": "AnimalsDied"
-                },
-                {
-                  "objectId": 0,
                   "opcode": "AnimalsDied"
                 }
               ],
@@ -3443,6 +3425,10 @@
               "results": [
                 {
                   "humanId": 1,
+                  "opcode": "RemoveHumans"
+                },
+                {
+                  "humanId": 0,
                   "opcode": "RemoveHumans"
                 }
               ],

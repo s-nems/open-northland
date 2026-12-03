@@ -870,7 +870,6 @@ export const rules = {
       transferAnimalsInArea: {
         seats: 'player {to} takes over the animals of player {from} in area {area}: {limit} {species}',
         fromWild: 'player {to} tames the wild animals in area {area}: {limit} {species}',
-        toWild: 'the animals of player {from} in area {area} turn wild: {limit} {species}',
       },
       damageBuildingsInArea: plural(
         'take {hitpoints} hit point from the buildings of player {seat} in area {area}',

@@ -63,8 +63,9 @@ describe('game stage findings', () => {
     ]);
   });
 
-  /** A line that names script player 20 where the game reads no seat, which the validator warns of. */
-  const unread = { kind: 'winMatch', seat: 'wild' } as const;
+  /** A line that reads a buildings group as animals, which the validator warns of. */
+  const misread = { kind: 'removeAnimals', animals: 'g1' } as const;
+  const groups = [{ id: 'g1', kind: 'buildings', number: 1 }] as const;
 
   it('names a warning after the editor check that lists it, leading to its rule line', () => {
     const { model } = openWithScript(
@@ -72,12 +73,13 @@ describe('game stage findings', () => {
         folders: [
           {
             id: 'f1',
-            rules: [{ id: 'r5', active: true, require: 'all', conditions: [], actions: [unread] }],
+            rules: [{ id: 'r5', active: true, require: 'all', conditions: [], actions: [misread] }],
           },
         ],
+        groups,
       }),
     );
-    expect(rowsOf(model, 'rules.wildSeatUnread')).toEqual([
+    expect(rowsOf(model, 'rules.animalsReadBuildings')).toEqual([
       {
         subject: { subMap: null, thing: { kind: 'id', id: 'r5' } },
         stage: undefined,
@@ -85,7 +87,7 @@ describe('game stage findings', () => {
           label: { key: 'check.fix.line.actions', params: { number: 1, index: 1 } },
           to: { kind: 'rule', rule: 'r5', line: { list: 'actions', index: 0 } },
         },
-        message: { key: 'check.problems.rules.wildSeatUnread', params: {} },
+        message: { key: 'check.problems.rules.animalsReadBuildings', params: {} },
       },
     ]);
   });
@@ -99,13 +101,16 @@ describe('game stage findings', () => {
           id: 'f1',
           rules: [
             { id: 'r9', active: true, require: 'all', conditions: [], actions: [] },
-            { id: 'r1', active: true, require: 'all', conditions: [], actions: [unread] },
+            { id: 'r1', active: true, require: 'all', conditions: [], actions: [misread] },
           ],
         },
       ],
+      groups,
     });
     model.setDocument(SUB_MAP, 'script', script, ['rules']);
-    expect(rowsOf(model, 'rules.wildSeatUnread').filter((row) => row.subject.subMap === SUB_MAP)).toEqual([
+    expect(
+      rowsOf(model, 'rules.animalsReadBuildings').filter((row) => row.subject.subMap === SUB_MAP),
+    ).toEqual([
       {
         subject: { subMap: SUB_MAP, thing: { kind: 'id', id: 'r1' } },
         stage: undefined,
@@ -114,7 +119,7 @@ describe('game stage findings', () => {
           label: { key: 'check.fix.line.actions', params: { number: 2, index: 1 } },
           to: { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } },
         },
-        message: { key: 'check.problems.rules.wildSeatUnread', params: {} },
+        message: { key: 'check.problems.rules.animalsReadBuildings', params: {} },
       },
     ]);
   });

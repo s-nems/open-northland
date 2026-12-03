@@ -17,7 +17,6 @@ import { fixAt, type Located, locate } from './places.js';
 /** The editor's check each warning of the format's validator is a row of. */
 const WARNING_CHECKS: { readonly [Id in WarningId]: EditorCheckId } = {
   'script.unlistedSeat': 'players.unlistedSeat',
-  'script.wildSeatUnread': 'rules.wildSeatUnread',
   'script.placeOffMap': 'rules.placeOffMap',
   'script.repeatWithoutTime': 'rules.repeatWithoutPause',
   'script.animalsReadBuildings': 'rules.animalsReadBuildings',
@@ -131,7 +130,6 @@ function warningMessage(warning: MapWarning): CatalogueText {
     case 'terrain.unknownTransition':
     case 'terrain.unknownObjectType':
       return text(WARNING_CHECKS[warning.warning], { name: warning.params.name });
-    case 'script.wildSeatUnread':
     case 'script.placeOffMap':
     case 'script.repeatWithoutTime':
     case 'script.animalsReadBuildings':

@@ -144,11 +144,6 @@ export const check = {
         few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
         many: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
       },
-      wildSeatUnread: {
-        one: 'In {count} rule line "wild" stands where the game reads only the map\'s players: that line does nothing.',
-        few: 'In {count} rule lines "wild" stands where the game reads only the map\'s players: those lines do nothing.',
-        many: 'In {count} rule lines "wild" stands where the game reads only the map\'s players: those lines do nothing.',
-      },
       animalsReadBuildings: {
         one: 'In {count} rule line a group of buildings stands where the game looks for animals: it finds none.',
         few: 'In {count} rule lines a group of buildings stands where the game looks for animals: it finds none.',
@@ -184,9 +179,9 @@ export const check = {
         many: '{count} rules repeat, and their last time condition holds the repeats back only where every condition must hold: here it does not.',
       },
       untaggedGroup: {
-        one: 'In {count} rule line "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
-        few: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
-        many: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
+        one: 'In {count} rule line "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
+        few: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
+        many: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person of every player, and the player field does not narrow it.',
       },
       emptyGroupDied: {
         one: '{count} condition "nobody is alive" looks at a group nothing gets into: it holds from the start of the match.',

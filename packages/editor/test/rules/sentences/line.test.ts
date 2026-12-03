@@ -109,7 +109,9 @@ describe('line sentences', () => {
       'peopleInArea people=no. 60 area=120, 88 (range 3 hexes (few))',
     );
     expect(result({ kind: 'switchOnRule', rule: 'r2' })).toBe('switchOnRule rule=#7');
-    expect(goal({ kind: 'peopleGone', people: 'untagged' })).toBe('peopleGone people=0 (untagged)');
+    expect(goal({ kind: 'peopleInArea', people: 'untagged', area: 'a1' })).toBe(
+      'peopleInArea people=0 (untagged) area=120, 88 (range 3 hexes (few))',
+    );
     const renumbered = { kind: 'groupPeopleOfSeat', seat: 2, people: 'none' } as const;
     expect(result(renumbered)).toContain('people=0 (no group)');
     expect(result({ kind: 'switchOnRule', rule: 'r9' })).toBe('switchOnRule rule=r9');

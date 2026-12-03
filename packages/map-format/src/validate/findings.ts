@@ -201,8 +201,6 @@ export function isRefusalReason(value: unknown): value is RefusalReason {
 export interface WarningParams {
   /** A seat the script's roster does not list. */
   'script.unlistedSeat': OfSeat;
-  /** Script player 20 in a player field where the game reads no seat. */
-  'script.wildSeatUnread': None;
   'script.placeOffMap': OfId;
   /** A repeating rule without a time condition. */
   'script.repeatWithoutTime': OfId;

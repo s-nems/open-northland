@@ -146,11 +146,6 @@ export const check = {
         few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
         many: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
       },
-      wildSeatUnread: {
-        one: "In {count} riga di regola c'è «selvatici» dove il gioco legge solo i giocatori della mappa: quella riga non fa nulla.",
-        few: "In {count} righe di regole c'è «selvatici» dove il gioco legge solo i giocatori della mappa: quelle righe non fanno nulla.",
-        many: "In {count} righe di regole c'è «selvatici» dove il gioco legge solo i giocatori della mappa: quelle righe non fanno nulla.",
-      },
       animalsReadBuildings: {
         one: "In {count} riga di regola c'è un gruppo di edifici dove il gioco cerca animali: non ne trova nessuno.",
         few: "In {count} righe di regole c'è un gruppo di edifici dove il gioco cerca animali: non ne trova nessuno.",
@@ -187,9 +182,9 @@ export const check = {
         many: '{count} regole si ripetono, e la loro ultima condizione di tempo frena le ripetizioni solo quando devono valere tutte le condizioni: qui no.',
       },
       untaggedGroup: {
-        one: 'In {count} riga di regola è scelto «tutti senza gruppo»: sono quasi tutte le persone e gli edifici di tutti i giocatori, e il campo del giocatore non li restringe.',
-        few: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone e gli edifici di tutti i giocatori, e il campo del giocatore non li restringe.',
-        many: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone e gli edifici di tutti i giocatori, e il campo del giocatore non li restringe.',
+        one: 'In {count} riga di regola è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
+        few: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
+        many: 'In {count} righe di regole è scelto «tutti senza gruppo»: sono quasi tutte le persone di tutti i giocatori, e il campo del giocatore non li restringe.',
       },
       emptyGroupDied: {
         one: "{count} condizione «non c'è nessuno in vita» guarda un gruppo in cui non entra nulla: vale dall'inizio della partita.",

@@ -890,7 +890,6 @@ export const rules = {
         seats:
           "il giocatore {to} prende il controllo degli animali del giocatore {from} nell'area {area}: {limit} {species}",
         fromWild: "il giocatore {to} addomestica gli animali selvatici nell'area {area}: {limit} {species}",
-        toWild: "gli animali del giocatore {from} nell'area {area} tornano selvatici: {limit} {species}",
       },
       damageBuildingsInArea: plural(
         "togli {hitpoints} punto di salute agli edifici del giocatore {seat} nell'area {area}",

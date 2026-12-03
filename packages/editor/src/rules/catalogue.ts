@@ -288,8 +288,8 @@ export const RESULT_ROWS = {
   transferPeople: { category: 'people', aliases: ['owner', 'join'] },
   transferAnimalsInArea: {
     category: 'people',
-    readings: reads(['seats', 'fromWild', 'toWild'], (line: ResultOf<'transferAnimalsInArea'>) =>
-      line.from === 'wild' ? 'fromWild' : line.to === 'wild' ? 'toWild' : 'seats',
+    readings: reads(['seats', 'fromWild'], (line: ResultOf<'transferAnimalsInArea'>) =>
+      line.from === 'wild' ? 'fromWild' : 'seats',
     ),
     aliases: ['animal', 'owner', 'tame'],
   },

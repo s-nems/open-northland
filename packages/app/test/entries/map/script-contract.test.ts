@@ -252,14 +252,13 @@ describe('the rule semantics a map document relies on', () => {
                   wave(OPEN_SEAT, 'g4'),
                 ],
               }),
-              rule('r4', { conditions: [{ kind: 'peopleGone', people: 'untagged' }] }),
             ],
           },
         ],
       }),
     );
     run.runTo(1);
-    expect([run.fireCount('r1'), run.fireCount('r2'), run.fireCount('r4')]).toEqual([1, 0, 1]);
+    expect([run.fireCount('r1'), run.fireCount('r2')]).toEqual([1, 0]);
     const placed = [CLOSED_SEAT_WAVE, OPEN_SEAT_WAVE].map((group) => run.sim.missionHuman(group) !== null);
     expect(placed).toEqual([false, true]);
   });

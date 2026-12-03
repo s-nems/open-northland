@@ -56,6 +56,7 @@ const EXAMPLE_VALUES = {
   newVehicles: GROUPS.vehicles,
   newBuildings: GROUPS.buildings,
   newAnimals: GROUPS.animals,
+  peopleOrUntagged: GROUPS.people,
   // A field of several kinds of group holds one of its first kind (`exampleValue`).
   group: GROUPS.people,
   groupOrUntagged: GROUPS.people,

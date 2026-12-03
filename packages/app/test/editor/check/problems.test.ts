@@ -118,7 +118,7 @@ describe('the map problems', () => {
 
   it("keeps a mark of the game's stages until their answer reads the map as it stands", async () => {
     const model = openMapModel(openedFixture().map);
-    const unread = { check: 'rules.wildSeatUnread', target: { kind: 'id', id: 'r5' } } as const;
+    const misread = { check: 'rules.animalsReadBuildings', target: { kind: 'id', id: 'r5' } } as const;
     const game = gameOf(model);
     // The stages answer when the test lets them, as a worker answers after its round trip.
     let answer: () => void = () => undefined;
@@ -138,17 +138,17 @@ describe('the map problems', () => {
     };
     const problems = createMapProblems({ model, history: createHistory(), checks: [], game: late });
     // A save right after opening, before the stages answered.
-    expect(problems.keptMarks([unread])).toEqual([unread]);
+    expect(problems.keptMarks([misread])).toEqual([misread]);
     const settled = problems.settled();
     answer();
     await settled;
-    expect(problems.keptMarks([unread])).toEqual([]);
+    expect(problems.keptMarks([misread])).toEqual([]);
     problems.dispose();
   });
 
   it('keeps every mark while the game lists fewer findings than it found, and says how many it left out', async () => {
     const model = openMapModel(openedFixture().map);
-    const unread = { check: 'rules.wildSeatUnread', target: { kind: 'id', id: 'r5' } } as const;
+    const misread = { check: 'rules.animalsReadBuildings', target: { kind: 'id', id: 'r5' } } as const;
     const problems = createMapProblems({
       model,
       history: createHistory(),
@@ -156,8 +156,8 @@ describe('the map problems', () => {
       game: gameOf(model, [], 7),
     });
     await problems.settled();
-    expect([problems.keptMarks([unread]), problems.health()]).toEqual([
-      [unread],
+    expect([problems.keptMarks([misread]), problems.health()]).toEqual([
+      [misread],
       { omitted: 7, failed: false },
     ]);
     problems.dispose();

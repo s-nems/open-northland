@@ -62,6 +62,7 @@ describe('what a slot takes', () => {
       noGroup: 'none',
     });
     expect(slotPick(action(blankResult('removePeople')), 'people')).toMatchObject({ noGroup: 'untagged' });
+    expect(slotPick(condition(blankGoal('peopleGone')), 'people')).toMatchObject({ noGroup: null });
     expect(slotPick(action(blankResult('showInfoText')), 'seat')).toEqual({
       kind: 'seat',
       form: 'every',

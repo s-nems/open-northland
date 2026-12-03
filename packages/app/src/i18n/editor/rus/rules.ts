@@ -915,7 +915,6 @@ export const rules = {
       transferAnimalsInArea: {
         seats: 'игрок {to} забирает себе животных игрока {from} из области {area}: {limit} {species}',
         fromWild: 'игрок {to} приручает диких животных в области {area}: {limit} {species}',
-        toWild: 'животные игрока {from} в области {area} дичают: {limit} {species}',
       },
       damageBuildingsInArea: plural(
         'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}',

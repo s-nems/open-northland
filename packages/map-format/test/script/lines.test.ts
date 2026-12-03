@@ -147,7 +147,7 @@ describe('typed-line table', () => {
     }>();
     expectTypeOf<Line<'teleportSeatFromArea'>>().toEqualTypeOf<{
       readonly kind: 'teleportSeatFromArea';
-      readonly seat: number | 'wild' | null;
+      readonly seat: number | null;
       readonly area: `a${number}` | null;
       readonly destination: `p${number}` | null;
     }>();
@@ -165,14 +165,14 @@ describe('typed-line table', () => {
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
     expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
       readonly kind: 'setStanceLocked';
-      readonly a: number | 'wild' | null;
-      readonly b: number | 'wild' | null;
+      readonly a: number | null;
+      readonly b: number | null;
       readonly locked: boolean | null;
     }>();
     expectTypeOf<Line<'seatAttacked'>>().toEqualTypeOf<{
       readonly kind: 'seatAttacked';
-      readonly victim: number | 'wild' | null;
-      readonly attacker: number | 'wild' | null;
+      readonly victim: number | null;
+      readonly attacker: number | null;
     }>();
   });
 
@@ -181,6 +181,17 @@ describe('typed-line table', () => {
     expect(accepts({ kind: 'clearInfoLine', seat: 'every', infoLine: 4 })).toBe(true);
     expect(accepts({ kind: 'clearInfoLine', seat: 'wild', infoLine: 4 })).toBe(false);
     expect(accepts({ kind: 'winMatch', seat: 'every' })).toBe(false);
+    expect(accepts({ kind: 'winMatch', seat: 'wild' })).toBe(false);
+    expect(
+      accepts({
+        kind: 'transferAnimalsInArea',
+        from: 0,
+        species: 'wolves',
+        area: 'a1',
+        limit: 2,
+        to: 'wild',
+      }),
+    ).toBe(false);
     expect(accepts({ kind: 'revealArea', seat: 0, area: 'wholeMap' })).toBe(true);
     expect(accepts({ kind: 'healPeopleInArea', area: 'wholeMap' })).toBe(false);
     expect(accepts({ kind: 'setScreenMarker', marker: 1, point: 'clear' })).toBe(true);
@@ -195,7 +206,7 @@ describe('typed-line table', () => {
     expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'keep' }).success).toBe(false);
   });
 
-  it('names no group by `none` where a line gives one, and by `untagged` where it picks by one', () => {
+  it('names no group by `none` where a line gives one, and by `untagged` only where the game reads people of no group', () => {
     const spawn = {
       kind: 'spawnPerson',
       seat: 0,
@@ -208,8 +219,10 @@ describe('typed-line table', () => {
     expect(ActionLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
     expect(ActionLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
     expect(ActionLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
-    const renumber = { kind: 'regroupVehicles', vehicles: 'untagged', toVehicles: 'none' };
+    expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'untagged' }).success).toBe(false);
+    const renumber = { kind: 'regroupVehicles', vehicles: 'g2', toVehicles: 'none' };
     expect(ActionLine.safeParse(renumber).success).toBe(true);
+    expect(ActionLine.safeParse({ ...renumber, vehicles: 'untagged' }).success).toBe(false);
     expect(ActionLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
   });
 
@@ -348,7 +361,10 @@ describe('a kind that picks the opcode a line runs as', () => {
   const NEAR = {
     ...NO_PARTS,
     overrides: {
-      NearPeople: { humanId: { field: 'a', value: 'people' }, otherHumanId: { field: 'b', value: 'people' } },
+      NearPeople: {
+        humanId: { field: 'a', value: 'peopleOrUntagged' },
+        otherHumanId: { field: 'b', value: 'people' },
+      },
       NearVehicle: { humanId: { field: 'a', value: 'people' }, vehicleId: { field: 'b', value: 'vehicles' } },
       NearVehicles: {
         vehicleId: { field: 'a', value: 'vehicles' },
@@ -396,15 +412,15 @@ describe('a kind that picks the opcode a line runs as', () => {
 
   it('runs a line as the opcode that reads the kinds of its groups, two of them either way round', () => {
     const table = lineTable(NEAR_ROWS, NEAR);
-    const group = { value: 'groupOrUntagged', groups: ['people', 'vehicles'] };
+    const groups = ['people', 'vehicles'];
     expect(table.fields.near).toEqual([
-      { name: 'a', into: ['humanId'], ...group },
-      { name: 'b', into: ['otherHumanId'], ...group },
+      { name: 'a', value: 'groupOrUntagged', into: ['humanId'], groups },
+      { name: 'b', value: 'group', into: ['otherHumanId'], groups },
       { name: 'range', value: 'range', into: ['range'] },
     ]);
     const lower = (a: string, b: string) =>
       lowerLine(SCOPE, table.fields, table.picks, { kind: 'near', a, b, range: 3 }, 'line');
-    expect(lower('g1', 'untagged')).toEqual({ opcode: 'NearPeople', humanId: 5, otherHumanId: 0, range: 3 });
+    expect(lower('untagged', 'g1')).toEqual({ opcode: 'NearPeople', humanId: 0, otherHumanId: 5, range: 3 });
     expect(lower('g1', 'g2')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
     expect(lower('g2', 'g1')).toEqual({ opcode: 'NearVehicle', humanId: 5, vehicleId: 6, range: 3 });
     expect(lower('g2', 'g2')).toEqual({ opcode: 'NearVehicles', vehicleId: 6, otherVehicleId: 6, range: 3 });
@@ -480,14 +496,14 @@ describe('a kind that picks the opcode a line runs as', () => {
   it('types a kind of several opcodes by the one it stores and the fields that only pick', () => {
     expectTypeOf<TypedLines<typeof TINT_ROWS, typeof TINT>>().toEqualTypeOf<{
       readonly kind: 'tint';
-      readonly seat: number | 'wild' | null;
+      readonly seat: number | null;
       readonly area: `a${number}` | null;
       readonly landOnly: boolean | null;
     }>();
     expectTypeOf<TypedLines<typeof NEAR_ROWS, typeof NEAR>>().toEqualTypeOf<{
       readonly kind: 'near';
       readonly a: `g${number}` | 'untagged' | null;
-      readonly b: `g${number}` | 'untagged' | null;
+      readonly b: `g${number}` | null;
       readonly range: number | null;
     }>();
   });
@@ -531,6 +547,7 @@ describe('lowering a typed line', () => {
     areaOrWholeMap: 'a1',
     square: 'sq1',
     people: 'g-people',
+    peopleOrUntagged: 'g-people',
     vehicles: 'g-vehicles',
     buildings: 'g-buildings',
     animals: 'g-animals',

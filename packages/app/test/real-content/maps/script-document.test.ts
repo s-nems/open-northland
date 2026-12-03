@@ -56,7 +56,7 @@ import {
 
 /** The goal and result lines the corpus's sources hold, and the actions of them the import leaves out. */
 const SOURCE_LINES = 49_160;
-const DROPPED_ACTIONS = 51;
+const DROPPED_ACTIONS = 69;
 
 /** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -140,27 +140,30 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   it('type every line, a repeat and a line the import left out apart', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
-    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 51 source actions
+    // A repeating rule's closing self-activation is the rule's `repeat`, no line; 69 source actions
     // the game cannot act on are left out.
     expect(lines.length + repeats).toBe(SOURCE_LINES - DROPPED_ACTIONS);
   });
 
   it.runIf(hasScriptLiftReports())(
-    'resolve only the source lines of three reasons, each as the import names it',
+    'resolve only the source lines of four reasons, each as the import names it',
     () => {
       const reports = scriptLiftReports();
       expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
       expect(total(reports, 'untypedLines')).toEqual({
         unknownOpcode: 34,
         playerNotASeat: 34,
+        // Group 0 where the game reads no one: 15 job, vehicle and position checks, 18 building actions.
+        untaggedNotRead: 33,
         // multiplayer_204_special_cap_the_flag adds 0 goods of `none`.
         nameUnresolved: 1,
       });
       const resolved = [...reports.values()].flatMap((report) => report.resolvedLines);
       const became = (how: string) => resolved.filter((line) => line.became === how).length;
       // An action the game does nothing for is left out; a condition stays, as the rule counts it: 12
-      // `NumberOfHumansNearPos` and a `BuildHouse` always met, 5 `Population` checks of no seat never.
-      expect([became('dropped'), became('always'), became('never')]).toEqual([DROPPED_ACTIONS, 13, 5]);
+      // `NumberOfHumansNearPos` and a `BuildHouse` always met, 5 `Population` checks of no seat and 15
+      // checks of group 0 never.
+      expect([became('dropped'), became('always'), became('never')]).toEqual([DROPPED_ACTIONS, 13, 20]);
       expect(
         resolved.filter((line) => line.list === 'actions').every((line) => line.became === 'dropped'),
       ).toBe(true);

@@ -2,7 +2,7 @@ import { mapHoldsNode } from '@open-northland/data';
 import type { MapDocuments } from '../files.js';
 import { computerSeats } from '../script/computer.js';
 import type { ScriptDocument } from '../script/document.js';
-import { holdsTime, type LineValue, SEAT_VALUES, storedIn } from '../script/lines.js';
+import { holdsTime, SEAT_VALUES, storedIn } from '../script/lines.js';
 import type { ContentNameIndex } from './content.js';
 import {
   type FindingDocument,
@@ -17,8 +17,6 @@ import { assetReferences } from './references.js';
 import type { ScopeIds, ValidatedScope } from './scope.js';
 
 const META: FindingDocument = { document: 'meta', subMap: null };
-/** The field value in which the game reads script player 20 as no seat. */
-const UNREAD_WILD: LineValue = 'seat';
 
 /**
  * What the map loads with and its author may want to look at. Warnings never stop a load, and they
@@ -135,9 +133,6 @@ function scriptWarnings(
       const value = storedIn(line, field);
       const fieldPath = [...path, field.name];
       if (SEAT_VALUES.has(field.value)) seat(fieldPath, value);
-      if (field.value === UNREAD_WILD && value === 'wild') {
-        warnings.push(warning('script.wildSeatUnread', at, fieldPath, {}));
-      }
       if (field.value === 'animals' && typeof value === 'string' && ids.groups.get(value) === 'buildings') {
         warnings.push(warning('script.animalsReadBuildings', at, fieldPath, { id: value }));
       }

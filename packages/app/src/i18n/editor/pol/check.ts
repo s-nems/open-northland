@@ -142,11 +142,6 @@ export const check = {
         few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
         many: '{count} reguł powtarza się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
       },
-      wildSeatUnread: {
-        one: 'W {count} linii reguł wybrano „dzikie” tam, gdzie gra czyta tylko graczy mapy: ta linia nic nie zrobi.',
-        few: 'W {count} liniach reguł wybrano „dzikie” tam, gdzie gra czyta tylko graczy mapy: te linie nic nie zrobią.',
-        many: 'W {count} liniach reguł wybrano „dzikie” tam, gdzie gra czyta tylko graczy mapy: te linie nic nie zrobią.',
-      },
       animalsReadBuildings: {
         one: 'W {count} linii reguł grupa budynków stoi tam, gdzie gra szuka zwierząt: nie znajdzie żadnego.',
         few: 'W {count} liniach reguł grupa budynków stoi tam, gdzie gra szuka zwierząt: nie znajdzie żadnego.',
@@ -183,9 +178,9 @@ export const check = {
         many: '{count} reguł się powtarza, a ich ostatni warunek czasu wstrzymuje powtórzenia tylko wtedy, gdy muszą być spełnione wszystkie warunki: tu ich nie wstrzymuje.',
       },
       untaggedGroup: {
-        one: 'W {count} linii reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek i budynek wszystkich graczy, a pole gracza tego nie zawęża.',
-        few: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek i budynek wszystkich graczy, a pole gracza tego nie zawęża.',
-        many: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek i budynek wszystkich graczy, a pole gracza tego nie zawęża.',
+        one: 'W {count} linii reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
+        few: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
+        many: 'W {count} liniach reguł wybrano „wszystkich bez grupy”: to prawie każdy człowiek wszystkich graczy, a pole gracza tego nie zawęża.',
       },
       emptyGroupDied: {
         one: '{count} warunek „nie ma nikogo żywego” patrzy na grupę, do której nic nie trafia: jest spełniony od początku gry.',

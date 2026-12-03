@@ -123,6 +123,7 @@ function lowerField(
       return;
     }
     case 'people':
+    case 'peopleOrUntagged':
     case 'vehicles':
     case 'buildings':
     case 'animals':
@@ -200,6 +201,10 @@ function lowerField(
     case 'infoLine':
       params[first] = value;
       return;
+    default: {
+      const unlowered: never = field.value;
+      throw new Error(`script lower: no lowering for ${String(unlowered)}`);
+    }
   }
 }
 

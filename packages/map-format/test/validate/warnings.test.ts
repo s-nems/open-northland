@@ -67,16 +67,6 @@ describe('map warnings', () => {
     ]);
   });
 
-  it('warns of script player 20 where the game reads no seat, and not where it owns wild animals', () => {
-    const conditions = [
-      { kind: 'seatDefeated', seat: 'wild' },
-      { kind: 'animalCount', seat: 'wild', species: 'bears', count: 3 },
-    ];
-    expect(warningsOf(draft({ script: scriptWithRules([rule('r1', conditions, [])]) }))).toEqual([
-      'script.wildSeatUnread @ script folders.0.rules.0.conditions.0.seat',
-    ]);
-  });
-
   it("warns of a text, title or description the map's language lacks", () => {
     const texts = textsDocument({ t1: { pol: 'Wikingowie' }, t2: { eng: 'Franks' }, t3: {} });
     const listed = meta({
@@ -120,12 +110,12 @@ describe('map warnings', () => {
   });
 
   it('still warns when a later stage refuses the map', () => {
-    const unread = { kind: 'winMatch', seat: 'wild' };
-    const unplayable = scriptWithRules([rule('r1', [], [unread])], {
+    const unlisted = { kind: 'winMatch', seat: 4 };
+    const unplayable = scriptWithRules([rule('r1', [], [unlisted])], {
       seats: [{ ...SEAT, control: 'computer' }],
     });
     expect(warningsOf(draft({ script: unplayable }))).toEqual([
-      'script.wildSeatUnread @ script folders.0.rules.0.actions.0.seat',
+      'script.unlistedSeat @ script folders.0.rules.0.actions.0.seat',
     ]);
   });
 });
