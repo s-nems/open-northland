@@ -278,7 +278,7 @@ export function createMapTab(
       line.listen.show(
         piece === null
           ? { sound: null, name: map.musicNone, silent: map.musicNoPiece }
-          : { sound: { kind: 'music', piece }, name: piece, silent: '' },
+          : { sound: { kind: 'music', piece }, name: musicLabel(piece, map.musicPieces), silent: '' },
       );
       return line.row;
     });

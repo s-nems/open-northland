@@ -599,6 +599,8 @@ describe('the „Mapa” tab', () => {
       words.texts.map.musicNoPiece,
     ]);
     choose('missionViking1');
+    // The button names the piece as the dropdown does.
+    expect(listen()?.getAttribute('aria-label')).toContain('Wikingowie: misja 1');
     click(listen() as HTMLButtonElement);
     await played();
     expect(media.playing()?.getAttribute('src')).toMatch(/mission_viking1_standard\.ogg$/);
