@@ -3,6 +3,9 @@ import type { NewPage } from '@open-northland/editor/texts';
 import type { RuleId } from '@open-northland/map-format';
 import type { LineList } from './lines.js';
 
+/** The slot of a line's kind: the chooser that switches a line of a family to another kind of it. */
+export const KIND_FIELD = 'kind';
+
 /** A slot of the opened rule the author opened. */
 export interface SlotTarget {
   readonly rule: RuleId;

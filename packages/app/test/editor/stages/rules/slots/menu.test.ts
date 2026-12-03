@@ -340,6 +340,37 @@ describe('a slot of the opened rule', () => {
     expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 });
   });
 
+  it('switches a line to another kind of its family from its chooser, keeping what fits, in one step', async () => {
+    const { model, history } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    const chooser = control('actions:3:family');
+    expect(chooser.textContent).toBe('co się pojawia');
+    click(chooser);
+    const choices = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])];
+    expect(choices.map((each) => each.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
+    const vehicle = choices[1];
+    if (vehicle === undefined) throw new Error('no vehicle entry');
+    click(vehicle);
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({
+      kind: 'spawnVehicle',
+      seat: 0,
+      tribe: 'viking',
+      point: 'p1',
+      vehicleType: null,
+    });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
+    expect(document.activeElement).toBe(control('actions:3:family'));
+    history.undo();
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ kind: 'spawnPeople', job: 'carrier', count: 4 });
+  });
+
   it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
     const { model, toasts } = await openRulesStage();
     click(ruleRow(1));

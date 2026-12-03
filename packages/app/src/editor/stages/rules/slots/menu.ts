@@ -2,17 +2,23 @@ import { LOGIC_SOUND_NAMES } from '@open-northland/data';
 import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   EQUIPMENT_FIELD,
+  familyOf,
   filledSlot,
+  GAP,
+  goalSentence,
   isPeopleLine,
   ownText,
   restingSlot,
+  resultSentence,
   type ScriptEdit,
   type ScriptIndex,
   type SlotLine,
   type SlotPick,
+  sentenceText,
   setLine,
   slotPick,
   slotValue,
+  switchedSlot,
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
@@ -40,7 +46,7 @@ import type { GuardedMap, RuleMarks } from '../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type ChoiceEntry, choiceList } from '../../../rule-lines/choice-list.js';
-import type { Pending, SlotEditing, SlotTarget } from '../../../rule-lines/editing.js';
+import { KIND_FIELD, type Pending, type SlotEditing, type SlotTarget } from '../../../rule-lines/editing.js';
 import { type SlotChoice, slotChoices } from '../../../rule-lines/entries.js';
 import { maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
 import {
@@ -455,6 +461,31 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     });
   }
 
+  /** The chooser of the line at the target among the kinds of its family, each entry the sentence the
+   *  line reads once switched to it; a pick switches it as one step. */
+  function kindsOf(target: SlotTarget, slot: SlotLine): HTMLElement[] {
+    const family = familyOf(slot.list === 'conditions' ? 'goals' : 'results', slot.line.kind);
+    if (family === null) return [];
+    const entries: ChoiceEntry[] = family.kinds.map((kind) => {
+      const switched = switchedSlot(slot, kind, names);
+      const sentence =
+        switched.list === 'conditions'
+          ? goalSentence(switched.line, reading.context)
+          : resultSentence(switched.line, reading.context);
+      return {
+        label: sentenceText(sentence, GAP),
+        chosen: kind === slot.line.kind,
+        pick: () =>
+          edit(target, (now) =>
+            kind === now.line.kind
+              ? null
+              : setLine(scope.script, target.rule, target.index, switchedSlot(now, kind, names)),
+          ),
+      };
+    });
+    return [choiceList(entries, slots, target.noun)];
+  }
+
   /** Open the text slot's text in Teksty i pliki, where its translations are written; the text typed into
    *  the popover is written first, as leaving it writes it, and a text it refuses keeps it open. */
   function toTexts({ target, leaveFor }: SlotEditing): void {
@@ -501,7 +532,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         heading,
         ...(target.field === EQUIPMENT_FIELD
           ? equipmentOf(target, slot)
-          : content(editingOf(target, slot), slotPick(slot, target.field))),
+          : target.field === KIND_FIELD
+            ? kindsOf(target, slot)
+            : content(editingOf(target, slot), slotPick(slot, target.field))),
       );
       // From the panel itself the arrows lead into it.
       body.addEventListener('keydown', (event) => {

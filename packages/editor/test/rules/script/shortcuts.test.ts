@@ -1,8 +1,8 @@
-import type { ActionLine } from '@open-northland/map-format';
+import { ActionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { blankResult } from '../../../src/rules/script/blank.js';
 import {
   addShortcut,
-  blankResult,
   deleteLine,
   moveAction,
   setLine,
@@ -99,6 +99,21 @@ describe('shortcuts', () => {
     expect(actionsOf(unlock.script)).toEqual([allow, enable]);
     expect(unlock.step.key).toBe('rules.steps.unlock');
     expect(() => setShortcut(script, 'r4', 2, true)).toThrow('starts no shortcut');
+  });
+
+  it('switches a row to another kind of its family whole: a pair to the pair the new kind starts', () => {
+    const job: ActionLine = { kind: 'allowJob', seat: 1, tribe: 'viking', job: null };
+    const unlocked = setLine(withActions([allow, enable, won]), 'r4', 0, { list: 'actions', line: job });
+    expect(actionsOf(unlocked.script)).toEqual([job, { ...job, kind: 'discoverJob' }, won]);
+    expect(unlocked.step.key).toBe('rules.steps.changeAction');
+    const people = ActionLine.parse({ ...blankResult('spawnPeople'), seat: 0, into: 'gp9', count: 3 });
+    const mead = ActionLine.parse({ kind: 'equipPeople', people: 'gp9', good: 'mead' });
+    const animal = blankResult('spawnAnimal');
+    const switched = setLine(withActions([people, mead, won]), 'r4', 0, { list: 'actions', line: animal });
+    expect(actionsOf(switched.script)).toEqual([animal, won]);
+    expect(() => setLine(withActions([won]), 'r4', 0, { list: 'actions', line: allow })).toThrow(
+      'cannot become',
+    );
   });
 
   it('deletes and moves a shortcut row as one action', () => {

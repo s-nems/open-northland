@@ -1,11 +1,10 @@
 import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { blankGoal, blankResult } from '../../../src/rules/script/blank.js';
 import {
   addEntry,
   addLine,
   addRuleWith,
-  blankGoal,
-  blankResult,
   deleteLine,
   moveAction,
   setLine,

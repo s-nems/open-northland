@@ -25,7 +25,7 @@ export interface ActionRow {
 const SHORTCUTS = Object.keys(SHORTCUT_ROWS) as readonly Shortcut[];
 
 /** The shortcut whose first line is of `kind`; each shortcut starts with a kind of its own. */
-function shortcutStartedBy(kind: ActionKind): Shortcut | null {
+export function shortcutStartedBy(kind: ActionKind): Shortcut | null {
   return SHORTCUTS.find((shortcut) => SHORTCUT_ROWS[shortcut].first === kind) ?? null;
 }
 

@@ -1,7 +1,14 @@
 import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
-import { filledSlot, flippedSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';
+import { blankGoal, blankResult } from '../../src/rules/script/blank.js';
+import {
+  filledSlot,
+  flippedSlot,
+  restingSlot,
+  type SlotLine,
+  slotPick,
+  switchedSlot,
+} from '../../src/rules/slots.js';
 
 const action = (line: ActionLine): SlotLine => ({ list: 'actions', line });
 const condition = (line: ConditionLine): SlotLine => ({ list: 'conditions', line });
@@ -147,5 +154,48 @@ describe('a slot edit', () => {
     expect(restingSlot(spawn, 'into', names).line).toMatchObject({ into: 'none' });
     expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });
     expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');
+  });
+});
+
+describe('a line switched within its family', () => {
+  it('keeps each value of a field of the same name and value, the rest starting as a new line', () => {
+    const counted = condition({ kind: 'personCount', seat: 1, job: 'carrier', count: 4, into: 'gp2' });
+    expect(switchedSlot(counted, 'soldierCount', names).line).toEqual({
+      kind: 'soldierCount',
+      seat: 1,
+      count: 4,
+    });
+    // A group of people does not name buildings, so the count starts at keep.
+    expect(switchedSlot(counted, 'buildingCount', names).line).toEqual({
+      kind: 'buildingCount',
+      seat: 1,
+      houseType: null,
+      count: 4,
+      into: 'keep',
+    });
+    // An animal's seat may be the wild one, so a player's seat stays behind.
+    expect(switchedSlot(counted, 'animalCount', names).line).toMatchObject({ seat: null, count: 4 });
+  });
+
+  it('keeps a point and a seat with its tribe, but not an object a chest cannot show', () => {
+    const people = action({
+      ...blankResult('spawnPeople'),
+      seat: 1,
+      tribe: 'viking',
+      point: 'p1',
+    } as ActionLine);
+    expect(switchedSlot(people, 'spawnVehicle', names).line).toMatchObject({
+      seat: 1,
+      tribe: 'viking',
+      point: 'p1',
+    });
+    const tree = action({ ...blankResult('placeObject'), point: 'p1', object: 'tree' } as ActionLine);
+    expect(switchedSlot(tree, 'placeChest', names).line).toMatchObject({ point: 'p1', object: null });
+  });
+
+  it('refuses a kind outside the line family', () => {
+    expect(() => switchedSlot(condition(blankGoal('soldierCount')), 'ruleActive', names)).toThrow(
+      'does not switch',
+    );
   });
 });

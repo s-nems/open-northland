@@ -1,4 +1,4 @@
-import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
+import type { Family, RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import type { Rule } from '@open-northland/map-format';
 import { plural } from '../plural.js';
 import { addons } from './addons.js';
@@ -404,6 +404,19 @@ export const rules = {
     flipTip: 'Switch to: {sentence}',
     flipped: 'The line now reads: {sentence}. Ctrl + Z undoes it.',
     flipWithout: 'without: {words}',
+    families: {
+      headCount: 'what is counted',
+      areaCount: 'what is counted',
+      goodsAmount: 'where goods are counted',
+      ruleState: 'which state',
+      spawn: 'what appears',
+      transfer: 'what is taken over',
+      allow: 'what is allowed',
+      discover: 'what is discovered',
+      grouping: 'who joins',
+      infoLine: 'what the line shows',
+    } satisfies { readonly [F in Family]: string },
+    familyTip: 'Switch the line to a related kind. The values that fit stay.',
     slotName: '{noun}: {value}',
     unshownTip: 'This field does not stand in the sentence now. Click to set it.',
     objectives: 'Mission objectives',
@@ -550,6 +563,8 @@ export const rules = {
     category: 'Category',
     kindName: 'Name in the map file',
     originalName: "Name in the original game's scripts",
+    familyKinds: 'Related kinds',
+    familyNote: 'On the line, ⇄ {chooser} switches it to a related kind and keeps the values that fit.',
     none: 'Nothing matches "{query}". Try another word or a script name.',
     showCommon: 'Show the most used',
     inConditions: 'Search the conditions ({count})',

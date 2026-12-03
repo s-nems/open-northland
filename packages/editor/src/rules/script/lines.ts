@@ -1,30 +1,17 @@
 import {
   ActionLine,
   ConditionLine,
-  GOAL_FIELDS,
   holdsTime,
-  type LineField,
   MAX_LIST_ENTRIES,
-  RESULT_FIELDS,
   type Rule,
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
 import type { IdRefusal } from '../../model/index.js';
-import {
-  type ActionKind,
-  type CatalogueEntry,
-  type ConditionKind,
-  GOAL_ROWS,
-  type Neutral,
-  RESULT_ROWS,
-  type RuleCategory,
-  SEAT_TRIBE,
-  SHORTCUT_ROWS,
-  type Shortcut,
-} from '../catalogue.js';
+import { type CatalogueEntry, familyOf, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
+import { blankGoal, blankResult } from './blank.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { isPeopleLine, ownGroups } from './people.js';
+import { ownGroups } from './people.js';
 import {
   editorPause,
   isTime,
@@ -46,33 +33,7 @@ import {
   setRule,
   withRule,
 } from './rules.js';
-import { actionRowAt, entryWrites, shortcutLines } from './shortcuts.js';
-
-/** A catalogue row of any opcode, as far as its neutral and starting values go. */
-interface Neutrals {
-  readonly category: RuleCategory;
-  readonly optional?: Readonly<Record<string, Neutral>>;
-  readonly starts?: Readonly<Record<string, unknown>>;
-}
-const goalRows: Readonly<Record<ConditionKind, Neutrals>> = GOAL_ROWS;
-const resultRows: Readonly<Record<ActionKind, Neutrals>> = RESULT_ROWS;
-
-/** A new line of `kind`: required fields unfilled but those its row starts, optional ones at rest (a
- *  seat's tribe waits for the seat). */
-function blankFields(kind: string, fields: readonly LineField[], { optional, starts }: Neutrals) {
-  const values = fields.map(({ name }) => {
-    const neutral = optional?.[name];
-    const start = neutral === undefined ? starts?.[name] : neutral;
-    return [name, start === undefined || start === SEAT_TRIBE ? null : start] as const;
-  });
-  return { kind: kind, ...Object.fromEntries(values) };
-}
-
-// Every field of the opcode is present, so the record is that opcode's line.
-export const blankGoal = (kind: ConditionKind): ConditionLine =>
-  blankFields(kind, GOAL_FIELDS[kind], goalRows[kind]) as unknown as ConditionLine;
-export const blankResult = (kind: ActionKind): ActionLine =>
-  blankFields(kind, RESULT_FIELDS[kind], resultRows[kind]) as unknown as ActionLine;
+import { type ActionRow, actionRowAt, entryWrites, shortcutLines, shortcutStartedBy } from './shortcuts.js';
 
 /** A condition or an action, with the list it goes into. */
 export type ListedLine =
@@ -82,6 +43,7 @@ export type ListedLine =
 const ADDED = { conditions: 'newCondition', actions: 'newAction' } as const;
 const CHANGED = { conditions: 'changeCondition', actions: 'changeAction' } as const;
 const DELETED = { conditions: 'deleteCondition', actions: 'deleteAction' } as const;
+const LIST_TABLES = { conditions: 'goals', actions: 'results' } as const;
 
 /** Refuses a line the format refuses, such as a value outside its field's range. */
 function checked({ list, line }: ListedLine): void {
@@ -139,24 +101,31 @@ export function withAdded(rule: Rule, added: ListedLine): Paced {
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
 }
 
-/** Whether a line of `from` may be replaced by one of `to`: of its own opcode, or a line that gives
- *  people by the other one, as its count switches it. */
-function replaceable(from: ConditionLine | ActionLine, to: ConditionLine | ActionLine): boolean {
-  return from.kind === to.kind || (isPeopleLine(from) && isPeopleLine(to));
+/** Whether a line of `from` may be replaced by one of `to`: of its own kind, or of another kind of its
+ *  family, which the line switches to. */
+function replaceable(list: ListedLine['list'], from: string, to: string): boolean {
+  return from === to || familyOf(LIST_TABLES[list], from)?.kinds.includes(to) === true;
+}
+
+/** The lines that stand for the action row `row` once its first line became `line` of another kind:
+ *  the line alone, or both lines of the shortcut it starts where the row held a shortcut's two. */
+function switchedRow({ count, shortcut }: ActionRow, line: ActionLine): readonly ActionLine[] {
+  const pair = shortcut === null || count !== 2 ? null : shortcutStartedBy(line.kind);
+  return pair === null ? [line] : shortcutLines(pair, line);
 }
 
 /**
- * The line `index` of rule `id` replaced by `replaced`, a line of the same opcode with other values,
- * or a line that gives people by the other one of the two. An action is addressed by the first line
- * of its row (`actionRows`): a shortcut's row takes both of its lines from the new first one, and a
- * line that gives people keeps its equipment after it.
+ * The line `index` of rule `id` replaced by `replaced`, a line of the same kind with other values or of
+ * another kind of its family. An action is addressed by the first line of its row (`actionRows`): a
+ * shortcut's row takes both of its lines from the new first one, a line that gives people keeps its
+ * equipment after it, and a line of another kind takes the place of its whole row.
  */
 export function setLine(script: ScriptDocument, id: RuleId, index: number, replaced: ListedLine): ScriptEdit {
   checked(replaced);
   const next = withRule(script, id, (rule) => {
     const lines: readonly (ConditionLine | ActionLine)[] = rule[replaced.list];
     const current = lineAt(lines, index);
-    if (!replaceable(current, replaced.line)) {
+    if (!replaceable(replaced.list, current.kind, replaced.line.kind)) {
       throw new Error(`rules: a ${current.kind} line cannot become a ${replaced.line.kind} line`);
     }
     if (replaced.list === 'conditions') {
@@ -165,12 +134,17 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
         conditions: rule.conditions.map((line, at) => (at === index ? replaced.line : line)),
       };
     }
-    const { count, shortcut } = actionRowAt(rule.actions, index, ownGroups(script));
-    const written =
-      count === 1 || shortcut === null ? [replaced.line] : shortcutLines(shortcut, replaced.line);
+    const row = actionRowAt(rule.actions, index, ownGroups(script));
+    const switched = current.kind !== replaced.line.kind;
+    const written = switched
+      ? switchedRow(row, replaced.line)
+      : row.count === 1 || row.shortcut === null
+        ? [replaced.line]
+        : shortcutLines(row.shortcut, replaced.line);
+    const taken = switched ? row.count : written.length;
     return {
       ...rule,
-      actions: [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + written.length)],
+      actions: [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + taken)],
     };
   });
   return ruleEdit(script, next, ruleStep(CHANGED[replaced.list]));

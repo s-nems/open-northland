@@ -19,7 +19,7 @@ import {
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
-import { blankGoal, blankResult } from '../script/lines.js';
+import { blankGoal, blankResult } from '../script/blank.js';
 import { entryWrites } from '../script/shortcuts.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';

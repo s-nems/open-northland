@@ -3,7 +3,9 @@ import {
   actionRows,
   EQUIPMENT_FIELD,
   type EquipmentOffer,
+  type Family,
   type Flip,
+  familyOf,
   goalSentence,
   isPeopleLine,
   lineFlips,
@@ -52,6 +54,8 @@ export interface LineView {
   readonly flips: readonly Flip[];
   /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
+  /** The family of kinds whose chooser switches the line to another; absent for a line of none. */
+  readonly family?: Family;
   /** Its options that are on or off, each an icon at the line's end. */
   readonly toggles: readonly LineToggle[];
   /** What the line says beyond its words, each a few characters at its end. */
@@ -102,6 +106,12 @@ const spelled = (table: 'goals' | 'results', kind: string): string =>
 const goalName = (line: ConditionLine): string => spelled('goals', line.kind);
 const resultName = (line: ActionLine): string => spelled('results', line.kind);
 
+/** The family part of a line's view: its family where its kind has one. */
+function familyPart(table: 'goals' | 'results', kind: string): { readonly family?: Family } {
+  const family = familyOf(table, kind)?.family;
+  return family === undefined ? {} : { family };
+}
+
 /** The conditions of `rule`, each `timePassed` read in the role the rule gives it. */
 export function conditionLines(rule: Rule, situation: RuleSituation, context: SentenceContext): LineView[] {
   const readings = timeReadings(rule, situation);
@@ -118,6 +128,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
       shortcut: null,
       flips: lineFlips(line, GOAL_FIELDS[line.kind], (flipped) => goalSentence(flipped, context, reading)),
       unshown: unshownFields(GOAL_FIELDS[line.kind], sentence),
+      ...familyPart('goals', line.kind),
       toggles: [],
       marks: [],
       leads: pageFields(line, GOAL_FIELDS[line.kind], context),
@@ -172,6 +183,7 @@ export function actionLines(
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
       flips: lineFlips(line, RESULT_FIELDS[line.kind], (flipped) => resultSentence(flipped, context)),
       unshown: unshownFields(RESULT_FIELDS[line.kind], sentence),
+      ...familyPart('results', line.kind),
       toggles: [],
       marks,
       leads: pageFields(line, RESULT_FIELDS[line.kind], context),

@@ -5,6 +5,8 @@ export {
   type ConditionKind,
   catalogueEntries,
   entryFacts,
+  type Family,
+  familyOf,
   originalNames,
   RULE_CATEGORIES,
   type RuleCategory,
@@ -116,6 +118,7 @@ export {
   type PlaceChoice,
   type RecipeEdit,
 } from './recipes/writer.js';
+export { blankGoal, blankResult } from './script/blank.js';
 export {
   moveRules,
   type Replaced,
@@ -166,8 +169,6 @@ export {
   addEntry,
   addLine,
   addRuleWith,
-  blankGoal,
-  blankResult,
   deleteLine,
   type LinedRuleStep,
   type ListedLine,
@@ -296,7 +297,7 @@ export {
   type SlotName,
 } from './sentences/values.js';
 export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
-export { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
+export { type PickerTable, type Shelf, type ShelfView, shelvesOf } from './shelves.js';
 export {
   filledSlot,
   flippedSlot,
@@ -306,4 +307,5 @@ export {
   type SlotPick,
   slotPick,
   slotValue,
+  switchedSlot,
 } from './slots.js';

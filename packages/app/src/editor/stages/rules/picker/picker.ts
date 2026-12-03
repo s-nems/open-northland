@@ -4,10 +4,12 @@ import {
   entryExample,
   entryFacts,
   entrySentence,
+  familyOf,
   GAP,
   type PickerTable,
   type SentenceContext,
   type Shelf,
+  type ShelfView,
   searchCatalogue,
   sentenceText,
   shelvesOf,
@@ -163,15 +165,19 @@ export function openPicker(deps: PickerDeps): Picker {
   /** What the search finds, in its order; null while nothing is typed. */
   const found = (): readonly CatalogueEntry[] | null =>
     searching() ? searchCatalogue(deps.search, table, search.value) : null;
-  /** Of `entries`, those a shelf holds: all of them while nothing is typed, else what the search found
-   *  among them in its order. */
-  const onShelf = (entries: readonly CatalogueEntry[], hits: readonly CatalogueEntry[] | null) => {
-    if (hits === null) return entries;
-    const held = new Set(entries.map(keyOf));
+  /** What `view` holds: its entries while nothing is typed, else what the search found among its
+   *  members, a family's kinds each on its own, in the search's order. */
+  const onShelf = (view: ShelfView | undefined, hits: readonly CatalogueEntry[] | null) => {
+    if (view === undefined) return [];
+    if (hits === null) return view.entries;
+    const held = new Set(view.members.map(keyOf));
     return hits.filter((entry) => held.has(keyOf(entry)));
   };
   const shown = (): readonly CatalogueEntry[] =>
-    onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], found());
+    onShelf(
+      shelves.find((each) => each.shelf === shelf),
+      found(),
+    );
   const intervalTaken = (entry: CatalogueEntry | undefined): boolean =>
     deps.interval !== null && entry?.table === 'goals' && entry.kind === 'timePassed';
 
@@ -195,7 +201,7 @@ export function openPicker(deps: PickerDeps): Picker {
       const name = element('span', '');
       write(name, shelfName(view.shelf));
       const count = element('small', '');
-      write(count, String(onShelf(view.entries, hits).length));
+      write(count, String(onShelf(view, hits).length));
       control.append(name, count);
       setAttribute(control, 'aria-pressed', String(view.shelf === shelf));
       control.tabIndex = view.shelf === shelf ? 0 : -1;
@@ -261,6 +267,9 @@ export function openPicker(deps: PickerDeps): Picker {
     if (intervalTaken(entry) && deps.interval !== null)
       paragraph(formatMessage(picker.intervalTaken, { time: deps.interval }));
     if (hasOptional(entry, context)) paragraph(picker.optionalNote);
+    const family = entry.table === 'shortcuts' ? null : familyOf(entry.table, entry.kind);
+    if (family !== null)
+      paragraph(formatMessage(picker.familyNote, { chooser: words.rules.opened.families[family.family] }));
     const list = element('dl', '');
     const term = (name: string, value: string, code = false): void => {
       const dt = element('dt', '');
@@ -276,13 +285,17 @@ export function openPicker(deps: PickerDeps): Picker {
     const originals = facts.originals.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`);
     // A kind of our own has no name in the original's scripts.
     if (originals.length > 0) term(picker.originalName, originals.join(words.shell.listJoiner), true);
+    if (family !== null) term(picker.familyKinds, family.kinds.join(words.shell.listJoiner), true);
     parts.push(list);
     about.replaceChildren(...parts);
   }
 
   function render(): void {
     const hits = found();
-    const entries = onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], hits);
+    const entries = onShelf(
+      shelves.find((each) => each.shelf === shelf),
+      hits,
+    );
     if (chosen === null || !entries.some((entry) => keyOf(entry) === chosen))
       chosen = entries[0] === undefined ? null : keyOf(entries[0]);
     drawShelves(hits);

@@ -665,6 +665,90 @@ export const SHORTCUT_ROWS = {
 >;
 export type Shortcut = keyof typeof SHORTCUT_ROWS;
 
+/**
+ * Kinds the format keeps apart that an author picks as one: the picker's shelves show one entry of a
+ * family, and a line switches to another kind of its family in place (`switchedLine`). Each lists its
+ * kinds in the order its chooser does, the head first, which stands for the family wherever a shelf
+ * holds it.
+ */
+export const GOAL_FAMILIES = {
+  headCount: [
+    'inhabitantCount',
+    'soldierCount',
+    'personCount',
+    'workerCount',
+    'housedCount',
+    'buildingCount',
+    'vehicleCount',
+    'animalCount',
+  ],
+  areaCount: [
+    'soldierCountInArea',
+    'civilianCountInArea',
+    'buildingCountInArea',
+    'vehicleCountInArea',
+    'animalCountInArea',
+  ],
+  goodsAmount: [
+    'goodsAmount',
+    'goodsAmountInArea',
+    'goodsAmountInBuildingsInArea',
+    'goodsAmountInVehiclesInArea',
+    'goodsAmountInGroup',
+  ],
+  ruleState: ['ruleLastHeld', 'ruleActive', 'ruleHolds'],
+} as const satisfies Readonly<Record<string, readonly ConditionKind[]>>;
+
+/** As {@link GOAL_FAMILIES}, for actions. */
+export const RESULT_FAMILIES = {
+  spawn: ['spawnPeople', 'spawnVehicle', 'spawnBuilding', 'spawnAnimal', 'placeObject', 'placeChest'],
+  transfer: ['transferGroup', 'transferEverything', 'transferEverythingInArea', 'transferAnimalsInArea'],
+  allow: ['allowHouseType', 'allowJob', 'allowGood'],
+  discover: ['discoverHouseType', 'discoverJob', 'discoverGood'],
+  grouping: [
+    'groupPeopleInArea',
+    'groupPeopleOfSeat',
+    'groupVehiclesInArea',
+    'groupVehiclesOnLand',
+    'regroupVehicles',
+  ],
+  infoLine: [
+    'showInfoText',
+    'showInfoPersonCountInArea',
+    'showInfoSoldierCountInArea',
+    'showInfoBuildingCountInArea',
+    'showInfoAnimalCountInArea',
+    'showInfoGoodsAmountInArea',
+    'clearInfoLine',
+  ],
+} as const satisfies Readonly<Record<string, readonly ActionKind[]>>;
+export type Family = keyof typeof GOAL_FAMILIES | keyof typeof RESULT_FAMILIES;
+
+/** A family and its kinds, in its order. */
+export interface FamilyKinds {
+  readonly family: Family;
+  readonly kinds: readonly string[];
+}
+
+/** The family of each kind of a table, by kind. */
+function familiesByKind(
+  families: Readonly<Record<string, readonly string[]>>,
+): ReadonlyMap<string, FamilyKinds> {
+  const byKind = new Map<string, FamilyKinds>();
+  for (const [family, kinds] of Object.entries(families)) {
+    // Every key came from a families table.
+    for (const kind of kinds) byKind.set(kind, { family: family as Family, kinds });
+  }
+  return byKind;
+}
+const GOAL_FAMILY_OF = familiesByKind(GOAL_FAMILIES);
+const RESULT_FAMILY_OF = familiesByKind(RESULT_FAMILIES);
+
+/** The family a condition or an action of `kind` belongs to; null for a kind of none. */
+export function familyOf(table: 'goals' | 'results', kind: string): FamilyKinds | null {
+  return (table === 'goals' ? GOAL_FAMILY_OF : RESULT_FAMILY_OF).get(kind) ?? null;
+}
+
 /** One entry of the picker. */
 export type CatalogueEntry =
   | { readonly table: 'goals'; readonly kind: ConditionKind }

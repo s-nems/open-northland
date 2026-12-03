@@ -1,12 +1,31 @@
 import { GOAL_FIELDS, type Group, type GroupId, RESULT_FIELDS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { entryFacts, GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
+import {
+  entryFacts,
+  GOAL_FAMILIES,
+  GOAL_ROWS,
+  RESULT_FAMILIES,
+  RESULT_ROWS,
+} from '../../src/rules/catalogue.js';
 import { testNames } from '../support/rule-vocabulary.js';
 
 /** The kind whose readings name the kinds of its two groups. */
 const NEAR = 'groupNear';
 
 describe('rule catalogue', () => {
+  it('folds kinds of its own table into families of two or more, each kind into one at most', () => {
+    const tables = [
+      [GOAL_FAMILIES, GOAL_ROWS],
+      [RESULT_FAMILIES, RESULT_ROWS],
+    ] as const;
+    for (const [families, rows] of tables) {
+      const kinds = Object.values(families).flat();
+      expect(new Set(kinds).size).toBe(kinds.length);
+      expect(kinds.filter((kind) => !(kind in rows))).toEqual([]);
+      expect(Object.values(families).every((members) => members.length > 1)).toBe(true);
+    }
+  });
+
   it('counts every plural form by a number field or a count figure of its line', () => {
     const tables = [
       [GOAL_ROWS, GOAL_FIELDS],

@@ -21,8 +21,16 @@ import {
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
 import { NO_TINT } from '../terrain/tint-stroke.js';
-import { SEAT_FIELD, SEAT_TRIBE, TRIBE_FIELD } from './catalogue.js';
+import {
+  type ActionKind,
+  type ConditionKind,
+  familyOf,
+  SEAT_FIELD,
+  SEAT_TRIBE,
+  TRIBE_FIELD,
+} from './catalogue.js';
 import type { Bounds } from './modules/module.js';
+import { blankGoal, blankResult } from './script/blank.js';
 import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
@@ -321,6 +329,45 @@ export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, nam
   if (field === undefined || !flipsInWords(field))
     throw new Error(`rules: ${slot.line.kind} flips no ${name} in its words`);
   return filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
+}
+
+/** Whether two slots offer the same things: the same pick, of the same content or kind of place. */
+function samePick(a: SlotPick, b: SlotPick): boolean {
+  if (a.kind === 'content' && b.kind === 'content') return a.content === b.content;
+  if (a.kind === 'place' && b.kind === 'place') return a.place === b.place;
+  return a.kind === b.kind;
+}
+
+/** Whether field `from` of `slot` hands its value to field `to` of `next`: a field of the same name
+ *  and value, of the same kinds of group, that offers the same things to pick. */
+function keeps(slot: SlotLine, from: LineField, next: SlotLine, to: LineField): boolean {
+  if (from.value !== to.value || String(from.groups) !== String(to.groups)) return false;
+  return readInWords(from) || samePick(slotPick(slot, from.name), slotPick(next, to.name));
+}
+
+/**
+ * `slot` switched to `kind`, another kind of its family: a new line of `kind` that keeps the value of
+ * each field of the same name and value, as a seat or a count; the rest start as a new line's do.
+ * Throws for a kind outside the line's family.
+ */
+export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, names: SeatTribes): Slot {
+  const table = slot.list === 'conditions' ? 'goals' : 'results';
+  if (familyOf(table, slot.line.kind)?.kinds.includes(kind) !== true)
+    throw new Error(`rules: a ${slot.line.kind} line does not switch to ${kind}`);
+  // A kind of the line's family is a kind of its list.
+  const next = (
+    slot.list === 'conditions'
+      ? { list: 'conditions', line: blankGoal(kind as ConditionKind) }
+      : { list: 'actions', line: blankResult(kind as ActionKind) }
+  ) as Slot;
+  const was = fieldsOf(slot);
+  const kept: Record<string, unknown> = {};
+  for (const to of fieldsOf(next)) {
+    const from = was.find((field) => field.name === to.name);
+    const value = storedIn(slot.line, to.name);
+    if (from !== undefined && value !== null && keeps(slot, from, next, to)) kept[to.name] = value;
+  }
+  return filledSlot(next, kept, names);
 }
 
 /**

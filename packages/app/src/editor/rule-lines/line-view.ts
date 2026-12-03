@@ -30,6 +30,8 @@ export type LineWords = Pick<
   | 'flip'
   | 'flipTip'
   | 'flipWithout'
+  | 'families'
+  | 'familyTip'
   | 'pauseTip'
   | 'shortcuts'
   | 'shortcutTips'
@@ -77,6 +79,9 @@ export interface LineDeps {
     /** Hears of the line a drag carries, which another list may take, and of null once it ended. */
     carry?(line: LineView | null): void;
   };
+  /** Opens the chooser that switches a line of a family to another kind of it, from the chip `from`;
+   *  a list without it shows none. */
+  readonly family?: (line: LineView, from: HTMLButtonElement) => void;
   /** The tool that copies a line right below it, named `label`; `refused` gives why a line has no copy,
    *  shown in place of the name on a line whose tool stays off. A list without it shows none. */
   readonly duplicate?: {
@@ -107,6 +112,8 @@ interface DrawnLine {
 }
 
 const DELETE_KEY = 'Delete';
+/** The name of the chip that switches a line to another kind of its family, among the line's controls. */
+export const FAMILY_CONTROL = 'family';
 /** The keys that move a line one place, as `aria-keyshortcuts` names them. */
 const MOVE_SHORTCUTS = 'Alt+ArrowUp Alt+ArrowDown';
 
@@ -220,6 +227,14 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     flip.addEventListener('click', () => actions.flip(view, field));
     text.append(' ', flip);
   }
+  const { family } = deps;
+  if (family !== undefined && view.family !== undefined) {
+    const chooser = control('editor-option editor-option--flip', FAMILY_CONTROL);
+    write(chooser, words.families[view.family]);
+    setTip(chooser, words.familyTip);
+    chooser.addEventListener('click', () => family(view, chooser));
+    text.append(' ', chooser);
+  }
   const body = element('div', 'editor-rule__words');
   body.append(text);
   if (view.shortcut !== null) {
@@ -331,7 +346,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, pause, shortcut, flips, unshown, leads, toggles } = view;
+  const { list, index, sentence, names, pause, shortcut, flips, unshown, family, leads, toggles } = view;
   const marks = view.marks.map(({ go, ...shown }) => [shown, go !== undefined]);
   // A group's first member placed or its last removed brings or takes the button beside its slot.
   const shows = slotFields(view.sentence).map((field) => (deps.showOnMap?.at(view, field) ?? null) !== null);
@@ -347,6 +362,7 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     shortcut,
     flips,
     unshown,
+    family,
     leads,
     toggles,
     marks,

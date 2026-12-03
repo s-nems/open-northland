@@ -27,8 +27,14 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createFlash } from '../../../controls/flash.js';
-import type { SlotTarget } from '../../../rule-lines/editing.js';
-import { createLineList, type LineActions, lineKey, slotNoun } from '../../../rule-lines/line-view.js';
+import { KIND_FIELD, type SlotTarget } from '../../../rule-lines/editing.js';
+import {
+  createLineList,
+  FAMILY_CONTROL,
+  type LineActions,
+  lineKey,
+  slotNoun,
+} from '../../../rule-lines/line-view.js';
 import {
   actionLines,
   conditionLines,
@@ -284,6 +290,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     showOnMap: {
       words: words.shell,
       at: (line: LineView, field: string) => deps.shower(line.stored(field)),
+    },
+    family(line: LineView, from: HTMLButtonElement) {
+      if (line.family === undefined) return;
+      const keys = [lineKey(line.list, line.index, FAMILY_CONTROL)];
+      const target = targetOf(line, KIND_FIELD, from, null, false, keys);
+      if (target !== undefined) deps.openSlot({ ...target, noun: opened.families[line.family] });
     },
     duplicate: {
       label: opened.duplicateLine,

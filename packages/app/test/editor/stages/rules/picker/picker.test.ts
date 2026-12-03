@@ -182,6 +182,26 @@ describe('the picker', () => {
     );
   });
 
+  it('lists a family once on a shelf, finds each of its kinds by name and names them beside', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    const shelf = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('.editor-picker__shelf')].find((node) =>
+        node.textContent?.startsWith(name),
+      ) as Element;
+    click(shelf('Wszystkie'));
+    const listed = entries().length;
+    findIn('soldierCountInArea');
+    expect(entries()).toHaveLength(1);
+    const about = document.querySelector('.editor-picker__about')?.textContent ?? '';
+    expect(about).toContain('Na linii ⇄ co liczyć zamienia ją na pokrewny rodzaj');
+    expect(about).toContain('Pokrewne rodzaje');
+    expect(about).toContain('civilianCountInArea');
+    findIn('');
+    expect(entries()).toHaveLength(listed);
+  });
+
   it('gives the entries the room of a description that has nothing to describe', async () => {
     await openRulesStage();
     click(ruleRow(4));
