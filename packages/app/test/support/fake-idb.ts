@@ -111,7 +111,8 @@ export function installFakeIndexedDb(): void {
       // Replace the immediate success with the upgrade-then-success order a version bump follows.
       request.onsuccess = null;
       queueMicrotask(() => {
-        if (fresh) request.onupgradeneeded?.(null);
+        // A database the open finds none of is upgraded from version 0, as a browser does.
+        if (fresh) request.onupgradeneeded?.({ oldVersion: 0 });
         queueMicrotask(() => request.onsuccess?.(null));
       });
       return request;
