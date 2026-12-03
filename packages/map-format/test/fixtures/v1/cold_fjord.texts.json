@@ -1,8 +1,21 @@
 {
-"header":{"document":"texts","format":1,"map":"cold_fjord"},
-"texts":{
-"t1":{"pol":"Łodzie na horyzoncie."},
-"t2":{"pol":"Bagienni płyną do brzegu."},
-"t3":{"pol":"Atak!"},
-"t4":{"pol":"Lądują."}}
+  "header": {
+    "document": "texts",
+    "format": 1,
+    "map": "cold_fjord"
+  },
+  "texts": {
+    "t1": {
+      "pol": "Łodzie na horyzoncie."
+    },
+    "t2": {
+      "pol": "Bagienni płyną do brzegu."
+    },
+    "t3": {
+      "pol": "Atak!"
+    },
+    "t4": {
+      "pol": "Lądują."
+    }
+  }
 }

@@ -1,1 +1,10 @@
-{"editorFormat":1,"map":"skirmish_timelimit","kind":"skirmish","ending":{"choice":"timeLimit","folder":"f1"},"intended":[]}
+{
+  "editorFormat": 1,
+  "map": "skirmish_timelimit",
+  "kind": "skirmish",
+  "ending": {
+    "choice": "timeLimit",
+    "folder": "f1"
+  },
+  "intended": []
+}

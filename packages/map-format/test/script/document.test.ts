@@ -138,14 +138,17 @@ describe('script document', () => {
   it('writes equal scripts as equal bytes, its keys in declared order and other lists as authored', () => {
     const text = writeMapDocument(ScriptDocument, ScriptDocument.parse(script));
     expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(reversed(script)))).toBe(text);
-    expect(text).toContain('"conditions":[{"kind":"groupInArea","group":"gp200","area":"a2"}]');
-    expect(text).toContain(
-      '"places":[\n{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},\n',
+    const compact = JSON.stringify(JSON.parse(text));
+    expect(compact).toContain('"conditions":[{"kind":"groupInArea","group":"gp200","area":"a2"}]');
+    expect(compact).toContain(
+      '"places":[{"id":"a2","kind":"area","hx":120,"hy":88,"range":10,"label":"Plaża"},',
     );
-    expect(text).toContain('"groups":[\n{"id":"gp200","kind":"people","label":"Bjarni","name":"t7",');
-    expect(text).toContain('"units":[\n{"id":"u1","kind":"building","hx":60,"hy":40,"seat":0,');
-    expect(text).toContain('"rules":[\n{"id":');
-    expect(text).toContain('"start":{"papers":[{"seat":0,"kind":"placeHouse","houseType":"tower"}],"bans":[');
+    expect(compact).toContain('"groups":[{"id":"gp200","kind":"people","label":"Bjarni","name":"t7",');
+    expect(compact).toContain('"units":[{"id":"u1","kind":"building","hx":60,"hy":40,"seat":0,');
+    expect(compact).toContain('"rules":[{"id":');
+    expect(compact).toContain(
+      '"start":{"papers":[{"seat":0,"kind":"placeHouse","houseType":"tower"}],"bans":[',
+    );
   });
 
   it('writes identity and logic first and the placed units last', () => {
@@ -170,7 +173,7 @@ describe('script document', () => {
   });
 
   it('parses a set in one order whatever order it was written in', () => {
-    const text = writeMapDocument(ScriptDocument, ScriptDocument.parse(script));
+    const text = JSON.stringify(ScriptDocument.parse(script));
     expect(text).toContain('"seats":[{"seat":0,"control":"human"');
     expect(text).toContain(
       '"offers":[{"seat":0,"allowed":["human"]},{"seat":3,"allowed":["human","computer","none"]}],"hidden":[2,5]',

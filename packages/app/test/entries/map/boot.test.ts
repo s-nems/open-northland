@@ -265,9 +265,10 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     };
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();
-    serveFixture((_, text) =>
-      text.replace(`"format":${MAP_FORMAT_VERSION}`, `"format":${MAP_FORMAT_VERSION + 1}`),
-    );
+    serveFixture((_, text) => {
+      const document = JSON.parse(text) as { readonly header: object };
+      return JSON.stringify({ ...document, header: { ...document.header, format: MAP_FORMAT_VERSION + 1 } });
+    });
     expect(await assemble(map)).toBeNull();
     expect(mocks.haltOnRefusedMap.mock.calls.map(([, , editor]) => editor)).toEqual([
       `?editor=${MAP_ID}&stage=check&fix=`,

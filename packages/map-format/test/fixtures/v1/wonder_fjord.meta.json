@@ -1,10 +1,25 @@
 {
-"header":{"document":"meta","format":1,"map":"wonder_fjord"},
-"identity":{"revision":1},
-"title":{"pol":"wonder_fjord"},
-"language":"pol",
-"origin":{"kind":"original","game":"wonder"},
-"listing":{"types":["demo"]},
-"subMaps":[],
-"assets":[]
+  "header": {
+    "document": "meta",
+    "format": 1,
+    "map": "wonder_fjord"
+  },
+  "identity": {
+    "revision": 1
+  },
+  "title": {
+    "pol": "wonder_fjord"
+  },
+  "language": "pol",
+  "origin": {
+    "kind": "original",
+    "game": "wonder"
+  },
+  "listing": {
+    "types": [
+      "demo"
+    ]
+  },
+  "subMaps": [],
+  "assets": []
 }

@@ -6,6 +6,7 @@ import {
   MapId,
   type ScriptDocument,
   VICTORY_ROW_KINDS,
+  writeMapDocument,
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { declaresVerdict, type Verdict } from '../rules/script/victory-rows.js';
@@ -107,9 +108,9 @@ export function readEditorDocument(text: string, map: string): ReadEditorDocumen
   return parsed.success ? { kind: 'read', document: { ...parsed.data, map } } : unreadable;
 }
 
-/** The editor document as it is stored: canonical JSON, keys in declared order. */
+/** The editor document as it is stored, in the map documents' canonical form. */
 export function writeEditorDocument(document: EditorDocument): string {
-  return JSON.stringify(EditorDocument.parse(document));
+  return writeMapDocument(EditorDocument, document);
 }
 
 /**

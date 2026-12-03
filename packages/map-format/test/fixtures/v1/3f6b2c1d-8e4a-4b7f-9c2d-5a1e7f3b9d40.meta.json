@@ -1,16 +1,91 @@
 {
-"header":{"document":"meta","format":1,"map":"3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40"},
-"identity":{"revision":3,"created":{"release":"0.8.0","at":"2026-11-01T10:00:00Z"},"saved":{"release":"0.8.1","at":"2026-11-20T18:30:00Z"},"version":{"label":"2.1","revision":2}},
-"title":{"pol":"Zatoka Szronu","eng":"Frost Bay"},
-"description":{"pol":"Dwie osady nad zamarzającą zatoką.","eng":"Two settlements by a freezing bay."},
-"author":{"name":"Ola"},
-"language":"pol",
-"checkedAgainst":{"pack":"5e1d0c4b3a29f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060"},
-"origin":{"kind":"editor","copyOf":{"map":"9a4e7c21-5b3f-4d8a-b6e2-0c7f1d9e3a58","revision":2}},
-"listing":{"types":["userSinglePlayer","userMultiplayer"],"multiplayerOnly":true,"music":"cultureArabs","mode":{"of":"c27d5e90-1f4b-4a63-8d2e-7b9a0e6f4c15","title":{"pol":"Szybka gra"},"description":{"pol":"Krótsze czasy ataków."}},"roomDefaults":{"oreYield":3}},
-"picture":"852289ab919cd6d4",
-"subMaps":[{"id":"s1","title":{"pol":"Jaskinia"},"description":{"pol":"Pod lodem."},"music":"attackFranken"}],
-"assets":[
-{"id":"852289ab919cd6d4","type":"image/png","bytes":129,"width":4,"height":4},
-{"id":"9f6a6127fd36cf91","type":"audio/ogg","bytes":621}]
+  "header": {
+    "document": "meta",
+    "format": 1,
+    "map": "3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40"
+  },
+  "identity": {
+    "revision": 3,
+    "created": {
+      "release": "0.8.0",
+      "at": "2026-11-01T10:00:00Z"
+    },
+    "saved": {
+      "release": "0.8.1",
+      "at": "2026-11-20T18:30:00Z"
+    },
+    "version": {
+      "label": "2.1",
+      "revision": 2
+    }
+  },
+  "title": {
+    "pol": "Zatoka Szronu",
+    "eng": "Frost Bay"
+  },
+  "description": {
+    "pol": "Dwie osady nad zamarzającą zatoką.",
+    "eng": "Two settlements by a freezing bay."
+  },
+  "author": {
+    "name": "Ola"
+  },
+  "language": "pol",
+  "checkedAgainst": {
+    "pack": "5e1d0c4b3a29f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060"
+  },
+  "origin": {
+    "kind": "editor",
+    "copyOf": {
+      "map": "9a4e7c21-5b3f-4d8a-b6e2-0c7f1d9e3a58",
+      "revision": 2
+    }
+  },
+  "listing": {
+    "types": [
+      "userSinglePlayer",
+      "userMultiplayer"
+    ],
+    "multiplayerOnly": true,
+    "music": "cultureArabs",
+    "mode": {
+      "of": "c27d5e90-1f4b-4a63-8d2e-7b9a0e6f4c15",
+      "title": {
+        "pol": "Szybka gra"
+      },
+      "description": {
+        "pol": "Krótsze czasy ataków."
+      }
+    },
+    "roomDefaults": {
+      "oreYield": 3
+    }
+  },
+  "picture": "852289ab919cd6d4",
+  "subMaps": [
+    {
+      "id": "s1",
+      "title": {
+        "pol": "Jaskinia"
+      },
+      "description": {
+        "pol": "Pod lodem."
+      },
+      "music": "attackFranken"
+    }
+  ],
+  "assets": [
+    {
+      "id": "852289ab919cd6d4",
+      "type": "image/png",
+      "bytes": 129,
+      "width": 4,
+      "height": 4
+    },
+    {
+      "id": "9f6a6127fd36cf91",
+      "type": "audio/ogg",
+      "bytes": 621
+    }
+  ]
 }

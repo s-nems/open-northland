@@ -1,1 +1,10 @@
-{"editorFormat":1,"map":"skirmish_inhabitants","kind":"skirmish","ending":{"choice":"inhabitants","folder":"f1"},"intended":[]}
+{
+  "editorFormat": 1,
+  "map": "skirmish_inhabitants",
+  "kind": "skirmish",
+  "ending": {
+    "choice": "inhabitants",
+    "folder": "f1"
+  },
+  "intended": []
+}

@@ -1,1 +1,9 @@
-{"editorFormat":1,"map":"skirmish_eliminate","kind":"skirmish","ending":{"choice":"eliminate"},"intended":[]}
+{
+  "editorFormat": 1,
+  "map": "skirmish_eliminate",
+  "kind": "skirmish",
+  "ending": {
+    "choice": "eliminate"
+  },
+  "intended": []
+}

@@ -62,24 +62,13 @@ An unpacked zip is a working copy and a zipped folder is a map.
 
 | Stage | Ships | Status |
 | --- | --- | --- |
-| 0 | Version field in the meta document; indented canonical form; fixtures and docs regenerated | not started |
+| 0 | Version field in the meta document; indented canonical form; fixtures and docs regenerated | done |
 | 1 | Versions in browser and desktop on today's stores: manual, automatic, restore, the editor's versions panel; the kept-copy mechanism removed | not started |
 | 2 | Import keeps id and revision; the comparison as a pure function; the replace question and the saved-games warning | not started |
 | 3 | The `Maps/` folder store on desktop: loose files, dropped zips and folders, scan, hand-edit detection, system trash, "Open maps folder" | not started |
 
 Stage 3 is the riskiest and benefits only desktop, so it comes last. Stages 1 and 3 do not fight as
 long as versions are separate zips keyed by map id; stage 3 then only moves them.
-
-### Stage 0
-
-- Meta document (`packages/map-format/src/meta.ts`, strict schema): optional
-  `identity.version { label, revision }`, label 1..64 characters. Setting the label is a meta change
-  and so bumps the revision; record the revision of that save, not the one before it.
-- `packages/map-format/src/canonical.ts` writes the indented form. Readers already accept any
-  whitespace; fingerprints hash parsed documents. Check the size on the largest converted map.
-- Regenerate `packages/map-format/test/fixtures/v1/` and update `docs/formats/MAP-FORMAT.md`.
-- Branch `refactor/map-format-freeze` (another worktree) touches the same format; check its state
-  before starting and rebase on what has landed.
 
 ### Stage 1
 

@@ -1,4 +1,8 @@
 {
-"header":{"document":"texts","format":1,"map":"bare_fjord"},
-"texts":{}
+  "header": {
+    "document": "texts",
+    "format": 1,
+    "map": "bare_fjord"
+  },
+  "texts": {}
 }

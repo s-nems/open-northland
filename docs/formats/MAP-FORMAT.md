@@ -30,9 +30,10 @@ map and independent of `IR_VERSION`. Version 1 changes in place until release 0.
 
 ## A minimal map
 
-One person's seat, one placed man, one rule that greets him after five seconds, no optional field, in
-canonical form ("Canonical form"). `AAAAAA==` is four zero bytes: each of the four cells takes its
-dictionary's first name, height 0, no overlay.
+One person's seat, one placed man, one rule that greets him after five seconds, no optional field,
+shown with one top-level key to a line for brevity: a written file indents every level ("Canonical
+form"). `AAAAAA==` is four zero bytes: each of the four cells takes its dictionary's first name,
+height 0, no overlay.
 
 ```jsonc
 // <mapId>.meta.json
@@ -233,9 +234,10 @@ species too), `jobs`, `goods`, `vehicles`, `buildings` (house types, in
 A writer emits one form: equal content, equal bytes. A reader accepts any key order, whitespace and
 lane width.
 
-- Text: `JSON.stringify` without indentation, UTF-8 without byte order mark. A line break precedes each
-  top-level key, the closing brace, and each entry of any list or record named `units`, `places`,
-  `groups`, `rules`, `pages`, `texts` or `assets`. No final line break.
+- Text: `JSON.stringify` indented by two spaces (`writeMapDocument`, `canonical.ts`), UTF-8 without
+  byte order mark, no final line break. The same form holds on disk, in a zip, in the browser store,
+  in generated content and for the editor document. Terrain lanes are base64 strings, so a lane stays
+  on one line.
 - Keys in schema order. Absent optional fields are left out, never `null`. `null` marks only an
   unfilled rule line or computer seat field ("Typed lines").
 - Flags outside rule lines are written only as `true`, named for the exception (`active`, `visible`,

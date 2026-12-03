@@ -1,10 +1,35 @@
 {
-"header":{"document":"meta","format":1,"map":"cold_fjord"},
-"identity":{"revision":1},
-"title":{"pol":"Zimny fiord"},
-"language":"pol",
-"origin":{"kind":"original","folder":"cold fjord","game":"northland","copyOf":{"map":"old_fjord","revision":4}},
-"listing":{"types":["campaign"],"music":"cultureFranken","campaignMission":{"campaign":2,"mission":5}},
-"subMaps":[],
-"assets":[]
+  "header": {
+    "document": "meta",
+    "format": 1,
+    "map": "cold_fjord"
+  },
+  "identity": {
+    "revision": 1
+  },
+  "title": {
+    "pol": "Zimny fiord"
+  },
+  "language": "pol",
+  "origin": {
+    "kind": "original",
+    "folder": "cold fjord",
+    "game": "northland",
+    "copyOf": {
+      "map": "old_fjord",
+      "revision": 4
+    }
+  },
+  "listing": {
+    "types": [
+      "campaign"
+    ],
+    "music": "cultureFranken",
+    "campaignMission": {
+      "campaign": 2,
+      "mission": 5
+    }
+  },
+  "subMaps": [],
+  "assets": []
 }

@@ -1,5 +1,32 @@
 {
-"header":{"document":"briefing","format":1,"map":"cold_fjord"},
-"pages":[
-{"id":"pg3","label":"Strona 3","converted":{"pol":[{"kind":"paragraph","style":"body","words":"Fiord zamarza."},{"kind":"views","views":[{"kind":"node","hx":1,"hy":1}]}]}}]
+  "header": {
+    "document": "briefing",
+    "format": 1,
+    "map": "cold_fjord"
+  },
+  "pages": [
+    {
+      "id": "pg3",
+      "label": "Strona 3",
+      "converted": {
+        "pol": [
+          {
+            "kind": "paragraph",
+            "style": "body",
+            "words": "Fiord zamarza."
+          },
+          {
+            "kind": "views",
+            "views": [
+              {
+                "kind": "node",
+                "hx": 1,
+                "hy": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

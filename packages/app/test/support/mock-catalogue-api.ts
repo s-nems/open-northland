@@ -349,8 +349,8 @@ function terrainSize(file: string): { width: number; height: number } | null {
     const head = Buffer.alloc(TERRAIN_HEAD_BYTES);
     readSync(fd, head, 0, TERRAIN_HEAD_BYTES, 0);
     const text = head.toString('utf8');
-    const width = /"width":(\d+)/.exec(text)?.[1];
-    const height = /"height":(\d+)/.exec(text)?.[1];
+    const width = /"width":\s*(\d+)/.exec(text)?.[1];
+    const height = /"height":\s*(\d+)/.exec(text)?.[1];
     return width === undefined || height === undefined
       ? null
       : { width: Number(width), height: Number(height) };
@@ -381,8 +381,8 @@ function shippedMaps(contentDir: string): readonly ShippedMap[] {
  *  install checks, and its rules fingerprint stays, since it leaves headers out. */
 function copiedFile(bytes: Buffer, shippedId: string, mapId: string, suffix: string): Buffer {
   if (!suffix.endsWith('.json')) return bytes;
-  const named = (id: string): string => `"map":${JSON.stringify(id)}`;
-  return Buffer.from(bytes.toString('utf8').replace(named(shippedId), named(mapId)));
+  const header = (id: string): string => `"map": ${JSON.stringify(id)}`;
+  return Buffer.from(bytes.toString('utf8').replace(header(shippedId), header(mapId)));
 }
 
 const fileType = (suffix: string): string =>

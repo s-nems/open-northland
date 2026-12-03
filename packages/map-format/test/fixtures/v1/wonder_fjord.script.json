@@ -1,18 +1,121 @@
 {
-"header":{"document":"script","format":1,"map":"wonder_fjord"},
-"seats":[{"seat":0,"control":"human","tribe":"fjordfolk","color":"blue"},{"seat":1,"control":"computer","tribe":"marshfolk","color":"red"},{"seat":2,"control":"computer","tribe":"marshfolk","color":"green"}],
-"victory":[],
-"relations":[],
-"relationFlags":[],
-"start":{"papers":[],"bans":[],"weather":[]},
-"places":[],
-"groups":[],
-"signals":[],
-"tributes":[],
-"folders":[{"id":"f1","rules":[]}],
-"computer":[],
-"modules":{"siege":{"stronghold":{"seat":1,"houseType":"keep","at":{"hx":4,"hy":4},"range":3},"tribe":"marshfolk","jobMix":[{"job":"warden","weight":1}],"attacks":{"launches":[{"landPeople":4,"ships":0,"atSeconds":600}],"repeat":{"everySeconds":900,"waves":[{"landPeople":4,"ships":0}]},"endDeadPct":60,"endAfterSeconds":3600,"targets":[{"seat":0,"raider":2,"at":{"hx":2,"hy":2}}]},"guard":{"base":10,"perSeatStep":2,"stepSeconds":300,"perSeatMax":20,"refill":{"everySeconds":60,"basePeople":2,"stepPeople":1,"stepSeconds":300,"maxPeople":6}}}},
-"units":[
-{"id":"u1","kind":"person","hx":2,"hy":2,"seat":0,"tribe":"fjordfolk","job":"porter"}],
-"families":[]
+  "header": {
+    "document": "script",
+    "format": 1,
+    "map": "wonder_fjord"
+  },
+  "seats": [
+    {
+      "seat": 0,
+      "control": "human",
+      "tribe": "fjordfolk",
+      "color": "blue"
+    },
+    {
+      "seat": 1,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "red"
+    },
+    {
+      "seat": 2,
+      "control": "computer",
+      "tribe": "marshfolk",
+      "color": "green"
+    }
+  ],
+  "victory": [],
+  "relations": [],
+  "relationFlags": [],
+  "start": {
+    "papers": [],
+    "bans": [],
+    "weather": []
+  },
+  "places": [],
+  "groups": [],
+  "signals": [],
+  "tributes": [],
+  "folders": [
+    {
+      "id": "f1",
+      "rules": []
+    }
+  ],
+  "computer": [],
+  "modules": {
+    "siege": {
+      "stronghold": {
+        "seat": 1,
+        "houseType": "keep",
+        "at": {
+          "hx": 4,
+          "hy": 4
+        },
+        "range": 3
+      },
+      "tribe": "marshfolk",
+      "jobMix": [
+        {
+          "job": "warden",
+          "weight": 1
+        }
+      ],
+      "attacks": {
+        "launches": [
+          {
+            "landPeople": 4,
+            "ships": 0,
+            "atSeconds": 600
+          }
+        ],
+        "repeat": {
+          "everySeconds": 900,
+          "waves": [
+            {
+              "landPeople": 4,
+              "ships": 0
+            }
+          ]
+        },
+        "endDeadPct": 60,
+        "endAfterSeconds": 3600,
+        "targets": [
+          {
+            "seat": 0,
+            "raider": 2,
+            "at": {
+              "hx": 2,
+              "hy": 2
+            }
+          }
+        ]
+      },
+      "guard": {
+        "base": 10,
+        "perSeatStep": 2,
+        "stepSeconds": 300,
+        "perSeatMax": 20,
+        "refill": {
+          "everySeconds": 60,
+          "basePeople": 2,
+          "stepPeople": 1,
+          "stepSeconds": 300,
+          "maxPeople": 6
+        }
+      }
+    }
+  },
+  "units": [
+    {
+      "id": "u1",
+      "kind": "person",
+      "hx": 2,
+      "hy": 2,
+      "seat": 0,
+      "tribe": "fjordfolk",
+      "job": "porter"
+    }
+  ],
+  "families": []
 }
