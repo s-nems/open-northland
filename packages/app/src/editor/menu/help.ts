@@ -44,6 +44,7 @@ import {
 } from '../stages/rules/list/keys.js';
 import { KEY_NAMES as REGION_KEYS } from '../stages/terrain/region/keys.js';
 import { TOOL_IDS, TOOL_LETTERS } from '../stages/terrain/tools.js';
+import { KEPT_AUTO_VERSIONS } from '../versions/store.js';
 import { ACTUAL_SIZE_KEY, EDITOR_ZOOM_RANGE, ZOOM_IN_KEYS, ZOOM_OUT_KEYS } from '../view/camera.js';
 import './help.css';
 
@@ -63,6 +64,7 @@ const NOTES = [
   'stroke',
   'saved',
   'firstSave',
+  'versions',
   'play',
   'check',
   'jump',
@@ -287,6 +289,8 @@ export function fillHelp(
     terrain: words.terrain.name,
     pointer: words.terrain.tools.pointer.name,
     paste: ctrlName(CLIPBOARD_LETTERS.paste),
+    versions: words.versions.open,
+    kept: KEPT_AUTO_VERSIONS,
   };
   for (const note of NOTES) {
     const point = element('li', '');

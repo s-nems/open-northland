@@ -63,28 +63,12 @@ An unpacked zip is a working copy and a zipped folder is a map.
 | Stage | Ships | Status |
 | --- | --- | --- |
 | 0 | Version field in the meta document; indented canonical form; fixtures and docs regenerated | done |
-| 1 | Versions in browser and desktop on today's stores: manual, automatic, restore, the editor's versions panel; the kept-copy mechanism removed | not started |
+| 1 | Versions in browser and desktop on today's stores: manual, automatic, restore, the editor's versions panel; the kept-copy mechanism removed | done |
 | 2 | Import keeps id and revision; the comparison as a pure function; the replace question and the saved-games warning | not started |
 | 3 | The `Maps/` folder store on desktop: loose files, dropped zips and folders, scan, hand-edit detection, system trash, "Open maps folder" | not started |
 
 Stage 3 is the riskiest and benefits only desktop, so it comes last. Stages 1 and 3 do not fight as
 long as versions are separate zips keyed by map id; stage 3 then only moves them.
-
-### Stage 1
-
-- One function makes a version of a map with a reason. A version is the export zip
-  (`@open-northland/map-import/map-zip`), which describes itself: label from the meta field, release
-  and format from the version envelope, date and revision from `identity`.
-- Versions are not map-file suffixes: both stores read every file of a map on each serve
-  (`packages/app/src/content/map-source/storage.ts`, `packages/desktop/src/maps/store.ts`), so each
-  play would load every zip. Browser: a separate IndexedDB object store keyed by map id and name,
-  outside the eviction budget. Desktop: plain zips keyed by map id, outside the manifest.
-- Delete the kept-copy mechanism (`packages/app/src/content/map-source/kept-copy.ts`, the kept-copy
-  suffixes in `packages/map-format/src/files.ts`): no format step exists yet, so no such copy exists
-  anywhere, and its zips held documents without assets.
-- Browser quota: an asset is up to 24 MiB, so a failed write must surface as the failure rule says.
-- Versions panel in the editor: list with label, date, release, format, size and kind; make, restore,
-  open as a separate map, export, delete.
 
 ### Stage 2
 

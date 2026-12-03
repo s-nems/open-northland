@@ -96,6 +96,8 @@ export const help = {
     saved:
       'Una mappa in "{library}" è nell\'elenco mappe del gioco e si salva da sola finché "Salvataggio automatico" è spuntato sotto lo stato del salvataggio nella barra in alto.',
     firstSave: 'Una mappa nuova o la copia di una mappa del gioco ci arriva al primo {save}.',
+    versions:
+      "Nello stato di salvataggio della barra in alto, «{versions}» conserva copie con nome dell'intera mappa a cui puoi tornare; l'editor conserva anche da solo le ultime {kept} versioni automatiche.",
     play: '«{play}» prima controlla la mappa e la salva solo quando premi «{confirm}».',
     check: '"{check}" elenca cosa blocca il gioco. Un clic su una riga porta alla correzione.',
     jump: 'Un clic su un oggetto della mappa lo apre in «{objects}»: da una fase senza strumenti, e in «{terrain}» con lo strumento «{pointer}».',

@@ -94,6 +94,8 @@ export const help = {
     saved:
       'Mapa w „Moich mapach” jest na liście map w grze i zapisuje się sama, dopóki w stanie zapisu na górnym pasku jest zaznaczony „Autozapis”.',
     firstSave: 'Nowa mapa i kopia mapy z gry trafiają tam przy pierwszym {save}.',
+    versions:
+      'W stanie zapisu na górnym pasku „{versions}” zachowuje nazwane kopie całej mapy, do których możesz wrócić; edytor sam trzyma też {kept} ostatnich wersji automatycznych.',
     play: '„{play}” najpierw sprawdza mapę, a zapisuje ją dopiero po „{confirm}”.',
     check: '„{check}” wymienia, co blokuje grę. Klik w wiersz prowadzi do poprawki.',
     jump: 'Klik w obiekt na mapie otwiera go na etapie „{objects}”: z etapu bez narzędzi, a na etapie „{terrain}” przy narzędziu „{pointer}”.',

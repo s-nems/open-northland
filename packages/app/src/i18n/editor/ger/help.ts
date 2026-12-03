@@ -98,6 +98,8 @@ export const help = {
     saved:
       'Eine Karte in „{library}“ steht in der Kartenliste des Spiels und speichert sich selbst, solange beim Speicherstand in der oberen Leiste „Automatisch speichern“ angehakt ist.',
     firstSave: 'Eine neue Karte oder die Kopie einer Spielkarte kommt dort beim ersten {save} hin.',
+    versions:
+      'Im Speicherstand der oberen Leiste behält „{versions}” benannte Kopien der ganzen Karte, zu denen du zurückkehren kannst; der Editor behält außerdem selbst die letzten {kept} automatischen Versionen.',
     play: '„{play}“ prüft zuerst die Karte und speichert sie erst, wenn du „{confirm}“ drückst.',
     check: '„{check}“ zeigt, was das Spiel blockiert. Ein Klick auf eine Zeile führt zur Korrektur.',
     jump: 'Ein Klick auf ein Objekt der Karte öffnet es in „{objects}“: aus einem Arbeitsschritt ohne Werkzeuge und in „{terrain}“ mit dem Werkzeug „{pointer}“.',
