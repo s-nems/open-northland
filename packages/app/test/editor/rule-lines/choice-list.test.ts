@@ -110,3 +110,26 @@ describe('a slot list with tens of thousands of entries', () => {
     expect(list.querySelector<HTMLElement>('.editor-note')?.hidden).toBe(true);
   });
 });
+
+describe('a slot list in sections', () => {
+  it('draws each section whole up to the cap, so a short section after long ones needs no search', () => {
+    const SECTION = 150;
+    const section = (name: string, count: number) =>
+      Array.from({ length: count }, (_, n) => ({
+        label: `${name} ${n + 1}`,
+        section: name,
+        chosen: false,
+        pick: () => {},
+      }));
+    const list = choiceList(
+      [...section('Wikingowie', SECTION), ...section('Frankowie', SECTION), ...section('Potwory', 3)],
+      WORDS,
+      'figura',
+    );
+    document.body.replaceChildren(list);
+    const drawn = [...list.querySelectorAll('.editor-choices__entry')].map((row) => row.textContent);
+    expect(drawn).toHaveLength(2 * SECTION + 3);
+    expect(drawn.at(-1)).toBe('Potwory 3');
+    expect(list.querySelector<HTMLElement>('.editor-note')?.hidden).toBe(true);
+  });
+});

@@ -136,6 +136,7 @@ export function slotListing(
       label: entry.label,
       ...(entry.detail === undefined ? {} : { detail: entry.detail }),
       ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
+      ...(entry.section === undefined ? {} : { section: entry.section }),
       chosen: sameSlotValue(entry.value, held),
       pick: () => (options.pick ?? ((value: unknown) => editing.put(target, value)))(entry.value),
     }));

@@ -6,8 +6,9 @@ import { lineWalk } from '../controls/walk.js';
 
 /** A list offers its search from this many entries on. */
 const SEARCH_FROM = 9;
-/** A list draws at most this many of the entries its search leaves, and says how many it holds, so a
- *  map with tens of thousands of places opens its list at once. */
+/** A list draws at most this many of the entries its search leaves in each section, and says how many
+ *  it holds, so a map with tens of thousands of places opens its list at once while a list of the
+ *  content's sections, as the peoples and the monsters, shows each whole. */
 const SHOWN_MOST = 200;
 /** The entries a list keeps in view however short the popover's room, an editor design value; a
  *  shorter list keeps all of them. */
@@ -46,8 +47,8 @@ interface Row {
 
 /**
  * A slot's list: its entries, the chosen one pressed, with a search on top from
- * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries the search leaves, the
- * chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
+ * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries of each section the
+ * search leaves, an unsectioned list counting as one, the chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
  * ends; Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with
  * nothing in it says so, and a section's heading stands over its entries the search leaves. `peek`
  * hears of the entry the pointer or the keyboard rests on and by which, and null once the pointer
@@ -125,7 +126,13 @@ export function choiceList(
   let left: number[] = [];
   const draw = (typed: readonly string[]): void => {
     left = texts.flatMap((text, at) => (typed.every((word) => text.includes(word)) ? [at] : []));
-    const shown = left.slice(0, SHOWN_MOST);
+    const inSection = new Map<string | undefined, number>();
+    const shown = left.filter((at) => {
+      const section = entries[at]?.section;
+      const count = inSection.get(section) ?? 0;
+      inSection.set(section, count + 1);
+      return count < SHOWN_MOST;
+    });
     if (left.includes(chosen) && !shown.includes(chosen)) shown.push(chosen);
     drawn = shown.map(rowOf);
     list.replaceChildren(...withHeadings(shown, drawn));
