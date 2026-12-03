@@ -8,6 +8,6 @@
     "generate": "node build.mjs"
   },
   "devDependencies": {
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   }
 }

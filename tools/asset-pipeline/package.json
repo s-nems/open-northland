@@ -24,8 +24,8 @@
     "@open-northland/map-import": "*",
     "@open-northland/render": "*",
     "@open-northland/translations": "*",
-    "sharp": "^0.35.5",
-    "spessasynth_core": "4.4.12",
+    "sharp": "^0.35.6",
+    "spessasynth_core": "4.4.15",
     "wasm-media-encoders": "0.7.0",
     "zod": "^4.6.7"
   },

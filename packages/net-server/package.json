@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@open-northland/net-protocol": "*",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@open-northland/lockstep": "*",
