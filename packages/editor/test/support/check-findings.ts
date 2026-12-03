@@ -1,5 +1,5 @@
 import type { ScriptDocument } from '@open-northland/map-format';
-import { mapChecks } from '../../src/check/catalogue/index.js';
+import { type CheckContent, mapChecks } from '../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../src/check/checker.js';
 import { subjectKey } from '../../src/check/subject.js';
 import type { MapModel } from '../../src/model/index.js';
@@ -22,17 +22,18 @@ export const UNKNOWN_LINKS: LinkRules = {
 /** The fixture map holding `script` as its main script. */
 export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script).model;
 
+/** What the checks read of the fixture's content, its links `links`. */
+export const checkContent = (links: LinkRules = UNKNOWN_LINKS): CheckContent => ({
+  isHeadquarters: (house) => house === HQ,
+  links,
+  houseTribe: (house) => HOUSE_TRIBES[house],
+  houseType: (house, level) => `${house} ${level}`,
+  isMonster: (tribe) => tribe === MONSTER,
+});
+
 /** The findings of the editor's own checks on `model`. */
 export const findingsOf = (model: MapModel, links: LinkRules = UNKNOWN_LINKS) =>
-  createProblemChecker(
-    mapChecks(model, {
-      isHeadquarters: (house) => house === HQ,
-      links,
-      houseTribe: (house) => HOUSE_TRIBES[house],
-      houseType: (house, level) => `${house} ${level}`,
-      isMonster: (tribe) => tribe === MONSTER,
-    }),
-  ).refresh(model);
+  createProblemChecker(mapChecks(model, checkContent(links))).refresh(model);
 
 /** What the editor's own checks find on `model`: each finding's check, subject key, message key and
  *  parameters, and where its fix lands. */

@@ -1,0 +1,35 @@
+# Editor agent package contract
+
+`packages/editor-agent` is the headless tool layer an LLM agent calls to read and edit the map open
+in the editor. A host (the desktop app's page, or a Node harness) builds its ports and serves its
+tools. The root [`AGENTS.md`](../../AGENTS.md) and [`packages/editor/AGENTS.md`](../editor/AGENTS.md)
+apply.
+
+## Boundary
+
+- Imports `@open-northland/editor`, `map-format`, `data` and `zod` only. Never the app, the sim,
+  render, the DOM or Node I/O: it runs in a browser page and in Node.
+- What it needs of the host comes through the ports (`src/ports/`), typed against editor and
+  map-format types. A port is added when a tool needs it, not ahead.
+- Every edit goes through the editor's commits and history, as the player's edits do.
+
+## Words
+
+- Everything the agent reads is English and lives here: tool text, keys, refusals, the response
+  header. The rule vocabulary and catalogue texts come in English through the words port. Map labels
+  and texts stay in the author's languages.
+- A refusal has a stable `code` and a message saying what would work.
+
+## Session
+
+The layer keeps no state but one session per host (`src/session/`): the open map and, per scope, the
+rules and things as it last saw or wrote them, so the response header reports the player's edits and
+never the layer's own.
+
+## Layout
+
+One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.ts`. Tests mirror
+`src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
+
+- `ports/`: what the host gives the layer.
+- `session/`: the response header, player edit detection, scope parsing and qualified ids.

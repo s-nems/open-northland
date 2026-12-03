@@ -204,6 +204,7 @@ Load the relevant file when working in that area:
 - `packages/render/AGENTS.md`
 - `packages/audio/AGENTS.md`
 - `packages/editor/AGENTS.md`
+- `packages/editor-agent/AGENTS.md`
 - `packages/map-import/AGENTS.md`
 - `packages/app/AGENTS.md`
 - `packages/data/AGENTS.md`

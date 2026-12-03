@@ -1,0 +1,61 @@
+import type { SubMapId } from '@open-northland/data';
+import type { MapContent } from '@open-northland/editor/model';
+
+/** The word a call names the main map by. */
+export const MAIN_SCOPE = 'main';
+/** Joins a scope and an id in a map with sub-maps: `s1:r12`. */
+const QUALIFIER = ':';
+
+export type ScopeRefusalCode = 'scopeRequired' | 'unknownScope' | 'otherScope';
+
+export interface ScopeRefusal {
+  readonly code: ScopeRefusalCode;
+  readonly message: string;
+}
+
+export type ScopeAnswer =
+  | { readonly ok: true; readonly scope: SubMapId | null }
+  | { readonly ok: false; readonly refusal: ScopeRefusal };
+
+export type IdAnswer =
+  | { readonly ok: true; readonly id: string }
+  | { readonly ok: false; readonly refusal: ScopeRefusal };
+
+/** How a response names `scope`. */
+export const scopeName = (scope: SubMapId | null): string => scope ?? MAIN_SCOPE;
+
+const scopeNames = (map: MapContent): string =>
+  [MAIN_SCOPE, ...map.subMaps.keys()].map((name) => `"${name}"`).join(', ');
+
+const subMapOf = (map: MapContent, name: string): SubMapId | undefined =>
+  [...map.subMaps.keys()].find((id) => id === name);
+
+/** The scope a call names; a map with sub-maps needs it named. */
+export function resolveScope(map: MapContent, written: string | undefined): ScopeAnswer {
+  if (written === undefined) {
+    if (map.subMaps.size === 0) return { ok: true, scope: null };
+    const message = `This map has sub-maps: pass scope, one of ${scopeNames(map)}.`;
+    return { ok: false, refusal: { code: 'scopeRequired', message } };
+  }
+  if (written === MAIN_SCOPE) return { ok: true, scope: null };
+  const subMap = subMapOf(map, written);
+  if (subMap !== undefined) return { ok: true, scope: subMap };
+  const message = `No scope "${written}". Scopes: ${scopeNames(map)}.`;
+  return { ok: false, refusal: { code: 'unknownScope', message } };
+}
+
+/** `id` as a response prints it: qualified by its scope only when the map has sub-maps. */
+export function qualifiedId(map: MapContent, scope: SubMapId | null, id: string): string {
+  return map.subMaps.size === 0 ? id : `${scopeName(scope)}${QUALIFIER}${id}`;
+}
+
+/** The bare id of `written`, an id of `scope` given bare or qualified; one qualified by another scope
+ *  is refused. */
+export function bareId(scope: SubMapId | null, written: string): IdAnswer {
+  const at = written.indexOf(QUALIFIER);
+  if (at < 0) return { ok: true, id: written };
+  const named = written.slice(0, at);
+  if (named === scopeName(scope)) return { ok: true, id: written.slice(at + QUALIFIER.length) };
+  const message = `${written} belongs to scope "${named}", not "${scopeName(scope)}". Call again with that scope.`;
+  return { ok: false, refusal: { code: 'otherScope', message } };
+}

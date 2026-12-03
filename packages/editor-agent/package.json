@@ -1,0 +1,25 @@
+{
+  "name": "@open-northland/editor-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ports": {
+      "source": "./src/ports/index.ts",
+      "default": "./dist/ports/index.js"
+    },
+    "./session": {
+      "source": "./src/session/index.ts",
+      "default": "./dist/session/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@open-northland/data": "*",
+    "@open-northland/editor": "*",
+    "@open-northland/map-format": "*",
+    "zod": "4.6.7"
+  }
+}
