@@ -149,9 +149,10 @@ covered. Group closely related findings. Minor observations can stay in the curr
 becoming permanent tracker noise.
 
 Use the current checkout when the user authorizes it; otherwise work in a separate Git worktree.
-Preserve existing changes. Prior authorization to commit or integrate remains valid; do not add
-another approval round. Rebase task branches onto current target, then fast-forward; never merge
-the target into a task branch or rewrite unrelated history.
+Preserve existing changes. Authorization to commit or integrate covers the task and branch it
+named: do not ask for it again there, and do not carry it over to another task. Rebase task branches
+onto current target, then fast-forward; never merge the target into a task branch or rewrite
+unrelated history.
 
 Player-visible work ends with a running, verified preview and a clickable URL in the final response.
 Follow [preview verification](docs/DEVELOPMENT.md#worktree-previews); `:5173` is reserved for the
