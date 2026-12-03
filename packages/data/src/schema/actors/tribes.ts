@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BuildingLookId } from '../economy/building-sets.js';
 import { AtomicId, Provenance, TypeId } from '../record.js';
 
 export const AtomicBinding = z.strictObject({
@@ -96,6 +97,8 @@ export const TribeType = z.strictObject({
       ),
     })
     .optional(),
+  /** The building set the tribe builds with; absent for a tribe that builds nothing. */
+  buildingSet: BuildingLookId.optional(),
   source: Provenance.optional(),
 });
 export type TribeType = z.infer<typeof TribeType>;

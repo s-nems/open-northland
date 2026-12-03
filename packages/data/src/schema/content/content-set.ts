@@ -5,6 +5,7 @@ import { PersonalNamePool } from '../actors/personal-names.js';
 import { AtomicAnimation, TribeType } from '../actors/tribes.js';
 import { VehicleType } from '../actors/vehicles.js';
 import { emptySoundBank, SoundBank } from '../audio/sound.js';
+import { BuildingLook, BuildingSet } from '../economy/building-sets.js';
 import { BuildingType } from '../economy/buildings.js';
 import { GoodType } from '../economy/goods.js';
 import { HumanJobExperienceType, JobType } from '../economy/jobs.js';
@@ -111,6 +112,10 @@ export const ContentSet = z.strictObject({
   buildingHolyFirePoints: z.array(BuildingHolyFirePoint).default([]),
   /** `[GfxChimneys]` anchors: the chimney openings of the building bodies. */
   buildingChimneyPoints: z.array(BuildingChimneyPoint).default([]),
+  /** The pack's building sets, in file order. */
+  buildingSets: z.array(BuildingSet).default([]),
+  /** Every look of every set, set by set in file order: the palette order. */
+  buildingLooks: z.array(BuildingLook).default([]),
   tribes: z.array(TribeType).default([]),
   personalNames: z.array(PersonalNamePool).default([]),
   atomicAnimations: z.array(AtomicAnimation).default([]),

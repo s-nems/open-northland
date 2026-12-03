@@ -25,6 +25,7 @@ const CHECKS: readonly CrossReferenceCheck[] = [
   checkGoodProduction,
   checkBuildings,
   checkTribes,
+  checkBuildingLooks,
   checkWeaponsAndArmor,
   checkAnimals,
   checkCadaverGoods,
@@ -383,6 +384,36 @@ function checkPersonalNames(set: ContentSet, { tribeIds }: IdSets): string[] {
       errors.push(`personal name pool ${pool.id} references wildlife`);
     ids.add(pool.id);
     bindings.add(binding);
+  }
+  return errors;
+}
+
+/** A look names a known set and type, and a house record that draws the type at each of its stages. */
+function checkBuildingLooks(set: ContentSet, { buildingIds, tribeIds }: IdSets): string[] {
+  const errors: string[] = [];
+  const setIds = new Set(set.buildingSets.map((s) => s.id));
+  for (const s of set.buildingSets) {
+    if (s.nation !== undefined && !tribeIds.has(s.nation))
+      errors.push(`building set "${s.id}" names unknown nation tribe ${s.nation}`);
+  }
+  const drawKey = (tribeId: number, editName: string, level: number, typeId: number) =>
+    [tribeId, editName, level, typeId].join('\u0000');
+  const drawn = new Set(
+    set.buildingBobs.map((row) => drawKey(row.tribeId, row.editName ?? '', row.level, row.typeId)),
+  );
+  for (const look of set.buildingLooks) {
+    const name = `building look ${look.set}/${look.typeId}${look.variant === undefined ? '' : `#${look.variant}`}`;
+    if (!setIds.has(look.set)) errors.push(`${name} names unknown set`);
+    if (!buildingIds.has(look.typeId)) errors.push(`${name} names unknown buildingType`);
+    const { tribeId, editName } = look.record;
+    for (const level of look.stageLevels) {
+      if (!drawn.has(drawKey(tribeId, editName, level, look.typeId)))
+        errors.push(`${name}: record "${editName}" of tribe ${tribeId} does not draw it at level ${level}`);
+    }
+  }
+  for (const t of set.tribes) {
+    if (t.buildingSet !== undefined && !setIds.has(t.buildingSet))
+      errors.push(`tribe "${t.id}" builds with unknown set "${t.buildingSet}"`);
   }
   return errors;
 }

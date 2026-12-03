@@ -25,6 +25,7 @@ import { decodeMapTree } from '../maps/index.js';
 import { addAttackAlerts } from './attack-alerts.js';
 import { applyBuildingGraphicsOverlays } from './building-overlays.js';
 import { fillBuildingRecipes, pairVehicleGoods } from './building-recipes.js';
+import { loadBuildingSets } from './building-sets.js';
 import { loadCifTable, loadIniTable } from './cif-tables.js';
 import { buildGatheringPipeline } from './gathering-pipeline.js';
 import { loadHumanPalettes } from './human-palettes.js';
@@ -143,6 +144,11 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   const pairedGoods = pairVehicleGoods(goods, buildingsWithCosts);
   const buildingsWithRecipes = fillBuildingRecipes(buildingsWithCosts, pairedGoods, tribes);
   const correctedJobExperience = correctJobExperience(jobExperience, tribes);
+  const {
+    buildingSets,
+    buildingLooks,
+    tribes: tribesWithSets,
+  } = await loadBuildingSets(roots, { buildings: buildingsWithRecipes, tribes, buildingBobs });
   return parseContentSet({
     manifest: { version: IR_VERSION, generatedFrom: { data: basename(roots.data) } },
     goods: pairedGoods,
@@ -179,7 +185,9 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingSoldierFlagPoints,
     buildingHolyFirePoints,
     buildingChimneyPoints,
-    tribes,
+    buildingSets,
+    buildingLooks,
+    tribes: tribesWithSets,
     personalNames: PERSONAL_NAMES.filter((pool) => tribes.some((tribe) => tribe.typeId === pool.tribe)),
     atomicAnimations,
     maps,

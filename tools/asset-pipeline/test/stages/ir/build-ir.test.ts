@@ -51,6 +51,12 @@ describe('buildIr / resolveIniSources', () => {
       join(game, 'rules/types', 'weapons.ini'),
       '[weapontype]\ntribetype 1\ntype 2\nname "fist"\nminimumrange 1\nmaximumrange 1\ndamagevalue 0 400\njobtype 3\n',
     );
+    // The pack's required building sets file; this tree has no houses to group.
+    await mkdir(join(game, 'rules/buildings'), { recursive: true });
+    await writeFile(
+      join(game, 'rules/buildings', 'building-sets.json'),
+      JSON.stringify({ version: 1, sets: [], tribes: [] }),
+    );
     await mkdir(join(game, 'maps/community', 'tutorial_002'), { recursive: true });
     await writeFile(
       join(game, 'maps/community', 'tutorial_002', 'map.cif'),

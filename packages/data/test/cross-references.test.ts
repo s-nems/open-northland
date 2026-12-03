@@ -34,6 +34,30 @@ const CADAVER_STAGES = [
   { typeId: 80, id: 'cadaver_meat', transitions: [[3, 79, 2, -1, 2]] },
 ];
 
+/** A one-level house of tribe 1 drawing building 1, its set, and a look of it a case breaks. */
+const BUILDING_LOOK_ROWS = {
+  buildings: [{ typeId: 1, id: 'hut', kind: 'home' }],
+  tribes: [{ typeId: 1, id: 'viking' }],
+  buildingBobs: [
+    {
+      tribeId: 1,
+      typeId: 1,
+      level: 0,
+      bmd: 'hut.bmd',
+      paletteName: 'house01',
+      editName: 'viking hut',
+      bobId: 0,
+    },
+  ],
+  buildingSets: [{ id: 'viking', nation: 1 }],
+};
+const BUILDING_LOOK = {
+  set: 'viking',
+  typeId: 1,
+  record: { tribeId: 1, editName: 'viking hut' },
+  stageLevels: [0],
+};
+
 /** A schema-valid TerrainPattern row; cases override `patternId` to make its representative pick dangle. */
 function terrainPattern(): Record<string, unknown> {
   return {
@@ -203,6 +227,22 @@ describe('validateCrossReferences', () => {
         ],
       },
       error: /tribe "viking" job 1 enables unknown vehicleType 99/,
+    },
+    // building looks
+    {
+      name: 'a look of an unknown set',
+      overrides: { buildingLooks: [{ ...BUILDING_LOOK, set: 'atlantis' }], ...BUILDING_LOOK_ROWS },
+      error: /building look atlantis\/1 names unknown set/,
+    },
+    {
+      name: 'a look whose record does not draw its type at one of its stages',
+      overrides: { buildingLooks: [{ ...BUILDING_LOOK, stageLevels: [0, 1] }], ...BUILDING_LOOK_ROWS },
+      error: /building look viking\/1: record "viking hut" of tribe 1 does not draw it at level 1/,
+    },
+    {
+      name: 'a tribe building with an unknown set',
+      overrides: { ...BUILDING_LOOK_ROWS, tribes: [{ typeId: 1, id: 'viking', buildingSet: 'atlantis' }] },
+      error: /tribe "viking" builds with unknown set "atlantis"/,
     },
     // vehicles
     {

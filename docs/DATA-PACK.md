@@ -237,7 +237,8 @@ removes one. The pipeline stops on a pack without the file or with one that brea
 | record and type | named by at most one look |
 | `mapOnly` | the look is placed by maps and scripts, never offered in a build menu |
 | upgrade | the upgrade target of a type in a set is in the set |
-| `tribes[]` | each building nation once, with the set it builds, whose `nation` is that tribe; every type the tribe has a house record for has a look in its set or in a set without a nation |
+| `tribes[]` | every tribe whose `allowhouse` list in `rules/tribes/tribetypes.ini` names a house, once, with the set it builds, whose `nation` is that tribe |
+| complete sets | a tribe builds from its set and from every set without a nation; together they offer a look that is not `mapOnly` for every type the tribe allows and every upgrade target of those, and a look for every type the tribe has a house record for |
 
 Look order is palette order. The first look of a pair that is not `mapOnly` is the one the nation builds.
 A record no look names cannot be placed by a map document.
