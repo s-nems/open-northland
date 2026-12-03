@@ -86,7 +86,7 @@ function trapsIn(
   houseType: HouseTypeOf,
 ): Finding[] {
   const filled = filledGroups(script);
-  const ungroups = (line: ConditionLine | ActionLine) => takesFromGroups(line, script.units, houseType);
+  const grouped = groupedUnitKeys(script.units, houseType);
   const findings: Finding[] = [];
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
@@ -115,7 +115,7 @@ function trapsIn(
       if (line.kind === 'openTribute' && line.tribute !== null && !pricedAfter(rule, at, line.tribute))
         atLine('rules.tributeWithoutGoods');
       if (line.kind === 'setSignal' && !heard(script, line.seat, line.signal)) atLine('rules.signalUnheard');
-      if (ungroups(line)) atLine('rules.countUngroups');
+      if (takesFromGroups(line, grouped)) atLine('rules.countUngroups');
     });
   }
   return findings;
@@ -153,38 +153,47 @@ function heard(script: ScriptDocument, seat: number | null, signal: string | nul
   return plan?.conditions.some((row) => row.kind === 'signalRaised' && row.signal === signal) === true;
 }
 
-/** Whether `line` counts and takes out of every group what a placed unit of its seat in a group is. */
-function takesFromGroups(
-  line: ConditionLine | ActionLine,
-  units: readonly Unit[],
-  houseType: HouseTypeOf,
-): boolean {
-  const grouped = (match: (unit: Unit) => boolean) =>
-    units.some((unit) => 'group' in unit && unit.group !== undefined && match(unit));
+/** The kinds of placed unit a count names, by its seat and its type. */
+type CountedKind = 'person' | 'vehicle' | 'building';
+const countedKey = (kind: CountedKind, seat: number | null, type: string | null) => `${kind}|${seat}|${type}`;
+
+/** The key a count names `unit` by: its kind, seat and profession, vehicle type or building; undefined
+ *  for a unit no count names, or one without its type. */
+function countedKeyOf(unit: Unit, houseType: HouseTypeOf): string | undefined {
+  switch (unit.kind) {
+    case 'person':
+      return unit.job === undefined ? undefined : countedKey(unit.kind, unit.seat, unit.job);
+    case 'vehicle':
+      return countedKey(unit.kind, unit.seat, unit.vehicleType);
+    case 'building': {
+      const type = houseType(unit.house, unit.level);
+      return type === undefined ? undefined : countedKey(unit.kind, unit.seat, type);
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The key of each kind, seat and type a placed unit in a group is of. */
+function groupedUnitKeys(units: readonly Unit[], houseType: HouseTypeOf): ReadonlySet<string> {
+  const keys = new Set<string>();
+  for (const unit of units) {
+    const key = 'group' in unit && unit.group !== undefined ? countedKeyOf(unit, houseType) : undefined;
+    if (key !== undefined) keys.add(key);
+  }
+  return keys;
+}
+
+/** Whether `line` counts and takes out of every group what a placed unit of its seat in a group is,
+ *  the units' keys `grouped` ({@link groupedUnitKeys}). */
+function takesFromGroups(line: ConditionLine | ActionLine, grouped: ReadonlySet<string>): boolean {
   switch (line.kind) {
     case 'personCount':
-      return (
-        line.into === NO_GROUP &&
-        grouped((unit) => unit.kind === 'person' && unit.seat === line.seat && unit.job === line.job)
-      );
+      return line.into === NO_GROUP && grouped.has(countedKey('person', line.seat, line.job));
     case 'vehicleCount':
-      return (
-        line.into === NO_GROUP &&
-        grouped(
-          (unit) =>
-            unit.kind === 'vehicle' && unit.seat === line.seat && unit.vehicleType === line.vehicleType,
-        )
-      );
+      return line.into === NO_GROUP && grouped.has(countedKey('vehicle', line.seat, line.vehicleType));
     case 'buildingCount':
-      return (
-        line.into === NO_GROUP &&
-        grouped(
-          (unit) =>
-            unit.kind === 'building' &&
-            unit.seat === line.seat &&
-            houseType(unit.house, unit.level) === line.houseType,
-        )
-      );
+      return line.into === NO_GROUP && grouped.has(countedKey('building', line.seat, line.houseType));
     default:
       return false;
   }
