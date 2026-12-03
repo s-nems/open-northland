@@ -43,7 +43,7 @@ describe('get_map_overview', () => {
       2. Never invent ids or coordinates: take ids from the read tools and coordinates from find_spots.
       3. One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.
       4. Read refusals fully: each row names the path, a code, what was sent and what would work.
-      5. Write every language the map has: give each text in all the languages listed above.
+      5. Write every language the map has: give each text in every language get_map_overview lists.
       6. You cannot save: the player saves the map."
     `);
   });

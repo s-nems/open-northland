@@ -11,7 +11,9 @@ describe('get_problems', () => {
   it('counts first, then prints each row with its severity, check, sentence, subjects and fixes', async () => {
     const lines = (await problems({})).text.split('\n');
     expect(lines[1]).toBe('Problems of the whole map: 5 block play, 2 warnings, 1 to do, 0 intended.');
-    expect(lines).toContain('[warning] rules.placeOffMap: check.problems.rules.placeOffMap');
+    expect(lines).toContain(
+      '[warning] rules.placeOffMap: check.problems.rules.placeOffMap {"count":4,"subjects":4}',
+    );
     expect(lines).toContain('  - main:a1 at 20,22; fix: place main:a1');
     expect(lines).toContain('  - main:r5; fix: rule main:r5 actions[2]');
     expect(lines).toContain('  - seat 2 in main; fix: seat 2');

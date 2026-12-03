@@ -32,7 +32,7 @@ export const WORKING_RULES: readonly string[] = [
   'Never invent ids or coordinates: take ids from the read tools and coordinates from find_spots.',
   'One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.',
   'Read refusals fully: each row names the path, a code, what was sent and what would work.',
-  'Write every language the map has: give each text in all the languages listed above.',
+  'Write every language the map has: give each text in every language get_map_overview lists.',
   'You cannot save: the player saves the map.',
 ];
 

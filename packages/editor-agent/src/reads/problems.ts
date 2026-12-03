@@ -7,6 +7,7 @@ import {
   type ProblemRow,
   type ProblemSection,
   type ProblemSubject,
+  subjectKey,
 } from '@open-northland/editor/check';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { z } from 'zod';
@@ -105,8 +106,15 @@ function findingText(model: MapModel, finding: Finding): string {
   return `  - ${subjectText(model, finding.subject)}${at}${fix}`;
 }
 
+/** A row's sentence counts its findings and the things they are about, as the editor's list reads it. */
+function rowSentence(ports: AgentPorts, { message, findings }: ProblemRow): string {
+  const subjects = new Set(findings.map((finding) => subjectKey(finding.subject))).size;
+  const params = { ...message.params, count: message.params.count ?? findings.length, subjects };
+  return ports.words.text({ key: message.key, params });
+}
+
 function rowText(ports: AgentPorts, model: MapModel, row: ProblemRow): string {
-  const lines = [`[${SECTION_WORDS[row.section]}] ${row.check}: ${ports.words.text(row.message)}`];
+  const lines = [`[${SECTION_WORDS[row.section]}] ${row.check}: ${rowSentence(ports, row)}`];
   for (const finding of row.findings.slice(0, MAX_FINDINGS_PER_ROW)) lines.push(findingText(model, finding));
   const rest = row.findings.length - MAX_FINDINGS_PER_ROW;
   if (rest > 0) lines.push(`  - and ${rest} more`);

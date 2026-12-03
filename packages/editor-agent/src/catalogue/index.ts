@@ -3,6 +3,7 @@ export {
   type CatalogueEntry,
   type CatalogueSection,
   isCatalogueSection,
+  SECTION_TEXTS,
 } from './entry.js';
 export { EXCLUDED_RECIPES, RECIPE_NAMES, type RecipeName } from './recipes.js';
 export { renderCatalogueHits } from './render.js';

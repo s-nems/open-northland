@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { cappedReply } from '../budget/index.js';
 import { type Call, openCall, replied, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import type { ReadTool } from '../reads/index.js';
 import { ruleReading } from '../script/index.js';
 import type { AgentSession } from '../session/index.js';
+import type { AgentTool } from '../tools/index.js';
 import type { BatchInput } from './batch.js';
 import { planBatch } from './engine.js';
 import { isRecord, MAX_NOTE_CHARS, parseCall } from './envelope.js';
@@ -207,7 +207,7 @@ export async function applyEdits(
 }
 
 /** `apply_edits` as a server lists it. */
-export const APPLY_EDITS: ReadTool = {
+export const APPLY_EDITS: AgentTool = {
   name: APPLY_EDITS_NAME,
   description: APPLY_EDITS_DESCRIPTION,
   inputSchema: z.toJSONSchema(InputSchema, { io: 'input' }),

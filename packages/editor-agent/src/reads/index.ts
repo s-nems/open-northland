@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { ToolReply } from '../call/index.js';
-import type { AgentPorts } from '../ports/index.js';
-import type { AgentSession } from '../session/index.js';
+import { DEFAULT_CATALOGUE_LIMIT, DEFAULT_LISTING_LIMIT, SECTION_TEXTS } from '../catalogue/index.js';
+import type { AgentTool } from '../tools/index.js';
+import { MAX_CATALOGUE_LIMIT, SearchCatalogueArgs, searchCatalogueTool } from './catalogue.js';
 import { getMapOverview, OverviewArgs } from './overview.js';
 import { GetProblemsArgs, getProblems } from './problems.js';
 import { ReadScriptArgs, readScript } from './script.js';
@@ -12,24 +12,10 @@ export { MAX_LISTED_CONTINENTS, MAX_LISTED_FOLDERS, WORKING_RULES } from './over
 export { MAX_FINDINGS_PER_ROW } from './problems.js';
 export { FOUND_KINDS, type FoundKind, MAX_UNIT_ROWS, TEXT_ROW_CHARS } from './things.js';
 export { MAX_NAMED_USERS } from './uses.js';
-export { findThings, getMapOverview, getProblems, readScript };
+export { findThings, getMapOverview, getProblems, MAX_CATALOGUE_LIMIT, readScript, searchCatalogueTool };
 
 /** The longest description a client takes. */
 export const MAX_DESCRIPTION_CHARS = 4096;
-
-export type ToolHandler = (
-  ports: AgentPorts,
-  session: AgentSession,
-  args: unknown,
-) => ToolReply | Promise<ToolReply>;
-
-/** A tool as a server lists it: what an agent reads to choose and call it, and its handler. */
-export interface ReadTool {
-  readonly name: string;
-  readonly description: string;
-  readonly inputSchema: Readonly<Record<string, unknown>>;
-  readonly handle: ToolHandler;
-}
 
 const PAGING =
   'A long answer is cut at about 6,000 tokens and ends with "N more. Call again with cursor "...""; pass that cursor with the same other arguments to read on.';
@@ -40,7 +26,7 @@ const schema = (args: z.ZodObject): Readonly<Record<string, unknown>> =>
   z.toJSONSchema(args, { io: 'input' });
 
 /** The read tools, in the order a server lists them. */
-export const READ_TOOLS: readonly ReadTool[] = [
+export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'get_map_overview',
     description: [
@@ -75,6 +61,20 @@ export const READ_TOOLS: readonly ReadTool[] = [
     ].join('\n'),
     inputSchema: schema(FindThingsArgs),
     handle: findThings,
+  },
+  {
+    name: 'search_catalogue',
+    description: [
+      "Looks up what you can write: line kinds of rules, plan rows, recipes, the data pack's names, traits and how rules run. Call it before writing a line whose kind or fields you have not seen in this session, and to find a valid content name (a job, good, tribe, building).",
+      `Sections ("in"): ${Object.entries(SECTION_TEXTS)
+        .map(([section, holds]) => `${section} (${holds})`)
+        .join('; ')}.`,
+      'A hit of conditions, actions or plan prints its signature (every field with its value type, "?" for optional with the neutral value it takes when left out), the English sentence it reads as, a ready JSON example that passes the format, and notes on caps and side effects. The legend of the value types the hits use (seat forms, people, ...) follows once at the end.',
+      `It never answers nothing: words matching no entry give the nearest names by spelling. Any word matches; entries matching more words rank first. An empty query with "in" lists that section's names, an empty query without "in" lists the sections. Default limit ${DEFAULT_CATALOGUE_LIMIT} hits, ${DEFAULT_LISTING_LIMIT} for a listing, at most ${MAX_CATALOGUE_LIMIT}.`,
+      'It reads the content, not the map: it needs no open map, takes no scope and prints no map header.',
+    ].join('\n'),
+    inputSchema: schema(SearchCatalogueArgs),
+    handle: searchCatalogueTool,
   },
   {
     name: 'get_problems',

@@ -38,8 +38,11 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
   one handler per entity type (`rule`, `folder`), every refusal code with its meaning in `codes.ts`.
 - `ports/`: what the host gives the layer.
-- `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `get_problems`) with their
-  argument schemas and descriptions, and the continents the overview derives from the terrain.
+- `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `search_catalogue`,
+  `get_problems`) with their argument schemas and descriptions, and the continents the overview
+  derives from the terrain.
 - `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
   and rule sentences with ids.
 - `session/`: the response header, player edit detection, scope parsing and qualified ids.
+- `tools/`: the one tool registry a server and the eval harness serve (`AGENT_TOOLS`, `callTool`),
+  the server's name and instructions.

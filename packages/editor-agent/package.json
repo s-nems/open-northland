@@ -31,6 +31,10 @@
     "./session": {
       "source": "./src/session/index.ts",
       "default": "./dist/session/index.js"
+    },
+    "./tools": {
+      "source": "./src/tools/index.ts",
+      "default": "./dist/tools/index.js"
     }
   },
   "scripts": {
