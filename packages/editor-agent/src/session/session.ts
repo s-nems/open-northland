@@ -1,0 +1,169 @@
+import type { SubMapId } from '@open-northland/data';
+import { type MapModel, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
+import type { FolderId, ScriptDocument } from '@open-northland/map-format';
+
+export type EditKind = 'changed' | 'added' | 'deleted';
+
+/** A rule, folder or thing of a scope that changed since the layer's last call on it. */
+export interface PlayerEdit {
+  readonly id: string;
+  readonly kind: EditKind;
+}
+
+/** What a call learns as it starts. */
+export interface CallStart {
+  /** Another map is open than at the layer's last call. */
+  readonly mapChanged: boolean;
+  /** Empty on the first call on a scope. */
+  readonly playerEdits: readonly PlayerEdit[];
+  /** The map's rev as the call starts. */
+  readonly rev: number;
+}
+
+/** A value a tool keeps for the open map, made by `make` on first use. */
+export interface MapMemory<Value> {
+  readonly make: () => Value;
+}
+
+/**
+ * What the layer remembers between calls of one host: the open map, its rev and, per scope, every rule,
+ * folder and thing as it last saw or wrote it. Documents replace only the objects an edit changes, so a
+ * different object under an id is an edit.
+ */
+export interface AgentSession {
+  /** Starts a call on `scope` of `model`: the player's edits since the last call on it. */
+  begin(model: MapModel, scope: SubMapId | null): CallStart;
+  /** Takes the layer's own edit of `scope`, made from `before`, as seen; edits of others since
+   *  `begin` stay to be reported. */
+  wrote(model: MapModel, scope: SubMapId | null, before: ScopeDocuments): void;
+  /**
+   * The map's rev: it rises by one whenever an answer finds the map changed since the answer before
+   * (a write of the layer, any number of the player's edits, an undo or a redo, another map), so equal
+   * revs mean an unchanged map. It never falls, also when an undo brings back an earlier state.
+   */
+  rev(model: MapModel): number;
+  /** What `memory` keeps for the open map; dropped when another map opens. */
+  kept<Value>(memory: MapMemory<Value>): Value;
+}
+
+/** A scope's rules, things and texts by id as the layer saw them, and its folders' labels and order.
+ *  A folder object changes with every rule in it, so a folder is held by its label. */
+interface Seen {
+  readonly things: Map<string, unknown>;
+  readonly folders: readonly FolderId[];
+}
+
+const NO_LABEL = '';
+
+function seenOf({ script, texts }: ScopeDocuments): Seen {
+  const things = new Map<string, unknown>();
+  for (const folder of script.folders) {
+    things.set(folder.id, folder.label ?? NO_LABEL);
+    for (const rule of folder.rules) things.set(rule.id, rule);
+  }
+  for (const list of [script.places, script.groups, script.signals, script.tributes]) {
+    for (const thing of list) things.set(thing.id, thing);
+  }
+  for (const [id, text] of Object.entries(texts.texts)) things.set(id, text);
+  return { things, folders: folderOrder(script) };
+}
+
+const folderOrder = (script: ScriptDocument): FolderId[] => script.folders.map((folder) => folder.id);
+
+function editsBetween(
+  before: ReadonlyMap<string, unknown>,
+  after: ReadonlyMap<string, unknown>,
+): PlayerEdit[] {
+  const edits: PlayerEdit[] = [];
+  for (const [id, thing] of after) {
+    if (!before.has(id)) edits.push({ id, kind: 'added' });
+    else if (before.get(id) !== thing) edits.push({ id, kind: 'changed' });
+  }
+  for (const id of before.keys()) if (!after.has(id)) edits.push({ id, kind: 'deleted' });
+  return edits;
+}
+
+/** The folders both orders hold whose folder before them, among those both hold, differs: the ones a
+ *  move took away from their neighbours. A folder added or deleted moves none. */
+function movedFolders(before: readonly FolderId[], after: readonly FolderId[]): FolderId[] {
+  const kept = new Set(before.filter((id) => after.includes(id)));
+  const previous = (order: readonly FolderId[]): Map<FolderId, FolderId | null> => {
+    const common = order.filter((id) => kept.has(id));
+    return new Map(common.map((id, at) => [id, common[at - 1] ?? null]));
+  };
+  const was = previous(before);
+  return [...previous(after)].filter(([id, prior]) => was.get(id) !== prior).map(([id]) => id);
+}
+
+/** The folder order `held` with the layer's own write from `before` to `after` in it: each folder it
+ *  added after the folder before it there, the ones it deleted gone; the order of the rest stays. */
+function withLayerFolders(
+  held: readonly FolderId[],
+  before: readonly FolderId[],
+  after: readonly FolderId[],
+): FolderId[] {
+  const order = held.filter((id) => after.includes(id) || !before.includes(id));
+  after.forEach((id, at) => {
+    if (before.includes(id)) return;
+    const prior = after[at - 1];
+    order.splice(prior === undefined ? 0 : order.indexOf(prior) + 1, 0, id);
+  });
+  return order;
+}
+
+export function createAgentSession(): AgentSession {
+  let open: { readonly model: MapModel; readonly map: string } | null = null;
+  const seen = new Map<SubMapId | null, Seen>();
+  const memories = new Map<MapMemory<unknown>, unknown>();
+  let rev = 0;
+  let observed: { readonly model: MapModel; readonly generation: number } | null = null;
+
+  const revOf = (model: MapModel): number => {
+    if (observed !== null && (observed.model !== model || observed.generation !== model.generation)) rev += 1;
+    observed = { model, generation: model.generation };
+    return rev;
+  };
+
+  return {
+    begin(model, scope) {
+      const map = model.meta.header.map;
+      const mapChanged = open !== null && (open.model !== model || open.map !== map);
+      if (open === null || mapChanged) {
+        seen.clear();
+        memories.clear();
+        open = { model, map };
+      }
+      const now = seenOf(scopeOf(model, scope));
+      const before = seen.get(scope);
+      seen.set(scope, now);
+      const start = { mapChanged, rev: revOf(model) };
+      if (before === undefined) return { ...start, playerEdits: [] };
+      const edits = editsBetween(before.things, now.things);
+      const noted = new Set(edits.map((edit) => edit.id));
+      for (const id of movedFolders(before.folders, now.folders)) {
+        if (!noted.has(id)) edits.push({ id, kind: 'changed' });
+      }
+      return { ...start, playerEdits: edits };
+    },
+    wrote(model, scope, before) {
+      const held = seen.get(scope);
+      if (held === undefined || open?.model !== model) return;
+      const was = seenOf(before);
+      const after = seenOf(scopeOf(model, scope));
+      for (const { id, kind } of editsBetween(was.things, after.things)) {
+        if (kind === 'deleted' || !after.things.has(id)) held.things.delete(id);
+        else held.things.set(id, after.things.get(id));
+      }
+      seen.set(scope, {
+        things: held.things,
+        folders: withLayerFolders(held.folders, was.folders, after.folders),
+      });
+    },
+    rev: revOf,
+    kept<Value>(memory: MapMemory<Value>): Value {
+      if (!memories.has(memory)) memories.set(memory, memory.make());
+      // Each memory's value was made by its own `make`.
+      return memories.get(memory) as Value;
+    },
+  };
+}

@@ -1,12 +1,4 @@
-export {
-  type AgentSession,
-  type CallStart,
-  createAgentSession,
-  type EditKind,
-  headerLine,
-  MAX_NAMED_EDITS,
-  type PlayerEdit,
-} from './header.js';
+export { briefHeader, headerLine, MAX_NAMED_EDITS } from './header.js';
 export {
   bareId,
   type IdAnswer,
@@ -17,4 +9,14 @@ export {
   type ScopeRefusal,
   type ScopeRefusalCode,
   scopeName,
+  scopeNames,
+  splitQualified,
 } from './scope.js';
+export {
+  type AgentSession,
+  type CallStart,
+  createAgentSession,
+  type EditKind,
+  type MapMemory,
+  type PlayerEdit,
+} from './session.js';

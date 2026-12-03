@@ -24,7 +24,8 @@ export type IdAnswer =
 /** How a response names `scope`. */
 export const scopeName = (scope: SubMapId | null): string => scope ?? MAIN_SCOPE;
 
-const scopeNames = (map: MapContent): string =>
+/** `"main", "s1"`: the scopes a call may name. */
+export const scopeNames = (map: MapContent): string =>
   [MAIN_SCOPE, ...map.subMaps.keys()].map((name) => `"${name}"`).join(', ');
 
 const subMapOf = (map: MapContent, name: string): SubMapId | undefined =>
@@ -49,13 +50,19 @@ export function qualifiedId(map: MapContent, scope: SubMapId | null, id: string)
   return map.subMaps.size === 0 ? id : `${scopeName(scope)}${QUALIFIER}${id}`;
 }
 
+/** The scope and the id of a qualified id, `s1:r12`; null for a bare one. */
+export function splitQualified(written: string): { readonly scope: string; readonly id: string } | null {
+  const at = written.indexOf(QUALIFIER);
+  return at < 0 ? null : { scope: written.slice(0, at), id: written.slice(at + QUALIFIER.length) };
+}
+
 /** The bare id of `written`, an id of `scope` given bare or qualified; one qualified by another scope
  *  is refused. */
 export function bareId(scope: SubMapId | null, written: string): IdAnswer {
-  const at = written.indexOf(QUALIFIER);
-  if (at < 0) return { ok: true, id: written };
-  const named = written.slice(0, at);
-  if (named === scopeName(scope)) return { ok: true, id: written.slice(at + QUALIFIER.length) };
+  const split = splitQualified(written);
+  if (split === null) return { ok: true, id: written };
+  const named = split.scope;
+  if (named === scopeName(scope)) return { ok: true, id: split.id };
   const message = `${written} belongs to scope "${named}", not "${scopeName(scope)}". Call again with that scope.`;
   return { ok: false, refusal: { code: 'otherScope', message } };
 }

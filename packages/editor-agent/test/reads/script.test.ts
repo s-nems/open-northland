@@ -129,7 +129,7 @@ describe('read_script', () => {
   });
 
   it('needs a scope on a map with sub-maps and prints bare ids on one without', () => {
-    expect(read({}).text).toMatch(/^scopeRequired {2}/);
+    expect(read({}).text).toMatch(/^map "Dolina" \| rev 0\nscopeRequired {2}/);
     const ports = agentPorts(agentMapPort(agentModel(undefined, { subMaps: false })));
     expect(read({ ids: ['r4'] }, ports).text.split('\n')[3]).toMatch(/^r4 \[on, visible, objective t1\]/);
   });

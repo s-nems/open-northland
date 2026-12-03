@@ -1,6 +1,12 @@
 import type { SubMapId } from '@open-northland/data';
 import type { AgentPorts, MapPort } from '../ports/index.js';
-import { type AgentSession, type CallStart, headerLine, resolveScope } from '../session/index.js';
+import {
+  type AgentSession,
+  briefHeader,
+  type CallStart,
+  headerLine,
+  resolveScope,
+} from '../session/index.js';
 
 /** What a tool answers: the text the agent reads, and whether it is a refusal. */
 export interface ToolReply {
@@ -28,6 +34,13 @@ export const refusalLine = (code: string, message: string): string => `${code}  
 
 export const refused = (text: string): ToolReply => ({ text, isError: true });
 
+/** A refusal given before the call's scope is known, such as for its arguments: under the brief
+ *  header `map "Title" | rev N` while a map is open. */
+export function refusedOnMap(ports: AgentPorts, session: AgentSession, text: string): ToolReply {
+  const map = ports.map();
+  return refused(map === null ? text : `${briefHeader(map.model, session.rev(map.model))}\n${text}`);
+}
+
 const NO_MAP = 'No map is open in the editor. Ask the player to open a map, then call again.';
 
 /** Starts a call: the open map, the scope the call names and the player's edits since the last one. */
@@ -37,13 +50,16 @@ export function openCall(ports: AgentPorts, session: AgentSession, scope: string
   const answer = resolveScope(map.model, scope);
   if (!answer.ok) {
     const { code, message } = answer.refusal;
-    return { ok: false, reply: refused(refusalLine(code, message)) };
+    return { ok: false, reply: refusedOnMap(ports, session, refusalLine(code, message)) };
   }
   const start = session.begin(map.model, answer.scope);
   return { ok: true, call: { ports, session, map, scope: answer.scope, start } };
 }
 
-/** A response: the header, then `body`. The header is read last, after any commit of the call. */
+/** A response: the header, then `body`. The header is read last, so its rev counts a commit of the
+ *  call. */
 export function replied(call: Call, body: string, isError = false): ToolReply {
-  return { text: `${headerLine(call.map.model, call.scope, call.start)}\n${body}`, isError };
+  const { model } = call.map;
+  const start = { ...call.start, rev: call.session.rev(model) };
+  return { text: `${headerLine(model, call.scope, start)}\n${body}`, isError };
 }
