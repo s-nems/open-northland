@@ -113,7 +113,7 @@ export type ChangeKind =
   | 'wholeMap'
   /** A spawn line, task or placement of a unit the content plays as another tribe and trade. */
   | 'legacyUnit'
-  /** A self-activation as a rule's last action, stored as `repeat`. */
+  /** A self switch-on that no later switch-off of the rule follows, stored as `repeat`. */
   | 'repeat'
   /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as requiring
    *  all of its conditions, a `never` condition among them. */
