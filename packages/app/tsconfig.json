@@ -20,6 +20,7 @@
     { "path": "../audio" },
     { "path": "../art-contracts" },
     { "path": "../map-import" },
-    { "path": "../editor" }
+    { "path": "../editor" },
+    { "path": "../editor-agent" }
   ]
 }

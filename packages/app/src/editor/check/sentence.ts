@@ -33,21 +33,16 @@ export function listedEditorSeats(players: readonly MapsIndexPlayerSlot[]): Seat
 }
 
 /**
- * A row's sentence. A refusal says what the game says of it in its map list. An editor check's
- * sentence counts what its message counts, else the findings the row folds (`count`), and the things
- * they are about (`subjects`), where its catalogue text has plural forms; a seat it names reads with
- * the seat's name (`seatName`), a language as the Texts stage says it („po angielsku”) and a rule
- * line's field by the noun its slot shows („gracz”).
+ * The parameters of a check's catalogue text as its sentence reads them: a seat it names with the
+ * seat's name (`seatName`), a language as the Texts stage says it („po angielsku”) and a rule line's
+ * field by the noun its slot shows („gracz”).
  */
-export function rowSentence(words: EditorMessages, row: ProblemRow, seats: SeatNaming): string {
-  const { key, params } = row.message;
-  if (isRefusalReason(key)) return refusalText({ refusals: [{ reason: key, params }], omitted: 0 }, seats);
-  const subjects = new Set(row.findings.map((finding) => subjectKey(finding.subject))).size;
-  const shown: Record<string, string | number> = {
-    ...params,
-    count: params.count ?? row.findings.length,
-    subjects,
-  };
+export function shownParams(
+  words: EditorMessages,
+  params: CatalogueText['params'],
+  seats: Pick<SeatNaming, 'name'>,
+): Record<string, string | number> {
+  const shown: Record<string, string | number> = { ...params };
   if (typeof params.seat === 'number') shown.seatName = seats.name(params.seat) ?? '';
   for (const name of LANGUAGE_PARAMS) {
     const language = params[name];
@@ -57,6 +52,24 @@ export function rowSentence(words: EditorMessages, row: ProblemRow, seats: SeatN
     const nouns: Readonly<Record<string, string | undefined>> = words.rules.opened.slots;
     shown.field = nouns[params.field] ?? params.field;
   }
+  return shown;
+}
+
+/**
+ * A row's sentence. A refusal says what the game says of it in its map list. An editor check's
+ * sentence counts what its message counts, else the findings the row folds (`count`), and the things
+ * they are about (`subjects`), where its catalogue text has plural forms; its other parameters read as
+ * {@link shownParams} gives them.
+ */
+export function rowSentence(words: EditorMessages, row: ProblemRow, seats: SeatNaming): string {
+  const { key, params } = row.message;
+  if (isRefusalReason(key)) return refusalText({ refusals: [{ reason: key, params }], omitted: 0 }, seats);
+  const subjects = new Set(row.findings.map((finding) => subjectKey(finding.subject))).size;
+  const shown = {
+    ...shownParams(words, params, seats),
+    count: params.count ?? row.findings.length,
+    subjects,
+  };
   const text: CatalogueText = { key, params: shown };
   return editorText(words, text);
 }

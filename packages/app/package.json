@@ -18,6 +18,7 @@
     "@open-northland/audio": "*",
     "@open-northland/data": "*",
     "@open-northland/editor": "*",
+    "@open-northland/editor-agent": "*",
     "@open-northland/formats": "*",
     "@open-northland/lockstep": "*",
     "@open-northland/map-format": "*",

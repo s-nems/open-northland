@@ -1,4 +1,4 @@
-import { mapChecks } from '@open-northland/editor/check';
+import { type CheckContent, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { CONTENT_NAMES } from '../../../../editor/test/fixtures/map.js';
@@ -15,6 +15,16 @@ export const FIXTURE_CHECK_CONTENT = {
   headquarters: [],
   houses: [],
 } as const;
+
+/** The editor fixture's content for the page's checks: no house is a headquarters or of a tribe, no
+ *  link is known. */
+export const FIXTURE_EDITOR_CHECKS: CheckContent = {
+  isHeadquarters: () => false,
+  houseTribe: () => undefined,
+  houseType: () => undefined,
+  isMonster: () => false,
+  links: { building: () => undefined, person: () => ({ home: false, work: false }) },
+};
 
 /** A check worker served in this thread, its messages cloned as a worker's would be. */
 export function inThreadCheck(): CheckLink {
@@ -35,13 +45,7 @@ export function fixtureProblems(model: MapModel, history: History = createHistor
   return createMapProblems({
     model,
     history,
-    checks: mapChecks(model, {
-      isHeadquarters: () => false,
-      houseTribe: () => undefined,
-      houseType: () => undefined,
-      isMonster: () => false,
-      links: { building: () => undefined, person: () => ({ home: false, work: false }) },
-    }),
+    checks: mapChecks(model, FIXTURE_EDITOR_CHECKS),
     game: createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck),
   });
 }

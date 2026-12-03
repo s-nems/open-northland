@@ -1,0 +1,83 @@
+import type { CheckContent } from '@open-northland/editor/check';
+import type { History } from '@open-northland/editor/history';
+import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { AgentPorts, HostPort, MapPort, WordsPort } from '@open-northland/editor-agent/ports';
+import { type GroundTable, isRefusalReason, type MapContentNames } from '@open-northland/map-format';
+import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
+import { bcp47Tag } from '../../i18n/index.js';
+import type { MapProblems } from '../check/problems.js';
+import { shownParams } from '../check/sentence.js';
+import { CHECK_SECONDS } from '../reading/reading.js';
+import { shownMapText } from '../shell/map-text.js';
+
+/** What the agent's ports are built from; the host keeps each live. */
+export interface AgentPortsSource {
+  /** The editor's English catalogue: the agent reads English whatever language the player reads. */
+  readonly english: EditorMessages;
+  readonly content: {
+    readonly names: MapContentNames;
+    readonly checks: CheckContent;
+    readonly ground: GroundTable;
+  };
+  /** The map open in the editor; null while none is. */
+  readonly map: () => MapPort | null;
+  readonly host: HostPort;
+}
+
+const ENGLISH_TAG = bcp47Tag('eng');
+
+/** A seat of `model`'s main map as the agent reads it: its typed name in the main language, else its
+ *  lobby colour as the format stores it. */
+function agentSeatName(model: MapModel | undefined, seat: number): string | undefined {
+  if (model === undefined) return undefined;
+  const { script, texts } = model.main;
+  const entry = script.seats.find((row) => row.seat === seat);
+  if (entry === undefined) return undefined;
+  const typed = entry.name === undefined ? '' : (texts.texts[entry.name]?.[model.meta.language] ?? '');
+  return typed === '' ? entry.color : shownMapText(typed);
+}
+
+/** A refusal reason of the game's stages, whose sentence the game's own catalogue holds in the
+ *  player's language: the agent reads that the game refuses the map, and the parameters. */
+function refusalWords(params: CatalogueText['params']): string {
+  const named = Object.entries(params).map(([name, value]) => `${name}: ${value}`);
+  return `The game refuses to play the map here${named.length === 0 ? '' : ` (${named.join(', ')})`}.`;
+}
+
+/** The editor's catalogue texts in English. A text read without a `count` speaks of one finding. */
+export function agentWords(english: EditorMessages, map: () => MapPort | null): WordsPort {
+  return {
+    vocabulary: english.rules.vocabulary,
+    text({ key, params }) {
+      if (isRefusalReason(key)) return refusalWords(params);
+      const seats = { name: (seat: number) => agentSeatName(map()?.model, seat) };
+      const shown = { ...shownParams(english, params, seats), count: params.count ?? 1 };
+      return editorText(english, { key, params: shown }, ENGLISH_TAG);
+    },
+  };
+}
+
+/** The agent's ports over what the app holds; built once per host, reading the open map anew each
+ *  call. */
+export function agentPortsOf(source: AgentPortsSource): AgentPorts {
+  return {
+    words: agentWords(source.english, source.map),
+    content: { ...source.content, checkSeconds: CHECK_SECONDS },
+    map: source.map,
+    host: source.host,
+  };
+}
+
+/** An open map as the agent edits it: its model and history, and every finding its problems list
+ *  once the check worker read the map as it stands. */
+export function agentMapPort(
+  model: MapModel,
+  history: History,
+  problems: Pick<MapProblems, 'settled'>,
+): MapPort {
+  return {
+    model,
+    history,
+    problems: async () => (await problems.settled()).flatMap((row) => row.findings),
+  };
+}
