@@ -159,6 +159,7 @@ export const rules = {
     rules: plural('{count} reguła', '{count} reguły', '{count} reguł'),
     matching: 'Pasuje {shown} z {count}',
     folderName: 'Folder {number}',
+    dividerTip: 'Linia oddzielająca reguły. W grze nic nie robi.',
     folderShown: '{shown} z {count}',
     folder: {
       rename: 'Zmień nazwę folderu (F2)',
@@ -1062,6 +1063,7 @@ export const rules = {
       pause: '{conditions}, nie częściej niż co {time}',
       never: 'Nigdy, bo jej warunki nie mogą zostać spełnione: {actions}.',
       empty: 'Ta reguła jeszcze nic nie robi.',
+      divider: 'Linia oddzielająca reguły: w grze nic nie robi.',
     },
     short: { none: 'żaden z warunków: {conditions}', notSo: 'nieprawda, że {conditions}' },
     joiners: { and: ' i ', or: ' lub ', list: '; ', next: '; potem ' },

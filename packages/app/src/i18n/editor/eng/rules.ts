@@ -141,6 +141,7 @@ export const rules = {
     rules: plural('{count} rule', '{count} rules'),
     matching: '{shown} of {count} match',
     folderName: 'Folder {number}',
+    dividerTip: 'A divider between rules. It does nothing in the game.',
     folderShown: '{shown} of {count}',
     folder: {
       rename: 'Rename the folder (F2)',
@@ -1026,6 +1027,7 @@ export const rules = {
       pause: '{conditions}, not more often than every {time}',
       never: 'Never, as its conditions can never be met: {actions}.',
       empty: 'This rule does nothing yet.',
+      divider: 'A divider between rules: it does nothing in the game.',
     },
     short: { none: 'none of: {conditions}', notSo: 'it is not true that {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: '; then ' },

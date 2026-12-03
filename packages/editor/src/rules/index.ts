@@ -133,6 +133,7 @@ export {
 export { addChestOpenedRule, CHEST_WATCH_RANGE, chestWatchers } from './script/chests.js';
 export { type DeletedLines, deleteFromScript, deleteRules, type ScriptThing } from './script/delete.js';
 export { type Deletion, deletionOf, type NamingLine } from './script/deletion.js';
+export { dividerTitle } from './script/divider.js';
 export { drawnScript, drawsSameWorld } from './script/drawn-script.js';
 export { type CopyName, duplicateLine, duplicateRules, lineCopyRefused } from './script/duplicate.js';
 export {

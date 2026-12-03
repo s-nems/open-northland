@@ -23,6 +23,7 @@ const ROW: RuleRowView = {
   label: undefined,
   short: { lead: [], moreConditions: 0, action: null, moreActions: 0 },
   sentence: '',
+  divider: null,
   kinds: { trigger: 'flow', results: [] },
   hit: null,
   repeat: null,
@@ -129,6 +130,22 @@ describe("a rule's row", () => {
     const parts = rowParts();
     expect(parts).toMatchObject({ name: null, short: 'After 10 min+1→you win+1' });
     expect(parts.row.querySelector('.editor-rules__title')?.getAttribute('aria-description')).toBe(sentence);
+    list.dispose();
+  });
+
+  it('draws a divider between rules as a line with its title, no tags and no kinds', async () => {
+    const { list, words } = await listOf({
+      ...ROW,
+      label: '---- Wave 2 ----',
+      short: null,
+      divider: 'Wave 2',
+      offAtStart: true,
+    });
+    const parts = rowParts();
+    expect(parts).toMatchObject({ name: null, short: null, kinds: [] });
+    expect(parts.row.querySelector('.editor-rules__divider')?.textContent).toBe('Wave 2');
+    expect(parts.row.querySelector('.editor-rules__tags')).toBeNull();
+    expect(parts.row.getAttribute('aria-description')).toBe(words.list.dividerTip);
     list.dispose();
   });
 

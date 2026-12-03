@@ -10,6 +10,7 @@ import {
 } from '@open-northland/map-format';
 import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { NO_GROUP } from '../../rules/catalogue.js';
+import { dividerTitle } from '../../rules/script/divider.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
@@ -94,7 +95,8 @@ function trapsIn(
       findings.push(
         finding(model, check, ruleSubject(subMap, rule), { key: check }, { kind: 'rule', rule: rule.id }),
       );
-    if (outOfPlay(index, rule)) atRule('rules.neverSwitchedOn');
+    // A divider between rules is off by design.
+    if (outOfPlay(index, rule) && dividerTitle(rule) === undefined) atRule('rules.neverSwitchedOn');
     if (rule.require === 'any' && rule.conditions.length === 0) atRule('rules.anyWithoutConditions');
     if (rule.require !== 'all' && repeatTimes(rule).pause !== undefined) atRule('rules.pauseUnpaced');
     forEachTypedLine(rule, ({ list, index: at, line, fields }) => {

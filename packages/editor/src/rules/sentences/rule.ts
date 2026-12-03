@@ -1,4 +1,5 @@
 import { type ConditionLine, holdsTime, type Rule } from '@open-northland/map-format';
+import { dividerTitle } from '../script/divider.js';
 import { EQUIPMENT_FIELD, isPeopleLine, NO_OWN_GROUPS } from '../script/people.js';
 import { repeatTimes } from '../script/repeat.js';
 import { type ActionRow, actionRows } from '../script/shortcuts.js';
@@ -79,7 +80,8 @@ export function compose(template: string, parts: Readonly<Record<string, Sentenc
 export function ruleSentence(rule: Rule, situation: RuleSituation, context: SentenceContext): Sentence {
   const { vocabulary } = context;
   const templates = vocabulary.rule;
-  if (rule.actions.length === 0) return [{ kind: 'text', text: templates.empty }];
+  if (rule.actions.length === 0)
+    return [{ kind: 'text', text: dividerTitle(rule) === undefined ? templates.empty : templates.divider }];
   const ending = endingOf(rule, context);
   const actions = joined(
     actionRows(rule.actions, situation.ownGroups ?? NO_OWN_GROUPS).map((row) => [

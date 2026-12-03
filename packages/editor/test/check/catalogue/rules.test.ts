@@ -68,6 +68,16 @@ describe('the rule traps', () => {
     ]);
   });
 
+  it('leaves out a divider between rules, which is off by design', () => {
+    const never = { kind: 'never' };
+    const rows = ruleRows([
+      rule('r1', { active: false, label: '---- Wave 2 ----', conditions: [never] }),
+      rule('r2', { active: false, label: '----------' }),
+      rule('r3', { active: false, label: 'Wave 2', conditions: [never] }),
+    ]).filter((row) => row.check === 'rules.neverSwitchedOn');
+    expect(rows.map((row) => row.subject)).toEqual(['/r3']);
+  });
+
   it('leaves out a rule without actions whose conditions another rule the game plays asks after', () => {
     const ask = (id: string) => ({ kind: 'ruleHolds', rule: id });
     const rows = ruleRows([

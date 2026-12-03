@@ -70,6 +70,8 @@ export interface RuleVocabulary {
     /** A rule whose conditions can never be met, without an ending: `{actions}` only. */
     readonly never: string;
     readonly empty: string;
+    /** A divider an author wrote between rules, which does nothing. */
+    readonly divider: string;
   };
   /** How a rule row's short form leads with the first condition of a rule that requires none: under
    *  `none` beside other conditions, under `notSo` alone without words of its own as failing. */

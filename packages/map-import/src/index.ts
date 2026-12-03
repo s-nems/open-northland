@@ -49,6 +49,7 @@ export type {
   ResolvedLine,
   ScriptLiftReport,
 } from './script/report.js';
+export { separatorTitle } from './script/rules.js';
 export {
   type JoinedSubMaps,
   joinSubMaps,

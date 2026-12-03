@@ -139,6 +139,7 @@ export const rules = {
     rules: plural('{count} regola', '{count} regole'),
     matching: '{shown} su {count} corrispondono',
     folderName: 'Cartella {number}',
+    dividerTip: 'Una linea che separa le regole. Nel gioco non fa nulla.',
     folderShown: '{shown} su {count}',
     folder: {
       rename: 'Rinomina la cartella (F2)',
@@ -1048,6 +1049,7 @@ export const rules = {
       pause: '{conditions}, non più spesso di una volta ogni {time}',
       never: 'Mai, perché le sue condizioni non possono essere soddisfatte: {actions}.',
       empty: 'Questa regola non fa ancora nulla.',
+      divider: 'Una linea che separa le regole: nel gioco non fa nulla.',
     },
     short: { none: 'nessuna di queste: {conditions}', notSo: 'non soddisfatta: {conditions}' },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },

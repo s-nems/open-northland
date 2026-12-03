@@ -150,6 +150,17 @@ export function createRowParts(
     return node;
   };
 
+  /** A divider an author wrote between rules: a line across the row, its title in the middle. */
+  const dividerView = (title: string): HTMLElement => {
+    const line = element('span', 'editor-rules__divider');
+    if (title !== '') {
+      const name = element('span', 'editor-rules__dividertitle');
+      write(name, title);
+      line.append(name);
+    }
+    return line;
+  };
+
   function ruleRow(id: RuleId, view: RuleRowView): HTMLButtonElement {
     const row = button('editor-rules__row');
     row.dataset.rule = id;
@@ -158,6 +169,17 @@ export function createRowParts(
     if (view.skipped) row.dataset.skipped = '';
     const number = element('span', 'editor-rules__number');
     write(number, String(view.number));
+    const content = element('span', 'editor-rules__content');
+    row.append(content);
+    onPress(row, (event) =>
+      events.rule(id, event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'select'),
+    );
+    if (view.divider !== null) {
+      row.dataset.divider = '';
+      setTip(row, words.dividerTip);
+      content.append(number, dividerView(view.divider));
+      return row;
+    }
     const { hit } = view;
     const inside = hit !== null && hit.field !== 'label' ? hit : null;
     const title = element('span', 'editor-rules__title');
@@ -189,12 +211,7 @@ export function createRowParts(
       const tip = countText(words.tags.warnings, view.warnings, tag);
       tags.append(warningMark(view.warnings, tip));
     }
-    const content = element('span', 'editor-rules__content');
     content.append(number, title, tags, kindsView(view.kinds));
-    row.append(content);
-    onPress(row, (event) =>
-      events.rule(id, event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'select'),
-    );
     return row;
   }
 

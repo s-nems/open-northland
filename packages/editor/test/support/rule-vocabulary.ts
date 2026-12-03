@@ -151,6 +151,7 @@ export function testVocabulary(): RuleVocabulary {
       pause: '{conditions}, at most every {time}',
       never: 'Never: {actions}.',
       empty: 'Nothing yet.',
+      divider: 'A divider.',
     },
     short: { none: 'none of: {conditions}', notSo: 'not so: {conditions}' },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },

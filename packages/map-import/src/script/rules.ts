@@ -86,7 +86,7 @@ function inFolders(rules: readonly Rule[]): Folder[] {
   const named = namedRules(rules);
   const folders: { id: FolderId; label?: string; rules: Rule[] }[] = [];
   for (const rule of rules) {
-    const title = named.has(rule.id) ? undefined : separatorTitle(rule);
+    const title = named.has(rule.id) ? undefined : separatorTitle(rule, (line) => line !== NEVER_HOLDS);
     const current = folders.at(-1);
     if (current !== undefined && (title === undefined || folders.length === MAX_LIST_ENTRIES)) {
       current.rules.push(rule);
@@ -97,10 +97,14 @@ function inFolders(rules: readonly Rule[]): Folder[] {
   return folders.length > 0 ? folders : [{ id: 'f1', rules: [] }];
 }
 
-/** The title a separator rule gives its folder, empty for none; undefined for any other rule. */
-function separatorTitle(rule: Rule): string | undefined {
+/**
+ * The title a separator rule gives its folder, empty for none; undefined for any other rule. A
+ * separator is off, unlisted, without objective or action, labelled by `SEPARATOR_LABEL`, and holds no
+ * condition `authored` takes for one its author wrote.
+ */
+export function separatorTitle(rule: Rule, authored: (line: ConditionLine) => boolean): string | undefined {
   const divider =
-    rule.conditions.every((line) => line === NEVER_HOLDS) &&
+    !rule.conditions.some(authored) &&
     rule.actions.length === 0 &&
     rule.active !== true &&
     rule.visible !== true &&

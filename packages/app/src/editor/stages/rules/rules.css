@@ -436,6 +436,27 @@
 }
 /* The name takes the room it needs; what the search found inside the rule takes what the name leaves,
    and keeps a least width beside a long name. */
+/* A divider an author wrote between rules: a line across the row, its title quiet in the middle. */
+.on-hud .editor-rules__divider {
+  display: flex;
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__divider::before,
+.on-hud .editor-rules__divider::after {
+  flex: 1 1 0;
+  border-top: 1px solid var(--bronze-lo);
+  content: "";
+}
+.on-hud .editor-rules__dividertitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .on-hud .editor-rules__title {
   display: flex;
   align-items: baseline;

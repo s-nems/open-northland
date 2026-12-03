@@ -29,6 +29,7 @@ const EXPECTED: Expected = {
     pause: ['conditions', 'time'],
     never: ['actions'],
     empty: [],
+    divider: [],
   },
   short: { none: ['conditions'], notSo: ['conditions'] },
   endings: { once: [], repeat: [], repeatUnpaced: ['time'] },

@@ -140,6 +140,7 @@ export const rules = {
     rules: plural('{count} Regel', '{count} Regeln'),
     matching: '{shown} von {count} passen',
     folderName: 'Ordner {number}',
+    dividerTip: 'Eine Trennlinie zwischen Regeln. Im Spiel bewirkt sie nichts.',
     folderShown: '{shown} von {count}',
     folder: {
       rename: 'Ordner umbenennen (F2)',
@@ -1041,6 +1042,7 @@ export const rules = {
       pause: '{conditions}, höchstens alle {time} einmal',
       never: 'Nie, denn die Bedingungen dieser Regel können nie erfüllt werden: {actions}.',
       empty: 'Diese Regel bewirkt noch nichts.',
+      divider: 'Eine Trennlinie zwischen Regeln: Im Spiel bewirkt sie nichts.',
     },
     short: { none: 'keine dieser Bedingungen: {conditions}', notSo: 'es gilt nicht: {conditions}' },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; danach ' },

@@ -130,6 +130,7 @@ export const rules = {
     rules: plural('{count} 條規則'),
     matching: '{count} 條中有 {shown} 條符合',
     folderName: '資料夾 {number}',
+    dividerTip: '規則之間的分隔線。在遊戲中不起任何作用。',
     folderShown: '{shown}/{count}',
     folder: {
       rename: '重新命名資料夾（F2）',
@@ -878,6 +879,7 @@ export const rules = {
       pause: '{conditions}（兩次之間至少間隔 {time}）',
       never: '永遠不會觸發，因為其條件永遠無法滿足：{actions}。',
       empty: '這條規則目前什麼也不做。',
+      divider: '規則之間的分隔線：在遊戲中不起任何作用。',
     },
     short: { none: '均不成立：{conditions}', notSo: '不成立：{conditions}' },
     joiners: { and: '，並且', or: '，或者', list: '；', next: '；然後' },

@@ -130,6 +130,7 @@ export const rules = {
     rules: plural('{count} 条规则'),
     matching: '{count} 条中有 {shown} 条符合',
     folderName: '文件夹 {number}',
+    dividerTip: '规则之间的分隔线。在游戏中不起任何作用。',
     folderShown: '{shown}/{count}',
     folder: {
       rename: '重命名文件夹（F2）',
@@ -877,6 +878,7 @@ export const rules = {
       pause: '{conditions}（两次之间至少间隔 {time}）',
       never: '永远不会触发，因为其条件永远无法满足：{actions}。',
       empty: '这条规则目前什么也不做。',
+      divider: '规则之间的分隔线：在游戏中不起任何作用。',
     },
     short: { none: '均不成立：{conditions}', notSo: '不成立：{conditions}' },
     joiners: { and: '，并且', or: '，或者', list: '；', next: '；然后' },

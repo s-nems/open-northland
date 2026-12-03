@@ -1,5 +1,6 @@
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
+  dividerTitle,
   GAP,
   goalSentence,
   type NamingLine,
@@ -41,6 +42,9 @@ export interface RuleRowView {
   readonly label: string | undefined;
   /** What a rule without a name shows in its name's place; null for a named rule. */
   readonly short: ShortForm | null;
+  /** The title of a divider an author wrote between rules, which the row draws as a line: empty for
+   *  one without a title, null for any other rule. */
+  readonly divider: string | null;
   /** The rule's whole sentence. */
   readonly sentence: string;
   readonly kinds: RuleKinds;
@@ -208,6 +212,7 @@ export function ruleReading(
       const { rule, run } = found;
       const text = texts(rule);
       const situation = index.situation(id);
+      const divider = dividerTitle(rule);
       return {
         number: run + 1,
         label: shownLabel(rule.label),
@@ -216,6 +221,7 @@ export function ruleReading(
             ? shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag)
             : null,
         sentence: text.plain,
+        divider: divider === undefined ? null : shownMapText(divider),
         kinds: ruleKinds(rule),
         hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),

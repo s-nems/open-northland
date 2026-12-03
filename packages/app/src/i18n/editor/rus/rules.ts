@@ -160,6 +160,7 @@ export const rules = {
     rules: plural('{count} правило', '{count} правила', '{count} правил'),
     matching: 'Подходят {shown} из {count}',
     folderName: 'Папка {number}',
+    dividerTip: 'Разделитель между правилами. В игре он ничего не делает.',
     folderShown: '{shown} из {count}',
     folder: {
       rename: 'Переименовать папку (F2)',
@@ -1082,6 +1083,7 @@ export const rules = {
       pause: '{conditions}, не чаще чем раз в {time}',
       never: 'Никогда, так как условия этого правила невыполнимы: {actions}.',
       empty: 'Это правило пока ничего не делает.',
+      divider: 'Разделитель между правилами: в игре он ничего не делает.',
     },
     short: { none: 'ни одно из: {conditions}', notSo: 'неверно, что {conditions}' },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
