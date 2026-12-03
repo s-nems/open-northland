@@ -76,7 +76,7 @@ describe('units of a seat', () => {
       seat: player,
       houseType: 'house',
       count: 3,
-      buildings,
+      into: buildings,
     });
     const script = oneSeatScript([], {
       folders: [

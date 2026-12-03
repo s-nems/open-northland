@@ -63,7 +63,7 @@ function askLines(writer: RecipeWriter, player: Seat, ask: Ask): readonly Condit
           seat: player,
           houseType: ask.houseType,
           count: ask.amount,
-          buildings: 'none',
+          into: 'none',
         },
       ];
     case 'people':

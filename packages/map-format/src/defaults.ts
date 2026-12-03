@@ -95,7 +95,6 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   ...absent('computer.tasks', [...WEIGHTED_TASKS, 'disband'], 'label'),
   ...absent('computer.tasks', WEIGHTED_TASKS, 'inactive'),
   ...absent('computer.tasks', ['defend', 'attack'], 'soldiers.max'),
-  'computer.tasks[kind=spawnPeople].people': 'none',
   'computer.tasks[kind=spawnPeople].once': 'none',
   'modules.siege': 'standard',
   'modules.siege.attacks.launches.notice': 'none',

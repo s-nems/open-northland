@@ -507,7 +507,6 @@ export const rules = {
     },
     slots: {
       amount: 'сколько',
-      animals: 'группа животных',
       area: 'область',
       behavior: 'поведение',
       buildings: 'группа зданий',
@@ -543,7 +542,6 @@ export const rules = {
       text: 'текст',
       tint: 'оттенок',
       trait: 'свойство здания',
-      toVehicles: 'новая группа машин',
       tribe: 'вид животных',
       tribute: 'дань',
       vehicleType: 'вид машины',
@@ -561,12 +559,11 @@ export const rules = {
       victim: 'атакованный игрок',
       attacker: 'атакующий игрок',
       from: 'игрок',
-      to: 'второй игрок',
+      to: 'получатель',
       a: 'игрок',
       b: 'второй игрок',
       seer: 'игрок',
       seen: 'второй игрок',
-      partner: 'второй игрок',
     },
   },
   picker: {
@@ -603,15 +600,15 @@ export const rules = {
       vehicleCount: counts(
         'у игрока {seat} не менее',
         ['{count} машины', '{count} машин', '{count} машин'],
-        'типа {vehicleType}[, а учтённые машины попадают в группу {vehicles}]',
+        'типа {vehicleType}[, а учтённые машины попадают в группу {into}]',
       ),
       personCount: counts(
         'у игрока {seat} не менее',
         ['{count} человека', '{count} человек', '{count} человек'],
-        'с профессией {job}[, а учтённые люди попадают в группу {people}]',
+        'с профессией {job}[, а учтённые люди попадают в группу {into}]',
       ),
       buildingCount:
-        'у игрока {seat} не менее {count} × {houseType} (не считая стройплощадок)[, а учтённые здания попадают в группу {buildings}]',
+        'у игрока {seat} не менее {count} × {houseType} (не считая стройплощадок)[, а учтённые здания попадают в группу {into}]',
       goodsAmountInGroup: {
         vehicles: 'машины из группы {group} везут в сумме не менее {amount} × {good}',
         buildings: 'здания из группы {group} хранят в сумме не менее {amount} × {good}',
@@ -711,9 +708,9 @@ export const rules = {
         ),
       },
       tradedGoodsAmount: plural(
-        'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единицы товара',
-        'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единиц товара',
-        'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единиц товара',
+        'купцы игрока {seat} уже получили от игрока {from} не менее {amount} единицы товара',
+        'купцы игрока {seat} уже получили от игрока {from} не менее {amount} единиц товара',
+        'купцы игрока {seat} уже получили от игрока {from} не менее {amount} единиц товара',
       ),
       workerCount: plural(
         'у игрока {seat} не менее {count} человека с профессией {job}, у которого есть рабочее место',
@@ -772,12 +769,12 @@ export const rules = {
     results: {
       nothing: 'ничего не делай',
       spawnVehicle: {
-        on: 'игрок {seat} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
-        off: 'игрок {seat} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
+        on: 'игрок {seat} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {into}]',
+        off: 'игрок {seat} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {into}]',
       },
       spawnBuilding: {
-        on: 'игрок {seat} получает: {house} рядом с точкой {point}[, группа: {buildings}]',
-        off: 'игрок {seat} получает: {house} рядом с точкой {point}, в виде стройплощадки[, группа: {buildings}]',
+        on: 'игрок {seat} получает: {house} рядом с точкой {point}[, группа: {into}]',
+        off: 'игрок {seat} получает: {house} рядом с точкой {point}, в виде стройплощадки[, группа: {into}]',
       },
       placeObject: {
         place: 'поставь объект {object} в точке {point}[, размер {size}]',
@@ -869,7 +866,7 @@ export const rules = {
       removePeopleInArea: 'убери всех людей из области {area}',
       stopPeople: 'останови всех идущих людей игрока {seat}',
       spawnAnimal:
-        'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {animals}][, возраст: {age}][, поведение: {behavior}]',
+        'в точке {point} появляется животное: {species}[, владелец: игрок {seat}][, группа: {into}][, возраст: {age}][, поведение: {behavior}]',
       equipPeople: 'выдай группе {people} снаряжение: {good}',
       healPeopleInArea: 'вылечи всех в области {area}',
       withdrawTribute: 'отмени дань {tribute}',
@@ -896,8 +893,8 @@ export const rules = {
         on: 'забери из области {area}: {amount} × {good}, с земли и из запасов зданий игрока {seat}',
         off: 'забери с земли в области {area}: {amount} × {good}',
       },
-      groupPeopleInArea: 'люди игрока {seat} в области {area} попадают в группу {people}',
-      groupPeopleOfSeat: 'все люди игрока {seat} попадают в группу {people}',
+      groupPeopleInArea: 'люди игрока {seat} в области {area} попадают в группу {into}',
+      groupPeopleOfSeat: 'все люди игрока {seat} попадают в группу {into}',
       tintArea: {
         all: 'окрась землю в области {area}, оттенок: {tint}',
         land: 'окрась только сушу (без воды) в области {area}, оттенок: {tint}',
@@ -975,7 +972,7 @@ export const rules = {
         otherOn: 'здания из группы {buildings} получают неизвестное свойство №{trait}',
         otherOff: 'здания из группы {buildings} теряют неизвестное свойство №{trait}',
       },
-      groupVehiclesInArea: 'машины игрока {seat} в области {area} попадают в группу {vehicles}',
+      groupVehiclesInArea: 'машины игрока {seat} в области {area} попадают в группу {into}',
       removeVehiclesCapped: {
         on: plural(
           'убери не более {most} машины из группы {vehicles} вместе с экипажем',
@@ -993,9 +990,9 @@ export const rules = {
         off: 'убери сюжетные знаки из точки {point}',
       },
       groupVehiclesOnLand:
-        'машины игрока {seat} на одном участке суши с точкой {point} попадают в группу {vehicles}',
+        'машины игрока {seat} на одном участке суши с точкой {point} попадают в группу {into}',
       regroupVehicles: {
-        group: 'машины из группы {vehicles} переходят в группу {toVehicles}',
+        group: 'машины из группы {vehicles} переходят в группу {into}',
         leave: 'машины из группы {vehicles} выходят из своей группы',
       },
       dropChest: {

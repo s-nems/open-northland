@@ -84,6 +84,7 @@ describe('content name stage', () => {
               tribe: 'viking',
               job: 'witch',
               point: 'p1',
+              into: 'none',
               count: 1,
               once: true,
             },
@@ -127,7 +128,7 @@ describe('content name stage', () => {
       level,
       built: true,
       point: 'p1',
-      buildings: 'none',
+      into: 'none',
     });
     const actions = [
       { kind: 'placeObject', point: 'p1', object: 'palm 03', size: 0, force: false },
@@ -135,7 +136,7 @@ describe('content name stage', () => {
       house('Viking HQ', 4),
       house('Igloo', 0),
     ];
-    const conditions = [{ kind: 'buildingCount', seat: 0, houseType: 'bakery', count: 1, buildings: 'none' }];
+    const conditions = [{ kind: 'buildingCount', seat: 0, houseType: 'bakery', count: 1, into: 'none' }];
     const rules = scriptWithRules([rule('r1', conditions, actions)], { places: [point] });
     expect(refusalsOf(draft({ script: rules }))).toEqual([
       'contentNames.missing @ script folders.0.rules.0.conditions.0.houseType',

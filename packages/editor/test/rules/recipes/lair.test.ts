@@ -50,7 +50,7 @@ describe('„Legowisko zwierząt”', () => {
           species: 'wolves',
           age: 'adult_animal',
           point: 'p1',
-          animals: 'none',
+          into: 'none',
           behavior: LAIR_TRAITS,
         },
       ],

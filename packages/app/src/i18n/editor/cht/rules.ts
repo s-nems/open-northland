@@ -411,7 +411,6 @@ export const rules = {
     },
     slots: {
       amount: '數量',
-      animals: '動物群組',
       area: '區域',
       behavior: '行為',
       buildings: '建築群組',
@@ -447,7 +446,6 @@ export const rules = {
       text: '文字',
       tint: '色調',
       trait: '建築特性',
-      toVehicles: '新的載具群組',
       tribe: '物種',
       tribute: '貢品',
       vehicleType: '載具類型',
@@ -465,12 +463,11 @@ export const rules = {
       victim: '被攻擊的玩家',
       attacker: '進攻的玩家',
       from: '玩家',
-      to: '第二個玩家',
+      to: '接收方',
       a: '玩家',
       b: '第二個玩家',
       seer: '玩家',
       seen: '第二個玩家',
-      partner: '第二個玩家',
     },
   },
   picker: {
@@ -504,10 +501,10 @@ export const rules = {
       always: '立即（無條件）',
       never: '永不（永遠不會滿足的條件）',
       vehicleCount: plural(
-        '玩家 {seat} 至少擁有 {count} 輛類型為{vehicleType}的載具[，計入的載具加入群組 {vehicles}]',
+        '玩家 {seat} 至少擁有 {count} 輛類型為{vehicleType}的載具[，計入的載具加入群組 {into}]',
       ),
-      personCount: plural('玩家 {seat} 至少有 {count} 名職業為{job}的人[，計入的人加入群組 {people}]'),
-      buildingCount: '玩家 {seat} 至少有 {count} × {houseType}（不計工地）[，計入的建築加入群組 {buildings}]',
+      personCount: plural('玩家 {seat} 至少有 {count} 名職業為{job}的人[，計入的人加入群組 {into}]'),
+      buildingCount: '玩家 {seat} 至少有 {count} × {houseType}（不計工地）[，計入的建築加入群組 {into}]',
       goodsAmountInGroup: {
         vehicles: '群組 {group}的載具共載有至少 {amount} × {good}',
         buildings: '群組 {group}的建築庫存中共有至少 {amount} × {good}',
@@ -564,7 +561,7 @@ export const rules = {
         soldiersLost: plural('玩家 {seat} 已有至少 {count} 名士兵陣亡'),
         peopleKilled: plural('玩家 {seat} 已殺死至少 {count} 人'),
       },
-      tradedGoodsAmount: plural('玩家 {seat} 的商人已從玩家 {partner} 處取得至少 {amount} 件貨物'),
+      tradedGoodsAmount: plural('玩家 {seat} 的商人已從玩家 {from} 處取得至少 {amount} 件貨物'),
       workerCount: plural('玩家 {seat} 至少有 {count} 名職業為{job}且有工作地點的人'),
       randomTimePassed: '本規則啟用後已過去一段隨機時間（最短 {half}，最長不足 {seconds}）',
       ruleActive: '規則 {rule} 已啟用，正在等待其條件成立',
@@ -594,12 +591,12 @@ export const rules = {
     results: {
       nothing: '什麼也不做',
       spawnVehicle: {
-        on: '玩家 {seat} 在點 {point} 獲得：{vehicleType}，帶指揮官[，民族：{tribe}][，群組：{vehicles}]',
-        off: '玩家 {seat} 在點 {point} 獲得：{vehicleType}[，民族：{tribe}][，群組：{vehicles}]',
+        on: '玩家 {seat} 在點 {point} 獲得：{vehicleType}，帶指揮官[，民族：{tribe}][，群組：{into}]',
+        off: '玩家 {seat} 在點 {point} 獲得：{vehicleType}[，民族：{tribe}][，群組：{into}]',
       },
       spawnBuilding: {
-        on: '玩家 {seat} 在點 {point} 附近獲得：{house}[，群組：{buildings}]',
-        off: '玩家 {seat} 在點 {point} 附近獲得：{house}，作為工地[，群組：{buildings}]',
+        on: '玩家 {seat} 在點 {point} 附近獲得：{house}[，群組：{into}]',
+        off: '玩家 {seat} 在點 {point} 附近獲得：{house}，作為工地[，群組：{into}]',
       },
       placeObject: {
         place: '在點 {point} 放置物件：{object}[，大小 {size}]',
@@ -690,7 +687,7 @@ export const rules = {
       removePeopleInArea: '移除區域 {area} 內的所有人',
       stopPeople: '讓玩家 {seat} 所有正在行走的人停下',
       spawnAnimal:
-        '在點 {point} 出現一隻動物：{species}[，擁有者：玩家 {seat}][，群組：{animals}][，年齡：{age}][，行為：{behavior}]',
+        '在點 {point} 出現一隻動物：{species}[，擁有者：玩家 {seat}][，群組：{into}][，年齡：{age}][，行為：{behavior}]',
       equipPeople: '給群組 {people}裝備：{good}',
       healPeopleInArea: '治療區域 {area} 內的所有人',
       withdrawTribute: '撤回貢品 {tribute}',
@@ -717,8 +714,8 @@ export const rules = {
         on: '從區域 {area} 取走：{amount} × {good}，從地上和玩家 {seat} 建築的庫存中取',
         off: '從區域 {area} 的地上取走：{amount} × {good}',
       },
-      groupPeopleInArea: '玩家 {seat} 在區域 {area} 內的人加入群組 {people}',
-      groupPeopleOfSeat: '玩家 {seat} 的所有人加入群組 {people}',
+      groupPeopleInArea: '玩家 {seat} 在區域 {area} 內的人加入群組 {into}',
+      groupPeopleOfSeat: '玩家 {seat} 的所有人加入群組 {into}',
       tintArea: {
         all: '為區域 {area} 的地面染色，色調：{tint}',
         land: '只為區域 {area} 的陸地染色（不含水面），色調：{tint}',
@@ -789,7 +786,7 @@ export const rules = {
         otherOn: '群組 {buildings}的建築獲得第 {trait} 號未知特性',
         otherOff: '群組 {buildings}的建築失去第 {trait} 號未知特性',
       },
-      groupVehiclesInArea: '玩家 {seat} 在區域 {area} 內的載具加入群組 {vehicles}',
+      groupVehiclesInArea: '玩家 {seat} 在區域 {area} 內的載具加入群組 {into}',
       removeVehiclesCapped: {
         on: plural('移除群組 {vehicles}中的至多 {most} 輛載具及其乘員'),
         off: plural('移除群組 {vehicles}中的至多 {most} 輛載具'),
@@ -798,9 +795,9 @@ export const rules = {
         on: '在點 {point} 放置劇情標誌',
         off: '移除點 {point} 上的劇情標誌',
       },
-      groupVehiclesOnLand: '玩家 {seat} 在與點 {point} 同一片陸地上的載具加入群組 {vehicles}',
+      groupVehiclesOnLand: '玩家 {seat} 在與點 {point} 同一片陸地上的載具加入群組 {into}',
       regroupVehicles: {
-        group: '群組 {vehicles}的載具轉入群組 {toVehicles}',
+        group: '群組 {vehicles}的載具轉入群組 {into}',
         leave: '群組 {vehicles}的載具離開所在群組',
       },
       dropChest: {

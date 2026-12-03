@@ -95,6 +95,7 @@ describe('plan sentences', () => {
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',
+      into: 'none',
       count: 3,
       once: true,
     } as const;
@@ -104,13 +105,13 @@ describe('plan sentences', () => {
       );
     expect(parts(create)).toEqual([
       ['tribe', false],
-      ['people', false],
+      ['into', false],
     ]);
-    expect(parts({ ...create, tribe: 'frank', people: 'gp200' })).toEqual([
+    expect(parts({ ...create, tribe: 'frank', into: 'gp200' })).toEqual([
       ['tribe', true],
-      ['people', true],
+      ['into', true],
     ]);
-    expect(task({ ...create, people: 'gp200' })).toBe(
+    expect(task({ ...create, into: 'gp200' })).toBe(
       'at once: create count=3 job=job:soldier point="Beach" group="Wave" +once',
     );
   });

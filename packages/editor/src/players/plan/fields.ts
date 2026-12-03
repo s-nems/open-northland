@@ -160,6 +160,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
         tribe: defaults.tribe,
         job: defaults.job,
         point: null,
+        into: 'none',
         count: NEW_ROW.created,
         once: true,
       };
@@ -267,11 +268,9 @@ const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea'
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
-/** The optional fields of a row that a control edits: a building condition's house type and spawned
- *  people's group. */
+/** The optional fields of a row that a control edits: a building condition's house type. */
 const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>>> = {
   buildingInArea: 'houseType',
-  spawnPeople: 'people',
 };
 
 /** A field a row holds, or may hold: an optional field and a task's bounds of soldiers, of which the
@@ -295,7 +294,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case 'job':
     case 'tribe':
       return { kind: field };
-    case 'people':
+    case 'into':
       return { kind: 'group' };
     case 'require':
       return { kind: 'require' };

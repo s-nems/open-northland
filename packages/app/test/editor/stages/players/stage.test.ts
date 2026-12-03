@@ -827,7 +827,7 @@ describe('the Players stage', () => {
 
   it('the rules that count the start are linked beside the kit', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
-    const counting = { kind: 'buildingCount', seat: 0, houseType: 'house', count: 3, buildings: 'none' };
+    const counting = { kind: 'buildingCount', seat: 0, houseType: 'house', count: 3, into: 'none' };
     const rule = {
       id: 'r1',
       active: true,

@@ -473,7 +473,6 @@ export const rules = {
     },
     slots: {
       amount: 'how many',
-      animals: 'animal group',
       area: 'area',
       behavior: 'behaviour',
       buildings: 'building group',
@@ -509,7 +508,6 @@ export const rules = {
       text: 'text',
       tint: 'tint',
       trait: 'building trait',
-      toVehicles: 'new vehicle group',
       tribe: 'species',
       tribute: 'tribute',
       vehicleType: 'vehicle kind',
@@ -527,12 +525,11 @@ export const rules = {
       victim: 'attacked player',
       attacker: 'attacking player',
       from: 'player',
-      to: 'second player',
+      to: 'receiver',
       a: 'player',
       b: 'second player',
       seer: 'player',
       seen: 'second player',
-      partner: 'second player',
     } satisfies { readonly [S in SlotName]: string },
   },
   /** The picker of a new condition or action. */
@@ -568,15 +565,15 @@ export const rules = {
       always: 'at once (no condition)',
       never: 'never (a condition that is never met)',
       vehicleCount: plural(
-        'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
-        'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles joining group {vehicles}]',
+        'player {seat} owns at least {count} vehicle of the type {vehicleType}[, the counted vehicles joining group {into}]',
+        'player {seat} owns at least {count} vehicles of the type {vehicleType}[, the counted vehicles joining group {into}]',
       ),
       personCount: plural(
-        'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {people}]',
-        'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {people}]',
+        'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {into}]',
+        'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {into}]',
       ),
       buildingCount:
-        'player {seat} has at least {count} × {houseType} (construction sites not counted)[, the counted buildings joining group {buildings}]',
+        'player {seat} has at least {count} × {houseType} (construction sites not counted)[, the counted buildings joining group {into}]',
       goodsAmountInGroup: {
         vehicles: 'the vehicles of group {group} carry at least {amount} × {good} in total',
         buildings: 'the buildings of group {group} hold at least {amount} × {good} in stock in total',
@@ -658,8 +655,8 @@ export const rules = {
         ),
       },
       tradedGoodsAmount: plural(
-        'merchants of player {seat} have taken at least {amount} unit of goods from player {partner}',
-        'merchants of player {seat} have taken at least {amount} units of goods from player {partner}',
+        'merchants of player {seat} have taken at least {amount} unit of goods from player {from}',
+        'merchants of player {seat} have taken at least {amount} units of goods from player {from}',
       ),
       workerCount: plural(
         'player {seat} has at least {count} person with the profession {job} who has a workplace',
@@ -718,12 +715,12 @@ export const rules = {
     results: {
       nothing: 'do nothing',
       spawnVehicle: {
-        on: 'player {seat} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {vehicles}]',
-        off: 'player {seat} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {vehicles}]',
+        on: 'player {seat} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {into}]',
+        off: 'player {seat} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {into}]',
       },
       spawnBuilding: {
-        on: 'player {seat} gets: {house} near point {point}[, group: {buildings}]',
-        off: 'player {seat} gets: {house} near point {point}, as a construction site[, group: {buildings}]',
+        on: 'player {seat} gets: {house} near point {point}[, group: {into}]',
+        off: 'player {seat} gets: {house} near point {point}, as a construction site[, group: {into}]',
       },
       placeObject: {
         place: 'place object {object} at point {point}[, size {size}]',
@@ -814,7 +811,7 @@ export const rules = {
       removePeopleInArea: 'remove everyone from area {area}',
       stopPeople: 'stop every walking person of player {seat}',
       spawnAnimal:
-        'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {animals}][, age: {age}][, behaviour: {behavior}]',
+        'an animal appears at point {point}: {species}[, owner: player {seat}][, group: {into}][, age: {age}][, behaviour: {behavior}]',
       equipPeople: 'equip group {people} with: {good}',
       healPeopleInArea: 'heal everyone in area {area}',
       withdrawTribute: 'withdraw tribute {tribute}',
@@ -841,8 +838,8 @@ export const rules = {
         on: 'take away from area {area}: {amount} × {good}, off the ground and from the stock of the buildings of player {seat}',
         off: 'take away from the ground in area {area}: {amount} × {good}',
       },
-      groupPeopleInArea: 'the people of player {seat} in area {area} join group {people}',
-      groupPeopleOfSeat: 'every person of player {seat} joins group {people}',
+      groupPeopleInArea: 'the people of player {seat} in area {area} join group {into}',
+      groupPeopleOfSeat: 'every person of player {seat} joins group {into}',
       tintArea: {
         all: 'tint the ground in area {area}, tint: {tint}',
         land: 'tint only the land (no water) in area {area}, tint: {tint}',
@@ -923,7 +920,7 @@ export const rules = {
         otherOn: 'the buildings of group {buildings} get unknown trait no. {trait}',
         otherOff: 'the buildings of group {buildings} lose unknown trait no. {trait}',
       },
-      groupVehiclesInArea: 'the vehicles of player {seat} in area {area} join group {vehicles}',
+      groupVehiclesInArea: 'the vehicles of player {seat} in area {area} join group {into}',
       removeVehiclesCapped: {
         on: plural(
           'remove up to {most} vehicle of group {vehicles} with its crew',
@@ -939,9 +936,9 @@ export const rules = {
         off: 'remove the story signs from point {point}',
       },
       groupVehiclesOnLand:
-        'the vehicles of player {seat} on the same land as point {point} join group {vehicles}',
+        'the vehicles of player {seat} on the same land as point {point} join group {into}',
       regroupVehicles: {
-        group: 'the vehicles of group {vehicles} move to group {toVehicles}',
+        group: 'the vehicles of group {vehicles} move to group {into}',
         leave: 'the vehicles of group {vehicles} leave their group',
       },
       dropChest: {

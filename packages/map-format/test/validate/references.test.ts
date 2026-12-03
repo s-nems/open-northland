@@ -65,6 +65,7 @@ describe('references stage', () => {
           tribe: 'viking',
           job: 'soldier',
           point: null,
+          into: 'none',
           count: 1,
           once: true,
         },

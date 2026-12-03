@@ -131,7 +131,7 @@ export function rulesScript(): ScriptDocument {
             tribe: 'viking',
             job: 'carrier',
             point: 'p1',
-            people: 'gp200',
+            into: 'gp200',
             count: 4,
             once: true,
           },

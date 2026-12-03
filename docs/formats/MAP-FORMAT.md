@@ -606,6 +606,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
 - A condition is a statement, subject first; counting ones end in `Count` (heads, things) or `Amount`
   (goods), then `InArea`. An action is an order, verb first; set and clear is `set<Thing><State>` with
   a boolean named as the state. No kind is both.
+- A group a line reads is named by its kind (`people`, `vehicles`, `buildings`) or `group` where the
+  kind picks the goal or result; the group a line puts what it makes, counts or renumbers into is
+  `into`. A seat a line hands something to or acts toward is `to`, one it comes from `from`.
 - `buildingOnLand` and `peopleOnLand` read the computed continent at their `point`.
 
 Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone (`area`) holds that type:
@@ -650,7 +653,7 @@ Fields with a meaning their name does not give:
 
 | Kind | Field | Holds |
 | --- | --- | --- |
-| `tradedGoodsAmount` | `seat`, `partner` | seat whose traders took goods; seat they took them from |
+| `tradedGoodsAmount` | `seat`, `from` | seat whose traders took goods; seat they took them from |
 | `setStance`, `stanceIs` | `from`, `to` | seat whose stance it is; seat it is toward |
 | `openTribute` | `from`, `to` | payer; payee |
 | `showPage` | `current` | page becomes the one the book opens on |
@@ -799,7 +802,7 @@ and `inactive: true`, which stops it (lowered as weight 0, `weight` kept). Soldi
 | --- | --- |
 | `defend` | keeps soldiers in `area` within bounds; none while `min` > 0 and no `max` (`players.defendWithoutCap` warns) |
 | `attack` | gathers soldiers at `rally` and attacks `area`; `orders` (`'none' \| 'attack' \| 'defend' \| 'ignore' \| 'flee'`) is what they are told |
-| `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in `people` (absent none); once with `once`, else repeatedly at the game's pace |
+| `spawnPeople` | places `count` people (at most 500, clause 14) at `point`, in the people group `into` or `'none'`; once with `once`, else repeatedly at the game's pace |
 | `setStance`, `disband` | once |
 
 ### What a plan promises

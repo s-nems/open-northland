@@ -108,7 +108,7 @@ describe('„Posiłki”', () => {
         tribe: 'viking',
         vehicleType: 'ship_small',
         point: at?.id,
-        vehicles: ship?.id,
+        into: ship?.id,
         withCaptain: true,
       },
       { kind: 'embarkPeople', people: men?.id, vehicles: ship?.id },

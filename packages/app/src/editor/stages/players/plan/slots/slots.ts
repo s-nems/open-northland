@@ -29,9 +29,10 @@ import { openPlanWindow } from '../window.js';
 import { type Listing, pickNewPlace, slotListing } from './choices.js';
 import { typedContent } from './typed.js';
 
-/** A created person's optional tribe and group. */
+/** A created person's optional tribe and group, and the group form of none. */
 const TRIBE = 'tribe';
-const GROUP = 'people';
+const GROUP = 'into';
+const NO_GROUP = 'none';
 
 /** A slot of a plan's line the author opened. */
 export interface PlanSlotTarget {
@@ -188,7 +189,12 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   function leaveOut(target: PlanSlotTarget, className: string): HTMLButtonElement {
     const control = button(className);
     write(control, target.field === GROUP ? own.choices.groupNone : slots.leaveOut);
-    const rest = target.field === TRIBE ? reading.names.seatTribe(deps.shown.plan().seat) : undefined;
+    const rest =
+      target.field === TRIBE
+        ? reading.names.seatTribe(deps.shown.plan().seat)
+        : target.field === GROUP
+          ? NO_GROUP
+          : undefined;
     control.addEventListener('click', () => edit(target, setField(target, target.field, rest)));
     return control;
   }

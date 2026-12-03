@@ -79,7 +79,7 @@ export function rewardLines(
           tribe,
           vehicleType,
           point,
-          vehicles: NO_GROUP,
+          into: NO_GROUP,
           withCaptain: WITH_CAPTAIN,
         },
       ];

@@ -202,7 +202,7 @@ export const GOAL_ROWS = {
   personCount: {
     category: 'people',
     counted: 'count',
-    optional: { people: 'keep' },
+    optional: { into: 'keep' },
     aliases: ['job', 'count', 'tag'],
   },
   housedCount: { category: 'people', counted: 'count', aliases: ['home', 'house'] },
@@ -279,14 +279,14 @@ export const GOAL_ROWS = {
   vehicleCount: {
     category: 'vehicles',
     counted: 'count',
-    optional: { vehicles: NO_GROUP },
+    optional: { into: NO_GROUP },
     aliases: ['vehicle', 'ship', 'count', 'tag'],
   },
   vehicleCountInArea: { category: 'vehicles', counted: 'count', aliases: ['vehicle', 'ship'] },
   goodsAmountInVehiclesInArea: { category: 'vehicles', aliases: ['vehicle', 'cargo', 'ship'] },
   peopleAboard: { category: 'vehicles', aliases: ['vehicle', 'aboard', 'ship'] },
 
-  buildingCount: { category: 'buildings', optional: { buildings: NO_GROUP }, aliases: ['house', 'build'] },
+  buildingCount: { category: 'buildings', optional: { into: NO_GROUP }, aliases: ['house', 'build'] },
   buildingCountInArea: { category: 'buildings', aliases: ['house', 'build'] },
   buildingOnLand: { category: 'buildings', aliases: ['house', 'continent', 'island'] },
 
@@ -343,7 +343,7 @@ export const RESULT_ROWS = {
   },
   spawnAnimal: {
     category: 'people',
-    optional: { seat: 'wild', animals: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_TRAITS },
+    optional: { seat: 'wild', into: NO_GROUP, age: ADULT_ANIMAL, behavior: NO_TRAITS },
     aliases: [...SPAWN, 'animal', 'herd'],
   },
   removeGroup: {
@@ -413,7 +413,7 @@ export const RESULT_ROWS = {
   spawnVehicle: {
     category: 'vehicles',
     readings: byFlag('withCaptain'),
-    optional: { tribe: SEAT_TRIBE, vehicles: NO_GROUP },
+    optional: { tribe: SEAT_TRIBE, into: NO_GROUP },
     aliases: [...SPAWN, 'vehicle', 'ship'],
   },
   dockVehicles: { category: 'vehicles', aliases: ['vehicle', 'ship', 'dock', 'landing'] },
@@ -429,7 +429,7 @@ export const RESULT_ROWS = {
   regroupVehicles: {
     category: 'vehicles',
     readings: reads(['group', 'leave'], (line: ResultOf<'regroupVehicles'>) =>
-      line.toVehicles === NO_GROUP ? 'leave' : 'group',
+      line.into === NO_GROUP ? 'leave' : 'group',
     ),
     aliases: ['vehicle', 'tag', 'group'],
   },
@@ -442,7 +442,7 @@ export const RESULT_ROWS = {
   spawnBuilding: {
     category: 'buildings',
     readings: byFlag('built'),
-    optional: { buildings: NO_GROUP },
+    optional: { into: NO_GROUP },
     aliases: [...SPAWN, 'house', 'build'],
   },
   damageBuildingsInArea: {

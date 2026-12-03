@@ -147,7 +147,6 @@
       "computer.tasks[kind=spawnPeople].inactive": "none",
       "computer.tasks[kind=spawnPeople].label": "none",
       "computer.tasks[kind=spawnPeople].once": "none",
-      "computer.tasks[kind=spawnPeople].people": "none",
       "folders.label": "none",
       "folders.rules.active": "none",
       "folders.rules.label": "none",
@@ -367,10 +366,10 @@
       "endMap": [],
       "endMapWithFilm": ["film: count"],
       "equipPeople": ["people: peopleOrUntagged", "good: good"],
-      "groupPeopleInArea": ["seat: seat", "area: area", "people: newPeople"],
-      "groupPeopleOfSeat": ["seat: seat", "people: newPeople"],
-      "groupVehiclesInArea": ["seat: seat", "vehicles: newVehicles", "area: area"],
-      "groupVehiclesOnLand": ["seat: seat", "point: point", "vehicles: newVehicles"],
+      "groupPeopleInArea": ["seat: seat", "area: area", "into: newPeople"],
+      "groupPeopleOfSeat": ["seat: seat", "into: newPeople"],
+      "groupVehiclesInArea": ["seat: seat", "into: newVehicles", "area: area"],
+      "groupVehiclesOnLand": ["seat: seat", "point: point", "into: newVehicles"],
       "healPeopleInArea": ["area: area"],
       "loseMatch": ["seat: seat"],
       "moveCamera": ["point: point"],
@@ -379,7 +378,7 @@
       "openTribute": ["tribute: tribute", "from: seat", "to: seat", "text: text"],
       "placeObject": ["point: point", "object: landscape", "size: landscapeSize", "force: flag"],
       "playSound": ["sound: count", "point: point"],
-      "regroupVehicles": ["vehicles: vehicles", "toVehicles: newVehicles"],
+      "regroupVehicles": ["vehicles: vehicles", "into: newVehicles"],
       "removeGoodsInArea": ["good: good", "amount: count", "area: area", "housesFirst: flag", "seat: seat"],
       "removeGroup": ["group: groupOrUntagged"],
       "removeObject": ["point: point"],
@@ -422,20 +421,20 @@
       "showInfoText": ["seat: everySeat", "infoLine: infoLine", "text: text"],
       "showPage": ["page: page", "current: flag"],
       "spawnAnimal": [
-        "seat: wildSeat", "species: tribe", "age: job", "point: point", "animals: newAnimals",
+        "seat: wildSeat", "species: tribe", "age: job", "point: point", "into: newAnimals",
         "behavior: animalTraits"
       ],
       "spawnBuilding": [
         "seat: seat", "house: house", "level: count", "built: flag", "point: point",
-        "buildings: newBuildings"
+        "into: newBuildings"
       ],
       "spawnPeople": [
         "seat: seat", "tribe: tribe", "job: job", "point: point", "into: newPeople",
         "behavior: personTraits", "count: count"
       ],
       "spawnVehicle": [
-        "seat: seat", "tribe: tribe", "vehicleType: vehicleType", "point: point",
-        "vehicles: newVehicles", "withCaptain: flag"
+        "seat: seat", "tribe: tribe", "vehicleType: vehicleType", "point: point", "into: newVehicles",
+        "withCaptain: flag"
       ],
       "startEarthquake": ["seconds: seconds"],
       "stopPeople": ["seat: seat"],
@@ -458,7 +457,7 @@
       "always": [],
       "animalCount": ["seat: wildSeat", "species: tribe", "count: atLeastOne"],
       "animalCountInArea": ["seat: wildSeat", "species: tribe", "count: atLeastOne", "area: area"],
-      "buildingCount": ["seat: seat", "houseType: houseType", "count: atLeastOne", "buildings: newBuildings"],
+      "buildingCount": ["seat: seat", "houseType: houseType", "count: atLeastOne", "into: newBuildings"],
       "buildingCountInArea": ["seat: seat", "houseType: houseType", "count: count", "area: area"],
       "buildingOnLand": ["seat: seat", "point: point", "houseType: houseType"],
       "casualtyCount": ["seat: seat", "count: count", "tally: casualtyTally"],
@@ -483,7 +482,7 @@
       "peopleAboard": ["people: people", "vehicles: vehicles"],
       "peopleHaveJob": ["people: people", "job: job"],
       "peopleOnLand": ["people: people", "point: point"],
-      "personCount": ["seat: seat", "job: job", "count: atLeastOne", "people: newPeopleOrKeep"],
+      "personCount": ["seat: seat", "job: job", "count: atLeastOne", "into: newPeopleOrKeep"],
       "pointRevealed": ["seat: seat", "point: point"],
       "randomTimePassed": ["seconds: seconds"],
       "ruleActive": ["rule: rule"],
@@ -499,9 +498,9 @@
       "soldierCountInArea": ["seat: seat", "area: area", "count: count"],
       "stanceIs": ["from: seat", "to: seat", "stance: stance"],
       "timePassed": ["seconds: seconds"],
-      "tradedGoodsAmount": ["seat: seat", "partner: seat", "amount: count"],
+      "tradedGoodsAmount": ["seat: seat", "from: seat", "amount: count"],
       "tributePaid": ["tribute: tribute"],
-      "vehicleCount": ["seat: seat", "vehicleType: vehicleType", "count: atLeastOne", "vehicles: newVehicles"],
+      "vehicleCount": ["seat: seat", "vehicleType: vehicleType", "count: atLeastOne", "into: newVehicles"],
       "vehicleCountInArea": ["seat: seat", "vehicleType: vehicleType", "count: count", "area: area"],
       "workerCount": ["seat: seat", "job: job", "count: atLeastOne"]
     },

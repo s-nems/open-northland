@@ -88,6 +88,7 @@ const script = {
           tribe: 'marshfolk',
           job: 'porter',
           point: 'p1',
+          into: 'none',
           count: 2,
         },
         { kind: 'setStance', label: 'Pokój', weight: 1, condition: 'never', to: 0, stance: 'neutral' },

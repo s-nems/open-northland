@@ -56,7 +56,7 @@ describe('what a slot takes', () => {
     });
     expect(slotPick(action(blankResult('dropChest')), 'point')).toMatchObject({ named: 'anywhere' });
     expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ place: 'square' });
-    expect(slotPick(condition(blankGoal('personCount')), 'people')).toEqual({
+    expect(slotPick(condition(blankGoal('personCount')), 'into')).toEqual({
       kind: 'group',
       groups: ['people'],
       keep: true,

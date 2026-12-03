@@ -112,8 +112,8 @@ describe('line sentences', () => {
     expect(goal({ kind: 'groupInArea', group: 'untagged', area: 'a1' })).toBe(
       'groupInArea group=0 (untagged) area=120, 88 (range 3 hexes (few)) (people)',
     );
-    const renumbered = { kind: 'groupPeopleOfSeat', seat: 2, people: 'none' } as const;
-    expect(result(renumbered)).toContain('people=0 (no group)');
+    const renumbered = { kind: 'groupPeopleOfSeat', seat: 2, into: 'none' } as const;
+    expect(result(renumbered)).toContain('into=0 (no group)');
     expect(result({ kind: 'switchOnRule', rule: 'r9' })).toBe('switchOnRule rule=r9');
   });
 
@@ -139,7 +139,7 @@ describe('line sentences', () => {
       species: 'wolves',
       age: 'adult_animal',
       point: 'p1',
-      animals: 'none',
+      into: 'none',
     } as const;
     expect(result({ ...animal, behavior: ['neverBreeds', 'takesNoDamage'] })).toContain(
       'behavior=neverbreeds, takesnodamage',
@@ -160,7 +160,7 @@ describe('line sentences', () => {
       built: true,
       point: 'p1',
     } as const;
-    expect(result({ ...house, buildings: 'none' })).toBe(
+    expect(result({ ...house, into: 'none' })).toBe(
       'spawnBuilding seat=2 (red) house=smithy L1 point="Beach" (on)',
     );
     expect(result({ kind: 'playSound', sound: 56, point: 'p1' })).toContain('sound="Magic Horn"');

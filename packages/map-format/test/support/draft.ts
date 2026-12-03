@@ -74,6 +74,7 @@ const script = {
           tribe: 'fjordfolk',
           job: 'porter',
           point: null,
+          into: 'none',
           count: 1,
         },
         { kind: 'disband', condition: null },

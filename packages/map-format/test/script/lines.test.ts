@@ -162,7 +162,7 @@ describe('typed-line table', () => {
       `s${number}` | { campaign: number; mission: number } | null
     >();
     expectTypeOf<Line<'revealArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
-    expectTypeOf<Line<'personCount'>['people']>().toEqualTypeOf<
+    expectTypeOf<Line<'personCount'>['into']>().toEqualTypeOf<
       `gp${number}` | `gv${number}` | `go${number}` | 'none' | 'keep' | null
     >();
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
@@ -203,7 +203,7 @@ describe('typed-line table', () => {
     expect(accepts({ kind: 'unlockMap', map: 's1' })).toBe(false);
     expect(accepts({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe(true);
     expect(
-      ConditionLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, people: 'keep' })
+      ConditionLine.safeParse({ kind: 'personCount', seat: 0, job: 'carrier', count: 3, into: 'keep' })
         .success,
     ).toBe(true);
     expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'keep' }).success).toBe(false);
@@ -224,7 +224,7 @@ describe('typed-line table', () => {
     expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'untagged' }).success).toBe(true);
     expect(ActionLine.safeParse({ kind: 'removeGroup', group: 'none' }).success).toBe(false);
     expect(ConditionLine.safeParse({ kind: 'groupGone', group: 'untagged' }).success).toBe(false);
-    const renumber = { kind: 'regroupVehicles', vehicles: 'gv2', toVehicles: 'none' };
+    const renumber = { kind: 'regroupVehicles', vehicles: 'gv2', into: 'none' };
     expect(ActionLine.safeParse(renumber).success).toBe(true);
     expect(ActionLine.safeParse({ ...renumber, vehicles: 'untagged' }).success).toBe(false);
     expect(ActionLine.safeParse({ ...renumber, toVehicles: 'untagged' }).success).toBe(false);
@@ -236,7 +236,7 @@ describe('typed-line table', () => {
     // Original behavior: these conditions need one match even when asked for none.
     expect([population(0), population(1)]).toEqual([false, true]);
     const traded = (amount: number) =>
-      ConditionLine.safeParse({ kind: 'tradedGoodsAmount', seat: 0, partner: 1, amount }).success;
+      ConditionLine.safeParse({ kind: 'tradedGoodsAmount', seat: 0, from: 1, amount }).success;
     expect([traded(-1), traded(0)]).toEqual([false, true]);
     const weather = (density: number) =>
       ActionLine.safeParse({ kind: 'setWeather', square: 'sq1', weather: 'rain', density }).success;

@@ -110,6 +110,7 @@ describe("the plan's lines", () => {
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',
+      into: 'none',
       count: 2,
     } as const;
     const tasks = [{ ...created, once: true as const }, created];

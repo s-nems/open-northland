@@ -59,7 +59,7 @@ describe('„Cel do wykonania”', () => {
       reward: { kind: 'unlock', tribe: 'viking', thing: { kind: 'job', job: 'druid' } },
     });
     expect([built?.conditions, built?.actions]).toEqual([
-      [{ kind: 'buildingCount', seat: 0, houseType: 'house', count: 2, buildings: 'none' }],
+      [{ kind: 'buildingCount', seat: 0, houseType: 'house', count: 2, into: 'none' }],
       [
         { kind: 'allowJob', seat: 0, tribe: 'viking', job: 'druid' },
         { kind: 'discoverJob', seat: 0, tribe: 'viking', job: 'druid' },

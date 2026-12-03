@@ -476,7 +476,6 @@ export const rules = {
     },
     slots: {
       amount: 'wie viele',
-      animals: 'Tiergruppe',
       area: 'Gebiet',
       behavior: 'Verhalten',
       buildings: 'Gebäudegruppe',
@@ -512,7 +511,6 @@ export const rules = {
       text: 'Text',
       tint: 'Tönung',
       trait: 'Gebäudeeigenschaft',
-      toVehicles: 'neue Fahrzeuggruppe',
       tribe: 'Tierart',
       tribute: 'Tribut',
       vehicleType: 'Fahrzeugart',
@@ -530,12 +528,11 @@ export const rules = {
       victim: 'angegriffener Spieler',
       attacker: 'angreifender Spieler',
       from: 'Spieler',
-      to: 'zweiter Spieler',
+      to: 'Empfänger',
       a: 'Spieler',
       b: 'zweiter Spieler',
       seer: 'Spieler',
       seen: 'zweiter Spieler',
-      partner: 'zweiter Spieler',
     },
   },
   picker: {
@@ -570,15 +567,15 @@ export const rules = {
       always: 'sofort (ohne Bedingung)',
       never: 'nie (eine Bedingung, die nie erfüllt ist)',
       vehicleCount: plural(
-        'Spieler {seat} besitzt mindestens {count} Fahrzeug vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {vehicles} kommen]',
-        'Spieler {seat} besitzt mindestens {count} Fahrzeuge vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {vehicles} kommen]',
+        'Spieler {seat} besitzt mindestens {count} Fahrzeug vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {into} kommen]',
+        'Spieler {seat} besitzt mindestens {count} Fahrzeuge vom Typ {vehicleType}[, wobei die gezählten Fahrzeuge in Gruppe {into} kommen]',
       ),
       personCount: plural(
-        'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen in Gruppe {people} kommen]',
-        'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen in Gruppe {people} kommen]',
+        'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen in Gruppe {into} kommen]',
+        'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {job}[, wobei die gezählten Menschen in Gruppe {into} kommen]',
       ),
       buildingCount:
-        'Spieler {seat} hat mindestens {count} × {houseType} (Baustellen zählen nicht)[, wobei die gezählten Gebäude in Gruppe {buildings} kommen]',
+        'Spieler {seat} hat mindestens {count} × {houseType} (Baustellen zählen nicht)[, wobei die gezählten Gebäude in Gruppe {into} kommen]',
       goodsAmountInGroup: {
         vehicles: 'die Fahrzeuge aus Gruppe {group} transportieren zusammen mindestens {amount} × {good}',
         buildings: 'die Gebäude aus Gruppe {group} haben zusammen mindestens {amount} × {good} auf Lager',
@@ -672,8 +669,8 @@ export const rules = {
         ),
       },
       tradedGoodsAmount: plural(
-        'die Händler von Spieler {seat} haben von Spieler {partner} bereits mindestens {amount} Stück Ware erhandelt',
-        'die Händler von Spieler {seat} haben von Spieler {partner} bereits mindestens {amount} Stück Ware erhandelt',
+        'die Händler von Spieler {seat} haben von Spieler {from} bereits mindestens {amount} Stück Ware erhandelt',
+        'die Händler von Spieler {seat} haben von Spieler {from} bereits mindestens {amount} Stück Ware erhandelt',
       ),
       workerCount: plural(
         'Spieler {seat} hat mindestens {count} Menschen mit dem Beruf {job}, der einen Arbeitsplatz hat',
@@ -732,12 +729,12 @@ export const rules = {
     results: {
       nothing: 'tu nichts',
       spawnVehicle: {
-        on: 'Spieler {seat} erhält: {vehicleType} mit Kommandanten am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
-        off: 'Spieler {seat} erhält: {vehicleType} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {vehicles}]',
+        on: 'Spieler {seat} erhält: {vehicleType} mit Kommandanten am Punkt {point}[, Stamm: {tribe}][, Gruppe: {into}]',
+        off: 'Spieler {seat} erhält: {vehicleType} am Punkt {point}[, Stamm: {tribe}][, Gruppe: {into}]',
       },
       spawnBuilding: {
-        on: 'Spieler {seat} erhält: {house} in der Nähe von Punkt {point}[, Gruppe: {buildings}]',
-        off: 'Spieler {seat} erhält: {house} in der Nähe von Punkt {point}, als Baustelle[, Gruppe: {buildings}]',
+        on: 'Spieler {seat} erhält: {house} in der Nähe von Punkt {point}[, Gruppe: {into}]',
+        off: 'Spieler {seat} erhält: {house} in der Nähe von Punkt {point}, als Baustelle[, Gruppe: {into}]',
       },
       placeObject: {
         place: 'setze Objekt {object} am Punkt {point}[, Größe {size}]',
@@ -830,7 +827,7 @@ export const rules = {
       removePeopleInArea: 'entferne alle Menschen aus dem Gebiet {area}',
       stopPeople: 'halte alle Menschen von Spieler {seat} an, die unterwegs sind',
       spawnAnimal:
-        'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {animals}][, Alter: {age}][, Verhalten: {behavior}]',
+        'am Punkt {point} erscheint ein Tier: {species}[, Besitzer: Spieler {seat}][, Gruppe: {into}][, Alter: {age}][, Verhalten: {behavior}]',
       equipPeople: 'statte Gruppe {people} aus mit: {good}',
       healPeopleInArea: 'heile alle im Gebiet {area}',
       withdrawTribute: 'ziehe Tribut {tribute} zurück',
@@ -857,8 +854,8 @@ export const rules = {
         on: 'entferne aus dem Gebiet {area}: {amount} × {good}, vom Boden und aus dem Vorrat der Gebäude von Spieler {seat}',
         off: 'entferne im Gebiet {area} vom Boden: {amount} × {good}',
       },
-      groupPeopleInArea: 'die Leute von Spieler {seat} im Gebiet {area} kommen in Gruppe {people}',
-      groupPeopleOfSeat: 'alle Leute von Spieler {seat} kommen in Gruppe {people}',
+      groupPeopleInArea: 'die Leute von Spieler {seat} im Gebiet {area} kommen in Gruppe {into}',
+      groupPeopleOfSeat: 'alle Leute von Spieler {seat} kommen in Gruppe {into}',
       tintArea: {
         all: 'töne den Boden im Gebiet {area}, Tönung: {tint}',
         land: 'töne nur das Land (ohne Wasser) im Gebiet {area}, Tönung: {tint}',
@@ -934,7 +931,7 @@ export const rules = {
         otherOn: 'die Gebäude aus Gruppe {buildings} erhalten die unbekannte Eigenschaft Nr. {trait}',
         otherOff: 'die Gebäude aus Gruppe {buildings} verlieren die unbekannte Eigenschaft Nr. {trait}',
       },
-      groupVehiclesInArea: 'die Fahrzeuge von Spieler {seat} im Gebiet {area} kommen in Gruppe {vehicles}',
+      groupVehiclesInArea: 'die Fahrzeuge von Spieler {seat} im Gebiet {area} kommen in Gruppe {into}',
       removeVehiclesCapped: {
         on: plural(
           'entferne höchstens {most} Fahrzeug aus Gruppe {vehicles} samt Besatzung',
@@ -950,9 +947,9 @@ export const rules = {
         off: 'entferne die Story-Zeichen vom Punkt {point}',
       },
       groupVehiclesOnLand:
-        'die Fahrzeuge von Spieler {seat} auf derselben Landmasse wie Punkt {point} kommen in Gruppe {vehicles}',
+        'die Fahrzeuge von Spieler {seat} auf derselben Landmasse wie Punkt {point} kommen in Gruppe {into}',
       regroupVehicles: {
-        group: 'die Fahrzeuge aus Gruppe {vehicles} wechseln in Gruppe {toVehicles}',
+        group: 'die Fahrzeuge aus Gruppe {vehicles} wechseln in Gruppe {into}',
         leave: 'die Fahrzeuge aus Gruppe {vehicles} verlassen ihre Gruppe',
       },
       dropChest: {

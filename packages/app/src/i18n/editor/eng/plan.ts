@@ -31,7 +31,7 @@ export const planVocabulary = {
     attack:
       '{condition}: attack area {area} with {min} to {max} soldiers, weight {weight}, gather at point {rally}, stance: {orders}',
     spawnPeople:
-      '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}]',
+      '{condition}: this player gets {count} × {job} at point {point}[, tribe: {tribe}][, group: {into}]',
     setStance: '{condition}: attitude toward player {to}: {stance}, once',
     disband: '{condition}: this player lets all its people go, once',
   },

@@ -212,7 +212,7 @@ const PLAN_EXPECTED: PlanExpected = {
   tasks: {
     defend: SOLDIERS,
     attack: [...SOLDIERS, 'rally', 'orders'],
-    spawnPeople: ['condition', 'count', 'job', 'point', '[tribe]', '[people]'],
+    spawnPeople: ['condition', 'count', 'job', 'point', '[tribe]', '[into]'],
     setStance: ['condition', 'to', 'stance'],
     disband: ['condition'],
   },

@@ -64,7 +64,7 @@ describe('lowerScript, rules', () => {
           'r0',
           [
             { kind: 'groupInArea', group: 'gp200', area: 'a1' },
-            { kind: 'personCount', seat: 0, job: 'soldier', count: 4, people: 'keep' },
+            { kind: 'personCount', seat: 0, job: 'soldier', count: 4, into: 'keep' },
             { kind: 'animalCount', seat: 'wild', species: 'bears', count: 2 },
             { kind: 'seatAttacked', victim: 1, attacker: 2 },
             { kind: 'never' },
@@ -390,7 +390,7 @@ describe('lowerScript, computer seats', () => {
               tribe: 'bears',
               job: 'soldier',
               point: 'p1',
-              people: 'gp200',
+              into: 'gp200',
               count: 3,
               once: true,
             },

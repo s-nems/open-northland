@@ -54,8 +54,8 @@ const equips = (line: ActionLine | undefined, group: GroupId): boolean =>
  *  them. */
 const FILLS: Readonly<Record<string, string>> = {
   spawnPeople: 'into',
-  groupPeopleInArea: 'people',
-  groupPeopleOfSeat: 'people',
+  groupPeopleInArea: 'into',
+  groupPeopleOfSeat: 'into',
 };
 /** The field an equip line names its group in. */
 const EQUIPPED_FIELD = 'people';
@@ -93,7 +93,7 @@ export function ownGroups(script: ScriptDocument): ReadonlySet<GroupId> {
   for (const unit of script.units) if ('group' in unit && unit.group !== undefined) shared.add(unit.group);
   for (const seat of script.computer)
     for (const task of seat.tasks)
-      if (task.kind === 'spawnPeople' && task.people !== undefined) shared.add(task.people);
+      if (task.kind === 'spawnPeople' && task.into !== NO_GROUP) shared.add(task.into);
   const reach = new Map<GroupId, Reach>();
   const of = (group: GroupId): Reach => {
     const held = reach.get(group) ?? { fills: 0, peopleOnly: true, equipped: 0, following: 0 };

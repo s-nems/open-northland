@@ -497,7 +497,7 @@ describe('script index', () => {
         kind: 'sendGroup',
         field: 'group',
       },
-      { where: 'computer', seat: 1, path: ['tasks', 1, 'people'] },
+      { where: 'computer', seat: 1, path: ['tasks', 1, 'into'] },
     ]);
     expect(index.usesOf('t1')).toEqual([
       {

@@ -327,11 +327,10 @@ const OTHER_GROUP = {
   people: { field: 'otherGroup', value: 'people' },
   buildings: { field: 'otherGroup', value: 'buildings' },
 } as const;
-const NEW_PEOPLE = { field: 'people', value: 'newPeople' } as const;
-/** The group the people a line spawns join. */
+/** The group a line puts what it makes, counts or names into. */
 const INTO_PEOPLE = { field: 'into', value: 'newPeople' } as const;
-const NEW_VEHICLES = { field: 'vehicles', value: 'newVehicles' } as const;
-const NEW_BUILDINGS = { field: 'buildings', value: 'newBuildings' } as const;
+const INTO_VEHICLES = { field: 'into', value: 'newVehicles' } as const;
+const INTO_BUILDINGS = { field: 'into', value: 'newBuildings' } as const;
 const WILD_SEAT = { field: 'seat', value: 'wildSeat' } as const;
 const EVERY_SEAT = { field: 'seat', value: 'everySeat' } as const;
 /** The seat a stance, a tribute or a handover goes from, and the one it goes to. */
@@ -368,9 +367,9 @@ const SEPARATE_MAP = { field: 'map', value: 'separateMap' } as const;
  * row, or the compiler refuses it.
  */
 const LINE_OVERRIDES = {
-  BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: NEW_VEHICLES },
-  BuildHumans: { amount: AT_LEAST_ONE, humanId: { field: 'people', value: 'newPeopleOrKeep' } },
-  BuildHouses: { amount: AT_LEAST_ONE, objectId: NEW_BUILDINGS },
+  BuildVehicles: { amount: AT_LEAST_ONE, vehicleId: INTO_VEHICLES },
+  BuildHumans: { amount: AT_LEAST_ONE, humanId: { field: 'into', value: 'newPeopleOrKeep' } },
+  BuildHouses: { amount: AT_LEAST_ONE, objectId: INTO_BUILDINGS },
   GoodsInVehicles: { vehicleId: GROUP.vehicles },
   GoodsInHouses: { objectId: GROUP.buildings },
   FindHumans: { humanId: GROUP.people },
@@ -403,7 +402,7 @@ const LINE_OVERRIDES = {
   SoldiersDied: { amount: COUNT },
   NumberOfHumansDied: { amount: COUNT },
   NumberOfHumansKilled: { amount: COUNT },
-  NumberOfGoodsTraded: { otherPlayer: { field: 'partner', value: 'seat' } },
+  NumberOfGoodsTraded: { otherPlayer: FROM },
   NumberOfSoldiersNearPos: { amount: COUNT },
   NumberOfCivilainsNearPos: { amount: COUNT },
   NumberOfHousesInArea: { amount: COUNT },
@@ -415,8 +414,8 @@ const LINE_OVERRIDES = {
   NumberOfAnimalsInArea: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
 
   SetHuman: { humanId: INTO_PEOPLE },
-  SetVehicle: { vehicleId: NEW_VEHICLES },
-  SetHouse: { objectId: NEW_BUILDINGS },
+  SetVehicle: { vehicleId: INTO_VEHICLES },
+  SetHouse: { objectId: INTO_BUILDINGS },
   SetLandscape: {
     level: { field: 'size', value: 'landscapeSize' },
     flag: { field: 'force', value: 'flag' },
@@ -456,11 +455,11 @@ const LINE_OVERRIDES = {
     tribeName: SPECIES,
     /** The original's row holds the animal's age under its job kind. */
     jobName: { field: 'age', value: 'job' },
-    objectId: { field: 'animals', value: 'newAnimals' },
+    objectId: { field: 'into', value: 'newAnimals' },
     behaviourFlags: { field: 'behavior', value: 'animalTraits' },
   },
   RemoveAnimals: { objectId: GROUP.animals },
-  ChangeHumanObjectIdInArea: { humanId: NEW_PEOPLE },
+  ChangeHumanObjectIdInArea: { humanId: INTO_PEOPLE },
   SetGuiMarker: {
     objectId: { field: 'marker', value: 'marker' },
     point: { field: 'point', value: 'pointOrClear' },
@@ -475,8 +474,8 @@ const LINE_OVERRIDES = {
   SelectHuman: { humanId: PEOPLE_OR_UNTAGGED, flag: { field: 'followOnly', value: 'flag' } },
   AddGoodsToMapArea: { flag: HOUSES_FIRST },
   RemoveGoodsFromMapArea: { flag: HOUSES_FIRST },
-  ChangeMissionIdOfHumanInRange: { humanId: NEW_PEOPLE },
-  ChangeMissionIdOfPlayer: { humanId: NEW_PEOPLE },
+  ChangeMissionIdOfHumanInRange: { humanId: INTO_PEOPLE },
+  ChangeMissionIdOfPlayer: { humanId: INTO_PEOPLE },
   SetVertexColor: { amount: TINT },
   MoveUnitsInArea: { 'index+extra': { field: 'destination', value: 'point' } },
   SetHouseExtensionLevel: { amount: { field: 'level', value: 'count' } },
@@ -506,12 +505,12 @@ const LINE_OVERRIDES = {
   SetHouseBuildForbiddenArea: { flag: { field: 'forbidden', value: 'flag' } },
   MoveHuman: { humanId: PEOPLE_OR_UNTAGGED },
   SetHouseBehaviourFlag: { index: { field: 'trait', value: 'buildingTrait' }, flag: ACTIVE },
-  ChangeMissionIdOfVehiclesInRange: { vehicleId: NEW_VEHICLES },
+  ChangeMissionIdOfVehiclesInRange: { vehicleId: INTO_VEHICLES },
   RemoveVehiclesWithMissionId: { flag: { field: 'withCrew', value: 'flag' } },
   SetImportLandscapeMarker: { flag: PLACED },
   SetVertexColorOnLand: { amount: TINT },
-  ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: NEW_VEHICLES },
-  ChangeMissionIdOfVehicles: { index: { field: 'toVehicles', value: 'newVehicles' } },
+  ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: INTO_VEHICLES },
+  ChangeMissionIdOfVehicles: { index: INTO_VEHICLES },
   SetRandomChestOnPosition: { amount: CHEST_FIELD, point: { field: 'point', value: 'pointOrAnywhere' } },
   SetMapAreaMarker: { flag: PLACED, index: STEP },
   SetMapAreaMarkerMagic: { flag: PLACED, index: STEP },

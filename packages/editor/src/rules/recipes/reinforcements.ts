@@ -131,7 +131,7 @@ function bySea(
       tribe: values.tribe,
       vehicleType: ship.vehicleType,
       point: at,
-      vehicles,
+      into: vehicles,
       withCaptain: true,
     },
     { kind: 'embarkPeople', people, vehicles },

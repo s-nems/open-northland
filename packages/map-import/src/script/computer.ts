@@ -8,6 +8,7 @@ import {
   type MapAiTask,
   NAMED_SEAT_PLAYER,
   stanceOfCode,
+  UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
   AI_ALWAYS_REFERENCE,
@@ -390,7 +391,7 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask, held: H
         condition,
         ...played,
         point: registry.point(task.x, task.y),
-        ...(task.missionId === 0 ? {} : { people: registry.group('people', task.missionId) }),
+        into: task.missionId === UNTAGGED_GROUP_NUMBER ? 'none' : registry.group('people', task.missionId),
         count: task.count,
         ...flag('once', task.once),
       });

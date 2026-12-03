@@ -81,7 +81,7 @@ const PLAN_WORDS: PlanVocabulary = {
     defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',
     attack:
       '{condition}: attack area={area} min={min} max={max} weight={weight} rally={rally} stance={orders}',
-    spawnPeople: '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={people}]',
+    spawnPeople: '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={into}]',
     setStance: '{condition}: player={to} stance={stance}',
     disband: '{condition}: let go',
   },

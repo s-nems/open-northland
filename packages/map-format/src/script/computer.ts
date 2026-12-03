@@ -30,6 +30,8 @@ export const AI_REQUIRES = ['all', 'any', 'not', 'either'] as const;
 export const AI_COMBINATORS = ['never', ...AI_REQUIRES] as const;
 /** The orders an attack's soldiers are given, by their `MILITARY_MODE_*` code. */
 export const AI_ATTACK_ORDERS = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
+/** What a spawn task's `into` holds when its people join no group. */
+const NO_GROUP = 'none';
 /** The house type code of a building condition that takes any building, which stores no house type. */
 export const AI_ANY_HOUSE_TYPE = 0;
 
@@ -165,7 +167,8 @@ export const AiTask = z.discriminatedUnion('kind', [
     tribe: ContentName,
     job: ContentName,
     point: AiPoint,
-    people: PeopleGroupId.optional(),
+    /** The people group the spawned people join, or `none`. */
+    into: z.union([PeopleGroupId, z.literal(NO_GROUP)]),
     count: Count,
     once: flag,
   }),
@@ -234,9 +237,8 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
     if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
     if (task.kind !== 'spawnPeople') continue;
     place(['tasks', index, 'point'], task.point);
-    if (task.people !== undefined) {
-      references.push({ path: ['tasks', index, 'people'], names: 'group', value: task.people });
-    }
+    if (task.into !== NO_GROUP)
+      references.push({ path: ['tasks', index, 'into'], names: 'group', value: task.into });
   }
   return references;
 }

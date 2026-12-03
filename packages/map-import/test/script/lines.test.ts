@@ -60,7 +60,7 @@ describe('typed lines', () => {
       ),
     );
     expect(rule?.conditions).toEqual([
-      { kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'keep' },
+      { kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'keep' },
       { kind: 'goodsAmount', seat: 0, good: 'stone', amount: 50 },
     ]);
     expect(rule?.actions).toEqual([
@@ -71,7 +71,7 @@ describe('typed lines', () => {
         species: 'cattle',
         age: 'collector',
         point: 'p1',
-        animals: 'none',
+        into: 'none',
         behavior: [],
       },
       { kind: 'showInfoText', seat: 'every', infoLine: 1, text: 't7' },
@@ -86,7 +86,7 @@ describe('typed lines', () => {
       },
       // No group is `none` where a line gives one and `untagged` where it reads people of no group.
       { kind: 'removeGroup', group: 'untagged' },
-      { kind: 'regroupVehicles', vehicles: 'gv40', toVehicles: 'none' },
+      { kind: 'regroupVehicles', vehicles: 'gv40', into: 'none' },
     ]);
   });
 
@@ -108,8 +108,8 @@ describe('typed lines', () => {
     const [rule] = lifted.document.folders[0]?.rules ?? [];
     expect(rule?.conditions).toEqual([
       { kind: 'inhabitantCount', seat: 0, count: 1 },
-      { kind: 'buildingCount', seat: 0, houseType: 'home_level_00', count: 1, buildings: 'none' },
-      { kind: 'tradedGoodsAmount', seat: 0, partner: 1, amount: 0 },
+      { kind: 'buildingCount', seat: 0, houseType: 'home_level_00', count: 1, into: 'none' },
+      { kind: 'tradedGoodsAmount', seat: 0, from: 1, amount: 0 },
       { kind: 'timePassed', seconds: 0 },
     ]);
     expect(rule?.actions).toMatchObject([
@@ -140,7 +140,7 @@ describe('typed lines', () => {
     ]);
     // Only a spawn moves: a trade named anywhere else keeps meaning that trade.
     expect(rule?.conditions).toEqual([
-      { kind: 'personCount', seat: 1, job: 'soldier_spear_wooden', count: 1, people: 'none' },
+      { kind: 'personCount', seat: 1, job: 'soldier_spear_wooden', count: 1, into: 'none' },
     ]);
     expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
   });
@@ -186,7 +186,7 @@ describe('typed lines', () => {
     const lifted = liftIni(ruleOf('goal "BuildVehicles" 0 "oxcart" 1 0', 'goal "BuildVehicles" 0 6 1 0'));
     // The slug `oxcart` names the cart of type 2, so the cart of type 6 has no slug to be stored by.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { kind: 'vehicleCount', seat: 0, vehicleType: 'oxcart', count: 1, vehicles: 'none' },
+      { kind: 'vehicleCount', seat: 0, vehicleType: 'oxcart', count: 1, into: 'none' },
       { kind: 'never' },
     ]);
     expect(lifted.report.untypedLines).toEqual({ nameUnresolved: 1 });
@@ -452,7 +452,7 @@ describe('rules', () => {
         visible: true,
         objective: 't4',
         require: 'never',
-        conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, people: 'gp7' }],
+        conditions: [{ kind: 'personCount', seat: 0, job: 'collector', count: 3, into: 'gp7' }],
         actions: [{ kind: 'winMatch', seat: 0 }],
       },
     ]);

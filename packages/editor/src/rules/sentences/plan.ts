@@ -43,7 +43,9 @@ interface PlanRendering {
   readonly words: PlanVocabulary;
 }
 
-const PEOPLE_FIELD = 'people';
+/** The group a spawn task's people join, and the form for none. */
+const INTO_FIELD = 'into';
+const NO_GROUP = 'none';
 const ORDERS_FIELD = 'orders';
 /** The field a combined condition's `{conditions}` stands for. */
 const COMBINED = 'conditions';
@@ -108,8 +110,8 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
       return context.names.content('job', String(value));
     case TRIBE_FIELD:
       return context.names.content('tribe', String(value));
-    case PEOPLE_FIELD:
-      return value === undefined ? null : groupText(String(value), context);
+    case INTO_FIELD:
+      return value === NO_GROUP ? null : groupText(String(value), context);
     case 'stance':
       return context.names.stance(value as 'friend' | 'neutral' | 'enemy');
     case ORDERS_FIELD:
@@ -137,10 +139,12 @@ function combinedParts(row: Extract<AiCondition, { kind: 'combined' }>, renderin
   ]);
 }
 
-/** Whether optional part `field` shows: a tribe other than the seat's own, a group the row names. */
+/** Whether optional part `field` shows: a tribe other than the seat's own, a group the row names, a
+ *  house type. */
 function shownPart(field: string, { row, seat, context }: PlanRendering): boolean {
-  if (field === TRIBE_FIELD) return Reflect.get(row, field) !== context.names.seatTribe(seat);
-  return Reflect.get(row, field) !== undefined;
+  const value: unknown = Reflect.get(row, field);
+  if (field === TRIBE_FIELD) return value !== context.names.seatTribe(seat);
+  return value !== undefined && value !== NO_GROUP;
 }
 
 function partsOf(token: Token, rendering: PlanRendering): SentencePart[] {

@@ -177,9 +177,9 @@ function lowerTask(scope: Scope, names: LoweringNames, task: AiTask, where: stri
         x: point.hx,
         y: point.hy,
         missionId:
-          task.people === undefined
+          task.into === 'none'
             ? UNTAGGED_GROUP_NUMBER
-            : idNumber(named(scope.groups, task.people, `${where}.people`).id),
+            : idNumber(named(scope.groups, task.into, `${where}.into`).id),
         count: task.count,
         once: task.once === true,
       };

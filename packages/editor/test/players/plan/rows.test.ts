@@ -182,7 +182,7 @@ describe('a computer plan', () => {
     expect(setConditionField(off, 2, 'onDeactivation', false)).toEqual(plan());
   });
 
-  it('refuses a value the format cannot hold and takes an optional field off', () => {
+  it('refuses a value the format cannot hold and takes a cap off', () => {
     expect(() => setTaskField(plan(), 0, 'min', -1)).toThrow();
     const grouped = plan({
       tasks: [
@@ -193,12 +193,13 @@ describe('a computer plan', () => {
           tribe: 'viking',
           job: 'soldier',
           point: 'p1',
-          people: 'gp1',
+          into: 'gp1',
           count: 1,
           once: true,
         },
       ],
     });
-    expect(setTaskField(grouped, 0, 'people', undefined).tasks[0]).not.toHaveProperty('people');
+    expect(setTaskField(grouped, 0, 'into', 'none').tasks[0]).toHaveProperty('into', 'none');
+    expect(setTaskField(grouped, 0, 'once', false).tasks[0]).not.toHaveProperty('once');
   });
 });

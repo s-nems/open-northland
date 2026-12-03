@@ -798,7 +798,7 @@
                               }
                             ]
                           },
-                          "vehicles": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -809,7 +809,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "vehicleType", "count", "vehicles"],
+                        "required": ["kind", "seat", "vehicleType", "count", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -849,7 +849,7 @@
                               }
                             ]
                           },
-                          "people": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeopleOrKeep"
@@ -860,7 +860,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "job", "count", "people"],
+                        "required": ["kind", "seat", "job", "count", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -900,7 +900,7 @@
                               }
                             ]
                           },
-                          "buildings": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -911,7 +911,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "houseType", "count", "buildings"],
+                        "required": ["kind", "seat", "houseType", "count", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -1746,7 +1746,7 @@
                               }
                             ]
                           },
-                          "partner": {
+                          "from": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/Seat"
@@ -1767,7 +1767,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "partner", "amount"],
+                        "required": ["kind", "seat", "from", "amount"],
                         "additionalProperties": false
                       },
                       {
@@ -2596,7 +2596,7 @@
                               }
                             ]
                           },
-                          "vehicles": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -2610,7 +2610,7 @@
                             "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "vehicleType", "point", "vehicles", "withCaptain"],
+                        "required": ["kind", "seat", "tribe", "vehicleType", "point", "into", "withCaptain"],
                         "additionalProperties": false
                       },
                       {
@@ -2663,7 +2663,7 @@
                               }
                             ]
                           },
-                          "buildings": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -2674,7 +2674,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "house", "level", "built", "point", "buildings"],
+                        "required": ["kind", "seat", "house", "level", "built", "point", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -4000,7 +4000,7 @@
                               }
                             ]
                           },
-                          "animals": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -4021,7 +4021,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "species", "age", "point", "animals", "behavior"],
+                        "required": ["kind", "seat", "species", "age", "point", "into", "behavior"],
                         "additionalProperties": false
                       },
                       {
@@ -4051,7 +4051,7 @@
                               }
                             ]
                           },
-                          "people": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -4062,7 +4062,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "area", "people"],
+                        "required": ["kind", "seat", "area", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -4380,7 +4380,7 @@
                               }
                             ]
                           },
-                          "people": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -4391,7 +4391,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "people"],
+                        "required": ["kind", "seat", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -5232,7 +5232,7 @@
                               }
                             ]
                           },
-                          "vehicles": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -5253,7 +5253,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "vehicles", "area"],
+                        "required": ["kind", "seat", "into", "area"],
                         "additionalProperties": false
                       },
                       {
@@ -5331,7 +5331,7 @@
                               }
                             ]
                           },
-                          "vehicles": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -5342,7 +5342,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "seat", "point", "vehicles"],
+                        "required": ["kind", "seat", "point", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -5362,7 +5362,7 @@
                               }
                             ]
                           },
-                          "toVehicles": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -5373,7 +5373,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "vehicles", "toVehicles"],
+                        "required": ["kind", "vehicles", "into"],
                         "additionalProperties": false
                       },
                       {
@@ -6114,8 +6114,16 @@
                         }
                       ]
                     },
-                    "people": {
-                      "$ref": "#/$defs/PeopleGroupId"
+                    "into": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/PeopleGroupId"
+                        },
+                        {
+                          "type": "string",
+                          "const": "none"
+                        }
+                      ]
                     },
                     "count": {
                       "$ref": "#/$defs/Count"
@@ -6125,7 +6133,7 @@
                       "const": true
                     }
                   },
-                  "required": ["kind", "weight", "condition", "tribe", "job", "point", "count"],
+                  "required": ["kind", "weight", "condition", "tribe", "job", "point", "into", "count"],
                   "additionalProperties": false
                 },
                 {

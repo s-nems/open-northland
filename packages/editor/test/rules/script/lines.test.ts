@@ -39,7 +39,7 @@ describe('rule lines', () => {
     });
     expect(blankResult('tintArea')).toMatchObject({ landOnly: false });
     expect(blankResult('placeObject')).toMatchObject({ size: 1 });
-    expect(blankGoal('personCount')).toMatchObject({ people: 'keep' });
+    expect(blankGoal('personCount')).toMatchObject({ into: 'keep' });
   });
 
   it('adds a line last, before the pause of a repeating rule', () => {

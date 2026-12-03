@@ -22,6 +22,7 @@ import {
 } from '@open-northland/map-format';
 import type { ModelPart } from '../../model/index.js';
 import { withoutSignalWaits } from '../../players/plan/rows.js';
+import { NO_GROUP } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { type Referent, referentIn, replaceReferents } from './references.js';
 import { folderAt, removedAt, rewritten } from './rules.js';
@@ -200,29 +201,24 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: Delet
 const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): boolean =>
   referent !== undefined && gone.has(referent);
 
-/** A computer seat with each place it names among `gone` emptied and a group among them left out. A
+/** A computer seat with each place it names among `gone` emptied and a group among them put to none. A
  *  condition waiting for a gone signal went before, with the signal (`withoutSignalWaits`). */
 function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
   let next: unknown = seat;
   for (const reference of computerReferences(seat)) {
     const named = reference.names === 'place' || reference.names === 'group';
     if (!named || reference.value === null || !gone.has(reference.value)) continue;
-    next = replacedAt(next, reference.path, reference.names === 'place' ? null : undefined);
+    next = replacedAt(next, reference.path, reference.names === 'place' ? null : NO_GROUP);
   }
-  // Only fields the format lets hold null or be left out changed.
+  // Only fields the format lets hold null or none changed.
   return next as ComputerSeat;
 }
 
-/** `root` with the value at `path` replaced, or the key left out for undefined; each object on the way
- *  is copied. */
+/** `root` with the value at `path` replaced; each object on the way is copied. */
 function replacedAt(root: unknown, path: readonly (string | number)[], value: unknown): unknown {
   const [key, ...rest] = path;
   if (key === undefined) return value;
   if (Array.isArray(root)) return root.map((item, at) => (at === key ? replacedAt(item, rest, value) : item));
   const record = root as Readonly<Record<string, unknown>>;
-  if (rest.length === 0 && value === undefined) {
-    const { [key]: _, ...kept } = record;
-    return kept;
-  }
   return { ...record, [key]: replacedAt(record[key], rest, value) };
 }

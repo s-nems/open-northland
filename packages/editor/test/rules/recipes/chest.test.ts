@@ -41,7 +41,7 @@ describe('„Skrzynia z własną nagrodą”', () => {
           tribe: 'viking',
           vehicleType: 'catapult',
           point: point?.id,
-          vehicles: 'none',
+          into: 'none',
           withCaptain: true,
         },
         { kind: 'showPage', page: 'pg1', current: false },

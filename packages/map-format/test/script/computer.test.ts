@@ -37,7 +37,14 @@ describe('computer seats', () => {
 
   it('keeps an unfilled condition, combined condition or place as null', () => {
     const unfilled = { weight: 1, condition: null, area: null, soldiers: { min: 0 } };
-    const people = { kind: 'spawnPeople', weight: 1, condition: 'c5', tribe: 'frank', job: 'soldier' };
+    const people = {
+      kind: 'spawnPeople',
+      weight: 1,
+      condition: 'c5',
+      tribe: 'frank',
+      job: 'soldier',
+      into: 'none',
+    };
     expect(
       accepts({
         conditions: [{ id: 'c1', kind: 'combined', require: 'not', conditions: [null] }],
@@ -63,12 +70,17 @@ describe('computer seats', () => {
             tribe: 'frank',
             job: 'soldier',
             point: 'p1',
-            people,
+            into: people,
             count: 1,
           },
         ],
       });
-    expect([spawned('gp4'), spawned('gv4'), spawned('go4')]).toEqual([true, false, false]);
+    expect([spawned('gp4'), spawned('none'), spawned('gv4'), spawned('go4')]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
     const building = (fields: object) =>
       accepts({ conditions: [{ id: 'c1', kind: 'buildingInArea', area: 'a1', seat: 'others', ...fields }] });
     expect([building({}), building({ houseType: 'farm' })]).toEqual([true, true]);

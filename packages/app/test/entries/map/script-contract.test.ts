@@ -172,7 +172,7 @@ describe('the rule semantics a map document relies on', () => {
               rule('r1', {
                 conditions: [
                   { kind: 'timePassed', seconds: NEVER_SECONDS },
-                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, people: FILLED_GROUP },
+                  { kind: 'personCount', seat: 0, job: 'builder', count: 1, into: FILLED_GROUP },
                 ],
               }),
               // Held while r3 is on; r4 switches r3 off after it, so it fires on the next pass.

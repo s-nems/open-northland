@@ -9,6 +9,7 @@ import {
   numberedGroup,
   type Place,
   RESULT_FIELDS,
+  SEAT_VALUES,
 } from '@open-northland/map-format';
 import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
@@ -94,16 +95,10 @@ const EXAMPLE_VALUES = {
   infoLine: 0,
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
-/** Fields the example fills otherwise than by their kind: a level the game counts, a second seat
- *  apart from the first. */
+/** Fields the example fills otherwise than by their kind: a level the game counts. */
+const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = { level: 1 };
+/** The seat every seat of a line after its first names, so a line of two seats reads two players. */
 const SECOND_SEAT = 0;
-const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = {
-  level: 1,
-  to: SECOND_SEAT,
-  b: SECOND_SEAT,
-  seen: SECOND_SEAT,
-  partner: SECOND_SEAT,
-};
 
 /** The example's value of a required field. */
 function exampleValue({ name, value, groups }: LineField): unknown {
@@ -114,14 +109,18 @@ function exampleValue({ name, value, groups }: LineField): unknown {
   return EXAMPLE_VALUES[value];
 }
 
-/** `blank` with every required field filled, and a tribe beside a seat at the seat's own tribe, which
- *  the sentence hides; every other optional part stays at rest. */
+/** `blank` with every required field filled, a seat after the first apart from it, and a tribe beside
+ *  a seat at the seat's own tribe, which the sentence hides; every other optional part stays at rest. */
 function exampleLine<Line extends TypedLine>(blank: Line, fields: readonly LineField[], row: RowView): Line {
   const filled: Record<string, unknown> = { ...blank };
+  let seated = false;
   for (const field of fields) {
     const neutral = row.optional?.[field.name];
-    if (neutral === undefined) filled[field.name] = exampleValue(field);
-    else if (neutral === SEAT_TRIBE) filled[field.name] = EXAMPLE_VALUES.tribe;
+    if (neutral === undefined) {
+      const seat = SEAT_VALUES.has(field.value);
+      filled[field.name] = seat && seated ? SECOND_SEAT : exampleValue(field);
+      seated ||= seat;
+    } else if (neutral === SEAT_TRIBE) filled[field.name] = EXAMPLE_VALUES.tribe;
   }
   // Each field holds a value of its own kind.
   return filled as Line;
