@@ -1418,6 +1418,11 @@
           "placements": [2, 2, 0, 9, 2, 2, 10, 2, 2, 3, 6, 1],
           "types": ["birch", "boulder", "palisade"]
         },
+        "roadKinds": {
+          "names": ["overlay road earth"],
+          "nodes": [85],
+          "values": [0]
+        },
         "roads": [68, 70, 85],
         "roughness": [
           2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,

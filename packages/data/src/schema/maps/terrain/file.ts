@@ -8,7 +8,7 @@ import type { TerrainGround, TerrainObjects, TerrainTransitions } from './layers
  * exceptions written over them. Cell lanes are row-major over `width x height`, node lanes over the
  * `2W x 2H` half-cell lattice. The sim reads the ground, the lattice, `elevation`, `tints`,
  * `continents`, `roughness`, the fish and the roads; render reads the ground, the overlays, `elevation`,
- * `brightness` and `tints`.
+ * `brightness`, `tints` and the road kinds.
  */
 export interface TerrainMapFile {
   /** Map width in cells. */
@@ -39,6 +39,14 @@ export interface TerrainMapFile {
   readonly fishSwarms: readonly MapFishSwarm[];
   /** The painted road nodes, ascending node ids. */
   readonly roads: readonly number[];
+  /** The road nodes of a kind other than the game's own stone road, ascending, each with its kind as an
+   *  index into `names` (the `GfxPattern` EditName of the kind's ground); absent when every road is
+   *  stone. Only the ground draws it; the kind stays with the node whoever lays the road there. */
+  readonly roadKinds?: {
+    readonly names: readonly string[];
+    readonly nodes: readonly number[];
+    readonly values: readonly number[];
+  };
   /** The ground lattice the continents and roughness were computed over, which the collision reuses. */
   readonly lattice: GroundLattice;
 }

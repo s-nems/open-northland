@@ -9,7 +9,7 @@
 "tints":{"encoding":"u8","data":"AAAAAAAAAAAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
 "shade":{"cells":{"encoding":"u8","coding":"gaps","data":"Cgk="},"values":{"encoding":"u8","data":"AgM="}},
 "roughness":{"nodes":{"encoding":"u8","coding":"gaps","data":"Rg=="},"values":{"encoding":"u8","data":"Dw=="}},
-"roads":{"nodes":{"encoding":"u8","coding":"gaps","data":"RAIP"}},
+"roads":{"nodes":{"encoding":"u8","coding":"gaps","data":"RAIP"},"kinds":{"names":["overlay road earth"],"nodes":{"encoding":"u8","coding":"gaps","data":"VQ=="},"values":{"encoding":"u8","data":"AA=="}}},
 "objects":{"names":["birch","boulder","palisade"],"nodes":{"encoding":"u8","coding":"gaps","data":"IgcBOQ=="},"types":{"encoding":"u8","data":"AAICAQ=="},"levels":{"encoding":"u8","data":"A2RkAQ=="},"owners":{"nodes":{"encoding":"u8","coding":"gaps","data":"KQE="},"seats":{"encoding":"u8","data":"AAE="}}},
 "fish":[{"hx":14,"hy":10,"count":12}],
 "picks":{"transitions":{"encoding":"u8","coding":"gaps","data":"HQ=="}}

@@ -70,13 +70,16 @@ export function currentTerrain(
   const ground = renamed('patterns', terrain.ground.names);
   const transitions = renamed('transitions', terrain.transitions.names);
   const objects = renamed('landscape', terrain.objects.names);
+  const roadKinds = terrain.roads.kinds;
+  const roadKindNames = renamed('patterns', roadKinds?.names ?? []);
   const sameNames = (before: readonly string[], after: readonly string[]) =>
     before.length === after.length && before.every((name, at) => name === after[at]);
   if (
     sameNames(terrain.materials.names, materials.names) &&
     sameNames(terrain.ground.names, ground.names) &&
     sameNames(terrain.transitions.names, transitions.names) &&
-    sameNames(terrain.objects.names, objects.names)
+    sameNames(terrain.objects.names, objects.names) &&
+    sameNames(roadKinds?.names ?? [], roadKindNames.names)
   )
     return terrain;
   const [over, under] = terrain.transitions.layers;
@@ -94,6 +97,12 @@ export function currentTerrain(
     },
     transitions: { names: transitions.names, layers: [layer(over), layer(under)] },
     objects: { ...terrain.objects, names: objects.names, types: objects.remap(terrain.objects.types) },
+    ...(roadKinds !== undefined && {
+      roads: {
+        nodes: terrain.roads.nodes,
+        kinds: { ...roadKinds, names: roadKindNames.names, values: roadKindNames.remap(roadKinds.values) },
+      },
+    }),
   };
 }
 

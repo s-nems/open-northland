@@ -164,9 +164,11 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'subMaps.music': 'standard',
 };
 
-/** The terrain document's optional fields. An absent `tints` lane tints no cell. */
+/** The terrain document's optional fields. An absent `tints` lane tints no cell, and absent road
+ *  kinds leave every road the game's own stone road. */
 export const TERRAIN_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'header.subMap': 'none',
+  'roads.kinds': 'none',
   tints: 'none',
 };
 

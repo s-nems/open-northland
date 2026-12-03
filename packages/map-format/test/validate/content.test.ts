@@ -239,6 +239,14 @@ describe('content name stage', () => {
     expect(warningsOf(original)).toEqual(['terrain.unknownPattern @ terrain ground.names.1']);
   });
 
+  it('refuses a road kind the pack lacks', () => {
+    const kinds = { names: ['overlay road moon'], nodes: encodeIndexSet([3]), values: encodeLane([0]) };
+    const paved = terrain({ roads: { nodes: encodeIndexSet([3]), kinds } });
+    expect(refusalsOf(draft({ terrain: paved }))).toEqual([
+      'contentNames.missing @ terrain roads.kinds.names.0',
+    ]);
+  });
+
   it('leaves a pattern or an object type no lane uses alone', () => {
     const ground = terrain().ground;
     const objects = {

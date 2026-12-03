@@ -13,7 +13,7 @@ import type { DecodedTerrain } from '../terrain/decoded.js';
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
  * plain arrays, the objects as placement triples, the continents, shade and roughness computed over
  * one ground lattice with the document's exceptions written over them, the fish swarms and the
- * painted road nodes.
+ * painted road nodes with their kinds.
  */
 export function lowerTerrain(
   stored: DecodedTerrain,
@@ -43,6 +43,14 @@ export function lowerTerrain(
     roughness: Array.from(roughness),
     fishSwarms: terrain.fish,
     roads: Array.from(terrain.roads.nodes),
+    ...(terrain.roads.kinds !== undefined &&
+      terrain.roads.kinds.nodes.length > 0 && {
+        roadKinds: {
+          names: terrain.roads.kinds.names,
+          nodes: Array.from(terrain.roads.kinds.nodes),
+          values: Array.from(terrain.roads.kinds.values),
+        },
+      }),
     lattice,
   };
 }

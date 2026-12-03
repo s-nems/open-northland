@@ -183,6 +183,7 @@
     },
     "terrain": {
       "header.subMap": "none",
+      "roads.kinds": "none",
       "tints": "none"
     },
     "texts": {

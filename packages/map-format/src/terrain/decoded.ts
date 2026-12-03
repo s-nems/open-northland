@@ -29,6 +29,7 @@ export const TERRAIN_LANE_MEMORY = {
   materials: 'u16',
   ground: 'u16',
   objectType: 'u16',
+  roadKind: 'u16',
   /** 0 or `record * TRANSITION_VARIANTS + pair + 1`: u16 past 42 records. */
   transitions: 'u16',
   elevation: 'u8',
@@ -95,8 +96,15 @@ export interface TransitionLayer {
   readonly b: Kept<'transitions'>;
 }
 
+/** The road nodes of a kind other than the game's own stone road, by the name of each road kind. */
+export interface RoadKinds {
+  readonly names: readonly string[];
+  readonly nodes: Uint32Array;
+  readonly values: Kept<'roadKind'>;
+}
+
 /** A terrain document with its lanes decoded: value lanes in their kept width, sets as ascending
- *  indexes. `tints` stays absent where the document leaves it out. */
+ *  indexes. `tints` and `roads.kinds` stay absent where the document leaves them out. */
 export interface DecodedTerrain {
   readonly header: TerrainDocument['header'];
   readonly width: number;
@@ -116,7 +124,12 @@ export interface DecodedTerrain {
   readonly tints?: Kept<'tints'>;
   readonly shade: { readonly cells: Uint32Array; readonly values: Kept<'shade'> };
   readonly roughness: { readonly nodes: Uint32Array; readonly values: Kept<'roughness'> };
-  readonly roads: { readonly nodes: Uint32Array };
+  readonly roads: {
+    readonly nodes: Uint32Array;
+    /** The road nodes of a kind other than stone, a subset of `nodes`, each with its kind as an index
+     *  into `names`; absent where the document leaves it out. */
+    readonly kinds?: RoadKinds;
+  };
   readonly objects: {
     readonly names: readonly string[];
     readonly nodes: Uint32Array;
@@ -211,7 +224,7 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
         'roughness.values',
       ),
     },
-    roads: { nodes: decodeIndexSet(document.roads.nodes, nodeCount, 'roads.nodes') },
+    roads: roadsOf(document.roads, nodeCount),
     objects: {
       names: objects.names,
       nodes: objectNodes,
@@ -253,10 +266,11 @@ function onLattice(
   return fish;
 }
 
-/** The stored form of a decoded terrain: every lane at its narrowest width, sets gap-coded, and a
- *  tints lane left out when no cell is tinted. */
+/** The stored form of a decoded terrain: every lane at its narrowest width, sets gap-coded, a tints
+ *  lane left out when no cell is tinted and road kinds left out when every road is stone. */
 export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
   const { materials, ground, transitions, objects, tints, shade, roughness } = terrain;
+  const roadKinds = terrain.roads.kinds;
   return {
     header: terrain.header,
     width: terrain.width,
@@ -274,7 +288,17 @@ export function encodeTerrain(terrain: DecodedTerrain): TerrainDocument {
     ...(tints?.some((tint) => tint !== 0) === true && { tints: encodeLane(tints) }),
     shade: { cells: encodeIndexSet(shade.cells), values: encodeLane(shade.values) },
     roughness: { nodes: encodeIndexSet(roughness.nodes), values: encodeLane(roughness.values) },
-    roads: { nodes: encodeIndexSet(terrain.roads.nodes) },
+    roads: {
+      nodes: encodeIndexSet(terrain.roads.nodes),
+      ...(roadKinds !== undefined &&
+        roadKinds.nodes.length > 0 && {
+          kinds: {
+            names: [...roadKinds.names],
+            nodes: encodeIndexSet(roadKinds.nodes),
+            values: encodeLane(roadKinds.values),
+          },
+        }),
+    },
     objects: {
       names: [...objects.names],
       nodes: encodeIndexSet(objects.nodes),
@@ -305,6 +329,34 @@ function column<Memory extends LaneEncoding>(
   return decodeLane(lane, { kind: 'column', length: set.length }, bound, memory, path);
 }
 
+/** The road nodes and, where the document names them, the kinds of a subset of them. */
+function roadsOf(stored: TerrainDocument['roads'], nodeCount: number): DecodedTerrain['roads'] {
+  const nodes = decodeIndexSet(stored.nodes, nodeCount, 'roads.nodes');
+  const { kinds } = stored;
+  if (kinds === undefined) return { nodes };
+  const kindNodes = decodeIndexSet(kinds.nodes, nodeCount, 'roads.kinds.nodes');
+  subsetOf(kindNodes, nodes, 'roads.kinds.nodes', 'holds no road');
+  const bound = indexBound(kinds.names, kindNodes.length, 'roads.kinds.names', 'roads.kinds.values');
+  return {
+    nodes,
+    kinds: {
+      names: kinds.names,
+      nodes: kindNodes,
+      values: column(kinds.values, kindNodes, bound, TERRAIN_LANE_MEMORY.roadKind, 'roads.kinds.values'),
+    },
+  };
+}
+
+/** Throws a {@link LaneError} at `path` unless every index of `subset` is one of `set`'s; both ascend. */
+function subsetOf(subset: Uint32Array, set: Uint32Array, path: string, missing: string): void {
+  let at = 0;
+  for (let i = 0; i < subset.length; i++) {
+    const index = subset[i] ?? 0;
+    while (at < set.length && (set[at] ?? 0) < index) at++;
+    if (set[at] !== index) throw new LaneError(path, `node ${index} ${missing}`, `[${i}]`);
+  }
+}
+
 /** The owned objects: a subset of the object nodes, each with its seat. */
 function owners(
   stored: TerrainDocument['objects']['owners'],
@@ -312,14 +364,7 @@ function owners(
   nodeCount: number,
 ): DecodedTerrain['objects']['owners'] {
   const nodes = decodeIndexSet(stored.nodes, nodeCount, 'objects.owners.nodes');
-  let at = 0;
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i] ?? 0;
-    while (at < objectNodes.length && (objectNodes[at] ?? 0) < node) at++;
-    if (objectNodes[at] !== node) {
-      throw new LaneError('objects.owners.nodes', `node ${node} holds no object`, `[${i}]`);
-    }
-  }
+  subsetOf(nodes, objectNodes, 'objects.owners.nodes', 'holds no object');
   return {
     nodes,
     seats: column(

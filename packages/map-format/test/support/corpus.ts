@@ -111,6 +111,7 @@ export function terrainOf(
   const owned = objects.filter((object) => object.owner !== undefined);
   const roads = everyLane ? [node(4, 4), node(6, 4), node(5, 5)] : [];
   const roughRoad = node(6, 4);
+  const earthRoad = node(5, 5);
   const empty = encodeIndexSet([]);
   const document = TerrainDocument.parse({
     header: header('terrain', subMap),
@@ -147,7 +148,16 @@ export function terrainOf(
     roughness: everyLane
       ? { nodes: encodeIndexSet([roughRoad]), values: encodeLane([UNCOMPUTED_ROAD_ROUGHNESS]) }
       : { nodes: empty, values: encodeLane([]) },
-    roads: { nodes: encodeIndexSet(roads) },
+    roads: everyLane
+      ? {
+          nodes: encodeIndexSet(roads),
+          kinds: {
+            names: ['overlay road earth'],
+            nodes: encodeIndexSet([earthRoad]),
+            values: encodeLane([0]),
+          },
+        }
+      : { nodes: encodeIndexSet(roads) },
     objects: {
       names: everyLane ? ['birch', 'boulder', 'palisade'] : ['birch'],
       nodes: encodeIndexSet(objects.map((object) => object.at)),

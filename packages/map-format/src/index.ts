@@ -218,6 +218,7 @@ export {
   MAX_TRANSITION_RECORDS,
   NO_OVERLAY,
   overlayValue,
+  type RoadKinds,
   TRANSITION_VARIANTS,
   transitionRef,
 } from './terrain/decoded.js';

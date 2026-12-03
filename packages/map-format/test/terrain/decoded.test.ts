@@ -167,6 +167,31 @@ describe('terrain lanes', () => {
     );
   });
 
+  it('reads road kinds back, leaves them out when every road is stone, and puts each on a road', () => {
+    const kinds = {
+      names: ['overlay road earth'],
+      nodes: new Uint32Array([1, 15]),
+      values: new Uint16Array([0, 0]),
+    };
+    const kinded = { ...terrain(), roads: { ...terrain().roads, kinds } };
+    expect(decodeTerrain(TerrainDocument.parse(encodeTerrain(kinded)))).toEqual(kinded);
+    const none = { names: ['overlay road earth'], nodes: new Uint32Array(0), values: new Uint16Array(0) };
+    expect(
+      encodeTerrain({ ...terrain(), roads: { ...terrain().roads, kinds: none } }).roads.kinds,
+    ).toBeUndefined();
+    const stored = encodeTerrain(kinded);
+    const offRoad = {
+      ...stored.roads,
+      kinds: { names: kinds.names, nodes: encodeIndexSet([1, 2]), values: encodeLane([0, 0]) },
+    };
+    expect(refusal({ ...stored, roads: offRoad })).toBe('roads.kinds.nodes[1]: node 2 holds no road');
+    const unnamed = {
+      ...stored.roads,
+      kinds: { names: kinds.names, nodes: encodeIndexSet([1, 15]), values: encodeLane([0, 1]) },
+    };
+    expect(refusal({ ...stored, roads: unnamed })).toMatch(/^roads\.kinds\.values\[1\]/);
+  });
+
   it('puts every fish swarm on a node of the lattice', () => {
     const stored = encodeTerrain(oneCell());
     expect(refusal({ ...stored, fish: [{ hx: 5000, hy: 5000, count: 1 }] })).toBe(

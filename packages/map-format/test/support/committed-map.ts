@@ -41,7 +41,7 @@ export const COMMITTED_MAP_NAMES: MapContentNames = {
     { name: 'Lodge', levels: [0] },
   ],
   landscape: ['birch', 'boulder', 'palisade'],
-  patterns: ['heath 01', 'heath 02', 'shallows 01'],
+  patterns: ['heath 01', 'heath 02', 'shallows 01', 'overlay road earth'],
   transitions: ['heath shore 1', 'heath shore 2'],
   materials: ['heath', 'shallows'],
   equipment: {

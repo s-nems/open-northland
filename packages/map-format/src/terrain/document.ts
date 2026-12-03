@@ -51,7 +51,7 @@ const side = z.number().int().min(1).max(MAX_MAP_SIDE);
  * The map's ground, heights, overlays and landscape objects. Cell lanes are row-major over the
  * `width x height` grid; node sets index the `2W x 2H` half-cell lattice row-major. Ground and
  * transitions are baked: the game draws what they hold, whatever rule wrote them. Every set is
- * present, an empty one as an empty lane; `tints` is the one lane a document may leave out.
+ * present, an empty one as an empty lane; `tints` and `roads.kinds` are the lanes a document may leave out.
  * {@link TerrainDocument} bounds its lists.
  */
 export const TerrainShape = z.strictObject({
@@ -75,8 +75,13 @@ export const TerrainShape = z.strictObject({
   shade: z.strictObject({ cells: StoredSet, values: StoredLane }),
   /** Nodes whose walking roughness differs from the roughness rule. */
   roughness: z.strictObject({ nodes: StoredSet, values: StoredLane }),
-  /** The nodes the painted road covers. */
-  roads: z.strictObject({ nodes: StoredSet }),
+  /** The nodes the painted road covers. `kinds` names the road kind of each road node that is not the
+   *  game's own stone road, by the `GfxPattern` EditName of its ground (`overlay road <kind>`); only
+   *  the renderer reads it, and a document without it is all stone. */
+  roads: z.strictObject({
+    nodes: StoredSet,
+    kinds: z.strictObject({ names: Names, nodes: StoredSet, values: StoredLane }).optional(),
+  }),
   /** Trees, stones, deposits, crops, decor, shore waves, walls and gates: one per node, typed by
    *  `[GfxLandscape]` EditName; only walls and gates carry an owner. */
   objects: z.strictObject({

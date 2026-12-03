@@ -74,19 +74,46 @@ describe('terrain lowering', () => {
     expect(lowered.lattice.kinds).toHaveLength(4 * SIDE * SIDE);
   });
 
+  it('gives the road kinds of the roads not stone, and none when every road is stone', () => {
+    const roads = { nodes: Uint32Array.of(node(12, 4), node(13, 4)) };
+    const kinds = {
+      names: ['overlay road earth'],
+      nodes: Uint32Array.of(node(13, 4)),
+      values: Uint16Array.of(0),
+    };
+    expect(lowerTerrain({ ...terrain(), roads: { ...roads, kinds } }, TABLE).roadKinds).toEqual({
+      names: ['overlay road earth'],
+      nodes: [node(13, 4)],
+      values: [0],
+    });
+    const stone = lowerTerrain({ ...terrain(), roads }, TABLE);
+    expect(stone.roadKinds).toBeUndefined();
+    // The game walks a road of any kind as the stone road: the same road nodes and roughness.
+    const { roadKinds: _drawnOnly, ...walked } = lowerTerrain(
+      { ...terrain(), roads: { ...roads, kinds } },
+      TABLE,
+    );
+    expect(walked).toEqual(stone);
+  });
+
   it('lowers the old spelling of a renamed pattern, transition or object as the name it has now', () => {
-    const stored = terrain();
+    const roads = {
+      nodes: Uint32Array.of(node(13, 4)),
+      kinds: { names: ['overlay road earth'], nodes: Uint32Array.of(node(13, 4)), values: Uint16Array.of(0) },
+    };
+    const stored = { ...terrain(), roads };
     const old = (name: string) => `${name} before`;
     const renamed: DecodedTerrain = {
       ...stored,
       ground: { ...stored.ground, names: stored.ground.names.map(old) },
       transitions: { ...stored.transitions, names: stored.transitions.names.map(old) },
       objects: { ...stored.objects, names: stored.objects.names.map(old) },
+      roads: { ...roads, kinds: { ...roads.kinds, names: roads.kinds.names.map(old) } },
     };
     const aliases = (names: readonly string[]) => Object.fromEntries(names.map((name) => [old(name), name]));
     expect(
       lowerTerrain(renamed, TABLE, {
-        patterns: aliases(stored.ground.names),
+        patterns: aliases([...stored.ground.names, ...roads.kinds.names]),
         transitions: aliases(stored.transitions.names),
         landscape: aliases(stored.objects.names),
       }),

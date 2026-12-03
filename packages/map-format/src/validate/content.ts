@@ -322,6 +322,10 @@ export function contentNameRefusals(
       name(['ground', 'names', pattern], 'pattern', value, ground);
     for (const [objectType, value] of indexedNames(objects.names, objects.types))
       name(['objects', 'names', objectType], 'landscape', value, ground);
+    const roadKinds = terrain.roads.kinds;
+    if (roadKinds !== undefined)
+      for (const [kind, value] of indexedNames(roadKinds.names, roadKinds.values))
+        name(['roads', 'kinds', 'names', kind], 'pattern', value, ground);
     forEachScriptName(script, ({ kind, name: value, path, level }) => {
       if (kind !== 'house') name(path, kind, value);
       else if (level !== undefined) house(path, value, level);
