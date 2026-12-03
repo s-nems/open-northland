@@ -1,5 +1,5 @@
-import type { Figure, PeopleIndex } from '@open-northland/data';
-import { onSeatPeople, peopleOnSeat, storedTribe } from '@open-northland/data';
+import type { Figure, PeopleIndex, PersonIdentity } from '@open-northland/data';
+import { keptPeople, onSeatPeople, peopleOnSeat, tribeOnSeat } from '@open-northland/data';
 import type { LineField } from '@open-northland/map-format';
 import { SEAT_FIELD } from './catalogue.js';
 
@@ -42,30 +42,42 @@ export function shownValue(
   return peopleOnSeat(typeof tribe === 'string' ? tribe : undefined, lineSeatTribe(line, names)) ?? null;
 }
 
+/** The people a line's seat played before its people changed, and the content's people, by which a
+ *  figure or a vehicle that names none keeps that people or follows the seat ({@link keptPeople}). */
+export interface SeatPeopleChange {
+  readonly before: string | undefined;
+  readonly people: PeopleIndex;
+}
+
 /**
  * `line` of `fields` with its people following its seat: a figure and a vehicle's people that name
- * none are of the seat the line names now, and one that names the seat's own leaves it out. The very
- * line where nothing changes.
+ * none are of the seat the line names now, but where `change` keeps the people they were of, and one
+ * that names the seat's own leaves it out. The very line where nothing changes.
  */
 export function ofOwnSeat(
   line: Stored,
   fields: readonly LineField[],
   names: Pick<LinePeople, 'seatTribe'>,
+  change?: SeatPeopleChange,
 ): Stored {
   const own = lineSeatTribe(line, names);
+  const kept = (identity?: PersonIdentity): string | undefined =>
+    change === undefined || own === undefined
+      ? undefined
+      : keptPeople(change.people, change.before, own, identity);
   let next = line;
   for (const field of fields) {
     if (field.value === 'figure') {
       // A line's schema gives a figure field a figure, or null while unfilled.
       const held = (line[field.name] ?? undefined) as Figure | undefined;
-      const figure = held === undefined ? undefined : onSeatPeople(held, undefined, own);
+      const figure = held === undefined || 'species' in held ? held : onSeatPeople(held, kept(held), own);
       if (figure !== held) next = { ...next, [field.name]: figure };
     } else if (field.value === 'tribe' && field.optional === true) {
-      const tribe = next[field.name];
-      if (tribe === null || (typeof tribe === 'string' && storedTribe(tribe, own) === undefined)) {
-        const { [field.name]: _own, ...rest } = next;
-        next = rest;
-      }
+      const held = next[field.name];
+      const tribe = tribeOnSeat(typeof held === 'string' ? held : undefined, kept(), own);
+      if (tribe === held) continue;
+      const { [field.name]: _was, ...rest } = next;
+      next = tribe === undefined ? rest : { ...rest, [field.name]: tribe };
     }
   }
   return next;

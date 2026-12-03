@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data';
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { keptPeople, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import {
   isBlankPlan,
   MONSTER_CONTROLS,
@@ -191,15 +191,22 @@ export function createIdentity(
     const view = ctx.read();
     const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
     if (held === undefined || held === next) return;
-    // A ban that names no people is of the seat's own, and so is a lift that names none.
-    const moved = view.script.start.bans.filter((row) => row.seat === seat && row.tribe === undefined);
+    // A ban that names no people is of the seat's own, and so is a lift that names none. Such a ban
+    // follows the seat to a people and names the one it was of otherwise.
+    const follows = keptPeople(ctx.choices.played, held, next) === undefined;
+    const moved = follows
+      ? view.script.start.bans.filter((row) => row.seat === seat && row.tribe === undefined)
+      : [];
     const stale = new Set(
       liftsOf(ctx.rules, seat)
         .filter((lift) => lift.tribe !== undefined && moved.some((row) => lifts(lift, row, held)))
         .map((lift) => lift.rule),
     ).size;
     const at = rowKey(seat, 'tribe');
-    const change = setPeople(view.script, view.kind, seat, next, ctx.choices.isMonster);
+    const change = setPeople(view.script, view.kind, seat, next, {
+      isMonster: ctx.choices.isMonster,
+      people: ctx.choices.played,
+    });
     ctx.commit(scriptEdit(playerStep('tribe', { seat }), view.script, change.script), at);
     if (change.toPlan) ctx.tell(at, lobbyWords(own.monster.toPlan));
     const tag = bcp47Tag();

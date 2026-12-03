@@ -843,7 +843,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       expect(choices.tribes.length).toBeGreaterThan(1);
       for (const { slug: tribe } of choices.tribes) {
         let script = addSeats(model.main.script, model.editor.kind, KIT_IDS.length);
-        for (const seat of free) script = setTribe(script, seat, tribe);
+        for (const seat of free) script = setTribe(script, seat, tribe, choices.played);
         script = placedStarts(
           script,
           free.map((seat, at) => ({ seat, kit: KIT_IDS[at] ?? 'usual' })),

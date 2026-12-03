@@ -1,4 +1,5 @@
 import { HERO_PROFESSION } from './catalog/person-identities.js';
+import type { PeopleIndex, PersonIdentity } from './people-table.js';
 
 /**
  * The people of a thing a seat owns or names: a person, a figure, a vehicle or a ban. Its `tribe`,
@@ -31,7 +32,8 @@ export const storedTribe = (
 /**
  * The tribe stored `tribe` becomes as the people of its seat goes from `before` to `after`: it stays of
  * the people it was. With `before` undefined it follows its seat, as a thing that names no people
- * follows a change of its seat's tribe; one that named the new people then names none.
+ * follows a change of its seat's tribe ({@link keptPeople}); one that named the new people then names
+ * none.
  */
 export const tribeOnSeat = (
   tribe: string | undefined,
@@ -39,6 +41,27 @@ export const tribeOnSeat = (
   after: string | undefined,
   namesOwn = false,
 ): string | undefined => storedTribe(tribe ?? before, after, namesOwn);
+
+/**
+ * The rule of a seat's change of people from `before` to `after`: it changes who a thing of the seat is
+ * only where the new people has him. A thing that names no people follows the seat where `after` has
+ * it, else keeps `before` by naming it; one that named `after` names none and a hero keeps his. `after`
+ * has a person of `identity` where it offers him, and a vehicle or a ban, given no identity, where it is
+ * a people at all. A monster people has no one, so a change to it and back leaves every thing as it was.
+ * Returns what the thing passes to {@link tribeOnSeat} as `before`: undefined where it follows.
+ */
+export function keptPeople(
+  people: PeopleIndex,
+  before: string | undefined,
+  after: string,
+  identity?: PersonIdentity,
+): string | undefined {
+  const has =
+    identity === undefined
+      ? people.isPeople(after)
+      : !('miss' in people.played({ ...identity, tribe: after }, after));
+  return has ? undefined : before;
+}
 
 /** `thing` storing `tribe`, absent where it is undefined; the very thing where it stores it already. */
 export function withStoredTribe<Thing extends OfPeople>(thing: Thing, tribe: string | undefined): Thing {

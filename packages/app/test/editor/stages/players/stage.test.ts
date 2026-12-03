@@ -191,14 +191,22 @@ describe('the Players stage', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'players.steps.roomOffers', params: { seat: 1 } });
   });
 
-  it('a monster people is offered as computer only, and choosing it hands the player to the map plan', async () => {
-    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+  it("a monster people is offered as computer only, choosing it hands the player to the map plan, and its bans stay vikings'", async () => {
+    const bans = [{ seat: 1, kind: 'profession', profession: 'smith' }];
+    const { model } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], start: { papers: [], bans, weather: [] } },
+      'skirmish',
+    );
     selectSeat(1);
     pick('seat.1.control', 'Wybiera pokój');
     await drawn();
     pick('seat.1.tribe', 'Wężołak');
     await drawn();
     expect([facts(1), model.main.script.seats[1]?.tribe]).toEqual(['Wężołak · AI mapy', MONSTER]);
+    expect(model.main.script.start.bans).toEqual([{ ...bans[0], tribe: 'viking' }]);
+    expect(
+      document.querySelector('.editor-players__identity .editor-players__notice')?.textContent,
+    ).not.toMatch(/zakaz/);
     const labels = document.querySelectorAll(
       '[data-key="seat.1.control"] ~ [role="listbox"] .on-res-select-option-label',
     );

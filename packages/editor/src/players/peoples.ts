@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data';
+import type { PeopleIndex, Seat } from '@open-northland/data';
 import { WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { type MapKind, type SeatControl, setControl, shownControl, type WrittenControl } from './control.js';
@@ -32,16 +32,18 @@ interface PeopleChange {
   readonly toPlan: boolean;
 }
 
-/** `script` with `seat` of people `tribe` as {@link setTribe} writes it; a monster people's seat that
- *  another control plays goes to the map's plan, which keeps the plan the seat holds or writes a blank. */
+/** `script` with `seat` of people `tribe` as {@link setTribe} writes it by the content's `people`; a
+ *  monster people's seat that another control plays goes to the map's plan, which keeps the plan the
+ *  seat holds or writes a blank. */
 export function setPeople(
   script: ScriptDocument,
   kind: MapKind,
   seat: Seat,
   tribe: string,
-  isMonster: MonsterTest,
+  content: { readonly isMonster: MonsterTest; readonly people: PeopleIndex },
 ): PeopleChange {
-  const next = setTribe(script, seat, tribe);
+  const { isMonster, people } = content;
+  const next = setTribe(script, seat, tribe, people);
   const entry = next.seats.find((row) => row.seat === seat);
   if (entry === undefined || !isMonster(tribe) || MONSTER_HELD.has(shownControl(next, kind, entry)))
     return { script: next, toPlan: false };

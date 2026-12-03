@@ -60,7 +60,9 @@ save. The interface lives in `packages/app/src/editor/`. The root
   is played as and writes the figure of a tribe and a job.
 - What a stored tribe means is the format's rule (`own-people.ts` in data): absent is the
   seat's own people, a seat's own tribe is never written but by a hero, and a change of a seat's tribe
-  or a unit's owner renormalizes through it. No edit restates the rule.
+  or a unit's owner renormalizes through it. A unit given away keeps his people; a seat's change of
+  people changes who a thing is only where the new people has him (`keptPeople`). No edit restates
+  the rule.
 - Who a person may be is what his people offers (`objects/identity-offers.ts`): professions, a
   soldier's weapons, heroes and a civilian's age and sex, read from the content, never a fixed list. A
   pick changes his identity as one step and clears what the new one does not hold.

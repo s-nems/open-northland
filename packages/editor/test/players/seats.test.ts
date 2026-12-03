@@ -1,4 +1,4 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES, peopleIndex } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
@@ -16,6 +16,7 @@ import {
   setTribe,
 } from '../../src/players/seats.js';
 import { openedFixture } from '../fixtures/map.js';
+import { PEOPLE_TABLE } from '../fixtures/people.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
 const controls = (script: ScriptDocument) => script.seats.map((entry) => seatControl(script, entry));
@@ -76,13 +77,30 @@ describe('seat settings', () => {
     expect(setColor(script, 1, 'lavender').seats.map((entry) => entry.color)).toEqual(['blue', 'lavender']);
   });
 
-  it('a new tribe takes what follows the seat, keeps what names another people, drops a name that became its own and leaves a monster', () => {
-    const at = { hx: 2, hy: 2, seat: 0 } as const;
-    const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
-    const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;
-    const spawn = (figure: object) => ({ seat: 0, figure, point: 'p1', people: 'none', behavior: [] });
-    const ban = (fields: object) => ({ seat: 0, ...fields, kind: 'houseType', houseType: 'tower' });
-    const script = playersScript({
+  const at = { hx: 2, hy: 2, seat: 0 } as const;
+  const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
+  const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;
+  const spawn = (figure: object) => ({ seat: 0, figure, point: 'p1', people: 'none', behavior: [] });
+  const ban = (fields: object) => ({ seat: 0, ...fields, kind: 'houseType', houseType: 'tower' });
+  const cartLine = (fields: object) => ({
+    kind: 'spawnVehicle',
+    seat: 0,
+    ...fields,
+    vehicleType: 'cart',
+    point: 'p1',
+    vehicles: 'none',
+    withCaptain: false,
+  });
+  /** The fixture's people, but the saracens take up no druid. */
+  const people = peopleIndex({
+    ...PEOPLE_TABLE,
+    peoples: PEOPLE_TABLE.peoples.map((row) =>
+      row.tribe === 'saracen' ? { ...row, offers: row.offers.filter((job) => job !== 'druid') } : row,
+    ),
+  });
+  /** A viking seat 0 holding things of its own people, of others, a hero and a monster. */
+  const vikingSeat = () =>
+    playersScript({
       seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
       places: [{ id: 'p1', kind: 'point', hx: 4, hy: 4 }],
       units: [
@@ -94,8 +112,14 @@ describe('seat settings', () => {
         { id: 'u6', kind: 'vehicle', ...at, tribe: 'saracen', vehicleType: 'cart' },
         { id: 'u7', ...carrier, seat: 1, tribe: 'saracen' },
         { id: 'u8', kind: 'monster', ...at, species: 'werewolf' },
+        { id: 'u9', kind: 'vehicle', ...at, vehicleType: 'cart' },
+        { id: 'u10', ...carrier, profession: 'druid' },
       ],
-      start: { papers: [], bans: [ban({}), ban({ tribe: 'saracen' }), ban({ tribe: 'frank' })], weather: [] },
+      start: {
+        papers: [],
+        bans: [ban({}), ban({ tribe: 'saracen' }), ban({ tribe: 'frank' })],
+        weather: [],
+      },
       folders: [
         {
           id: 'f1',
@@ -108,15 +132,9 @@ describe('seat settings', () => {
                 { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }) },
                 { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }), seat: 1 },
                 { kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) },
-                {
-                  kind: 'spawnVehicle',
-                  seat: 0,
-                  tribe: 'saracen',
-                  vehicleType: 'cart',
-                  point: 'p1',
-                  vehicles: 'none',
-                  withCaptain: false,
-                },
+                cartLine({ tribe: 'saracen' }),
+                { kind: 'spawnPerson', ...spawn({ profession: 'druid' }) },
+                cartLine({}),
               ],
             },
           ],
@@ -131,7 +149,7 @@ describe('seat settings', () => {
               kind: 'spawnPeople',
               weight: 1,
               condition: 'always',
-              figure: { tribe: 'saracen', profession: 'carrier' },
+              figure: { profession: 'carrier' },
               point: 'p1',
               count: 2,
             },
@@ -139,8 +157,13 @@ describe('seat settings', () => {
         },
       ],
     });
-    const next = setTribe(script, 0, 'saracen');
-    expect(next.units.map((unit) => ('tribe' in unit ? unit.tribe : undefined))).toEqual([
+  const tribes = (script: ScriptDocument) =>
+    script.units.map((unit) => ('tribe' in unit ? unit.tribe : undefined));
+
+  it('a new people takes what names none where it has it, keeps the rest of its people, drops a name that became its own and leaves a monster', () => {
+    const script = vikingSeat();
+    const next = setTribe(script, 0, 'saracen', people);
+    expect(tribes(next)).toEqual([
       undefined,
       undefined,
       'frank',
@@ -149,6 +172,9 @@ describe('seat settings', () => {
       undefined,
       'saracen',
       undefined,
+      undefined,
+      // The saracens take up no druid, so he stays a viking.
+      'viking',
     ]);
     expect(next.units[7]).toBe(script.units[7]);
     // The ban that named the new people is now the ban the seat held for its own.
@@ -159,8 +185,59 @@ describe('seat settings', () => {
     expect(actions[1]).toMatchObject({ figure: { tribe: 'saracen' } });
     expect(actions[2]).toEqual({ kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) });
     expect(actions[3]).not.toHaveProperty('tribe');
+    expect(actions[4]).toMatchObject({ figure: { tribe: 'viking', profession: 'druid' } });
+    expect(actions[5]).not.toHaveProperty('tribe');
     expect(next.computer[0]?.tasks[0]).toMatchObject({ figure: { profession: 'carrier' } });
     expect(next.computer[0]?.tasks[0]).not.toHaveProperty('figure.tribe');
+
+    // Back to the vikings, what follows the seat follows it back; what named the saracens is the
+    // seat's own and so a viking now.
+    const back = setTribe(next, 0, 'viking', people);
+    expect(tribes(back)).toEqual([
+      undefined,
+      undefined,
+      'frank',
+      'viking',
+      'saracen',
+      undefined,
+      'saracen',
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(back.computer).toEqual(script.computer);
+    const [, , ...kept] = script.folders[0]?.rules[0]?.actions ?? [];
+    const [, , monster, cart, ...rest] = back.folders[0]?.rules[0]?.actions ?? [];
+    expect(monster).toEqual(kept[0]);
+    expect(cart).not.toHaveProperty('tribe');
+    expect(rest).toEqual(kept.slice(2));
+  });
+
+  it('a monster people has no one, so what named none keeps its people by name, and a change back leaves all as it was', () => {
+    const script = vikingSeat();
+    const next = setTribe(script, 0, 'weresnake', people);
+    expect(tribes(next)).toEqual([
+      'viking',
+      'saracen',
+      'frank',
+      'viking',
+      'saracen',
+      'saracen',
+      'saracen',
+      undefined,
+      'viking',
+      'viking',
+    ]);
+    expect(next.start.bans).toEqual([
+      ban({ tribe: 'viking' }),
+      ban({ tribe: 'saracen' }),
+      ban({ tribe: 'frank' }),
+    ]);
+    const actions = next.folders[0]?.rules[0]?.actions ?? [];
+    expect(actions[4]).toMatchObject({ figure: { tribe: 'viking', profession: 'druid' } });
+    expect(actions[5]).toMatchObject({ tribe: 'viking' });
+    expect(next.computer[0]?.tasks[0]).toMatchObject({ figure: { tribe: 'viking', profession: 'carrier' } });
+    expect(setTribe(next, 0, 'viking', people)).toEqual(script);
   });
 
   it("hides a seat among the lobby table's hidden seats, and leaves a map without the table as it is", () => {
