@@ -64,7 +64,7 @@ const inventory = (
 });
 
 describe('what „Moje mapy” lists', () => {
-  it('reads a card off the record alone: name, kind, size, seats, last save, bytes and the map it copies', () => {
+  it('reads a card off the record alone: name, version, kind, size, seats, last save, bytes and the map it copies', () => {
     const shelf = libraryShelf(
       inventory([
         authored(
@@ -74,6 +74,7 @@ describe('what „Moje mapy” lists', () => {
           {
             index: {
               ...authored('a', 'Dolina').index,
+              version: { label: '4.0', changed: true },
               mapTypes: [6, 5],
               players: [
                 {
@@ -114,8 +115,9 @@ describe('what „Moje mapy” lists', () => {
       },
     );
     expect(
-      shelf.maps.map(({ name, kind, width, height, players, bytes, copyOf, open, missing }) => ({
+      shelf.maps.map(({ name, version, kind, width, height, players, bytes, copyOf, open, missing }) => ({
         name,
+        version,
         kind,
         width,
         height,
@@ -128,6 +130,7 @@ describe('what „Moje mapy” lists', () => {
     ).toEqual([
       {
         name: 'Dolina',
+        version: { label: '4.0', changed: true },
         kind: 'skirmish',
         width: 120,
         height: 80,
@@ -139,6 +142,7 @@ describe('what „Moje mapy” lists', () => {
       },
       {
         name: 'Wąwóz',
+        version: null,
         kind: 'scenario',
         width: 120,
         height: 80,
@@ -150,6 +154,7 @@ describe('what „Moje mapy” lists', () => {
       },
       {
         name: 'Bez źródła',
+        version: null,
         kind: 'scenario',
         width: 120,
         height: 80,

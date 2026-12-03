@@ -177,7 +177,8 @@ function metaText(map: MapContent, identity: Identity): string {
   return writeMapDocument(MetaDocument, { ...map.meta, identity });
 }
 
-function storedIdentity(stored: StoredMap): Identity {
+/** The identity of the map `stored` holds. */
+export function storedIdentity(stored: StoredMap): Identity {
   const text = stored.documents.meta;
   if (text === undefined) throw new Error('save: the store holds no meta document');
   return MetaDocument.parse(JSON.parse(text)).identity;

@@ -1,5 +1,6 @@
 import { playerSwatchHex } from '../../../catalog/roster.js';
 import { refusalNaming, refusalText } from '../../../content/map/refusal-text.js';
+import { mapVersionText } from '../../../content/map/version-text.js';
 import type { LocalizedMapString } from '../../../game/map/strings.js';
 import {
   type MapTextLanguageControl,
@@ -106,6 +107,23 @@ export function refusedReason(item: MapSelectItem): string | null {
     refusals: [{ reason: 'version.newer', params: { release: refused.release } }],
     omitted: 0,
   });
+}
+
+/** The version a map's author named, as it stands beside the title; null for a map without one. */
+export function versionLabel(item: MapSelectItem): string | null {
+  return item.version === undefined
+    ? null
+    : mapVersionText(item.version, messages().mainMenu.mapSelect.versionChanged);
+}
+
+/** {@link versionLabel} as the element after a map's title; null for a map without one. */
+export function versionElement(item: MapSelectItem): HTMLElement | null {
+  const label = versionLabel(item);
+  if (label === null) return null;
+  const version = document.createElement('span');
+  version.className = 'main-menu__map-version';
+  version.textContent = label;
+  return version;
 }
 
 /** The tag elements of {@link mapTags}. */
@@ -275,7 +293,8 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
     actions,
     show(item) {
       card.hidden = false;
-      name.textContent = item.title;
+      const version = versionElement(item);
+      name.replaceChildren(item.title, ...(version === null ? [] : [version]));
       tags.replaceChildren(...tagElements(item));
       tags.hidden = tags.childElementCount === 0;
       showRefusal(refusal, item);

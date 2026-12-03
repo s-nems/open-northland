@@ -4,6 +4,8 @@ import {
   MAP_TYPE,
   MAX_AUTHOR_CHARS,
   MAX_SUB_MAPS,
+  MAX_VERSION_LABEL_CHARS,
+  type MapListedVersion,
   MapMusic,
   OriginalGame,
   RoomDefaults,
@@ -23,8 +25,7 @@ export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
 /** The longest source folder or archive path a converted original names. */
 export const MAX_SOURCE_FOLDER_CHARS = 1024;
-/** The longest version label an author gives a map. */
-export const MAX_VERSION_LABEL_CHARS = 64;
+export { MAX_VERSION_LABEL_CHARS };
 
 /** The game's version string. */
 export const Release = z.string().regex(RELEASE_PATTERN);
@@ -173,12 +174,8 @@ export function listedForMultiplayer(types: readonly ListingType[]): boolean {
   return types.some((type) => MULTIPLAYER_LISTINGS.has(type));
 }
 
-/** A map's version as a reader shows it: the author's label, and whether the map changed since it was
- *  given ("4.0 + changes"). */
-export interface MapVersion {
-  readonly label: string;
-  readonly changed: boolean;
-}
+/** A map's version as a reader shows it, as the map lists carry it. */
+export type MapVersion = MapListedVersion;
 
 /** The version `meta` names, or undefined for a map its author gave none. */
 export function mapVersion({ identity }: Pick<MetaDocument, 'identity'>): MapVersion | undefined {

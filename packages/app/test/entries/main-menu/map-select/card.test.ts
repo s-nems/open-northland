@@ -14,6 +14,7 @@ import {
   modeTagLabel,
   narrationLabel,
   narratorBadge,
+  versionLabel,
 } from '../../../../src/entries/main-menu/map-select/card.js';
 import { mapItem, sceneItem } from '../../../../src/entries/main-menu/map-select/model.js';
 import { LOCALE_CODES, messages, setActiveLocale } from '../../../../src/i18n/index.js';
@@ -154,5 +155,16 @@ describe('credit and game type lines', () => {
     expect(tag).toContain(`${lobby.mapModeOriginal}, Ragnarök`);
     expect(modeTagLabel(mode)).toContain('Ragnarök');
     expect(modeTagLabel(mapItem(entry()))).toBeNull();
+  });
+});
+
+describe('version label', () => {
+  it("shows the author's label after the title, with the changes made since it was given", () => {
+    const { mapSelect } = messages().mainMenu;
+    expect(versionLabel(mapItem({ ...entry(), version: { label: '4.0', changed: false } }))).toBe('4.0');
+    expect(versionLabel(mapItem({ ...entry(), version: { label: '4.0', changed: true } }))).toBe(
+      mapSelect.versionChanged.replace('{label}', '4.0'),
+    );
+    expect(versionLabel(mapItem(entry()))).toBeNull();
   });
 });

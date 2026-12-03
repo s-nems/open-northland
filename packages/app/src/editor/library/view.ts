@@ -153,6 +153,7 @@ export function createLibrary(deps: LibraryDeps): Library {
 
   const cardWords = (): CardWords => ({
     words: own,
+    versionChanged: deps.words.versions.changed,
     tag,
     now: new Date(deps.now()),
   });

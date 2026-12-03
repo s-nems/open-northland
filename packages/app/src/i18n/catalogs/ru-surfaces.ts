@@ -110,6 +110,7 @@ export const ruSurfaces = {
       author: 'Автор: {author}',
       modeTag: 'Тип игры: {mode}',
       modeTags: 'Типы игры: {modes}',
+      versionChanged: '{label} + изменения',
       originalGames: { asgard: 'Врата Асгарда', northland: 'Северные земли', wonder: 'Восьмое чудо света' },
       narratedLanguageNames: {
         pol: 'польский',

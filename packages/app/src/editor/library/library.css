@@ -65,6 +65,12 @@
   font-size: 17px;
   overflow-wrap: anywhere;
 }
+.on-hud .editor-card__version {
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+}
 .on-hud .editor-card__line,
 .on-hud .editor-card__copy {
   margin: 0;

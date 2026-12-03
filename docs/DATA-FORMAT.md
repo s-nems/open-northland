@@ -171,7 +171,9 @@ installed from the catalogue, and `unknown` for anything else, a loose `Data/map
 menu lists a map from these is the menu's rule (`map-select-model.ts`). A map with joined sub-maps
 carries `joined`: `mainFingerprint`, its fingerprint when converted without joining, and each
 sub-map's `id` with its separate `mapId` and `folder`, so a catalogue copy converted that way still
-matches it.
+matches it. A map whose meta document names a version (`identity.version`) carries `version`: its
+`label` and `changed`, set when the map's revision moved past the one the label was given at; the
+lists show it beside the title and nothing branches on it.
 
 The map's title and description (meta `title` and `description`, `/maps-index` `name` and
 `description`) and each roster seat's `name` (a texts-document text the script names, and

@@ -110,6 +110,7 @@ export const deSurfaces = {
       author: 'Autor: {author}',
       modeTag: 'Spieltyp: {mode}',
       modeTags: 'Spieltypen: {modes}',
+      versionChanged: '{label} + Änderungen',
       originalGames: {
         asgard: 'Die Tore Asgards',
         northland: 'Reise nach Nordland',

@@ -92,6 +92,7 @@ export const enSurfaces = {
       author: 'Author: {author}',
       modeTag: 'Game type: {mode}',
       modeTags: 'Game types: {modes}',
+      versionChanged: '{label} + changes',
       originalGames: {
         asgard: 'The Gates of Asgard',
         northland: 'Northland',

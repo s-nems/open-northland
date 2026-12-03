@@ -92,6 +92,7 @@ export const chsSurfaces = {
       author: '作者：{author}',
       modeTag: '游戏类型：{mode}',
       modeTags: '游戏类型：{modes}',
+      versionChanged: '{label} + 更改',
       originalGames: { asgard: '仙宫之门', northland: '北国风云', wonder: '第八世界奇迹' },
       narratedLanguageNames: {
         pol: '波兰语',

@@ -12,6 +12,7 @@ import {
   type LoweringRows,
   lowerScript,
   mapRulesFingerprint,
+  mapVersion,
   type ScriptDocument,
   ScriptNotLowered,
   type SubMapRules,
@@ -101,6 +102,7 @@ function listedMap(
   const players = script === null ? [] : mapLobbySlots(script);
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
+  const version = mapVersion(meta);
   return {
     id: meta.header.map,
     fingerprint,
@@ -129,6 +131,7 @@ function listedMap(
         }),
     ...(meta.origin.kind === 'original' && meta.origin.game !== undefined ? { game: meta.origin.game } : {}),
     ...(meta.author === undefined ? {} : { author: meta.author.name }),
+    ...(version === undefined ? {} : { version }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
 }

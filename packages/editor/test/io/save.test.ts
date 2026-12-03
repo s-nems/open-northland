@@ -184,6 +184,17 @@ describe('saving a map', () => {
     expect(save.index.fingerprint).toBe(save.saved.fingerprint);
   });
 
+  it('lists the version the stored map names, changed once a later save writes', () => {
+    const { model, first } = storedFixture();
+    expect(first.index.version).toBeUndefined();
+    const named = saved(saveMap(model, [], first.saved, { ...DEPS, label: '4.0' }));
+    expect(named.index.version).toEqual({ label: '4.0', changed: false });
+    const since = model.generation;
+    raise(model, null, 30);
+    const later = saved(saveMap(model, model.edited(since), named.saved, DEPS));
+    expect(later.index.version).toEqual({ label: '4.0', changed: true });
+  });
+
   it('keeps a stored map it does not change as it is', () => {
     const { model, first } = storedFixture();
     const since = model.generation;

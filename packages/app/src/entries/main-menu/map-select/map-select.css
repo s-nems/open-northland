@@ -206,6 +206,13 @@
   stroke-linejoin: round;
 }
 
+/* The version its author named, right after a map's name and quieter than it. */
+.main-menu__map-version {
+  margin-left: calc(var(--u) * 10);
+  font-weight: 400;
+  color: rgba(180, 205, 200, 0.75);
+}
+
 /* A word after a map's name: „Z edytora”, and why a refused map does not play. */
 .main-menu__map-tag {
   display: inline-block;
@@ -269,6 +276,15 @@
 
 .main-menu__map-row-name > :not(.main-menu__map-row-title) {
   flex: none;
+}
+
+/* A long version label gives way after the title, before the tags. */
+.main-menu__map-row-name > .main-menu__map-version {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The original game a map comes from: its logo at the row's end, across both lines, so the marks

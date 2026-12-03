@@ -34,6 +34,7 @@ import {
   type SaveStamp,
   type StoredMap,
   saveDocuments,
+  storedIdentity,
 } from './save-documents.js';
 
 /** A map as its store holds it between two saves. */
@@ -130,7 +131,14 @@ export function saveMap(
     assets,
     suffixes: [...storedTexts(stored).keys(), ...stays],
     saved: { stored, assets: listed, fingerprint, ...(preview === null ? {} : { preview: preview.suffix }) },
-    index: listingRow(map, fingerprint, deps.content, preview?.suffix ?? null),
+    // The row names the version the stored identity holds, which a save writes and the model never.
+    index: listingRow(
+      map,
+      { ...map.meta, identity: storedIdentity(stored) },
+      fingerprint,
+      deps.content,
+      preview?.suffix ?? null,
+    ),
     languages: textLanguages(map.main.texts),
   };
 }
@@ -215,6 +223,7 @@ function rulesFingerprint(map: MapContent): string {
  *  where it has none of its own. */
 function listingRow(
   map: MapContent,
+  meta: MetaDocument,
   fingerprint: string,
   content: LoweringRows,
   preview: MapFileSuffix | null,
@@ -222,7 +231,7 @@ function listingRow(
   return ownMapsIndexRow(
     {
       script: map.main.script,
-      documents: { meta: map.meta, texts: map.main.texts, briefing: map.main.briefing },
+      documents: { meta, texts: map.main.texts, briefing: map.main.briefing },
       content,
     },
     fingerprint,

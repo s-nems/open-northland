@@ -91,6 +91,7 @@ export const plSurfaces = {
       author: 'Autor: {author}',
       modeTag: 'Rodzaj gry: {mode}',
       modeTags: 'Rodzaje gry: {modes}',
+      versionChanged: '{label} + zmiany',
       originalGames: { asgard: 'Bramy Asgardu', northland: 'Wyprawa na Północ', wonder: 'Ósmy Cud Świata' },
       narratedLanguageNames: {
         pol: 'polski',

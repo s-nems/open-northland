@@ -1,3 +1,4 @@
+import { mapVersionText } from '../../content/map/version-text.js';
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { countText, formatMessage } from '../../i18n/index.js';
@@ -11,6 +12,8 @@ type LibraryWords = EditorMessages['library'];
 /** The texts a card writes with: the library's words, and the reader's language tag and clock. */
 export interface CardWords {
   readonly words: LibraryWords;
+  /** How a version changed since its label was given reads: „{label} + zmiany”. */
+  readonly versionChanged: string;
   readonly tag: string;
   readonly now: Date;
 }
@@ -49,9 +52,14 @@ function line(className: string, text: string): HTMLElement {
   return node;
 }
 
-function heading(name: string | null, words: LibraryWords): HTMLElement {
+function heading(name: string | null, words: LibraryWords, version: string | null = null): HTMLElement {
   const title = element('h3', 'editor-card__name');
   write(title, name === null ? words.unnamed : shownMapText(name));
+  if (version !== null) {
+    const label = element('span', 'editor-card__version');
+    write(label, version);
+    title.append(' ', label);
+  }
   return title;
 }
 
@@ -93,7 +101,8 @@ export function mapCardElement(
     dated(card.savedAt, text),
     formatMessage(words.size, { size: mibText(card.bytes) }),
   ];
-  root.append(heading(card.name, words), line('editor-card__line', facts.join(' · ')));
+  const version = card.version === null ? null : mapVersionText(card.version, text.versionChanged);
+  root.append(heading(card.name, words, version), line('editor-card__line', facts.join(' · ')));
   if (card.copyOf !== null)
     root.append(
       line(

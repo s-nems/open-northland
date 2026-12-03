@@ -1,4 +1,9 @@
-import { MapsIndexEntry, type MapText, type MapTextLanguage } from '@open-northland/data';
+import {
+  type MapListedVersion,
+  MapsIndexEntry,
+  type MapText,
+  type MapTextLanguage,
+} from '@open-northland/data';
 import type { MapKind } from '@open-northland/editor/players';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/map-format';
 import { type InstalledMapRecord, inBin } from '../../content/map-source/installed.js';
@@ -18,6 +23,8 @@ export interface MapCard {
   readonly record: InstalledMapRecord;
   /** The map's name in the reader's language, or null for one without a name. */
   readonly name: string | null;
+  /** The version its author named, as its last save stored it. */
+  readonly version: MapListedVersion | null;
   readonly kind: MapKind;
   readonly width: number;
   readonly height: number;
@@ -125,6 +132,7 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
     maps.push({
       record,
       name: nameOf(record),
+      version: record.index.version ?? null,
       kind: record.index.mapTypes?.includes(multiplayer) === true ? 'skirmish' : 'scenario',
       width: facts.width,
       height: facts.height,

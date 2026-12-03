@@ -1,4 +1,5 @@
 import type {
+  MapListedVersion,
   MapProvenance,
   MapSeatRelation,
   MapsIndexEntry,
@@ -107,6 +108,8 @@ export interface MapSelectItem {
   readonly game?: OriginalGame;
   /** Who made the map, when its folder says. */
   readonly author?: string;
+  /** The version its author named, shown beside the title. */
+  readonly version?: MapListedVersion;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: RoomDefaults;
   /** The modes {@link foldMapModes} attached to this base map, by name. */
@@ -153,6 +156,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(mode === undefined ? {} : { mode }),
     ...(entry.game === undefined || entry.provenance?.kind !== 'mod' ? {} : { game: entry.game }),
     ...(entry.author === undefined ? {} : { author: entry.author }),
+    ...(entry.version === undefined ? {} : { version: entry.version }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
     modes: [],
   };

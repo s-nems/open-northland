@@ -11,6 +11,7 @@ import {
   paintMapThumb,
   refusedReason,
   tagElements,
+  versionElement,
 } from './card.js';
 import { gameLogoBadge } from './game-logo.js';
 import {
@@ -212,6 +213,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     rowTitle.className = 'main-menu__map-row-title';
     rowTitle.textContent = item.title;
     rowName.append(rowTitle);
+    const version = versionElement(item);
+    if (version !== null) rowName.append(version);
     const narrator = narratorBadge(item);
     if (narrator !== null) rowName.append(narrator);
     if (item.tutorialStep === 1) {

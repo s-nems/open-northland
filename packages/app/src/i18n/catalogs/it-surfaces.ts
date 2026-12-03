@@ -107,6 +107,7 @@ export const itSurfaces = {
       author: 'Autore: {author}',
       modeTag: 'Tipo di partita: {mode}',
       modeTags: 'Tipi di partita: {modes}',
+      versionChanged: '{label} + modifiche',
       originalGames: {
         asgard: 'Le porte di Asgard',
         northland: 'Northland',

@@ -35,6 +35,17 @@ export const MapSeatRelation = z.strictObject({
 export type MapSeatRelation = z.infer<typeof MapSeatRelation>;
 export type MapSeatStance = MapSeatRelation['stance'] | 'neutral';
 
+/** The longest version label an author gives a map, in characters. */
+export const MAX_VERSION_LABEL_CHARS = 64;
+
+/** A map's version as its lists show it: the author's label, and whether the map changed since it was
+ *  given ("4.0 + changes"). Shown, never branched on. */
+export const MapListedVersion = z.strictObject({
+  label: z.string().min(1).max(MAX_VERSION_LABEL_CHARS),
+  changed: z.boolean(),
+});
+export type MapListedVersion = z.infer<typeof MapListedVersion>;
+
 /** A hex SHA-256: a map's `mapRulesFingerprint`, or the `roomRulesFingerprint` a room names it by. */
 export const MAP_FINGERPRINT = /^[a-f0-9]{64}$/;
 
@@ -66,6 +77,8 @@ export const MapsIndexEntry = z.strictObject({
   mode: MapMeta.shape.mode,
   game: MapMeta.shape.game,
   author: MapMeta.shape.author,
+  /** The version its meta document names; absent for a map its author gave none. */
+  version: MapListedVersion.optional(),
   roomDefaults: MapMeta.shape.roomDefaults,
   /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion
    *  that keeps them apart lists it, and each sub-map with the id and folder it has apart. */
