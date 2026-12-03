@@ -19,7 +19,6 @@ import {
   setLine,
   slotPick,
   slotValue,
-  startedSlot,
   switchedSlot,
   type TextScriptEdit,
   TRAIT_PRESETS,
@@ -475,7 +474,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const family = familyOf(slot.list === 'conditions' ? 'goals' : 'results', slot.line.kind);
     if (family === null) return [];
     const entries: ChoiceEntry[] = family.kinds.map((kind) => {
-      const switched = startedSlot(switchedSlot(slot, kind, names), scope.script);
+      const switched = switchedSlot(slot, kind, scope.script);
       const sentence =
         switched.list === 'conditions'
           ? goalSentence(switched.line, reading.context)
@@ -487,12 +486,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           edit(target, (now) =>
             kind === now.line.kind
               ? null
-              : setLine(
-                  scope.script,
-                  target.rule,
-                  target.index,
-                  startedSlot(switchedSlot(now, kind, names), scope.script),
-                ),
+              : setLine(scope.script, target.rule, target.index, switchedSlot(now, kind, scope.script)),
           ),
       };
     });

@@ -376,11 +376,11 @@ function keeps(slot: SlotLine, from: LineField, next: SlotLine, to: LineField): 
 }
 
 /**
- * `slot` switched to `kind`, another kind of its family: a new line of `kind` that keeps the value of
- * each field of the same name and value, as a seat or a count; the rest start as a new line's do.
- * Throws for a kind outside the line's family.
+ * `slot` switched to `kind`, another kind of its family, in `script`: a new line of `kind` that keeps
+ * the value of each field of the same name and value, as a seat or a count; the rest start as a new
+ * line's do ({@link startedSlot}). Throws for a kind outside the line's family.
  */
-export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, names: SeatTribes): Slot {
+export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, script: ScriptDocument): Slot {
   const table = slot.list === 'conditions' ? 'goals' : 'results';
   if (familyOf(table, slot.line.kind)?.kinds.includes(kind) !== true)
     throw new Error(`rules: a ${slot.line.kind} line does not switch to ${kind}`);
@@ -397,7 +397,7 @@ export function switchedSlot<Slot extends SlotLine>(slot: Slot, kind: string, na
     const value = storedIn(slot.line, to.name);
     if (from !== undefined && value !== null && keeps(slot, from, next, to)) kept[to.name] = value;
   }
-  return filledSlot(next, kept, names);
+  return startedSlot(filledSlot(next, kept, seatTribesOf(script)), script);
 }
 
 /**

@@ -9,11 +9,14 @@ import {
   slotPick,
   switchedSlot,
 } from '../../src/rules/slots.js';
+import { playersScript, seatRow } from '../fixtures/players.js';
 
 const action = (line: ActionLine): SlotLine => ({ list: 'actions', line });
 const condition = (line: ConditionLine): SlotLine => ({ list: 'conditions', line });
 /** Seat 0 plays the vikings and seat 1 the franks. */
 const names = { seatTribe: (seat: number) => ['viking', 'frank'][seat] };
+/** The same seats, both the computer's. */
+const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red', { tribe: 'frank' })] });
 
 describe('what a slot takes', () => {
   it('reads a tribe beside a seat as a civilization and a tribe on its own as an animal species', () => {
@@ -160,13 +163,13 @@ describe('a slot edit', () => {
 describe('a line switched within its family', () => {
   it('keeps each value of a field of the same name and value, the rest starting as a new line', () => {
     const counted = condition({ kind: 'personCount', seat: 1, job: 'carrier', count: 4, into: 'gp2' });
-    expect(switchedSlot(counted, 'soldierCount', names).line).toEqual({
+    expect(switchedSlot(counted, 'soldierCount', script).line).toEqual({
       kind: 'soldierCount',
       seat: 1,
       count: 4,
     });
     // A group of people does not name buildings, so the count starts at keep.
-    expect(switchedSlot(counted, 'buildingCount', names).line).toEqual({
+    expect(switchedSlot(counted, 'buildingCount', script).line).toEqual({
       kind: 'buildingCount',
       seat: 1,
       houseType: null,
@@ -174,7 +177,7 @@ describe('a line switched within its family', () => {
       into: 'keep',
     });
     // An animal's seat may be the wild one, so a player's seat stays behind.
-    expect(switchedSlot(counted, 'animalCount', names).line).toMatchObject({ seat: null, count: 4 });
+    expect(switchedSlot(counted, 'animalCount', script).line).toMatchObject({ seat: null, count: 4 });
   });
 
   it('keeps a point and a seat with its tribe, but not an object a chest cannot show', () => {
@@ -184,17 +187,30 @@ describe('a line switched within its family', () => {
       tribe: 'viking',
       point: 'p1',
     } as ActionLine);
-    expect(switchedSlot(people, 'spawnVehicle', names).line).toMatchObject({
+    expect(switchedSlot(people, 'spawnVehicle', script).line).toMatchObject({
       seat: 1,
       tribe: 'viking',
       point: 'p1',
     });
     const tree = action({ ...blankResult('placeObject'), point: 'p1', object: 'tree' } as ActionLine);
-    expect(switchedSlot(tree, 'placeChest', names).line).toMatchObject({ point: 'p1', object: null });
+    expect(switchedSlot(tree, 'placeChest', script).line).toMatchObject({ point: 'p1', object: null });
+  });
+
+  it('starts a field the line had not as a new line does, on the one seat a person plays', () => {
+    const grouped = condition({ kind: 'goodsAmountInGroup', group: null, good: 'wood', amount: 5 });
+    const played = playersScript({
+      seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { tribe: 'frank' })],
+    });
+    expect(switchedSlot(grouped, 'goodsAmount', played).line).toEqual({
+      kind: 'goodsAmount',
+      seat: 0,
+      good: 'wood',
+      amount: 5,
+    });
   });
 
   it('refuses a kind outside the line family', () => {
-    expect(() => switchedSlot(condition(blankGoal('soldierCount')), 'ruleActive', names)).toThrow(
+    expect(() => switchedSlot(condition(blankGoal('soldierCount')), 'ruleActive', script)).toThrow(
       'does not switch',
     );
   });
