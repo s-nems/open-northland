@@ -106,6 +106,8 @@ export const mapFile = {
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',
     neverHolds:
       'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
+    keptGroups:
+      'Conteggi di veicoli ed edifici che davano ai contati il gruppo 12345, ora contano senza cambiare gruppo, quindi i contati restano nei loro gruppi: {count}.',
     roundedTimes:
       'Tempi dei piani del computer che non cadevano su un secondo intero, arrotondati al secondo più vicino: {count}.',
     ok: 'OK',

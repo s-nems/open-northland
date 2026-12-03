@@ -122,6 +122,17 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toMatchObject({ neededOne: 2, clampedValue: 4, unsignedMask: 1 });
   });
 
+  it('stores an end with a film past the campaign film slots as the end without a film', () => {
+    const lifted = liftIni(
+      ruleOf('result "Mission quit and play video" 15', 'result "Mission quit and play video" 16'),
+    );
+    expect(lifted.document.folders[0]?.rules[0]?.actions).toEqual([
+      { kind: 'endMapWithFilm', film: 15 },
+      { kind: 'endMap' },
+    ]);
+    expect(lifted.report.changed).toEqual({ filmlessEnd: 1 });
+  });
+
   it('stores a spawned unit the content plays as another, and a retired trade as its replacement', () => {
     const lifted = liftIni(
       ruleOf(
@@ -255,6 +266,18 @@ describe('typed lines', () => {
     expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5']);
   });
 
+  it('stores the number `keep` names on a vehicle or building count as `keep`, its matches kept in their groups', () => {
+    const lifted = liftIni(
+      ruleOf('goal "BuildVehicles" 0 "oxcart" 1 12345', 'goal "BuildHouses" 0 "viking home" 1 12345'),
+    );
+    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
+      { kind: 'vehicleCount', seat: 0, vehicleType: 'oxcart', count: 1, into: 'keep' },
+      { kind: 'buildingCount', seat: 0, houseType: 'home_level_00', count: 1, into: 'keep' },
+    ]);
+    expect(lifted.report.changed).toEqual({ keptGroups: 2 });
+    expect(lifted.document.groups).toEqual([]);
+  });
+
   it('gives the animals and the buildings a number names each a group of their own', () => {
     const { document } = liftIni(
       ruleOf('goal "AnimalsDied" 7', 'goal "AnimalsDied" 8', 'goal "HousesDied" 8', 'goal "HousesDied" 9'),
@@ -353,8 +376,8 @@ describe('a line no typed line holds', () => {
     ],
     [
       'valueOutOfRange',
-      'result "Mission quit and play video" 16',
-      ['Mission quit and play video', '16'],
+      'result "Mission quit and play video" -1',
+      ['Mission quit and play video', '-1'],
       'dropped',
     ],
     // Nothing carries such a number, so nothing of the group is left.

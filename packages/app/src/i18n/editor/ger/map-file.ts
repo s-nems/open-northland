@@ -108,6 +108,8 @@ export const mapFile = {
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',
     neverHolds:
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
+    keptGroups:
+      'Zählungen von Fahrzeugen und Gebäuden, die den Gezählten die Gruppe 12345 gaben, zählen jetzt ohne Umgruppieren, die Gezählten bleiben also in ihren Gruppen: {count}.',
     roundedTimes:
       'Zeiten aus Computerplänen, die zwischen zwei vollen Sekunden lagen, auf die nächste Sekunde gerundet: {count}.',
     ok: 'OK',

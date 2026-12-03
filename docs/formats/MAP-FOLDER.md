@@ -58,7 +58,7 @@ the editor numbers it.
 
 **Typed rows.** A `goal` or
 `result` line becomes its opcode's kind ([MISSIONS.md](MISSIONS.md) "Kinds of the map format"). These
-change form as the game reads them; only `roundedTime` changes play:
+change form as the game reads them; only `roundedTime` and `keptGroups` change play:
 
 | Source | Stored |
 | --- | --- |
@@ -69,6 +69,8 @@ change form as the game reads them; only `roundedTime` changes play:
 | `ChangeAnimalPlayerIdInArea` amount below 1 | `'all'` |
 | `SetAnimal` of a job neither `adult_animal` nor `baby_animal` | `'adult'` (`grownAnimal`): the game spawns it grown |
 | group number 0 | `'none'` where the line gives a group to what it makes, counts or renumbers; where it reads a group, the untagged group of the field's kind (`'untaggedPeople'`, `'untaggedVehicles'`, `'untaggedBuildings'`, `'untaggedAnimals'`), every unit of that kind never given a group |
+| `BuildVehicles` or `BuildHouses` of group 12345 | `'keep'` (`keptGroups`). Approximation: the original gives the matches number 12345, which takes them out of their groups and which no group id holds; here they stay in their groups |
+| `Mission quit and play video` of a film past 15 | `endMap` (`filmlessEnd`): play finds no such film and ends the map without one |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
 | a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
 | `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
@@ -102,6 +104,9 @@ signal or tribute.
   ([MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other becomes
   `never`. Approximation, none in shipped maps: `GoodsInHouses` and `GoodsInVehicles` asking for
   none of a recordless good hold once their group has a member.
+- Group 12345, which a count's `'keep'` lowers to, is no group id: a line naming it other than as a
+  count's group is resolved as `valueOutOfRange`. `HumansDied`, `VehiclesDied`, `HousesDied` and
+  `AnimalsDied` of it become `always`, any other condition `never`, and an action is left out.
 
 | `UntypedReason` | The line has |
 | --- | --- |

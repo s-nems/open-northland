@@ -104,7 +104,8 @@ export interface ResolvedLine {
   readonly became: 'dropped' | 'always' | 'never';
 }
 
-/** What a typed row holds differently from its source. Only `roundedTime` changes play. */
+/** What a typed row holds differently from its source. Only `roundedTime` and `keptGroups` change
+ *  play. */
 export type ChangeKind =
   /** A line with fewer or more tokens than its opcode reads: missing ones read 0, surplus ones go. */
   | 'tokenCount'
@@ -128,6 +129,12 @@ export type ChangeKind =
   /** A group number 0 on a line that makes or marks, stored as `none`; a marker sent to the origin,
    *  stored as `clear`; an animal handover of no limit, stored as `all`. */
   | 'namedForm'
+  /** A vehicle or building count giving its matches group 12345, which no group id holds: stored as
+   *  `keep`, so the matches stay in their groups instead of leaving them. */
+  | 'keptGroups'
+  /** An end with a film past the campaign's film slots, which play ends without a film: stored as
+   *  `endMap`. */
+  | 'filmlessEnd'
   /** A computer soldier count asking for none, which holds at once: stored as `always`. */
   | 'heldAtOnce'
   /** A `not` or `either` condition with more slots than the game reads. */

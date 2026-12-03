@@ -1,5 +1,6 @@
 import {
   ANIMAL_AGE_JOBS,
+  CAMPAIGN_FILM_SLOTS,
   decodeOriginalGoal,
   decodeOriginalResult,
   KEEP_GROUP_NUMBER,
@@ -106,6 +107,15 @@ const HOLD_FOR_NO_AMOUNT: ReadonlySet<string> = new Set([
   'NumberOfGoodsTraded',
 ]);
 const AMOUNT_PARAM = 'amount';
+/** The fields of a count whose group may be `keep`. */
+const KEEPS_GROUPS: ReadonlySet<LineValue> = new Set([
+  'newPeopleOrKeep',
+  'newVehiclesOrKeep',
+  'newBuildingsOrKeep',
+]);
+/** The kind of an end with a film, and of the end without one. */
+const END_WITH_FILM = 'endMapWithFilm';
+const END = 'endMap';
 
 /**
  * Whether the game always meets a condition no typed line holds: one whose name it does not know
@@ -273,9 +283,12 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
         draft.changes.push('namedForm');
         return 'none';
       }
-      // Only the people count leaves its matches' groups at this number; the vehicle and building
-      // counts stamp it, which no group id holds.
-      if (field.value === 'newPeopleOrKeep' && number === KEEP_GROUP_NUMBER) return 'keep';
+      // The people count leaves its matches' groups at this number. The vehicle and building counts
+      // stamp it, which no group id holds: stored as `keep` by approximation (`keptGroups`).
+      if (KEEPS_GROUPS.has(field.value) && number === KEEP_GROUP_NUMBER) {
+        if (field.value !== 'newPeopleOrKeep') draft.changes.push('keptGroups');
+        return 'keep';
+      }
       return registry.group(kind, number);
     }
     case 'group':
@@ -368,6 +381,9 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
     case 'infoLine':
       return value;
     case 'film':
+      // A film past the campaign's slots is the plain end `filmlessEnd` makes of the line; one below 0
+      // is refused by the line's schema.
+      return numberOf(value);
     case 'overlay':
     case 'tint':
       if (!LINE_VALUES[field.value].safeParse(value).success) throw new Unstorable('valueOutOfRange');
@@ -424,6 +440,17 @@ function chestPlaced(context: LineContext, line: Readonly<Record<string, unknown
 }
 
 /**
+ * An end with a film past the campaign's film slots as the end without a film it plays as: play finds
+ * no such film and ends the map. Any other line as it is.
+ */
+function filmlessEnd(draft: LineDraft, line: Readonly<Record<string, unknown>>) {
+  const { kind, film } = line;
+  if (kind !== END_WITH_FILM || typeof film !== 'number' || film < CAMPAIGN_FILM_SLOTS) return line;
+  draft.changes.push('filmlessEnd');
+  return { kind: END };
+}
+
+/**
  * `decoded` with the range of the one area field of `pick` shortened by the rings the opcode falls
  * short of it by, the circle the line stores; a range inside them acts as none does.
  */
@@ -456,7 +483,9 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
   for (const field of pick.fields) stored[field.name] = storedValue(context, draft, field, read);
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
-  const parsed = (goal ? ConditionLine : ActionLine).safeParse(chestPlaced(context, stored));
+  const parsed = (goal ? ConditionLine : ActionLine).safeParse(
+    filmlessEnd(draft, chestPlaced(context, stored)),
+  );
   if (!parsed.success) throw new Unstorable('valueOutOfRange');
   if (mismatches.length > 0) draft.changes.push('tokenCount');
   return parsed.data;

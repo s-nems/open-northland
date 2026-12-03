@@ -32,7 +32,7 @@ const EVERY_LOSS: ScriptLiftReport = {
     undecodedLine: 40,
     pairOfOneSeat: 1,
   },
-  changed: { ruleNeverHolds: 2, tokenCount: 5 },
+  changed: { ruleNeverHolds: 2, tokenCount: 5, keptGroups: 1, filmlessEnd: 1 },
 };
 
 /** The rows the conversion's check gives a model of the fixture. */
@@ -67,7 +67,11 @@ describe('the notes of a converted map', () => {
       { kind: 'missingPages', count: 1 },
     ]);
     // The fixture's terrain has a painted road.
-    expect(notes.changed).toEqual([{ kind: 'roads' }, { kind: 'neverHolds', count: 2 }]);
+    expect(notes.changed).toEqual([
+      { kind: 'roads' },
+      { kind: 'neverHolds', count: 2 },
+      { kind: 'keptGroups', count: 1 },
+    ]);
     const rows = rowsOf(notes);
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([
       ['warning', 'rules.convertedLines', { key: 'check.conversion.resolvedLines', params: { count: 3 } }],

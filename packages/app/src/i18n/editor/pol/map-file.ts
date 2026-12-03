@@ -98,6 +98,8 @@ export const mapFile = {
     roads: 'Namalowane drogi są teraz drogami, po których chodzą osadnicy.',
     neverHolds:
       'Reguły, których warunku gra nigdy nie spełnia, zapisane jako reguły, które nigdy nie zachodzą: {count}.',
+    keptGroups:
+      'Liczenia wehikułów i budynków, które dawały policzonym grupę 12345, teraz liczą bez zmiany grup, więc policzone zostają w swoich grupach: {count}.',
     roundedTimes:
       'Czasy z planów komputera, które nie wypadały w pełnej sekundzie, zaokrąglone do najbliższej sekundy: {count}.',
     ok: 'OK',

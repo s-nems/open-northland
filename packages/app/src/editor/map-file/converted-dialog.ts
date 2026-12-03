@@ -56,6 +56,7 @@ function changeText(change: ConversionChange, words: EditorMessages): string {
     case 'siegeLeftOut':
       return words.rules.addons.siege.leftOut;
     case 'neverHolds':
+    case 'keptGroups':
     case 'roundedTimes':
       return formatMessage(own[change.kind], { count: change.count });
   }
