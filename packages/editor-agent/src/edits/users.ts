@@ -5,11 +5,10 @@ import {
   RESULT_FIELDS,
   type Rule,
   type RuleId,
-  type ScriptDocument,
   storedIn,
   type TextId,
 } from '@open-northland/map-format';
-import { type Batch, storedRules } from './batch.js';
+import { type Batch, ruleIn } from './batch.js';
 import type { Draft, Touch } from './handler.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 
@@ -135,8 +134,6 @@ function namingRows(rule: Rule, id: string, own: ReturnType<typeof ownGroups>) {
     .map((row) => row.index);
   return { conditions: conditions.reverse(), actions: actions.reverse() };
 }
-
-const ruleIn = (script: ScriptDocument, id: RuleId): Rule | undefined => storedRules(script).get(id)?.rule;
 
 /**
  * Removes from `draft` every line of rules `rules` that names `id`, through the editor's line deletion:

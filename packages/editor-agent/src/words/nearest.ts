@@ -44,3 +44,36 @@ export function nearestIds(
   scored.sort((a, b) => Number(b.sameKind) - Number(a.sameKind) || a.score - b.score || a.order - b.order);
   return scored.slice(0, count).map(({ id }) => id);
 }
+
+/** A thing a field may name: its id and the author's label. */
+export interface NamedThing {
+  readonly id: string;
+  readonly label?: string | undefined;
+}
+
+/** `p1 "Plaża"`: an id with its label. */
+const thingText = ({ id, label }: NamedThing): string =>
+  label === undefined ? id : `${id} ${JSON.stringify(label)}`;
+
+/** How far `thing` stands from `written`: by number where both are ids of one prefix, else by the
+ *  letters of its id or label. */
+function distance(written: string, thing: NamedThing): number {
+  const a = ID_PARTS.exec(written);
+  const b = ID_PARTS.exec(thing.id);
+  if (a !== null && b !== null && a[1] === b[1]) return Math.abs(Number(a[2]) - Number(b[2]));
+  const near = Math.max(similarity(written, thing.id), similarity(written, thing.label ?? ''));
+  return Number.MAX_SAFE_INTEGER * (1 - near);
+}
+
+/** The `count` things nearest to `written`, as ids with their labels. */
+export function nearestThings(
+  written: string,
+  things: Iterable<NamedThing>,
+  count = NEAREST_COUNT,
+): string[] {
+  return [...things]
+    .map((thing, order) => ({ thing, order, far: distance(written, thing) }))
+    .sort((a, b) => a.far - b.far || a.order - b.order)
+    .slice(0, count)
+    .map(({ thing }) => thingText(thing));
+}

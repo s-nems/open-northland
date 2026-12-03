@@ -1,11 +1,11 @@
 import { freeId } from '@open-northland/editor/model';
 import { bareId } from '../session/index.js';
+import { nearestThings, nearestWords } from '../words/index.js';
 import { type Batch, type BatchInput, type BatchName, createBatch, scopeProblem } from './batch.js';
 import { isLineOp, type OpName, type ParsedOp, parseOp } from './envelope.js';
 import { FOLDER_HANDLER } from './folders.js';
 import { GROUP_HANDLER } from './groups.js';
 import type { Draft, EntityHandler, EntityType, Validation } from './handler.js';
-import { nearestThings, nearestWords } from './nearest.js';
 import { AREA_HANDLER, POINT_HANDLER, SQUARE_HANDLER } from './places.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 import { RULE_HANDLER } from './rules.js';

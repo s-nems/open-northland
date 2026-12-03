@@ -7,9 +7,9 @@ import type {
   TextsDocument,
 } from '@open-northland/map-format';
 import type { RuleReading } from '../script/index.js';
+import type { NamedThing } from '../words/index.js';
 import type { Batch } from './batch.js';
 import type { OpName, ParsedOp } from './envelope.js';
-import type { NamedThing } from './nearest.js';
 import type { Problem } from './problems.js';
 
 /** The entity types `apply_edits` writes. */

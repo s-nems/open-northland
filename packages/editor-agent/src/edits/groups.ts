@@ -1,7 +1,7 @@
-import { addGroup, type GroupKind } from '@open-northland/editor/rules';
+import { addGroup } from '@open-northland/editor/rules';
 import { groupViewsGone } from '@open-northland/editor/texts';
 import type { Group } from '@open-northland/map-format';
-import type { Batch } from './batch.js';
+import { type Batch, GROUP_KINDS, isGroupKind } from './batch.js';
 import type { OpHandler, Validation } from './handler.js';
 import { type Problem, problem, sent } from './problems.js';
 import {
@@ -21,10 +21,8 @@ import type { User } from './users.js';
 
 const KIND = 'kind';
 const NUMBER = 'number';
-const GROUP_KINDS: readonly GroupKind[] = ['people', 'vehicles', 'buildings', 'animals'];
 const KIND_TEXT = GROUP_KINDS.map((kind) => `"${kind}"`).join(', ');
 
-const isGroupKind = (kind: unknown): kind is GroupKind => GROUP_KINDS.some((each) => each === kind);
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
 
 const create: OpHandler<'create'> = {

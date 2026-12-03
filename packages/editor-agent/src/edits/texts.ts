@@ -14,14 +14,13 @@ import {
 import { etagOf } from '../script/index.js';
 import { bareId } from '../session/index.js';
 import { oneLine } from '../words/index.js';
-import type { Batch } from './batch.js';
+import { type Batch, TEXT_PREFIX } from './batch.js';
 import { isRecord } from './envelope.js';
 import type { Draft, EntityHandler, OpHandler, Validation } from './handler.js';
 import type { LineList } from './lines.js';
 import { type JsonPath, type Problem, pathText, problem, sent } from './problems.js';
 import { inUseProblem, lineRulesOf, removeNamingLines, textUsers } from './users.js';
 
-const TEXT_PREFIX = 't';
 /** The characters of each language a result or a refusal quotes. An agent design value. */
 const QUOTED_CHARS = 60;
 

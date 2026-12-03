@@ -1,16 +1,20 @@
-import { type Language, type SubMapId, textReadingOrder } from '@open-northland/data';
+import type { Language, SubMapId } from '@open-northland/data';
 import {
   type EditorDocument,
   freeId,
   type MapContent,
   type ScopeDocuments,
 } from '@open-northland/editor/model';
-import { type ActionKind, ownGroups, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import {
+  type ActionKind,
+  type GroupKind,
+  ownGroups,
+  type ScriptIndex,
+  scriptIndex,
+} from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
 import {
-  clipText,
   type FolderId,
-  type Group,
   type GroupId,
   type Rule,
   type RuleId,
@@ -20,10 +24,16 @@ import {
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
 import { bareId, MAIN_SCOPE, scopeName, scopeNames, splitQualified } from '../session/index.js';
-import { mapLanguages } from '../words/index.js';
+import {
+  mapLanguages,
+  type NamedThing,
+  nearestThings,
+  nearestWords,
+  oneLine,
+  readText,
+} from '../words/index.js';
 import type { ParsedOp } from './envelope.js';
 import type { EntityType, RefTarget } from './handler.js';
-import { type NamedThing, nearestThings, nearestWords } from './nearest.js';
 import { type JsonPath, type Problem, problem } from './problems.js';
 
 /** A `$name` of the batch: the entity a create gives it. */
@@ -118,21 +128,17 @@ export function targetNoun(target: RefTarget, many = false): string {
 
 /** The most characters of a text a refusal quotes beside its id. An agent design value. */
 const TEXT_LABEL_CHARS = 40;
-const GROUP_TARGETS: ReadonlySet<RefTarget> = new Set(['people', 'vehicles', 'buildings', 'animals']);
-
-const isGroupTarget = (target: RefTarget): target is Group['kind'] => GROUP_TARGETS.has(target);
+/** The kinds a group is of, each also the target a field naming such a group takes. */
+export const GROUP_KINDS: readonly GroupKind[] = ['people', 'vehicles', 'buildings', 'animals'];
+export const isGroupKind = (kind: unknown): kind is GroupKind => GROUP_KINDS.some((each) => each === kind);
 
 /** Whether a $name of `named` may stand where `target` is taken. */
 const fits = (named: RefTarget, target: RefTarget): boolean =>
-  named === target || (isGroupTarget(named) && isGroupTarget(target) && slotTakesGroup(target, named));
+  named === target || (isGroupKind(named) && isGroupKind(target) && slotTakesGroup(target, named));
 
 function textLabel(text: Readonly<Record<string, string | undefined>> | undefined, map: MapContent) {
-  if (text === undefined) return undefined;
-  for (const code of textReadingOrder(map.meta.language)) {
-    const written = text[code];
-    if (written !== undefined) return clipText(written.replace(/\s+/g, ' ').trim(), TEXT_LABEL_CHARS);
-  }
-  return undefined;
+  const read = readText(text, map.meta.language);
+  return read === undefined ? undefined : oneLine(read.words, TEXT_LABEL_CHARS);
 }
 
 /** The actions that cross from one scope to another: to a sub-map, and back to the map that started it. */
@@ -190,7 +196,12 @@ export function storedRules(script: ScriptDocument): ReadonlyMap<string, StoredR
   return rules;
 }
 
-const TEXT_PREFIX = 't';
+/** Rule `id` as `script` holds it. */
+export const ruleIn = (script: ScriptDocument, id: RuleId): Rule | undefined =>
+  storedRules(script).get(id)?.rule;
+
+/** The prefix of a text id, `t12`. */
+export const TEXT_PREFIX = 't';
 const isTextId = (id: string): boolean => TextId.safeParse(id).success;
 
 /** `created` holds every id the batch's creates were allocated, by op index. */
@@ -293,11 +304,11 @@ export function createBatch(
     const found = list.get(id);
     const takes = ({ kind: held }: Thing): boolean => {
       if (kind === undefined || held === undefined) return true;
-      return isGroupTarget(target) && isGroupKind(held) ? slotTakesGroup(target, held) : held === kind;
+      return isGroupKind(target) && isGroupKind(held) ? slotTakesGroup(target, held) : held === kind;
     };
     if (found !== undefined && takes(found)) return null;
     if (found !== undefined) {
-      const noun = isGroupTarget(target) ? 'group' : targetNoun(target);
+      const noun = isGroupKind(target) ? 'group' : targetNoun(target);
       const message = `got "${id}", a ${found.kind} ${noun}; this takes a ${kind} ${noun}.`;
       return problem(path, 'wrongKind', message);
     }
@@ -348,6 +359,3 @@ export function createBatch(
     missing,
   };
 }
-
-const GROUP_KINDS: ReadonlySet<string> = GROUP_TARGETS;
-const isGroupKind = (kind: string): kind is Group['kind'] => GROUP_KINDS.has(kind);

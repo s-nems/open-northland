@@ -1,6 +1,6 @@
 import { MAX_LIST_ENTRIES } from '@open-northland/map-format';
 import { z } from 'zod';
-import { nearestWords } from './nearest.js';
+import { nearestWords } from '../words/index.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 
 /** The most characters of a note, which names the undo step. An agent design value: a step's name fits

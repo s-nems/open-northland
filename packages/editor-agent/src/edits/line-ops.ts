@@ -27,7 +27,7 @@ import {
 } from '@open-northland/map-format';
 import { foldedRepeat } from '../script/index.js';
 import { bareId } from '../session/index.js';
-import { type Batch, storedRules } from './batch.js';
+import { type Batch, ruleIn } from './batch.js';
 import { unknownKeys } from './envelope.js';
 import type { OpHandler, OpOf, Validation } from './handler.js';
 import { checkLine, type LineList } from './lines.js';
@@ -49,8 +49,6 @@ const FIELDS: Readonly<Record<LineList, Readonly<Record<string, readonly LineFie
  *  line of that list. */
 const listed = (list: LineList, line: TypedLine): ListedLine =>
   list === 'conditions' ? { list, line: line as ConditionLine } : { list, line: line as ActionLine };
-
-const ruleIn = (script: ScriptDocument, id: RuleId): Rule | undefined => storedRules(script).get(id)?.rule;
 
 /** Why a line op cannot edit rule `id`: a rule the batch creates takes its lines in its create. */
 function newRuleProblem(

@@ -24,10 +24,9 @@ import {
 } from '@open-northland/map-format';
 import { optionalFields, templateContext } from '../catalogue/template.js';
 import { VALUE_TEXTS } from '../catalogue/values.js';
-import type { Batch } from './batch.js';
+import { nearestWords } from '../words/index.js';
+import { type Batch, isGroupKind } from './batch.js';
 import { isRecord } from './envelope.js';
-import type { LineTarget } from './handler.js';
-import { nearestWords } from './nearest.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import { TEXT_SHORTCUT } from './rule-value.js';
 import { inlineText, type TextHome, type TextWrite } from './texts.js';
@@ -75,12 +74,6 @@ const PLACE_KINDS: { readonly [V in LineValue]?: string } = {
   area: 'area',
   areaOrWholeMap: 'area',
   square: 'square',
-};
-const GROUP_KINDS: { readonly [T in LineTarget]?: string } = {
-  people: 'people',
-  vehicles: 'vehicles',
-  buildings: 'buildings',
-  animals: 'animals',
 };
 
 /** What a field a line leaves out holds, by name: its neutral value, or null for the tribe beside a
@@ -241,7 +234,12 @@ function referenceProblem(
   const target = LINE_TARGETS[field.value];
   const referent = referentIn(field, valueIn(line, field));
   if (target === undefined || typeof referent !== 'string') return null;
-  return batch.missing(referent, target, path, PLACE_KINDS[field.value] ?? GROUP_KINDS[target]);
+  return batch.missing(
+    referent,
+    target,
+    path,
+    PLACE_KINDS[field.value] ?? (isGroupKind(target) ? target : undefined),
+  );
 }
 
 /** The text `previous`'s field `field` names, with where the line stands, for an inline text to write
