@@ -1,4 +1,4 @@
-import { type CatalogEntry, catalogBrowseEntry } from '@open-northland/data';
+import { type CatalogEntry, catalogBrowseEntry, KEEP_GROUP_NUMBER } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   type BriefingDocument,
@@ -72,6 +72,10 @@ export function scriptDocument(mapId: string, fields: Partial<ScriptDocument> = 
   });
 }
 
+/** The `at`th group number from 1, passing over the number a count's `keep` stands for, which no group
+ *  id may hold. */
+const groupNumber = (at: number): number => (at + 1 < KEEP_GROUP_NUMBER ? at + 1 : at + 2);
+
 /** The script document of a map whose labels hold `words`, cut over its places, its groups and its
  *  units in turn: the bulk of a large document. Throws for more words than those labels hold. */
 export function wordyScriptDocument(mapId: string, words: string): ScriptDocument {
@@ -85,7 +89,7 @@ export function wordyScriptDocument(mapId: string, words: string): ScriptDocumen
   if (rest.length > 0) throw new Error('more words than the labels of a script hold');
   return scriptDocument(mapId, {
     places: places.map((label, at) => ({ id: `p${at + 1}`, kind: 'point', hx: 0, hy: 0, label })),
-    groups: groups.map((label, at) => ({ id: `gv${at + 1}`, kind: 'vehicles', label })),
+    groups: groups.map((label, at) => ({ id: `gv${groupNumber(at)}`, kind: 'vehicles', label })),
     units: units.map((label, at) => ({ id: `u${at + 1}`, kind: 'signpost', label, hx: 0, hy: 0, seat: 0 })),
   });
 }
