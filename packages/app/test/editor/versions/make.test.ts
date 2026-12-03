@@ -1,0 +1,88 @@
+import { storedTexts } from '@open-northland/editor/io';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
+import { readMapZip } from '@open-northland/map-import/map-zip';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
+import { STORED_STAMP } from '../../../../editor/test/support/save-stamps.js';
+import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
+import { makeVersion } from '../../../src/editor/versions/make.js';
+import { KEPT_AUTO_VERSIONS, type MapVersionStore } from '../../../src/editor/versions/store.js';
+
+const PICTURE_ID = '0123456789abcdef';
+const PICTURE = `.asset-${PICTURE_ID}.png` as const;
+/** The terrain preview the editor bakes again at a save: a file the meta document does not list. */
+const PREVIEW = '.asset-fedcba9876543210.png' as const;
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const LABEL = '4.0';
+const REVISION = 4;
+const MADE_AT = Date.UTC(2026, 11, 3, 14, 5);
+const MINUTE_MS = 60_000;
+
+/** The fixture map's files as its store serves them, named `4.0` with a picture, and the preview. */
+function servedFiles(): ReadonlyMap<MapFileSuffix, Uint8Array> {
+  const texts = storedTexts(storedFiles());
+  const meta = JSON.parse(texts.get('.meta.json') ?? '{}') as Record<string, Record<string, unknown>>;
+  texts.set(
+    '.meta.json',
+    JSON.stringify({
+      ...meta,
+      identity: { ...meta.identity, version: { label: LABEL, revision: REVISION } },
+      assets: [{ id: PICTURE_ID, type: 'image/png', bytes: PNG.byteLength }],
+    }),
+  );
+  const encoder = new TextEncoder();
+  return new Map<MapFileSuffix, Uint8Array>([
+    ...[...texts].map(([suffix, text]) => [suffix, encoder.encode(text)] as const),
+    [PICTURE, PNG],
+    [PREVIEW, PNG],
+  ]);
+}
+
+/** Makes a version on `versions` and reads it back, then makes enough automatic ones to prune. */
+async function roundTrip(versions: MapVersionStore): Promise<void> {
+  const files = servedFiles();
+  const made = await makeVersion(versions, MAP_ID, files, { kind: 'manual' }, MADE_AT);
+  if (made.kind !== 'made') throw new Error(`no version: ${made.kind}`);
+  const [listed, ...others] = await versions.list(MAP_ID);
+  expect(others).toEqual([]);
+  expect(listed).toEqual({
+    kind: 'manual',
+    name: `${LABEL}.zip`,
+    label: LABEL,
+    revision: REVISION,
+    savedAt: Date.parse(STORED_STAMP.at),
+    release: '0.9.0',
+    mapFormat: MAP_FORMAT_VERSION,
+    madeAt: MADE_AT,
+    size: expect.any(Number),
+  });
+  const bytes = await versions.read(MAP_ID, made.version.name);
+  if (bytes === null) throw new Error('the version reads nothing back');
+  expect(listed?.size).toBe(bytes.byteLength);
+  const zip = await readMapZip(bytes);
+  if (!zip.ok) throw new Error(zip.refusal);
+  // The export's files: every document and the listed picture, never the preview.
+  expect([...zip.texts.keys(), ...[...zip.assets.keys()].map((id) => `.asset-${id}.png`)].sort()).toEqual(
+    [...files.keys()].filter((suffix) => suffix !== PREVIEW).sort(),
+  );
+  expect(Buffer.from(zip.assets.get(PICTURE_ID)?.bytes ?? []).equals(Buffer.from(PNG))).toBe(true);
+
+  for (let at = 1; at <= KEPT_AUTO_VERSIONS + 1; at++)
+    await makeVersion(versions, MAP_ID, files, { kind: 'auto', reason: 'session' }, MADE_AT + at * MINUTE_MS);
+  const kept = await versions.list(MAP_ID);
+  expect(kept.filter((each) => each.kind === 'auto').map((each) => each.madeAt)).toEqual(
+    [6, 5, 4, 3, 2].map((at) => MADE_AT + at * MINUTE_MS),
+  );
+  expect(kept.some((each) => each.kind === 'manual')).toBe(true);
+}
+
+describe('making a version of a map', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stores the export zip in the browser, lists it with what it says of itself and prunes the automatic ones', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+    await roundTrip(browserMapVersionStore());
+  });
+});

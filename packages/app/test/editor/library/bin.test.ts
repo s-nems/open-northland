@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstalledMapRecord } from '../../../src/content/map-source/installed.js';
 import { createInstalledMapStore, type InstalledMapStore } from '../../../src/content/map-source/store.js';
 import { moveToBin, removeForGood, restoreFromBin } from '../../../src/editor/library/bin.js';
+import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
+import { makeVersion } from '../../../src/editor/versions/make.js';
 import { COPY_ID, copiedModel, directLink, saverOf, storeRevision, watchedStorage } from '../save/support.js';
 
 const NOW = Date.parse('2026-11-27T10:00:00Z');
@@ -38,6 +40,23 @@ describe('the bin of the library', () => {
     expect(await restoreFromBin(store, binned, storeRevision())).toBe('done');
     const [back] = await store.list();
     expect(back).toEqual({ ...record, revision: back?.revision });
+  });
+
+  it("keeps a map's versions while it lies in the bin and takes them along when it leaves for good", async () => {
+    const { store, record } = await savedLibrary();
+    const versions = browserMapVersionStore();
+    const files = await store.servedFiles(record);
+    const made = await makeVersion(versions, COPY_ID, files, { kind: 'manual' }, NOW);
+    expect(made.kind).toBe('made');
+    expect(await moveToBin(store, record, storeRevision(), NOW)).toBe('done');
+    const [binned] = await store.list();
+    if (binned === undefined) throw new Error('the map left the library');
+    expect(await restoreFromBin(store, binned, storeRevision())).toBe('done');
+    expect(await versions.list(COPY_ID)).toHaveLength(1);
+    const [back] = await store.list();
+    if (back === undefined) throw new Error('the map left the library');
+    expect(await removeForGood(store, [back])).toEqual(['done']);
+    expect(await versions.list(COPY_ID)).toEqual([]);
   });
 
   it('neither moves twice nor brings back a map another window changed since the list showed it', async () => {

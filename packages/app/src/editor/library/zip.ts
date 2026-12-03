@@ -57,7 +57,7 @@ export async function storedMapZip(
   const meta = files.get(MAP_DOCUMENT_SUFFIXES.meta);
   if (meta === undefined) throw new Error('The stored map has no meta document');
   const lacking = readMeta(meta, record.mapId)?.assets.find((asset) => !files.has(assetFileSuffix(asset)));
-  if (lacking === undefined) return mapZip(record.mapId, mapFormatFiles(files));
+  if (lacking === undefined) return mapFormatZip(record.mapId, files);
   const loaded = await loadMapDocuments(
     record.mapId,
     names,
@@ -102,7 +102,7 @@ function listedAssetIds(meta: Uint8Array | undefined): ReadonlySet<string> | nul
 
 /** The files of a map the format holds: every one but an asset its meta document does not list, as
  *  the editor's terrain preview is; a meta document that cannot be read keeps every asset. */
-export function mapFormatFiles(
+function mapFormatFiles(
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
 ): ReadonlyMap<MapFileSuffix, Uint8Array> {
   const listed = listedAssetIds(files.get(MAP_DOCUMENT_SUFFIXES.meta));
@@ -112,6 +112,15 @@ export function mapFormatFiles(
       return asset === null || listed === null || listed.has(asset.id);
     }),
   );
+}
+
+/** The zip of map `mapId` holding `files` as its store serves them: the map's file, and the bytes of
+ *  each of its versions. */
+export function mapFormatZip(
+  mapId: string,
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+): Uint8Array<ArrayBuffer> {
+  return mapZip(mapId, mapFormatFiles(files));
 }
 
 /** What an import reads a map with: the store it goes into, the content rows its listing row is

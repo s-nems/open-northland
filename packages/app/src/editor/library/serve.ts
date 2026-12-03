@@ -7,7 +7,6 @@ import type {
   MapContentNames,
   MapFileSuffix,
 } from '@open-northland/map-format';
-import { mapZip } from '@open-northland/map-import/map-zip';
 import { mapFilePath } from '../../content/map-source/files.js';
 import {
   holdsEditorDocument,
@@ -22,7 +21,7 @@ import { storedPreview } from '../save/preview.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
-import { ImportRefused, importConvertedMap, importMapZip, mapFormatFiles, storedMapZip } from './zip.js';
+import { ImportRefused, importConvertedMap, importMapZip, mapFormatZip, storedMapZip } from './zip.js';
 
 export interface LibraryServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
@@ -94,7 +93,7 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
           if (files === null || files.size === 0)
             port.postMessage({ kind: 'notExported', id: data.id, missing: null });
           else {
-            const zip = mapZip(data.mapId, mapFormatFiles(files));
+            const zip = mapFormatZip(data.mapId, files);
             port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
           }
         } else if (data.kind === 'import') {

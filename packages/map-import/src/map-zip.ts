@@ -167,17 +167,8 @@ function mapFileOf(name: string): { readonly mapId: MapId; readonly suffix: MapF
  */
 export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
   const refused = (refusal: MapZipRefusal): MapZipRead => ({ ok: false, refusal });
-  if (bytes.length > MAX_MAP_ZIP_BYTES) return refused('tooLarge');
-  if (detectArchiveFormat(bytes) !== 'zip') return refused('noMap');
-  // The editor writes no comment, so the end record closes the file.
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const end = bytes.length - END_RECORD_BYTES;
-  if (
-    end < 0 ||
-    view.getUint32(end, true) !== END_RECORD_SIGNATURE ||
-    view.getUint16(end + END_RECORD_COMMENT_LENGTH, true) !== 0
-  )
-    return refused('damaged');
+  const outer = outerRefusal(bytes);
+  if (outer !== null) return refused(outer);
   const folded = new Set<string>();
   let documentBytes = 0;
   let assetBytes = 0;
@@ -233,6 +224,53 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
     }
   }
   return { ok: true, mapId, texts, assets: files };
+}
+
+/** Why `bytes` are no map's zip before a header of it is read: too large, no zip, or a zip that does
+ *  not end with its end record; null otherwise. */
+function outerRefusal(bytes: Uint8Array): MapZipRefusal | null {
+  if (bytes.length > MAX_MAP_ZIP_BYTES) return 'tooLarge';
+  if (detectArchiveFormat(bytes) !== 'zip') return 'noMap';
+  // The editor writes no comment, so the end record closes the file.
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = bytes.length - END_RECORD_BYTES;
+  return end < 0 ||
+    view.getUint32(end, true) !== END_RECORD_SIGNATURE ||
+    view.getUint16(end + END_RECORD_COMMENT_LENGTH, true) !== 0
+    ? 'damaged'
+    : null;
+}
+
+/**
+ * The meta document of the one map a zip of {@link mapZip} holds, and that map's id, read as
+ * {@link readMapZip} reads the zip but inflating that document alone; null for a zip it refuses
+ * outright, or one without exactly one meta document at its root that is UTF-8 within its cap.
+ */
+export async function readMapZipMeta(
+  bytes: Uint8Array,
+): Promise<{ readonly mapId: MapId; readonly text: string } | null> {
+  if (outerRefusal(bytes) !== null) return null;
+  const keep: KeepEntry = (name, size = 0) =>
+    !unsafeName(name) &&
+    mapFileOf(name)?.suffix === MAP_DOCUMENT_SUFFIXES.meta &&
+    size <= MAX_MAP_DOCUMENT_BYTES;
+  let entries: Awaited<ReturnType<typeof unpackZip>>;
+  try {
+    entries = await unpackZip(bytes, new TreeBuilder(MAP_ZIP_LIMITS, 'map zip'), keep);
+  } catch {
+    return null;
+  }
+  const metas = entries.flatMap((entry) => {
+    const file = mapFileOf(entry.path);
+    return file?.suffix === MAP_DOCUMENT_SUFFIXES.meta ? [{ mapId: file.mapId, bytes: entry.bytes }] : [];
+  });
+  const [meta, ...others] = metas;
+  if (meta === undefined || others.length > 0) return null;
+  try {
+    return { mapId: meta.mapId, text: new TextDecoder('utf-8', { fatal: true }).decode(meta.bytes) };
+  } catch {
+    return null;
+  }
 }
 
 /** What the zip reader's failure says about the file. */

@@ -299,4 +299,4 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export { MAP_FORMAT_VERSION, versionEnvelope } from './version.js';
+export { MAP_FORMAT_VERSION, versionEnvelope, versionEnvelopeOf } from './version.js';

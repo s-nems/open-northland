@@ -1,9 +1,14 @@
 /** Minimal IndexedDB plumbing shared by the pending-load hand-off and the save list store. */
 
-export function openDb(name: string, upgrade: (db: IDBDatabase) => void): Promise<IDBDatabase> {
+/** Opens database `name` at schema `version`; `upgrade` gets the version it was at, 0 for a new one. */
+export function openDb(
+  name: string,
+  upgrade: (db: IDBDatabase, from: number) => void,
+  version = 1,
+): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, 1);
-    request.onupgradeneeded = () => upgrade(request.result);
+    const request = indexedDB.open(name, version);
+    request.onupgradeneeded = (event) => upgrade(request.result, event.oldVersion);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('IndexedDB open failed'));
   });

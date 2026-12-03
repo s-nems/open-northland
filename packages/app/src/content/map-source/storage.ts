@@ -10,11 +10,25 @@ import {
   MapStorageFullError,
   storedRevision,
 } from './installed.js';
-import type { InstalledMapStorage, KeptFiles, SourceChanges } from './store.js';
+import type { InstalledMapStorage, KeptFiles, MapWrite, SourceChanges } from './store.js';
 
 const DB_NAME = 'open-northland-installed-maps';
 const RECORDS = 'records';
 const FILES = 'files';
+/** A map's versions, keyed `[mapId, name]`: what a list shows of each, and its zip. Neither a serve
+ *  of the map nor the web budget reads them; they leave only with their map. */
+export const VERSIONS = 'versions';
+export const VERSION_FILES = 'version-files';
+/** The schema each store came in with; the database is at the newest. */
+const MAP_STORES_SINCE = 1;
+const VERSION_STORES_SINCE = 2;
+const DB_VERSION = VERSION_STORES_SINCE;
+
+/** The keys of every version of one map. */
+export function mapVersionRange(mapId: string): IDBKeyRange {
+  // An array sorts after every string, so `[mapId, []]` follows each `[mapId, name]`.
+  return IDBKeyRange.bound([mapId], [mapId, []]);
+}
 
 const sourceKey = (entryId: string): string => `source:${entryId}`;
 
@@ -26,16 +40,28 @@ function mapFileRange(mapId: string): IDBKeyRange {
   return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 }
 
-async function inDb<T>(
+/** Runs `run` in one transaction over `stores` of the installed maps' database, and answers what it
+ *  returned once the transaction completed; a throw aborts it. */
+export async function inDb<T>(
   stores: string | string[],
   mode: IDBTransactionMode,
   run: (txn: IDBTransaction) => T,
   durability: IDBTransactionDurability = 'default',
 ): Promise<T> {
-  const db = await openDb(DB_NAME, (created) => {
-    created.createObjectStore(RECORDS);
-    created.createObjectStore(FILES);
-  });
+  const db = await openDb(
+    DB_NAME,
+    (created, from) => {
+      if (from < MAP_STORES_SINCE) {
+        created.createObjectStore(RECORDS);
+        created.createObjectStore(FILES);
+      }
+      if (from < VERSION_STORES_SINCE) {
+        created.createObjectStore(VERSIONS);
+        created.createObjectStore(VERSION_FILES);
+      }
+    },
+    DB_VERSION,
+  );
   try {
     const txn = db.transaction(stores, mode, { durability });
     const done = completed(txn);
@@ -62,10 +88,15 @@ async function idbRecords(): Promise<readonly unknown[]> {
   return request.result;
 }
 
-function dropInTxn(txn: IDBTransaction, drop: readonly string[]): void {
+/** Drops the named maps; the versions of each that `put` does not store again go with it. */
+function dropInTxn(txn: IDBTransaction, drop: readonly string[], put: readonly MapWrite[]): void {
+  const stays = new Set(put.map((map) => map.record.mapId));
   for (const mapId of drop) {
     txn.objectStore(RECORDS).delete(mapId);
     txn.objectStore(FILES).delete(mapFileRange(mapId));
+    if (stays.has(mapId)) continue;
+    txn.objectStore(VERSIONS).delete(mapVersionRange(mapId));
+    txn.objectStore(VERSION_FILES).delete(mapVersionRange(mapId));
   }
 }
 
@@ -106,11 +137,13 @@ function replaceInTxn(
   };
 }
 
+/** Whether a write failed because the browser is out of room. */
+export const quotaExceeded = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === 'QuotaExceededError';
+
 /** The error a browser out of room reaches the page as, else the failure itself. */
 const storageFailure = (error: unknown): unknown =>
-  error instanceof DOMException && error.name === 'QuotaExceededError'
-    ? new MapStorageFullError({ cause: error })
-    : error;
+  quotaExceeded(error) ? new MapStorageFullError({ cause: error }) : error;
 
 function sourceChanges(txn: IDBTransaction, changes: SourceChanges): void {
   for (const entryId of changes.drop) {
@@ -124,7 +157,8 @@ function sourceChanges(txn: IDBTransaction, changes: SourceChanges): void {
   }
 }
 
-/** The web build's storage: records and files in one IndexedDB, committed in one transaction. */
+/** The web build's storage: records and files in one IndexedDB, committed in one transaction; a map
+ *  that leaves takes its versions along. */
 export function browserInstalledMapStorage(): InstalledMapStorage {
   return {
     records: idbRecords,
@@ -188,7 +222,7 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
       const durability = put.some((map) => map.keep !== undefined) ? 'strict' : 'default';
       try {
         await inDb(
-          [RECORDS, FILES],
+          [RECORDS, FILES, VERSIONS, VERSION_FILES],
           'readwrite',
           (txn) => {
             const refuse = (reason: unknown) => {
@@ -199,7 +233,7 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
                 /* The transaction may already have aborted. */
               }
             };
-            dropInTxn(txn, drop);
+            dropInTxn(txn, drop, put);
             sourceChanges(txn, sources);
             for (const map of put)
               if (map.keep === undefined) putInTxn(txn, map);
