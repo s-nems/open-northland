@@ -1,4 +1,4 @@
-export { type Anchor, AnchorArg, resolveAnchor, type SeatStart, seatStart } from './anchors.js';
+export { ANCHOR_FORMS, type Anchor, AnchorArg, resolveAnchor, type SeatStart, seatStart } from './anchors.js';
 export {
   ANY_SEAT,
   type BuildingSearch,

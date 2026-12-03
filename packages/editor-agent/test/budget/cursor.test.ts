@@ -36,7 +36,7 @@ describe('a cursor', () => {
     ]) {
       const read = readCursor(written, REV, key);
       expect(read.ok ? '' : read.refusal).toMatch(
-        /^otherCursor {2}cursor "[^"]+" belongs to another call .*Start the query again without cursor\.$/,
+        /^otherCursor {2}cursor "[^"]+" is not a cursor of this call: it was issued for another call .* or not by this server\. Start the query again without cursor\.$/,
       );
     }
   });

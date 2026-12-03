@@ -17,20 +17,15 @@ import { parseArgs } from './args.js';
 export const MAX_CATALOGUE_LIMIT = 500;
 
 export const SearchCatalogueArgs = z.strictObject({
-  query: z
-    .string()
-    .optional()
-    .describe('Words to look up, such as "spawn soldiers" or "wood"; empty lists the section "in" names.'),
-  in: z.enum(CATALOGUE_SECTIONS).optional().describe('One section to search; left out, every section.'),
+  query: z.string().optional().describe('Words, such as "spawn soldiers"; empty lists the section "in".'),
+  in: z.enum(CATALOGUE_SECTIONS).optional(),
   limit: z
     .number()
     .int()
     .min(1)
     .max(MAX_CATALOGUE_LIMIT)
     .optional()
-    .describe(
-      `How many hits; default ${DEFAULT_CATALOGUE_LIMIT} for a query, ${DEFAULT_LISTING_LIMIT} for a listing.`,
-    ),
+    .describe(`Default ${DEFAULT_CATALOGUE_LIMIT}, ${DEFAULT_LISTING_LIMIT} for a listing.`),
 });
 
 /**

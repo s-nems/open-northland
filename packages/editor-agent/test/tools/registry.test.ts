@@ -13,9 +13,9 @@ import {
 import { agentPorts } from '../support/agent-map.js';
 
 /** What every agent session pays before its first call, the server's instructions and each tool's
- *  name, description and schema as a client lists them, in characters: about 6,000 tokens. A test
+ *  name, description and schema as a client lists them, in characters: about 5,000 tokens. A test
  *  design value. */
-const UP_FRONT_BUDGET_CHARS = 27_000;
+const UP_FRONT_BUDGET_CHARS = 20_000;
 
 const listed = ({ name, description, inputSchema }: AgentTool) =>
   name.length + description.length + JSON.stringify(inputSchema).length;
@@ -140,7 +140,9 @@ describe('callTool', () => {
       limit: 1,
     });
     expect(reply.isError).toBe(false);
-    expect(reply.text.startsWith('1 entry matches') || /^\d+ entries match/.test(reply.text)).toBe(true);
+    expect(reply.text).toMatch(
+      /^Exact match for "spawn people" in actions; \d+ other entries mention its words\./,
+    );
     expect(reply.text).toContain('action spawnPeople');
   });
 

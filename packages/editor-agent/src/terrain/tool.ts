@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import { NodeArg, nodeOf, parseArgs } from '../reads/args.js';
+import { listedSchema, NodeArg, nodeOf, parseArgs } from '../reads/args.js';
 import { answered } from '../reads/reply.js';
 import type { AgentSession } from '../session/index.js';
 import type { AgentTool } from '../tools/index.js';
-import { AnchorArg, resolveAnchor } from './anchors.js';
+import { ANCHOR_FORMS, AnchorArg, resolveAnchor } from './anchors.js';
 import { areaText, aroundRegion, boxRegion, onMapBox, type Region } from './area.js';
 import { GRID_COLUMNS, GRID_LABEL_EVERY, GRID_ROWS, gridText } from './grid.js';
 import { pointText } from './point.js';
@@ -17,7 +17,7 @@ export const READ_TERRAIN_NAME = 'read_terrain';
 export const MAX_AROUND = 120;
 
 export const ReadTerrainArgs = z.strictObject({
-  scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
+  scope: z.string().optional(),
   at: NodeArg.optional(),
   box: z.strictObject({ from: NodeArg, to: NodeArg }).optional(),
   around: z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_AROUND) }).optional(),
@@ -25,11 +25,10 @@ export const ReadTerrainArgs = z.strictObject({
 });
 
 export const READ_TERRAIN_DESCRIPTION = [
-  "Shows the ground of one scope, read-only: what a node or an area is, who and what stands there, and where a person, a building or a ship may stand. Call it to look at a place before writing near it, to see why a node is refused, or to get the lay of a region; take the nodes you write from find_spots or from this tool's output.",
-  `Arguments: scope, and exactly one of at ("hx,hy"), box ({"from": "hx,hy", "to": "hx,hy"}) or around ({"near": "hx,hy" | a place id | {"seat": n}, "distance": hexes up to ${MAX_AROUND}}; a seat stands for its headquarters, else its first unit); grid (true adds a character map, with box or around).`,
-  "at answers: the node's row and its six neighbours, ground (land, water or void), material, height, continent (the ids get_map_overview prints), road, the landscape object anchored there, the units, building walls or door on it, whether a person, a building's walls, a cart and a ship may stand there (with why not: water, too steep, blocked), and the places covering it.",
-  'box and around answer: node count, shares of ground a person may stand on, blocked, too steep and water, height range, continents with their node counts, landscape objects by kind, units by seat and kind, buildings and places with ids.',
-  `grid: up to ${GRID_COLUMNS} x ${GRID_ROWS} characters, one per node or one per square block of nodes on a larger area, with hy labels on each row, hx labels every ${GRID_LABEL_EVERY} columns, a legend, and keys for the places (letters) and buildings it shows.`,
+  "Shows one scope's ground, read-only: a node or an area, who and what stands there, and where a person, a building or a ship may stand. Look at a place before writing near it, or see why a node is refused; take the nodes you write from find_spots or this output.",
+  `Pass one of at, box or around (distance in hexes up to ${MAX_AROUND}; a seat anchor is its headquarters, else its first unit).`,
+  "at: the node's row and its six neighbours, ground (land, water, void), material, height, continent, road, landscape object, units, building walls or door, whether a person, a building's walls, a cart and a ship may stand (why not: water, too steep, blocked), and the places covering it.",
+  `box, around: node count, shares a person may stand on, blocked, too steep and water, height range, continents, objects by kind, units by seat and kind, buildings and places with ids. grid true adds a character map up to ${GRID_COLUMNS} x ${GRID_ROWS} with hy labels per row, hx labels every ${GRID_LABEL_EVERY} columns and a legend.`,
   'Example: {"around": {"near": {"seat": 0}, "distance": 12}, "grid": true}',
 ].join('\n');
 
@@ -93,6 +92,6 @@ export async function readTerrain(
 export const READ_TERRAIN: AgentTool = {
   name: READ_TERRAIN_NAME,
   description: READ_TERRAIN_DESCRIPTION,
-  inputSchema: z.toJSONSchema(ReadTerrainArgs, { io: 'input' }),
+  inputSchema: listedSchema(ReadTerrainArgs, ANCHOR_FORMS),
   handle: readTerrain,
 };

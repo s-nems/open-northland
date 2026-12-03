@@ -51,5 +51,5 @@ export const SECTION_TEXTS: { readonly [S in CatalogueSection]: string } = {
   house: 'house names (a building look) with the levels of its chain',
   traits: 'person traits, animal traits, chest contents, building traits and named presets',
   concepts:
-    'how rules and plans run: passes, require, repeat, chaining, endings, scopes, stock, objectives, headquarters, the plan playbook',
+    'how rules and plans run: passes, require, repeat, timePassed, chaining, endings, scopes, stock, objectives, fighting, headquarters, the plan playbook',
 };

@@ -1,7 +1,7 @@
 import type { SubMapId } from '@open-northland/data';
-import type { ScopeDocuments } from '@open-northland/editor/model';
+import type { MapContent, ScopeDocuments } from '@open-northland/editor/model';
 import { refusalLine } from '../call/index.js';
-import { bareId } from '../session/index.js';
+import { bareId, type IdAnswer, MAIN_SCOPE, scopeNames, splitQualified } from '../session/index.js';
 import { nearestIds } from '../words/index.js';
 
 /** What an id of a scope names, after the document shape that holds it. */
@@ -17,6 +17,26 @@ export type ThingKind =
   | 'tribute'
   | 'text'
   | 'page';
+
+/** The call that reads an id of each kind, which a refusal of an id of a kind a tool does not take
+ *  names. */
+const READ_BY: { readonly [Kind in ThingKind]: string } = {
+  folder: 'read_script folder',
+  rule: 'read_script ids',
+  point: 'find_things ids',
+  area: 'find_things ids',
+  square: 'find_things ids',
+  group: 'find_things ids',
+  unit: 'find_things ids',
+  signal: 'find_things ids',
+  tribute: 'find_things ids',
+  text: 'find_things ids',
+  page: 'find_things ids',
+};
+
+/** How many kinds a refusal of an id of another kind names; past it, it says the call does not take
+ *  the id. An agent design value. */
+const MAX_KINDS_NAMED = 3;
 
 /** Every id of a scope's documents and what it names. */
 export function scopeIds({ script, texts, briefing }: ScopeDocuments): ReadonlyMap<string, ThingKind> {
@@ -35,26 +55,56 @@ export function scopeIds({ script, texts, briefing }: ScopeDocuments): ReadonlyM
   return ids;
 }
 
+/**
+ * The bare id `written` names in `scope`: given bare, or qualified by `scope`. A qualifier the map has
+ * no scope for is refused as the write path refuses it; one of another scope asks for that scope.
+ */
+export function scopedId(map: MapContent, scope: SubMapId | null, written: string): IdAnswer {
+  const split = splitQualified(written);
+  if (split !== null && map.subMaps.size === 0) {
+    const message = `got "${written}". This map has no sub-maps: write ids bare, "${split.id}".`;
+    return { ok: false, refusal: { code: 'unknownScope', message } };
+  }
+  const known =
+    split === null || split.scope === MAIN_SCOPE || [...map.subMaps.keys()].some((id) => id === split.scope);
+  if (split !== null && !known) {
+    const message = `got "${written}"; the map has no scope "${split.scope}". Scopes: ${scopeNames(map)}.`;
+    return { ok: false, refusal: { code: 'unknownScope', message } };
+  }
+  return bareId(scope, written);
+}
+
 export type IdsAnswer =
   | { readonly ok: true; readonly ids: readonly string[] }
   | { readonly ok: false; readonly refusals: readonly string[] };
 
+/** What ids are read against: the map, the call's scope, the scope's ids and how an answer prints one. */
+export interface IdContext {
+  readonly map: MapContent;
+  readonly scope: SubMapId | null;
+  readonly ids: ReadonlyMap<string, ThingKind>;
+  qualified(id: string): string;
+}
+
 /**
- * The bare ids `written` name in `scope`, each of `kinds` where given; every id that is not refused at
- * once, each with the nearest ids that are.
+ * The bare ids `written` name in the context's scope, each of `kinds` where given; every id that is not
+ * refused at once: an id of another kind with the call that reads it, an unknown one with the nearest
+ * ids that are.
  */
 export function knownIds(
   written: readonly string[],
-  scope: SubMapId | null,
-  ids: ReadonlyMap<string, ThingKind>,
-  qualified: (id: string) => string,
+  context: IdContext,
   kinds?: ReadonlySet<ThingKind>,
 ): IdsAnswer {
+  const { ids, qualified } = context;
   const found: string[] = [];
   const refusals: string[] = [];
   const candidates = [...ids].flatMap(([id, kind]) => (kinds === undefined || kinds.has(kind) ? [id] : []));
+  const named = kinds !== undefined && kinds.size <= MAX_KINDS_NAMED ? [...kinds].join(' or ') : null;
+  const what = named === null ? 'no id' : `no ${named} id`;
+  const taken = named === null ? 'which this does not take' : `not a ${named}`;
   for (const each of written) {
-    const bare = bareId(scope, each);
+    const bare = scopedId(context.map, context.scope, each);
     if (!bare.ok) {
       refusals.push(refusalLine(bare.refusal.code, bare.refusal.message));
       continue;
@@ -64,8 +114,12 @@ export function knownIds(
       found.push(bare.id);
       continue;
     }
+    if (kind !== undefined) {
+      const message = `"${each}" is a ${kind}, ${taken}; ${READ_BY[kind]} reads it.`;
+      refusals.push(refusalLine('otherKind', message));
+      continue;
+    }
     const near = nearestIds(bare.id, candidates).map(qualified).join(', ');
-    const what = kinds === undefined ? 'no id' : `no ${[...kinds].join(' or ')} id`;
     const message = `"${each}" is ${what} of this scope.${near === '' ? '' : ` Nearest: ${near}.`}`;
     refusals.push(refusalLine('unknownId', message));
   }

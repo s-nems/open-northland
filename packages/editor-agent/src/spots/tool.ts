@@ -4,10 +4,12 @@ import { NO_CONTINENT } from '@open-northland/map-format';
 import { z } from 'zod';
 import { openCall, refusalLine, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
-import { parseArgs } from '../reads/args.js';
+import { listedSchema, parseArgs } from '../reads/args.js';
+import { scopedId } from '../reads/ids.js';
 import { answered } from '../reads/reply.js';
-import { type AgentSession, bareId, type MapMemory } from '../session/index.js';
+import type { AgentSession, MapMemory } from '../session/index.js';
 import {
+  ANCHOR_FORMS,
   ANY_SEAT,
   type Anchor,
   AnchorArg,
@@ -39,51 +41,38 @@ const Seated = z.number().int().min(0).max(SEAT_MAX);
 const CONTINENT_ID = /^(?:(.+):)?c(\d+)$/;
 
 export const FindSpotsArgs = z.strictObject({
-  scope: z.string().optional().describe('"main" or a sub-map id; required on a map with sub-maps.'),
-  for: z
-    .union([
-      z.enum(['person', 'point']),
-      z.strictObject({
-        building: z.string(),
-        level: z.number().int().min(0).optional(),
-        seat: Seated.optional(),
-      }),
-      z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
-      z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
-    ])
-    .describe('What must fit.'),
-  near: AnchorArg.describe('Where to search from.'),
+  scope: z.string().optional(),
+  for: z.union([
+    z.enum(['person', 'point']),
+    z.strictObject({
+      building: z.string(),
+      level: z.number().int().min(0).optional(),
+      seat: Seated.optional(),
+    }),
+    z.strictObject({ vehicle: z.string(), seat: Seated.optional() }),
+    z.strictObject({ area: z.number().int().min(0).max(MAX_AREA_RANGE) }),
+  ]),
+  near: AnchorArg,
   max_distance: z.number().int().min(0).max(MAX_DISTANCE).optional(),
   count: z.number().int().min(1).max(MAX_SPOT_COUNT).optional(),
-  min_spacing: z
-    .number()
-    .int()
-    .min(0)
-    .max(MAX_DISTANCE)
-    .optional()
-    .describe('Least hexes between two spots.'),
-  reachable_from: AnchorArg.optional().describe('Spots must be reachable on foot from here.'),
+  min_spacing: z.number().int().min(0).max(MAX_DISTANCE).optional(),
+  reachable_from: AnchorArg.optional(),
   same_continent_as: AnchorArg.optional(),
   avoid: z
     .array(
       z.strictObject({ near: AnchorArg, distance: z.number().int().min(0).max(MAX_DISTANCE).optional() }),
     )
     .max(MAX_AVOIDED)
-    .optional()
-    .describe(
-      "Keep spots more than distance hexes off each; distance defaults to an area's or square's range, else 0.",
-    ),
-  on: z.enum(['land', 'water']).optional().describe('For "point" and area.'),
+    .optional(),
+  on: z.enum(['land', 'water']).optional(),
 });
 type Args = z.infer<typeof FindSpotsArgs>;
 
 export const FIND_SPOTS_DESCRIPTION = [
-  "The only source of nodes to write: call it for every node a place, a spawn or a target takes instead of guessing or computing one. It returns legal nodes nearest first, judged by the editor's own placement on the ground as it stands, and says why when none fits.",
-  `for: "person"; "point" (any node, with on); {"building": a houseType or a house record, "level"?, "seat"?: whose people raise it, default near's seat}; {"vehicle": a vehicleType}: a ship on water, a cart on land; {"area": range}: every node within range on one side (land by default), its centre fit for a person.`,
-  'near, reachable_from and each avoid entry take an anchor: "hx,hy", a place id, or {"seat": n} (its headquarters, else its first unit; the answer says which). same_continent_as takes an anchor or a continent id (c3, as get_map_overview prints).',
-  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}).`,
-  "The same call on the same map gives the same nodes: nearest first, then by row, then by column. Each spot gives its node, hexes from near, steps on foot with reachable_from, its continent and a building's door. A building's spots never overlap.",
-  'With no spot it counts the nodes rejected per first failing requirement (avoided, other continent, off the map, water, not water, too steep, blocked, not reachable) and names the nearest node that fails only one.',
+  "The only source of nodes to write: call it for every node a place, a spawn or a target takes instead of guessing one. Legal nodes nearest first, by the editor's own placement on the ground as it stands; the same call gives the same nodes.",
+  `for: "person"; "point" (any node; on: land or water); {"building": a houseType or house record, "level"?, "seat"? (whose people raise it, default near's)}; {"vehicle": a vehicleType} (a ship on water, a cart on land); {"area": range} (every node within range on one side, land unless on says water, its centre fit for a person).`,
+  'An anchor (near, reachable_from, same_continent_as, avoid[].near) is a seat\'s headquarters, else its first unit, for {"seat": n}; same_continent_as also takes a continent id (c3). reachable_from: reachable on foot. avoid: more than distance hexes off each (default an area\'s range, else 0). min_spacing: hexes between spots.',
+  `Defaults: max_distance ${DEFAULT_MAX_DISTANCE} (at most ${MAX_DISTANCE}), count ${DEFAULT_SPOT_COUNT} (at most ${MAX_SPOT_COUNT}). A spot gives its node, hexes from near, steps on foot with reachable_from, continent and a building's door; a building's spots never overlap. With none it counts the nodes each requirement rejected and names the nearest node failing only one.`,
   'Example: {"for": {"building": "headquarters", "seat": 1}, "near": {"seat": 1}, "count": 3, "reachable_from": {"seat": 0}}',
 ].join('\n');
 
@@ -217,7 +206,7 @@ function continentOf(
   const { lattice, call } = view;
   const match = typeof written === 'string' ? CONTINENT_ID.exec(written) : null;
   if (typeof written === 'string' && match !== null) {
-    const bare = bareId(call.scope, written);
+    const bare = scopedId(call.map.model, call.scope, written);
     if (!bare.ok) return refusal(bare.refusal.code, `same_continent_as: ${bare.refusal.message}`);
     const label = Number(match[2]);
     const highest = lattice.labels.reduce((most, each) => Math.max(most, each), NO_CONTINENT);
@@ -377,6 +366,6 @@ export async function findSpots(ports: AgentPorts, session: AgentSession, args: 
 export const FIND_SPOTS: AgentTool = {
   name: FIND_SPOTS_NAME,
   description: FIND_SPOTS_DESCRIPTION,
-  inputSchema: z.toJSONSchema(FindSpotsArgs, { io: 'input' }),
+  inputSchema: listedSchema(FindSpotsArgs, ANCHOR_FORMS),
   handle: findSpots,
 };

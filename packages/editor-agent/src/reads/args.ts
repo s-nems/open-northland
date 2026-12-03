@@ -11,6 +11,60 @@ export const NodeArg = z.union([
   z.string().regex(/^\s*-?\d+\s*,\s*-?\d+\s*$/, 'a node is "hx,hy"'),
 ]);
 
+type JsonSchema = Record<string, unknown>;
+
+/** How a client lists a node: the string form, which the union's object form also parses. */
+const NODE_LISTED: JsonSchema = { type: 'string', description: '"hx,hy"' };
+/** The integer bounds zod writes for an int left unbounded, which tell an agent nothing. */
+const UNBOUNDED: ReadonlySet<unknown> = new Set([Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER]);
+
+/**
+ * `args` as a client lists it: its JSON schema without the draft marker and the bounds of unbounded
+ * ints, and each schema of `short` (and every node) listed by its short form instead of its union.
+ * The handler still parses the whole schema.
+ */
+export function listedSchema(
+  args: z.ZodObject,
+  short: ReadonlyMap<z.ZodType, JsonSchema> = new Map(),
+): Readonly<Record<string, unknown>> {
+  const forms = new Map<unknown, JsonSchema>([[NodeArg, NODE_LISTED], ...short]);
+  const { $schema: _draft, ...listed } = z.toJSONSchema(args, {
+    io: 'input',
+    override: ({ zodSchema, jsonSchema }) => {
+      const target: JsonSchema = jsonSchema;
+      const form = forms.get(zodSchema);
+      if (form !== undefined) {
+        for (const key of Object.keys(target)) if (key !== 'description') delete target[key];
+        Object.assign(
+          target,
+          form,
+          target.description === undefined ? {} : { description: target.description },
+        );
+      }
+      if (UNBOUNDED.has(target.maximum)) delete target.maximum;
+      if (UNBOUNDED.has(target.minimum)) delete target.minimum;
+    },
+  });
+  return listed;
+}
+
+/** `value`, part of a JSON schema, without the draft marker and the bounds of unbounded ints. */
+function trimmed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(trimmed);
+  if (typeof value !== 'object' || value === null) return value;
+  return trimmedSchema(Object.fromEntries(Object.entries(value)));
+}
+
+/** `schema`, a listed JSON schema, without what {@link listedSchema} leaves out, at any depth: for a
+ *  schema built otherwise. */
+export function trimmedSchema(schema: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const kept = Object.entries(schema).filter(
+    ([key, value]) =>
+      key !== '$schema' && !((key === 'maximum' || key === 'minimum') && UNBOUNDED.has(value)),
+  );
+  return Object.fromEntries(kept.map(([key, value]) => [key, trimmed(value)]));
+}
+
 export interface Node {
   readonly hx: number;
   readonly hy: number;

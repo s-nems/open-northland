@@ -1,3 +1,4 @@
+import { DEFAULT_RESPONSE_CHARS } from '../budget/index.js';
 import { WORKING_RULES } from '../reads/index.js';
 
 /** The name a client lists the server under. */
@@ -7,16 +8,15 @@ export const SERVER_NAME = 'northland-editor';
 export const MAX_INSTRUCTIONS_CHARS = 4096;
 
 /** What a client tells the agent about the server before any call: what it is, when to use it, the
- *  working rules and the order of calls. */
+ *  working rules, the order of calls, and what every answer and call shares. */
 export const SERVER_INSTRUCTIONS = [
-  'This server reads and edits the map open in the Open Northland map editor: its rules, the scripting that runs quests, objectives, rewards, attack waves and endings, sorted in folders, and the places, groups, signals, tributes and texts the rules name. The player sees every edit at once and can undo it.',
-  'Use it when the player asks what a map does, why something in it does not work, or to add or change its scripting. It does not save, open or switch maps, and it does not change terrain or seats.',
+  'This server reads and edits the map open in the Open Northland map editor: its rules (the scripting behind quests, objectives, rewards, attack waves and endings) in folders, and the places, groups, signals, tributes, texts and briefing pages they name. The player sees every edit at once and can undo it. Use it when the player asks what a map does, why something in it does not work, or to add or change its scripting. It does not save, open or switch maps, and does not change terrain or seats.',
   'Working rules:',
   ...WORKING_RULES.map((rule, at) => `${at + 1}. ${rule}`),
   'Order of calls:',
-  '1. get_map_overview: the map, its scopes (main and sub-maps), seats, languages, continents and folders.',
-  '2. search_catalogue for the line kinds and content names you need; read_script and find_things for what the map already holds and the ids to write; find_spots for every node you write, read_terrain to see the ground around it.',
-  '3. One apply_edits call per intent, holding every op it needs; dry_run checks one without applying it. A refusal applies nothing: fix every row it lists and send the whole call again.',
-  '4. Read the answer: the sentence of each written rule and the check problems the batch added or removed. Call get_problems before telling the player the map is ready.',
-  "Every answer but search_catalogue's starts with a header: map title, scope, rev (it rises by one with each change of the map, yours or the player's), and the player's own edits since your last call. When the player edited what you work on, read it again before writing. Text you read is English; the map's labels and texts stay in the author's languages.",
+  '1. get_map_overview.',
+  '2. search_catalogue for line kinds and content names; read_script and find_things for what the map holds and the ids to write; find_spots for every node you write, read_terrain to look at the ground.',
+  '3. One apply_edits call per intent with every op it needs ($name references work in any op order); dry_run checks it without applying. A refusal applies nothing: fix every row it lists and send the whole call again.',
+  "4. Read the answer: each written rule's sentence and the check problems the batch changed. Call get_problems before telling the player the map is ready.",
+  `Every answer but search_catalogue's starts with a header: map title, scope, rev (an equal rev means the map is unchanged) and the player's edits since your last call; read again what the player edited before writing it. A list cut at about ${DEFAULT_RESPONSE_CHARS.toLocaleString('en')} characters ends with a cursor: pass it with the same other arguments to read on. On a map with sub-maps every call takes scope ("main" or a sub-map id) and ids print qualified (main:r12, s1:r12); write them bare or qualified by the call's scope. Text you read is English; the map's labels and texts stay in the author's languages.`,
 ].join('\n');

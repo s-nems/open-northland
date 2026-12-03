@@ -51,7 +51,7 @@ export function readCursor(written: string | undefined, rev: number, key: string
     return { ok: false, refusal: refusalLine('badCursor', message) };
   }
   if (match?.[3] !== key) {
-    const message = `cursor "${written}" belongs to another call (another tool or other arguments). Start the query again without cursor.`;
+    const message = `cursor "${written}" is not a cursor of this call: it was issued for another call (another tool or other arguments) or not by this server. Start the query again without cursor.`;
     return { ok: false, refusal: refusalLine('otherCursor', message) };
   }
   return { ok: true, offset, changedSince: issued === rev ? null : issued };

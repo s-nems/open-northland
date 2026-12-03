@@ -15,13 +15,21 @@ type Building = Extract<Unit, { readonly kind: 'building' }>;
 const Coordinate = z.number().int().min(0);
 
 /** Where a terrain read or a spot search starts: a node, a place id, or a seat's start. A string is a
- *  node when it reads "hx,hy", which keeps the listed schema short where a tool takes several anchors. */
+ *  node when it reads "hx,hy". */
 export const AnchorArg = z.union([
-  z.string().describe('"hx,hy" or a place id'),
+  z.string(),
   z.strictObject({ hx: Coordinate, hy: Coordinate }),
   z.strictObject({ seat: z.number().int().min(0).max(SEAT_MAX) }),
 ]);
 export type AnchorWritten = z.infer<typeof AnchorArg>;
+
+/** How a client lists an anchor: its forms in words, short where a tool takes several anchors. */
+export const ANCHOR_FORMS: ReadonlyMap<z.ZodType, Record<string, unknown>> = new Map([
+  [
+    AnchorArg,
+    { anyOf: [{ type: 'string' }, { type: 'object' }], description: '"hx,hy", a place id or {"seat": n}' },
+  ],
+]);
 
 const PLACE_KINDS: ReadonlySet<ThingKind> = new Set(['point', 'area', 'square']);
 
@@ -107,7 +115,8 @@ export function resolveAnchor(context: AnchorContext, written: AnchorWritten, pa
       anchor: { node, text: `node ${nodeText(node)}`, place: null, building: buildingAt(units, node) },
     };
   }
-  const found = knownIds([written], call.scope, scopeIds(scope), qualified, PLACE_KINDS);
+  const ids = { map: call.map.model, scope: call.scope, ids: scopeIds(scope), qualified };
+  const found = knownIds([written], ids, PLACE_KINDS);
   if (!found.ok) {
     // Each row is `code  message`; the path goes in front of the message.
     const rows = found.refusals.map((row) => row.replace(/^(\S+) {2}/, `$1  ${path}: `));

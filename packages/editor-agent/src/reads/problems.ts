@@ -20,11 +20,8 @@ import { parseArgs } from './args.js';
 import { answered, listRoom } from './reply.js';
 
 export const GetProblemsArgs = z.strictObject({
-  scope: z
-    .string()
-    .optional()
-    .describe('"main" or a sub-map id: only findings about it. Left out: the whole map.'),
-  cursor: z.string().optional().describe('The cursor the end of a cut answer gives.'),
+  scope: z.string().optional(),
+  cursor: z.string().optional(),
 });
 
 /** How many findings of one row are listed; the rest are counted. An agent design value. */
