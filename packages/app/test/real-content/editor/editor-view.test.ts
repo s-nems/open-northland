@@ -415,7 +415,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const bridge = bindModelToView({
         model,
         subMap: null,
-        renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {} },
+        renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {}, updateRoadKinds: () => {} },
         ground,
         landscape,
         waves: { groundChanged: () => {}, objectsChanged: () => {} },
@@ -585,7 +585,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       tint.stamp(brush.stamp(column, row));
       tint.stamp(brush.stamp(column + 1, row + 1));
       tint.end();
-      const road = beginRoadStroke(model, history, null, rules, 'lay', STEP.name);
+      const road = beginRoadStroke(model, history, null, rules, 'lay', STEP.name, null);
       const nodes = roadFootprint(ROAD_WIDTH_NODES, width, height);
       for (let step = 0; step < ROAD_NODES; step++)
         road.stamp(nodes.stamp(2 * column - step, 2 * row + step));

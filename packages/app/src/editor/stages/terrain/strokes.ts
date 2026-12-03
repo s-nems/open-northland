@@ -97,6 +97,7 @@ export function createStrokes(deps: StrokesDeps): Strokes {
         rules,
         roadModeOf(options, button),
         strokeName(options, 'road', words, button),
+        options.roadKind,
       );
       const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
       const bounds = nodeBounds(terrain);

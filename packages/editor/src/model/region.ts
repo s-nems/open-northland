@@ -60,6 +60,12 @@ interface RegionLayer {
 /** Things on the region's nodes, each at its packed place (`regionNode`). */
 interface RegionNodes {
   readonly roads: Uint32Array;
+  /** The road nodes of a kind other than stone, a subset of `roads`. */
+  readonly roadKinds: {
+    readonly at: Uint32Array;
+    /** An index into the region's `roadKinds`. */
+    readonly kind: Uint16Array;
+  };
   readonly roughness: { readonly at: Uint32Array; readonly values: Uint8Array };
   readonly objects: {
     readonly at: Uint32Array;
@@ -73,12 +79,14 @@ interface RegionNodes {
 
 /** A region as the clipboard holds it, independent of the map it came from. */
 export interface Region extends RegionShape {
-  /** The names its indexes take: ground materials, patterns, transition records, object kinds. */
+  /** The names its indexes take: ground materials, patterns, transition records, object kinds, road
+   *  kinds. */
   readonly names: {
     readonly materials: readonly string[];
     readonly patterns: readonly string[];
     readonly transitions: readonly string[];
     readonly objects: readonly string[];
+    readonly roadKinds: readonly string[];
   };
   /** Per vertex, row-major `rows x columns`: an index into `materials`, the height, the tint and the
    *  shade exception (`NO_SHADE_EXCEPTION` where none). */
@@ -529,13 +537,14 @@ function flipped(region: Region, flip: Flip): Region {
   }
   const width = stepsAcross(region);
   const moved = (at: number): number => regionNode(shape, flip.u(at % width), flip.v(Math.floor(at / width)));
-  const { roads, roughness, objects } = region.nodes;
+  const { roads, roadKinds, roughness, objects } = region.nodes;
   return {
     ...shape,
     names: region.names,
     ...lanes,
     nodes: {
       roads: roads.map(moved),
+      roadKinds: { at: roadKinds.at.map(moved), kind: roadKinds.kind.slice() },
       roughness: { at: roughness.at.map(moved), values: roughness.values.slice() },
       objects: {
         at: objects.at.map(moved),

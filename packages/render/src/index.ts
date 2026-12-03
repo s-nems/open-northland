@@ -118,6 +118,7 @@ export {
   isIndoorSettler,
   palisadeColumnShiftX,
   type SceneGround,
+  type SceneRoadKinds,
   type SceneTerrain,
   type ShotShape,
   type ShotShapeLookup,

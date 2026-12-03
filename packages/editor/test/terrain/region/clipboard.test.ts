@@ -31,10 +31,17 @@ function taggedRegion(shape: RegionShape): Region {
   forEachRegionNode(shape, (u, v) => nodes.push(regionNode(shape, u, v)));
   return {
     ...shape,
-    names: { materials: ['meadow'], patterns: ['meadow 1'], transitions: [], objects: ['tree 01'] },
+    names: {
+      materials: ['meadow'],
+      patterns: ['meadow 1'],
+      transitions: [],
+      objects: ['tree 01'],
+      roadKinds: [],
+    },
     ...lanes,
     nodes: {
       roads: new Uint32Array(0),
+      roadKinds: { at: new Uint32Array(0), kind: new Uint16Array(0) },
       roughness: { at: new Uint32Array(0), values: new Uint8Array(0) },
       objects: {
         at: Uint32Array.from(nodes),

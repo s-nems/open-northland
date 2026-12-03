@@ -287,6 +287,7 @@ export function openMapModel(
           patterns: [...terrain.names.patterns],
           transitions: [...terrain.names.transitions],
           objects: [...terrain.names.objects],
+          roadKinds: [...terrain.names.roadKinds],
         },
         lanes: terrain.lanes,
         fish: [...terrain.fish],

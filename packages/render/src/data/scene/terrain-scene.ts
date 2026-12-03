@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { tileToScreen } from '../projection/index.js';
 import type { ElevationField } from '../terrain/index.js';
@@ -52,6 +53,39 @@ export interface SceneTerrain {
    * fade-to-black map border; absent → unshaded.
    */
   readonly brightness?: readonly number[];
+  /** A map's road kinds; absent, every road is the game's own stone road. */
+  readonly roadKinds?: SceneRoadKinds;
+}
+
+/**
+ * The road kind of each node of the `2W x 2H` half-cell lattice, row-major: an index into `names`, the
+ * kinds' ground patterns (`overlay road earth`), and a value naming none for the stone road. It plays
+ * only where a road lies. The caller owns the lane and reports a change in place through
+ * `WorldRenderer.updateRoadKinds`.
+ */
+export interface SceneRoadKinds {
+  readonly names: readonly string[];
+  readonly kinds: ArrayLike<number>;
+}
+
+/** The lane value of the stone road in a lane built here: past the most names a map holds. */
+const STONE_ROAD_KIND = 0xffff;
+
+/** A map file's road kinds, a list of the nodes not stone, as a lane. */
+function roadKindLane(
+  width: number,
+  height: number,
+  stored: {
+    readonly names: readonly string[];
+    readonly nodes: readonly number[];
+    readonly values: readonly number[];
+  },
+): SceneRoadKinds {
+  const kinds = new Uint16Array(width * HALF_CELLS_PER_CELL * height * HALF_CELLS_PER_CELL).fill(
+    STONE_ROAD_KIND,
+  );
+  for (const [at, node] of stored.nodes.entries()) kinds[node] = stored.values[at] ?? STONE_ROAD_KIND;
+  return { names: stored.names, kinds };
 }
 
 /**
@@ -70,6 +104,13 @@ export function terrainMapToScene(map: {
   readonly transitions?: SceneTransitions | undefined;
   readonly elevation?: readonly number[] | undefined;
   readonly brightness?: readonly number[] | undefined;
+  readonly roadKinds?:
+    | {
+        readonly names: readonly string[];
+        readonly nodes: readonly number[];
+        readonly values: readonly number[];
+      }
+    | undefined;
 }): SceneTerrain {
   return {
     width: map.width,
@@ -79,6 +120,7 @@ export function terrainMapToScene(map: {
     ...(map.transitions !== undefined ? { transitions: map.transitions } : {}),
     ...(map.elevation !== undefined ? { elevation: map.elevation } : {}),
     ...(map.brightness !== undefined ? { brightness: map.brightness } : {}),
+    ...(map.roadKinds !== undefined ? { roadKinds: roadKindLane(map.width, map.height, map.roadKinds) } : {}),
   };
 }
 

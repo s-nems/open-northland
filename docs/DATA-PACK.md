@@ -158,6 +158,14 @@ map fails the run. Its `map.cif` must name the campaign's `campaignId`, and each
 must be the slot of one of its maps. Campaign order and progression come from these fields and the
 maps' own scripts, never from sorting file names.
 
+## Ground patterns
+
+A `GfxPattern` record of `Data/engine2d/inis/patterns/pattern.cif` may carry `GfxSeamless 1`: the
+pages of its material join without a seam at every block edge, so the editor repeats the material's
+blocks whole. The pack's own grounds carry it on every pattern of the material; a material with any
+pattern without it repeats as the shipped maps do, one cell short of whole blocks
+([which pattern a triangle gets](formats/MAP-GROUND.md#which-pattern-a-materials-triangle-gets)).
+
 ## Attack alerts
 
 `base/attack-alerts/alerts.json` lists the alert pools; the takes sit beside it as

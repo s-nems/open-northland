@@ -10,14 +10,16 @@ import {
   halfTrianglesB,
   nodeLaneUV,
   ROAD_GROUND_PATTERN,
-  ROAD_TRANSITIONS,
   roadPaintOf,
+  roadTransitionsOf,
+  roadVariant,
   triangleANodes,
   triangleBNodes,
   triangleRoadNodes,
   triangleUVs,
 } from '../../data/terrain/index.js';
-import { BlockWriter, destroyTerrainMeshes } from './block-writer.js';
+import { PAIR_BY_CORNERS } from '../../data/terrain/transition-pairs.js';
+import { BlockWriter, destroyTerrainMeshes, type TerrainLayerKind } from './block-writer.js';
 import {
   blockKeyOf,
   blockKeysMeeting,
@@ -45,6 +47,19 @@ interface RoadTextures {
 
 type TriangleKind = 'a' | 'b';
 
+/** The edge of another road kind drawn where it meets this one. */
+interface RoadMeeting {
+  readonly texture: RoadTexture;
+  readonly pair: number;
+}
+
+const NO_MEETINGS: readonly RoadMeeting[] = [];
+
+/** Where two road kinds meet, a half triangle paints its first road corner's kind on the lower layer
+ *  and every other kind's edge over the corners it holds on the upper, so the kinds meet frayed. */
+const KIND_LAYER: TerrainLayerKind = 'overlay2';
+const MEETING_LAYER: TerrainLayerKind = 'overlay1';
+
 /** A ground triangle: its cell and which of the cell's two. */
 interface TriangleRef {
   readonly col: number;
@@ -52,12 +67,13 @@ interface TriangleRef {
   readonly which: TriangleKind;
 }
 
-function resolveRoadTextures(textures: TerrainTextureSet): RoadTextures | null {
-  const ground = textures.groundFor?.(ROAD_GROUND_PATTERN);
+/** The textures of the road whose ground pattern is `pattern`; null when the set lacks one. */
+function resolveRoadTextures(textures: TerrainTextureSet, pattern: string): RoadTextures | null {
+  const ground = textures.groundFor?.(pattern);
   const groundSource = ground === undefined ? undefined : textures.pages.get(ground.pageKey);
   if (ground === undefined || groundSource === undefined) return null;
   const edges: RoadTexture[] = [];
-  for (const name of ROAD_TRANSITIONS) {
+  for (const name of roadTransitionsOf(pattern)) {
     const t = textures.transitionFor?.(name);
     const source = t === undefined ? undefined : textures.pages.get(t.pageKey);
     if (t === undefined || source === undefined) return null;
@@ -88,7 +104,8 @@ function weighted(values: readonly number[], stride: number, w: Barycentric, off
  * The finished roads painted over the ground: one mesh set per terrain block holding roads, sharing
  * the block's cull. Drawn after the whole ground in its row depth, a road is hidden by ground in front
  * as ground is. A change marks the blocks its nodes touch, and a marked block re-meshes when a cull
- * shows it, so a road laid off screen costs no mesh until seen.
+ * shows it, so a road laid off screen costs no mesh until seen. A node draws its road kind whoever
+ * laid the road there; a kind the set lacks draws as stone.
  * Script vertex colours do not tint the road (an approximation).
  */
 export class RoadLayer {
@@ -100,10 +117,14 @@ export class RoadLayer {
   private readonly dirty = new Set<number>();
   private readonly nodeWidth: number;
   private readonly writer: BlockWriter;
+  /** Each road kind's textures once read, by index into the terrain's road kind names; the stone
+   *  road's for a kind the set lacks. */
+  private readonly kindTextures = new Map<number, RoadTextures>();
 
   private constructor(
     private readonly terrain: SceneTerrain,
     private readonly textures: RoadTextures,
+    private readonly textureSet: TerrainTextureSet,
     private readonly lift: NodeLiftFn,
     private readonly lane: LaneShading,
     materials: TerrainMaterials,
@@ -129,10 +150,10 @@ export class RoadLayer {
     roads: ReadonlySet<number>,
     container: Container,
   ): RoadLayer | null {
-    const resolved = resolveRoadTextures(textures);
+    const resolved = resolveRoadTextures(textures, ROAD_GROUND_PATTERN);
     return resolved === null
       ? null
-      : new RoadLayer(terrain, resolved, lift, lane, materials, chunks, roads, container);
+      : new RoadLayer(terrain, resolved, textures, lift, lane, materials, chunks, roads, container);
   }
 
   /** Mark the blocks of nodes laid or lifted since the last call; the road set already holds the change. */
@@ -152,7 +173,7 @@ export class RoadLayer {
     this.cullChunk(chunk);
   }
 
-  /** Mark the blocks whose roads cross a node of an `edited` cell, whose lift changed. */
+  /** Mark the blocks whose roads cross a node of an `edited` cell, whose lift or road kinds changed. */
   relift(edited: CellBox): void {
     const reach = growBox(edited, 1, this.terrain.width, this.terrain.height);
     for (const key of blockKeysMeeting(reach, this.terrain.width)) {
@@ -227,6 +248,23 @@ export class RoadLayer {
     return this.roads.has(id) ? id : undefined;
   };
 
+  /** The road kind lane's value at `node`. */
+  private kindAt(node: number): number {
+    return this.terrain.roadKinds?.kinds[node] ?? Number.NaN;
+  }
+
+  /** The textures of the road kind lane value `kind`. */
+  private texturesOf(kind: number): RoadTextures {
+    const name = this.terrain.roadKinds?.names[kind];
+    if (name === undefined) return this.textures;
+    let resolved = this.kindTextures.get(kind);
+    if (resolved === undefined) {
+      resolved = resolveRoadTextures(this.textureSet, name) ?? this.textures;
+      this.kindTextures.set(kind, resolved);
+    }
+    return resolved;
+  }
+
   private remesh(key: number): void {
     const old = this.meshes.get(key);
     if (old !== undefined) {
@@ -265,19 +303,55 @@ export class RoadLayer {
     for (const half of halves) {
       const paint = roadPaintOf(half, this.roadAt);
       if (paint.kind === 'none') continue;
-      const texture = paint.kind === 'ground' ? this.textures.ground : this.textures.edges[paint.variant];
+      const kind = this.kindAt(paint.node);
+      const textures = this.texturesOf(kind);
+      const texture = paint.kind === 'ground' ? textures.ground : textures.edges[paint.variant];
       const pair = paint.kind === 'ground' ? 0 : paint.pair;
-      const coords = (half.which === 'a' ? texture.coordsA : texture.coordsB)[pair];
-      if (coords === undefined) continue;
-      this.writer.textured('overlay1', this.writer.page(texture.pageKey, texture.source));
-      writeHalf(
-        this.writer,
-        half,
-        cornerPositions,
-        cornerLaneUVs,
-        triangleUVs(coords, texture.source.width, texture.source.height),
-      );
+      this.paintHalf(half, texture, pair, KIND_LAYER, cornerPositions, cornerLaneUVs);
+      for (const meeting of this.otherKindsOf(half, kind))
+        this.paintHalf(half, meeting.texture, meeting.pair, MEETING_LAYER, cornerPositions, cornerLaneUVs);
     }
+  }
+
+  private paintHalf(
+    half: HalfTriangle,
+    texture: RoadTexture,
+    pair: number,
+    layer: TerrainLayerKind,
+    cornerPositions: readonly number[],
+    cornerLaneUVs: readonly number[],
+  ): void {
+    const coords = (half.which === 'a' ? texture.coordsA : texture.coordsB)[pair];
+    if (coords === undefined) return;
+    this.writer.textured(layer, this.writer.page(texture.pageKey, texture.source));
+    writeHalf(
+      this.writer,
+      half,
+      cornerPositions,
+      cornerLaneUVs,
+      triangleUVs(coords, texture.source.width, texture.source.height),
+    );
+  }
+
+  /** The edge of each road kind but `kind` at `half`'s road corners, opaque at the corners it holds,
+   *  in the variant of its first. */
+  private otherKindsOf(half: HalfTriangle, kind: number): readonly RoadMeeting[] {
+    let held: Map<number, { mask: number; first: number }> | undefined;
+    for (const [corner, [hx, hy]] of half.nodes.entries()) {
+      const id = this.roadAt(hx, hy);
+      if (id === undefined) continue;
+      const other = this.kindAt(id);
+      if (this.texturesOf(other) === this.texturesOf(kind)) continue;
+      held ??= new Map();
+      const known = held.get(other);
+      if (known === undefined) held.set(other, { mask: 1 << corner, first: id });
+      else known.mask |= 1 << corner;
+    }
+    if (held === undefined) return NO_MEETINGS;
+    return [...held].map(([other, { mask, first }]) => ({
+      texture: this.texturesOf(other).edges[roadVariant(first)],
+      pair: PAIR_BY_CORNERS[half.which][mask] ?? 0,
+    }));
   }
 }
 

@@ -33,6 +33,14 @@ export const terrain = {
     'water all': 'Dunkles Wasser',
     'water bright': 'Helles Wasser',
     'house all': 'Boden unter einem Gebäude',
+    'moss 2x2': 'Moos',
+    'redEarth 2x2': 'Rote Erde',
+    'pebbles 2x2': 'Kiesel',
+    'crackedClay 2x2': 'Rissiger Lehm',
+    'ash 2x2': 'Asche',
+    'heath 2x2': 'Heide',
+    'tundra 2x2': 'Tundra',
+    'dirtySnow 2x2': 'Schmutziger Schnee',
   },
   toolGrid: 'Geländewerkzeuge',
   groups: {
@@ -91,7 +99,7 @@ export const terrain = {
     },
     road: {
       name: 'Straße',
-      tip: 'Legt oder entfernt die Straße. Im Spiel gibt es nur eine Straßenart',
+      tip: 'Legt oder entfernt die Straße der gewählten Art',
       mouse: 'legt die Straße',
     },
     noise: {
@@ -243,8 +251,15 @@ export const terrain = {
     width: 'Breite',
     widthTip:
       'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld ist zwei Hexfelder breit. Die Tasten [ und ] ändern sie',
-    note: 'Im Spiel gibt es nur eine Straßenart, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
-    noPick: 'Im Spiel gibt es nur eine Straßenart, also gibt es nichts zu übernehmen.',
+    note: 'Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus. Ein Strich über eine Straße anderer Art ändert ihre Art.',
+    noPick: 'Hier liegt keine Straße, also gibt es nichts zu übernehmen.',
+    kind: 'Art',
+    kindTip:
+      'Wie die Straße aussieht. Jede Art geht sich gleich schnell. Im Spiel bauen Siedler nur die Steinstraße; die anderen Arten legt der Editor',
+    kinds: {
+      'overlay road': 'Stein',
+      'overlay road earth': 'Erde',
+    },
     skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
     waiting: {
       one: '{count} Straßenfeld wartet, bis das Feld frei ist: {blockers}.',

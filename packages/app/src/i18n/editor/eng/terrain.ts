@@ -31,6 +31,14 @@ export const terrain = {
     'water all': 'Dark water',
     'water bright': 'Bright water',
     'house all': 'Ground under a building',
+    'moss 2x2': 'Moss',
+    'redEarth 2x2': 'Red earth',
+    'pebbles 2x2': 'Pebbles',
+    'crackedClay 2x2': 'Cracked clay',
+    'ash 2x2': 'Ash',
+    'heath 2x2': 'Heath',
+    'tundra 2x2': 'Tundra',
+    'dirtySnow 2x2': 'Dirty snow',
   },
   toolGrid: 'Terrain tools',
   groups: {
@@ -89,7 +97,7 @@ export const terrain = {
     },
     road: {
       name: 'Road',
-      tip: 'Lays or removes the road. The game has one road',
+      tip: 'Lays or removes the road of the chosen kind',
       mouse: 'lays the road',
     },
     noise: {
@@ -242,8 +250,15 @@ export const terrain = {
     width: 'Width',
     widthTip:
       'The width of the road in hexes, not in cells like the brush: one cell is two hexes. The [ and ] keys change it',
-    note: 'The game has one road, so there is nothing to choose. The road lies on land only: the brush skips water and rock.',
-    noPick: 'The game has one road, so there is nothing to pick.',
+    note: 'The road lies on land only: the brush skips water and rock. A stroke over a road of another kind changes its kind.',
+    noPick: 'There is no road here, so there is nothing to pick.',
+    kind: 'Kind',
+    kindTip:
+      'How the road looks. Every kind is walked equally fast. In the game settlers build only the stone road; the editor lays the other kinds',
+    kinds: {
+      'overlay road': 'Stone',
+      'overlay road earth': 'Earth',
+    },
     skipped: 'Part of the stroke was skipped: water or rock.',
     waiting: {
       one: '{count} road field waits until the field is free: {blockers}.',

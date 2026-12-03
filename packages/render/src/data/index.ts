@@ -80,7 +80,12 @@ export {
   roadShardOf,
 } from './scene/snapshot-index.js';
 export { readEquipmentWeaponGood } from './scene/snapshot-readers/index.js';
-export { type SceneGround, type SceneTerrain, terrainMapToScene } from './scene/terrain-scene.js';
+export {
+  type SceneGround,
+  type SceneRoadKinds,
+  type SceneTerrain,
+  terrainMapToScene,
+} from './scene/terrain-scene.js';
 export {
   linkedPosts,
   type OverlayPost,
@@ -99,6 +104,7 @@ export type {
 } from './sprites/settler-bindings.js';
 export { type CellBox, growBox } from './terrain/cell-box.js';
 export { type ElevationField, projectTile } from './terrain/elevation.js';
+export { ROAD_GROUND_PATTERN, roadKindsIn } from './terrain/road-overlay.js';
 export { cellNode, type NodeXY, nodeLift, triangleANodes, triangleBNodes } from './terrain/tessellation.js';
 export { ALL_CORNERS, mixBits, PAIR_BY_CORNERS } from './terrain/transition-pairs.js';
 export { patternSrcRect, type SrcRect, texturePageKey } from './terrain/uv.js';

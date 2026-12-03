@@ -15,11 +15,13 @@ import type { LandscapeKind, ObjectCategory } from './landscape.js';
  * grows on, grouped as an author paints them. Of the objects of each family on the pack's maps, the
  * share whose node touches the group: green trees, mushrooms, bushes and grass 87 to 99% meadow; the
  * snowy trees and bushes 95 to 99% snow or ice; palms 61% meadow and 30% desert sand; khaki rocks 65%
- * desert stone; grey rocks, iron and gold 96% mountain; clay 91% mud.
+ * desert stone; grey rocks, iron and gold 96% mountain; clay 91% mud. No shipped map holds moss, heath,
+ * tundra, dirty snow, red earth, cracked clay, pebbles or ash, so they join by look: moss, heath and
+ * tundra as meadow, dirty snow as snow, the bare other four in no group.
  */
 export const GROUNDS = {
-  meadow: ['meadow green', 'meadow dark', 'meadow MegaDark'],
-  snow: ['snow 2x2', 'snow buildable 2x2', 'ice 2x2'],
+  meadow: ['meadow green', 'meadow dark', 'meadow MegaDark', 'moss 2x2', 'heath 2x2', 'tundra 2x2'],
+  snow: ['snow 2x2', 'snow buildable 2x2', 'ice 2x2', 'dirtySnow 2x2'],
   desert: [
     'desertBrown a',
     'desertBrown b',

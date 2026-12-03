@@ -61,13 +61,14 @@ function blockPlace(name: string): BlockPlace | undefined {
 /**
  * The tile of the material `material`, whose patterns are `names` in content order. Its block
  * patterns fill a period one cell short of whole blocks, so the last block of a period lacks its last
- * column and row; a material whose blocks miss a pattern, or that has no block pattern, takes its
- * first pattern everywhere. Observation on the content maps, not the original's rule: 103 of the
- * 179 maps hold the tile's pattern on every triangle of a material with blocks and 49 on under 5%,
- * the campaign maps among them, which tile in patches of their own phases; over all maps 54.72% of
- * those triangles hold it.
+ * column and row; a `seamless` material, whose pages join at every block edge, repeats its blocks
+ * whole. A material whose blocks miss a pattern, or that has no block pattern, takes its first
+ * pattern everywhere. Observation on the content maps, not the original's rule: 103 of the 179 maps
+ * hold the tile's pattern on every triangle of a material with blocks and 49 on under 5%, the
+ * campaign maps among them, which tile in patches of their own phases; over all maps 54.72% of those
+ * triangles hold it.
  */
-export function patternTile(material: string, names: readonly string[]): PatternTile {
+export function patternTile(material: string, names: readonly string[], seamless: boolean): PatternTile {
   const [first] = names;
   if (first === undefined) throw new Error(`ground material ${material} has no named pattern`);
   const single: PatternTile = { columns: 1, rows: 1, names: [first] };
@@ -86,8 +87,8 @@ export function patternTile(material: string, names: readonly string[]): Pattern
   if (placed.size !== blockColumns * blockRows * BLOCK_COLUMNS * BLOCK_ROWS || placed.size === 0)
     return single;
   const repeat = (blocks: number) => TILING_BLOCKS[material] ?? Math.max(blocks, LEAST_TILING_BLOCKS);
-  const columns = BLOCK_COLUMNS * repeat(blockColumns) - 1;
-  const rows = BLOCK_ROWS * repeat(blockRows) - 1;
+  const columns = seamless ? BLOCK_COLUMNS * blockColumns : BLOCK_COLUMNS * repeat(blockColumns) - 1;
+  const rows = seamless ? BLOCK_ROWS * blockRows : BLOCK_ROWS * repeat(blockRows) - 1;
   const tile: string[] = [];
   for (let v = 0; v < rows; v++) {
     for (let u = 0; u < columns; u++) {

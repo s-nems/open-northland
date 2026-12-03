@@ -28,10 +28,13 @@ export const HEADQUARTERS = { hx: 40, hy: 36 } as const;
 export const HEADQUARTERS_HOUSE = 'viking hq';
 export const isHeadquarters = (house: string): boolean => house === HEADQUARTERS_HOUSE;
 
+/** The road kind of the road's middle node. */
+export const EARTH_ROAD = 'overlay road earth';
+
 /**
  * The ruled map with something in every lane and list a region carries, most of it inside
  * {@link REGION_BOX}: heights that differ from vertex to vertex, tints, shade and roughness exceptions,
- * two hand-picked cells, the road, objects with levels and an owned wall, two shoals, and units of every
+ * two hand-picked cells, the road with one node of earth road, objects with levels and an owned wall, two shoals, and units of every
  * kind: a house a carrier lives in, a cart he crews, his wife, a child of hers outside the region, a
  * sheep of a group, a signpost, the headquarters of seat 1, and a person just below the region.
  */
@@ -65,6 +68,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
     { hx: 22, hy: 19 },
   ])
     edit.set('roads', node(at), 1);
+  edit.set('roadKind', node({ hx: 21, hy: 18 }), edit.nameIndex('roadKinds', EARTH_ROAD));
   edit.set('roughness', node({ hx: 30, hy: 30 }), 5);
   const stone = edit.nameIndex('objects', 'stone 01');
   const wall = edit.nameIndex('objects', 'wall 01');

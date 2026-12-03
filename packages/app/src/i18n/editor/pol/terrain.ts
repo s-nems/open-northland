@@ -33,6 +33,14 @@ export const terrain = {
     'water all': 'Ciemna woda',
     'water bright': 'Jasna woda',
     'house all': 'Ziemia pod budynkiem',
+    'moss 2x2': 'Mech',
+    'redEarth 2x2': 'Czerwona ziemia',
+    'pebbles 2x2': 'Otoczaki',
+    'crackedClay 2x2': 'Spękana glina',
+    'ash 2x2': 'Popiół',
+    'heath 2x2': 'Wrzosowisko',
+    'tundra 2x2': 'Tundra',
+    'dirtySnow 2x2': 'Brudny śnieg',
   },
   toolGrid: 'Narzędzia terenu',
   groups: {
@@ -91,7 +99,7 @@ export const terrain = {
     },
     road: {
       name: 'Droga',
-      tip: 'Kładzie albo usuwa drogę. W grze jest jedna droga',
+      tip: 'Kładzie albo usuwa drogę wybranego rodzaju',
       mouse: 'kładzie drogę',
     },
     noise: {
@@ -243,8 +251,15 @@ export const terrain = {
     width: 'Szerokość',
     widthTip:
       'Szerokość drogi w hexach, nie w polach jak pędzel: jedno pole to dwa hexy. Klawisze [ i ] ją zmieniają',
-    note: 'W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę i skałę.',
-    noPick: 'W grze jest jedna droga, więc nie ma czego pobierać.',
+    note: 'Droga leży tylko na lądzie: pędzel omija wodę i skałę. Pociągnięcie po drodze innego rodzaju zmienia jej rodzaj.',
+    noPick: 'Tu nie ma drogi, więc nie ma czego pobierać.',
+    kind: 'Rodzaj',
+    kindTip:
+      'Jak droga wygląda. Każdy rodzaj chodzi się tak samo szybko. W grze osadnicy budują tylko kamienną; inne rodzaje kładzie edytor',
+    kinds: {
+      'overlay road': 'Kamienna',
+      'overlay road earth': 'Ziemna',
+    },
     skipped: 'Część pociągnięcia pominięto: woda albo skała.',
     waiting: {
       one: '{count} pole drogi czeka, aż pole się zwolni: {blockers}.',

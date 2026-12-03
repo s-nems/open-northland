@@ -39,6 +39,7 @@ function bridged() {
     renderer: {
       updateTerrainRegion: (region, edit) => told.push(`redraw ${edit} ${box(region)}`),
       finishTerrainEdit: () => told.push('finish'),
+      updateRoadKinds: (nodes) => told.push(`road kinds ${nodes.minHx},${nodes.minHy}`),
     },
     ground: createGroundScene(terrain, groundTable(GROUND_VIEW)),
     landscape: {
@@ -119,6 +120,23 @@ describe('the bridge from the map model to the view', () => {
     edit.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['redraw height 0..2 x 0..0', 'drawn', 'moved 0..2 x 0..0', 'objects 9..9 x 7..7']);
+  });
+
+  it('redraws the roads whose kind changed, and leaves the world as it is', async () => {
+    const { model, told, lags } = bridged();
+    const edit = model.editTerrain(null);
+    const node = 7 * WIDTH * 2 + 9;
+    edit.set('roads', node, 1);
+    edit.finish(STEP);
+    await Promise.resolve();
+    const before = lags.length;
+    told.length = 0;
+    const rekind = model.editTerrain(null);
+    rekind.set('roadKind', node, rekind.nameIndex('roadKinds', 'overlay road earth'));
+    rekind.finish(STEP);
+    await Promise.resolve();
+    expect(told).toEqual(['road kinds 9,7']);
+    expect(lags).toHaveLength(before);
   });
 
   it('tells the shore waves at the edit’s end where objects changed', async () => {

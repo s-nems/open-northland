@@ -1,4 +1,10 @@
-import { type CellLane, type EditorTerrain, NO_SHADE_EXCEPTION } from '@open-northland/editor/model';
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
+import {
+  type CellLane,
+  type EditorTerrain,
+  NO_ROAD_KIND,
+  NO_SHADE_EXCEPTION,
+} from '@open-northland/editor/model';
 import { shadeReachOfElevation, shadeReachOfGround } from '@open-northland/editor/terrain';
 import {
   type GroundTable,
@@ -21,16 +27,18 @@ export interface GroundRedraw {
 /**
  * The scene lanes of the editor's terrain, which the renderer takes once and reads in place: the
  * ground patterns, the transition overlays, the heights and the brightness a match's lowering gives
- * the same terrain. The scene's two dictionaries only gain names, which the renderer asks of them,
- * while the model's lose the names an undo takes back; so a value of the model is written under the
- * scene's index of its name.
+ * the same terrain, and the road kinds. The scene's dictionaries only gain names, which the renderer
+ * asks of them, while the model's lose the names an undo takes back; so a value of the model is written
+ * under the scene's index of its name.
  */
 export interface GroundScene {
   readonly drawn: DrawnGround;
   /** Write `box` of a changed lane into the scene lanes; null for a lane the ground does not draw. */
   write(lane: CellLane, box: CellBox): GroundRedraw | null;
-  /** The pattern or transition dictionary gained or lost names at its end. */
-  renamed(dictionary: 'patterns' | 'transitions'): void;
+  /** Write the nodes of `box` of the changed road kind lane into the scene lane. */
+  writeRoadKinds(box: NodeBox): void;
+  /** The pattern, transition or road kind dictionary gained or lost names at its end. */
+  renamed(dictionary: 'patterns' | 'transitions' | 'roadKinds'): void;
 }
 
 /** Which scene lane each of the model's transition lanes is drawn from. */
@@ -75,6 +83,13 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
   const cells = width * height;
   const patterns = sceneNames(names.patterns);
   const records = sceneNames(names.transitions);
+  const roadKindNames = sceneNames(names.roadKinds);
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  // The stone road keeps the model's value, which names no kind in the scene either.
+  const roadKinds = {
+    names: roadKindNames.names,
+    kinds: new Uint16Array(lanes.roadKind.length).fill(NO_ROAD_KIND),
+  };
   const lane = (): number[] => new Array<number>(cells).fill(0);
   const ground = { patterns: patterns.names, a: lane(), b: lane() };
   const transitions = { types: records.names, a1: lane(), b1: lane(), a2: lane(), b2: lane() };
@@ -111,6 +126,17 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       const ref = transitionRef(from[cell] ?? NO_OVERLAY);
       to[cell] = ref === undefined ? NO_OVERLAY : overlayValue(records.ofModel[ref.record] ?? 0, ref.pair);
     });
+
+  const copyRoadKinds = (box: NodeBox): void => {
+    for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+      for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+        const node = hy * nodeWidth + hx;
+        const kind = lanes.roadKind[node] ?? NO_ROAD_KIND;
+        roadKinds.kinds[node] =
+          kind === NO_ROAD_KIND ? NO_ROAD_KIND : (roadKindNames.ofModel[kind] ?? NO_ROAD_KIND);
+      }
+    }
+  };
 
   const write = (changed: CellLane, box: CellBox): GroundRedraw | null => {
     switch (changed) {
@@ -153,14 +179,20 @@ export function createGroundScene(terrain: EditorTerrain, grounds: GroundTable):
       elevation[cell] = lanes.elevation[cell] ?? 0;
     });
     shade(whole);
+    copyRoadKinds({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: height * HALF_CELLS_PER_CELL - 1 });
   }
 
   return {
-    drawn: { width, height, ground, transitions, elevation, brightness },
+    drawn: { width, height, ground, transitions, elevation, brightness, roadKinds },
     write,
+    writeRoadKinds: copyRoadKinds,
     renamed(dictionary) {
       if (dictionary === 'transitions') {
         follow(records, names.transitions);
+        return;
+      }
+      if (dictionary === 'roadKinds') {
+        follow(roadKindNames, names.roadKinds);
         return;
       }
       follow(patterns, names.patterns);

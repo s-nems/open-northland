@@ -40,9 +40,11 @@ export interface TerrainOptions {
   /** The entry of the colour table „Barwa” paints, and „Tylko ląd”. */
   readonly tint: number;
   readonly landOnly: boolean;
-  /** Whether „Droga” lays the road or lifts it, and its width in nodes. */
+  /** Whether „Droga” lays the road or lifts it, its width in nodes, and the road kind it lays by
+   *  ground pattern, null for the game's own stone road. */
   readonly road: RoadMode;
   readonly roadWidth: number;
+  readonly roadKind: string | null;
 }
 
 /** The materials a tool offers, in the content's order. */
@@ -68,6 +70,7 @@ export function openingOptions(ground: string, water: string): TerrainOptions {
     landOnly: false,
     road: 'lay',
     roadWidth: ROAD_WIDTH.initial,
+    roadKind: null,
   };
 }
 
@@ -132,6 +135,13 @@ export function brushToolOf(
 export function groundName(words: EditorMessages['terrain'], material: string): string {
   const names: Readonly<Record<string, string>> = words.grounds;
   return names[material] ?? material;
+}
+
+/** A road kind's name in the editor's words by its ground pattern; a kind the words lack keeps the
+ *  content's name. */
+export function roadKindName(words: EditorMessages['terrain'], pattern: string): string {
+  const names: Readonly<Record<string, string>> = words.road.kinds;
+  return names[pattern] ?? pattern;
 }
 
 /** The name of the undo step a stroke of `tool` and `button` under `options` leaves. */

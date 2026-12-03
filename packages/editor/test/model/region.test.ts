@@ -26,7 +26,7 @@ import { groundRules } from '../../src/terrain/ground-rules.js';
 import { copyRegion } from '../../src/terrain/region/copy.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
-import { REGION_BOX, regionMap } from '../support/region-map.js';
+import { EARTH_ROAD, REGION_BOX, regionMap } from '../support/region-map.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 
@@ -69,10 +69,11 @@ function taggedRegion(shape: RegionShape): Region {
   }
   return {
     ...shape,
-    names: { materials: [], patterns: [], transitions: ['meadow 1'], objects: ['tree 01'] },
+    names: { materials: [], patterns: [], transitions: ['meadow 1'], objects: ['tree 01'], roadKinds: [] },
     ...lanes,
     nodes: {
       roads: new Uint32Array(0),
+      roadKinds: { at: new Uint32Array(0), kind: new Uint16Array(0) },
       roughness: { at: new Uint32Array(0), values: new Uint8Array(0) },
       objects: {
         at: Uint32Array.from(objects),
@@ -142,10 +143,16 @@ describe('region', () => {
     const { model } = regionMap(RULES);
     const region = copyRegion(model.main, REGION_BOX, RULES);
     expect(region.units.length).toBeGreaterThan(0);
+    expect(region.names.roadKinds).toEqual([EARTH_ROAD]);
     for (const axis of ['horizontal', 'vertical'] as const) {
       const once = mirroredRegion(region, axis);
       expect(once, axis).not.toEqual(region);
       expect(mirroredRegion(once, axis), axis).toEqual(region);
+      // The earth road node goes with its road.
+      expect(
+        [...once.nodes.roadKinds.at].map((at) => once.nodes.roads.includes(at)),
+        axis,
+      ).toEqual([true]);
     }
     expect(halfTurnedRegion(halfTurnedRegion(region))).toEqual(region);
     // Both mirrors in either order are the half turn.

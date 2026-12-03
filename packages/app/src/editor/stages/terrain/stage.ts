@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL, type MapNode } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { IN_SET, type MapModel, type MapScopeModel, NO_ROAD_KIND } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   type Cell,
@@ -259,6 +259,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     options: () => options,
     choose: (next) => choose(next),
+    roadKinds: rules.roadKinds,
   });
 
   const weather = createWeatherTool({
@@ -433,14 +434,25 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     show();
   }
 
-  /** Alt + click: take from the vertex the ground the hex line names there, its tint with that ground
-   *  to show the swatches on, or its height. */
-  const pick = (node: Tile): void => {
-    const { tool } = options;
-    if (!isBrushTool(tool)) {
-      if (tool === 'road') say(words.road.noPick);
+  /** Alt + click under „Droga”: take the road kind of `node`, which the picker shows; a kind the content
+   *  lacks draws as stone, so it picks stone. */
+  const pickRoadKind = (node: Tile): void => {
+    const at = node.row * HALF_CELLS_PER_CELL * terrain.width + node.col;
+    if (terrain.lanes.roads[at] !== IN_SET) {
+      say(words.road.noPick);
       return;
     }
+    const kind = terrain.lanes.roadKind[at] ?? NO_ROAD_KIND;
+    const name = kind === NO_ROAD_KIND ? undefined : terrain.names.roadKinds[kind];
+    choose({ roadKind: name !== undefined && rules.roadKinds.includes(name) ? name : null });
+  };
+
+  /** Alt + click: take from the vertex the ground the hex line names there, its tint with that ground
+   *  to show the swatches on, or its height; under „Droga”, the road kind of the node. */
+  const pick = (node: Tile): void => {
+    const { tool } = options;
+    if (tool === 'road') pickRoadKind(node);
+    if (!isBrushTool(tool)) return;
     const at = vertexOf(node);
     const cell = at.row * terrain.width + at.column;
     const material =

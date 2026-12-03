@@ -60,4 +60,10 @@ export {
 } from './snapshot-index.js';
 export { depositVisualLevel, vehicleDrawTile } from './snapshot-readers/index.js';
 export type { HouseBodyOf } from './temple-glow.js';
-export { buildScene, type SceneGround, type SceneTerrain, terrainMapToScene } from './terrain-scene.js';
+export {
+  buildScene,
+  type SceneGround,
+  type SceneRoadKinds,
+  type SceneTerrain,
+  terrainMapToScene,
+} from './terrain-scene.js';

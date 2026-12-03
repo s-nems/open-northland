@@ -71,6 +71,9 @@ export const GfxPattern = z.strictObject({
   coordsA: GfxCoords.optional(),
   /** `GfxCoordsB` - the second triangle's 3 corner UVs into {@link texture}. */
   coordsB: GfxCoords.optional(),
+  /** `GfxSeamless 1`, a data pack key: the pages of this pattern's material join without a seam at every
+   *  block edge, so its blocks repeat whole. */
+  seamless: z.literal(true).optional(),
   source: Provenance.optional(),
 });
 export type GfxPattern = z.infer<typeof GfxPattern>;

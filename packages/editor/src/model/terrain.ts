@@ -7,6 +7,7 @@ export const NO_SHADE_EXCEPTION = 0xffff;
 export const NO_ROUGHNESS_EXCEPTION = 0xff;
 export const NO_OBJECT = 0xffff_ffff;
 export const NO_OWNER = 0xff;
+export const NO_ROAD_KIND = 0xffff;
 /** A road node or a hand-picked cell, and one outside the set. */
 export const IN_SET = 1;
 export const OUT_OF_SET = 0;
@@ -39,6 +40,9 @@ export interface TerrainLanes {
   readonly roughness: Uint8Array;
   /** `IN_SET` on the painted road. */
   readonly roads: Uint8Array;
+  /** The road's kind at a road node, an index into `names.roadKinds`; `NO_ROAD_KIND` for the game's own
+   *  stone road, and off the road. */
+  readonly roadKind: Uint16Array;
   /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
   readonly objectType: Uint32Array;
   /** The level and the owning seat (or `NO_OWNER`) of the object at the node; 0 and `NO_OWNER` where
@@ -64,6 +68,7 @@ export const TERRAIN_LANES = {
   picks: { grid: 'cells', part: 'terrain' },
   roughness: { grid: 'nodes', part: 'terrain' },
   roads: { grid: 'nodes', part: 'terrain' },
+  roadKind: { grid: 'nodes', part: 'terrain' },
   objectType: { grid: 'nodes', part: 'objects' },
   objectLevel: { grid: 'nodes', part: 'objects' },
   objectOwner: { grid: 'nodes', part: 'objects' },
@@ -77,14 +82,15 @@ type LanesOn<Grid> = {
 export type CellLane = LanesOn<'cells'>;
 export type NodeLane = LanesOn<'nodes'>;
 
-/** The terrain's name dictionaries: `materials.names`, `ground.names`, `transitions.names` and
- *  `objects.names` of the document. An edit appends names and its undo takes them off, so an index
+/** The terrain's name dictionaries: `materials.names`, `ground.names`, `transitions.names`,
+ *  `objects.names` and `roads.kinds.names` of the document. An edit appends names and its undo takes them off, so an index
  *  names the same thing only while its name stays in the dictionary. */
 export interface TerrainNames {
   readonly materials: readonly string[];
   readonly patterns: readonly string[];
   readonly transitions: readonly string[];
   readonly objects: readonly string[];
+  readonly roadKinds: readonly string[];
 }
 
 export type TerrainDictionary = keyof TerrainNames;
@@ -95,6 +101,7 @@ export const DICTIONARY_PARTS: { readonly [Dictionary in TerrainDictionary]: Mod
   patterns: 'terrain',
   transitions: 'terrain',
   objects: 'objects',
+  roadKinds: 'terrain',
 };
 
 /** A fish shoal: its node and how many fish it holds. */
@@ -144,6 +151,8 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
       return value <= IN_SET;
     case 'objectType':
       return value < names.objects.length || value === NO_OBJECT;
+    case 'roadKind':
+      return value < names.roadKinds.length || value === NO_ROAD_KIND;
     case 'objectOwner':
       return value <= SEAT_MAX || value === NO_OWNER;
     case 'elevation':
@@ -167,6 +176,7 @@ export function strayObjectFields({ lanes }: EditorTerrain, node: number): boole
  */
 export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
   const { width, height, objects } = decoded;
+  const roadKinds = decoded.roads.kinds;
   const cells = width * height;
   const nodes = cells * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
   return {
@@ -178,6 +188,7 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       patterns: [...decoded.ground.names],
       transitions: [...decoded.transitions.names],
       objects: [...objects.names],
+      roadKinds: [...(roadKinds?.names ?? [])],
     },
     lanes: {
       materials: decoded.materials.cells,
@@ -201,6 +212,11 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
         decoded.roughness.values,
       ),
       roads: spread(new Uint8Array(nodes), decoded.roads.nodes, IN_SET),
+      roadKind: spread(
+        new Uint16Array(nodes).fill(NO_ROAD_KIND),
+        roadKinds?.nodes ?? new Uint32Array(0),
+        roadKinds?.values ?? NO_ROAD_KIND,
+      ),
       objectType: spread(new Uint32Array(nodes).fill(NO_OBJECT), objects.nodes, objects.types),
       objectLevel: spread(new Uint8Array(nodes), objects.nodes, objects.levels),
       objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
@@ -244,7 +260,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
       nodes: roughNodes,
       values: valuesAt(lanes.roughness, roughNodes, new Uint8Array(roughNodes.length)),
     },
-    roads: { nodes: gather(lanes.roads, OUT_OF_SET) },
+    roads: roadsOf(lanes, names.roadKinds),
     objects: {
       names: names.objects,
       nodes: objectNodes,
@@ -257,6 +273,22 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
     },
     fish: [...terrain.fish],
     picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
+  };
+}
+
+/** The road nodes, and the kinds of those not stone, left out when every road is stone. A kind on a
+ *  node off the road plays no part. */
+function roadsOf(lanes: TerrainLanes, names: readonly string[]): DecodedTerrain['roads'] {
+  const nodes = gather(lanes.roads, OUT_OF_SET);
+  let count = 0;
+  for (const node of nodes) if (lanes.roadKind[node] !== NO_ROAD_KIND) count++;
+  if (count === 0) return { nodes };
+  const kindNodes = new Uint32Array(count);
+  let at = 0;
+  for (const node of nodes) if (lanes.roadKind[node] !== NO_ROAD_KIND) kindNodes[at++] = node;
+  return {
+    nodes,
+    kinds: { names, nodes: kindNodes, values: valuesAt(lanes.roadKind, kindNodes, new Uint16Array(count)) },
   };
 }
 

@@ -299,7 +299,7 @@ describe('map model', () => {
     ]);
     const [edited] = model.edited(generation);
     expect(edited?.lanes).toHaveLength(Object.keys(before.lanes).length);
-    expect(edited?.dictionaries).toEqual(['materials', 'patterns', 'transitions', 'objects']);
+    expect(edited?.dictionaries).toEqual(['materials', 'patterns', 'transitions', 'objects', 'roadKinds']);
     expect(change.bytes).toBeGreaterThan(grown.lanes.objectType.byteLength);
     change.revert();
     expect(model.main.terrain).toBe(before);

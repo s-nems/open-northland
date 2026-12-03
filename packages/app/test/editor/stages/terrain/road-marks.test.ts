@@ -44,7 +44,7 @@ describe('the road marks', () => {
       return draws.mock.calls.length > 0;
     };
     const lay = (hx: number, hy: number) => {
-      const road = beginRoadStroke(model, history, null, RULES, 'lay', NAME);
+      const road = beginRoadStroke(model, history, null, RULES, 'lay', NAME, null);
       road.stamp(roadFootprint(1, WIDTH, WIDTH).stamp(hx, hy));
       road.end();
     };

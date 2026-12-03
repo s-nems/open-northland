@@ -400,6 +400,12 @@ export class WorldRenderer {
     this.weatherGround.updateGround(this.terrain.waterField(), edited);
   }
 
+  /** Redraw the roads of `nodes` after the caller changed the road kind lane of the terrain last given to
+   *  {@link setTerrain} there in place; a road kind name list only gained names at its end. */
+  updateRoadKinds(nodes: NodeBox): void {
+    this.terrain.updateRoadKinds(nodes);
+  }
+
   /**
    * After an edit's last {@link updateTerrainRegion}, at a stroke's end: the grounded buildings' tone
    * from the ground colours last given to {@link setGroundColours}, which the caller has rewritten in

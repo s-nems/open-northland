@@ -5,6 +5,7 @@ import {
   SMOOTH_TARGETS,
   STRENGTHS,
 } from '@open-northland/editor/terrain';
+import { ROAD_GROUND_PATTERN } from '@open-northland/render/data';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../hud/dom/parts/switch.js';
@@ -16,7 +17,7 @@ import { createNumberField } from '../../controls/number-field.js';
 import { createSlider } from '../../controls/slider.js';
 import { walkStripWithArrows } from '../../controls/walk.js';
 import { focusBack, type MapPick } from '../../shell/map/armed.js';
-import type { TerrainOptions } from './options.js';
+import { roadKindName, type TerrainOptions } from './options.js';
 import { roadBlockersText } from './road-blockers.js';
 
 const ENTER_KEY = 'Enter';
@@ -28,11 +29,13 @@ export interface TerrainControlsDeps {
   readonly heightAt: (node: Tile) => number | undefined;
   readonly options: () => TerrainOptions;
   readonly choose: (next: Partial<TerrainOptions>) => void;
+  /** The road kinds of the content besides stone, by ground pattern. */
+  readonly roadKinds: readonly string[];
 }
 
 /** The options of the Terrain tools as controls, each block shown for the tools it serves. */
 export interface TerrainControls {
-  /** „Droga”: lay or remove, its width, and what its marks on the map mean. */
+  /** „Droga”: lay or remove, its kind, its width, and what its marks on the map mean. */
   readonly road: HTMLElement;
   readonly lift: HTMLElement;
   readonly strength: HTMLElement;
@@ -51,6 +54,17 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
   const { words, choose } = deps;
   const roadMode = createSegmented(['lay', 'remove'] as const, words.road.mode, (road) => choose({ road }));
   const syncRoadKeys = walkStripWithArrows(roadMode.element);
+  // The stone road goes by its own ground pattern here, and by null in the options.
+  const kindKeys = [ROAD_GROUND_PATTERN, ...deps.roadKinds];
+  const roadKind = createSegmented(kindKeys, words.road.kind, (kind) =>
+    choose({ roadKind: kind === ROAD_GROUND_PATTERN ? null : kind }),
+  );
+  const syncKindKeys = walkStripWithArrows(roadKind.element);
+  const kindRow = row(words.road.kind, roadKind.element);
+  setTip(kindRow, words.road.kindTip);
+  // A content of one road has nothing to choose.
+  kindRow.hidden = deps.roadKinds.length === 0;
+  const kindModels = Object.fromEntries(kindKeys.map((kind) => [kind, { label: roadKindName(words, kind) }]));
   const roadWidth = createSlider(words.road.width, words.road.widthTip, { ...ROAD_WIDTH, step: 1 }, (value) =>
     choose({ roadWidth: value }),
   );
@@ -65,7 +79,7 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     roadLegend.append(line);
   }
   const roadBox = element('div', 'editor-terrain__section');
-  roadBox.append(row(words.road.mode, roadMode.element), roadWidth.element, roadNote, roadLegend);
+  roadBox.append(row(words.road.mode, roadMode.element), kindRow, roadWidth.element, roadNote, roadLegend);
 
   const lift = createSegmented(['raise', 'lower'] as const, words.lift.label, (next) =>
     choose({ lift: next }),
@@ -152,6 +166,8 @@ export function createTerrainControls(deps: TerrainControlsDeps): TerrainControl
     show(options) {
       roadMode.update({ lay: { label: words.road.lay }, remove: { label: words.road.remove } }, options.road);
       syncRoadKeys();
+      roadKind.update(kindModels, options.roadKind ?? ROAD_GROUND_PATTERN);
+      syncKindKeys();
       lift.update({ raise: { label: words.lift.raise }, lower: { label: words.lift.lower } }, options.lift);
       syncLiftKeys();
       roadWidth.show(options.roadWidth);

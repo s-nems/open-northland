@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BARE_LAYER,
   LAYERS_PER_CELL,
+  MOST_GROUND_KINDS,
   NO_KIND,
   pairOfCorners,
   ruledLayer,
@@ -201,6 +202,10 @@ describe('transition rule', () => {
 });
 
 describe('transition rules of a content set', () => {
+  it('holds every listed ground kind in one set of kinds', () => {
+    expect(GROUND_KINDS.length).toBeLessThanOrEqual(MOST_GROUND_KINDS);
+  });
+
   const rules = transitionRules(materialTable(GROUND_VIEW), groundTable(GROUND_VIEW), GROUND_TRANSITIONS);
 
   it('reads a pattern as its kind, as void, or as ground of no kind', () => {

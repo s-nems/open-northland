@@ -33,6 +33,14 @@ export const terrain = {
     'water all': 'Acqua scura',
     'water bright': 'Acqua chiara',
     'house all': 'Suolo sotto un edificio',
+    'moss 2x2': 'Muschio',
+    'redEarth 2x2': 'Terra rossa',
+    'pebbles 2x2': 'Ciottoli',
+    'crackedClay 2x2': 'Argilla screpolata',
+    'ash 2x2': 'Cenere',
+    'heath 2x2': 'Brughiera',
+    'tundra 2x2': 'Tundra',
+    'dirtySnow 2x2': 'Neve sporca',
   },
   toolGrid: 'Strumenti del terreno',
   groups: {
@@ -91,7 +99,7 @@ export const terrain = {
     },
     road: {
       name: 'Strada',
-      tip: "Posa o toglie la strada. Nel gioco c'è un solo tipo di strada",
+      tip: 'Posa o toglie la strada del tipo scelto',
       mouse: 'posa la strada',
     },
     noise: {
@@ -243,8 +251,15 @@ export const terrain = {
     width: 'Larghezza',
     widthTip:
       'La larghezza della strada in esagoni, non in caselle come il pennello: una casella vale due esagoni. I tasti [ e ] la cambiano',
-    note: "Nel gioco c'è un solo tipo di strada, quindi non c'è nulla da scegliere. La strada sta solo sulla terra: il pennello salta acqua e roccia.",
-    noPick: "Nel gioco c'è un solo tipo di strada, quindi non c'è nulla da prendere.",
+    note: 'La strada sta solo sulla terra: il pennello salta acqua e roccia. Una pennellata su una strada di un altro tipo ne cambia il tipo.',
+    noPick: "Qui non c'è una strada, quindi non c'è nulla da prendere.",
+    kind: 'Tipo',
+    kindTip:
+      "Come appare la strada. Ogni tipo si percorre alla stessa velocità. Nel gioco i coloni costruiscono solo la strada di pietra; gli altri tipi li posa l'editor",
+    kinds: {
+      'overlay road': 'Pietra',
+      'overlay road earth': 'Sterrata',
+    },
     skipped: 'Una parte della pennellata è stata saltata: acqua o roccia.',
     waiting: {
       one: '{count} casella di strada aspetta che la casella si liberi: {blockers}.',

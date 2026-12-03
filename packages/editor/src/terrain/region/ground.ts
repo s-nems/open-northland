@@ -9,6 +9,7 @@ import {
   interiorTriangle,
   NO_OBJECT,
   NO_OWNER,
+  NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
   OUT_OF_SET,
   placedBox,
@@ -256,8 +257,8 @@ function writeFish(terrain: EditorTerrain, edit: TerrainEdit, region: Region, pl
   }
 }
 
-/** The road, the roughness exceptions and, with `objects`, the landscape objects of `region` on the
- *  nodes it holds at `place`, in place of the map's there. */
+/** The road and its kinds, the roughness exceptions and, with `objects`, the landscape objects of
+ *  `region` on the nodes it holds at `place`, in place of the map's there. */
 function writeNodes(
   terrain: EditorTerrain,
   edit: TerrainEdit,
@@ -267,7 +268,10 @@ function writeNodes(
 ): void {
   const { lanes } = terrain;
   const kind = dictionaryOf(edit, 'objects', region.names.objects);
+  const roadKind = dictionaryOf(edit, 'roadKinds', region.names.roadKinds);
   const roads = new Set(region.nodes.roads);
+  const { roadKinds } = region.nodes;
+  const roadKindAt = new Map([...roadKinds.at].map((at, index) => [at, roadKinds.kind[index] ?? 0]));
   const { roughness } = region.nodes;
   const rough = new Map([...roughness.at].map((at, index) => [at, roughness.values[index] ?? 0]));
   const things = new Map([...region.nodes.objects.at].map((at, index) => [at, index]));
@@ -277,6 +281,8 @@ function writeNodes(
   forEachPlacedNode(terrain, region, place, (node, u, v) => {
     const at = regionNode(region, u, v);
     put('roads', node, roads.has(at) ? IN_SET : OUT_OF_SET);
+    const ofKind = roadKindAt.get(at);
+    put('roadKind', node, ofKind === undefined ? NO_ROAD_KIND : roadKind(ofKind));
     put('roughness', node, rough.get(at) ?? NO_ROUGHNESS_EXCEPTION);
     if (!objects) return;
     const thing = things.get(at);

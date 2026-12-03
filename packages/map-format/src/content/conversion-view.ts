@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
-/** A ground pattern as the lift reads it: `GfxPattern` narrowed to its name, edit groups and logic type. */
+/** A ground pattern as the lift and the ground rules read it: `GfxPattern` narrowed to its name, edit
+ *  groups, logic type and whether its material's blocks repeat whole. */
 export interface ConversionPattern {
   readonly editName?: string;
   readonly editGroups: readonly string[];
   readonly logicType: number;
+  readonly seamless?: true;
 }
 
 /** A transition point type as the lift reads it: `GfxPatternPointType` without its provenance. */
@@ -78,6 +80,7 @@ export const MapConversionView = z.strictObject({
       editName: z.string().exactOptional(),
       editGroups: z.array(z.string()),
       logicType: id,
+      seamless: z.literal(true).exactOptional(),
     }),
   ),
   pointTypes: z.array(z.strictObject({ name: z.string(), patternGroup: z.string() })),
@@ -105,8 +108,9 @@ export function mapConversionViewPath(irVersion: number): string {
 
 /** The content lanes the ground rows are made from. */
 export interface GroundRows {
-  readonly gfxPatterns: readonly (Omit<ConversionPattern, 'editName'> & {
+  readonly gfxPatterns: readonly (Omit<ConversionPattern, 'editName' | 'seamless'> & {
     readonly editName?: string | undefined;
+    readonly seamless?: true | undefined;
   })[];
   readonly gfxPatternPointTypes: readonly ConversionPointType[];
   readonly trianglePatternTypes: readonly ConversionTriangleType[];
@@ -142,10 +146,11 @@ export interface ConversionRows extends GroundRows {
 /** The ground rows of a content set, narrowed to the fields the lift and the ground rules read. */
 export function groundView(ir: GroundRows): GroundView {
   return {
-    patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType }) => ({
+    patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType, seamless }) => ({
       ...(editName === undefined ? {} : { editName }),
       editGroups: [...editGroups],
       logicType,
+      ...(seamless === true ? { seamless } : {}),
     })),
     pointTypes: ir.gfxPatternPointTypes.map(({ name, patternGroup }) => ({ name, patternGroup })),
     triangleTypes: ir.trianglePatternTypes.map(({ type, isWater, humanCanWalkOn, moveResistance }) => ({

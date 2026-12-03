@@ -8,8 +8,20 @@ function at(tile: ReturnType<typeof patternTile>, cells: readonly (readonly [num
 }
 
 describe('pattern tile', () => {
+  it('lays the blocks of a seamless ground over all their columns and rows', () => {
+    const tile = patternTile('moss 2x2', blockNames('moss', 2), true);
+    expect([tile.columns, tile.rows]).toEqual([6, 8]);
+    // The second block keeps its last column and row, and the period starts again after them.
+    expect(
+      at(tile, [
+        [5, 7],
+        [6, 8],
+      ]),
+    ).toEqual(['block moss 11 04 03', 'block moss 00 00 00']);
+  });
+
   it('lays 2 x 2 blocks over 5 columns and 7 rows, numbering a block row’s columns from 0, 1, 1 and 2', () => {
-    const tile = patternTile('meadow green', ['meadow 01', ...blockNames('meadow', 2)]);
+    const tile = patternTile('meadow green', ['meadow 01', ...blockNames('meadow', 2)], false);
     expect([tile.columns, tile.rows]).toEqual([5, 7]);
     expect(
       at(tile, [
@@ -42,7 +54,7 @@ describe('pattern tile', () => {
 
   it('repeats one block as if it were two, three blocks a side as three, and the listed materials their own way', () => {
     const period = (material: string, names: readonly string[]) => {
-      const { columns, rows } = patternTile(material, names);
+      const { columns, rows } = patternTile(material, names, false);
       return [columns, rows];
     };
     expect(period('swamp 1x1', blockNames('swamp', 1))).toEqual([5, 7]);
@@ -51,7 +63,7 @@ describe('pattern tile', () => {
     expect(period('mud 2x2', blockNames('mud', 2))).toEqual([11, 15]);
     expect(period('desertStone oracle', blockNames('desertStone', 2, ' o'))).toEqual([11, 15]);
     // One block twice along a row: its three columns, then its first two.
-    const swamp = patternTile('swamp 1x1', blockNames('swamp', 1));
+    const swamp = patternTile('swamp 1x1', blockNames('swamp', 1), false);
     expect(
       at(swamp, [
         [2, 0],
@@ -66,7 +78,7 @@ describe('pattern tile', () => {
       'block swamp 00 00 00',
     ]);
     // Four blocks a side over a 2 x 2 set: the set twice, short of its last column.
-    const mud = patternTile('mud 2x2', blockNames('mud', 2));
+    const mud = patternTile('mud 2x2', blockNames('mud', 2), false);
     expect(
       at(mud, [
         [6, 0],
@@ -77,13 +89,13 @@ describe('pattern tile', () => {
   });
 
   it('gives the first pattern everywhere to a material without blocks or with a block short of a pattern', () => {
-    expect(patternTile('mountain all', ['mountain 01', 'mountain 02'])).toEqual({
+    expect(patternTile('mountain all', ['mountain 01', 'mountain 02'], false)).toEqual({
       columns: 1,
       rows: 1,
       names: ['mountain 01'],
     });
     const short = blockNames('meadow', 2).slice(1);
-    expect(patternTile('meadow green', ['meadow 01', ...short]).names).toEqual(['meadow 01']);
-    expect(() => patternTile('meadow green', [])).toThrow(/no named pattern/);
+    expect(patternTile('meadow green', ['meadow 01', ...short], false).names).toEqual(['meadow 01']);
+    expect(() => patternTile('meadow green', [], false)).toThrow(/no named pattern/);
   });
 });

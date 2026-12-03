@@ -42,7 +42,7 @@ import {
 } from '../../../src/terrain/index.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
-import { HEADQUARTERS, isHeadquarters, REGION_BOX, regionMap } from '../../support/region-map.js';
+import { EARTH_ROAD, HEADQUARTERS, isHeadquarters, REGION_BOX, regionMap } from '../../support/region-map.js';
 import { misbaked, misruled } from '../../support/ruled-checks.js';
 import { STORED_STAMP } from '../../support/save-stamps.js';
 
@@ -123,6 +123,10 @@ describe('paste region', () => {
     const edit = commit(model, history, paste(region, near(region)));
     // It lands on bare meadow: nothing is put out of the way.
     expect(regionLoses(edit.lost)).toBe(false);
+    const { lanes, names } = model.main.terrain;
+    const earth = names.roadKinds.indexOf(EARTH_ROAD);
+    // The copied earth road node lands with the rest of the road.
+    expect(lanes.roadKind.filter((kind) => kind === earth)).toHaveLength(2);
     const after = textsOf(model);
     expect(after).not.toEqual(before);
     expect(history.undo()?.name.key).toBe('terrain.steps.regionPasted');

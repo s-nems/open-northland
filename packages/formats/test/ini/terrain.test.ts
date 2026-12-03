@@ -76,6 +76,17 @@ describe('extractPatterns', () => {
     ]);
   });
 
+  it("marks a pattern seamless only where the data pack's GfxSeamless says 1", () => {
+    const records = (seamless: string): CifLine[] => [
+      { level: 1, text: 'GfxPattern' },
+      { level: 2, text: 'EditName "block moss 00 00 00"' },
+      { level: 2, text: seamless },
+    ];
+    const read = (seamless: string) =>
+      extractPatterns(cifLinesToSections(records(seamless)), { file: 'f.cif' })[0]?.seamless;
+    expect(['GfxSeamless 1', 'GfxSeamless 0', 'LogicType 2'].map(read)).toEqual([true, undefined, undefined]);
+  });
+
   it('keeps ids contiguous by position (a non-GfxPattern section does not consume an id)', () => {
     const mixed: CifLine[] = [
       { level: 1, text: 'SomethingElse' },

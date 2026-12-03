@@ -83,6 +83,7 @@ function regionNamesFit(terrain: EditorTerrain, region: Region, rules: GroundRul
     patterns: [...region.names.patterns, ...ground.patterns],
     transitions: [...region.names.transitions, ...ground.transitions],
     objects: region.names.objects,
+    roadKinds: region.names.roadKinds,
   });
 }
 

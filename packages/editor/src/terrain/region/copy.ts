@@ -9,6 +9,7 @@ import {
   interiorTriangle,
   type MapScopeModel,
   NO_OBJECT,
+  NO_ROAD_KIND,
   NO_ROUGHNESS_EXCEPTION,
   placedNode,
   placeOfCells,
@@ -66,6 +67,7 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
   const patterns = regionNames(names.patterns);
   const transitions = regionNames(names.transitions);
   const objectKinds = regionNames(names.objects);
+  const roadKindNames = regionNames(names.roadKinds);
   const region = emptyRegionLanes(shape);
   const ranks = names.materials.map((name) => rules.rankOf(name));
   const kinds = names.patterns.map((name) => rules.transitions.kindOf(name));
@@ -124,13 +126,21 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
 
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const roads: number[] = [];
+  const roadKinds = { at: [] as number[], kind: [] as number[] };
   const roughness = { at: [] as number[], values: [] as number[] };
   const objects = { at: [] as number[], type: [] as number[], level: [] as number[], owner: [] as number[] };
   forEachRegionNode(shape, (u, v) => {
     const { hx, hy } = placedNode(place, u, v);
     const node = hy * nodeWidth + hx;
     const at = regionNode(shape, u, v);
-    if (lanes.roads[node] === IN_SET) roads.push(at);
+    if (lanes.roads[node] === IN_SET) {
+      roads.push(at);
+      const kind = lanes.roadKind[node] ?? NO_ROAD_KIND;
+      if (kind !== NO_ROAD_KIND) {
+        roadKinds.at.push(at);
+        roadKinds.kind.push(roadKindNames.index(kind));
+      }
+    }
     const rough = lanes.roughness[node] ?? NO_ROUGHNESS_EXCEPTION;
     if (rough !== NO_ROUGHNESS_EXCEPTION) {
       roughness.at.push(at);
@@ -166,10 +176,12 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
       patterns: patterns.names,
       transitions: transitions.names,
       objects: objectKinds.names,
+      roadKinds: roadKindNames.names,
     },
     ...region,
     nodes: {
       roads: Uint32Array.from(roads),
+      roadKinds: { at: Uint32Array.from(roadKinds.at), kind: Uint16Array.from(roadKinds.kind) },
       roughness: { at: Uint32Array.from(roughness.at), values: Uint8Array.from(roughness.values) },
       objects: {
         at: Uint32Array.from(objects.at),

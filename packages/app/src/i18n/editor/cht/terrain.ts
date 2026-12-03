@@ -33,6 +33,14 @@ export const terrain = {
     'water all': '深色水域',
     'water bright': '淺色水域',
     'house all': '建築下的地面',
+    'moss 2x2': '苔蘚',
+    'redEarth 2x2': '紅土',
+    'pebbles 2x2': '卵石',
+    'crackedClay 2x2': '龜裂黏土',
+    'ash 2x2': '灰燼',
+    'heath 2x2': '石楠荒原',
+    'tundra 2x2': '苔原',
+    'dirtySnow 2x2': '髒雪',
   },
   toolGrid: '地形工具',
   groups: {
@@ -91,7 +99,7 @@ export const terrain = {
     },
     road: {
       name: '道路',
-      tip: '鋪設或移除道路。遊戲中只有一種道路',
+      tip: '鋪設或移除所選種類的道路',
       mouse: '鋪設道路',
     },
     noise: {
@@ -241,8 +249,14 @@ export const terrain = {
     remove: '移除道路',
     width: '寬度',
     widthTip: '道路寬度以格計，而不像畫筆那樣以地塊計：一個地塊等於兩格。[ 和 ] 鍵可調整',
-    note: '遊戲中只有一種道路，因此無需選擇。道路只鋪在陸地上：畫筆會跳過水面和山地。',
-    noPick: '遊戲中只有一種道路，因此沒有可拾取的內容。',
+    note: '道路只鋪在陸地上：畫筆會跳過水面和山地。在另一種道路上塗抹會改變它的種類。',
+    noPick: '這裡沒有道路，因此沒有可拾取的內容。',
+    kind: '種類',
+    kindTip: '道路的外觀。每種道路的行走速度都相同。遊戲中定居者只修建石路；其他種類由編輯器鋪設',
+    kinds: {
+      'overlay road': '石路',
+      'overlay road earth': '土路',
+    },
     skipped: '這一筆有部分被跳過：水面或山地。',
     waiting: {
       one: '{count} 處道路要等位置空出後才會鋪設：{blockers}。',

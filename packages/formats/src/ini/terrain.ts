@@ -11,6 +11,11 @@ import type { RuleSection } from './grammar.js';
 import { makeSource, normalizeAssetPath, type SourceRef } from './ir-fields.js';
 import { findProp, getInt, getIntRows, getIntTuple, getStr } from './props.js';
 
+/** The data pack's key on a block pattern whose material's pages join without a seam at every block
+ *  edge (`docs/DATA-PACK.md`), and the value that says so. */
+const GFX_SEAMLESS = 'GfxSeamless';
+const SEAMLESS = 1;
+
 /**
  * Extracts the `.cif`-only `[GfxPattern]` sections of `Data/engine2d/inis/patterns/pattern.cif` into
  * validated {@link GfxPattern} IR, the texture-to-cell binding for the triangle-mesh terrain: a
@@ -37,6 +42,7 @@ export function extractPatterns(sections: readonly RuleSection[], src: SourceRef
         texture: texture !== undefined ? normalizeAssetPath(texture) : undefined,
         coordsA: getIntTuple(sec, 'GfxCoordsA', 6),
         coordsB: getIntTuple(sec, 'GfxCoordsB', 6),
+        ...(getInt(sec, GFX_SEAMLESS) === SEAMLESS ? { seamless: true } : {}),
         source: makeSource(src, 'GfxPattern'),
       }),
     );

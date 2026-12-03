@@ -1,13 +1,14 @@
 import { HALF_CELLS_PER_CELL, ROAD_RESISTANCE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { IN_SET, NO_ROUGHNESS_EXCEPTION, OUT_OF_SET } from '../../src/model/index.js';
+import { IN_SET, NO_ROAD_KIND, NO_ROUGHNESS_EXCEPTION, OUT_OF_SET } from '../../src/model/index.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { beginRoadStroke, type RoadMode, roadFootprint } from '../../src/terrain/road-stroke.js';
 import { bakedGround, GROUND_TRANSITIONS, GROUND_VIEW, openGround } from '../support/ground.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const NAME = { key: 'road', params: {} };
+const EARTH = 'overlay road earth';
 const WIDTH = 9;
 const NODES_X = WIDTH * HALF_CELLS_PER_CELL;
 /** A roughness the rule gives no node of the meadow, which walks at 2. */
@@ -22,12 +23,12 @@ function coast() {
   return openGround(bakedGround(RULES, WIDTH, WIDTH, cells));
 }
 
-/** A stroke of `mode` along node row 8 from column 2 to column 15, a road `width` nodes wide, and how
- *  many nodes it left for not being land. */
-function drag(map: ReturnType<typeof coast>, mode: RoadMode, width = 1) {
+/** A stroke of `mode` along node row 8 from column 2 to column 15, a road `width` nodes wide of the road
+ *  kind `kind`, and how many nodes it left for not being land. */
+function drag(map: ReturnType<typeof coast>, mode: RoadMode, width = 1, kind: string | null = null) {
   const history = createHistory();
   const footprint = roadFootprint(width, WIDTH, WIDTH);
-  const road = beginRoadStroke(map.model, history, null, RULES, mode, NAME);
+  const road = beginRoadStroke(map.model, history, null, RULES, mode, NAME, kind);
   for (let hx = 2; hx <= 15; hx++) road.stamp(footprint.stamp(hx, 8));
   road.end();
   return { history, skipped: road.skipped, laid: road.laid };
@@ -75,6 +76,35 @@ describe('road stroke', () => {
     drag(map, 'remove', 3);
     expect(Array.from(map.terrain.lanes.roads).every((value) => value === OUT_OF_SET)).toBe(true);
     expect(drag(map, 'remove').history.nextUndo).toBeNull();
+  });
+
+  it('gives the road it lays its kind, changes the kind of a road it covers, and undoes either', () => {
+    const map = coast();
+    const { terrain } = map;
+    const kindsOnRow = () => [2, 3, 8].map((hx) => terrain.lanes.roadKind[node(hx, 8)]);
+    const first = drag(map, 'lay', 1, EARTH);
+    const earth = terrain.names.roadKinds.indexOf(EARTH);
+    expect(earth).toBeGreaterThanOrEqual(0);
+    expect(kindsOnRow()).toEqual([earth, earth, earth]);
+    expect(terrain.lanes.roadKind[node(9, 8)]).toBe(NO_ROAD_KIND);
+    const stone = drag(map, 'lay');
+    expect(kindsOnRow()).toEqual([NO_ROAD_KIND, NO_ROAD_KIND, NO_ROAD_KIND]);
+    expect(terrain.lanes.roads[node(3, 8)]).toBe(IN_SET);
+    stone.history.undo();
+    expect(kindsOnRow()).toEqual([earth, earth, earth]);
+    stone.history.redo();
+    expect(kindsOnRow()).toEqual([NO_ROAD_KIND, NO_ROAD_KIND, NO_ROAD_KIND]);
+    stone.history.undo();
+    first.history.undo();
+    expect(Array.from(terrain.lanes.roadKind).every((kind) => kind === NO_ROAD_KIND)).toBe(true);
+    expect(terrain.names.roadKinds).toEqual([]);
+  });
+
+  it('takes the kind off the road it lifts', () => {
+    const map = coast();
+    drag(map, 'lay', 1, EARTH);
+    drag(map, 'remove');
+    expect(Array.from(map.terrain.lanes.roadKind).every((kind) => kind === NO_ROAD_KIND)).toBe(true);
   });
 
   it('drops a roughness exception the road makes the rule give, and keeps any other', () => {

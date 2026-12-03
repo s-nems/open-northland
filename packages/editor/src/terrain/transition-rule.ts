@@ -66,6 +66,8 @@ export const LAYERS_PER_CELL = LAYERS * TRIANGLES;
 
 /** The index of the highest bit of a 32-bit word. */
 const TOP_BIT = 31;
+/** The most ground kinds the rule ranks: a set of kinds is one bit per kind of a 32-bit word. */
+export const MOST_GROUND_KINDS = TOP_BIT + 1;
 
 /** How many cells from the map's edge its frame reaches, where the rule lays no overlay. */
 export const FRAME_CELLS = 2;

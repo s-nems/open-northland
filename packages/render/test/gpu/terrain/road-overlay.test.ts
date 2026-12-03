@@ -8,7 +8,9 @@ import {
   type NodeXY,
   ROAD_GROUND_PATTERN,
   ROAD_TRANSITIONS,
+  roadKindsIn,
   roadPaintOf,
+  roadTransitionsOf,
   roadVariant,
   triangleANodes,
   triangleBNodes,
@@ -99,16 +101,19 @@ describe('roadPaintOf', () => {
     // Pair 5 of `coordsA` is opaque at its first point only, pair 1 at its first two, pair 4 at its last.
     expect(roadPaintOf(top, roadOver([apex]))).toEqual({
       kind: 'edge',
+      node: idOf(apex),
       variant: roadVariant(idOf(apex)),
       pair: 5,
     });
     expect(roadPaintOf(top, roadOver([apex, se]))).toEqual({
       kind: 'edge',
+      node: idOf(apex),
       variant: roadVariant(idOf(apex)),
       pair: 1,
     });
     expect(roadPaintOf(top, roadOver([sw]))).toEqual({
       kind: 'edge',
+      node: idOf(sw),
       variant: roadVariant(idOf(sw)),
       pair: 4,
     });
@@ -121,22 +126,47 @@ describe('roadPaintOf', () => {
   });
 });
 
+describe('roadKindsIn', () => {
+  it('lists the road patterns of a word after the stone road that hold both transitions', () => {
+    const earth = `${ROAD_GROUND_PATTERN} earth`;
+    const sand = `${ROAD_GROUND_PATTERN} sand`;
+    const transitions = new Set([
+      ...ROAD_TRANSITIONS,
+      ...roadTransitionsOf(earth),
+      roadTransitionsOf(sand)[0],
+    ]);
+    expect(roadKindsIn([ROAD_GROUND_PATTERN, 'meadow 01', earth, sand], transitions)).toEqual([earth]);
+  });
+});
+
 const PAGE = 'road-page';
+const EARTH_PAGE = 'earth-road-page';
+const EARTH = `${ROAD_GROUND_PATTERN} earth`;
 const PAIRS = 6;
 const coordsTuple = [0, 0, 63, 63, 0, 63];
+/** The page of a road pattern or transition: the stone road's, the earth road's, or none. */
+const roadPage = (name: string, stone: readonly string[], earth: readonly string[]): string | undefined =>
+  stone.includes(name) ? PAGE : earth.includes(name) ? EARTH_PAGE : undefined;
 const roadTextures: TerrainTextureSet = {
-  pages: new Map([[PAGE, Texture.WHITE.source]]),
+  pages: new Map([
+    [PAGE, Texture.WHITE.source],
+    [EARTH_PAGE, Texture.EMPTY.source],
+  ]),
   cellFor: () => ({ pageKey: PAGE, rect: { x: 0, y: 0, w: 1, h: 1 } }),
-  groundFor: (name) =>
-    name === ROAD_GROUND_PATTERN ? { pageKey: PAGE, coordsA: coordsTuple, coordsB: coordsTuple } : undefined,
-  transitionFor: (name) =>
-    (ROAD_TRANSITIONS as readonly string[]).includes(name)
-      ? {
-          pageKey: PAGE,
+  groundFor: (name) => {
+    const pageKey = roadPage(name, [ROAD_GROUND_PATTERN], [EARTH]);
+    return pageKey === undefined ? undefined : { pageKey, coordsA: coordsTuple, coordsB: coordsTuple };
+  },
+  transitionFor: (name) => {
+    const pageKey = roadPage(name, ROAD_TRANSITIONS, roadTransitionsOf(EARTH));
+    return pageKey === undefined
+      ? undefined
+      : {
+          pageKey,
           coordsA: Array.from({ length: PAIRS }, () => coordsTuple),
           coordsB: Array.from({ length: PAIRS }, () => coordsTuple),
-        }
-      : undefined,
+        };
+  },
 };
 
 const WIDTH = 70;
@@ -145,6 +175,22 @@ const grid = { width: WIDTH, height: HEIGHT, typeIds: Array.from({ length: WIDTH
 const NODE_WIDTH = 2 * WIDTH;
 /** A weather cover texel: wet, snow, dust and rain falling. */
 const COVER_TEXEL_BYTES = 4;
+
+/** A road kind lane value naming no kind: the stone road. */
+const STONE = 0xffff;
+
+/** The pages the road overlay's meshes draw from, each once, sorted. */
+function roadPages(layer: TerrainLayer): string[] {
+  const sources = new Map([
+    [Texture.WHITE.source, PAGE],
+    [Texture.EMPTY.source, EARTH_PAGE],
+  ]);
+  const pages = new Set<string>();
+  for (const chunk of layer.roadContainer.children)
+    for (const child of chunk.children)
+      if (child instanceof Mesh) pages.add(sources.get(child.texture.source) ?? 'unknown');
+  return [...pages].sort();
+}
 
 /** Triangle counts of the road overlay's populated chunks. */
 function roadTriangles(layer: TerrainLayer): number[] {
@@ -230,6 +276,27 @@ describe('TerrainLayer roads', () => {
     const cover = road.shader?.resources.uCoverTex as TextureSource;
     expect(cover.destroyed).toBe(false);
     expect([cover.width, cover.height]).toEqual([sectorsX, sectorsY]);
+    layer.destroy();
+  });
+
+  it('draws a road kind from its own pages, frays where two kinds meet, and follows a kind changed in place', () => {
+    const kinds = new Uint16Array(NODE_WIDTH * 2 * HEIGHT).fill(STONE);
+    const layer = new TerrainLayer();
+    layer.set({ ...grid, roadKinds: { names: [EARTH], kinds } }, roadTextures);
+    const [west, east] = [4 * NODE_WIDTH + 4, 4 * NODE_WIDTH + 5];
+    change(layer, [west, east]);
+    const oneKind = roadTriangles(layer);
+    expect(roadPages(layer)).toEqual([PAGE]);
+    kinds[east] = 0;
+    layer.updateRoadKinds({ minHx: 5, maxHx: 5, minHy: 4, maxHy: 4 });
+    layer.cull(EVERYWHERE);
+    expect(roadPages(layer)).toEqual([EARTH_PAGE, PAGE]);
+    // A half triangle over both nodes lays the other kind's edge over its own.
+    expect(roadTriangles(layer)[0]).toBeGreaterThan(oneKind[0] ?? 0);
+    kinds[east] = STONE;
+    layer.updateRoadKinds({ minHx: 5, maxHx: 5, minHy: 4, maxHy: 4 });
+    layer.cull(EVERYWHERE);
+    expect(roadTriangles(layer)).toEqual(oneKind);
     layer.destroy();
   });
 

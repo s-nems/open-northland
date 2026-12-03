@@ -1,4 +1,4 @@
-import type { NodeBox } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import { Container, Mesh } from 'pixi.js';
 import { aabbIntersects, type Viewport } from '../../data/projection/index.js';
 import type { RoadChanges, SceneTerrain } from '../../data/scene/index.js';
@@ -193,6 +193,21 @@ export class TerrainLayer {
     this.roads?.relift(box);
     // A raised cull box or a swapped block: the next cull walks every block again.
     this.culled = null;
+  }
+
+  /** Redraw the roads of `nodes` after the road kind lane of the map last {@link set} changed there in
+   *  place; the next {@link cull} re-meshes the blocks it shows. */
+  updateRoadKinds(nodes: NodeBox): void {
+    const map = this.map;
+    if (map === null) return;
+    // A node's cell and its neighbours hold every triangle the node is a corner of.
+    const cells: CellBox = {
+      minCol: Math.floor(nodes.minHx / HALF_CELLS_PER_CELL),
+      maxCol: Math.floor(nodes.maxHx / HALF_CELLS_PER_CELL),
+      minRow: Math.floor(nodes.minHy / HALF_CELLS_PER_CELL),
+      maxRow: Math.floor(nodes.maxHy / HALF_CELLS_PER_CELL),
+    };
+    this.roads?.relift(growBox(cells, 0, map.terrain.width, map.terrain.height));
   }
 
   /** Take the road nodes (half-cell row-major ids) laid and lifted; the next {@link cull} re-meshes the

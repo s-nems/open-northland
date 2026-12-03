@@ -97,6 +97,7 @@ export const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } 
   patterns: MAX_DICTIONARY_NAMES,
   transitions: MAX_TRANSITION_RECORDS,
   objects: MAX_DICTIONARY_NAMES,
+  roadKinds: MAX_DICTIONARY_NAMES,
 };
 
 /** The lanes that hold an object's fields at a node. */

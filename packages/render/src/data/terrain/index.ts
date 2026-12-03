@@ -26,7 +26,9 @@ export {
   ROAD_TRANSITIONS,
   type RoadPaint,
   type RoadVariant,
+  roadKindsIn,
   roadPaintOf,
+  roadTransitionsOf,
   roadVariant,
   triangleRoadNodes,
 } from './road-overlay.js';

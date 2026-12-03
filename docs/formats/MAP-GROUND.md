@@ -87,7 +87,10 @@ patterns list more than one edit group.
 2. A material has `np` by `nq` blocks (1, 2 or 3 a side). With `n = max(blocks a side, 2)`, the period
    is `Cp = 3 * n - 1` columns by `Rp = 4 * n - 1` rows: 5 by 7 up to 2 by 2 blocks, 8 by 11 for 3 by
    3. Exceptions: `plaster 1x1` uses `n = 1` (2 by 3); `mud 2x2` and `desertStone 3x3` (2 by 2 blocks)
-   use `n = 4` (11 by 15).
+   use `n = 4` (11 by 15). A material whose every pattern carries the data pack's `GfxSeamless 1`
+   repeats its blocks whole, `Cp = 3 * np` by `Rp = 4 * nq`. The original editor's macro maps
+   (`Data/edit/macromaps/*.cif`) also lay each block set whole, 6 by 8 cells for 2 by 2 blocks; the
+   shorter period is how the shipped maps repeat it.
 3. For cell `(c, r)`: `u = c mod Cp`, `v = r mod Rp`, `P = floor(u / 3) mod np`, `cb = u mod 3`,
    `Q = floor(v / 4) mod nq`, `rb = v mod 4`. The phase is absolute, from cell (0, 0).
 4. Both triangles of a cell take the same pattern (true in 96.27% of cells whose triangles share a

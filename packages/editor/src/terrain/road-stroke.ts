@@ -8,7 +8,14 @@ import {
   type NodeBox,
 } from '@open-northland/data';
 import type { History } from '../history/index.js';
-import { type CatalogueText, IN_SET, type MapModel, OUT_OF_SET, scopeOf } from '../model/index.js';
+import {
+  type CatalogueText,
+  IN_SET,
+  type MapModel,
+  NO_ROAD_KIND,
+  OUT_OF_SET,
+  scopeOf,
+} from '../model/index.js';
 import { beginStroke, type Stroke } from './brush-stroke.js';
 import { groundKindsIn } from './ground-kinds.js';
 import type { GroundRules } from './ground-rules.js';
@@ -93,8 +100,9 @@ export interface RoadStroke extends Stroke<RoadStamp> {
 /**
  * Begins a stroke of „Droga” on the main map or sub-map `subMap` of `model`, as the step `name` of `history`:
  * one terrain edit of the road's nodes. Laying takes only the nodes of the land kind the ground lattice
- * gives, so water and void get no road; lifting takes the road off every covered node. A roughness exception
- * on a node it changed leaves the lane where the rule then gives its value.
+ * gives, so water and void get no road, and gives every covered road node the road kind `kind` (null for
+ * the game's own stone road); lifting takes the road and its kind off every covered node. A roughness
+ * exception on a node it changed leaves the lane where the rule then gives its value.
  */
 export function beginRoadStroke(
   model: MapModel,
@@ -103,6 +111,7 @@ export function beginRoadStroke(
   rules: GroundRules,
   mode: RoadMode,
   name: CatalogueText,
+  kind: string | null,
 ): RoadStroke {
   const { terrain } = scopeOf(model, subMap);
   const { lanes } = terrain;
@@ -114,19 +123,29 @@ export function beginRoadStroke(
     // A road stroke covers no vertex, so the hand-picked cells are not its to free.
     const upkeep = terrainUpkeep(terrain, open, rules, { protectHandPicked: true });
     const changed: number[] = [];
+    // The kind's place in the road kind dictionary, taken when the stroke first lays it.
+    let kindIndex: number | null = mode === 'remove' || kind === null ? NO_ROAD_KIND : null;
+    const toKind = (): number => {
+      kindIndex ??= open.nameIndex('roadKinds', kind ?? '');
+      return kindIndex;
+    };
     return {
       upkeep,
       write({ nodes, box }) {
         const kinds = mode === 'lay' ? groundKindsIn(terrain, rules.grounds, box) : null;
         changed.length = 0;
         for (const node of nodes) {
-          if (lanes.roads[node] === to) continue;
+          if (lanes.roads[node] === to) {
+            if (to === IN_SET && lanes.roadKind[node] !== toKind()) open.set('roadKind', node, toKind());
+            continue;
+          }
           const hx = node % nodeWidth;
           if (kinds !== null && kinds.kindAt(hx, (node - hx) / nodeWidth) !== GROUND_LAND) {
             skipped++;
             continue;
           }
           open.set('roads', node, to);
+          if (lanes.roadKind[node] !== toKind()) open.set('roadKind', node, toKind());
           changed.push(node);
           if (to === IN_SET) laid.push(node);
         }

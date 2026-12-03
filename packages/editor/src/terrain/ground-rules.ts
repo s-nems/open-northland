@@ -1,5 +1,6 @@
 import { GROUND_WATER } from '@open-northland/data';
 import { type GroundTable, type GroundView, groundTable, materialTable } from '@open-northland/map-format';
+import { roadKindsIn } from '@open-northland/render/data';
 import { type PatternTile, patternTile } from './pattern-tile.js';
 import { type TransitionRecord, type TransitionRules, transitionRules } from './transition-rule.js';
 
@@ -32,6 +33,8 @@ export interface GroundRules {
   patternAt(rank: number, column: number, row: number): string;
   /** Every pattern {@link patternAt} gives, each once. */
   readonly tiledPatterns: readonly string[];
+  /** The road kinds besides the game's own stone road, by ground pattern, in content order. */
+  readonly roadKinds: readonly string[];
 }
 
 /**
@@ -44,13 +47,17 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
   const grounds = groundTable(view);
   const voidRank = table.voidMaterial;
   const patterns: string[][] = table.names.map(() => []);
-  for (const { editName } of view.patterns) {
-    if (editName === undefined) continue;
-    const rank = table.materialOf(editName);
-    if (rank !== undefined) patterns[rank]?.push(editName);
+  // A material is seamless when every one of its patterns says so.
+  const seamless: boolean[] = table.names.map(() => true);
+  for (const pattern of view.patterns) {
+    if (pattern.editName === undefined) continue;
+    const rank = table.materialOf(pattern.editName);
+    if (rank === undefined) continue;
+    patterns[rank]?.push(pattern.editName);
+    if (pattern.seamless !== true) seamless[rank] = false;
   }
   const tiles: readonly PatternTile[] = table.names.map((name, rank) =>
-    patternTile(name, patterns[rank] ?? []),
+    patternTile(name, patterns[rank] ?? [], seamless[rank] ?? false),
   );
   const toolOf = (rank: number): GroundTool | null => {
     if (rank === voidRank) return 'ground';
@@ -71,6 +78,10 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
     grounds,
     transitions: transitionRules(table, grounds, records),
     tiledPatterns: [...new Set(tiles.flatMap((tile) => tile.names))],
+    roadKinds: roadKindsIn(
+      view.patterns.flatMap(({ editName }) => (editName === undefined ? [] : [editName])),
+      new Set(records.flatMap(({ editName }) => (editName === undefined ? [] : [editName]))),
+    ),
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
     isWater: (name) => waters.has(name),
     patternAt: (rank, column, row) => {

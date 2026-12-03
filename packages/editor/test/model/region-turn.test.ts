@@ -17,7 +17,7 @@ import {
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { copyRegion } from '../../src/terrain/region/copy.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
-import { REGION_BOX, regionMap } from '../support/region-map.js';
+import { EARTH_ROAD, REGION_BOX, regionMap } from '../support/region-map.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 /** The most vertices or nodes whose index a height or a level can tag. */
@@ -32,10 +32,17 @@ function everyNodeRegion(shape: RegionShape): Region {
   forEachRegionNode(shape, (u, v) => nodes.push(regionNode(shape, u, v)));
   return {
     ...shape,
-    names: { materials: ['meadow'], patterns: ['meadow 1'], transitions: [], objects: ['tree 01'] },
+    names: {
+      materials: ['meadow'],
+      patterns: ['meadow 1'],
+      transitions: [],
+      objects: ['tree 01'],
+      roadKinds: [],
+    },
     ...lanes,
     nodes: {
       roads: Uint32Array.from(nodes),
+      roadKinds: { at: new Uint32Array(0), kind: new Uint16Array(0) },
       roughness: { at: new Uint32Array(0), values: new Uint8Array(0) },
       objects: {
         at: Uint32Array.from(nodes),
@@ -113,6 +120,13 @@ describe('quarter turn', () => {
     expect(four.vertices.materials).toEqual(region.vertices.materials);
     expect(four.nodes.objects).toEqual(region.nodes.objects);
     expect(four.nodes.roads).toEqual(region.nodes.roads);
+    expect(four.nodes.roadKinds).toEqual(region.nodes.roadKinds);
+    // The earth road node stays a road node of each turn, earth still.
+    expect(region.names.roadKinds).toEqual([EARTH_ROAD]);
+    for (const turned of [quarterTurnedRegion(region), twice]) {
+      expect(turned.names.roadKinds).toEqual([EARTH_ROAD]);
+      expect([...turned.nodes.roadKinds.at].map((at) => turned.nodes.roads.includes(at))).toEqual([true]);
+    }
     expect(four.units).toEqual(region.units);
     expect(four.fish).toEqual(region.fish);
   });

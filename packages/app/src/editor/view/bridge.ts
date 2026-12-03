@@ -16,7 +16,7 @@ export interface BridgeDeps {
   readonly model: MapModel;
   /** The main map or the sub-map the view draws. */
   readonly subMap: SubMapId | null;
-  readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
+  readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit' | 'updateRoadKinds'>;
   readonly ground: GroundScene;
   readonly landscape: Pick<DrawnLandscape, 'objectsChanged' | 'groundChanged' | 'settled'>;
   readonly waves: Pick<DrawnWaves, 'groundChanged' | 'objectsChanged'>;
@@ -76,9 +76,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** The cells whose lift or shade moved, and the nodes whose object lanes changed. */
   let moved: CellBox | null = null;
   let objects: NodeBox | null = null;
-  /** The cells whose tints changed, and the nodes whose road did. */
+  /** The cells whose tints changed, and the nodes whose road or road kind did. */
   let tinted: CellBox | null = null;
   let paved: NodeBox | null = null;
+  let rekinded: NodeBox | null = null;
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end: the cells the renderer redrew. */
   let groundDrawn: CellBox | null = null;
@@ -113,9 +114,11 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     }
     if (tinted !== null) deps.drawn.tintsChanged(tinted);
     if (paved !== null) deps.drawn.roadsChanged(paved);
+    if (rekinded !== null) renderer.updateRoadKinds(rekinded);
     redraw = null;
     tinted = null;
     paved = null;
+    rekinded = null;
     edit = 'height';
     moved = null;
     objects = null;
@@ -162,6 +165,13 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         return;
       }
       case 'nodes':
+        // The world never reads a road's kind, which only the ground draws.
+        if (change.lane === 'roadKind') {
+          ground.writeRoadKinds(change.box);
+          rekinded = joinedNodes(rekinded, change.box);
+          schedule();
+          return;
+        }
         if (change.lane !== 'roads' && change.lane !== 'roughness') {
           objects = joinedNodes(objects, change.box);
           objectsSince = joinedNodes(objectsSince, change.box);
@@ -179,7 +189,11 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         lag();
         return;
       case 'names':
-        if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
+        if (
+          change.dictionary === 'patterns' ||
+          change.dictionary === 'transitions' ||
+          change.dictionary === 'roadKinds'
+        )
           ground.renamed(change.dictionary);
         return;
       case 'document': {

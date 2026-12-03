@@ -5,7 +5,7 @@ import { interiorTriangle, NO_SHADE_EXCEPTION, regionSteps } from '../../../src/
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import { copyRegion } from '../../../src/terrain/region/copy.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
-import { REGION_BOX, regionMap } from '../../support/region-map.js';
+import { EARTH_ROAD, REGION_BOX, regionMap } from '../../support/region-map.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 
@@ -32,6 +32,10 @@ describe('copy region', () => {
     expect(region.fish.map(({ count }) => count)).toEqual([3]);
     // The road's first node joins a vertex outside the region, so only two of its three are inside.
     expect(region.nodes.roads).toHaveLength(2);
+    expect([...region.nodes.roadKinds.kind].map((kind) => region.names.roadKinds[kind])).toEqual([
+      EARTH_ROAD,
+    ]);
+    expect(region.nodes.roads).toContain(region.nodes.roadKinds.at[0]);
     expect([...region.nodes.roughness.values]).toEqual([5]);
     expect([...region.vertices.shade].filter((shade) => shade !== NO_SHADE_EXCEPTION).sort()).toEqual([
       200, 30,

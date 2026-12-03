@@ -120,6 +120,27 @@ describe('the scene lanes of the editor terrain', () => {
     expect(named(ground.drawn)).toEqual(lowered(terrain));
   });
 
+  it('draws each road node under the name of its kind, after an undo took a name back too', () => {
+    const { model, terrain } = openMap();
+    const ground = createGroundScene(terrain, GROUNDS);
+    model.listen((change) => {
+      if (change.kind === 'nodes' && change.lane === 'roadKind') ground.writeRoadKinds(change.box);
+      else if (change.kind === 'names' && change.dictionary === 'roadKinds') ground.renamed('roadKinds');
+    });
+    const node = 6 * WIDTH * 2 + 7;
+    const lay = (kind: string) => {
+      const edit = model.editTerrain(null);
+      edit.set('roads', node, 1);
+      edit.set('roadKind', node, edit.nameIndex('roadKinds', kind));
+      return edit.finish(STEP);
+    };
+    lay('overlay road sand')?.revert();
+    lay('overlay road earth');
+    const { names, kinds } = ground.drawn.roadKinds;
+    expect(names[kinds[node] ?? 0]).toBe('overlay road earth');
+    expect(names[kinds[node + 1] ?? 0]).toBeUndefined();
+  });
+
   it('names the cells whose drawn lanes a change moved, and how the renderer redraws them', () => {
     const { terrain } = openMap();
     const ground = createGroundScene(terrain, GROUNDS);

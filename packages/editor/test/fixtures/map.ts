@@ -33,6 +33,7 @@ export const OBJECT_TYPES = ['tree 01', 'stone 01', 'wall 01'];
 const PATTERNS = ['meadow 01', 'water 01'];
 const TRANSITIONS = ['meadow 1'];
 const MATERIALS = ['meadow green', 'water shallow'];
+export const ROAD_KINDS = ['overlay road earth'];
 
 const header = (document: string, subMap?: string) => ({
   document,
@@ -66,7 +67,10 @@ export function terrainDocument(subMap?: string): TerrainDocument {
     tints: encodeLane([0, 0, 7, 0, 0, 0]),
     shade: { cells: encodeIndexSet([4]), values: encodeLane([200]) },
     roughness: { nodes: encodeIndexSet([5]), values: encodeLane([3]) },
-    roads: { nodes: encodeIndexSet([7, 8, 13]) },
+    roads: {
+      nodes: encodeIndexSet([7, 8, 13]),
+      kinds: { names: ROAD_KINDS, nodes: encodeIndexSet([8]), values: encodeLane([0]) },
+    },
     objects: {
       names: OBJECT_TYPES,
       nodes: encodeIndexSet([2, 9, 20]),
@@ -175,7 +179,7 @@ export const CONTENT_NAMES: MapContentNames = {
   palettes: [],
   houses: [],
   landscape: OBJECT_TYPES,
-  patterns: PATTERNS,
+  patterns: [...PATTERNS, ...ROAD_KINDS],
   transitions: TRANSITIONS,
   materials: MATERIALS,
   equipment: { goods: [], holders: [] },

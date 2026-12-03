@@ -14,11 +14,31 @@ import { ALL_CORNERS, mixBits, PAIR_BY_CORNERS } from './transition-pairs.js';
  * triangle's slanted edge is the odd-row node at the edge's left end column.
  */
 
-/** The ground pattern a half triangle wholly on the road paints (`GfxPattern` `EditName`). */
+/** The ground pattern a half triangle wholly on the game's own stone road paints (`GfxPattern`
+ *  `EditName`). */
 export const ROAD_GROUND_PATTERN = 'overlay road';
 
-/** The two road transitions (`GfxPatternTransition` `EditName`), the per-node variant picks one. */
-export const ROAD_TRANSITIONS = ['overlay road 1', 'overlay road 2'] as const;
+/** The two road transitions (`GfxPatternTransition` `EditName`) of the road whose ground pattern is
+ *  `pattern`, its name with the variant's number after it; the per-node variant picks one. */
+export function roadTransitionsOf(pattern: string): readonly [string, string] {
+  return [`${pattern} 1`, `${pattern} 2`];
+}
+
+/** The stone road's two transitions. */
+export const ROAD_TRANSITIONS = roadTransitionsOf(ROAD_GROUND_PATTERN);
+
+/**
+ * The road kinds of a content set besides the stone road: its ground patterns named as the stone
+ * road's with a word after it (`overlay road earth`) whose two transitions it holds too, in `patterns`
+ * order. A map names a road node's kind by such a pattern.
+ */
+export function roadKindsIn(patterns: readonly string[], transitions: ReadonlySet<string>): string[] {
+  return patterns.filter(
+    (name) =>
+      name.startsWith(`${ROAD_GROUND_PATTERN} `) &&
+      roadTransitionsOf(name).every((transition) => transitions.has(transition)),
+  );
+}
 
 export type RoadVariant = 0 | 1;
 
@@ -33,11 +53,12 @@ export interface HalfTriangle {
   readonly weights: readonly [Barycentric, Barycentric, Barycentric];
 }
 
-/** What one half triangle paints: nothing, the whole road ground, or one transition pair. */
+/** What one half triangle paints: nothing, the whole road ground, or one transition pair; `node` is its
+ *  first road corner in point order, whose road kind it paints. */
 export type RoadPaint =
   | { readonly kind: 'none' }
-  | { readonly kind: 'ground' }
-  | { readonly kind: 'edge'; readonly variant: RoadVariant; readonly pair: number };
+  | { readonly kind: 'ground'; readonly node: number }
+  | { readonly kind: 'edge'; readonly node: number; readonly variant: RoadVariant; readonly pair: number };
 
 // Corner `i` of the ground triangle, and the midpoint of its edge from corner `i` to corner `j`.
 const C0: Barycentric = [1, 0, 0];
@@ -138,6 +159,11 @@ export function roadPaintOf(
     first ??= id;
   }
   if (mask === 0 || first === undefined) return { kind: 'none' };
-  if (mask === ALL_CORNERS) return { kind: 'ground' };
-  return { kind: 'edge', variant: roadVariant(first), pair: PAIR_BY_CORNERS[half.which][mask] ?? 0 };
+  if (mask === ALL_CORNERS) return { kind: 'ground', node: first };
+  return {
+    kind: 'edge',
+    node: first,
+    variant: roadVariant(first),
+    pair: PAIR_BY_CORNERS[half.which][mask] ?? 0,
+  };
 }

@@ -21,7 +21,21 @@ type GroupId = keyof EditorMessages['terrain']['palette']['groups'];
 /** The palette's groups and the materials of each, in the order the palette lists them. A ground of
  *  the content that no group names shows under `other`. Editor design values. */
 const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readonly string[] }[] = [
-  { id: 'land', materials: ['meadow green', 'meadow dark', 'meadow MegaDark'] },
+  {
+    id: 'land',
+    materials: [
+      'meadow green',
+      'meadow dark',
+      'meadow MegaDark',
+      'moss 2x2',
+      'heath 2x2',
+      'tundra 2x2',
+      'redEarth 2x2',
+      'crackedClay 2x2',
+      'pebbles 2x2',
+      'ash 2x2',
+    ],
+  },
   {
     id: 'sand',
     materials: [
@@ -41,7 +55,7 @@ const GROUND_GROUPS: readonly { readonly id: GroupId; readonly materials: readon
     id: 'stone',
     materials: ['desertStone 3x3', 'desertStone oracle', 'desertStone underworld', 'plaster 1x1'],
   },
-  { id: 'rock', materials: ['mountain 3x3', 'mountain all', 'snow 2x2'] },
+  { id: 'rock', materials: ['mountain 3x3', 'mountain all', 'snow 2x2', 'dirtySnow 2x2'] },
   { id: 'swamp', materials: ['swamp 1x1', 'lava 1x1'] },
   { id: 'void', materials: ['misc'] },
 ];

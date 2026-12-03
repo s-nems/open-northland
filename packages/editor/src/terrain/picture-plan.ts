@@ -24,7 +24,7 @@ export interface PictureColour {
  * palette index alone fits the example plans shipped with it but is unconfirmed against the running
  * original, as are its stretching the picture over the size typed in its dialog, raising each ground a
  * few steps over a random relief and leaving a pixel of another index on the ground the map started
- * with. Here a pixel is a cell and the map starts flat; the colours, indexes 24 to 31 and the ground of
+ * with. Here a pixel is a cell and the map starts flat; the colours, indexes 24 and up and the ground of
  * an unknown pixel are editor design values. A ground the content gains joins here with an index of its
  * own, so a picture drawn before keeps its meaning.
  */
@@ -32,6 +32,13 @@ export const PICTURE_LEGEND: readonly PictureColour[] = [
   { index: 4, colour: 0x5bb544, material: 'meadow green' },
   { index: 6, colour: 0x348c3c, material: 'meadow dark' },
   { index: 5, colour: 0x1e5e2a, material: 'meadow MegaDark' },
+  { index: 32, colour: 0x8a9a4e, material: 'moss 2x2' },
+  { index: 33, colour: 0x9a7468, material: 'heath 2x2' },
+  { index: 34, colour: 0x7c7a50, material: 'tundra 2x2' },
+  { index: 35, colour: 0xa8502f, material: 'redEarth 2x2' },
+  { index: 36, colour: 0xcfc2ad, material: 'crackedClay 2x2' },
+  { index: 37, colour: 0xbcb8b0, material: 'pebbles 2x2' },
+  { index: 38, colour: 0x50566a, material: 'ash 2x2' },
   { index: 24, colour: 0xa87b4f, material: 'desertBrown 3x3' },
   { index: 16, colour: 0xd4b07a, material: 'desertBrown a' },
   { index: 17, colour: 0xc49a5c, material: 'desertBrown b' },
@@ -50,6 +57,7 @@ export const PICTURE_LEGEND: readonly PictureColour[] = [
   { index: 10, colour: 0x6b6b6b, material: 'mountain 3x3' },
   { index: 28, colour: 0x3f3d3a, material: 'mountain all' },
   { index: 13, colour: 0xf5f7fa, material: 'snow 2x2' },
+  { index: 39, colour: 0xa9b4c2, material: 'dirtySnow 2x2' },
   { index: 7, colour: 0x5d6b3a, material: 'swamp 1x1' },
   { index: 22, colour: 0xc8401c, material: 'lava 1x1' },
   { index: 14, colour: 0x202020, material: 'misc' },

@@ -71,13 +71,14 @@ export function quarterTurnedRegion(region: Region): Region {
     const [[u0, v0], [u1, v1]] = [image(first), image(second)];
     return regionNode(shape, (u0 + u1) / 2, (v0 + v1) / 2);
   };
-  const { roads, objects } = region.nodes;
+  const { roads, roadKinds, objects } = region.nodes;
   return {
     ...shape,
     names: { ...region.names, patterns: [], transitions: [] },
     ...lanes,
     nodes: {
       roads: roads.map(turned),
+      roadKinds: { at: roadKinds.at.map(turned), kind: roadKinds.kind.slice() },
       roughness: { at: new Uint32Array(0), values: new Uint8Array(0) },
       objects: {
         at: objects.at.map(turned),
