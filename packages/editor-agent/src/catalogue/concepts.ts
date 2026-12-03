@@ -148,13 +148,12 @@ function concepts(checkSeconds: number): readonly Concept[] {
     {
       name: 'headquarters',
       sentence:
-        "No line names a seat's building directly: to act at a seat's headquarters, create a point at the seat's start node and name it.",
+        'No line names a seat\'s building directly: to act at a seat\'s headquarters, create a point on a node find_spots gives near {"seat": n} and name it.',
       facts: [
-        'get_map_overview prints each seat\'s start node, "(headquarters)" where the seat has one.',
+        'find_spots near {"seat": n} searches from the seat\'s headquarters, else its first unit, and says which; get_map_overview prints each start.',
         'Place fields take only a point, area or square id.',
-        'The server does not yet check that a node is land.',
       ],
-      terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point'],
+      terms: ['headquarters', 'hq', 'base', 'home', 'castle', 'start', 'village', 'point', 'find_spots'],
     },
     {
       name: 'plan',

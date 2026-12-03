@@ -24,6 +24,7 @@ import {
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
 import { bareId, MAIN_SCOPE, scopeName, scopeNames, splitQualified } from '../session/index.js';
+import type { PlaceCheck } from '../spots/index.js';
 import {
   mapLanguages,
   type NamedThing,
@@ -65,6 +66,8 @@ export interface BatchInput {
   readonly documents: ScopeDocuments;
   readonly editor: EditorDocument;
   readonly ports: Pick<AgentPorts, 'words' | 'content'>;
+  /** What notes on written places read; null while the host gives no placement ground. */
+  readonly placing: PlaceCheck | null;
 }
 
 export type Resolved =

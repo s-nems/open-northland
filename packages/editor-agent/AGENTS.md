@@ -29,7 +29,8 @@ never the layer's own.
 ## Layout
 
 One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.ts`. Tests mirror
-`src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
+`src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures, and
+`test/support/terrain-map.ts` a map with a hand-made placement ground for the terrain tools.
 
 - `budget/`: the response budget and hard cap, list cursors bound to the call that issued them, and
   the paged list renderer.
@@ -39,13 +40,21 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
   search over them.
 - `edits/`: the `apply_edits` tool: a batch of ops validated whole and committed as one undo step,
   one handler per entity type (`rule`, `folder`, the script things rules name, `text`), the line ops
-  that edit one rule's lines in place, every refusal code with its meaning in `codes.ts`.
-- `ports/`: what the host gives the layer.
+  that edit one rule's lines in place, every refusal code with its meaning in `codes.ts`. A point or
+  area written where nobody may stand earns a note naming the nearest node that takes a person.
+- `ports/`: what the host gives the layer. The placement port gives each scope's ground as the
+  editor's placement reads it (`StartGround`, the walking ground, the bare ground); it is async, null
+  while the host has not built it, and the host keeps it per the documents it was built from.
 - `reads/`: the read tools (`get_map_overview`, `read_script`, `find_things`, `search_catalogue`,
   `get_problems`) with their argument schemas and descriptions, and the continents the overview
   derives from the terrain.
 - `script/`: a rule as the agent reads and writes it (pacing folded into `repeat`, and back), etags,
   and rule sentences with ids.
+- `spots/`: `find_spots`, the source of every node a write takes: the nodes nearest an anchor where a
+  person, a building, a vehicle, a point or an area fits by the editor's own placement, with the walk
+  flood for `reachable_from`, and why none fits.
+- `terrain/`: `read_terrain` (a node in full, an area's counts, a character grid), the anchors both
+  terrain tools take, the scope's lattice and the fit of each unit kind on a node.
 - `session/`: the response header, player edit detection, scope parsing and qualified ids.
 - `tools/`: the one tool registry a server and the eval harness serve (`AGENT_TOOLS`, `callTool`),
   the server's name and instructions.

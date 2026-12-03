@@ -4,9 +4,11 @@ import { addPlace, PLACE_SIZE, type PlaceKind, placeSize, setPlaceSpot } from '@
 import type { AreaId, Place, PointId, SquareId } from '@open-northland/map-format';
 import { z } from 'zod';
 import { type Node, NodeArg, nodeOf } from '../reads/args.js';
+import { qualifiedId } from '../session/index.js';
+import { placeNote } from '../spots/index.js';
 import type { Batch } from './batch.js';
 import { unknownKeys } from './envelope.js';
-import type { EntityHandler, OpHandler, Validation } from './handler.js';
+import type { Draft, EntityHandler, OpHandler, Validation } from './handler.js';
 import { type JsonPath, type Problem, problem, sent } from './problems.js';
 import {
   claimLabel,
@@ -46,6 +48,20 @@ const keyHint =
         : '';
 
 const refused = (...problems: readonly Problem[]): Validation => ({ ok: false, problems });
+
+/** Notes a place written at `node` that stands where nobody may, when the host gives the ground. */
+function noteGround(
+  batch: Batch,
+  draft: Draft,
+  kind: PlaceKind,
+  id: string,
+  node: Node,
+  range: number,
+): void {
+  if (batch.placing === null) return;
+  const note = placeNote(batch.placing.fit(), qualifiedId(batch.map, batch.scope, id), kind, node, range);
+  if (note !== null) draft.notes.push(note);
+}
 
 /** The node `written` names on the map of the batch's scope, or why it names none there. */
 function nodeIn(written: unknown, path: JsonPath, batch: Batch): Node | Problem {
@@ -131,6 +147,7 @@ function placeCreate(kind: PlaceKind): OpHandler<'create'> {
           if (edit.id !== id) throw new Error(`apply_edits: place ${id} came out as ${edit.id}`);
           draft.script = edit.script;
           recordThing(draft, edit.parts, { type: kind, id, change: 'created' });
+          noteGround(batch, draft, kind, id, node, range);
         },
       };
     },
@@ -168,6 +185,7 @@ function placePatch(kind: PlaceKind): OpHandler<'patch'> {
                 }).script;
           draft.script = moved;
           const same = draft.script === before;
+          if (!same) noteGround(batch, draft, kind, id, node ?? place, range ?? placeSize(place));
           recordThing(draft, same ? [] : ['rules'], {
             type: kind,
             id,

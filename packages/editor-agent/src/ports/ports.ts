@@ -2,6 +2,7 @@ import type { NodeBox, SubMapId } from '@open-northland/data';
 import type { CheckContent, Finding } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { StartGround, WalkingGround } from '@open-northland/editor/players';
 import type { RuleVocabulary } from '@open-northland/editor/rules';
 import type { GroundTable, MapContentNames } from '@open-northland/map-format';
 
@@ -46,10 +47,46 @@ export interface HostPort {
   view(): HostView | null;
 }
 
+/** What a node's ground allows with nothing standing on it. */
+export interface BareGround {
+  /** Whether a settler could stand on it: false on a slope too steep and on ground nobody walks. */
+  walks(hx: number, hy: number): boolean;
+  /** Whether a building's margin could cover it. */
+  builds(hx: number, hy: number): boolean;
+}
+
+/** What the editor judges placement by on one scope, as the host's world of its documents answers it,
+ *  no unit leaving its node. */
+export interface PlacementGround {
+  readonly start: StartGround;
+  /** The lattice's walking edges and the nodes a settler may step onto. */
+  readonly walking: WalkingGround;
+  readonly bare: BareGround;
+}
+
+/** A house record and the level a building of it stands at. */
+export interface HouseLevel {
+  readonly house: string;
+  readonly level: number;
+}
+
+export interface PlacementPort {
+  /** The ground of `scope` as its documents stand; null while the host has none to give, such as while
+   *  its world is still building. */
+  ground(scope: SubMapId | null): Promise<PlacementGround | null>;
+  /** Why {@link ground} answers null, in English, for the refusal. */
+  readonly unavailable: string;
+  /** The house record people `tribe` raise building type `houseType` as; undefined where they have none. */
+  houseOf(houseType: string, tribe: string): HouseLevel | undefined;
+  /** Whether vehicle type `vehicle` sails, as a ship does on water alone. */
+  sails(vehicle: string): boolean;
+}
+
 export interface AgentPorts {
   readonly words: WordsPort;
   readonly content: ContentPort;
   /** Null while no map is open in the editor. */
   map(): MapPort | null;
   readonly host: HostPort;
+  readonly placement: PlacementPort;
 }

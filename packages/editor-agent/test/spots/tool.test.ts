@@ -1,0 +1,150 @@
+import { hexDistanceBetween } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import { createAgentSession } from '../../src/session/index.js';
+import { callTool } from '../../src/tools/index.js';
+import { terrainPorts } from '../support/terrain-map.js';
+
+const find = (args: unknown) => callTool(terrainPorts(), createAgentSession(), 'find_spots', args);
+
+/** The `n. hx,hy` nodes of an answer, in its order. */
+const nodes = (text: string): string[] =>
+  [...text.matchAll(/^\d+\. (\d+,\d+)/gm)].map((match) => match[1] ?? '');
+
+/** The rejection counts an answer prints, by their words. */
+const rejected = (text: string): string => /[Rr]ejected: ([^.]*)\./.exec(text)?.[1] ?? '';
+
+describe('find_spots', () => {
+  it('gives the nearest spots for a person round a seat, from its headquarters', async () => {
+    const reply = await find({ for: 'person', near: { seat: 0 }, count: 4 });
+    expect(reply.isError).toBe(false);
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 0
+      Spots for a person near seat 0's headquarters u1 at 8,14, within 30 hexes.
+      4 of 4 asked, nearest first:
+      1. 7,13  1 hex, c1
+      2. 8,13  1 hex, c1
+      3. 7,14  1 hex, c1
+      4. 7,15  1 hex, c1
+      Looked at 6 nodes nearest first; rejected: blocked 2."
+    `);
+  });
+
+  it('gives the same spots in the same order on every call, nearest first then by row and column', async () => {
+    const args = { for: 'person', near: '20,8', count: 12, max_distance: 8 };
+    const first = await find(args);
+    const second = await find(args);
+    expect(second.text).toBe(first.text);
+    const found = nodes(first.text);
+    expect(found).toHaveLength(12);
+    expect(found.slice(0, 3)).toEqual(['17,6', '23,6', '16,7']);
+    const order = found.map((node) => {
+      const [hx = 0, hy = 0] = node.split(',').map(Number);
+      return [hexes('20,8', node), hy, hx];
+    });
+    const sorted = [...order].sort(
+      (a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0) || (a[2] ?? 0) - (b[2] ?? 0),
+    );
+    expect(order).toEqual(sorted);
+  });
+
+  it('starts from the first unit of a seat without headquarters, and says so', async () => {
+    const reply = await find({ for: 'person', near: { seat: 1 }, count: 1 });
+    expect(reply.text).toContain("near seat 1's first unit u3 at 30,14 (it has no headquarters)");
+  });
+
+  it('places a building of the seat near whose people raise it, with its door, never overlapping', async () => {
+    const reply = await find({ for: { building: 'headquarters' }, near: { seat: 1 }, count: 3 });
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 0
+      Spots for a headquarters of seat 1 (house viking hq level 0) near seat 1's first unit u3 at 30,14 (it has no headquarters), within 30 hexes.
+      3 of 3 asked, nearest first:
+      1. 30,13  1 hex, c3, door 30,15
+      2. 28,15  2 hexes, c3, door 28,17
+      3. 31,16  2 hexes, c3, door 31,18
+      Looked at 19 nodes nearest first; rejected: spacing 12, blocked 4."
+    `);
+  });
+
+  it.each([
+    ['water', { for: 'person', near: 'p2' }, 'water 1'],
+    ['not water', { for: 'point', on: 'water', near: 'p1' }, 'not water 1'],
+    ['too steep', { for: 'person', near: '7,19' }, 'too steep 1'],
+    ['blocked', { for: 'person', near: '10,6' }, 'blocked 1'],
+    ['off the map', { for: { area: 2 }, near: '0,0' }, 'off the map 1'],
+    ['other continent', { for: 'person', near: '31,14', same_continent_as: 'c1' }, 'other continent 1'],
+    ['not reachable', { for: 'person', near: '11,8', reachable_from: { seat: 0 } }, 'not reachable 1'],
+    ['avoided', { for: 'person', near: 'p1', avoid: [{ near: 'p1' }] }, 'avoided 1'],
+  ])('rejects a node for %s', async (_reason, args, counted) => {
+    const reply = await find({ ...args, max_distance: 0 });
+    expect(reply.isError).toBe(false);
+    expect(rejected(reply.text)).toBe(counted);
+  });
+
+  it('keeps spots min_spacing hexes apart and counts the nodes too close', async () => {
+    const reply = await find({ for: 'person', near: '24,8', count: 3, min_spacing: 4 });
+    const found = nodes(reply.text);
+    expect(found).toHaveLength(3);
+    for (const [at, a] of found.entries())
+      for (const b of found.slice(at + 1)) expect(hexes(a, b)).toBeGreaterThanOrEqual(4);
+    expect(rejected(reply.text)).toContain('spacing');
+  });
+
+  it('finds no spot across the water on foot, and names the nearest node failing only that', async () => {
+    const reply = await find({ for: 'person', near: '30,10', reachable_from: { seat: 0 }, max_distance: 3 });
+    expect(reply.text).toMatchInlineSnapshot(`
+      "map "Dolina" | scope main | rev 0
+      Spots for a person near node 30,10, within 3 hexes, reachable on foot from seat 0's headquarters u1 at 8,14.
+      No spot: none of the 37 nodes within 3 hexes fits. Rejected: blocked 1, not reachable 36.
+      Nearest miss: 30,10, 0 hexes from near, fails only "not reachable".
+      Try a wider max_distance (at most 120), another near, or fewer requirements; read_terrain shows why nodes fail."
+    `);
+  });
+
+  it('gives the steps on foot of each spot reachable from the start of a walk', async () => {
+    const reply = await find({ for: 'person', near: 'p1', count: 2, reachable_from: { seat: 0 } });
+    expect(reply.text).toContain('1. 6,10  0 hexes, 4 steps on foot, c1');
+  });
+
+  it('keeps spots on the continent of an anchor or a continent id', async () => {
+    const byId = await find({ for: 'person', near: 'p2', count: 3, same_continent_as: 'c3' });
+    const byAnchor = await find({ for: 'person', near: 'p2', count: 3, same_continent_as: { seat: 1 } });
+    expect(nodes(byAnchor.text)).toEqual(nodes(byId.text));
+    expect(byId.text).toContain(', c3');
+    expect(byId.text).not.toContain(', c1');
+    expect(byAnchor.text).toContain("on c3, the continent of seat 1's first unit u3 at 30,14");
+  });
+
+  it('sails a ship on water, fits an area on one side, and a point anywhere', async () => {
+    const ship = await find({ for: { vehicle: 'longship' }, near: 'p2', count: 1 });
+    expect(nodes(ship.text)).toEqual(['20,14']);
+    const area = await find({ for: { area: 3 }, near: 'p1', count: 1 });
+    expect(area.text).toContain('Spots for an area of range 3 on land');
+    const point = await find({ for: 'point', near: 'p2', count: 1 });
+    expect(nodes(point.text)).toEqual(['20,14']);
+  });
+
+  it('refuses what it cannot search for, naming the nearest names', async () => {
+    const unknown = await find({ for: { building: 'hedquarters' }, near: { seat: 0 } });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.text).toContain(
+      'unknownName  for.building: no houseType or house "hedquarters". Nearest: headquarters',
+    );
+    const noSeat = await find({ for: { building: 'headquarters' }, near: 'p1' });
+    expect(noSeat.text).toContain('seatNeeded  for.seat:');
+    const wet = await find({ for: 'person', on: 'water', near: 'p1' });
+    expect(wet.text).toContain('badArgument  on: a person never stands on water.');
+    const cart = await find({ for: { vehicle: 'cart' }, on: 'water', near: 'p1' });
+    expect(cart.text).toContain('badArgument  on: a cart drives on land only.');
+    const continent = await find({ for: 'person', near: 'p1', same_continent_as: 'c9' });
+    expect(continent.text).toContain(
+      'unknownId  same_continent_as: no continent c9; this scope has c1 to c3',
+    );
+  });
+});
+
+/** Hex distance between two `hx,hy` nodes, through what the tools print. */
+function hexes(a: string, b: string): number {
+  const [ax = 0, ay = 0] = a.split(',').map(Number);
+  const [bx = 0, by = 0] = b.split(',').map(Number);
+  return hexDistanceBetween(ax, ay, bx, by);
+}

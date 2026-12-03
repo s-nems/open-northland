@@ -1,0 +1,247 @@
+import { hexDistanceBetween, type MapNode, type Seat } from '@open-northland/data';
+import { type OwnedScope, type OwnedUnit, ownedRefusal, unitsNear } from '@open-northland/editor/objects';
+import type { BuildingGround } from '@open-northland/editor/players';
+import type { ScriptDocument, UnitId } from '@open-northland/map-format';
+import type { PlacementGround, PlacementPort } from '../ports/index.js';
+import type { ScopeLattice } from './lattice.js';
+
+/** Which side of the shore a point or an area lies on. */
+export type Side = 'land' | 'water';
+
+/** What must fit on a node: a person, a building of a house record, a vehicle, any node of a side, or an
+ *  area whose every node is on its side round a centre that fits a person or a ship. */
+export type Fitting =
+  | { readonly kind: 'person' }
+  | { readonly kind: 'building'; readonly house: string; readonly level: number; readonly seat: Seat }
+  | { readonly kind: 'vehicle'; readonly vehicle: string; readonly seat: Seat }
+  | { readonly kind: 'point'; readonly on: Side | null }
+  | { readonly kind: 'area'; readonly range: number; readonly on: Side };
+
+/** Why a node does not fit; a search counts a node under the first it finds, the cheap checks first and
+ *  the walk last. */
+export const MISSES = [
+  'avoided',
+  'otherContinent',
+  'spacing',
+  'edge',
+  'water',
+  'notWater',
+  'tooSteep',
+  'blocked',
+  'notReachable',
+] as const;
+export type Miss = (typeof MISSES)[number];
+
+export const MISS_WORDS: Readonly<Record<Miss, string>> = {
+  avoided: 'avoided',
+  otherContinent: 'other continent',
+  edge: 'off the map',
+  water: 'water',
+  notWater: 'not water',
+  tooSteep: 'too steep',
+  blocked: 'blocked',
+  notReachable: 'not reachable',
+  spacing: 'spacing',
+};
+
+/** What a fit reads: the scope's placement ground and terrain, and the editor's own placement scope. */
+export interface FitContext {
+  readonly ground: PlacementGround;
+  readonly lattice: ScopeLattice;
+  readonly owned: OwnedScope;
+}
+
+/** A probe never stands in for a stored unit, so its id leaves none out. */
+const PROBE_ID: UnitId = 'u0';
+/** The seat a probe of no seat's unit stands for; placement never reads it. */
+export const ANY_SEAT: Seat = 0;
+
+/** What a person's fit reads, which needs no terrain read. */
+export type PersonFit = Pick<FitContext, 'ground' | 'owned'>;
+
+/** The fit of a person over `ground` among `units`. */
+export function personFit(
+  ground: PlacementGround,
+  units: ScriptDocument['units'],
+  placement: Pick<PlacementPort, 'sails'>,
+): PersonFit {
+  return {
+    ground,
+    owned: { ground: ground.start, start: null, sails: placement.sails, near: unitsNear(units) },
+  };
+}
+
+export function fitContext(
+  ground: PlacementGround,
+  lattice: ScopeLattice,
+  units: ScriptDocument['units'],
+  placement: Pick<PlacementPort, 'sails'>,
+): FitContext {
+  return { ...personFit(ground, units, placement), lattice };
+}
+
+/** Whether the editor would stand `probe` exactly on its node. */
+const placed = (context: PersonFit, probe: OwnedUnit): boolean =>
+  ownedRefusal(probe, null, context.owned) === null;
+
+const person = ({ hx, hy }: MapNode): OwnedUnit => ({
+  id: PROBE_ID,
+  kind: 'person',
+  hx,
+  hy,
+  seat: ANY_SEAT,
+  tribe: '',
+  job: '',
+});
+
+/** Why a person or a cart may not stand on `at` by its ground, or null where the editor's placement
+ *  asks the units near it; the editor shuts a node its ground says nothing stands on before that. */
+function landMiss({ start, bare }: PlacementGround, at: MapNode): Miss | null {
+  if (start.water(at.hx, at.hy)) return 'water';
+  if (!bare.walks(at.hx, at.hy)) return 'tooSteep';
+  return start.stands(at.hx, at.hy) ? null : 'blocked';
+}
+
+/** Why a person may not stand on `at`, or null where the editor would place one there. */
+export function personMiss(context: PersonFit, at: MapNode): Miss | null {
+  const miss = landMiss(context.ground, at);
+  if (miss !== null) return miss;
+  return placed(context, person(at)) ? null : 'blocked';
+}
+
+/** Why a vehicle may not stand on `at`, or null where the editor would place it there: a ship on water,
+ *  a cart on land. */
+function vehicleMiss(
+  context: FitContext,
+  fitting: Extract<Fitting, { readonly kind: 'vehicle' }>,
+  at: MapNode,
+) {
+  const probe: OwnedUnit = {
+    id: PROBE_ID,
+    kind: 'vehicle',
+    hx: at.hx,
+    hy: at.hy,
+    seat: fitting.seat,
+    tribe: '',
+    vehicleType: fitting.vehicle,
+  };
+  const { start } = context.ground;
+  const miss = context.owned.sails(fitting.vehicle)
+    ? start.water(at.hx, at.hy)
+      ? null
+      : 'notWater'
+    : landMiss(context.ground, at);
+  if (miss !== null) return miss;
+  return placed(context, probe) ? null : 'blocked';
+}
+
+/** A building at `at` and what it takes, or why it may not stand there. */
+export type BuildingFit =
+  | { readonly fits: true; readonly footprint: BuildingGround | null }
+  | { readonly fits: false; readonly miss: Miss };
+
+/** How a search asks buildings to fit: whether their walls take their anchor, as every node's do where
+ *  any does, and whether a node is taken by a spot found before. */
+export interface BuildingSearch {
+  readonly anchorTaken: boolean;
+  overlaps(nodes: readonly MapNode[]): boolean;
+}
+
+/** The search of `fitting` from `near`: a building's walls take its anchor wherever it stands, since
+ *  its footprint is the same cells round any anchor. */
+export function buildingSearch(
+  context: FitContext,
+  fitting: Extract<Fitting, { readonly kind: 'building' }>,
+  near: MapNode,
+  overlaps: (nodes: readonly MapNode[]) => boolean,
+): BuildingSearch {
+  const walls = context.ground.start.footprint(fitting.house, fitting.level, near)?.walls ?? [];
+  return { anchorTaken: walls.some(({ hx, hy }) => hx === near.hx && hy === near.hy), overlaps };
+}
+
+const ALONE: BuildingSearch = { anchorTaken: false, overlaps: () => false };
+
+/**
+ * Whether a building of `fitting` may stand on `at`, and why not: its anchor's own ground where its walls
+ * take it, then its ground taking a spot already found, the cheap reasons over the whole footprint, so a
+ * refusal says which, the ground the editor shuts its walls or margin on, and last the editor's
+ * placement among the units near it.
+ */
+export function buildingFit(
+  context: FitContext,
+  fitting: Extract<Fitting, { readonly kind: 'building' }>,
+  at: MapNode,
+  search: BuildingSearch = ALONE,
+): BuildingFit {
+  const { start, bare } = context.ground;
+  const { lattice } = context;
+  if (search.anchorTaken) {
+    if (start.water(at.hx, at.hy)) return { fits: false, miss: 'water' };
+    if (!bare.builds(at.hx, at.hy)) return { fits: false, miss: 'tooSteep' };
+    if (!start.walls(at.hx, at.hy)) return { fits: false, miss: 'blocked' };
+  }
+  const footprint = start.footprint(fitting.house, fitting.level, at);
+  const nodes = footprint === null ? [at] : [...footprint.kept, ...footprint.walls];
+  if (search.overlaps(nodes)) return { fits: false, miss: 'spacing' };
+  if (nodes.some(({ hx, hy }) => !lattice.onMap(hx, hy))) return { fits: false, miss: 'edge' };
+  if (nodes.some(({ hx, hy }) => start.water(hx, hy))) return { fits: false, miss: 'water' };
+  if (footprint !== null && nodes.some(({ hx, hy }) => !bare.builds(hx, hy)))
+    return { fits: false, miss: 'tooSteep' };
+  if (
+    footprint !== null &&
+    (footprint.kept.some(({ hx, hy }) => !start.keeps(hx, hy)) ||
+      footprint.walls.some(({ hx, hy }) => !start.walls(hx, hy)))
+  )
+    return { fits: false, miss: 'blocked' };
+  const probe: OwnedUnit = {
+    id: PROBE_ID,
+    kind: 'building',
+    hx: at.hx,
+    hy: at.hy,
+    seat: fitting.seat,
+    house: fitting.house,
+    level: fitting.level,
+  };
+  return placed(context, probe) ? { fits: true, footprint } : { fits: false, miss: 'blocked' };
+}
+
+/** The nodes of the lattice within `range` hexes of `centre` that lie on the map, and whether any does
+ *  not. */
+function areaNodes(lattice: ScopeLattice, centre: MapNode, range: number) {
+  const nodes: MapNode[] = [];
+  let off = false;
+  for (let hy = centre.hy - range; hy <= centre.hy + range; hy++) {
+    for (let hx = centre.hx - range; hx <= centre.hx + range; hx++) {
+      if (hexDistanceBetween(centre.hx, centre.hy, hx, hy) > range) continue;
+      if (lattice.onMap(hx, hy)) nodes.push({ hx, hy });
+      else off = true;
+    }
+  }
+  return { nodes, off };
+}
+
+/** Why `fitting` may not stand on `at`, or null where it may; a building's fit is {@link buildingFit}. */
+export function nodeMiss(
+  context: FitContext,
+  fitting: Exclude<Fitting, { readonly kind: 'building' }>,
+  at: MapNode,
+): Miss | null {
+  const { start } = context.ground;
+  switch (fitting.kind) {
+    case 'person':
+      return personMiss(context, at);
+    case 'vehicle':
+      return vehicleMiss(context, fitting, at);
+    case 'point':
+      if (fitting.on === 'land' && start.water(at.hx, at.hy)) return 'water';
+      if (fitting.on === 'water' && !start.water(at.hx, at.hy)) return 'notWater';
+      return null;
+    case 'area': {
+      const { nodes, off } = areaNodes(context.lattice, at, fitting.range);
+      if (off) return 'edge';
+      const wet = fitting.on === 'water';
+      if (nodes.some(({ hx, hy }) => start.water(hx, hy) !== wet)) return wet ? 'notWater' : 'water';
+      return wet ? null : personMiss(context, at);
+    }
+  }
+}

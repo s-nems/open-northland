@@ -15,13 +15,13 @@ import { agentPorts } from '../support/agent-map.js';
 /** What every agent session pays before its first call, the server's instructions and each tool's
  *  name, description and schema as a client lists them, in characters: about 6,000 tokens. A test
  *  design value. */
-const UP_FRONT_BUDGET_CHARS = 24_000;
+const UP_FRONT_BUDGET_CHARS = 27_000;
 
 const listed = ({ name, description, inputSchema }: AgentTool) =>
   name.length + description.length + JSON.stringify(inputSchema).length;
 
 describe('the tool registry', () => {
-  it('lists the reads, the catalogue and the write once each, in snake_case', () => {
+  it('lists the reads, the catalogue, the terrain tools and the write once each, in snake_case', () => {
     const names = AGENT_TOOLS.map((tool) => tool.name);
     expect(names).toEqual([
       'get_map_overview',
@@ -29,6 +29,8 @@ describe('the tool registry', () => {
       'find_things',
       'search_catalogue',
       'get_problems',
+      'read_terrain',
+      'find_spots',
       'apply_edits',
     ]);
     expect(new Set(names).size).toBe(names.length);

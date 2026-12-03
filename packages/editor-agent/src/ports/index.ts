@@ -1,1 +1,12 @@
-export type { AgentPorts, ContentPort, HostPort, HostView, MapPort, WordsPort } from './ports.js';
+export type {
+  AgentPorts,
+  BareGround,
+  ContentPort,
+  HostPort,
+  HostView,
+  HouseLevel,
+  MapPort,
+  PlacementGround,
+  PlacementPort,
+  WordsPort,
+} from './ports.js';

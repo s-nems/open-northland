@@ -1,7 +1,13 @@
 import type { CheckContent } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import type { AgentPorts, HostPort, MapPort, WordsPort } from '@open-northland/editor-agent/ports';
+import type {
+  AgentPorts,
+  HostPort,
+  MapPort,
+  PlacementPort,
+  WordsPort,
+} from '@open-northland/editor-agent/ports';
 import { type GroundTable, isRefusalReason, type MapContentNames } from '@open-northland/map-format';
 import { type EditorMessages, editorText } from '../../i18n/editor/index.js';
 import { bcp47Tag } from '../../i18n/index.js';
@@ -9,6 +15,7 @@ import type { MapProblems } from '../check/problems.js';
 import { shownParams } from '../check/sentence.js';
 import { CHECK_SECONDS } from '../reading/reading.js';
 import { shownMapText } from '../shell/map-text.js';
+import { UNBUILT_PLACEMENT } from './placement.js';
 
 /** What the agent's ports are built from; the host keeps each live. */
 export interface AgentPortsSource {
@@ -22,6 +29,8 @@ export interface AgentPortsSource {
   /** The map open in the editor; null while none is. */
   readonly map: () => MapPort | null;
   readonly host: HostPort;
+  /** The ground the terrain tools place on; left out, they answer that it is not built yet. */
+  readonly placement?: PlacementPort;
 }
 
 const ENGLISH_TAG = bcp47Tag('eng');
@@ -65,6 +74,7 @@ export function agentPortsOf(source: AgentPortsSource): AgentPorts {
     content: { ...source.content, checkSeconds: CHECK_SECONDS },
     map: source.map,
     host: source.host,
+    placement: source.placement ?? UNBUILT_PLACEMENT,
   };
 }
 

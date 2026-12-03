@@ -1,0 +1,168 @@
+import { hexDistanceBetween, type MapNode } from '@open-northland/data';
+import { UNREACHED, type WalkFlood, type WalkingGround } from '@open-northland/editor/players';
+import {
+  buildingFit,
+  buildingSearch,
+  type FitContext,
+  type Fitting,
+  MISSES,
+  type Miss,
+  nodeMiss,
+} from '../terrain/index.js';
+
+/** A node of a search, with its hexes from where the search starts. */
+export interface Candidate extends MapNode {
+  readonly hexes: number;
+}
+
+/**
+ * The nodes of a `width x height` lattice within `maxDistance` hexes of `centre`, nearest first, nodes
+ * equally far in row order then column order: the same order on every call.
+ */
+export function candidatesNear(
+  centre: MapNode,
+  maxDistance: number,
+  width: number,
+  height: number,
+): readonly Candidate[] {
+  const rings: Candidate[][] = Array.from({ length: maxDistance + 1 }, () => []);
+  const lastHy = Math.min(height - 1, centre.hy + maxDistance);
+  const lastHx = Math.min(width - 1, centre.hx + maxDistance);
+  for (let hy = Math.max(0, centre.hy - maxDistance); hy <= lastHy; hy++) {
+    for (let hx = Math.max(0, centre.hx - maxDistance); hx <= lastHx; hx++) {
+      const hexes = hexDistanceBetween(centre.hx, centre.hy, hx, hy);
+      if (hexes <= maxDistance) rings[hexes]?.push({ hx, hy, hexes });
+    }
+  }
+  return rings.flat();
+}
+
+/** Walking reachability from one node over a walking ground, through the editor's walk flood. */
+export interface Reach {
+  /** Whether a walk from the start comes to `goal`. */
+  reaches(goal: MapNode): boolean;
+  /** The steps of the walk from the start to `goal`; null where no walk joins them. */
+  walk(goal: MapNode): number | null;
+}
+
+/**
+ * Walks from `from` over all the ground it reaches once, on first asking, entering the nodes of
+ * `through` too (the building a walk starts inside); every later answer reads those steps.
+ */
+export function walksFrom(
+  walking: WalkingGround,
+  flood: WalkFlood,
+  from: MapNode,
+  through: ReadonlySet<number>,
+): Reach {
+  let steps: Int32Array | null = null;
+  const walk = (goal: MapNode): number | null => {
+    steps ??= flood.steps({ ...walking, enters: (node) => walking.enters(node) || through.has(node) }, from);
+    const step = steps[goal.hy * walking.width + goal.hx] ?? UNREACHED;
+    return step === UNREACHED ? null : step;
+  };
+  return { reaches: (goal) => walk(goal) !== null, walk };
+}
+
+/** Where a spot search looks and what it asks of each node besides fitting. */
+export interface SpotQuery {
+  readonly fitting: Fitting;
+  readonly near: MapNode;
+  readonly maxDistance: number;
+  readonly count: number;
+  readonly minSpacing: number;
+  /** Reachability on foot from the start of the walk, null to ask none. */
+  readonly reach: Reach | null;
+  /** The continent label a spot must lie on, null for any. */
+  readonly continent: number | null;
+  readonly avoid: readonly { readonly node: MapNode; readonly distance: number }[];
+}
+
+export interface Spot extends Candidate {
+  /** Steps on foot from the walk's start, null without `reach`. */
+  readonly walk: number | null;
+  readonly continent: number;
+  /** A building's door, null for one without, and for anything but a building. */
+  readonly door: MapNode | null;
+}
+
+/** A node failing exactly one requirement, nearest first. */
+export interface NearMiss extends Candidate {
+  readonly miss: Miss;
+}
+
+export interface SpotSearch {
+  readonly spots: readonly Spot[];
+  /** Nodes looked at, nearest first, until enough spots were found. */
+  readonly checked: number;
+  /** Each node rejected counted once, under the first requirement it fails in {@link MISSES} order. */
+  readonly misses: Readonly<Record<Miss, number>>;
+  /** Null when spots were found, or no node fails only one requirement. */
+  readonly nearestMiss: NearMiss | null;
+}
+
+/** Two misses are enough to know a node is no near miss. */
+const ENOUGH_MISSES = 2;
+
+/**
+ * The nearest nodes within `query.maxDistance` of `query.near` where `query.fitting` fits and every
+ * other requirement holds, at most `query.count`, in candidate order. Spots of a building never overlap,
+ * and spots keep `minSpacing` hexes apart. Its cost is the candidates looked at, the editor's placement
+ * asked only of nodes whose ground takes the unit, and one walk over the ground `query.reach` covers.
+ */
+export function searchSpots(context: FitContext, query: SpotQuery): SpotSearch {
+  const { lattice } = context;
+  const candidates = candidatesNear(query.near, query.maxDistance, lattice.nodeWidth, lattice.nodeHeight);
+  const misses = Object.fromEntries(MISSES.map((miss) => [miss, 0])) as Record<Miss, number>;
+  const spots: Spot[] = [];
+  const takenByBuildings = new Set<number>();
+  const index = ({ hx, hy }: MapNode) => hy * lattice.nodeWidth + hx;
+  const overlaps = (nodes: readonly MapNode[]) => nodes.some((node) => takenByBuildings.has(index(node)));
+  const { fitting } = query;
+  const buildings =
+    fitting.kind === 'building' ? buildingSearch(context, fitting, query.near, overlaps) : null;
+  let nearestMiss: NearMiss | null = null;
+  let checked = 0;
+  for (const candidate of candidates) {
+    if (spots.length >= query.count) break;
+    checked++;
+    const found: Miss[] = [];
+    // Past the first miss a node is looked at further only while no spot and no near miss is known.
+    const enough = () => found.length >= (spots.length > 0 || nearestMiss !== null ? 1 : ENOUGH_MISSES);
+    const { hx, hy } = candidate;
+    if (query.avoid.some(({ node, distance }) => hexDistanceBetween(node.hx, node.hy, hx, hy) <= distance))
+      found.push('avoided');
+    const continent = lattice.continent(hx, hy);
+    if (!enough() && query.continent !== null && continent !== query.continent) found.push('otherContinent');
+    if (!enough() && spots.some((spot) => hexDistanceBetween(spot.hx, spot.hy, hx, hy) < query.minSpacing))
+      found.push('spacing');
+    let door: MapNode | null = null;
+    let footprint: readonly MapNode[] = [];
+    if (!enough()) {
+      if (fitting.kind === 'building') {
+        const fit = buildingFit(context, fitting, candidate, buildings ?? undefined);
+        if (!fit.fits) found.push(fit.miss);
+        else {
+          door = fit.footprint?.door ?? null;
+          footprint = fit.footprint === null ? [candidate] : [...fit.footprint.kept, ...fit.footprint.walls];
+        }
+      } else {
+        const miss = nodeMiss(context, fitting, candidate);
+        if (miss !== null) found.push(miss);
+      }
+    }
+    if (!enough() && query.reach !== null && !query.reach.reaches(door ?? candidate))
+      found.push('notReachable');
+    const [first] = found;
+    if (first === undefined) {
+      const walk = query.reach?.walk(door ?? candidate) ?? null;
+      spots.push({ ...candidate, walk, continent, door });
+      for (const node of footprint) takenByBuildings.add(index(node));
+      continue;
+    }
+    misses[first]++;
+    if (found.length === 1 && nearestMiss === null && spots.length === 0)
+      nearestMiss = { ...candidate, miss: first };
+  }
+  return { spots, checked, misses, nearestMiss: spots.length > 0 ? null : nearestMiss };
+}

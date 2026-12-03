@@ -32,7 +32,7 @@ export const MAX_TRAVEL_RULES = 5;
 /** The six rules every answer of this layer assumes, as the server's instructions state them. */
 export const WORKING_RULES: readonly string[] = [
   'Call get_map_overview first, and again after an answer says map_changed.',
-  'Never invent ids or coordinates: take ids from the read tools, and nodes from tool output (seat starts and continents in get_map_overview, places and units in find_things). The server does not yet check that a node is land.',
+  "Never invent ids or coordinates: take ids from the read tools, and every coordinate from find_spots, read_terrain or another tool's output; never from memory or arithmetic on guessed values.",
   'One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.',
   'Read refusals fully: each row names the path, a code, what was sent and what would work.',
   "Write each text in the map's main language always, and in every other language get_map_overview lists unless the player asks otherwise; the apply_edits answer lists the languages a text still misses.",

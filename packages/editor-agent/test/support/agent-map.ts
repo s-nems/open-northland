@@ -7,7 +7,7 @@ import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { checkContent } from '../../../editor/test/support/check-findings.js';
 import { GROUND_VIEW } from '../../../editor/test/support/ground.js';
 import { CHECK_SECONDS, testVocabulary } from '../../../editor/test/support/rule-vocabulary.js';
-import type { AgentPorts, HostPort, HostView, MapPort } from '../../src/ports/index.js';
+import type { AgentPorts, HostPort, HostView, MapPort, PlacementPort } from '../../src/ports/index.js';
 
 const CHECKS = checkContent();
 
@@ -45,9 +45,17 @@ export interface TestPorts extends AgentPorts {
   readonly host: TestHost;
 }
 
+/** A host that gives no placement ground, as before its world is built. */
+export const NO_PLACEMENT: PlacementPort = {
+  ground: async () => null,
+  unavailable: 'The test host builds no ground.',
+  houseOf: () => undefined,
+  sails: () => false,
+};
+
 /** The ports of a Node host over the editor's fixtures, in the editor's test vocabulary; a catalogue
  *  text reads as its key and parameters. */
-export function agentPorts(open: MapPort | null = agentMapPort()): TestPorts {
+export function agentPorts(open: MapPort | null = agentMapPort(), placement = NO_PLACEMENT): TestPorts {
   const host: TestHost = {
     busyWith: null,
     shown: null,
@@ -69,6 +77,7 @@ export function agentPorts(open: MapPort | null = agentMapPort()): TestPorts {
     open,
     map: () => ports.open,
     host,
+    placement,
   };
   return ports;
 }
