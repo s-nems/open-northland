@@ -218,7 +218,7 @@ describe('the rule semantics a map document relies on', () => {
       tribe: 'viking',
       job: 'builder',
       point: 'p1',
-      people,
+      into: people,
       behavior: [],
       count: 1,
     });

@@ -19,6 +19,7 @@ export const slots = {
   keep: 'contali soltanto, senza gruppo',
   noGroup: 'senza gruppo',
   clearMarker: 'da nessuna parte: togli il segnalino',
+  anywhere: 'ovunque: un luogo a caso della mappa',
   all: 'tutti',
   newGroup: 'Nuovo gruppo',
   groupSubtitle: "Il numero del gruppo nello script lo assegna l'editor.",

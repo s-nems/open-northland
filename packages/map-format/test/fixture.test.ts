@@ -16,6 +16,7 @@ import type { MapDocumentKind } from '../src/header.js';
 import { MetaDocument, MetaShape } from '../src/meta.js';
 import { FORMAT_STEPS } from '../src/migrate/steps.js';
 import { ScriptDocument, ScriptShape } from '../src/script/document.js';
+import { GOAL_PICKS, type LinePick, RESULT_PICKS } from '../src/script/lines.js';
 import { encodeTerrain } from '../src/terrain/decoded.js';
 import { TerrainDocument, TerrainShape } from '../src/terrain/document.js';
 import { BriefingDocument, BriefingShape } from '../src/texts/briefing.js';
@@ -258,6 +259,31 @@ describe('the map format freeze', () => {
       if (map === null) continue;
       expect(canonicalTexts(map), `${mapId}: ${CHANGED}`).toEqual(Object.fromEntries(texts));
     }
+  });
+
+  it('runs every goal and result a kind picks from a line of the current corpus', () => {
+    const [, directory] = corpusDirectories().at(-1) ?? [];
+    if (directory === undefined) throw new Error('no corpus of the current format');
+    const lowered: unknown = JSON.parse(loweredCorpus(directory));
+    const ran = { goals: new Set<unknown>(), results: new Set<unknown>() };
+    const visit = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(visit);
+      if (!isRecord(node)) return;
+      for (const [key, value] of Object.entries(node)) {
+        if ((key === 'goals' || key === 'results') && Array.isArray(value))
+          for (const line of value) if (isRecord(line)) ran[key].add(line.opcode);
+        visit(value);
+      }
+    };
+    visit(lowered);
+    const unran = (picks: Readonly<Record<string, readonly LinePick[]>>, seen: ReadonlySet<unknown>) =>
+      Object.entries(picks).flatMap(([kind, list]) =>
+        list.filter((pick) => !seen.has(pick.opcode)).map((pick) => `${kind} as ${pick.opcode}`),
+      );
+    expect(
+      [...unran(GOAL_PICKS, ran.goals), ...unran(RESULT_PICKS, ran.results)],
+      `write a line that picks each into corpus-lines.json, then ${CHANGED}`,
+    ).toEqual([]);
   });
 
   it('uses every part of every document of the format, so a migration step meets each', () => {

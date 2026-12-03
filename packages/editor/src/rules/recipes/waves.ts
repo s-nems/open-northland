@@ -115,7 +115,7 @@ export function attackWaves(
           tribe: values.tribe,
           job,
           point: spawn,
-          people,
+          into: people,
           behavior: [],
           count: amount,
         },

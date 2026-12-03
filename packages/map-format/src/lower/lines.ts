@@ -96,7 +96,9 @@ function lowerField(
       params[first] = typeof value === 'number' ? value : NAMED_SEAT_PLAYER;
       return;
     case 'point':
-    case 'pointOrClear': {
+    case 'pointOrClear':
+    case 'pointOrAnywhere': {
+      // `anywhere` picks an opcode that reads no point (`LINE_PICKS`).
       const clear = value === 'clear';
       const { hx, hy } = clear ? ORIGIN : placeOf(scope, String(value), 'point', where);
       // A point of two number parameters gives each its coordinate.
@@ -132,6 +134,7 @@ function lowerField(
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':
+    case 'buildingsOrNone':
     case 'group':
     case 'groupOrUntagged':
       params[first] = groupNumber(scope, String(value), where);
@@ -201,6 +204,11 @@ function lowerField(
     case 'infoLine':
       params[first] = value;
       return;
+    case 'casualtyTally':
+    case 'markerStyle':
+    case 'removalObjects':
+      // A field of these only picks the opcode, which reads none of them.
+      throw new Error(`script lower: ${field.name} picks the opcode and is never a parameter`);
     default: {
       const unlowered: never = field.value;
       throw new Error(`script lower: no lowering for ${String(unlowered)}`);

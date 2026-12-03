@@ -30,7 +30,7 @@ const people = ActionLine.parse({
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
-  people: 'g9',
+  into: 'g9',
   count: 10,
   behavior: [],
 });

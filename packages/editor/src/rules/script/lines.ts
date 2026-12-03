@@ -48,20 +48,22 @@ import {
 } from './rules.js';
 import { actionRowAt, entryWrites, shortcutLines } from './shortcuts.js';
 
-/** A catalogue row of any opcode, as far as its neutral values go. */
+/** A catalogue row of any opcode, as far as its neutral and starting values go. */
 interface Neutrals {
   readonly category: RuleCategory;
   readonly optional?: Readonly<Record<string, Neutral>>;
+  readonly starts?: Readonly<Record<string, unknown>>;
 }
 const goalRows: Readonly<Record<ConditionKind, Neutrals>> = GOAL_ROWS;
 const resultRows: Readonly<Record<ActionKind, Neutrals>> = RESULT_ROWS;
 
-/** A new line of `kind`: required fields unfilled, optional ones at rest (a seat's tribe waits for the
- *  seat). */
-function blankFields(kind: string, fields: readonly LineField[], { optional }: Neutrals) {
+/** A new line of `kind`: required fields unfilled but those its row starts, optional ones at rest (a
+ *  seat's tribe waits for the seat). */
+function blankFields(kind: string, fields: readonly LineField[], { optional, starts }: Neutrals) {
   const values = fields.map(({ name }) => {
     const neutral = optional?.[name];
-    return [name, neutral === undefined || neutral === SEAT_TRIBE ? null : neutral] as const;
+    const start = neutral === undefined ? starts?.[name] : neutral;
+    return [name, start === undefined || start === SEAT_TRIBE ? null : start] as const;
   });
   return { kind: kind, ...Object.fromEntries(values) };
 }

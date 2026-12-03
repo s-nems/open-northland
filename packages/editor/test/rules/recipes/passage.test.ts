@@ -53,7 +53,7 @@ describe('„Otwórz przejście”', () => {
     expect([rule?.conditions, rule?.actions]).toEqual([
       [{ kind: 'timePassed', seconds: 120 }],
       [
-        { kind: 'removeObjectsInArea', area: 'a2' },
+        { kind: 'removeObjectsInArea', area: 'a2', objects: 'all' },
         { kind: 'showPage', page: 'pg1', current: false },
       ],
     ]);

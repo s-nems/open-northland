@@ -167,15 +167,15 @@ function bySea(
 const UNSEEN_RULES = 2;
 const SEEN_RULES = 3;
 
-/** The men of each profession at `point`, into `people`. */
-function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof NO_GROUP): ActionLine[] {
+/** The men of each profession at `point`, into group `into`. */
+function menAt(values: Reinforcements, point: PointId, into: GroupId | typeof NO_GROUP): ActionLine[] {
   return values.troops.map(({ job, amount }) => ({
     kind: 'spawnPeople',
     seat: values.player,
     tribe: values.tribe,
     job,
     point,
-    people,
+    into,
     behavior: [],
     count: amount,
   }));

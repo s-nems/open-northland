@@ -9,6 +9,7 @@ import {
   type Group,
   type LineField,
   type LineWeather,
+  type MarkerStyle,
   type MaskTable,
   namesMask,
   PERSON_TRAITS,
@@ -27,13 +28,13 @@ type SlotsOf<Line> = Line extends unknown
   ? {
       [Field in keyof Line]-?: Field extends 'kind'
         ? never
-        : NonNullable<Line[Field]> extends boolean | LineWeather
+        : NonNullable<Line[Field]> extends boolean | LineWeather | MarkerStyle
           ? never
           : Field;
     }[keyof Line]
   : never;
-/** A field a sentence shows as a slot, by name: every field of a typed line but a flag or a kind of
- *  weather, which its template reads. */
+/** A field a sentence shows as a slot, or as a chip beside it, by name: every field of a typed line
+ *  but one a flip switches, a flag or a choice of two, which its template reads. */
 export type SlotName = SlotsOf<ConditionLine | ActionLine>;
 
 /** A thing of the script with a number of its own beside its optional name. */
@@ -277,6 +278,7 @@ export function slotText(
       return names.building(value, level);
     case 'point':
     case 'pointOrClear':
+    case 'pointOrAnywhere':
     case 'area':
     case 'areaOrWholeMap':
     case 'square':
@@ -291,6 +293,7 @@ export function slotText(
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':
+    case 'buildingsOrNone':
     case 'group':
     case 'groupOrUntagged':
       return groupText(value, context);

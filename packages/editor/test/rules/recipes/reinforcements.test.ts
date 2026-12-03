@@ -41,7 +41,7 @@ describe('„Posiłki”', () => {
       seat: 0,
       tribe: 'viking',
       point: 'p1',
-      people: 'none',
+      into: 'none',
       behavior: [],
     };
     expect(rule).toMatchObject({
@@ -98,7 +98,7 @@ describe('„Posiłki”', () => {
         tribe: 'viking',
         job: 'soldier_sword_long',
         point: board?.id,
-        people: men?.id,
+        into: men?.id,
         behavior: [],
         count: 5,
       },

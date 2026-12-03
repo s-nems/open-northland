@@ -11,7 +11,7 @@ export const NO_TINT = 0;
 export interface TintTool {
   readonly kind: 'tint';
   readonly entry: number;
-  /** On, a cell whose vertex is not land keeps its tint, as the rule „zabarw ląd” leaves it. */
+  /** On, a cell whose vertex is not land keeps its tint, as a rule's tint of the land only leaves it. */
   readonly landOnly: boolean;
 }
 
@@ -21,8 +21,8 @@ interface TintStroke {
 
 /**
  * „Barwa” over one terrain edit: each covered cell takes the entry. With „Tylko ląd” a cell whose
- * vertex node the ground lattice does not give the land kind is left, as `tintLandInArea` reads
- * the kind of a cell's vertex node. Throws for an entry the table does not hold.
+ * vertex node the ground lattice does not give the land kind is left, as a `tintArea` line of the
+ * land only reads the kind of a cell's vertex node. Throws for an entry the table does not hold.
  */
 export function tintStroke(
   terrain: EditorTerrain,

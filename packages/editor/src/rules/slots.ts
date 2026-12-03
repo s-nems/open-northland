@@ -10,8 +10,8 @@ import {
   type ConditionLine,
   GOAL_FIELDS,
   LANDSCAPE_SIZE_MAX,
+  LINE_CHOICES,
   type LineField,
-  type LineWeather,
   MASK_BITS,
   RESULT_FIELDS,
   storedIn,
@@ -21,7 +21,7 @@ import {
 import { NO_TINT } from '../terrain/tint-stroke.js';
 import { SEAT_FIELD, SEAT_TRIBE, TRIBE_FIELD } from './catalogue.js';
 import type { Bounds } from './modules/module.js';
-import { COUNT_FIELD, countedPeople, isPeopleLine, PEOPLE_COUNT, peopleCount } from './script/people.js';
+import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
 import type { SentenceNames } from './sentences/values.js';
@@ -38,15 +38,26 @@ const EQUIP_FIELD = { kind: 'equipPeople', field: 'good' } as const;
 /** The least a count that must be at least one, and a limit, hold. */
 const FIRST_COUNT = 1;
 
-/** The values a sentence reads in its words instead of showing a slot, each one of two a flip switches
- *  between: a flag, and the kind of weather. */
-export const readInWords = (field: LineField): boolean => field.value === 'flag' || field.value === 'weather';
+/** The closed values a field chooses among, in order; undefined for any other field. */
+export const choicesOf = (field: LineField): readonly string[] | undefined =>
+  (LINE_CHOICES as Readonly<Partial<Record<string, readonly string[]>>>)[field.value];
 
-/** What a field read in words holds once flipped from `stored`; an unfilled one reads as its first
- *  value does, a flag on and a weather rain. */
-export function flippedValue(field: LineField, stored: unknown): boolean | LineWeather {
-  if (field.value === 'weather') return stored === 'snow' ? 'rain' : 'snow';
-  return stored === false;
+/** Whether a sentence reads a field in its words instead of showing a slot: a flag, or a closed
+ *  choice, whose catalogue row reads each value. */
+export const readInWords = (field: LineField): boolean =>
+  field.value === 'flag' || choicesOf(field) !== undefined;
+
+/** Whether a field read in words is one of two values a flip switches between: a flag, or a choice of
+ *  two. A choice of more opens a list of the sentences its values read. */
+export const flipsInWords = (field: LineField): boolean =>
+  field.value === 'flag' || choicesOf(field)?.length === 2;
+
+/** What a field a flip switches holds once flipped from `stored`; an unfilled one reads as its first
+ *  value does, a flag on. */
+export function flippedValue(field: LineField, stored: unknown): unknown {
+  const [first, second] = choicesOf(field) ?? [];
+  if (first === undefined) return stored === false;
+  return stored === second ? first : second;
 }
 
 /** A line of either table and the list it stands in. */
@@ -74,7 +85,13 @@ export type SlotPick =
   | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' | 'limit' })
   // A weather density, stored in steps of `step` and typed as their count.
   | (Bounds & { readonly kind: 'density'; readonly step: number })
-  | { readonly kind: 'place'; readonly place: PlaceKind; readonly named: 'wholeMap' | 'clear' | null }
+  | {
+      readonly kind: 'place';
+      readonly place: PlaceKind;
+      readonly named: 'wholeMap' | 'clear' | 'anywhere' | null;
+    }
+  // A closed choice of more than two values in field `field`, each entry the sentence its value reads.
+  | { readonly kind: 'reading'; readonly field: string; readonly values: readonly string[] }
   | {
       readonly kind: 'group';
       /** The kinds of group the slot takes: its one, or each of a field of several. */
@@ -134,17 +151,17 @@ const GROUP_PICKS = {
   newVehicles: { groups: ['vehicles'], keep: false, noGroup: 'none' },
   newBuildings: { groups: ['buildings'], keep: false, noGroup: 'none' },
   newAnimals: { groups: ['animals'], keep: false, noGroup: 'none' },
+  buildingsOrNone: { groups: ['buildings'], keep: false, noGroup: 'none' },
 } as const;
 
-/** What field `name` of `slot` holds; a line that gives one person holds a count of one. */
+/** What field `name` of `slot` holds. */
 export function slotValue(slot: SlotLine, name: string): unknown {
-  if (name === COUNT_FIELD && isPeopleLine(slot.line)) return peopleCount(slot.line);
   return storedIn(slot.line, name);
 }
 
-/** What field `name` of `slot` takes. Throws for a field the line has not, or a flag, which the
- *  sentence reads in its words rather than as a slot. A line that gives people takes a count from one
- *  to the most one line places, one person's line too. */
+/** What field `name` of `slot` takes. Throws for a field the line has not, or one a flip switches,
+ *  which the sentence reads in its words rather than as a slot. A line that gives people takes a count
+ *  from one to the most one line places. */
 export function slotPick(slot: SlotLine, name: string): SlotPick {
   if (name === COUNT_FIELD && isPeopleLine(slot.line)) return number(PEOPLE_COUNT.min, PEOPLE_COUNT.max);
   const field = fieldsOf(slot).find((each) => each.name === name);
@@ -180,6 +197,8 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'place', place: field.value, named: null };
     case 'pointOrClear':
       return { kind: 'place', place: 'point', named: 'clear' };
+    case 'pointOrAnywhere':
+      return { kind: 'place', place: 'point', named: 'anywhere' };
     case 'areaOrWholeMap':
       return { kind: 'place', place: 'area', named: 'wholeMap' };
     case 'range':
@@ -196,6 +215,7 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
     case 'newVehicles':
     case 'newBuildings':
     case 'newAnimals':
+    case 'buildingsOrNone':
       return { kind: 'group', ...GROUP_PICKS[field.value] };
     case 'group':
     case 'groupOrUntagged':
@@ -240,8 +260,12 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'density', min: 0, max: WEATHER_DENSITY_MAX, step: WEATHER_DENSITY_STEP };
     case 'landscapeSize':
       return { kind: 'size', min: 0, max: LANDSCAPE_SIZE_MAX };
+    case 'casualtyTally':
+    case 'removalObjects':
+      return { kind: 'reading', field: name, values: LINE_CHOICES[field.value] };
     case 'flag':
     case 'weather':
+    case 'markerStyle':
       throw new Error(`rules: ${slot.line.kind} reads its ${field.value} ${name} in its words`);
   }
 }
@@ -261,33 +285,28 @@ function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
 /**
  * `slot` with its line's fields holding `values`. A tribe beside the seat that was left out stays so
  * when another seat is picked: it takes the new seat's tribe (MAP-FORMAT.md "Typed lines" stores it null
- * only while the seat is unfilled). A new count of a line that gives people switches it between one
- * person's line and the counted one (`countedPeople`).
+ * only while the seat is unfilled).
  */
 export function filledSlot<Slot extends SlotLine>(
   slot: Slot,
   values: Readonly<Record<string, unknown>>,
   names: SeatTribes,
 ): Slot {
-  const { [COUNT_FIELD]: count, ...rest } = values;
-  const counted =
-    typeof count === 'number' && isPeopleLine(slot.line) ? countedPeople(slot.line, count) : undefined;
-  const filled: Readonly<Record<string, unknown>> =
-    counted === undefined ? { ...slot.line, ...values } : { ...counted, ...rest };
+  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
   const seat = values[SEAT_FIELD];
   const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
   const tribe = follows ? names.seatTribe(seat) : undefined;
   const line = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
-  // Only fields of the line's own opcode change, or a count gives a line that gives people the other of
-  // the two opcodes: it stays a line of its list, which a slot line types over the list's whole table.
+  // Only fields of the line's own kind change: it stays a line of its list, which a slot line types
+  // over the list's whole table.
   return { ...slot, line } as Slot;
 }
 
-/** `slot` with field `name`, one its words read, flipped. Throws for any other field. */
+/** `slot` with field `name`, one a flip switches, flipped. Throws for any other field. */
 export function flippedSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
   const field = fieldsOf(slot).find((each) => each.name === name);
-  if (field === undefined || !readInWords(field))
-    throw new Error(`rules: ${slot.line.kind} reads no ${name} in its words`);
+  if (field === undefined || !flipsInWords(field))
+    throw new Error(`rules: ${slot.line.kind} flips no ${name} in its words`);
   return filledSlot(slot, { [name]: flippedValue(field, storedIn(slot.line, field)) }, names);
 }
 

@@ -516,6 +516,10 @@ export const rules = {
       vehicles: 'vehicle group',
       count: 'how many',
       hitpoints: 'hit points',
+      into: 'group',
+      except: 'spared group',
+      tally: 'who is counted',
+      objects: 'objects',
       limit: 'at most',
       species: 'species',
       age: 'age',
@@ -621,18 +625,24 @@ export const rules = {
       seatMet: 'player {seer} has met player {seen}',
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
-      soldierDeathCount: plural(
-        'at least {count} soldier of player {seat} has died',
-        'at least {count} soldiers of player {seat} have died',
-      ),
       animalsGone: 'no animal in group {animals} is alive',
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
       jobDiscovered: 'player {seat} has discovered the profession {job}[ (tribe: {tribe})]',
       goodProducible: 'player {seat} can make the good {good}[ (tribe: {tribe})]',
-      deathCount: plural(
-        'at least {count} person of player {seat} has died',
-        'at least {count} people of player {seat} have died',
-      ),
+      casualtyCount: {
+        peopleLost: plural(
+          'at least {count} person of player {seat} has died',
+          'at least {count} people of player {seat} have died',
+        ),
+        soldiersLost: plural(
+          'at least {count} soldier of player {seat} has died',
+          'at least {count} soldiers of player {seat} have died',
+        ),
+        peopleKilled: plural(
+          'player {seat} has killed at least {count} person',
+          'player {seat} has killed at least {count} people',
+        ),
+      },
       animalsRevealed: 'an animal in group {animals} stands on ground player {seat} has revealed',
       tradedGoodsAmount: plural(
         'merchants of player {seat} have taken at least {amount} unit of goods from player {partner}',
@@ -641,10 +651,6 @@ export const rules = {
       workerCount: plural(
         'player {seat} has at least {count} person with the profession {job} who has a workplace',
         'player {seat} has at least {count} people with the profession {job} who have a workplace',
-      ),
-      wildAnimalCount: plural(
-        'at least {count} animal of the species {species} lives wild on the map',
-        'at least {count} animals of the species {species} live wild on the map',
       ),
       randomTimePassed:
         'a random time ({half} up to just under {seconds}) has passed since this rule was switched on',
@@ -659,10 +665,6 @@ export const rules = {
           'at least {count} animals of the species {species} live wild on the map',
         ),
       },
-      killCount: plural(
-        'player {seat} has killed at least {count} person',
-        'player {seat} has killed at least {count} people',
-      ),
       peopleOnLand: 'someone in group {people} is on the same land as point {point}',
       ruleLastHeld: 'rule {rule} has already fired',
       soldierCountInArea: plural(
@@ -702,8 +704,6 @@ export const rules = {
     },
     results: {
       nothing: 'do nothing',
-      spawnPerson:
-        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behavior}]',
       spawnVehicle: {
         on: 'player {seat} gets: {vehicleType} with its commander at point {point}[, tribe: {tribe}][, group: {vehicles}]',
         off: 'player {seat} gets: {vehicleType} at point {point}[, tribe: {tribe}][, group: {vehicles}]',
@@ -763,10 +763,6 @@ export const rules = {
       transferVehicles:
         'player {seat} takes over the vehicles of group {vehicles}, while the crews keep their owner',
       transferBuildings: 'player {seat} takes over the buildings of group {buildings}',
-      setPeopleMarked: {
-        on: 'show the marker above the heads of the people of group {people}',
-        off: 'hide the marker above the heads of the people of group {people}',
-      },
       discoverJob: 'player {seat} gets the discovery of the profession: {job}[, tribe: {tribe}]',
       discoverHouseType: 'player {seat} gets the discovery of the building: {houseType}[, tribe: {tribe}]',
       switchOffAllRules: 'switch off every rule',
@@ -779,7 +775,6 @@ export const rules = {
         on: 'lock attitude changes between players {a} and {b}',
         off: 'unlock attitude changes between players {a} and {b}',
       },
-      removeWavesInArea: 'remove the waves from area {area}',
       setGateOpen: {
         on: 'open the gate of player {seat} at point {point}',
         off: 'close the gate of player {seat} at point {point}',
@@ -792,8 +787,9 @@ export const rules = {
       setPeopleBehavior: {
         on: 'group {people} gets the behaviour: {behavior}',
         off: 'group {people} loses the behaviour: {behavior}',
+        marked: 'show the marker above the heads of the people of group {people}',
+        unmarked: 'hide the marker above the heads of the people of group {people}',
       },
-      dropChestAnywhere: 'drop a chest somewhere on the map, contents, one of: {chestContents}',
       removePeopleInArea: 'remove everyone from area {area}',
       stopPeople: 'stop every walking person of player {seat}',
       spawnAnimal:
@@ -827,8 +823,18 @@ export const rules = {
       },
       groupPeopleInArea: 'the people of player {seat} in area {area} join group {people}',
       groupPeopleOfSeat: 'every person of player {seat} joins group {people}',
-      tintArea: 'tint the ground in area {area}, tint: {tint}',
-      removeObjectsInArea: 'remove every object from area {area}',
+      tintArea: {
+        all: 'tint the ground in area {area}, tint: {tint}',
+        land: 'tint only the land (no water) in area {area}, tint: {tint}',
+      },
+      removeObjectsInArea: {
+        all: 'remove every object from area {area}',
+        blockers: 'remove the invisible blockers from area {area}',
+        waves: 'remove the waves from area {area}',
+        smoke: 'remove the smoke from area {area}',
+        fogAndWaterfalls: 'remove fog and waterfalls from area {area}',
+        fireAndSmoke: 'remove fire and smoke from area {area}',
+      },
       teleportSeatFromArea:
         'move the people and vehicles of player {seat} from area {area} to point {destination} at once, without walking, at most: people {mostPeople}, vehicles {mostVehicles}',
       setBuildingLevel:
@@ -866,25 +872,17 @@ export const rules = {
         every:
           'every player sees on info line {infoLine}: {text}, where %d is the live count of animals of the species {species} in area {area}[, second %d in the text: {secondNumber}]',
       },
-      removeSmokeInArea: 'remove the smoke from area {area}',
       transferAnimalsInArea: {
         seats: 'player {to} takes over the animals of player {from} in area {area}: {limit} {species}',
         fromWild: 'player {to} tames the wild animals in area {area}: {limit} {species}',
       },
       damageBuildingsInArea: plural(
-        'take {hitpoints} hit point from the buildings of player {seat} in area {area}',
-        'take {hitpoints} hit points from the buildings of player {seat} in area {area}',
+        'take {hitpoints} hit point from the buildings of player {seat} in area {area}[, except group {except}]',
+        'take {hitpoints} hit points from the buildings of player {seat} in area {area}[, except group {except}]',
       ),
-      removeBlockersInArea: 'remove the invisible blockers from area {area}',
-      removeFogAndWaterfallsInArea: 'remove fog and waterfalls from area {area}',
-      removeFireAndSmokeInArea: 'remove fire and smoke from area {area}',
       moveCamera: 'move the camera to point {point}',
       spawnPeople:
-        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {people}][, behaviour: {behavior}]',
-      damageBuildingsInAreaExcept: plural(
-        'take {hitpoints} hit point from the buildings of player {seat} in area {area}, except group {buildings}',
-        'take {hitpoints} hit points from the buildings of player {seat} in area {area}, except group {buildings}',
-      ),
+        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {into}][, behaviour: {behavior}]',
       setBuildingOverlay: {
         on: 'show overlay {overlay} on the buildings of group {buildings}',
         off: 'hide overlay {overlay} on the buildings of group {buildings}',
@@ -920,21 +918,21 @@ export const rules = {
         on: 'put a story sign at point {point}',
         off: 'remove the story signs from point {point}',
       },
-      tintLandInArea: 'tint only the land (no water) in area {area}, tint: {tint}',
       groupVehiclesOnLand:
         'the vehicles of player {seat} on the same land as point {point} join group {vehicles}',
       regroupVehicles: {
         group: 'the vehicles of group {vehicles} move to group {toVehicles}',
         leave: 'the vehicles of group {vehicles} leave their group',
       },
-      dropChest: 'drop a chest near point {point}, contents, one of: {chestContents}',
-      setAreaMarkers: {
-        on: 'put a circle of markers around area {area}[, one marker in {step}]',
-        off: 'remove the circle of markers around area {area}[, one marker in {step}]',
+      dropChest: {
+        point: 'drop a chest near point {point}, contents, one of: {chestContents}',
+        anywhere: 'drop a chest somewhere on the map, contents, one of: {chestContents}',
       },
-      setAreaMagicCircle: {
-        on: 'put a magic circle around area {area}[, one marker in {step}]',
-        off: 'remove the magic circle around area {area}[, one marker in {step}]',
+      setAreaMarkers: {
+        plainOn: 'put a circle of markers around area {area}[, one marker in {step}]',
+        plainOff: 'remove the circle of markers around area {area}[, one marker in {step}]',
+        magicOn: 'put a magic circle around area {area}[, one marker in {step}]',
+        magicOff: 'remove the magic circle around area {area}[, one marker in {step}]',
       },
     },
     shortcuts: {
@@ -1078,7 +1076,7 @@ export const rules = {
         inhabitantCount: 'population settlers inhabitants',
         soldierCount: 'army warriors troops soldiers',
         peopleGone: 'dead killed hero die dies died death',
-        deathCount: 'losses fallen killed dies',
+        casualtyCount: 'losses fallen killed dies',
         seatInArea: 'arrive enter reach',
         peopleInArea: 'arrive enter reach escort',
         buildingCount: 'built construct build',

@@ -6,7 +6,7 @@ import {
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
-import { equipLinesAfter, PEOPLE_ENTRY, PEOPLE_WRITTEN } from './people.js';
+import { equipLinesAfter } from './people.js';
 import { sameLine } from './references.js';
 
 /**
@@ -44,8 +44,6 @@ export function entryWrites(entry: CatalogueEntry): EntryWrites {
     case 'shortcuts':
       return { writes: 'shortcut', shortcut: entry.kind };
     case 'results': {
-      // The people entry gives one person; its count switches the line to the counted one.
-      if (entry.kind === PEOPLE_ENTRY) return { writes: 'action', kind: PEOPLE_WRITTEN };
       const shortcut = shortcutStartedBy(entry.kind);
       return shortcut !== null && SHORTCUT_ROWS[shortcut].onByDefault
         ? { writes: 'shortcut', shortcut }

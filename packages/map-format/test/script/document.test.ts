@@ -45,7 +45,7 @@ const rule = {
       tribe: 'viking',
       job: 'soldier',
       point: 'p1',
-      people: 'g3',
+      into: 'g3',
       behavior: [],
       count: 8,
     },

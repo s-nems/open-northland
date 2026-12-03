@@ -55,7 +55,7 @@ function spawning() {
     tribe: 'viking',
     job: 'carrier',
     point: 'p1',
-    people: 'none',
+    into: 'none',
     behavior: [] as never[],
     count: 4,
   } as const;
@@ -315,12 +315,12 @@ describe('a slot of the opened rule', () => {
   it('fills an optional part from its chip and leaves it out again', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(1));
-    click(control('actions:3:chip:people'));
+    click(control('actions:3:chip:into'));
     click(entry('Bjarni'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'g1' });
-    click(control('actions:3:slot:people'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'g1' });
+    click(control('actions:3:slot:into'));
     click(buttonNamed('Usuń to pole ze zdania'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'none' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'none' });
   });
 
   it('switches a weather line between snow and rain as one step an undo takes back', async () => {
@@ -356,16 +356,23 @@ describe('a slot of the opened rule', () => {
 
   it('keeps the bits of a chest no kind names, every kind on included', async () => {
     const every = maskNames(CHEST_CONTENTS, UINT32_MAX);
-    const { model } = await openRulesStage(withActions({ kind: 'dropChestAnywhere', chestContents: every }));
+    const { model } = await openRulesStage(
+      withActions({ kind: 'dropChest', point: 'anywhere', chestContents: every }),
+    );
     click(ruleRow(1));
     click(control('actions:3:slot:chestContents'));
     click(buttonNamed('Gotowe'));
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'dropChestAnywhere', chestContents: every });
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({
+      kind: 'dropChest',
+      point: 'anywhere',
+      chestContents: every,
+    });
     click(control('actions:3:slot:chestContents'));
     click(menu()?.querySelector<HTMLInputElement>('input[type="checkbox"]') as HTMLInputElement);
     click(buttonNamed('Gotowe'));
     expect(rulesOf(model)[0]?.actions[3]).toEqual({
-      kind: 'dropChestAnywhere',
+      kind: 'dropChest',
+      point: 'anywhere',
       chestContents: every.slice(1),
     });
   });

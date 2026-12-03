@@ -72,8 +72,20 @@ const CAMEL_CASE = /^[a-z][A-Za-z0-9]*$/;
 const startsWithWord = (kind: string, word: string): boolean =>
   kind.startsWith(word) && /^([A-Z0-9]|$)/.test(kind.slice(word.length));
 
-/** The kind two results share: the game runs both by one branch, and their fields are the same. */
-const FOLDED_ACTIONS = ['groupPeopleInArea'];
+/** The kinds several goals share, each one operation whose line picks the goal by its fields. */
+const SHARED_CONDITIONS = ['animalCount', 'casualtyCount'];
+/** The kinds several results share: one operation picked by the line's fields, or, for
+ *  `groupPeopleInArea`, two results the game runs by one branch. */
+const SHARED_ACTIONS = [
+  'damageBuildingsInArea',
+  'dropChest',
+  'groupPeopleInArea',
+  'removeObjectsInArea',
+  'setAreaMarkers',
+  'setPeopleBehavior',
+  'spawnPeople',
+  'tintArea',
+];
 /** The result of that kind a line is imported from and never lowered to. */
 const IMPORTED_ONLY = ['ChangeMissionIdOfHumanInRange'];
 /** The kinds whose name by the scheme is the original's, but for the case of its first letter. */
@@ -127,12 +139,11 @@ describe('rule line kind names', () => {
     expect(conditions.filter((kind) => actions.includes(kind))).toEqual([]);
   });
 
-  it('gives two results one kind only where the game runs them alike', () => {
-    const shared = (kinds: readonly string[]) => [
-      ...new Set(kinds.filter((kind, at) => kinds.indexOf(kind) !== at)),
-    ];
-    expect(shared(conditions)).toEqual([]);
-    expect(shared(actions)).toEqual(FOLDED_ACTIONS);
+  it('gives several goals or results one kind only where they are one operation', () => {
+    const shared = (kinds: readonly string[]) =>
+      [...new Set(kinds.filter((kind, at) => kinds.indexOf(kind) !== at))].sort();
+    expect(shared(conditions)).toEqual(SHARED_CONDITIONS);
+    expect(shared(actions)).toEqual(SHARED_ACTIONS);
   });
 
   it('spells a kind as the original does only where the scheme gives that name, but for the case', () => {

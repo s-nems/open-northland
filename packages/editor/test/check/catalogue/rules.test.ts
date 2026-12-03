@@ -118,13 +118,14 @@ describe('the rule traps', () => {
         rule('r2', {
           actions: [
             {
-              kind: 'spawnPerson',
+              kind: 'spawnPeople',
               seat: 0,
               tribe: 'viking',
               job: 'carrier',
               point: 'p1',
-              people: 'g3',
+              into: 'g3',
               behavior: [],
+              count: 1,
             },
           ],
         }),

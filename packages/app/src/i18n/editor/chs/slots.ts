@@ -19,6 +19,7 @@ export const slots = {
   keep: '只计数，不分组',
   noGroup: '无群组',
   clearMarker: '不放置：移除标记',
+  anywhere: '任意位置：地图上的随机位置',
   all: '全部',
   newGroup: '新建群组',
   groupSubtitle: '群组在脚本中的编号由编辑器自动分配。',

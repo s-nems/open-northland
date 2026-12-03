@@ -11,9 +11,8 @@ const polish: RuleVocabulary = {
   ...words,
   results: {
     ...words.results,
-    // The people entry reads the one person's line it writes.
-    spawnPerson:
-      'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
+    spawnPeople:
+      'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {into}][, zachowanie: {behavior}]',
   },
   categories: { ...words.categories, places: 'Miejsca i ruch' },
   search: {
@@ -40,7 +39,7 @@ describe('catalogue search', () => {
   });
 
   it('puts the entry named exactly by the query before the entries whose names contain it', () => {
-    expect(found('results', 'SetMapAreaMarker')).toEqual(['setAreaMarkers', 'setAreaMagicCircle']);
+    expect(found('results', 'SetMapAreaMarker')).toEqual(['setAreaMarkers']);
     expect(found('goals', 'findhumans').slice(0, 2)).toEqual(['peopleRevealed', 'peopleNearPeople']);
   });
 
@@ -54,9 +53,8 @@ describe('catalogue search', () => {
     expect(found('goals', '600')).toEqual([]);
   });
 
-  it('lists the common entries first and leaves out what the picker does not offer', () => {
+  it('lists the common entries first', () => {
     expect(found('results', 'spawn').slice(0, 2)).toEqual(['spawnPeople', 'spawnAnimal']);
-    expect(found('results', 'spawn')).not.toContain('spawnPerson');
   });
 
   it('puts an entry whose keywords hold a word ahead of one whose text holds it', () => {

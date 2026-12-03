@@ -12,13 +12,14 @@ import type { Group, Place } from '../../src/script/document.js';
 import {
   ActionLine,
   ConditionLine,
-  GOAL_FIELDS,
+  GOAL_IMPORTS,
   GOAL_KINDS,
+  type LinePick,
   type LineTableParts,
   linePick,
   lineSchema,
   lineTable,
-  RESULT_FIELDS,
+  RESULT_IMPORTS,
   RESULT_KINDS,
   storedIn,
   type TypedLines,
@@ -208,15 +209,16 @@ describe('typed-line table', () => {
 
   it('names no group by `none` where a line gives one, and by `untagged` only where the game reads people of no group', () => {
     const spawn = {
-      kind: 'spawnPerson',
+      kind: 'spawnPeople',
       seat: 0,
       tribe: 'viking',
       job: 'carrier',
       point: 'p1',
       behavior: [],
+      count: 1,
     };
-    expect(ActionLine.safeParse({ ...spawn, people: 'none' }).success).toBe(true);
-    expect(ActionLine.safeParse({ ...spawn, people: 'untagged' }).success).toBe(false);
+    expect(ActionLine.safeParse({ ...spawn, into: 'none' }).success).toBe(true);
+    expect(ActionLine.safeParse({ ...spawn, into: 'untagged' }).success).toBe(false);
     expect(ActionLine.safeParse({ kind: 'removePeople', people: 'untagged' }).success).toBe(true);
     expect(ActionLine.safeParse({ kind: 'removePeople', people: 'none' }).success).toBe(false);
     expect(ConditionLine.safeParse({ kind: 'peopleGone', people: 'untagged' }).success).toBe(false);
@@ -256,7 +258,7 @@ describe('typed-line table', () => {
       }).success;
     expect([handover(0), handover(1), handover('all')]).toEqual([false, true, true]);
     const chest = (chestContents: unknown) =>
-      ActionLine.safeParse({ kind: 'dropChestAnywhere', chestContents }).success;
+      ActionLine.safeParse({ kind: 'dropChest', chestContents, point: 'anywhere' }).success;
     expect([chest(-1), chest(['lions', 'bit31']), chest(['bit32']), chest(['goods', 'goods'])]).toEqual([
       false,
       true,
@@ -319,7 +321,7 @@ describe('a field added to a kind', () => {
 });
 
 describe('a kind that picks the opcode a line runs as', () => {
-  // No kind of the game's tables picks yet: tables of the test's own stand for the ones that will.
+  // Tables of the test's own hold every way of picking, apart from what the game's kinds pick by.
   const AREA: Place = { id: 'a1', kind: 'area', hx: 3, hy: 4, range: 5 };
   const PEOPLE: Group = { id: 'g1', kind: 'people', number: 5 };
   const CARTS: Group = { id: 'g2', kind: 'vehicles', number: 6 };
@@ -543,6 +545,7 @@ describe('lowering a typed line', () => {
     landscape: TOKEN,
     point: 'p1',
     pointOrClear: 'p1',
+    pointOrAnywhere: 'p1',
     area: 'a1',
     areaOrWholeMap: 'a1',
     square: 'sq1',
@@ -556,6 +559,7 @@ describe('lowering a typed line', () => {
     newVehicles: 'g-vehicles',
     newBuildings: 'g-buildings',
     newAnimals: 'g-animals',
+    buildingsOrNone: 'g-buildings',
     rule: 'r1',
     text: 't7',
     page: 'pg7',
@@ -575,6 +579,16 @@ describe('lowering a typed line', () => {
   /** A line of `fields` whose every field holds what the original decodes of a line of sevens. */
   const lineOf = (kind: string, fields: readonly { readonly name: string; readonly value: string }[]) =>
     Object.fromEntries([['kind', kind], ...fields.map(({ name, value }) => [name, VALUES[value] ?? NUMBER])]);
+  /** The line of kind `kind` a line of sevens is imported as by `pick`: the fields it reads as
+   *  {@link lineOf} fills them, the fields that pick its opcode holding their values. */
+  const importedOf = (kind: string, pick: LinePick) => ({ ...lineOf(kind, pick.fields), ...pick.values });
+  /** What the original decodes of a line of sevens of `row`, the range widened by the rings the pick of
+   *  its opcode falls short of it by. */
+  const decodedOf = (decoded: Readonly<Record<string, unknown>>, pick: LinePick) => {
+    const range = pick.fields.find((field) => field.value === 'area')?.into[1];
+    if (pick.ringsShort === undefined || range === undefined) return decoded;
+    return { ...decoded, [range]: Number(decoded[range]) + pick.ringsShort };
+  };
   /** The original's line of the row: sevens, a stance by its name, and a name where one is read. */
   const tokensOf = (row: readonly string[]) => [
     row[0] ?? '',
@@ -595,8 +609,10 @@ describe('lowering a typed line', () => {
   it("gives every condition of the original the parameters the original's own line decodes to", () => {
     for (const row of MISSION_GOALS) {
       const kind = GOAL_KINDS[row[0]];
-      const lowered = lowerGoal(SCOPE, lineOf(kind, GOAL_FIELDS[kind]) as ConditionLine, kind);
-      expect(lowered).toEqual(named(decodeOriginalGoal({ key: 'goal', values: tokensOf(row) })));
+      const pick = GOAL_IMPORTS[row[0]];
+      const lowered = lowerGoal(SCOPE, importedOf(kind, pick) as ConditionLine, kind);
+      const decoded = decodeOriginalGoal({ key: 'goal', values: tokensOf(row) });
+      expect(lowered, row[0]).toEqual(named(decodedOf(decoded, pick)));
     }
   });
 
@@ -605,9 +621,12 @@ describe('lowering a typed line', () => {
     for (const row of MISSION_RESULTS) {
       if (notRun.includes(row[0])) continue;
       const kind = RESULT_KINDS[row[0] as keyof typeof RESULT_KINDS];
-      const lowered = lowerResult(SCOPE, lineOf(kind, RESULT_FIELDS[kind]) as ActionLine, kind);
+      const pick = RESULT_IMPORTS[row[0] as keyof typeof RESULT_IMPORTS];
+      const lowered = lowerResult(SCOPE, importedOf(kind, pick) as ActionLine, kind);
       const decoded = decodeOriginalResult({ key: 'result', values: tokensOf(row) });
-      expect(lowered).toEqual(named({ ...decoded, opcode: LOWERED_AS[row[0]] ?? row[0] }));
+      expect(lowered, row[0]).toEqual(
+        named({ ...decodedOf(decoded, pick), opcode: LOWERED_AS[row[0]] ?? row[0] }),
+      );
     }
   });
 

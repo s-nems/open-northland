@@ -44,7 +44,7 @@ export function drawnScript(script: ScriptDocument): ScriptDocument {
 
 /** The actions that light the scene of the world they lower into: a whole-map tint write and a weather,
  *  which darkens a scripted tint. */
-const LIGHT_ACTIONS: ReadonlySet<ActionLine['kind']> = new Set(['tintArea', 'tintLandInArea', 'setWeather']);
+const LIGHT_ACTIONS: ReadonlySet<ActionLine['kind']> = new Set(['tintArea', 'setWeather']);
 
 /** The actions of the rules the world of `script` lowers that light its scene, in run order. */
 function lightActions(script: ScriptDocument): readonly ActionLine[] {

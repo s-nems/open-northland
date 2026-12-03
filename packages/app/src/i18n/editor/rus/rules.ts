@@ -550,6 +550,10 @@ export const rules = {
       vehicles: 'группа машин',
       count: 'сколько',
       hitpoints: 'очки здоровья',
+      into: 'группа',
+      except: 'щадимая группа',
+      tally: 'кого считать',
+      objects: 'объекты',
       limit: 'не более',
       species: 'вид',
       age: 'возраст',
@@ -670,20 +674,27 @@ export const rules = {
         'человек либо машина игрока {seat} находится не дальше',
         'от кого-нибудь из группы {people}',
       ),
-      soldierDeathCount: plural(
-        'у игрока {seat} уже погибло не менее {count} солдата',
-        'у игрока {seat} уже погибло не менее {count} солдат',
-        'у игрока {seat} уже погибло не менее {count} солдат',
-      ),
       animalsGone: 'в группе животных {animals} никого не осталось в живых',
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
       jobDiscovered: 'у игрока {seat} открыта профессия {job}[ (племя: {tribe})]',
       goodProducible: 'игрок {seat} может производить товар {good}[ (племя: {tribe})]',
-      deathCount: plural(
-        'у игрока {seat} уже погибло не менее {count} человека',
-        'у игрока {seat} уже погибло не менее {count} человек',
-        'у игрока {seat} уже погибло не менее {count} человек',
-      ),
+      casualtyCount: {
+        peopleLost: plural(
+          'у игрока {seat} уже погибло не менее {count} человека',
+          'у игрока {seat} уже погибло не менее {count} человек',
+          'у игрока {seat} уже погибло не менее {count} человек',
+        ),
+        soldiersLost: plural(
+          'у игрока {seat} уже погибло не менее {count} солдата',
+          'у игрока {seat} уже погибло не менее {count} солдат',
+          'у игрока {seat} уже погибло не менее {count} солдат',
+        ),
+        peopleKilled: plural(
+          'игрок {seat} уже убил не менее {count} человека',
+          'игрок {seat} уже убил не менее {count} человек',
+          'игрок {seat} уже убил не менее {count} человек',
+        ),
+      },
       animalsRevealed: 'животное из группы {animals} стоит на местности, разведанной игроком {seat}',
       tradedGoodsAmount: plural(
         'купцы игрока {seat} уже получили от игрока {partner} не менее {amount} единицы товара',
@@ -695,7 +706,6 @@ export const rules = {
         'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
         'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
       ),
-      wildAnimalCount: wildAnimals('на карте'),
       randomTimePassed:
         'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
       ruleActive: 'правило {rule} включено (ждёт своих условий)',
@@ -707,11 +717,6 @@ export const rules = {
         ),
         wild: wildAnimals('на карте'),
       },
-      killCount: plural(
-        'игрок {seat} уже убил не менее {count} человека',
-        'игрок {seat} уже убил не менее {count} человек',
-        'игрок {seat} уже убил не менее {count} человек',
-      ),
       peopleOnLand: 'кто-нибудь из группы {people} находится на одном участке суши с точкой {point}',
       ruleLastHeld: 'правило {rule} уже сработало',
       soldierCountInArea: plural(
@@ -752,8 +757,6 @@ export const rules = {
     },
     results: {
       nothing: 'ничего не делай',
-      spawnPerson:
-        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behavior}]',
       spawnVehicle: {
         on: 'игрок {seat} получает: {vehicleType} с начальником в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
         off: 'игрок {seat} получает: {vehicleType} в точке {point}[, племя: {tribe}][, группа: {vehicles}]',
@@ -813,10 +816,6 @@ export const rules = {
       transferVehicles:
         'игрок {seat} забирает себе машины из группы {vehicles}, а экипажи остаются у прежнего владельца',
       transferBuildings: 'игрок {seat} забирает себе здания из группы {buildings}',
-      setPeopleMarked: {
-        on: 'покажи метку над головами людей из группы {people}',
-        off: 'скрой метку над головами людей из группы {people}',
-      },
       discoverJob: 'игрок {seat} получает открытие профессии: {job}[, племя: {tribe}]',
       discoverHouseType: 'игрок {seat} получает открытие здания: {houseType}[, племя: {tribe}]',
       switchOffAllRules: 'выключи все правила',
@@ -829,7 +828,6 @@ export const rules = {
         on: 'запрети менять настрой между игроками {a} и {b}',
         off: 'разреши менять настрой между игроками {a} и {b}',
       },
-      removeWavesInArea: 'убери волны из области {area}',
       setGateOpen: {
         on: 'открой ворота игрока {seat} в точке {point}',
         off: 'закрой ворота игрока {seat} в точке {point}',
@@ -842,8 +840,9 @@ export const rules = {
       setPeopleBehavior: {
         on: 'группа {people} получает поведение: {behavior}',
         off: 'группа {people} теряет поведение: {behavior}',
+        marked: 'покажи метку над головами людей из группы {people}',
+        unmarked: 'скрой метку над головами людей из группы {people}',
       },
-      dropChestAnywhere: 'положи сундук в случайное место карты, содержимое, одно из: {chestContents}',
       removePeopleInArea: 'убери всех людей из области {area}',
       stopPeople: 'останови всех идущих людей игрока {seat}',
       spawnAnimal:
@@ -877,8 +876,18 @@ export const rules = {
       },
       groupPeopleInArea: 'люди игрока {seat} в области {area} попадают в группу {people}',
       groupPeopleOfSeat: 'все люди игрока {seat} попадают в группу {people}',
-      tintArea: 'окрась землю в области {area}, оттенок: {tint}',
-      removeObjectsInArea: 'убери все объекты из области {area}',
+      tintArea: {
+        all: 'окрась землю в области {area}, оттенок: {tint}',
+        land: 'окрась только сушу (без воды) в области {area}, оттенок: {tint}',
+      },
+      removeObjectsInArea: {
+        all: 'убери все объекты из области {area}',
+        blockers: 'убери невидимые преграды из области {area}',
+        waves: 'убери волны из области {area}',
+        smoke: 'убери дым из области {area}',
+        fogAndWaterfalls: 'убери туман и водопады из области {area}',
+        fireAndSmoke: 'убери огонь и дым из области {area}',
+      },
       teleportSeatFromArea:
         'мгновенно перенеси (без ходьбы) людей и машины игрока {seat} из области {area} в точку {destination}, не более: людей {mostPeople}, машин {mostVehicles}',
       setBuildingLevel:
@@ -911,27 +920,18 @@ export const rules = {
         seat: `игрок {seat} видит в информационной строке {infoLine}: {text}, где %d означает текущее число животных вида {species} в области {area}${SECOND}`,
         every: `каждый игрок видит в информационной строке {infoLine}: {text}, где %d означает текущее число животных вида {species} в области {area}${SECOND}`,
       },
-      removeSmokeInArea: 'убери дым из области {area}',
       transferAnimalsInArea: {
         seats: 'игрок {to} забирает себе животных игрока {from} из области {area}: {limit} {species}',
         fromWild: 'игрок {to} приручает диких животных в области {area}: {limit} {species}',
       },
       damageBuildingsInArea: plural(
-        'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}',
-        'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}',
-        'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}',
+        'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+        'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
+        'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}[, кроме зданий из группы {except}]',
       ),
-      removeBlockersInArea: 'убери невидимые преграды из области {area}',
-      removeFogAndWaterfallsInArea: 'убери туман и водопады из области {area}',
-      removeFireAndSmokeInArea: 'убери огонь и дым из области {area}',
       moveCamera: 'наведи камеру на точку {point}',
       spawnPeople:
-        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behavior}]',
-      damageBuildingsInAreaExcept: plural(
-        'отними {hitpoints} очко здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
-        'отними {hitpoints} очка здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
-        'отними {hitpoints} очков здоровья у зданий игрока {seat} в области {area}, кроме зданий из группы {buildings}',
-      ),
+        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {into}][, поведение: {behavior}]',
       setBuildingOverlay: {
         on: 'покажи наложение {overlay} на зданиях из группы {buildings}',
         off: 'скрой наложение {overlay} на зданиях из группы {buildings}',
@@ -970,21 +970,21 @@ export const rules = {
         on: 'поставь сюжетный знак в точке {point}',
         off: 'убери сюжетные знаки из точки {point}',
       },
-      tintLandInArea: 'окрась только сушу (без воды) в области {area}, оттенок: {tint}',
       groupVehiclesOnLand:
         'машины игрока {seat} на одном участке суши с точкой {point} попадают в группу {vehicles}',
       regroupVehicles: {
         group: 'машины из группы {vehicles} переходят в группу {toVehicles}',
         leave: 'машины из группы {vehicles} выходят из своей группы',
       },
-      dropChest: 'положи сундук рядом с точкой {point}, содержимое, одно из: {chestContents}',
-      setAreaMarkers: {
-        on: 'окружи область {area} кольцом меток[, каждая {step}-я метка]',
-        off: 'убери кольцо меток вокруг области {area}[, каждая {step}-я метка]',
+      dropChest: {
+        point: 'положи сундук рядом с точкой {point}, содержимое, одно из: {chestContents}',
+        anywhere: 'положи сундук в случайное место карты, содержимое, одно из: {chestContents}',
       },
-      setAreaMagicCircle: {
-        on: 'окружи область {area} магическим кольцом[, каждая {step}-я метка]',
-        off: 'убери магическое кольцо вокруг области {area}[, каждая {step}-я метка]',
+      setAreaMarkers: {
+        plainOn: 'окружи область {area} кольцом меток[, каждая {step}-я метка]',
+        plainOff: 'убери кольцо меток вокруг области {area}[, каждая {step}-я метка]',
+        magicOn: 'окружи область {area} магическим кольцом[, каждая {step}-я метка]',
+        magicOff: 'убери магическое кольцо вокруг области {area}[, каждая {step}-я метка]',
       },
     },
     shortcuts: {
@@ -1128,7 +1128,7 @@ export const rules = {
         inhabitantCount: 'население поселенцы жители',
         soldierCount: 'армия войско воины солдаты',
         peopleGone: 'погиб погибли смерть убит умер герой',
-        deathCount: 'потери павшие погибшие',
+        casualtyCount: 'потери павшие погибшие',
         seatInArea: 'дойти дошёл достиг войти вошёл',
         peopleInArea: 'дойти дошёл достиг войти сопровождение эскорт',
         buildingCount: 'построил построить стройка',

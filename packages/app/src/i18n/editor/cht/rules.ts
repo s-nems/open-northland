@@ -454,6 +454,10 @@ export const rules = {
       vehicles: '載具群組',
       count: '數量',
       hitpoints: '生命值',
+      into: '群組',
+      except: '例外群組',
+      tally: '計數對象',
+      objects: '物件',
       limit: '最多',
       species: '物種',
       age: '年齡',
@@ -539,23 +543,24 @@ export const rules = {
       seatMet: '玩家 {seer} 已遇到玩家 {seen}',
       peopleAboard: '群組 {people}的所有人都已登上群組 {vehicles}的載具',
       seatNearPeople: plural('玩家 {seat} 的人或載具與群組 {people}中的某人相距不超過 {range} 格'),
-      soldierDeathCount: plural('玩家 {seat} 已有至少 {count} 名士兵陣亡'),
       animalsGone: '群組 {animals}中已沒有存活的動物',
       seatAttacked: '玩家 {attacker} 已傷害過玩家 {victim} 的人',
       jobDiscovered: '玩家 {seat} 已發現職業：{job}[（民族：{tribe}）]',
       goodProducible: '玩家 {seat} 能夠生產貨物：{good}[（民族：{tribe}）]',
-      deathCount: plural('玩家 {seat} 已有至少 {count} 人死亡'),
+      casualtyCount: {
+        peopleLost: plural('玩家 {seat} 已有至少 {count} 人死亡'),
+        soldiersLost: plural('玩家 {seat} 已有至少 {count} 名士兵陣亡'),
+        peopleKilled: plural('玩家 {seat} 已殺死至少 {count} 人'),
+      },
       animalsRevealed: '群組 {animals}中有動物位於玩家 {seat} 已探索的地面上',
       tradedGoodsAmount: plural('玩家 {seat} 的商人已從玩家 {partner} 處取得至少 {amount} 件貨物'),
       workerCount: plural('玩家 {seat} 至少有 {count} 名職業為{job}且有工作地點的人'),
-      wildAnimalCount: plural('地圖上至少有 {count} 隻野生的{species}'),
       randomTimePassed: '本規則啟用後已過去一段隨機時間（最短 {half}，最長不足 {seconds}）',
       ruleActive: '規則 {rule} 已啟用，正在等待其條件成立',
       animalCount: {
         seat: plural('玩家 {seat} 至少擁有 {count} 隻{species}'),
         wild: plural('地圖上至少有 {count} 隻野生的{species}'),
       },
-      killCount: plural('玩家 {seat} 已殺死至少 {count} 人'),
       peopleOnLand: '群組 {people}中有人與點 {point} 在同一片陸地上',
       ruleLastHeld: '規則 {rule} 已觸發',
       soldierCountInArea: plural('玩家 {seat} 在區域 {area} 內至少有 {count} 名士兵（不計英雄）'),
@@ -577,8 +582,6 @@ export const rules = {
     },
     results: {
       nothing: '什麼也不做',
-      spawnPerson:
-        '玩家 {seat} 在點 {point} 獲得：{count} × {job}[，民族：{tribe}][，群組：{people}][，行為：{behavior}]',
       spawnVehicle: {
         on: '玩家 {seat} 在點 {point} 獲得：{vehicleType}，帶指揮官[，民族：{tribe}][，群組：{vehicles}]',
         off: '玩家 {seat} 在點 {point} 獲得：{vehicleType}[，民族：{tribe}][，群組：{vehicles}]',
@@ -637,10 +640,6 @@ export const rules = {
       returnToMainMap: '返回主地圖',
       transferVehicles: '玩家 {seat} 接管群組 {vehicles}的載具，而乘員仍歸原玩家所有',
       transferBuildings: '玩家 {seat} 接管群組 {buildings}的建築',
-      setPeopleMarked: {
-        on: '在群組 {people}成員的頭頂顯示標記',
-        off: '隱藏群組 {people}成員頭頂的標記',
-      },
       discoverJob: '玩家 {seat} 獲得職業發現：{job}[，民族：{tribe}]',
       discoverHouseType: '玩家 {seat} 獲得建築發現：{houseType}[，民族：{tribe}]',
       switchOffAllRules: '關閉所有規則',
@@ -653,7 +652,6 @@ export const rules = {
         on: '禁止變更玩家 {a} 與玩家 {b} 之間的態度',
         off: '允許變更玩家 {a} 與玩家 {b} 之間的態度',
       },
-      removeWavesInArea: '移除區域 {area} 內的波浪',
       setGateOpen: {
         on: '開啟玩家 {seat} 位於點 {point} 的柵門',
         off: '關閉玩家 {seat} 位於點 {point} 的柵門',
@@ -666,8 +664,9 @@ export const rules = {
       setPeopleBehavior: {
         on: '群組 {people}獲得行為：{behavior}',
         off: '群組 {people}失去行為：{behavior}',
+        marked: '在群組 {people}成員的頭頂顯示標記',
+        unmarked: '隱藏群組 {people}成員頭頂的標記',
       },
-      dropChestAnywhere: '在地圖上的隨機位置放下一個箱子，內容為以下之一：{chestContents}',
       removePeopleInArea: '移除區域 {area} 內的所有人',
       stopPeople: '讓玩家 {seat} 所有正在行走的人停下',
       spawnAnimal:
@@ -701,8 +700,18 @@ export const rules = {
       },
       groupPeopleInArea: '玩家 {seat} 在區域 {area} 內的人加入群組 {people}',
       groupPeopleOfSeat: '玩家 {seat} 的所有人加入群組 {people}',
-      tintArea: '為區域 {area} 的地面染色，色調：{tint}',
-      removeObjectsInArea: '移除區域 {area} 內的所有物件',
+      tintArea: {
+        all: '為區域 {area} 的地面染色，色調：{tint}',
+        land: '只為區域 {area} 的陸地染色（不含水面），色調：{tint}',
+      },
+      removeObjectsInArea: {
+        all: '移除區域 {area} 內的所有物件',
+        blockers: '移除區域 {area} 內的隱形障礙',
+        waves: '移除區域 {area} 內的波浪',
+        smoke: '移除區域 {area} 內的煙霧',
+        fogAndWaterfalls: '移除區域 {area} 內的霧氣和瀑布',
+        fireAndSmoke: '移除區域 {area} 內的火焰和煙霧',
+      },
       teleportSeatFromArea:
         '將玩家 {seat} 在區域 {area} 內的人和載具直接移到點 {destination}，不必行走，最多：人 {mostPeople}，載具 {mostVehicles}',
       setBuildingLevel: '將群組 {buildings}的建築重建為 {level} 級（建築中的工人、住戶和庫存都會消失）',
@@ -734,21 +743,16 @@ export const rules = {
         seat: `玩家 {seat} 在第 {infoLine} 行資訊中看到：{text}，其中 %d 為區域 {area} 內{species}的即時數量${SECOND}`,
         every: `每位玩家在第 {infoLine} 行資訊中看到：{text}，其中 %d 為區域 {area} 內{species}的即時數量${SECOND}`,
       },
-      removeSmokeInArea: '移除區域 {area} 內的煙霧',
       transferAnimalsInArea: {
         seats: '玩家 {to} 接管玩家 {from} 在區域 {area} 內的動物：{limit} {species}',
         fromWild: '玩家 {to} 收服區域 {area} 內的野生動物：{limit} {species}',
       },
-      damageBuildingsInArea: plural('使玩家 {seat} 在區域 {area} 內的建築失去 {hitpoints} 點生命值'),
-      removeBlockersInArea: '移除區域 {area} 內的隱形障礙',
-      removeFogAndWaterfallsInArea: '移除區域 {area} 內的霧氣和瀑布',
-      removeFireAndSmokeInArea: '移除區域 {area} 內的火焰和煙霧',
+      damageBuildingsInArea: plural(
+        '使玩家 {seat} 在區域 {area} 內的建築失去 {hitpoints} 點生命值[，群組 {except}的建築除外]',
+      ),
       moveCamera: '將視角移到點 {point}',
       spawnPeople:
-        '玩家 {seat} 在點 {point} 獲得：{count} × {job}[，民族：{tribe}][，群組：{people}][，行為：{behavior}]',
-      damageBuildingsInAreaExcept: plural(
-        '使玩家 {seat} 在區域 {area} 內除群組 {buildings}以外的建築失去 {hitpoints} 點生命值',
-      ),
+        '玩家 {seat} 在點 {point} 獲得：{count} × {job}[，民族：{tribe}][，群組：{into}][，行為：{behavior}]',
       setBuildingOverlay: {
         on: '在群組 {buildings}的建築上顯示疊加層 {overlay}',
         off: '隱藏群組 {buildings}的建築上的疊加層 {overlay}',
@@ -775,20 +779,20 @@ export const rules = {
         on: '在點 {point} 放置劇情標誌',
         off: '移除點 {point} 上的劇情標誌',
       },
-      tintLandInArea: '只為區域 {area} 的陸地染色（不含水面），色調：{tint}',
       groupVehiclesOnLand: '玩家 {seat} 在與點 {point} 同一片陸地上的載具加入群組 {vehicles}',
       regroupVehicles: {
         group: '群組 {vehicles}的載具轉入群組 {toVehicles}',
         leave: '群組 {vehicles}的載具離開所在群組',
       },
-      dropChest: '在點 {point} 附近放下一個箱子，內容為以下之一：{chestContents}',
-      setAreaMarkers: {
-        on: '在區域 {area} 周圍放置一圈標記[，每 {step} 個位置一個標記]',
-        off: '移除區域 {area} 周圍的一圈標記[，每 {step} 個位置一個標記]',
+      dropChest: {
+        point: '在點 {point} 附近放下一個箱子，內容為以下之一：{chestContents}',
+        anywhere: '在地圖上的隨機位置放下一個箱子，內容為以下之一：{chestContents}',
       },
-      setAreaMagicCircle: {
-        on: '在區域 {area} 周圍放置魔法圈[，每 {step} 個位置一個標記]',
-        off: '移除區域 {area} 周圍的魔法圈[，每 {step} 個位置一個標記]',
+      setAreaMarkers: {
+        plainOn: '在區域 {area} 周圍放置一圈標記[，每 {step} 個位置一個標記]',
+        plainOff: '移除區域 {area} 周圍的一圈標記[，每 {step} 個位置一個標記]',
+        magicOn: '在區域 {area} 周圍放置魔法圈[，每 {step} 個位置一個標記]',
+        magicOff: '移除區域 {area} 周圍的魔法圈[，每 {step} 個位置一個標記]',
       },
     },
     shortcuts: {
@@ -932,7 +936,7 @@ export const rules = {
         inhabitantCount: '人口 定居者 村民 居民',
         soldierCount: '軍隊 戰士 部隊 兵力 士兵',
         peopleGone: '死亡 被殺 陣亡 英雄 死了',
-        deathCount: '損失 傷亡 陣亡',
+        casualtyCount: '損失 傷亡 陣亡',
         seatInArea: '到達 抵達 進入',
         peopleInArea: '到達 抵達 進入 護送',
         buildingCount: '建成 建造 修建',

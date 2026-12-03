@@ -64,7 +64,7 @@ export function openPath(
     const removed: ActionLine[] = [];
     if (objects.kind === 'area') {
       const area = writer.place(objects.area);
-      if (area !== null) removed.push({ kind: 'removeObjectsInArea', area });
+      if (area !== null) removed.push({ kind: 'removeObjectsInArea', area, objects: 'all' });
     } else {
       const { replacement } = objects;
       for (const each of objects.points) {

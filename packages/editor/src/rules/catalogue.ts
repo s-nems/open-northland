@@ -10,6 +10,7 @@ import {
   type BuildingTrait,
   type ConditionLine,
   GOAL_KINDS,
+  LINE_CHOICES,
   type PERSON_TRAITS,
   RESULT_KINDS,
 } from '@open-northland/map-format';
@@ -80,8 +81,8 @@ interface Row<Line> {
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
   readonly fromOne?: readonly FieldOf<Line>[];
-  /** Left out of the picker: another entry stands for it. */
-  readonly picker?: 'twin';
+  /** What a new line's fields hold beside its optional ones at rest, so it reads as written. */
+  readonly starts?: { readonly [F in FieldOf<Line>]?: Line[F] };
 }
 
 const ON_OFF = ['on', 'off'] as const;
@@ -101,8 +102,10 @@ function bySeat<const Field extends string, const Form extends string>(field: Fi
 }
 
 const count = (value: number): Figure => ({ kind: 'count', count: value });
-/** `spawnPerson` gives one person; its count reads as `spawnPeople`'s. */
+/** The fewest people a line gives, and what a new one gives. */
 export const ONE_PERSON = 1;
+/** The behavior whose line alone the game runs as the marker above people's heads. */
+const MARKER_TRAIT: Trait = 'imported';
 
 /** The group form of a line that puts what it makes or counts in no group. */
 export const NO_GROUP = 'none';
@@ -112,7 +115,7 @@ export const SEAT_FIELD = 'seat';
 export const TRIBE_FIELD = 'tribe';
 /** The tribe beside a seat, a group a line gives what it makes or counts, and a behavior of no trait
  *  hide at rest. */
-const SPAWN_PARTS = { tribe: SEAT_TRIBE, people: NO_GROUP, behavior: NO_TRAITS } as const;
+const SPAWN_PARTS = { tribe: SEAT_TRIBE, into: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL = 'adult_animal';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
@@ -170,17 +173,22 @@ export const GOAL_ROWS = {
   },
   peopleHaveJob: { category: 'people', aliases: ['job', 'profession'] },
   peopleGone: { category: 'people', aliases: ['died', 'dead', 'kill', 'die'] },
-  soldierDeathCount: { category: 'people', counted: 'count', aliases: ['died', 'losses', 'killed'] },
-  deathCount: { category: 'people', counted: 'count', aliases: ['died', 'losses', 'killed'] },
-  killCount: { category: 'people', counted: 'count', aliases: ['kill', 'killed'] },
+  casualtyCount: {
+    category: 'people',
+    counted: 'count',
+    readings: reads(
+      LINE_CHOICES.casualtyTally,
+      (line: GoalOf<'casualtyCount'>) => line.tally ?? 'peopleLost',
+    ),
+    aliases: ['died', 'losses', 'killed', 'kill'],
+  },
   animalsGone: { category: 'people', aliases: ['animal', 'died', 'hunted'] },
   animalCount: {
     category: 'people',
     counted: 'count',
     readings: bySeat('seat', 'wild'),
-    aliases: ['animal', 'herd'],
+    aliases: ['animal', 'herd', 'wild'],
   },
-  wildAnimalCount: { category: 'people', counted: 'count', aliases: ['animal', 'wild', 'herd'] },
 
   seatInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
   peopleInArea: { category: 'places', aliases: ['reach', 'enter', 'arrive'] },
@@ -269,13 +277,11 @@ export const RESULT_ROWS = {
   setSignal: { category: 'players', readings: byFlag('raised'), aliases: ['external', 'flag', 'ai'] },
   stopPeople: { category: 'players', aliases: ['stop', 'halt'] },
 
-  spawnPeople: { category: 'people', optional: SPAWN_PARTS, aliases: [...SPAWN, 'soldiers', 'army'] },
-  spawnPerson: {
+  spawnPeople: {
     category: 'people',
     optional: SPAWN_PARTS,
-    figures: { count: () => ({ kind: 'implied', count: ONE_PERSON }) },
-    aliases: SPAWN,
-    picker: 'twin',
+    starts: { count: ONE_PERSON },
+    aliases: [...SPAWN, 'soldiers', 'army'],
   },
   spawnAnimal: {
     category: 'people',
@@ -295,9 +301,16 @@ export const RESULT_ROWS = {
   },
   groupPeopleInArea: { category: 'people', aliases: ['tag', 'group'] },
   groupPeopleOfSeat: { category: 'people', aliases: ['tag', 'group'] },
-  setPeopleBehavior: { category: 'people', readings: byFlag('active'), aliases: ['behaviour', 'flags'] },
+  setPeopleBehavior: {
+    category: 'people',
+    readings: reads(['on', 'off', 'marked', 'unmarked'], (line: ResultOf<'setPeopleBehavior'>) => {
+      const marker = line.behavior?.length === 1 && line.behavior[0] === MARKER_TRAIT;
+      if (line.active === false) return marker ? 'unmarked' : 'off';
+      return marker ? 'marked' : 'on';
+    }),
+    aliases: ['behaviour', 'flags', 'marker', 'import'],
+  },
   setSeatPeopleBehavior: { category: 'people', readings: byFlag('active'), aliases: ['behaviour', 'flags'] },
-  setPeopleMarked: { category: 'people', readings: byFlag('marked'), aliases: ['marker', 'import'] },
   healPeopleInArea: { category: 'people', aliases: ['heal', 'health'] },
   equipPeople: {
     category: 'people',
@@ -371,11 +384,7 @@ export const RESULT_ROWS = {
   damageBuildingsInArea: {
     category: 'buildings',
     counted: 'hitpoints',
-    aliases: ['house', 'damage', 'hp'],
-  },
-  damageBuildingsInAreaExcept: {
-    category: 'buildings',
-    counted: 'hitpoints',
+    optional: { except: NO_GROUP },
     aliases: ['house', 'damage', 'hp'],
   },
   setBuildingLevel: {
@@ -429,8 +438,13 @@ export const RESULT_ROWS = {
   allowJob: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job', 'ban'] },
   discoverGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good'] },
   allowGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good', 'ban'] },
-  dropChest: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
-  dropChestAnywhere: { category: 'goods', aliases: ['chest', 'treasure', 'reward'] },
+  dropChest: {
+    category: 'goods',
+    readings: reads(['point', 'anywhere'], (line: ResultOf<'dropChest'>) =>
+      line.point === 'anywhere' ? 'anywhere' : 'point',
+    ),
+    aliases: ['chest', 'treasure', 'reward'],
+  },
 
   placeObject: {
     category: 'map',
@@ -441,14 +455,38 @@ export const RESULT_ROWS = {
     aliases: ['object', 'object', 'plate'],
   },
   removeObject: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
-  removeObjectsInArea: { category: 'map', aliases: ['landscape', 'object', 'remove', 'clear'] },
-  removeBlockersInArea: { category: 'map', aliases: ['blocker', 'block', 'path'] },
-  removeWavesInArea: { category: 'map', aliases: ['effect', 'fx', 'wave'] },
-  removeSmokeInArea: { category: 'map', aliases: ['effect', 'fx', 'smoke'] },
-  removeFogAndWaterfallsInArea: { category: 'map', aliases: ['effect', 'fx', 'fog', 'waterfall'] },
-  removeFireAndSmokeInArea: { category: 'map', aliases: ['effect', 'fx', 'fire', 'smoke'] },
-  tintArea: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
-  tintLandInArea: { category: 'map', aliases: ['vertex', 'color', 'colour', 'tint'] },
+  removeObjectsInArea: {
+    category: 'map',
+    readings: reads(
+      LINE_CHOICES.removalObjects,
+      (line: ResultOf<'removeObjectsInArea'>) => line.objects ?? 'all',
+    ),
+    starts: { objects: 'all' },
+    aliases: [
+      'landscape',
+      'object',
+      'remove',
+      'clear',
+      'blocker',
+      'block',
+      'path',
+      'effect',
+      'fx',
+      'wave',
+      'smoke',
+      'fog',
+      'waterfall',
+      'fire',
+    ],
+  },
+  tintArea: {
+    category: 'map',
+    readings: reads(['all', 'land'], (line: ResultOf<'tintArea'>) =>
+      line.landOnly === true ? 'land' : 'all',
+    ),
+    starts: { landOnly: false },
+    aliases: ['vertex', 'color', 'colour', 'tint'],
+  },
   setWeather: {
     category: 'map',
     readings: reads(['rain', 'snow', 'clear'], (line: ResultOf<'setWeather'>) => {
@@ -479,17 +517,16 @@ export const RESULT_ROWS = {
     ),
     aliases: ['marker', 'gui'],
   },
-  setAreaMagicCircle: {
-    category: 'messages',
-    readings: byFlag('placed'),
-    optional: { step: EVERY_MARKER },
-    aliases: ['marker', 'magic', 'circle'],
-  },
   setAreaMarkers: {
     category: 'messages',
-    readings: byFlag('placed'),
+    readings: reads(['plainOn', 'plainOff', 'magicOn', 'magicOff'], (line: ResultOf<'setAreaMarkers'>) => {
+      const magic = line.style === 'magicCircle';
+      if (line.placed === false) return magic ? 'magicOff' : 'plainOff';
+      return magic ? 'magicOn' : 'plainOn';
+    }),
     optional: { step: EVERY_MARKER },
-    aliases: ['marker', 'circle'],
+    starts: { style: 'plain' },
+    aliases: ['marker', 'circle', 'magic'],
   },
   setStorySign: {
     category: 'messages',
@@ -568,15 +605,14 @@ export const COMMON_GOALS: readonly CatalogueEntry[] = (
     'buildingCount',
     'goodProducible',
     'seatMet',
-    'deathCount',
+    'casualtyCount',
     'goodsAmountInArea',
     'stanceIs',
     'inhabitantCount',
   ] as const
 ).map(goal);
 
-/** As {@link COMMON_GOALS}; `spawnPeople` stands for `spawnPerson` (one person is „1 ×”, the line the entry
- *  writes), and the unlock shortcut for `discoverHouseType`. */
+/** As {@link COMMON_GOALS}; the unlock shortcut stands for `discoverHouseType`. */
 export const COMMON_RESULTS: readonly CatalogueEntry[] = (
   [
     'switchOnRule',
@@ -603,11 +639,6 @@ export const COMMON_RESULTS: readonly CatalogueEntry[] = (
     'addGoodsToStock',
   ] as const
 ).map((kind) => (kind === 'discoverHouseType' ? { table: 'shortcuts', kind: 'unlockHouse' } : result(kind)));
-
-/** The entry that stands in the picker for each kind left out as its twin. */
-const TWIN_ENTRIES: Readonly<Partial<Record<ActionKind, ActionKind>>> = {
-  spawnPerson: 'spawnPeople',
-};
 
 /** What the picker shows beside an entry: its category, the kinds it writes or stands for, the names
  *  the original's script spells those by, which search finds it by too, and its script words. */
@@ -640,15 +671,6 @@ export function originalNames(table: 'goals' | 'results', kind: string): readonl
   return (table === 'goals' ? CONDITION_ORIGINALS : ACTION_ORIGINALS).get(kind) ?? [];
 }
 
-/** `kinds` with the kinds each stands for as their twin. */
-function withTwins(kinds: readonly ActionKind[]): readonly ActionKind[] {
-  const twins = (Object.keys(TWIN_ENTRIES) as ActionKind[]).filter((twin) => {
-    const entry = TWIN_ENTRIES[twin];
-    return entry !== undefined && kinds.includes(entry);
-  });
-  return [...new Set([...kinds, ...twins])];
-}
-
 type RowFacts = { readonly category: RuleCategory; readonly aliases?: readonly string[] };
 
 export function entryFacts(entry: CatalogueEntry): EntryFacts {
@@ -666,9 +688,14 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
     }
     case 'results': {
       const row: RowFacts = RESULT_ROWS[entry.kind];
-      const kinds = withTwins([entry.kind]);
-      const originals = kinds.flatMap((kind) => originalNames('results', kind));
-      return { category: row.category, table: 'results', kinds, originals, aliases: row.aliases ?? [] };
+      const originals = originalNames('results', entry.kind);
+      return {
+        category: row.category,
+        table: 'results',
+        kinds: [entry.kind],
+        originals,
+        aliases: row.aliases ?? [],
+      };
     }
     case 'shortcuts': {
       const { first, second } = SHORTCUT_ROWS[entry.kind];
@@ -685,16 +712,11 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
   }
 }
 
-const offered = (row: { readonly picker?: string }) => row.picker === undefined;
-
 /** Every entry the picker lists for conditions or actions, in category order. */
 export function catalogueEntries(table: 'goals' | 'results'): readonly CatalogueEntry[] {
-  const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
+  const rows: Readonly<Record<string, { readonly category: RuleCategory }>> =
     table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
-  const kinds = Object.keys(rows).filter((kind) => {
-    const row = rows[kind];
-    return row !== undefined && offered(row);
-  });
+  const kinds = Object.keys(rows);
   const order = (kind: string) => RULE_CATEGORIES.indexOf(rows[kind]?.category ?? 'flow');
   const sorted = kinds.sort((a, b) => order(a) - order(b));
   // Every key came from the table of `table`.

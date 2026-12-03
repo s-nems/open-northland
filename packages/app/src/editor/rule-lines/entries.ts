@@ -1,12 +1,22 @@
 import { NAMED_SEAT_PLAYER } from '@open-northland/data';
 import {
   doneAtStart,
+  GAP,
+  goalSentence,
   isPeopleLine,
+  resultSentence,
   type ScriptIndex,
   type SlotLine,
   type SlotPick,
+  sentenceText,
 } from '@open-northland/editor/rules';
-import { type Place, type ScriptDocument, storedIn } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  type Place,
+  type ScriptDocument,
+  storedIn,
+} from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage } from '../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../reading/choices.js';
@@ -110,7 +120,26 @@ function places(source: ChoiceSource, kind: Place['kind'], named: PlacePick['nam
     });
   const { slots } = source.words;
   if (named === null) return listed;
-  return [...listed, { label: named === 'wholeMap' ? slots.wholeMap : slots.clearMarker, value: named }];
+  const label = { wholeMap: slots.wholeMap, clear: slots.clearMarker, anywhere: slots.anywhere }[named];
+  return [...listed, { label, value: named }];
+}
+
+/** Each value of a closed choice as the sentence the line of `slot` reads with it in field `field`. */
+function readings(
+  source: ChoiceSource,
+  { list, line }: SlotLine,
+  field: string,
+  values: readonly string[],
+): SlotChoice[] {
+  const { context } = source.reading;
+  return values.map((value) => {
+    // A field of the line's own, set to one of its values, keeps it a line of its kind.
+    const read =
+      list === 'conditions'
+        ? goalSentence({ ...line, [field]: value } as ConditionLine, context)
+        : resultSentence({ ...line, [field]: value } as ActionLine, context);
+    return { label: sentenceText(read, GAP), value };
+  });
 }
 
 /** Groups in the order of the numbers the script knows them by. */
@@ -229,6 +258,8 @@ export function slotChoices(
       return groups(source, pick);
     case 'limit':
       return [{ label: slots.all, value: 'all' }];
+    case 'reading':
+      return slot === null ? null : readings(source, slot, pick.field, pick.values);
     case 'rule': {
       // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
       const waits = slot?.line.kind === 'ruleLastHeld';

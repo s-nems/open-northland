@@ -37,7 +37,7 @@ describe('what a slot takes', () => {
       max: 10000,
       step: 100,
     });
-    expect(slotPick(action(blankResult('dropChestAnywhere')), 'chestContents')).toEqual({
+    expect(slotPick(action(blankResult('dropChest')), 'chestContents')).toEqual({
       kind: 'chests',
     });
     expect(slotPick(action(blankResult('setScreenMarker')), 'marker')).toMatchObject({ min: 0, max: 9 });
@@ -54,6 +54,7 @@ describe('what a slot takes', () => {
       place: 'point',
       named: 'clear',
     });
+    expect(slotPick(action(blankResult('dropChest')), 'point')).toMatchObject({ named: 'anywhere' });
     expect(slotPick(action(blankResult('setWeather')), 'square')).toMatchObject({ place: 'square' });
     expect(slotPick(condition(blankGoal('personCount')), 'people')).toEqual({
       kind: 'group',
@@ -75,6 +76,15 @@ describe('what a slot takes', () => {
     });
     expect(() => slotPick(action(blankResult('showPage')), 'current')).toThrow('flag');
   });
+
+  it('offers a choice of more than two values as the sentences the line reads with each', () => {
+    expect(slotPick(condition(blankGoal('casualtyCount')), 'tally')).toEqual({
+      kind: 'reading',
+      field: 'tally',
+      values: ['peopleLost', 'soldiersLost', 'peopleKilled'],
+    });
+    expect(() => slotPick(action(blankResult('setAreaMarkers')), 'style')).toThrow('markerStyle');
+  });
 });
 
 describe('a field the words of a line read', () => {
@@ -93,7 +103,16 @@ describe('a field the words of a line read', () => {
     const off = flippedSlot(blank, 'current', names);
     expect(off.line).toMatchObject({ current: false });
     expect(flippedSlot(off, 'current', names).line).toMatchObject({ current: true });
-    expect(() => flippedSlot(blank, 'page', names)).toThrow('reads no page in its words');
+    expect(() => flippedSlot(blank, 'page', names)).toThrow('flips no page in its words');
+  });
+
+  it('flips a choice of two to its other value, and refuses a choice of more', () => {
+    const plain = action(blankResult('setAreaMarkers'));
+    expect(plain.line).toMatchObject({ style: 'plain' });
+    expect(flippedSlot(plain, 'style', names).line).toMatchObject({ style: 'magicCircle' });
+    expect(() => flippedSlot(condition(blankGoal('casualtyCount')), 'tally', names)).toThrow(
+      'flips no tally',
+    );
   });
 });
 
@@ -112,9 +131,9 @@ describe('a slot edit', () => {
       ...blankResult('spawnPeople'),
       seat: 1,
       tribe: 'viking',
-      people: 'g1',
+      into: 'g1',
     } as ActionLine);
-    expect(restingSlot(spawn, 'people', names).line).toMatchObject({ people: 'none' });
+    expect(restingSlot(spawn, 'into', names).line).toMatchObject({ into: 'none' });
     expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });
     expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');
   });

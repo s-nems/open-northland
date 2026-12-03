@@ -74,7 +74,7 @@ describe('bulk edits', () => {
         tribe,
         job: 'carrier',
         point: 'p1',
-        people: 'none',
+        into: 'none',
         behavior: [] as never[],
         count: 2,
       }) as const;

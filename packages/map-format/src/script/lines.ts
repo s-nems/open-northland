@@ -58,6 +58,14 @@ export const WEATHER_DENSITY_STEP = MISSION_WEATHER_DENSITY_SCALE;
 /** What a weather line lets fall. */
 const LINE_WEATHERS = ['rain', 'snow'] as const;
 export type LineWeather = (typeof LINE_WEATHERS)[number];
+/** What a casualty count tallies: the seat's people who died, its soldiers who died, or the people it
+ *  killed. */
+const CASUALTY_TALLIES = ['peopleLost', 'soldiersLost', 'peopleKilled'] as const;
+/** How a ring of markers looks. */
+const MARKER_STYLES = ['plain', 'magicCircle'] as const;
+export type MarkerStyle = (typeof MARKER_STYLES)[number];
+/** The landscape objects a removal in an area takes: every object, or the objects of one kind. */
+const REMOVAL_OBJECTS = ['all', 'blockers', 'waves', 'smoke', 'fogAndWaterfalls', 'fireAndSmoke'] as const;
 
 /** A group, or `untagged`: every person never given a group, of every player. */
 const GroupRef = z.union([GroupId, z.literal('untagged')]);
@@ -85,6 +93,8 @@ export const LINE_VALUES = {
   point: PointId,
   /** Where a marker points, or `clear`: the marker is taken away. */
   pointOrClear: z.union([PointId, z.literal('clear')]),
+  /** Where a chest drops, or `anywhere`: on a free node the game draws over the whole map. */
+  pointOrAnywhere: z.union([PointId, z.literal('anywhere')]),
   area: AreaId,
   /** An area, or `wholeMap`: the one way to reveal everything. */
   areaOrWholeMap: z.union([AreaId, z.literal('wholeMap')]),
@@ -104,6 +114,8 @@ export const LINE_VALUES = {
   newVehicles: NewGroup,
   newBuildings: NewGroup,
   newAnimals: NewGroup,
+  /** A buildings group a line spares, or `none`: it spares none. */
+  buildingsOrNone: z.union([GroupId, z.literal('none')]),
   /** A group of any kind its field takes (`LineField.groups`); the group's kind picks the opcode. */
   group: GroupId,
   /** As `group`, or `untagged`, which reads as people. */
@@ -135,6 +147,9 @@ export const LINE_VALUES = {
   /** The most a line takes, or `all`. */
   limit: z.union([Amount, z.literal('all')]),
   weather: z.enum(LINE_WEATHERS),
+  casualtyTally: z.enum(CASUALTY_TALLIES),
+  markerStyle: z.enum(MARKER_STYLES),
+  removalObjects: z.enum(REMOVAL_OBJECTS),
   /** A weather density from none to the full one, in steps of a hundredth; 0 clears the weather. */
   density: z.number().int().min(0).max(WEATHER_DENSITY_MAX).multipleOf(WEATHER_DENSITY_STEP),
   /** The size a landscape object is placed at; 0 clears the point. */
@@ -153,6 +168,14 @@ export const LINE_VALUES = {
     .max(MISSION_INFO_LINES - 1),
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
+
+/** The values a field of each closed choice holds, in order. */
+export const LINE_CHOICES = {
+  weather: LINE_WEATHERS,
+  casualtyTally: CASUALTY_TALLIES,
+  markerStyle: MARKER_STYLES,
+  removalObjects: REMOVAL_OBJECTS,
+} as const satisfies Partial<Record<LineValue, readonly string[]>>;
 
 /** A kind of group a field names. */
 type GroupKind = Group['kind'];
@@ -173,6 +196,7 @@ export type LineTarget =
 export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   point: 'place',
   pointOrClear: 'place',
+  pointOrAnywhere: 'place',
   area: 'place',
   areaOrWholeMap: 'place',
   square: 'place',
@@ -186,6 +210,7 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   newVehicles: 'vehicles',
   newBuildings: 'buildings',
   newAnimals: 'animals',
+  buildingsOrNone: 'buildings',
   group: 'group',
   groupOrUntagged: 'group',
   rule: 'rule',
@@ -196,7 +221,14 @@ export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
   map: 'subMap',
 };
 /** The values a reference field holds in place of an id. */
-export const NAMED_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'none', 'keep', 'wholeMap', 'clear']);
+export const NAMED_FORMS: ReadonlySet<unknown> = new Set([
+  'untagged',
+  'none',
+  'keep',
+  'wholeMap',
+  'clear',
+  'anywhere',
+]);
 /** The line values that hold a seat. */
 export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat']);
 /** The field value of a time condition. */
@@ -283,6 +315,8 @@ const ANIMALS = { field: 'animals', value: 'animals' } as const;
 /** The people of a line the game also runs for every person never given a group. */
 const PEOPLE_OR_UNTAGGED = { field: 'people', value: 'peopleOrUntagged' } as const;
 const NEW_PEOPLE = { field: 'people', value: 'newPeople' } as const;
+/** The group the people a line spawns join. */
+const INTO_PEOPLE = { field: 'into', value: 'newPeople' } as const;
 const NEW_VEHICLES = { field: 'vehicles', value: 'newVehicles' } as const;
 const NEW_BUILDINGS = { field: 'buildings', value: 'newBuildings' } as const;
 const WILD_SEAT = { field: 'seat', value: 'wildSeat' } as const;
@@ -353,7 +387,7 @@ const LINE_OVERRIDES = {
   NumberOfAnimals: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
   NumberOfAnimalsInArea: { player: WILD_SEAT, tribeName: SPECIES, amount: AT_LEAST_ONE },
 
-  SetHuman: { humanId: NEW_PEOPLE },
+  SetHuman: { humanId: INTO_PEOPLE },
   SetVehicle: { vehicleId: NEW_VEHICLES },
   SetHouse: { objectId: NEW_BUILDINGS },
   SetLandscape: {
@@ -371,7 +405,7 @@ const LINE_OVERRIDES = {
   CreateTribute: SEAT_PAIR,
   ChangePlayerIdInArea: SEAT_PAIR,
   SetVisible: { flag: { field: 'visible', value: 'flag' } },
-  SetImportHumanFlag: { humanId: PEOPLE_OR_UNTAGGED, flag: { field: 'marked', value: 'flag' } },
+  SetImportHumanFlag: { humanId: PEOPLE_OR_UNTAGGED, flag: ACTIVE },
   SetDiplomacyNotChangeableFlag: {
     player: { field: 'a', value: 'seat' },
     otherPlayer: { field: 'b', value: 'seat' },
@@ -426,8 +460,8 @@ const LINE_OVERRIDES = {
     otherPlayer: TO,
   },
   RemoveHPsOfHousesInArea: { amount: HITPOINTS },
-  SetHumanX: { humanId: NEW_PEOPLE, amount: COUNT },
-  RemoveHPsOfHousesInAreaX: { amount: HITPOINTS },
+  SetHumanX: { humanId: INTO_PEOPLE, amount: COUNT },
+  RemoveHPsOfHousesInAreaX: { amount: HITPOINTS, objectId: { field: 'except', value: 'buildingsOrNone' } },
   /** An overlay slot of the house's graphics. */
   SetHouseOverlayState: {
     extra: { field: 'overlay', value: 'count' },
@@ -444,7 +478,7 @@ const LINE_OVERRIDES = {
   SetVertexColorOnLand: { amount: TINT },
   ChangeMissionIdOfPlayersVehiclesOnContinent: { vehicleId: NEW_VEHICLES },
   ChangeMissionIdOfVehicles: { index: { field: 'toVehicles', value: 'newVehicles' } },
-  SetRandomChestOnPosition: { amount: CHEST_FIELD },
+  SetRandomChestOnPosition: { amount: CHEST_FIELD, point: { field: 'point', value: 'pointOrAnywhere' } },
   SetMapAreaMarker: { flag: PLACED, index: STEP },
   SetMapAreaMarkerMagic: { flag: PLACED, index: STEP },
 } as const satisfies Overrides;
@@ -511,8 +545,81 @@ export interface PickSpec<Opcode extends string = string> {
   readonly aliases?: readonly Opcode[];
 }
 
-/** The kinds that pick among opcodes or store a field no opcode reads, by kind. */
+/** The kinds that pick among opcodes or store a field no opcode reads, by kind. A line lowers to the
+ *  first pick its values match, whichever of two opcodes the game runs alike its source spelled. */
 const LINE_PICKS = {
+  /** The wild animals are those of script player 20. */
+  animalCount: {
+    stores: 'NumberOfAnimals',
+    picks: [{ opcode: 'CheckNumberOfWildAnimals', values: { seat: 'wild' } }, { opcode: 'NumberOfAnimals' }],
+  },
+  casualtyCount: {
+    stores: 'NumberOfHumansDied',
+    fields: [{ field: 'tally', value: 'casualtyTally' }],
+    picks: [
+      { opcode: 'NumberOfHumansDied', values: { tally: 'peopleLost' } },
+      { opcode: 'SoldiersDied', values: { tally: 'soldiersLost' } },
+      { opcode: 'NumberOfHumansKilled', values: { tally: 'peopleKilled' } },
+    ],
+  },
+  /** One person is the result that spawns one. */
+  spawnPeople: {
+    stores: 'SetHumanX',
+    picks: [{ opcode: 'SetHuman', values: { count: 1 } }, { opcode: 'SetHumanX' }],
+  },
+  /** The import marker alone is the result of its own. */
+  setPeopleBehavior: {
+    stores: 'SetHumanBehaviourFlag',
+    picks: [
+      { opcode: 'SetImportHumanFlag', values: { behavior: ['imported'] } },
+      { opcode: 'SetHumanBehaviourFlag' },
+    ],
+  },
+  tintArea: {
+    stores: 'SetVertexColor',
+    fields: [{ field: 'landOnly', value: 'flag' }],
+    picks: [
+      { opcode: 'SetVertexColorOnLand', values: { landOnly: true } },
+      { opcode: 'SetVertexColor', values: { landOnly: false } },
+    ],
+  },
+  setAreaMarkers: {
+    stores: 'SetMapAreaMarker',
+    fields: [{ field: 'style', value: 'markerStyle' }],
+    picks: [
+      { opcode: 'SetMapAreaMarkerMagic', values: { style: 'magicCircle' } },
+      { opcode: 'SetMapAreaMarker', values: { style: 'plain' } },
+    ],
+  },
+  /** Group 0 is no group, which the result that spares one spares no building of. */
+  damageBuildingsInArea: {
+    stores: 'RemoveHPsOfHousesInAreaX',
+    picks: [
+      { opcode: 'RemoveHPsOfHousesInArea', values: { except: 'none' } },
+      { opcode: 'RemoveHPsOfHousesInAreaX' },
+    ],
+  },
+  dropChest: {
+    stores: 'SetRandomChestOnPosition',
+    picks: [
+      { opcode: 'SetRandomChestOnRandomPos', values: { point: 'anywhere' } },
+      { opcode: 'SetRandomChestOnPosition' },
+    ],
+  },
+  /** The result that takes every object stops one ring short of its range, which the stored area
+   *  leaves out, so every removal clears the circle its area draws. */
+  removeObjectsInArea: {
+    stores: 'RemoveLandscapesInArea',
+    fields: [{ field: 'objects', value: 'removalObjects' }],
+    picks: [
+      { opcode: 'RemoveLandscapesInArea', values: { objects: 'all' }, ringsShort: 1 },
+      { opcode: 'RemoveBlockerLandscapeInArea', values: { objects: 'blockers' } },
+      { opcode: 'RemoveFXWaveLandscapeInArea', values: { objects: 'waves' } },
+      { opcode: 'RemoveFXSmokeLandscapeInArea', values: { objects: 'smoke' } },
+      { opcode: 'RemoveFX1LandscapeInArea', values: { objects: 'fogAndWaterfalls' } },
+      { opcode: 'RemoveFX2LandscapeInArea', values: { objects: 'fireAndSmoke' } },
+    ],
+  },
   /** The game runs both results alike; the alias reads its parameters in another order. */
   groupPeopleInArea: { stores: 'ChangeHumanObjectIdInArea', aliases: ['ChangeMissionIdOfHumanInRange'] },
 } as const satisfies { readonly [Kind in FormatKind]?: PickSpec<MissionGoalName | MissionResultName> };

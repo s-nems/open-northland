@@ -245,11 +245,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
         if (unit.kind === 'person' && unit.noPeople !== true)
           played(`${id} ${unit.id}`, unit.tribe, unit.job);
       for (const line of linesOf(script)) {
-        if (
-          (line.kind === 'spawnPerson' || line.kind === 'spawnPeople') &&
-          line.tribe !== null &&
-          line.job !== null
-        )
+        if (line.kind === 'spawnPeople' && line.tribe !== null && line.job !== null)
           played(`${id} ${line.kind}`, line.tribe, line.job);
       }
       for (const { seat, tasks } of script.computer) {

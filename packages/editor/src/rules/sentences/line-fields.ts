@@ -1,9 +1,9 @@
 import { type ActionLine, type ConditionLine, type LineField, storedIn } from '@open-northland/map-format';
-import { flippedValue, readInWords } from '../slots.js';
+import { flippedValue, flipsInWords } from '../slots.js';
 import { type Sentence, sentenceText, slotFields } from './sentence.js';
 import type { SentenceContext } from './values.js';
 
-/** A field of a line its words read, a flag or a kind of weather, the sentence the line reads once it
+/** A field of a line a flip switches, a flag or a choice of two, the sentence the line reads once it
  *  is flipped, and the words the flip changes: those of the line now and those it takes. */
 export interface Flip {
   readonly field: string;
@@ -39,10 +39,11 @@ export function changedWords(before: string, after: string): { readonly from: st
   return { from: middle(was), to: middle(is) };
 }
 
-/** The fields of `fields` but those read in words that `sentence` shows no slot of. */
+/** The fields of `fields` but those a flip switches that `sentence` shows no slot of: a choice of
+ *  more than two values among them, which the sentence reads in its words. */
 export function unshownFields(fields: readonly LineField[], sentence: Sentence): string[] {
   const shown = new Set(slotFields(sentence));
-  return fields.filter((field) => !readInWords(field) && !shown.has(field.name)).map((field) => field.name);
+  return fields.filter((field) => !flipsInWords(field) && !shown.has(field.name)).map((field) => field.name);
 }
 
 /** The fields of `fields` that name a briefing page the map has in `line`. */
@@ -66,7 +67,7 @@ export function lineFlips<Line extends ConditionLine | ActionLine>(
   fields: readonly LineField[],
   read: (line: Line) => Sentence,
 ): Flip[] {
-  const flags = fields.filter(readInWords);
+  const flags = fields.filter(flipsInWords);
   if (flags.length === 0) return [];
   const now = sentenceText(read(line));
   return flags.map((field) => {

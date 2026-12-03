@@ -154,9 +154,7 @@ export function createWeatherForm(ctx: RecipeContext): RecipeView {
   /** Whether a rule of the map tints the ground. */
   const tintedElsewhere = (): boolean =>
     ctx.scope.script.folders.some((folder) =>
-      folder.rules.some((rule) =>
-        rule.actions.some((line) => line.kind === 'tintArea' || line.kind === 'tintLandInArea'),
-      ),
+      folder.rules.some((rule) => rule.actions.some((line) => line.kind === 'tintArea')),
     );
   const weather = element('div', 'editor-addon__grid');
   weather.append(sky.element, density.element, where.element, square.element, light.element);

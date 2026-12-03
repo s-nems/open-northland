@@ -18,6 +18,7 @@ export const slots = {
   keep: 'just count them, without a group',
   noGroup: 'no group',
   clearMarker: 'nowhere: take the marker away',
+  anywhere: 'anywhere: a random place on the map',
   all: 'all of them',
   newGroup: 'New group',
   groupSubtitle: 'The editor gives the group its number in the script.',

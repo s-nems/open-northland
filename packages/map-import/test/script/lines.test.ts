@@ -29,7 +29,7 @@ describe('typed lines', () => {
         tribe: 'viking',
         job: 'soldier_sword_short',
         point: 'p1',
-        people: 'g2',
+        into: 'g2',
         behavior: [],
         count: 8,
       },
@@ -114,7 +114,7 @@ describe('typed lines', () => {
     expect(rule?.actions).toMatchObject([
       { kind: 'setWeather', density: 10000 },
       { kind: 'placeObject', size: 255 },
-      { kind: 'dropChestAnywhere', chestContents: maskNames(CHEST_CONTENTS, UINT32_MAX) },
+      { kind: 'dropChest', chestContents: maskNames(CHEST_CONTENTS, UINT32_MAX), point: 'anywhere' },
     ]);
     expect(lifted.report.untypedLines).toEqual({});
     expect(lifted.report.changed).toMatchObject({ neededOne: 2, clampedValue: 4, unsignedMask: 1 });
@@ -131,7 +131,7 @@ describe('typed lines', () => {
     );
     const [rule] = lifted.document.folders[0]?.rules ?? [];
     expect(
-      rule?.actions.map((line) => (line.kind === 'spawnPerson' ? [line.tribe, line.job] : line)),
+      rule?.actions.map((line) => (line.kind === 'spawnPeople' ? [line.tribe, line.job] : line)),
     ).toEqual([
       ['dragon', 'soldier_unarmed'],
       ['viking', 'soldier_sword_short'],
@@ -142,6 +142,43 @@ describe('typed lines', () => {
       { kind: 'personCount', seat: 1, job: 'soldier_spear_wooden', count: 1, people: 'none' },
     ]);
     expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
+  });
+
+  it('stores a line of each opcode a kind picks among with the values that pick that opcode', () => {
+    const lifted = liftIni(
+      ruleOf(
+        'goal "CheckNumberOfWildAnimals" "cattle" 2',
+        'goal "SoldiersDied" 0 3',
+        'goal "NumberOfHumansKilled" 0 3',
+        'result "SetImportHumanFlag" 5 1',
+        'result "RemoveHPsOfHousesInArea" 0 4 4 3 50',
+        // Group 0 is none, which the line spares no building of.
+        'result "RemoveHPsOfHousesInAreaX" 0 4 4 3 50 0',
+        'result "SetVertexColorOnLand" 4 4 3 2',
+        'result "SetMapAreaMarkerMagic" 4 4 3 1 2',
+        'result "RemoveFX1LandscapeInArea" 4 4 3',
+        // Original behavior: the line clears one ring short of its range, the circle stored.
+        'result "RemoveLandscapesInArea" 4 4 3',
+      ),
+    );
+    const [rule] = lifted.document.folders[0]?.rules ?? [];
+    expect(rule?.conditions).toEqual([
+      { kind: 'animalCount', seat: 'wild', species: 'cattle', count: 2 },
+      { kind: 'casualtyCount', seat: 0, count: 3, tally: 'soldiersLost' },
+      { kind: 'casualtyCount', seat: 0, count: 3, tally: 'peopleKilled' },
+    ]);
+    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', hitpoints: 50, except: 'none' };
+    expect(rule?.actions).toEqual([
+      { kind: 'setPeopleBehavior', people: 'g1', behavior: ['imported'], active: true },
+      damage,
+      damage,
+      { kind: 'tintArea', area: 'a1', tint: 2, landOnly: true },
+      { kind: 'setAreaMarkers', area: 'a1', placed: true, step: 2, style: 'magicCircle' },
+      { kind: 'removeObjectsInArea', area: 'a1', objects: 'fogAndWaterfalls' },
+      { kind: 'removeObjectsInArea', area: 'a2', objects: 'all' },
+    ]);
+    expect(lifted.document.places).toContainEqual({ id: 'a2', kind: 'area', hx: 4, hy: 4, range: 2 });
+    expect(lifted.report.changed).toEqual({ namedForm: 1 });
   });
 
   it('types a name only as a slug that leads back to the record it names', () => {

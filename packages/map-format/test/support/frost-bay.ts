@@ -224,13 +224,14 @@ const mainScript = {
           ],
           actions: [
             {
-              kind: 'spawnPerson',
+              kind: 'spawnPeople',
               seat: 0,
               tribe: 'fjordfolk',
               job: 'warden',
               point: 'p1',
-              people: 'g1',
+              into: 'g1',
               behavior: ['idle', 'passive'],
+              count: 1,
             },
             {
               kind: 'spawnBuilding',
@@ -294,7 +295,7 @@ const mainScript = {
               to: 0,
             },
             { kind: 'setGateOpen', seat: 0, point: 'p2', open: true },
-            { kind: 'tintArea', area: 'a2', tint: TINT },
+            { kind: 'tintArea', area: 'a2', tint: TINT, landOnly: false },
             { kind: 'unlockMap', map: { campaign: 3, mission: 7 } },
             { kind: 'travelToMap', map: 's1' },
             { kind: 'travelToMap', map: { campaign: 0, mission: 52190 } },

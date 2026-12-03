@@ -41,7 +41,7 @@ function withFirstRules(script: ScriptDocument, rules: (list: readonly Rule[]) =
 
 describe('whether two scripts draw the same editor world', () => {
   const script = rulesScript();
-  const tint = { kind: 'tintArea', area: 'a1', tint: 53 } as const;
+  const tint = { kind: 'tintArea', area: 'a1', tint: 53, landOnly: false } as const;
 
   it('draws the same world for a rule renamed, moved, added or emptied', () => {
     const renamed = withFirstRules(script, (rules) => rules.map((rule) => ({ ...rule, label: 'Nowa' })));

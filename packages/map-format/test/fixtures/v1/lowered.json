@@ -1032,8 +1032,7 @@
                 },
                 {
                   "amount": 2,
-                  "opcode": "NumberOfAnimals",
-                  "player": 20,
+                  "opcode": "CheckNumberOfWildAnimals",
                   "tribe": {
                     "name": "elk",
                     "ref": "name"
@@ -2685,12 +2684,22 @@
             },
             {
               "active": false,
-              "debugName": "soldierDeathCount",
+              "debugName": "casualtyCount",
               "descriptionStringId": -1,
               "goals": [
                 {
                   "amount": 1,
+                  "opcode": "NumberOfHumansDied",
+                  "player": 0
+                },
+                {
+                  "amount": 1,
                   "opcode": "SoldiersDied",
+                  "player": 0
+                },
+                {
+                  "amount": 1,
+                  "opcode": "NumberOfHumansKilled",
                   "player": 0
                 }
               ],
@@ -2778,22 +2787,6 @@
             },
             {
               "active": false,
-              "debugName": "deathCount",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "amount": 1,
-                  "opcode": "NumberOfHumansDied",
-                  "player": 0
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "animalsRevealed",
               "descriptionStringId": -1,
               "goals": [
@@ -2847,25 +2840,6 @@
             },
             {
               "active": false,
-              "debugName": "wildAnimalCount",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "amount": 2,
-                  "opcode": "CheckNumberOfWildAnimals",
-                  "tribe": {
-                    "name": "elk",
-                    "ref": "name"
-                  }
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "randomTimePassed",
               "descriptionStringId": -1,
               "goals": [
@@ -2910,28 +2884,11 @@
                 },
                 {
                   "amount": 2,
-                  "opcode": "NumberOfAnimals",
-                  "player": 20,
+                  "opcode": "CheckNumberOfWildAnimals",
                   "tribe": {
                     "name": "elk",
                     "ref": "name"
                   }
-                }
-              ],
-              "other": [],
-              "results": [],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "killCount",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "amount": 1,
-                  "opcode": "NumberOfHumansKilled",
-                  "player": 0
                 }
               ],
               "other": [],
@@ -3270,57 +3227,6 @@
               "results": [
                 {
                   "opcode": "None"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "spawnPerson",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "behaviour": 1048575,
-                  "humanId": 1,
-                  "job": {
-                    "name": "warden",
-                    "ref": "name"
-                  },
-                  "opcode": "SetHuman",
-                  "player": 0,
-                  "point": {
-                    "hx": 4,
-                    "hy": 4
-                  },
-                  "tribe": {
-                    "name": "fjordfolk",
-                    "ref": "name"
-                  }
-                },
-                {
-                  "behaviour": 1048575,
-                  "humanId": 0,
-                  "job": {
-                    "name": "warden",
-                    "ref": "name"
-                  },
-                  "opcode": "SetHuman",
-                  "player": 0,
-                  "point": {
-                    "hx": 4,
-                    "hy": 4
-                  },
-                  "tribe": {
-                    "name": "fjordfolk",
-                    "ref": "name"
-                  }
                 }
               ],
               "successfullIf": 0,
@@ -4079,26 +3985,6 @@
             },
             {
               "active": false,
-              "debugName": "setPeopleMarked",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "flag": true,
-                  "humanId": 1,
-                  "opcode": "SetImportHumanFlag"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "discoverJob",
               "descriptionStringId": -1,
               "goals": [
@@ -4319,29 +4205,6 @@
             },
             {
               "active": false,
-              "debugName": "removeWavesInArea",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "RemoveFXWaveLandscapeInArea",
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "setGateOpen",
               "descriptionStringId": -1,
               "goals": [
@@ -4420,25 +4283,11 @@
                   "flag": true,
                   "humanId": 1,
                   "opcode": "SetHumanBehaviourFlag"
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "dropChestAnywhere",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "amount": 4095,
-                  "opcode": "SetRandomChestOnRandomPos"
+                  "flag": false,
+                  "humanId": 1,
+                  "opcode": "SetImportHumanFlag"
                 }
               ],
               "successfullIf": 0,
@@ -4849,6 +4698,15 @@
                     "hy": 8
                   },
                   "range": 3
+                },
+                {
+                  "amount": 1,
+                  "opcode": "SetVertexColorOnLand",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
                 }
               ],
               "successfullIf": 0,
@@ -4867,6 +4725,46 @@
               "results": [
                 {
                   "opcode": "RemoveLandscapesInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 4
+                },
+                {
+                  "opcode": "RemoveBlockerLandscapeInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "RemoveFXWaveLandscapeInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "RemoveFXSmokeLandscapeInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "RemoveFX1LandscapeInArea",
+                  "point": {
+                    "hx": 8,
+                    "hy": 8
+                  },
+                  "range": 3
+                },
+                {
+                  "opcode": "RemoveFX2LandscapeInArea",
                   "point": {
                     "hx": 8,
                     "hy": 8
@@ -5118,29 +5016,6 @@
             },
             {
               "active": false,
-              "debugName": "removeSmokeInArea",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "RemoveFXSmokeLandscapeInArea",
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "transferAnimalsInArea",
               "descriptionStringId": -1,
               "goals": [
@@ -5204,70 +5079,12 @@
                     "hy": 8
                   },
                   "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeBlockersInArea",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "RemoveBlockerLandscapeInArea",
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeFogAndWaterfallsInArea",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "RemoveFX1LandscapeInArea",
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "removeFireAndSmokeInArea",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "opcode": "RemoveFX2LandscapeInArea",
+                  "amount": 1,
+                  "objectId": 2,
+                  "opcode": "RemoveHPsOfHousesInAreaX",
+                  "player": 0,
                   "point": {
                     "hx": 8,
                     "hy": 8
@@ -5312,9 +5129,27 @@
               "other": [],
               "results": [
                 {
-                  "amount": 1,
                   "behaviour": 1048575,
                   "humanId": 1,
+                  "job": {
+                    "name": "warden",
+                    "ref": "name"
+                  },
+                  "opcode": "SetHuman",
+                  "player": 0,
+                  "point": {
+                    "hx": 4,
+                    "hy": 4
+                  },
+                  "tribe": {
+                    "name": "fjordfolk",
+                    "ref": "name"
+                  }
+                },
+                {
+                  "amount": 2,
+                  "behaviour": 1048575,
+                  "humanId": 0,
                   "job": {
                     "name": "warden",
                     "ref": "name"
@@ -5329,32 +5164,6 @@
                     "name": "fjordfolk",
                     "ref": "name"
                   }
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "damageBuildingsInAreaExcept",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "amount": 1,
-                  "objectId": 2,
-                  "opcode": "RemoveHPsOfHousesInAreaX",
-                  "player": 0,
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
                 }
               ],
               "successfullIf": 0,
@@ -5564,30 +5373,6 @@
             },
             {
               "active": false,
-              "debugName": "tintLandInArea",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "amount": 1,
-                  "opcode": "SetVertexColorOnLand",
-                  "point": {
-                    "hx": 8,
-                    "hy": 8
-                  },
-                  "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
               "debugName": "groupVehiclesOnLand",
               "descriptionStringId": -1,
               "goals": [
@@ -5648,6 +5433,10 @@
                     "hx": 4,
                     "hy": 4
                   }
+                },
+                {
+                  "amount": 4095,
+                  "opcode": "SetRandomChestOnRandomPos"
                 }
               ],
               "successfullIf": 0,
@@ -5673,22 +5462,7 @@
                     "hy": 8
                   },
                   "range": 3
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "setAreaMagicCircle",
-              "descriptionStringId": -1,
-              "goals": [
-                {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
+                },
                 {
                   "flag": true,
                   "index": 1,

@@ -95,7 +95,7 @@ const squad = (people: string): ActionLine =>
     tribe: 'viking',
     job: 'soldier_sword_short',
     point: 'p1',
-    people,
+    into: people,
     behavior: [],
     count: 10,
   }) as ActionLine;

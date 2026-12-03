@@ -61,15 +61,16 @@ const EQUIPMENT: EquipmentContent = {
   goodIcons: () => {},
 };
 
-const spawn = (people: string): ActionLine =>
+const spawn = (into: string, count = 1): ActionLine =>
   ({
-    kind: 'spawnPerson',
+    kind: 'spawnPeople',
     seat: 0,
     tribe: 'viking',
     job: SOLDIER,
     point: 'p1',
-    people,
+    into,
     behavior: [],
+    count,
   }) as ActionLine;
 
 /** The fixture with the first rule giving one soldier of no group, then ten soldiers of group `g1`,
@@ -82,7 +83,7 @@ function soldiers() {
   const actions: ActionLine[] = [
     ...r1.actions,
     spawn('none'),
-    { ...spawn('g1'), kind: 'spawnPeople', count: 10 } as ActionLine,
+    spawn('g1', 10),
     { kind: 'equipPeople', people: 'g1', good: 'mead' },
   ];
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
@@ -129,7 +130,7 @@ describe('the people a rule gives', () => {
     const [, , , given, ...rest] = rulesOf(model)[0]?.actions ?? [];
     const group = model.main.script.groups.find((each) => each.label === 'Posiłki 1')?.id;
     expect([given, ...rest.slice(0, 2)]).toEqual([
-      { ...spawn(group ?? ''), people: group },
+      spawn(group ?? ''),
       { kind: 'equipPeople', people: group, good: 'armor_chain' },
       { kind: 'equipPeople', people: group, good: 'mead' },
     ]);
@@ -153,7 +154,7 @@ describe('the people a rule gives', () => {
     const group = model.main.script.groups.at(-1);
     expect(group?.label).toBe('Posiłki 1');
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
-      { ...spawn(group?.id ?? ''), kind: 'spawnPeople', count: 10 },
+      spawn(group?.id ?? '', 10),
       { kind: 'equipPeople', people: 'g1', good: 'mead' },
     ]);
   });

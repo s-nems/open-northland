@@ -243,7 +243,7 @@ export function largeScript(): ScriptDocument {
           tribe: 'viking',
           job: 'carrier',
           point: place(k),
-          people: group(k),
+          into: group(k),
           behavior: [],
           count: 4,
         };

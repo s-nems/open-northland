@@ -123,7 +123,7 @@ export function weatherChange(
               : { kind: 'setWeather', square, weather: to.kind, density: to.density },
           ];
     const tint = (entry: number): ActionLine[] =>
-      area === undefined ? [] : [{ kind: 'tintArea', area, tint: entry }];
+      area === undefined ? [] : [{ kind: 'tintArea', area, tint: entry, landOnly: false }];
     const changed: ActionLine[] = [
       ...(sky === null ? [] : weather(sky)),
       ...(light === null ? [] : tint(LIGHT_MOODS[light])),

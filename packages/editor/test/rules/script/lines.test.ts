@@ -33,10 +33,11 @@ describe('rule lines', () => {
       tribe: null,
       job: null,
       point: null,
-      people: 'none',
+      into: 'none',
       behavior: [],
-      count: null,
+      count: 1,
     });
+    expect(blankResult('tintArea')).toMatchObject({ landOnly: false });
     expect(blankResult('placeObject')).toMatchObject({ size: 1 });
     expect(blankGoal('personCount')).toMatchObject({ people: 'keep' });
   });

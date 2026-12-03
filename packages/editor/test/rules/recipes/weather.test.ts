@@ -31,7 +31,7 @@ describe('„Pogoda i światło”', () => {
       conditions: [{ kind: 'timePassed', seconds: 600 }],
       actions: [
         { kind: 'setWeather', square: square?.id, weather: 'snow', density: 4000 },
-        { kind: 'tintArea', area: area?.id, tint: LIGHT_MOODS.night },
+        { kind: 'tintArea', area: area?.id, tint: LIGHT_MOODS.night, landOnly: false },
         { kind: 'switchOnRule', rule: back?.id },
       ],
     });
@@ -39,7 +39,7 @@ describe('„Pogoda i światło”', () => {
       conditions: [{ kind: 'timePassed', seconds: 300 }],
       actions: [
         { kind: 'setWeather', square: square?.id, weather: 'rain', density: 0 },
-        { kind: 'tintArea', area: area?.id, tint: NO_TINT },
+        { kind: 'tintArea', area: area?.id, tint: NO_TINT, landOnly: false },
       ],
     });
     // A second change over the whole map takes the places it made the first time.

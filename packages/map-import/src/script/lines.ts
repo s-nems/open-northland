@@ -192,6 +192,7 @@ const GROUP_KINDS = {
   newVehicles: 'vehicles',
   newBuildings: 'buildings',
   newAnimals: 'animals',
+  buildingsOrNone: 'buildings',
 } as const satisfies Partial<Record<LineValue, GroupKind>>;
 
 /**
@@ -251,7 +252,8 @@ function storedValue(
       return landscape;
     }
     case 'point':
-    case 'pointOrClear': {
+    case 'pointOrClear':
+    case 'pointOrAnywhere': {
       if (field.value === 'pointOrClear' && decoded[CLEAR_PARAM] === true) {
         draft.changes.push('namedForm');
         return 'clear';
@@ -282,12 +284,14 @@ function storedValue(
     case 'newPeopleOrKeep':
     case 'newVehicles':
     case 'newBuildings':
-    case 'newAnimals': {
+    case 'newAnimals':
+    case 'buildingsOrNone': {
       const number = numberOf(value);
       const kind = GROUP_KINDS[field.value];
       if (number === UNTAGGED_GROUP_NUMBER) {
         if (field.value === 'peopleOrUntagged') return 'untagged';
-        // A field that names a group to read finds none of number 0, which only these people read.
+        // A field that names a group to read finds none of number 0, which only these people read; a
+        // line that makes, marks or spares a group gives or spares none.
         if (kind === field.value) throw new Unstorable('untaggedNotRead');
         draft.changes.push('namedForm');
         return 'none';
@@ -299,6 +303,11 @@ function storedValue(
     case 'groupOrUntagged':
       // A pick reads one kind of group (`lineTable`).
       throw new Error(`script lift: a pick reads ${field.name} as several kinds of group`);
+    case 'casualtyTally':
+    case 'markerStyle':
+    case 'removalObjects':
+      // The pick of the opcode gives these (`LinePick.values`).
+      throw new Error(`script lift: a pick reads ${field.name}, which only picks the opcode`);
     case 'rule': {
       const index = numberOf(value);
       if (!Number.isInteger(index) || index < 0 || index >= context.rules)

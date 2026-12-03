@@ -19,6 +19,7 @@ export const slots = {
   keep: 'tylko policz, bez grupy',
   noGroup: 'bez grupy',
   clearMarker: 'nigdzie: zdejmij znacznik',
+  anywhere: 'gdziekolwiek: losowe miejsce mapy',
   all: 'wszystkie',
   newGroup: 'Nowa grupa',
   groupSubtitle: 'Numer grupy w skrypcie edytor nada sam.',

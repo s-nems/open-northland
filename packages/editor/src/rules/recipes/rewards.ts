@@ -62,7 +62,7 @@ export function rewardLines(
           tribe,
           job,
           point,
-          people: NO_GROUP,
+          into: NO_GROUP,
           behavior: [],
           count: amount,
         },

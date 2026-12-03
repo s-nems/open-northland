@@ -23,68 +23,46 @@ import { ruleEdit, ruleOf, withRule } from './rules.js';
 import { addGroup, type ThingRefusal } from './things.js';
 
 /**
- * The lines that give a seat people, one person (`spawnPerson`) or a count of them (`spawnPeople`), read as
- * one line with a count, and the equip lines (`equipPeople`) right after one that give its own group
- * goods, read as that line's equipment.
+ * The line that gives a seat people (`spawnPeople`), and the equip lines (`equipPeople`) right after
+ * one that give its own group goods, read as that line's equipment.
  */
-export type PeopleLine = Extract<ActionLine, { readonly kind: 'spawnPerson' | 'spawnPeople' }>;
+export type PeopleLine = Extract<ActionLine, { readonly kind: 'spawnPeople' }>;
 
-/** The picker's entry of people, and the line it writes: one person, whose count the author changes. */
-export const PEOPLE_ENTRY = 'spawnPeople';
-export const PEOPLE_WRITTEN = 'spawnPerson';
-/** The field a line that gives people reads its count in, which one person's line only implies. */
+/** The field a line that gives people reads its count in. */
 export const COUNT_FIELD = 'count';
 /** The sentence's slot of the goods the equip lines folded into a line that gives people hand out. */
 export const EQUIPMENT_FIELD = 'equipment';
 /** The fewest and the most people one line gives: the game places no more than its cap. */
 export const PEOPLE_COUNT = { min: ONE_PERSON, max: MISSION_SPAWN_HUMANS } as const;
 const EQUIP = 'equipPeople';
-const GROUP_FIELD = 'people';
 const STEP: RuleStep = 'equipment';
 
 export function isPeopleLine(line: ConditionLine | ActionLine): line is PeopleLine {
-  return line.kind === 'spawnPerson' || line.kind === 'spawnPeople';
-}
-
-/** How many people `line` gives: one, or its count; null while the count is unfilled. */
-export function peopleCount(line: PeopleLine): number | null {
-  return line.kind === 'spawnPerson' ? ONE_PERSON : line.count;
-}
-
-/**
- * `line` giving `count` people: the very line while it gives that many already, so a map's line keeps
- * its form until the author changes the count; else one person's line for one and the counted line
- * above, every other field kept.
- */
-export function countedPeople(line: PeopleLine, count: number): PeopleLine {
-  if (peopleCount(line) === count) return line;
-  const { seat, tribe, job, point, people, behavior } = line;
-  const fields = { seat, tribe, job, point, people, behavior };
-  return count === ONE_PERSON
-    ? { kind: 'spawnPerson', ...fields }
-    : { kind: 'spawnPeople', ...fields, count };
+  return line.kind === 'spawnPeople';
 }
 
 /** The group the people of `line` join, or null for none of their own: unfilled, or no group. */
 export function peopleGroup(line: PeopleLine): GroupId | null {
-  return line.people === null || line.people === NO_GROUP ? null : line.people;
+  return line.into === null || line.into === NO_GROUP ? null : line.into;
 }
 
 /** Whether `line` gives a good to group `group`. */
 const equips = (line: ActionLine | undefined, group: GroupId): boolean =>
   line?.kind === EQUIP && line.people === group && line.good !== null;
 
-/** The lines that put people into a group, by the field naming it, beside the lines that give people. */
-const FILLS: ReadonlySet<string> = new Set([
-  'spawnPerson',
-  'spawnPeople',
-  'groupPeopleInArea',
-  'groupPeopleOfSeat',
-]);
+/** The field each line that puts people into a group names it in, the line that gives people among
+ *  them. */
+const FILLS: Readonly<Record<string, string>> = {
+  spawnPeople: 'into',
+  groupPeopleInArea: 'people',
+  groupPeopleOfSeat: 'people',
+};
+/** The field an equip line names its group in. */
+const EQUIPPED_FIELD = 'people';
 
-/** A group a line names in its people field, never the form that stands for no group. */
+/** A group a line puts people into or equips, never the form that stands for no group. */
 function namedGroup(line: ActionLine): GroupId | null {
-  const group = storedIn(line, GROUP_FIELD);
+  const group = storedIn(line, FILLS[line.kind] ?? EQUIPPED_FIELD);
   return typeof group === 'string' && group !== NO_GROUP ? (group as GroupId) : null;
 }
 
@@ -128,7 +106,7 @@ export function ownGroups(script: ScriptDocument): ReadonlySet<GroupId> {
         const group = namedGroup(line);
         if (group === null) continue;
         if (line.kind === EQUIP) of(group).equipped += 1;
-        if (!FILLS.has(line.kind)) continue;
+        if (FILLS[line.kind] === undefined) continue;
         const held = of(group);
         held.fills += 1;
         if (!isPeopleLine(line)) held.peopleOnly = false;
@@ -288,7 +266,7 @@ export function regroupedPeopleRow(
   const equipment = rule.actions
     .slice(index + 1, index + 1 + equips)
     .map((each): ActionLine => (each.kind === EQUIP ? { ...each, people: group } : each));
-  return [{ ...line, people: group }, ...equipment];
+  return [{ ...line, into: group }, ...equipment];
 }
 
 /** An edit of the equipment of a line that gives people, or why it left the script as it was: the
@@ -316,7 +294,7 @@ function withEquipment(
   const given = goods.map((good): ActionLine => ({ kind: EQUIP, people: group, good }));
   const actions = [
     ...rule.actions.slice(0, index),
-    { ...line, people: group },
+    { ...line, into: group },
     ...given,
     ...rule.actions.slice(index + 1 + equips),
   ];

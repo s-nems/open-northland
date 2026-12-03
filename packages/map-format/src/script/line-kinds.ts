@@ -1,9 +1,10 @@
 import type { MissionGoalName, MissionResultName } from '@open-northland/data';
 
 /**
- * The kind a rule's condition is stored as, by the goal the game runs it as. A condition is named as
- * a statement, subject first; one that counts ends in `Count` (heads and things) or `Amount` (goods),
- * then `InArea` where it takes an area. `docs/formats/MISSIONS.md` holds the cross table.
+ * The kind a rule's condition is stored as, by the goal the game runs it as; goals that are one
+ * operation share a kind, whose line picks the goal by its fields (`LINE_PICKS`). A condition is named
+ * as a statement, subject first; one that counts ends in `Count` (heads and things) or `Amount`
+ * (goods), then `InArea` where it takes an area. `docs/formats/MISSIONS.md` holds the cross table.
  */
 export const CONDITION_KINDS = {
   True: 'always',
@@ -28,10 +29,10 @@ export const CONDITION_KINDS = {
   HumansWithHome: 'housedCount',
   HumanAttachedToWorkHouse: 'workerCount',
   NumberOfAnimals: 'animalCount',
-  CheckNumberOfWildAnimals: 'wildAnimalCount',
-  SoldiersDied: 'soldierDeathCount',
-  NumberOfHumansDied: 'deathCount',
-  NumberOfHumansKilled: 'killCount',
+  CheckNumberOfWildAnimals: 'animalCount',
+  SoldiersDied: 'casualtyCount',
+  NumberOfHumansDied: 'casualtyCount',
+  NumberOfHumansKilled: 'casualtyCount',
   GoodsGlobal: 'goodsAmount',
   NumberOfGoodsTraded: 'tradedGoodsAmount',
   GoodsInHouses: 'goodsAmountInBuildingGroup',
@@ -73,8 +74,8 @@ export const CONDITION_KINDS = {
 } as const satisfies Readonly<Record<MissionGoalName, string>>;
 
 /**
- * The kind a rule's action is stored as, by the result the game runs it as. An action is named as an
- * order, verb first; one that sets and clears a state is `set<Thing><State>`.
+ * The kind a rule's action is stored as, by the result the game runs it as, shared as the goals' are.
+ * An action is named as an order, verb first; one that sets and clears a state is `set<Thing><State>`.
  */
 export const ACTION_KINDS = {
   None: 'nothing',
@@ -89,14 +90,14 @@ export const ACTION_KINDS = {
   AllowMap: 'unlockMap',
   StartSubMission: 'travelToMap',
   EndSubMission: 'returnToMainMap',
-  SetHuman: 'spawnPerson',
+  SetHuman: 'spawnPeople',
   SetHumanX: 'spawnPeople',
   SetVehicle: 'spawnVehicle',
   SetHouse: 'spawnBuilding',
   SetAnimal: 'spawnAnimal',
   SetLandscape: 'placeObject',
   SetRandomChestOnPosition: 'dropChest',
-  SetRandomChestOnRandomPos: 'dropChestAnywhere',
+  SetRandomChestOnRandomPos: 'dropChest',
   RemoveHumans: 'removePeople',
   RemoveHumansNearPos: 'removePeopleInArea',
   RemoveVehicles: 'removeVehicles',
@@ -105,11 +106,11 @@ export const ACTION_KINDS = {
   RemoveAnimals: 'removeAnimals',
   RemoveLandscape: 'removeObject',
   RemoveLandscapesInArea: 'removeObjectsInArea',
-  RemoveBlockerLandscapeInArea: 'removeBlockersInArea',
-  RemoveFXWaveLandscapeInArea: 'removeWavesInArea',
-  RemoveFXSmokeLandscapeInArea: 'removeSmokeInArea',
-  RemoveFX1LandscapeInArea: 'removeFogAndWaterfallsInArea',
-  RemoveFX2LandscapeInArea: 'removeFireAndSmokeInArea',
+  RemoveBlockerLandscapeInArea: 'removeObjectsInArea',
+  RemoveFXWaveLandscapeInArea: 'removeObjectsInArea',
+  RemoveFXSmokeLandscapeInArea: 'removeObjectsInArea',
+  RemoveFX1LandscapeInArea: 'removeObjectsInArea',
+  RemoveFX2LandscapeInArea: 'removeObjectsInArea',
   ChangeHumanPlayerId: 'transferPeople',
   ChangeVehiclesPlayerId: 'transferVehicles',
   ChangeHousesPlayerId: 'transferBuildings',
@@ -151,19 +152,19 @@ export const ACTION_KINDS = {
   SetPlayerBehaviourFlag: 'setSeatPeopleBehavior',
   SetHumanBehaviourFlag: 'setPeopleBehavior',
   SetHouseBehaviourFlag: 'setBuildingBehavior',
-  SetImportHumanFlag: 'setPeopleMarked',
+  SetImportHumanFlag: 'setPeopleBehavior',
   SetHumanName: 'namePerson',
   SelectHuman: 'selectPerson',
   HealHumansInArea: 'healPeopleInArea',
   SetHouseExtensionLevel: 'setBuildingLevel',
   SetHouseOverlayState: 'setBuildingOverlay',
   RemoveHPsOfHousesInArea: 'damageBuildingsInArea',
-  RemoveHPsOfHousesInAreaX: 'damageBuildingsInAreaExcept',
+  RemoveHPsOfHousesInAreaX: 'damageBuildingsInArea',
   SetHouseBuildForbiddenArea: 'setBuildBanInArea',
   '1 Open/0 CloseWallGate': 'setGateOpen',
   ExploreArea: 'revealArea',
   SetVertexColor: 'tintArea',
-  SetVertexColorOnLand: 'tintLandInArea',
+  SetVertexColorOnLand: 'tintArea',
   SetWeather: 'setWeather',
   StartEarthQuake: 'startEarthquake',
   PlayCutscene: 'showPage',
@@ -172,7 +173,7 @@ export const ACTION_KINDS = {
   SetGuiMarker: 'setScreenMarker',
   SetImportLandscapeMarker: 'setStorySign',
   SetMapAreaMarker: 'setAreaMarkers',
-  SetMapAreaMarkerMagic: 'setAreaMagicCircle',
+  SetMapAreaMarkerMagic: 'setAreaMarkers',
   InfoClear: 'clearInfoLine',
   InfoShowString: 'showInfoText',
   InfoCountGoodsInArea: 'showInfoGoodsAmountInArea',

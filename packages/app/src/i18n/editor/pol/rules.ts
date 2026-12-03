@@ -546,6 +546,10 @@ export const rules = {
       vehicles: 'grupa wehikułów',
       count: 'ile',
       hitpoints: 'punkty zdrowia',
+      into: 'grupa',
+      except: 'oszczędzona grupa',
+      tally: 'kogo liczyć',
+      objects: 'obiekty',
       limit: 'najwyżej',
       species: 'gatunek',
       age: 'wiek',
@@ -655,20 +659,27 @@ export const rules = {
       seatMet: 'gracz {seer} spotkał już gracza {seen}',
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
-      soldierDeathCount: plural(
-        'zginął już co najmniej {count} żołnierz gracza {seat}',
-        'zginęło już co najmniej {count} żołnierzy gracza {seat}',
-        'zginęło już co najmniej {count} żołnierzy gracza {seat}',
-      ),
       animalsGone: 'w grupie zwierząt {animals} nie ma żywego zwierzęcia',
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
       jobDiscovered: 'gracz {seat} ma odkryty zawód {job}[ (plemię: {tribe})]',
       goodProducible: 'gracz {seat} może wytwarzać towar {good}[ (plemię: {tribe})]',
-      deathCount: plural(
-        'zginął już co najmniej {count} człowiek gracza {seat}',
-        'zginęło już co najmniej {count} ludzi gracza {seat}',
-        'zginęło już co najmniej {count} ludzi gracza {seat}',
-      ),
+      casualtyCount: {
+        peopleLost: plural(
+          'zginął już co najmniej {count} człowiek gracza {seat}',
+          'zginęło już co najmniej {count} ludzi gracza {seat}',
+          'zginęło już co najmniej {count} ludzi gracza {seat}',
+        ),
+        soldiersLost: plural(
+          'zginął już co najmniej {count} żołnierz gracza {seat}',
+          'zginęło już co najmniej {count} żołnierzy gracza {seat}',
+          'zginęło już co najmniej {count} żołnierzy gracza {seat}',
+        ),
+        peopleKilled: plural(
+          'gracz {seat} zabił już co najmniej {count} człowieka',
+          'gracz {seat} zabił już co najmniej {count} ludzi',
+          'gracz {seat} zabił już co najmniej {count} ludzi',
+        ),
+      },
       animalsRevealed: 'zwierzę z grupy {animals} stoi na terenie odkrytym przez gracza {seat}',
       tradedGoodsAmount: plural(
         'kupcy gracza {seat} odebrali już od gracza {partner} co najmniej {amount} sztukę towaru',
@@ -680,7 +691,6 @@ export const rules = {
         'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
         'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
       ),
-      wildAnimalCount: wildAnimals('na mapie'),
       randomTimePassed: 'minął losowy czas (od {half} do niespełna {seconds}), odkąd tę regułę włączono',
       ruleActive: 'reguła {rule} jest włączona (czeka na swoje warunki)',
       animalCount: {
@@ -691,11 +701,6 @@ export const rules = {
         ),
         wild: wildAnimals('na mapie'),
       },
-      killCount: plural(
-        'gracz {seat} zabił już co najmniej {count} człowieka',
-        'gracz {seat} zabił już co najmniej {count} ludzi',
-        'gracz {seat} zabił już co najmniej {count} ludzi',
-      ),
       peopleOnLand: 'ktoś z grupy {people} jest na tym samym lądzie co punkt {point}',
       ruleLastHeld: 'reguła {rule} już zadziałała',
       soldierCountInArea: plural(
@@ -736,8 +741,6 @@ export const rules = {
     },
     results: {
       nothing: 'nic nie rób',
-      spawnPerson:
-        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
       spawnVehicle: {
         on: 'gracz {seat} dostaje: {vehicleType} z dowódcą w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
         off: 'gracz {seat} dostaje: {vehicleType} w punkcie {point}[, plemię: {tribe}][, grupa: {vehicles}]',
@@ -797,10 +800,6 @@ export const rules = {
       transferVehicles:
         'gracz {seat} przejmuje wehikuły z grupy {vehicles}, a załogi zostają przy dawnym właścicielu',
       transferBuildings: 'gracz {seat} przejmuje budynki z grupy {buildings}',
-      setPeopleMarked: {
-        on: 'pokaż znacznik nad głowami ludzi z grupy {people}',
-        off: 'ukryj znacznik nad głowami ludzi z grupy {people}',
-      },
       discoverJob: 'gracz {seat} dostaje odkrycie zawodu: {job}[, plemię: {tribe}]',
       discoverHouseType: 'gracz {seat} dostaje odkrycie budynku: {houseType}[, plemię: {tribe}]',
       switchOffAllRules: 'wyłącz wszystkie reguły',
@@ -813,7 +812,6 @@ export const rules = {
         on: 'zablokuj zmianę stosunku między graczami {a} i {b}',
         off: 'odblokuj zmianę stosunku między graczami {a} i {b}',
       },
-      removeWavesInArea: 'usuń fale z obszaru {area}',
       setGateOpen: {
         on: 'otwórz bramę gracza {seat} w punkcie {point}',
         off: 'zamknij bramę gracza {seat} w punkcie {point}',
@@ -826,8 +824,9 @@ export const rules = {
       setPeopleBehavior: {
         on: 'grupa {people} dostaje zachowanie: {behavior}',
         off: 'grupa {people} traci zachowanie: {behavior}',
+        marked: 'pokaż znacznik nad głowami ludzi z grupy {people}',
+        unmarked: 'ukryj znacznik nad głowami ludzi z grupy {people}',
       },
-      dropChestAnywhere: 'połóż skrzynię w losowym miejscu mapy, zawartość, jedno z: {chestContents}',
       removePeopleInArea: 'usuń wszystkich ludzi z obszaru {area}',
       stopPeople: 'zatrzymaj wszystkich idących ludzi gracza {seat}',
       spawnAnimal:
@@ -861,8 +860,18 @@ export const rules = {
       },
       groupPeopleInArea: 'ludzie gracza {seat} w obszarze {area} trafiają do grupy {people}',
       groupPeopleOfSeat: 'wszyscy ludzie gracza {seat} trafiają do grupy {people}',
-      tintArea: 'zabarw ziemię w obszarze {area}, barwa: {tint}',
-      removeObjectsInArea: 'usuń wszystkie obiekty z obszaru {area}',
+      tintArea: {
+        all: 'zabarw ziemię w obszarze {area}, barwa: {tint}',
+        land: 'zabarw sam ląd (bez wody) w obszarze {area}, barwa: {tint}',
+      },
+      removeObjectsInArea: {
+        all: 'usuń wszystkie obiekty z obszaru {area}',
+        blockers: 'usuń niewidoczne blokady z obszaru {area}',
+        waves: 'usuń fale z obszaru {area}',
+        smoke: 'usuń dym z obszaru {area}',
+        fogAndWaterfalls: 'usuń mgłę i wodospady z obszaru {area}',
+        fireAndSmoke: 'usuń ogień i dym z obszaru {area}',
+      },
       teleportSeatFromArea:
         'przenieś od razu (bez marszu) ludzi i wehikuły gracza {seat} z obszaru {area} do punktu {destination}, najwyżej: ludzie {mostPeople}, wehikuły {mostVehicles}',
       setBuildingLevel:
@@ -895,27 +904,18 @@ export const rules = {
         seat: `gracz {seat} widzi w wierszu informacji {infoLine}: {text}, gdzie %d to bieżąca liczba zwierząt gatunku {species} w obszarze {area}${SECOND}`,
         every: `każdy gracz widzi w wierszu informacji {infoLine}: {text}, gdzie %d to bieżąca liczba zwierząt gatunku {species} w obszarze {area}${SECOND}`,
       },
-      removeSmokeInArea: 'usuń dym z obszaru {area}',
       transferAnimalsInArea: {
         seats: 'gracz {to} przejmuje zwierzęta gracza {from} z obszaru {area}: {limit} {species}',
         fromWild: 'gracz {to} oswaja dzikie zwierzęta z obszaru {area}: {limit} {species}',
       },
       damageBuildingsInArea: plural(
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}',
+        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
+        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}[, poza grupą {except}]',
       ),
-      removeBlockersInArea: 'usuń niewidoczne blokady z obszaru {area}',
-      removeFogAndWaterfallsInArea: 'usuń mgłę i wodospady z obszaru {area}',
-      removeFireAndSmokeInArea: 'usuń ogień i dym z obszaru {area}',
       moveCamera: 'przesuń kamerę do punktu {point}',
       spawnPeople:
-        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {people}][, zachowanie: {behavior}]',
-      damageBuildingsInAreaExcept: plural(
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
-        'odbierz {hitpoints} pkt zdrowia budynkom gracza {seat} w obszarze {area}, poza grupą {buildings}',
-      ),
+        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {into}][, zachowanie: {behavior}]',
       setBuildingOverlay: {
         on: 'pokaż nakładkę {overlay} na budynkach z grupy {buildings}',
         off: 'ukryj nakładkę {overlay} na budynkach z grupy {buildings}',
@@ -954,21 +954,21 @@ export const rules = {
         on: 'postaw znak fabularny w punkcie {point}',
         off: 'usuń znaki fabularne z punktu {point}',
       },
-      tintLandInArea: 'zabarw sam ląd (bez wody) w obszarze {area}, barwa: {tint}',
       groupVehiclesOnLand:
         'wehikuły gracza {seat} na tym samym lądzie co punkt {point} trafiają do grupy {vehicles}',
       regroupVehicles: {
         group: 'wehikuły z grupy {vehicles} przechodzą do grupy {toVehicles}',
         leave: 'wehikuły z grupy {vehicles} wychodzą ze swojej grupy',
       },
-      dropChest: 'połóż skrzynię przy punkcie {point}, zawartość, jedno z: {chestContents}',
-      setAreaMarkers: {
-        on: 'otocz obszar {area} kręgiem znaczników[, co {step}. znacznik]',
-        off: 'usuń krąg znaczników wokół obszaru {area}[, co {step}. znacznik]',
+      dropChest: {
+        point: 'połóż skrzynię przy punkcie {point}, zawartość, jedno z: {chestContents}',
+        anywhere: 'połóż skrzynię w losowym miejscu mapy, zawartość, jedno z: {chestContents}',
       },
-      setAreaMagicCircle: {
-        on: 'otocz obszar {area} magicznym kręgiem[, co {step}. znacznik]',
-        off: 'usuń magiczny krąg wokół obszaru {area}[, co {step}. znacznik]',
+      setAreaMarkers: {
+        plainOn: 'otocz obszar {area} kręgiem znaczników[, co {step}. znacznik]',
+        plainOff: 'usuń krąg znaczników wokół obszaru {area}[, co {step}. znacznik]',
+        magicOn: 'otocz obszar {area} magicznym kręgiem[, co {step}. znacznik]',
+        magicOff: 'usuń magiczny krąg wokół obszaru {area}[, co {step}. znacznik]',
       },
     },
     shortcuts: {
@@ -1114,7 +1114,7 @@ export const rules = {
         inhabitantCount: 'ludność osadnicy mieszkańcy populacja',
         soldierCount: 'wojsko armia wojownik wojownicy żołnierze',
         peopleGone: 'zginie zginął zginęli ginie umiera umarł umrze śmierć zabij zabity martwy bohater',
-        deathCount: 'straty polegli zginęło zabitych ginie umiera',
+        casualtyCount: 'straty polegli zginęło zabitych ginie umiera',
         seatInArea: 'dotrze dotarł wejdzie wszedł dojdzie doszedł',
         peopleInArea: 'dotrze dotarł wejdzie eskorta dojdzie doszedł',
         buildingCount: 'zbudował postawił budowa zbuduj',

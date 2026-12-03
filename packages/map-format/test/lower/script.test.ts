@@ -76,7 +76,7 @@ describe('lowerScript, rules', () => {
               tribe: 'viking',
               job: 'soldier',
               point: 'p1',
-              people: 'none',
+              into: 'none',
               behavior: [],
               count: 8,
             },
@@ -101,7 +101,8 @@ describe('lowerScript, rules', () => {
       goals: [
         { opcode: 'FindPosByHumans', humanId: 200, point: { hx: 120, hy: 88 }, range: 10 },
         { opcode: 'BuildHumans', player: 0, job: name('soldier'), amount: 4, humanId: 12345 },
-        { opcode: 'NumberOfAnimals', player: 20, tribe: name('bears'), amount: 2 },
+        // The wild animals' count is the goal of its own.
+        { opcode: 'CheckNumberOfWildAnimals', tribe: name('bears'), amount: 2 },
         // Original behavior: the line reads the victim first, under its second player.
         { opcode: 'PlayerAttackedByPlayer', otherPlayer: 1, player: 2 },
         { opcode: 'False' },

@@ -15,7 +15,7 @@ describe('picker examples', () => {
   });
 
   it('names a species where a line asks for an animal kind, and the example things by their kind', () => {
-    expect(example(entryExample({ table: 'goals', kind: 'wildAnimalCount' }, context))).toContain(
+    expect(example(entryExample({ table: 'goals', kind: 'animalCount' }, context))).toContain(
       'species=tribe:wolves',
     );
     expect(example(entryExample({ table: 'goals', kind: 'vehiclesInArea' }, context))).toBe(

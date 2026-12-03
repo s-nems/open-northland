@@ -1942,7 +1942,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "soldierDeathCount"
+                            "const": "casualtyCount"
                           },
                           "seat": {
                             "anyOf": [
@@ -1963,9 +1963,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "tally": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.casualtyTally"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
-                        "required": ["kind", "seat", "count"],
+                        "required": ["kind", "seat", "count", "tally"],
                         "additionalProperties": false
                       },
                       {
@@ -2107,37 +2117,6 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "deathCount"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "count": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "count"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
                             "const": "animalsRevealed"
                           },
                           "seat": {
@@ -2251,7 +2230,17 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "wildAnimalCount"
+                            "const": "animalCount"
+                          },
+                          "seat": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.wildSeat"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "species": {
                             "anyOf": [
@@ -2274,7 +2263,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "species", "count"],
+                        "required": ["kind", "seat", "species", "count"],
                         "additionalProperties": false
                       },
                       {
@@ -2317,78 +2306,6 @@
                           }
                         },
                         "required": ["kind", "rule"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "animalCount"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.wildSeat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "species": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "count": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Amount"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "species", "count"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "killCount"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "count": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "count"],
                         "additionalProperties": false
                       },
                       {
@@ -2970,7 +2887,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "spawnPerson"
+                            "const": "spawnPeople"
                           },
                           "seat": {
                             "anyOf": [
@@ -3012,7 +2929,7 @@
                               }
                             ]
                           },
-                          "people": {
+                          "into": {
                             "anyOf": [
                               {
                                 "$ref": "#/$defs/line.newPeople"
@@ -3031,9 +2948,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "count": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/Count"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
-                        "required": ["kind", "seat", "tribe", "job", "point", "people", "behavior"],
+                        "required": ["kind", "seat", "tribe", "job", "point", "into", "behavior", "count"],
                         "additionalProperties": false
                       },
                       {
@@ -4062,7 +3989,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "setPeopleMarked"
+                            "const": "setPeopleBehavior"
                           },
                           "people": {
                             "anyOf": [
@@ -4074,11 +4001,21 @@
                               }
                             ]
                           },
-                          "marked": {
+                          "behavior": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.personTraits"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "active": {
                             "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "people", "marked"],
+                        "required": ["kind", "people", "behavior", "active"],
                         "additionalProperties": false
                       },
                       {
@@ -4418,7 +4355,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "removeWavesInArea"
+                            "const": "removeObjectsInArea"
                           },
                           "area": {
                             "anyOf": [
@@ -4429,9 +4366,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "objects": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.removalObjects"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
-                        "required": ["kind", "area"],
+                        "required": ["kind", "area", "objects"],
                         "additionalProperties": false
                       },
                       {
@@ -4528,41 +4475,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "setPeopleBehavior"
-                          },
-                          "people": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.peopleOrUntagged"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "behavior": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.personTraits"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "active": {
-                            "type": ["boolean", "null"]
-                          }
-                        },
-                        "required": ["kind", "people", "behavior", "active"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "dropChestAnywhere"
+                            "const": "dropChest"
                           },
                           "chestContents": {
                             "anyOf": [
@@ -4573,9 +4486,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "point": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.pointOrAnywhere"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
-                        "required": ["kind", "chestContents"],
+                        "required": ["kind", "chestContents", "point"],
                         "additionalProperties": false
                       },
                       {
@@ -5108,30 +5031,12 @@
                                 "type": "null"
                               }
                             ]
-                          }
-                        },
-                        "required": ["kind", "area", "tint"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeObjectsInArea"
                           },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          "landOnly": {
+                            "type": ["boolean", "null"]
                           }
                         },
-                        "required": ["kind", "area"],
+                        "required": ["kind", "area", "tint", "landOnly"],
                         "additionalProperties": false
                       },
                       {
@@ -5618,27 +5523,6 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "removeSmokeInArea"
-                          },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "area"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
                             "const": "transferAnimalsInArea"
                           },
                           "from": {
@@ -5731,22 +5615,11 @@
                                 "type": "null"
                               }
                             ]
-                          }
-                        },
-                        "required": ["kind", "seat", "area", "hitpoints"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeBlockersInArea"
                           },
-                          "area": {
+                          "except": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/AreaId"
+                                "$ref": "#/$defs/line.newPeople"
                               },
                               {
                                 "type": "null"
@@ -5754,49 +5627,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "area"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeFogAndWaterfallsInArea"
-                          },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "area"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "removeFireAndSmokeInArea"
-                          },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "area"],
+                        "required": ["kind", "seat", "area", "hitpoints", "except"],
                         "additionalProperties": false
                       },
                       {
@@ -5818,138 +5649,6 @@
                           }
                         },
                         "required": ["kind", "point"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "spawnPeople"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "tribe": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "job": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Label"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "point": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/PointId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "people": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.newPeople"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "behavior": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.personTraits"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "count": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "tribe", "job", "point", "people", "behavior", "count"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "damageBuildingsInAreaExcept"
-                          },
-                          "seat": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Seat"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "hitpoints": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "buildings": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/GroupId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "seat", "area", "hitpoints", "buildings"],
                         "additionalProperties": false
                       },
                       {
@@ -6221,37 +5920,6 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "tintLandInArea"
-                          },
-                          "area": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "tint": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "area", "tint"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
                             "const": "groupVehiclesOnLand"
                           },
                           "seat": {
@@ -6324,37 +5992,6 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "dropChest"
-                          },
-                          "chestContents": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.chestContents"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "point": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/PointId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "chestContents", "point"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
                             "const": "setAreaMarkers"
                           },
                           "area": {
@@ -6379,35 +6016,11 @@
                                 "type": "null"
                               }
                             ]
-                          }
-                        },
-                        "required": ["kind", "area", "placed", "step"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "setAreaMagicCircle"
                           },
-                          "area": {
+                          "style": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/AreaId"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "placed": {
-                            "type": ["boolean", "null"]
-                          },
-                          "step": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/Count"
+                                "$ref": "#/$defs/line.markerStyle"
                               },
                               {
                                 "type": "null"
@@ -6415,7 +6028,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "area", "placed", "step"],
+                        "required": ["kind", "area", "placed", "step", "style"],
                         "additionalProperties": false
                       },
                       {
@@ -8485,6 +8098,10 @@
         }
       ]
     },
+    "line.casualtyTally": {
+      "type": "string",
+      "enum": ["peopleLost", "soldiersLost", "peopleKilled"]
+    },
     "line.chestContents": {
       "minItems": 0,
       "type": "array",
@@ -8559,6 +8176,10 @@
       "minimum": 0,
       "maximum": 9
     },
+    "line.markerStyle": {
+      "type": "string",
+      "enum": ["plain", "magicCircle"]
+    },
     "line.newPeople": {
       "anyOf": [
         {
@@ -8619,6 +8240,17 @@
       "maxItems": 4096,
       "x-checks": ["names a bit twice"]
     },
+    "line.pointOrAnywhere": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointId"
+        },
+        {
+          "type": "string",
+          "const": "anywhere"
+        }
+      ]
+    },
     "line.pointOrClear": {
       "anyOf": [
         {
@@ -8629,6 +8261,10 @@
           "const": "clear"
         }
       ]
+    },
+    "line.removalObjects": {
+      "type": "string",
+      "enum": ["all", "blockers", "waves", "smoke", "fogAndWaterfalls", "fireAndSmoke"]
     },
     "line.weather": {
       "type": "string",

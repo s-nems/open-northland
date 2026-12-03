@@ -21,7 +21,7 @@ const spawn = {
   tribe: 'viking',
   job: 'smith',
   point: 'p1',
-  people: 'none',
+  into: 'none',
   behavior: [] as never[],
   count: 8,
 } as const satisfies ActionLine;
@@ -45,23 +45,23 @@ describe('line sentences', () => {
   it('hides an optional part at its neutral value and shows it otherwise', () => {
     expect(optionalParts(resultSentence(spawn, context))).toEqual([
       ['tribe', false],
-      ['people', false],
+      ['into', false],
       ['behavior', false],
     ]);
     const changed = resultSentence(
-      { ...spawn, tribe: 'frank', people: 'g1', behavior: ['walksSlowly'] },
+      { ...spawn, tribe: 'frank', into: 'g1', behavior: ['walksSlowly'] },
       context,
     );
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behavior=walksslowly count=8',
+      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" into="Wave" behavior=walksslowly count=8',
     );
   });
 
   it('shows an optional part whose reference was emptied, as a gap', () => {
-    const parts = resultSentence({ ...spawn, people: null }, context);
-    expect(optionalParts(parts)).toContainEqual(['people', true]);
-    expect(sentenceText(parts)).toContain('people=…');
+    const parts = resultSentence({ ...spawn, into: null }, context);
+    expect(optionalParts(parts)).toContainEqual(['into', true]);
+    expect(sentenceText(parts)).toContain('into=…');
   });
 
   it('hides a tribe beside a seat that is not filled yet', () => {
@@ -75,7 +75,7 @@ describe('line sentences', () => {
     expect(result({ ...weather, density: 5000 })).toContain('(snow)');
     // A density counts hundredths of the full one in hundreds.
     expect(result({ ...weather, density: 5000 })).toContain('density=50%');
-    const tint = { kind: 'tintArea', area: 'a1', tint: 53 } as const;
+    const tint = { kind: 'tintArea', area: 'a1', tint: 53, landOnly: false } as const;
     expect(result(tint)).toContain('tint=tint 53');
     expect(result({ ...tint, tint: 0 })).toContain('tint=no tint');
     const handover = {
@@ -144,10 +144,11 @@ describe('line sentences', () => {
     expect(result({ ...animal, behavior: ['neverBreeds', 'takesNoDamage'] })).toContain(
       'behavior=neverbreeds, takesnodamage',
     );
-    expect(result({ kind: 'dropChestAnywhere', chestContents: ['soldiers', 'goods', 'potions'] })).toBe(
-      'dropChestAnywhere chestContents=soldiers, goods, potions',
+    const chest = { kind: 'dropChest', point: 'anywhere' } as const;
+    expect(result({ ...chest, chestContents: ['soldiers', 'goods', 'potions'] })).toBe(
+      'dropChest chestContents=soldiers, goods, potions point=anywhere (anywhere)',
     );
-    expect(result({ kind: 'dropChestAnywhere', chestContents: [] })).toContain('chestContents=none');
+    expect(result({ ...chest, chestContents: [] })).toContain('chestContents=none');
   });
 
   it("takes a building's level, a sound's name and a separate map's numbers", () => {
@@ -191,7 +192,7 @@ describe('line sentences', () => {
 
   it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
     expect(sentenceText(entrySentence({ table: 'results', kind: 'spawnPeople' }, context))).toBe(
-      'spawnPerson seat=… job=… point=… count=1',
+      'spawnPeople seat=… job=… point=… count=1',
     );
     expect(sentenceText(entrySentence({ table: 'shortcuts', kind: 'unlockHouse' }, context))).toBe(
       'unlockHouse seat=… houseType=…',

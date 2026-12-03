@@ -19,21 +19,20 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { actionRowSentence } from '../../../src/rules/sentences/rule.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
-import { filledSlot } from '../../../src/rules/slots.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
-const one: ActionLine = {
-  kind: 'spawnPerson',
+const one = {
+  kind: 'spawnPeople',
   seat: 0,
   tribe: 'viking',
   job: 'soldier_sword_short',
   point: 'p1',
-  people: 'none',
+  into: 'none',
   behavior: [],
-};
-const ten = (people: string): ActionLine =>
-  ({ ...one, kind: 'spawnPeople', people, count: 10 }) as ActionLine;
+  count: 1,
+} as const satisfies ActionLine;
+const ten = (into: string): ActionLine => ({ ...one, into, count: 10 }) as ActionLine;
 const equip = (people: string, good: string): ActionLine =>
   ({ kind: 'equipPeople', people, good }) as ActionLine;
 const won: ActionLine = { kind: 'winMatch', seat: 0 };
@@ -62,29 +61,6 @@ const actionsOf = (script: ScriptDocument) => ruleOf(script, 'r4').actions;
 const rows = (script: ScriptDocument) =>
   actionRows(actionsOf(script), ownGroups(script)).map(({ index, count }) => [index, count]);
 const slotOfLine = (line: ActionLine) => ({ list: 'actions', line }) as const;
-const seatTribe = { seatTribe: () => 'viking' };
-
-describe('a line that gives people', () => {
-  it('switches between one person and a count without losing its other slots', () => {
-    const counted = filledSlot(slotOfLine(one), { count: 10 }, seatTribe).line;
-    expect(counted).toEqual({ ...one, kind: 'spawnPeople', count: 10 });
-    expect(filledSlot(slotOfLine(counted), { count: 1 }, seatTribe).line).toEqual(one);
-    // A map's counted line of one keeps its form until the author changes the count.
-    const kept = { ...counted, count: 1 } as ActionLine;
-    expect(filledSlot(slotOfLine(kept), { count: 1 }, seatTribe).line).toEqual(kept);
-  });
-
-  it('keeps its equipment after it when its count changes it into the other line', () => {
-    const script = withActions([won, ten('g9'), equip('g9', 'mail')]);
-    const single = filledSlot(slotOfLine(ten('g9')), { count: 1 }, seatTribe);
-    const next = setLine(script, 'r4', 1, single).script;
-    expect(actionsOf(next)).toEqual([won, { ...one, people: 'g9' }, equip('g9', 'mail')]);
-    expect(rows(next)).toEqual([
-      [0, 1],
-      [1, 2],
-    ]);
-  });
-});
 
 describe('the equipment of a line that gives people', () => {
   it('folds the equip lines right after the one line that gives its own group people, as a map opens', () => {
@@ -126,7 +102,7 @@ describe('the equipment of a line that gives people', () => {
     }));
     expect(rows(elsewhere).map(([, count]) => count)).toEqual([1, 1]);
     // An equip line a line stands between, as an original map's script holds them, stays a line too.
-    expect(rows(withActions([{ ...one, people: 'g9' }, named, equip('g9', 'mead')]))).toEqual([
+    expect(rows(withActions([{ ...one, into: 'g9' }, named, equip('g9', 'mead')]))).toEqual([
       [0, 1],
       [1, 1],
       [2, 1],
@@ -134,21 +110,21 @@ describe('the equipment of a line that gives people', () => {
   });
 
   it("deletes and moves a line of a shared group alone, leaving the other people's goods", () => {
-    const script = withActions([{ ...one, people: 'g9' }, ten('g9'), equip('g9', 'mead')]);
+    const script = withActions([{ ...one, into: 'g9' }, ten('g9'), equip('g9', 'mead')]);
     expect(actionsOf(deleteLine(script, 'r4', 'actions', 1).script)).toEqual([
-      { ...one, people: 'g9' },
+      { ...one, into: 'g9' },
       equip('g9', 'mead'),
     ]);
     expect(actionsOf(moveAction(script, 'r4', 1, 0).script)).toEqual([
       ten('g9'),
-      { ...one, people: 'g9' },
+      { ...one, into: 'g9' },
       equip('g9', 'mead'),
     ]);
   });
 
   it('moves a line down or up past equip lines that stand apart from the line of their group', () => {
     const apart = withActions([
-      { ...one, people: 'g9' },
+      { ...one, into: 'g9' },
       won,
       equip('g9', 'mead'),
       equip('g9', 'amulet'),
@@ -156,7 +132,7 @@ describe('the equipment of a line that gives people', () => {
     ]);
     // „↓” on the second line puts it after the next row, counted without it; „↑” before the one above.
     expect(actionsOf(moveAction(apart, 'r4', 1, 2).script).map((line) => line.kind)).toEqual([
-      'spawnPerson',
+      'spawnPeople',
       'equipPeople',
       'winMatch',
       'equipPeople',
@@ -191,7 +167,7 @@ describe('the equipment of a line that gives people', () => {
     expect(group.kind).toBe('people');
     expect(actionsOf(model.main.script)).toEqual([
       won,
-      { ...one, people: group.id },
+      { ...one, into: group.id },
       equip(group.id, 'mail'),
       equip(group.id, 'mead'),
       equip(group.id, 'mead'),

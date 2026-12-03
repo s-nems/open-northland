@@ -19,6 +19,7 @@ export const slots = {
   keep: 'nur zählen, ohne Gruppe',
   noGroup: 'ohne Gruppe',
   clearMarker: 'nirgends: Markierung entfernen',
+  anywhere: 'irgendwo: eine zufällige Stelle der Karte',
   all: 'alle',
   newGroup: 'Neue Gruppe',
   groupSubtitle: 'Die Nummer der Gruppe im Skript vergibt der Editor selbst.',

@@ -590,9 +590,12 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   fields naming it.
 - Every kind except `never` and `equipPeople` stands for an original goal or result
   (`groupPeopleInArea` for two). `CloseMap` has no kind (`RESULTS_NOT_RUN`).
-- A kind of several goals or results lowers to the one its line picks (`GOAL_PICKS`, `RESULT_PICKS`):
-  by the value of a field no goal or result reads, or by the kind of group a field names. An alias is
-  only imported: `groupPeopleInArea` lowers as `ChangeHumanObjectIdInArea` and is imported from
+- A kind of several goals or results lowers to the first one its line's values pick (`GOAL_PICKS`,
+  `RESULT_PICKS`): by a field no goal or result reads, by a named form or value of a field, or by the
+  kind of group a field names. The import stores those values, so a line converts back to the opcode
+  it came from. `removeObjectsInArea` of `objects: 'all'` lowers its `range` plus one, so every removal
+  clears the circle its area draws ([MISSIONS.md](MISSIONS.md) result 69). An alias is only imported:
+  `groupPeopleInArea` lowers as `ChangeHumanObjectIdInArea` and is imported from
   `ChangeMissionIdOfHumanInRange` too.
 - A condition is a statement, subject first; counting ones end in `Count` (heads, things) or `Amount`
   (goods), then `InArea`. An action is an order, verb first; set and clear is `set<Thing><State>` with
@@ -606,13 +609,14 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `seat`; `wildSeat`; `everySeat` | seat 0..15; or `'wild'`, the owner of wild animals; or `'every'` | the seat; named forms 20 |
 | `tribe`, `job`, `vehicleType`, `good`, `houseType` | content slug | type id, joined at load |
 | `house`; `landscape` | `[GfxHouse]` EditName with the line's `level`; `[GfxLandscape]` EditName | |
-| `point`; `pointOrClear` | point id; or `'clear'` (removes a marker) | its node |
+| `point`; `pointOrClear`; `pointOrAnywhere` | point id; or `'clear'` (removes a marker); or `'anywhere'` (a random free place) | its node; `'anywhere'` picks the result that reads none |
 | `area`; `areaOrWholeMap` | area id; or `'wholeMap'`, the only way to reveal everything | node and range |
 | `square` | square id | node and range |
 | `people`, `vehicles`, `buildings`, `animals` | group id | group number |
 | `peopleOrUntagged` | people group id, or `'untagged'`: every person in no group, where the game reads that | group number; 0 |
 | `newPeople`, `newVehicles`, `newBuildings`, `newAnimals` | group id receiving what the line makes, counts or renumbers, or `'none'`: no group, removed from any | group number; 0 |
 | `newPeopleOrKeep` | as `newPeople`, or `'keep'`: count without regrouping | 12345 for `'keep'` |
+| `buildingsOrNone` | buildings group id, or `'none'`: no group spared | group number; `'none'` picks the result that spares none |
 | `rule`, `text`, `page`, `tribute`, `signal` | id | rule index in run order; the id's `n`; the slot |
 | `map`; `separateMap` | sub-map id or `{ campaign, mission }`; only the pair, 32-bit integers, `campaign` never 2147483647 | "World build" |
 | `stance` | `'friend' \| 'neutral' \| 'enemy'` | the state |
@@ -624,11 +628,14 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `integer` | 32-bit signed | |
 | `limit` | 1..2147483647 or `'all'` | `'all'` 0 |
 | `weather` | `'rain' \| 'snow'` | flag, true for snow |
+| `casualtyTally` | `'peopleLost' \| 'soldiersLost' \| 'peopleKilled'` | picks the goal |
+| `markerStyle` | `'plain' \| 'magicCircle'` | picks the result |
+| `removalObjects` | `'all' \| 'blockers' \| 'waves' \| 'smoke' \| 'fogAndWaterfalls' \| 'fireAndSmoke'` | picks the result |
 | `density` | 0..10000 in steps of 100 (the game reads whole hundredths); 0 clears | divided by 100 |
 | `landscapeSize` | 0..255; 0 clears the point | |
 | `marker`, `infoLine` | 0..9, 0..4 | |
 
-Named forms (`'untagged'`, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`) are never numbers or places
+Named forms (`'untagged'`, `'none'`, `'keep'`, `'wholeMap'`, `'clear'`, `'anywhere'`) are never numbers or places
 with special coordinates: an `area` of range 0 or on the first row reveals that area, and a marker
 sent to node (0, 0) stands there. Original behavior: the original says both with zeros.
 
@@ -640,13 +647,15 @@ Fields with a meaning their name does not give:
 | `setStance`, `stanceIs` | `from`, `to` | seat whose stance it is; seat it is toward |
 | `openTribute` | `from`, `to` | payer; payee |
 | `showPage` | `current` | page becomes the one the book opens on |
-| `set*Behavior`, `setStorySign`, `setAreaMarkers`, `setAreaMagicCircle` | `active`, `placed` | state after the line; false removes |
-| `setAreaMarkers`, `setAreaMagicCircle` | `step` | every which ring step takes a marker |
+| `casualtyCount` | `tally` | people of the seat who died, its soldiers who died, or people it killed |
+| `set*Behavior`, `setStorySign`, `setAreaMarkers` | `active`, `placed` | state after the line; false removes |
+| `setAreaMarkers` | `step`, `style` | every which ring step takes a marker; plain markers or a magic circle |
+| `damageBuildingsInArea` | `except` | buildings group the damage spares |
 | `selectPerson` | `followOnly` | camera follows without selecting |
 | `addGoodsInArea`, `removeGoodsInArea` | `housesFirst` | to or from the seat's houses first; `seat` matters only then |
 | `spawnAnimal` | `age` | `adult_animal` or `baby_animal` |
 | `placeObject` | `size`, `force` | size, 0 clears the point; replace what stands there |
-| `tintArea`, `tintLandInArea` | `tint` | row of the pack's `vertexcolors` palette |
+| `tintArea` | `tint`, `landOnly` | row of the pack's `vertexcolors` palette; tint the land cells alone |
 | `endMapWithFilm` | `film` | campaign film number |
 | `playSound` | `sound` | logic sound type of the pack's sound bank |
 | `setBuildingOverlay` | `overlay` | the house's overlay slot |
@@ -707,13 +716,12 @@ MISSIONS.md's goal and result tables give.
     order: placed units in `units` order, then rule placements in placing order.
 14. **Caps per line.** 20 people moved (`teleportPeople`, `teleportSeatFromArea`), 20 vehicles moved
     (`teleportSeatFromArea`), 50 vehicles removed (`removeVehiclesCapped`), 500 people placed
-    (`spawnPerson`, `spawnPeople`), 100 buildings damaged (`damageBuildingsInArea`,
-    `damageBuildingsInAreaExcept`), 10 levels changed (`setBuildingLevel`), 50 animals handed over
-    (`transferAnimalsInArea`, `limit: 'all'` = 50). A tribute demands at most 5 goods; a sixth does
-    nothing.
+    (`spawnPeople`), 100 buildings damaged (`damageBuildingsInArea`), 10 levels changed
+    (`setBuildingLevel`), 50 animals handed over (`transferAnimalsInArea`, `limit: 'all'` = 50). A
+    tribute demands at most 5 goods; a sixth does nothing.
 15. **Counting conditions** hold when the tally reaches `count` or `amount`. `personCount`,
     `buildingCount`, `vehicleCount`, `inhabitantCount`, `soldierCount`, `housedCount`, `workerCount`,
-    `wildAnimalCount`, `animalCount` and `animalCountInArea` take `count` ≥ 1 (Original behavior: they
+    `animalCount` and `animalCountInArea` take `count` ≥ 1 (Original behavior: they
     need one match even when asked for none). Asked for 0, `goodsAmountInBuildingGroup` and
     `goodsAmountInVehicleGroup` still need one group member, and `goodsAmount` one seat building that
     can hold the good. Every other counting condition holds at once.

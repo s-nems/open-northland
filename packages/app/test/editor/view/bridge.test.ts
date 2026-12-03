@@ -287,9 +287,12 @@ describe('the bridge from the map model to the view', () => {
     await bridge.idle();
     expect(told).toEqual([]);
     expect(lags).toEqual([]);
-    model.setDocument(null, 'script', withRule(model, [{ kind: 'tintArea', area: 'a1', tint: 53 }]), [
-      'rules',
-    ]);
+    model.setDocument(
+      null,
+      'script',
+      withRule(model, [{ kind: 'tintArea', area: 'a1', tint: 53, landOnly: false }]),
+      ['rules'],
+    );
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['world']);
