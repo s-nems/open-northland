@@ -1093,6 +1093,7 @@ export const rules = {
       limit: 'не более {count} ×',
       all: 'все животные вида',
       rule: '#{number}',
+      namedRule: '#{number} {name}',
       numbered: '№ {number}',
       density: '{percent} %',
       tint: '№ {index} из палитры оттенков',

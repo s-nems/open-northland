@@ -111,6 +111,8 @@ export interface RuleVocabulary {
     readonly all: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;
+    /** A rule with a name, by its run `{number}` and its quoted `{name}`, as the rule chooser names it. */
+    readonly namedRule: string;
     /** A group, tribute or signal without a name, by the `{number}` the script knows it by. */
     readonly numbered: string;
     /** A weather density, as the `{percent}` of the full density it gives. */

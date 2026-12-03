@@ -173,8 +173,11 @@ export function groupText(id: string, context: SentenceContext): string {
 
 function ruleText(id: string, context: SentenceContext): string {
   const rule = context.names.rule(id);
-  if (rule === undefined || rule.label !== undefined) return numberedText(rule, id, context);
-  return fill(context.vocabulary.values.rule, { number: rule.number });
+  if (rule === undefined) return id;
+  const { values } = context.vocabulary;
+  return rule.label === undefined
+    ? fill(values.rule, { number: rule.number })
+    : fill(values.namedRule, { number: rule.number, name: quoted(rule.label, context) });
 }
 
 /** The words of the named bits among `names`, in order, then the bits no name of `table` stands for as

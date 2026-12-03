@@ -1050,6 +1050,7 @@ export const rules = {
       limit: 'höchstens {count} ×',
       all: 'alle Tiere der Art',
       rule: '#{number}',
+      namedRule: '#{number} {name}',
       numbered: 'Nr. {number}',
       density: '{percent} %',
       tint: 'Nr. {index} der Farbpalette',

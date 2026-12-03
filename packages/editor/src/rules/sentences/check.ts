@@ -53,6 +53,7 @@ const EXPECTED: Expected = {
     limit: ['count'],
     all: [],
     rule: ['number'],
+    namedRule: ['number', 'name'],
     campaignMap: ['campaign', 'mission'],
     noText: [],
     list: [],

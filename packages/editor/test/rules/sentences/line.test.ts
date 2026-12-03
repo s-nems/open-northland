@@ -100,7 +100,7 @@ describe('line sentences', () => {
 
   it('reads a line in the reading its row picks', () => {
     expect(result({ kind: 'setRuleVisible', rule: 'r1', visible: false })).toBe(
-      'setRuleVisible rule="Wave 2" (off)',
+      'setRuleVisible rule=#41 "Wave 2" (off)',
     );
     expect(result({ kind: 'revealArea', seat: 2, area: 'wholeMap' })).toContain('(wholeMap)');
     const landscape = { kind: 'placeObject', point: 'p1', object: 'stone', force: true } as const;

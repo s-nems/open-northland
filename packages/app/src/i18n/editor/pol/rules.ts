@@ -1072,6 +1072,7 @@ export const rules = {
       limit: 'najwyżej {count} ×',
       all: 'wszystkie gatunku',
       rule: '#{number}',
+      namedRule: '#{number} {name}',
       numbered: 'nr {number}',
       density: '{percent} %',
       tint: 'nr {index} z palety barw',

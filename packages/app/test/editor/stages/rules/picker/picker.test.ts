@@ -49,7 +49,7 @@ describe('the picker', () => {
     click(addButton('actions'));
     expect(entries()[0]).toBe('włącz regułę …');
     expect(document.querySelector('.editor-picker__about .editor-picker__example')?.textContent).toBe(
-      'np. włącz regułę „Fala 1”',
+      'np. włącz regułę #1 „Fala 1”',
     );
     // The name in the map file, then the name in the original game's scripts, each in its own row.
     const names = [...document.querySelectorAll('.editor-picker__about dl > *')].map(

@@ -888,6 +888,7 @@ export const rules = {
       limit: '至多 {count} ×',
       all: '全部',
       rule: '#{number}',
+      namedRule: '#{number}{name}',
       numbered: '{number} 號',
       density: '{percent}%',
       tint: '色板中的 {index} 號',

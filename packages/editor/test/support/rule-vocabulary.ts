@@ -165,6 +165,7 @@ export function testVocabulary(): RuleVocabulary {
       limit: 'up to {count}',
       all: 'all',
       rule: '#{number}',
+      namedRule: '#{number} {name}',
       numbered: 'no. {number}',
       density: '{percent}%',
       tint: 'tint {index}',
