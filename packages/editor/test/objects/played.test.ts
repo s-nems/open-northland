@@ -1,9 +1,8 @@
 import { peopleIndex } from '@open-northland/data';
-import type { Person, ScriptDocument } from '@open-northland/map-format';
+import type { Person } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   figureOfPair,
-  figureOfSeat,
   figureWith,
   identityOf,
   jobOfIdentity,
@@ -12,11 +11,8 @@ import {
   pairOfUnit,
   personAs,
   placedAs,
-  unitOnSeat,
 } from '../../src/objects/played.js';
 import { PEOPLE_TABLE } from '../fixtures/people.js';
-
-type Unit = ScriptDocument['units'][number];
 
 /** The fixture's people, of whom the saracens raise civilians alone and bind no weapon. */
 const PEOPLE = peopleIndex({
@@ -167,31 +163,7 @@ describe('the figure of a tribe and job', () => {
   });
 });
 
-describe('a figure and a unit on a seat', () => {
-  it("drop a people named once it is the seat's own, and a hero keeps his", () => {
-    const frank = { tribe: 'frank', profession: 'smith' };
-    expect(figureOfSeat(frank, 'frank')).toEqual({ profession: 'smith' });
-    expect(figureOfSeat(frank, 'viking')).toBe(frank);
-    const hero = { tribe: 'frank', profession: 'hero', hero: 'bjarni' };
-    expect(figureOfSeat(hero, 'frank')).toBe(hero);
-    const monster = { species: 'werewolf' };
-    expect(figureOfSeat(monster, 'frank')).toBe(monster);
-  });
-
-  it('keep the people a unit was of under another owner, named only where it is not the owner’s', () => {
-    const smith = person({ profession: 'smith' });
-    expect(unitOnSeat(smith, 'viking', 'frank')).toEqual({ ...smith, tribe: 'viking' });
-    expect(unitOnSeat(smith, 'viking', 'viking')).toBe(smith);
-    expect(unitOnSeat(person({ tribe: 'frank', profession: 'smith' }), 'viking', 'frank')).toEqual(smith);
-    const hero = person({ tribe: 'viking', profession: 'hero', hero: 'bjarni' });
-    expect(unitOnSeat(hero, 'viking', 'viking')).toBe(hero);
-    expect(unitOnSeat(NOBODY, 'viking', 'frank')).toBe(NOBODY);
-    const cart: Extract<Unit, { kind: 'vehicle' }> = { ...AT, kind: 'vehicle', vehicleType: 'cart' };
-    expect(unitOnSeat(cart, 'viking', 'frank')).toEqual({ ...cart, tribe: 'viking' });
-    // A seat that changes its people takes those who name none with it.
-    expect(unitOnSeat(smith, undefined, 'frank')).toBe(smith);
-  });
-
+describe('a unit of a pair', () => {
   it('place a soldier with the weapon of his class in hand, and a monster as a unit of its own kind', () => {
     expect(placedAs({ tribe: 'frank', job: 'soldier_bow_long' }, 0, 'viking', PEOPLE)).toEqual({
       kind: 'person',

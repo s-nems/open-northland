@@ -4,11 +4,13 @@ import {
   type ConditionLine,
   GOAL_FIELDS,
   type LineField,
+  onSeatPeople,
   RESULT_FIELDS,
   type ScriptDocument,
+  tribeOnSeat,
+  withStoredTribe,
 } from '@open-northland/map-format';
 import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
-import { figureOfSeat, unitOnSeat } from '../objects/played.js';
 import { SEAT_FIELD } from '../rules/catalogue.js';
 import { ofOwnSeat } from '../rules/figure-slots.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
@@ -96,15 +98,13 @@ export function setTribe(script: ScriptDocument, seat: Seat, tribe: string): Scr
   const own = (of: Seat): string | undefined => seats.find((row) => row.seat === of)?.tribe;
   const units = script.units.map((unit) =>
     unit.seat === seat && (unit.kind === 'person' || unit.kind === 'vehicle')
-      ? unitOnSeat(unit, undefined, tribe)
+      ? onSeatPeople(unit, undefined, tribe)
       : unit,
   );
   const bans = distinctBans(
-    script.start.bans.map((row) => {
-      if (row.seat !== seat || row.tribe !== tribe) return row;
-      const { tribe: _own, ...rest } = row;
-      return rest;
-    }),
+    script.start.bans.map((row) =>
+      row.seat === seat ? withStoredTribe(row, tribeOnSeat(row.tribe, undefined, tribe)) : row,
+    ),
     own,
   );
   const names = { seatTribe: own };
@@ -125,7 +125,9 @@ export function setTribe(script: ScriptDocument, seat: Seat, tribe: string): Scr
       : {
           ...plan,
           tasks: plan.tasks.map((task) =>
-            task.kind === 'spawnPeople' ? { ...task, figure: figureOfSeat(task.figure, tribe) } : task,
+            task.kind === 'spawnPeople'
+              ? { ...task, figure: onSeatPeople(task.figure, undefined, tribe) }
+              : task,
           ),
         },
   );

@@ -45,6 +45,20 @@ describe('units of a seat', () => {
     });
   });
 
+  it('people placed with a monster each take a node of their own, the monster as a unit of its kind', () => {
+    const ground = testGround(40, 40);
+    const at = { hx: 10, hy: 10 };
+    const wanted = [
+      { unit: { kind: 'monster', seat: 0, species: 'werewolf' } as const, at },
+      { unit: { kind: 'person', seat: 0, profession: 'carrier' } as const, at },
+    ];
+    const change = replaceUnits(oneSeatScript([]), new Set(), wanted, ground);
+    if ('refused' in change) throw new Error('both find a node');
+    expect(change.placed.map((unit) => unit.kind)).toEqual(['monster', 'person']);
+    expect(change.placed[0]).toMatchObject({ species: 'werewolf', ...at });
+    expect(change.placed[1]).not.toMatchObject(at);
+  });
+
   it("a building moves a unit of the edited start off its walls, and refuses over any other, the seat's own included", () => {
     const ground = testGround(40, 40);
     const hq = { kind: 'building' as const, seat: 0, houseType: 'hq', set: 'viking' };

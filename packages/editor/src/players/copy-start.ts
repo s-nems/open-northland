@@ -1,5 +1,12 @@
-import { HERO_PROFESSION, type Seat } from '@open-northland/data';
-import { type ScriptDocument, seatTribes, type UnitId } from '@open-northland/map-format';
+import type { Seat } from '@open-northland/data';
+import {
+  namesOwnAsHero,
+  type ScriptDocument,
+  seatTribes,
+  storedTribe,
+  type UnitId,
+  withStoredTribe,
+} from '@open-northland/map-format';
 import { relinked } from '../objects/links.js';
 import { shiftBetween, shiftedNode } from '../objects/selection.js';
 import type { StartGround } from './placing.js';
@@ -61,8 +68,7 @@ function copiedUnit(
   } = relinked(unit, (id) => (id === from ? headquarters : undefined));
   // A man of no people takes no people's name.
   if (rest.noPeople === true) return { ...rest, seat };
-  const { tribe: _named, ...own } = rest;
-  return own.profession === HERO_PROFESSION ? { ...own, seat, tribe } : { ...own, seat };
+  return withStoredTribe({ ...rest, seat }, storedTribe(tribe, tribe, namesOwnAsHero(rest.profession)));
 }
 
 /**
@@ -140,10 +146,7 @@ function withStartRows(script: ScriptDocument, from: Seat, to: Seat): ScriptDocu
   const copiedPapers = papers.filter((row) => row.seat === from).map((row) => ({ ...row, seat: to }));
   const copiedBans = bans
     .filter((row) => row.seat === from)
-    .map((row) => {
-      const { tribe, ...rest } = row;
-      return tribe === undefined || tribe === own(to) ? { ...rest, seat: to } : { ...row, seat: to };
-    });
+    .map((row) => withStoredTribe({ ...row, seat: to }, storedTribe(row.tribe, own(to))));
   return {
     ...script,
     start: {

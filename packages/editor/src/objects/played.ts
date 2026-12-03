@@ -6,7 +6,13 @@ import {
   type PersonIdentity,
   type PlayedPair,
 } from '@open-northland/data';
-import type { Monster, Person, ScriptDocument } from '@open-northland/map-format';
+import {
+  type Monster,
+  namesOwnAsHero,
+  type Person,
+  type ScriptDocument,
+  storedTribe,
+} from '@open-northland/map-format';
 
 type Unit = ScriptDocument['units'][number];
 /** A unit as it is placed, its id and node not yet given. */
@@ -74,17 +80,17 @@ function speciesOf(tribe: string, people: PeopleIndex): string | undefined {
   return forms.includes(tribe) ? tribe : forms[0];
 }
 
-/** `identity` as a figure of people `tribe` on a seat of `seatTribe`: the tribe left out where it is the
- *  seat's own, which a hero names all the same. */
+/** `identity` as a figure of people `tribe` on a seat of `seatTribe`, the tribe stored as the format
+ *  stores it. */
 function figureOf(
   identity: PersonIdentity,
   tribe: string | undefined,
   seatTribe: string | undefined,
 ): PersonFigure {
   const { profession, hero, stage, sex, weapon } = identity;
-  const named = tribe !== undefined && (tribe !== seatTribe || profession === HERO_PROFESSION);
+  const named = storedTribe(tribe, seatTribe, namesOwnAsHero(profession));
   return {
-    ...(named ? { tribe } : {}),
+    ...(named === undefined ? {} : { tribe: named }),
     profession,
     ...(hero === undefined ? {} : { hero }),
     ...(stage === undefined ? {} : { stage }),
@@ -153,16 +159,6 @@ export function figureWith(
   return made ?? (pick.job === undefined ? firstFigure(tribe, seatTribe, people) : undefined);
 }
 
-/** `figure` on a seat of people `seatTribe`, which a figure that names no people follows: a people it
- *  names is left out once it is the seat's own, as a hero names his all the same. */
-export function figureOfSeat<Named extends Figure>(figure: Named, seatTribe: string | undefined): Named {
-  if ('species' in figure || figure.tribe === undefined) return figure;
-  if (figure.tribe !== seatTribe || figure.profession === HERO_PROFESSION) return figure;
-  const { tribe: _own, ...rest } = figure;
-  // Only the tribe goes, so the figure stays of its form.
-  return rest as Named;
-}
-
 /** `person` holding the identity of `figure`, every other field kept; his weapon is the figure's. */
 export function withIdentity(person: Person, figure: PersonFigure): Person {
   const {
@@ -199,34 +195,6 @@ export function personAs(
 ): Person | undefined {
   const figure = figureOfPair(pair, seatTribe, people);
   return figure === undefined || 'species' in figure ? undefined : withIdentity(person, figure);
-}
-
-/** The people `unit` is of: the one it names, else its seat's. */
-export function tribeOfUnit(
-  unit: { readonly tribe?: string | undefined },
-  seatTribe: string | undefined,
-): string | undefined {
-  return unit.tribe ?? seatTribe;
-}
-
-/** A person, a monster or a vehicle a seat owns, which is of a people or a species. */
-type OfPeople = Extract<Unit, { readonly kind: 'person' | 'vehicle' }>;
-
-/** `unit` on a seat of people `seatTribe` in place of one of `before`: of the people it was, named only
- *  where it is not the seat's own, as a hero names his all the same; a man of no people as he was. */
-export function unitOnSeat<Owned extends OfPeople>(
-  unit: Owned,
-  before: string | undefined,
-  seatTribe: string | undefined,
-): Owned {
-  if (unit.kind === 'person' && unit.noPeople === true) return unit;
-  const tribe = unit.tribe ?? before;
-  const named = unit.kind === 'person' && unit.profession === HERO_PROFESSION;
-  const keeps = tribe !== undefined && (named || tribe !== seatTribe);
-  if (keeps ? unit.tribe === tribe : unit.tribe === undefined) return unit;
-  const { tribe: _named, ...rest } = unit;
-  // Only the tribe changes, so the unit stays of its kind.
-  return (keeps ? { ...rest, tribe } : rest) as Owned;
 }
 
 /** The tribe and job the content plays a placed person or monster as; undefined for a man of no people

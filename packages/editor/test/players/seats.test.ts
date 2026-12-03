@@ -76,7 +76,7 @@ describe('seat settings', () => {
     expect(setColor(script, 1, 'lavender').seats.map((entry) => entry.color)).toEqual(['blue', 'lavender']);
   });
 
-  it('a new tribe takes what follows the seat, keeps what names another people, and drops a name that became its own', () => {
+  it('a new tribe takes what follows the seat, keeps what names another people, drops a name that became its own and leaves a monster', () => {
     const at = { hx: 2, hy: 2, seat: 0 } as const;
     const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
     const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;
@@ -93,6 +93,7 @@ describe('seat settings', () => {
         { id: 'u5', ...hero, tribe: 'saracen' },
         { id: 'u6', kind: 'vehicle', ...at, tribe: 'saracen', vehicleType: 'cart' },
         { id: 'u7', ...carrier, seat: 1, tribe: 'saracen' },
+        { id: 'u8', kind: 'monster', ...at, species: 'werewolf' },
       ],
       start: { papers: [], bans: [ban({}), ban({ tribe: 'saracen' }), ban({ tribe: 'frank' })], weather: [] },
       folders: [
@@ -106,6 +107,7 @@ describe('seat settings', () => {
               actions: [
                 { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }) },
                 { kind: 'spawnPerson', ...spawn({ tribe: 'saracen', profession: 'carrier' }), seat: 1 },
+                { kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) },
                 {
                   kind: 'spawnVehicle',
                   seat: 0,
@@ -146,14 +148,17 @@ describe('seat settings', () => {
       'saracen',
       undefined,
       'saracen',
+      undefined,
     ]);
+    expect(next.units[7]).toBe(script.units[7]);
     // The ban that named the new people is now the ban the seat held for its own.
     expect(next.start.bans).toEqual([ban({}), ban({ tribe: 'frank' })]);
     const actions = next.folders[0]?.rules[0]?.actions ?? [];
     expect(actions[0]).toMatchObject({ figure: { profession: 'carrier' } });
     expect(actions[0]).not.toHaveProperty('figure.tribe');
     expect(actions[1]).toMatchObject({ figure: { tribe: 'saracen' } });
-    expect(actions[2]).not.toHaveProperty('tribe');
+    expect(actions[2]).toEqual({ kind: 'spawnPerson', ...spawn({ species: 'werewolf' }) });
+    expect(actions[3]).not.toHaveProperty('tribe');
     expect(next.computer[0]?.tasks[0]).toMatchObject({ figure: { profession: 'carrier' } });
     expect(next.computer[0]?.tasks[0]).not.toHaveProperty('figure.tribe');
   });

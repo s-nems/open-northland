@@ -23,7 +23,12 @@ import {
   unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, seatTribes } from '@open-northland/map-format';
+import {
+  MAX_LONG_LIST_ENTRIES,
+  type ScriptDocument,
+  seatTribes,
+  storedTribe,
+} from '@open-northland/map-format';
 import { NODE_FACT } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -286,13 +291,15 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
           const missing = deps.words.rules.addons.form.missingName;
           return placed ?? { refusal: formatMessage(missing, { name: entry.label }) };
         }
-        case 'vehicle':
+        case 'vehicle': {
+          const named = storedTribe(tribe, seatTribe);
           return {
             kind: 'vehicle',
             seat,
-            ...(tribe === seatTribe ? {} : { tribe }),
+            ...(named === undefined ? {} : { tribe: named }),
             vehicleType: entry.slug,
           };
+        }
         case 'signpost':
           return { kind: 'signpost', seat };
       }

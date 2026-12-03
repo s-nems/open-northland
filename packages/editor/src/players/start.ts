@@ -5,6 +5,7 @@ import {
   type Paper,
   type ScriptDocument,
   seatTribes,
+  storedTribe,
 } from '@open-northland/map-format';
 import { jobOfIdentity } from '../objects/played.js';
 
@@ -136,7 +137,8 @@ export function addBan(
   people: PeopleIndex,
 ): ScriptDocument {
   const own = seatTribes(script)(seat);
-  const ban = banOf(tribe === own ? { seat } : { seat, tribe }, tribe, kind, name, people);
+  const named = storedTribe(tribe, own);
+  const ban = banOf(named === undefined ? { seat } : { seat, tribe: named }, tribe, kind, name, people);
   if (ban === undefined) return script;
   const key = banKey(ban, own);
   if (script.start.bans.some((row) => row.seat === seat && banKey(row, own) === key)) return script;

@@ -57,7 +57,10 @@ save. The interface lives in `packages/app/src/editor/`. The root
 - A text a rule, slot or form names goes through `writtenText` (`texts/records.ts`).
 - A document names a person by his identity and a monster by its species; the content's rules know
   both by tribe and job. `objects/played.ts` is the one seam between them: it reads the job a person
-  is played as and writes the figure of a tribe and a job, a tribe that is the seat's own left out.
+  is played as and writes the figure of a tribe and a job.
+- What a stored tribe means is the format's rule (`script/own-people.ts` in map-format): absent is the
+  seat's own people, a seat's own tribe is never written but by a hero, and a change of a seat's tribe
+  or a unit's owner renormalizes through it. No edit restates the rule.
 - A building unit's house fields are read and written only in `objects/building-house.ts` and the
   app's join of a house to the content; a query of the content takes the unit as its `BuildingHouse`.
 - The editor offers every look of every building set for any seat. Nothing assumes one set per tribe

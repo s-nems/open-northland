@@ -1,0 +1,73 @@
+import { HERO_PROFESSION } from '@open-northland/data';
+
+/**
+ * The people of a thing a seat owns or names: a person, a figure, a vehicle or a ban. Its `tribe`,
+ * absent, is the seat's own people by the seat's `seats` row, and present it names another: a seat's own
+ * tribe is never written, but by a hero, whose look is his people's ("Content names").
+ */
+interface OfPeople {
+  readonly tribe?: string | undefined;
+}
+
+/** The people a thing that stores `tribe` is of on a seat of people `seatTribe`. */
+export const peopleOnSeat = (tribe: string | undefined, seatTribe: string | undefined): string | undefined =>
+  tribe ?? seatTribe;
+
+/** Whether stored `tribe` names the seat's own people `seatTribe`, which only a thing that names its
+ *  own (`namesOwn`, a hero) may write. */
+export const namesOwnPeople = (
+  tribe: string | undefined,
+  seatTribe: string | undefined,
+  namesOwn = false,
+): boolean => tribe !== undefined && tribe === seatTribe && !namesOwn;
+
+/** The tribe a thing of people `tribe` stores on a seat of people `seatTribe`. */
+export const storedTribe = (
+  tribe: string | undefined,
+  seatTribe: string | undefined,
+  namesOwn = false,
+): string | undefined => (namesOwnPeople(tribe, seatTribe, namesOwn) ? undefined : tribe);
+
+/**
+ * The tribe stored `tribe` becomes as the people of its seat goes from `before` to `after`: it stays of
+ * the people it was. With `before` undefined it follows its seat, as a thing that names no people
+ * follows a change of its seat's tribe; one that named the new people then names none.
+ */
+export const tribeOnSeat = (
+  tribe: string | undefined,
+  before: string | undefined,
+  after: string | undefined,
+  namesOwn = false,
+): string | undefined => storedTribe(tribe ?? before, after, namesOwn);
+
+/** `thing` storing `tribe`, absent where it is undefined; the very thing where it stores it already. */
+export function withStoredTribe<Thing extends OfPeople>(thing: Thing, tribe: string | undefined): Thing {
+  if (thing.tribe === tribe && (tribe !== undefined || !('tribe' in thing))) return thing;
+  const { tribe: _was, ...rest } = thing;
+  // Only the tribe changes, so the thing stays of its shape.
+  return (tribe === undefined ? rest : { ...rest, tribe }) as Thing;
+}
+
+/** Whether a person or a figure of `profession` names his people though it is the seat's own. */
+export const namesOwnAsHero = (profession: string | undefined): boolean => profession === HERO_PROFESSION;
+
+/** A unit or a figure as its seat's people reads it: a monster, a man of no people, or a thing of a
+ *  people that a hero's profession names. */
+type Seated =
+  | { readonly species: string }
+  | { readonly noPeople: true }
+  | (OfPeople & { readonly profession?: string | undefined; readonly noPeople?: undefined });
+
+/** `thing`, a unit or a figure, on a seat whose people goes from `before` to `after` ({@link tribeOnSeat});
+ *  a monster, of no seat's people, and a man of no people as they are. */
+export function onSeatPeople<Thing extends Seated>(
+  thing: Thing,
+  before: string | undefined,
+  after: string | undefined,
+): Thing {
+  const read: Seated = thing;
+  if ('species' in read || read.noPeople === true) return thing;
+  const tribe = tribeOnSeat(read.tribe, before, after, namesOwnAsHero(read.profession));
+  // A thing of a people holds `tribe`, so it stays of its shape with another.
+  return withStoredTribe(thing as Thing & OfPeople, tribe);
+}

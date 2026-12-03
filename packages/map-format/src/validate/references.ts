@@ -1,4 +1,3 @@
-import { HERO_PROFESSION } from '@open-northland/data';
 import { type AssetKind, assetKindOf } from '../assets.js';
 import type { MapDocuments } from '../files.js';
 import { moduleTexts } from '../modules/texts.js';
@@ -12,6 +11,7 @@ import {
   storedIn,
   untaggedKind,
 } from '../script/lines.js';
+import { namesOwnAsHero, namesOwnPeople } from '../script/own-people.js';
 import { blockTexts, type ConvertedBlock, type PageView } from '../texts/briefing.js';
 import { computerFigures, lineFigures, type ScriptFigure, unitFigure } from './figures.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
@@ -129,12 +129,12 @@ export function referenceRefusals(
       const own = typeof seat === 'number' ? ownTribe(seat) : undefined;
       if (tribe === undefined) {
         if (own === undefined) refusals.push(refusal('references.noSeatTribe', at, path, { seat }));
-      } else if (tribe === own && !namesOwn && typeof seat === 'number')
+      } else if (typeof seat === 'number' && namesOwnPeople(tribe, own, namesOwn))
         refusals.push(refusal('references.ownTribeNamed', at, tribePath, { seat, tribe }));
     };
     const person = ({ figure, path, tribePath, seat, ofAnyPeople, heroNamesPeople }: ScriptFigure) => {
       if ('species' in figure || ofAnyPeople) return;
-      const hero = heroNamesPeople && figure.profession === HERO_PROFESSION;
+      const hero = heroNamesPeople && namesOwnAsHero(figure.profession);
       ofPeople(path, tribePath, seat, figure.tribe, hero);
     };
     for (const [index, placed] of script.units.entries()) {

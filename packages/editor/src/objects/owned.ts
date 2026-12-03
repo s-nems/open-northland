@@ -1,6 +1,8 @@
 import { type MapNode, MILITARY_ROW_SPACING, type PeopleIndex, type Seat } from '@open-northland/data';
 import {
   MAX_LONG_LIST_ENTRIES,
+  onSeatPeople,
+  peopleOnSeat,
   type ScriptDocument,
   seatTribes,
   type UnitId,
@@ -13,7 +15,7 @@ import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 import { type EquipmentHolds, equipmentOfJob } from './equipment.js';
 import { type BodyTakes, bodyOfJob } from './person-fields.js';
-import { jobOfPerson, personAs, tribeOfUnit, unitOnSeat } from './played.js';
+import { jobOfPerson, personAs } from './played.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { readonly kind: 'person' }>;
@@ -286,7 +288,7 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
   const handed = (unit: Unit): Unit => {
     if (unit.kind !== 'person' && unit.kind !== 'vehicle') return { ...unit, seat };
     const before = typeof unit.seat === 'number' ? tribeOf(unit.seat) : undefined;
-    return unitOnSeat({ ...unit, seat }, before, tribeOf(seat));
+    return onSeatPeople({ ...unit, seat }, before, tribeOf(seat));
   };
   return {
     ...script,
@@ -322,7 +324,7 @@ export function setJob(script: ScriptDocument, id: UnitId, job: string, rules: T
   if (unit?.kind !== 'person' || unit.noPeople === true) return script;
   if (jobOfPerson(rules.people)(unit) === job) return script;
   const own = seatTribes(script)(unit.seat);
-  const tribe = tribeOfUnit(unit, own);
+  const tribe = peopleOnSeat(unit.tribe, own);
   const named = tribe === undefined ? undefined : personAs(unit, { tribe, job }, own, rules.people);
   if (named === undefined) return script;
   const person = fittedToJob(named, job, rules);

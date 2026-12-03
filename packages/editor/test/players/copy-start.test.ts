@@ -136,4 +136,23 @@ describe('copying a start', () => {
       experience: [{ track: 'fight', amount: 30 }],
     });
   });
+
+  it("a copied hero names the target's people, a foreign person becomes one of its own, and a monster stays of its species", () => {
+    const at = { hy: 40, seat: 0 } as const;
+    const units: Unit[] = [
+      { id: 'u1', kind: 'building', hx: 40, ...at, houseType: 'hq', set: 'viking' },
+      { id: 'u2', kind: 'person', hx: 42, ...at, tribe: 'viking', profession: 'hero', hero: 'bjarni' },
+      { id: 'u3', kind: 'person', hx: 44, ...at, tribe: 'frank', profession: 'carrier' },
+      { id: 'u4', kind: 'monster', hx: 46, ...at, species: 'werewolf', behavior: ['passive'] },
+      { id: 'u5', kind: 'building', hx: 120, hy: 120, seat: 1, houseType: 'hq', set: 'frank' },
+    ];
+    const seats = [seatRow(0, 'blue'), seatRow(1, 'red', { tribe: 'frank' })];
+    const change = copyStart(playersScript({ seats, units }), 0, houses, () => ground, isHeadquarters);
+    if ('refused' in change) throw new Error('the start copies');
+    const [heroCopy, carrier, monster] = change.placed;
+    expect(heroCopy).toMatchObject({ seat: 1, tribe: 'frank', profession: 'hero', hero: 'bjarni' });
+    expect(carrier).toMatchObject({ seat: 1, profession: 'carrier' });
+    expect(carrier).not.toHaveProperty('tribe');
+    expect(monster).toMatchObject({ kind: 'monster', seat: 1, species: 'werewolf', behavior: ['passive'] });
+  });
 });

@@ -1,6 +1,6 @@
 import { type Figure, HERO_PROFESSION, type PeopleIndex, type PersonIdentity } from '@open-northland/data';
-import type { LineField } from '@open-northland/map-format';
-import { figureOfSeat, figureWith, jobOfIdentity, pairOfFigure } from '../objects/played.js';
+import { type LineField, onSeatPeople, storedTribe } from '@open-northland/map-format';
+import { figureWith, jobOfIdentity, pairOfFigure } from '../objects/played.js';
 import { SEAT_FIELD, TRIBE_FIELD } from './catalogue.js';
 
 /** The slot a line shows the trade of its figure or identity in, as the job the content plays it by. */
@@ -143,11 +143,11 @@ export function ofOwnSeat(
   for (const field of fields) {
     if (field.value === 'figure') {
       const held = figureIn(line, field);
-      const figure = held === undefined ? undefined : figureOfSeat(held, own);
+      const figure = held === undefined ? undefined : onSeatPeople(held, undefined, own);
       if (figure !== held) next = { ...next, [field.name]: figure };
     } else if (field.value === 'tribe' && field.optional === true) {
       const tribe = next[field.name];
-      if (tribe === null || (tribe !== undefined && tribe === own)) {
+      if (tribe === null || (typeof tribe === 'string' && storedTribe(tribe, own) === undefined)) {
         const { [field.name]: _own, ...rest } = next;
         next = rest;
       }
