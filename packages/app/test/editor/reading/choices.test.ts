@@ -1,7 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
-import { contentChoices } from '../../../src/editor/reading/choices.js';
+import { contentChoices, type HouseWords } from '../../../src/editor/reading/choices.js';
 import type { ContentNames } from '../../../src/editor/reading/content-names.js';
 
 /** A logic sound code past the last the game names. */
@@ -13,13 +13,17 @@ const NAMES: ContentNames = {
   sound: () => undefined,
   chestType: () => undefined,
 };
+const HOUSE_WORDS: HouseWords = {
+  setName: (set) => `set ${set}`,
+  stageName: (wonder, stages, stage) => `${wonder ? 'wonder ' : ''}${stage + 1}/${stages}`,
+};
 const slugs = (list: readonly { readonly slug: string }[]) => list.map((choice) => choice.slug);
 /** A body of the headquarters of the test content, less its record, level and frame. */
 const HOUSE_BODY = { tribeId: 1, typeId: 1, bmd: 'a', paletteName: 'house01' };
 
 describe('content choices of the add-on forms', () => {
   it('offers the playable tribes, the trades that fight, the ships and the carts, each by name', () => {
-    const choices = contentChoices(testContent(), NAMES);
+    const choices = contentChoices(testContent(), NAMES, HOUSE_WORDS);
     expect(slugs(choices.tribes)).toEqual(['viking']);
     expect(slugs(choices.fighters)).toEqual(['hero_saber_hatschi', 'soldier_unarmed']);
     expect(slugs(choices.ships)).toEqual(['ship_small']);
@@ -27,7 +31,7 @@ describe('content choices of the add-on forms', () => {
   });
 
   it('offers a tribute only the goods a building stocks, a food met by any food of its class', () => {
-    const goods = contentChoices(testContent(), NAMES).tributeGoods;
+    const goods = contentChoices(testContent(), NAMES, HOUSE_WORDS).tributeGoods;
     expect(goods.map(({ slug, group }) => (group ? `${slug} (group)` : slug))).toEqual([
       'bread (group)',
       'food_simple (group)',
@@ -83,7 +87,7 @@ describe('content choices of the add-on forms', () => {
         ],
       },
     });
-    const choices = contentChoices(content, NAMES);
+    const choices = contentChoices(content, NAMES, HOUSE_WORDS);
     expect(slugs(choices.species)).toEqual([
       'test_bear',
       'test_bees',
@@ -96,13 +100,21 @@ describe('content choices of the add-on forms', () => {
     expect(slugs(choices.ages)).toEqual(['adult', 'young']);
     expect(slugs(choices.jobs)).not.toContain('adult_animal');
     expect(choices.jobs.filter((job) => job.slug === 'carrier')).toHaveLength(1);
-    // A look at each of its stages, under its set's people; a set every nation shares has none.
+    // A look at each of its stages, under its set's people and name; a set every nation shares has no
+    // people, and a look of one stage no stage name.
     expect(
-      choices.houses.map(({ slug, set, variant, stage, tribe }) => [slug, set, variant, stage, tribe]),
+      choices.houses.map(({ slug, setName, variant, stage, stageName, tribe }) => [
+        slug,
+        setName,
+        variant,
+        stage,
+        stageName,
+        tribe,
+      ]),
     ).toEqual([
-      ['headquarters', 'viking', 'hall', 0, 'viking'],
-      ['headquarters', 'viking', 'hall', 1, 'viking'],
-      ['headquarters', 'ramparts', undefined, 0, undefined],
+      ['headquarters', 'set viking', 'hall', 0, '1/2', 'viking'],
+      ['headquarters', 'set viking', 'hall', 1, '2/2', 'viking'],
+      ['headquarters', 'set ramparts', undefined, 0, undefined, undefined],
     ]);
     expect(choices.landscapes.map(({ slug, largest }) => [slug, largest])).toEqual([
       ['stone 01', 2],

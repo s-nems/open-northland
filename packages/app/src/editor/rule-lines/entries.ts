@@ -1,4 +1,5 @@
 import { CHEST_TYPE_NAMES, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
 import {
   doneAtStart,
   GAP,
@@ -39,6 +40,8 @@ export interface SlotChoice {
   readonly swatch?: string;
   readonly value: unknown;
   readonly with?: Readonly<Record<string, unknown>>;
+  /** The building the entry stands for, whose picture the list shows. */
+  readonly house?: BuildingHouse;
 }
 
 /** What a slot's list reads: the shown scope's script and its index, its pages, the map's sub-maps
@@ -196,23 +199,25 @@ function groups(source: ChoiceSource, { groups: kinds, keep, noGroup, untagged }
 }
 
 /** The looks of the building set of the tribe `seat` plays and of the sets every nation shares, every
- *  look without a seat; each writes the set, variant and stage beside its house type. */
+ *  look without a seat, under their set's name; each writes the set, variant and stage beside its house
+ *  type, and shows its variant, stage and whether only maps place it. */
 function houses(source: ChoiceSource, seat: unknown): SlotChoice[] {
   const tribe = typeof seat === 'number' ? source.reading.names.seatTribe(seat) : undefined;
   const own = source.choices.houses.filter(
     (house) => tribe === undefined || house.tribe === undefined || house.tribe === tribe,
   );
   return own.map((house) => {
-    const nation =
-      tribe === undefined && house.tribe !== undefined
-        ? [source.reading.names.content('tribe', house.tribe)]
-        : [];
-    const detail = [...nation, ...(house.variant === undefined ? [] : [house.variant])].join(DETAIL_GAP);
+    const detail = [house.variant, house.stageName, house.mapOnly ? source.words.slots.mapOnly : undefined]
+      .filter((part) => part !== undefined)
+      .join(DETAIL_GAP);
+    const with_ = { set: house.set, variant: house.variant, stage: house.stage };
     return {
       label: house.name,
+      section: house.setName,
       ...(detail === '' ? {} : { detail }),
       value: house.slug,
-      with: { set: house.set, variant: house.variant, stage: house.stage },
+      with: with_,
+      house: houseOf({ houseType: house.slug, ...with_ }),
     };
   });
 }

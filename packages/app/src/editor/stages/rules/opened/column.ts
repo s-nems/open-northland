@@ -36,6 +36,7 @@ import type { RuleReading } from '../../../reading/reading.js';
 import type { LineList } from '../../../rule-lines/lines.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
+import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { holdsEquipment } from '../slots/equipment.js';
 import { createSlotMenus } from '../slots/menu.js';
@@ -102,6 +103,8 @@ export interface RuleColumnDeps {
   readonly area: () => HTMLElement;
   /** The player a sound slot's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  /** Paints the picture of a building's look, which a building slot's list shows. */
+  readonly housePicture: HousePicture;
   /** What the column shows while no rule is open: „Gotowe reguły”. */
   readonly nothingOpen: HTMLElement;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
@@ -169,6 +172,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     nodes: nodeBounds(scope.terrain),
     area: deps.area,
     sounds: deps.sounds,
+    housePicture: deps.housePicture,
     equipment: deps.equipment,
   });
   const holds = (job: string) => holdsEquipment(deps.equipment, job);

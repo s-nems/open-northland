@@ -79,6 +79,8 @@ export const slots = {
   pair: { campaign: 'Campaign', mission: 'Map' },
   sizes: 'size 0 to {largest}',
   soundSilent: 'This sound is silent in the game: the data gives it no recording.',
+  /** A building look only maps place, which no player builds. */
+  mapOnly: 'map only',
   textNote: 'Translations are added in the Texts and files stage.',
   infoLineNote:
     "Five short lines in the top right corner of the player's screen. A cleared line leaves no gap: the lines below it move up.",

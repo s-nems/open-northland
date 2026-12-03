@@ -2,6 +2,7 @@ import { buildSoundIndex } from '@open-northland/audio';
 import {
   ANIMAL_AGE_JOBS,
   ANIMAL_AGES,
+  BUILDING_KIND,
   buildingLooks,
   CHEST_KINDS,
   CHEST_LANDSCAPE_SLUG,
@@ -22,12 +23,22 @@ export interface ContentChoice {
 
 /** A look of a building set at one of its stages, named as its house type: `slug` is the house type's.
  *  `tribe` is the slug of the nation whose buildings the set holds, undefined for a set every nation
- *  shares. */
+ *  shares. `stageName` names the stage of a look of several; `mapOnly` marks a look only maps place. */
 export interface HouseChoice extends ContentChoice {
   readonly set: string;
+  readonly setName: string;
   readonly variant?: string;
   readonly stage: number;
+  readonly stageName?: string;
+  readonly mapOnly: boolean;
   readonly tribe: string | undefined;
+}
+
+/** The words a building's look is offered by: its set's name and the name of a stage of a look of
+ *  `stages`, a wonder's by its own words. */
+export interface HouseWords {
+  setName(set: string): string;
+  stageName(wonder: boolean, stages: number, stage: number): string;
 }
 
 /** A ship, the seats it has beside its commander's, the trades that may board it, and how far from it
@@ -174,7 +185,11 @@ function peopleJobs(content: ContentSet, jobs: readonly ContentChoice[]): People
   return [...sections].map(([section, listed]) => ({ section, jobs: listed }));
 }
 
-export function contentChoices(content: ContentSet, names: ContentNames): ContentChoices {
+export function contentChoices(
+  content: ContentSet,
+  names: ContentNames,
+  houseWords: HouseWords,
+): ContentChoices {
   const compare = compareLabels();
   const byName = <Choice extends ContentChoice>(list: Choice[]): Choice[] =>
     list.sort((a, b) => compare(a.name, b.name));
@@ -189,6 +204,7 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
   );
   const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const looks = buildingLooks(content);
+  const buildingKinds = new Map(content.buildings.map((row) => [row.typeId, row.kind]));
   const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
   // The clips each logic sound plays, as the game's sound bank binds them.
   const sounds = buildSoundIndex(content.sounds, [], []).groupsByLogicSoundType;
@@ -276,20 +292,28 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       content.goods.map((good) => good.id),
     ),
     tributeGoods: tributeGoods(content, names),
-    houses: byName(
-      looks.sets.flatMap((set) =>
-        looks.looksOf(set.id).flatMap(({ houseType, variant, stageLevels }) =>
-          stageLevels.map((_, stage) => ({
+    // Set by set in the pack's order, the looks of each by name.
+    houses: looks.sets.flatMap((set) => {
+      const setName = houseWords.setName(set.id);
+      const tribe = set.nation === undefined ? undefined : tribeSlugs.get(set.nation);
+      return byName(
+        looks.looksOf(set.id).flatMap(({ houseType, typeId, variant, stageLevels, mapOnly }) => {
+          const wonder = buildingKinds.get(typeId) === BUILDING_KIND.wonder;
+          const stages = stageLevels.length;
+          return stageLevels.map((_, stage) => ({
             slug: houseType,
             set: set.id,
+            setName,
             ...(variant === undefined ? {} : { variant }),
             stage,
-            tribe: set.nation === undefined ? undefined : tribeSlugs.get(set.nation),
+            ...(stages > 1 ? { stageName: houseWords.stageName(wonder, stages, stage) } : {}),
+            mapOnly,
+            tribe,
             name: names.content('houseType', houseType),
-          })),
-        ),
-      ),
-    ),
+          }));
+        }),
+      );
+    }),
     landscapes: byName(
       content.landscapeGfx.flatMap(({ editName, maxValency, logicType }) => {
         if (editName === undefined) return [];

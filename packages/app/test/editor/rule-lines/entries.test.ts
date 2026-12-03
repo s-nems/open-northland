@@ -10,11 +10,37 @@ import { NO_CHOICES, STORED_NAMES } from '../support/rules-stage.js';
 /** The characters of a rule's sentence its entry keeps. */
 const SENTENCE_START = 56;
 const HOUSES = [
-  { slug: 'headquarters', set: 'viking', stage: 0, tribe: 'viking', name: 'Siedziba' },
-  { slug: 'headquarters', set: 'frank', variant: 'castle', stage: 0, tribe: 'frank', name: 'Zamek' },
-  { slug: 'headquarters', set: 'frank', variant: 'castle', stage: 1, tribe: 'frank', name: 'Zamek' },
-  { slug: 'gate', set: 'ramparts', stage: 0, tribe: undefined, name: 'Brama' },
-];
+  { slug: 'headquarters', set: 'viking', setName: 'Wikingowie', stage: 0, tribe: 'viking', name: 'Siedziba' },
+  {
+    slug: 'headquarters',
+    set: 'frank',
+    setName: 'Frankowie',
+    variant: 'castle',
+    stage: 0,
+    stageName: 'Etap 1',
+    tribe: 'frank',
+    name: 'Zamek',
+  },
+  {
+    slug: 'headquarters',
+    set: 'frank',
+    setName: 'Frankowie',
+    variant: 'castle',
+    stage: 1,
+    stageName: 'Etap 2',
+    tribe: 'frank',
+    name: 'Zamek',
+  },
+  {
+    slug: 'gate',
+    set: 'ramparts',
+    setName: 'Mury',
+    stage: 0,
+    tribe: undefined,
+    name: 'Brama',
+    mapOnly: true,
+  },
+].map((house) => ({ mapOnly: false, ...house }));
 
 async function source(script = rulesScript()) {
   const words = await loadEditorMessages('pol');
@@ -96,17 +122,41 @@ describe('the entries of a slot list', () => {
         list: 'actions',
         line: { ...blankResult('spawnBuilding'), seat } as ActionLine,
       });
-    const castle = { label: 'Zamek', detail: 'castle', value: 'headquarters' };
+    const castle = { label: 'Zamek', section: 'Frankowie', value: 'headquarters' };
+    const frank = (stage: number) => ({
+      houseType: 'headquarters',
+      set: 'frank',
+      variant: 'castle',
+      ...(stage > 0 ? { stage } : {}),
+    });
+    // Each look stands under its set's name, its variant, stage and whether only maps place it beside it.
     expect(house(2)).toEqual([
-      { ...castle, with: { set: 'frank', variant: 'castle', stage: 0 } },
-      { ...castle, with: { set: 'frank', variant: 'castle', stage: 1 } },
-      { label: 'Brama', value: 'gate', with: { set: 'ramparts', variant: undefined, stage: 0 } },
+      {
+        ...castle,
+        detail: 'castle · Etap 1',
+        with: { set: 'frank', variant: 'castle', stage: 0 },
+        house: frank(0),
+      },
+      {
+        ...castle,
+        detail: 'castle · Etap 2',
+        with: { set: 'frank', variant: 'castle', stage: 1 },
+        house: frank(1),
+      },
+      {
+        label: 'Brama',
+        section: 'Mury',
+        detail: 'tylko mapa',
+        value: 'gate',
+        with: { set: 'ramparts', variant: undefined, stage: 0 },
+        house: { houseType: 'gate', set: 'ramparts' },
+      },
     ]);
-    expect(house(null)?.map((entry) => entry.detail)).toEqual([
-      'viking',
-      'frank · castle',
-      'frank · castle',
-      undefined,
+    expect(house(null)?.map((entry) => entry.section)).toEqual([
+      'Wikingowie',
+      'Frankowie',
+      'Frankowie',
+      'Mury',
     ]);
   });
 

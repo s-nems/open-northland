@@ -112,6 +112,7 @@ export async function openAddons(
     openText: () => {},
     map: fakeMap(),
     sounds: testSoundPlayer(),
+    housePicture: () => false,
     subMaps: document.createElement('div'),
     trail: () => ({ leave() {} }),
     plan: () => guest,

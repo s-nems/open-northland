@@ -51,6 +51,7 @@ import { mountEditorShell } from '../shell/index.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
+import { buildingSetNames, stageLabel } from '../units/names.js';
 import { bindModelToView } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -184,6 +185,11 @@ function mountMapView(
   );
   const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
   const choices = playerChoices(scene.content, ruleContent, words.objects.figures);
+  const setNames = buildingSetNames(
+    choices.buildingSets,
+    (tribe) => choices.name('tribe', tribe) ?? tribe,
+    words.objects.buildingSets,
+  );
   const worldOfShell = {
     scope,
     words,
@@ -270,7 +276,10 @@ function mountMapView(
     model,
     scope,
     ruleContent,
-    ruleChoices: contentChoices(scene.content, ruleContent),
+    ruleChoices: contentChoices(scene.content, ruleContent, {
+      setName: (set) => setNames.get(set) ?? set,
+      stageName: (wonder, stages, stage) => stageLabel(words, wonder, stages, stage),
+    }),
     ruleMaps,
     objects,
     playerChoices: choices,

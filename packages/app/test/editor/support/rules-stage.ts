@@ -312,6 +312,7 @@ export async function openRulesStage(
     },
     map,
     sounds,
+    housePicture: () => false,
     subMaps: document.createElement('div'),
     trail(label, back) {
       const entry = { label, back, left: false };

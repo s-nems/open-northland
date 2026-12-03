@@ -80,6 +80,7 @@ export const slots = {
   pair: { campaign: 'Campagna', mission: 'Mappa' },
   sizes: 'dimensione da 0 a {largest}',
   soundSilent: 'Nel gioco questo suono è muto: i dati non gli danno una registrazione.',
+  mapOnly: 'solo mappa',
   textNote: 'Le traduzioni si aggiungono nella fase «Testi e file».',
   infoLineNote:
     'Cinque righe brevi in alto a destra sullo schermo del giocatore. Una riga svuotata non lascia spazi: quelle sotto salgono.',

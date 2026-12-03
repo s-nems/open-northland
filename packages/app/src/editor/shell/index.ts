@@ -526,6 +526,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ...links.rules,
     scale: () => root.currentScale(),
     sounds,
+    housePicture: deps.objects.housePicture,
     subMaps: subMapList.element,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(overlays.marks),

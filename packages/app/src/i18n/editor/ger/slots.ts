@@ -81,6 +81,7 @@ export const slots = {
   pair: { campaign: 'Kampagne', mission: 'Karte' },
   sizes: 'Größe 0 bis {largest}',
   soundSilent: 'Dieses Geräusch ist im Spiel stumm: Die Daten geben ihm keine Aufnahme.',
+  mapOnly: 'nur Karte',
   textNote: 'Übersetzungen fügst du im Arbeitsschritt „Texte und Dateien“ hinzu.',
   infoLineNote:
     'Fünf kurze Zeilen oben rechts auf dem Bildschirm des Spielers. Eine geleerte Zeile hinterlässt keine Lücke: Die Zeilen darunter rücken nach oben.',

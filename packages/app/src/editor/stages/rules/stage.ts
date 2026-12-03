@@ -75,6 +75,7 @@ import { createRecipePanel, madeText } from './recipes/panel.js';
 import type { RecipeId } from './recipes/view.js';
 import { createThingTabs, RULES_TABS, type RulesTab } from './thing-tabs.js';
 import './rules.css';
+import type { HousePicture } from '../objects/picker/kind-picker.js';
 
 export interface RulesStageDeps {
   readonly words: EditorMessages;
@@ -119,6 +120,8 @@ export interface RulesStageDeps {
   readonly map: RulesMap;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
+  /** Paints the picture of a building's look, which a building slot's list shows. */
+  readonly housePicture: HousePicture;
   /** The „Mapy podrzędne” list, which stands under the add-ons. */
   readonly subMaps: HTMLElement;
   /** The Gracze stage's plan editor, which „Przebieg” holds in its pane to edit a plan there. */
@@ -315,6 +318,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     marks,
     area: () => flowWindow.formArea() ?? right,
     sounds: deps.sounds,
+    housePicture: deps.housePicture,
     nothingOpen,
     equipment: deps.equipment,
     commit,

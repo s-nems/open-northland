@@ -77,6 +77,7 @@ export const slots = {
   pair: { campaign: '戰役', mission: '地圖' },
   sizes: '大小 0 到 {largest}',
   soundSilent: '遊戲中這個音效沒有聲音：遊戲資料裡沒有它的錄音。',
+  mapOnly: '僅地圖',
   textNote: '翻譯在「文字和檔案」階段中新增。',
   infoLineNote: '玩家螢幕右上角的五行簡短文字。清除某一行不會留下空行：下面的行會向上移。',
   presets: '現成組合',

@@ -120,6 +120,13 @@
   border-radius: 50%;
   background: var(--editor-seat, #999);
 }
+/* A building's look, drawn as the game draws it. */
+.on-hud .editor-choices__art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
 .on-hud .editor-slot-menu__entry {
   display: flex;
   gap: 8px;

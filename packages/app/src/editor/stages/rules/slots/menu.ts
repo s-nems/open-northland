@@ -57,6 +57,7 @@ import {
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
 import type { EquipmentContent } from '../../objects/owned/equipment.js';
+import type { HousePicture } from '../../objects/picker/kind-picker.js';
 import { createSharedTextLine } from '../opened/shared-text.js';
 import { equipmentParts } from './equipment.js';
 import { createSlotMakers, wide } from './makers.js';
@@ -65,6 +66,8 @@ import './slots.css';
 
 /** How long the keyboard rests on an entry of the map's before the map brings it into view, in ms. */
 const PEEK_DWELL_MS = 400;
+/** The side of a building's picture in a list, in design px. An editor design value. */
+const CHOICE_ART_PX = 28;
 /** The keys that lead from the panel into its first control. */
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 /** The form of a field that may show no text holding none. */
@@ -106,6 +109,8 @@ export interface SlotMenuDeps {
   readonly area: () => HTMLElement;
   /** The player a sound's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  /** Paints the picture of a building's look, which a building's list shows. */
+  readonly housePicture: HousePicture;
   /** What the equipment of a line that gives people offers, as the Obiekty stage offers it. */
   readonly equipment: EquipmentContent;
 }
@@ -277,6 +282,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       pick.kind === 'sound' ? createPreviewButtons(deps.sounds, words.shell.preview, failed) : null;
     previews = played;
     const items: ChoiceEntry[] = entries.map((entry) => {
+      const { house } = entry;
       const sound = LOGIC_SOUND_NAMES.find((name) => name === entry.value);
       return {
         label: entry.label,
@@ -284,6 +290,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         ...(entry.detail === undefined ? {} : { detail: entry.detail }),
         ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
         ...(entry.refused === undefined ? {} : { refused: entry.refused }),
+        ...(house === undefined
+          ? {}
+          : { picture: (image: HTMLImageElement) => deps.housePicture(image, house, CHOICE_ART_PX) }),
         chosen: holds(entry),
         pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
         ...(played === null || sound === undefined

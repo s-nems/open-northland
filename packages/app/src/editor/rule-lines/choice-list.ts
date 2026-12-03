@@ -23,6 +23,8 @@ export interface ChoiceEntry {
   readonly detail?: string;
   readonly swatch?: string;
   readonly refused?: string;
+  /** Paints the entry's picture into `image`; false where it has none. */
+  readonly picture?: (image: HTMLImageElement) => boolean;
   readonly chosen: boolean;
   readonly pick: () => void;
   readonly beside?: () => HTMLElement;
@@ -79,6 +81,12 @@ export function choiceList(
       const swatch = element('i', 'editor-choices__swatch');
       setStyleVar(swatch, '--editor-seat', entry.swatch);
       row.append(swatch);
+    }
+    if (entry.picture !== undefined) {
+      const art = document.createElement('img');
+      art.alt = '';
+      art.className = 'editor-choices__art';
+      if (entry.picture(art)) row.append(art);
     }
     const name = element('span', '');
     write(name, entry.label);
