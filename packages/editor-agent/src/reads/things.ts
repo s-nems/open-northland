@@ -172,20 +172,25 @@ export function findThings(ports: AgentPorts, session: AgentSession, args: unkno
   const rows: ListRow[] = [];
   let counted = false;
   for (const thing of found) {
-    if (thing.kind !== 'unit' || !counting) {
+    if (thing.kind === 'unit' && counting) {
+      if (!counted)
+        rows.push(
+          ...unitCounts(
+            found.filter((each) => each.kind === 'unit'),
+            documents.script,
+          ),
+        );
+      counted = true;
+    } else if (full) {
+      const { head, rows: under } = thing.full();
+      if (under.length === 0) rows.push({ text: head });
+      else rows.push(...under.map((text) => ({ heading: head, text })));
+    } else {
       rows.push({
         get text() {
-          return full ? thing.full() : thing.row();
+          return thing.row();
         },
       });
-    } else if (!counted) {
-      counted = true;
-      rows.push(
-        ...unitCounts(
-          found.filter((each) => each.kind === 'unit'),
-          documents.script,
-        ),
-      );
     }
   }
   const list = listPage(rowsOf(rows), {

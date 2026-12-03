@@ -50,10 +50,18 @@ export interface Found {
   readonly users: readonly User[] | null;
   readonly members: number;
   row(): string;
-  /** The row and what it leaves out: a text in every language, a page's content, every opening of a
-   *  tribute, a group's members. */
-  full(): string;
+  /** The row and what it leaves out, as rows a page may part between: a text in every language, a
+   *  page's content, every rule of a tribute, a group's members. */
+  full(): FullThing;
 }
+
+/** A thing in full: its heading, and the rows under it, none where the heading says all. */
+export interface FullThing {
+  readonly head: string;
+  readonly rows: readonly string[];
+}
+
+const alone = (head: string): FullThing => ({ head, rows: [] });
 
 export interface ThingContext {
   readonly reading: RuleReading;
@@ -115,7 +123,7 @@ export function places(context: ThingContext, list: readonly Place[]): Found[] {
       users,
       members: 0,
       row,
-      full: row,
+      full: () => alone(row()),
     };
   });
 }
@@ -142,10 +150,13 @@ export function groups(context: ThingContext, list: readonly Group[]): Found[] {
       users,
       members: held.length,
       row,
-      full: () =>
-        held.length === 0
-          ? row()
-          : `${row()}\n${INDENT}members: ${held.map((unit) => reading.qualified(unit.id)).join(', ')}`,
+      full: () => ({
+        head: row(),
+        rows:
+          held.length === 0
+            ? []
+            : [`${INDENT}members: ${held.map((unit) => reading.qualified(unit.id)).join(', ')}`],
+      }),
     };
   });
 }
@@ -167,7 +178,7 @@ export function units({ reading }: ThingContext, list: readonly Unit[]): Found[]
       users: null,
       members: 0,
       row,
-      full: row,
+      full: () => alone(row()),
     };
   });
 }
@@ -188,7 +199,7 @@ export function signals({ reading, scope }: ThingContext): Found[] {
       users,
       members: 0,
       row,
-      full: row,
+      full: () => alone(row()),
     };
   });
 }
@@ -260,7 +271,7 @@ export function tributes({ reading, scope }: ThingContext): Found[] {
       users,
       members: 0,
       row: () => `${head} ${tributeText(reading.index, tribute.id, reading, false)}${named}`,
-      full: () => `${head} ${tributeText(reading.index, tribute.id, reading, true)}${named}`,
+      full: () => alone(`${head} ${tributeText(reading.index, tribute.id, reading, true)}${named}`),
     };
   });
 }
@@ -290,13 +301,10 @@ export function texts(context: ThingContext): Found[] {
             : `${read.language} ${JSON.stringify(oneLine(read.words, TEXT_ROW_CHARS))}`;
         return `${reading.qualified(id)} text ${quoted}${lacks}. ${used}`;
       },
-      full: () => {
-        const every = written.map((language) => `${INDENT}${language}: ${JSON.stringify(text[language])}`);
-        return [
-          `${reading.qualified(id)} text${lacks === '' ? '' : ` ${lacks.slice(2)}`}. ${used}`,
-          ...every,
-        ].join('\n');
-      },
+      full: () => ({
+        head: `${reading.qualified(id)} text${lacks === '' ? '' : ` ${lacks.slice(2)}`}. ${used}`,
+        rows: written.map((language) => `${INDENT}${language}: ${JSON.stringify(text[language])}`),
+      }),
     };
   });
 }
@@ -358,14 +366,17 @@ function convertedText(block: ConvertedBlock, reading: RuleReading): string {
   }
 }
 
-/** The whole content of `page`, top down: an editor page's blocks with their texts in the main
- *  language, a converted page's blocks in each language it is written in. */
+/** The whole content of `page`, top down: an editor page's blocks, one row each, with their texts in
+ *  the main language; a converted page's blocks in each language it is written in, a row per
+ *  language. */
 function pageContent(page: Page, context: ThingContext): readonly string[] {
   if ('layout' in page) return page.layout.map((block) => `${INDENT}${blockText(block, context)}`);
-  return Object.entries(page.converted).flatMap(([language, blocks]) => [
-    `${INDENT}${language}:`,
-    ...(blocks ?? []).map((block) => `${INDENT}${INDENT}${convertedText(block, context.reading)}`),
-  ]);
+  return Object.entries(page.converted).map(([language, blocks]) =>
+    [
+      `${INDENT}${language}:`,
+      ...(blocks ?? []).map((block) => `${INDENT}${INDENT}${convertedText(block, context.reading)}`),
+    ].join('\n'),
+  );
 }
 
 /** The words of a page's titles in every language, for `label_like`. */
@@ -394,7 +405,7 @@ export function pages(context: ThingContext): Found[] {
       users,
       members: 0,
       row,
-      full: () => [row(), ...pageContent(page, context)].join('\n'),
+      full: () => ({ head: row(), rows: pageContent(page, context) }),
     };
   });
 }
