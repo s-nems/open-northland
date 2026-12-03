@@ -8,6 +8,7 @@ import {
   storedIn,
 } from '@open-northland/map-format';
 import type { ActionKind, ConditionKind } from '../catalogue.js';
+import { dividerTitle } from './divider.js';
 import { ownGroups } from './people.js';
 import { forEachTypedLine, type Referent, referentIn } from './references.js';
 
@@ -175,10 +176,11 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
 /**
  * Whether `rule` is off at the start and nothing brings it into play: no line of another rule the game
  * plays switches it on, so it never fires. A rule without actions whose conditions another rule asks
- * after is in play: that question judges them whether the rule is on or not.
+ * after is in play: that question judges them whether the rule is on or not. A divider between rules
+ * is off by design and no rule to bring into play.
  */
 export function outOfPlay(index: ScriptIndex, rule: Rule): boolean {
-  if (rule.active) return false;
+  if (rule.active || dividerTitle(rule) !== undefined) return false;
   const byOthers = (kind: ConditionKind | ActionKind) =>
     index
       .usesOf(rule.id)

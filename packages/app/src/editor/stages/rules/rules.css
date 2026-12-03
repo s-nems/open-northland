@@ -453,6 +453,10 @@
   border-top: 1px solid var(--bronze-lo);
   content: "";
 }
+/* Without a title the line runs unbroken. */
+.on-hud .editor-rules__divider:empty {
+  gap: 0;
+}
 .on-hud .editor-rules__dividertitle {
   overflow: hidden;
   text-overflow: ellipsis;
