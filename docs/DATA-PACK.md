@@ -216,7 +216,7 @@ removes one. The pipeline stops on a pack without the file or with one that brea
     ] },
     { "id": "frank", "nation": "frank", "looks": [
       { "houseType": "home_level_00", "variant": "timber", "record": { "tribe": "frank", "house": "frank home" } },
-      { "houseType": "home_level_00", "variant": "patrician", "record": { "tribe": "frank", "house": "frank patricianhouse 01" }, "mapOnly": true }
+      { "houseType": "home_level_00", "variant": "stone", "record": { "tribe": "frank", "house": "frank patricianhouse 01" }, "mapOnly": true }
     ] },
     { "id": "walls", "looks": [
       { "houseType": "defence_wall", "variant": "horizontal", "record": { "tribe": "viking", "house": "Mur h" } }
