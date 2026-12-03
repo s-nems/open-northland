@@ -431,13 +431,13 @@ of each.
 | 93 | `SetHouseBehaviourFlag` | `setBuildingBehavior` | 14, 36, 32 | set or clear bit `index` on houses with the id | sim | 113 |
 | 94 | `ChangeMissionIdOfVehiclesInRange` | `groupVehiclesInArea` | 1, 12, 16, 17, 9 | give the player's vehicles within `range` the id | sim | 0 |
 | 95 | `RemoveVehiclesWithMissionId` | `removeVehiclesCapped` | 12, 32 | remove up to 50 vehicles with the id, and their crews first when the flag is set; the presentation callback the original stages around each is not mirrored (open) | sim | 0 |
-| 96 | `SetImportLandscapeMarker` | `setStorySign` | 16, 17, 32 | place a kind-2 marker entity on the point, or with the flag clear free every kind-2 marker there (reading). Here: the `missionImportMarker` event and the marker overlay, which borrows the GUI marker's first bob for want of the entity's own art (approximation) | both | 0 |
+| 96 | `SetImportLandscapeMarker` | `setStorySign` | 16, 17, 32 | place a kind-2 marker entity on the point, or with the flag clear free every kind-2 marker there (reading). The original draws a kind-2 marker as landscape `fx Marker` 60 px above its point (reading). Here: the `missionImportMarker` event and that landscape among the world's map objects | both | 0 |
 | 97 | `SetVertexColorOnLand` | `tintLandInArea` | 16, 17, 9, 7 | `SetVertexColor` limited to land cells (rules below) | both | 17 |
 | 98 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | `groupVehiclesOnLand` | 1, 16, 17, 12 | give the player's vehicles standing on the continent of the point the id, a moored ship judged by its mooring point | sim | 0 |
 | 99 | `ChangeMissionIdOfVehicles` | `regroupVehicles` | 12, 36 | renumber vehicles from one id to another | sim | 12 |
 | 100 | `SetRandomChestOnPosition` | `dropChest` | 7, 16, 17 | choose a reward from the category mask and drop a wooden chest at the nearest free point on the same landmass, searching through radius 9 | sim | 41 |
-| 101 | `SetMapAreaMarker` | `setAreaMarkers` | 16, 17, 9, 32, 36 | walk the hexagon ring `range` points out from the point, starting `range` steps north-west of it and turning east, south-east, south-west, west, north-west, north-east with `range` steps a side, and on every `index`th step of each side (the count restarts per side; a range or index of 0 reads as 1) place a kind-3 marker entity, or with the flag clear free the kind-3 markers there (reading). Here: the `missionAreaMarkers` event with the ring's points and the marker overlay, which borrows the GUI marker's first bob (approximation) | both | 0 |
-| 102 | `SetMapAreaMarkerMagic` | `setAreaMagicCircle` | 16, 17, 9, 32, 36 | as 101 with kind-4 markers | both | 7 |
+| 101 | `SetMapAreaMarker` | `setAreaMarkers` | 16, 17, 9, 32, 36 | walk the hexagon ring `range` points out from the point, starting `range` steps north-west of it and turning east, south-east, south-west, west, north-west, north-east with `range` steps a side, and on every `index`th step of each side (the count restarts per side; a range or index of 0 reads as 1) place a kind-3 marker entity, or with the flag clear free the kind-3 markers there (reading). The original draws a kind-3 marker as landscape `player01 work extern 01`, the work flag (reading). Here: the `missionAreaMarkers` event with the ring's points and that landscape among the world's map objects | both | 0 |
+| 102 | `SetMapAreaMarkerMagic` | `setAreaMagicCircle` | 16, 17, 9, 32, 36 | as 101 with kind-4 markers, which the original draws as landscapes `fx fire incense`, `fx fire small`, `fx star` and `fx fog waterfall` stacked on the point (reading) | both | 7 |
 
 ### Lines of our own
 
@@ -999,14 +999,17 @@ The app-side page format is documented with the `.briefing.json` briefing docume
 
 The markers (`SetGuiMarker`, the area and import markers) and weather squares are retained in a lazy
 `MissionPresentation` singleton and restored into the view before its first frame. GUI slots replace
-their previous marker; ground markers share a point-keyed overlay. Weather regions retain write
-order, including zero-density clears, with repeated extents replacing their earlier entry. A map's
+their previous marker. Ground markers keep one marker per point, and clearing any of them clears
+what stands there (approximation: the original keeps and clears each kind on its own). Weather
+regions retain write order, including zero-density clears, with repeated extents replacing their
+earlier entry. A map's
 `[misc_weather]` rectangles (`set<rain|snow|sand>rectangle <x1> <y1> <x2> <y2> <density>`, half-cell
 nodes, raw density) are seeded into the singleton in file order while the world is built, so a later
 `SetWeather` over the same extent wins; like the original, reversed corners are ordered and the
-density is clamped to 10000. Sand comes only from these rows. The point overlay remains an
-approximation of the original's entities; the renderer lays the weather squares onto the original's
-sector field (10 half-cell nodes per sector, bilinear between sector centres).
+density is clamped to 10000. Sand comes only from these rows. The GUI markers draw as a screen
+overlay at their points, the ground markers as map objects, so fog hides them on unexplored ground;
+the renderer lays the weather squares onto the original's sector field (10 half-cell nodes per
+sector, bilinear between sector centres).
 
 Mission records also retain the first and last execution ticks and an execution count. Goal-only
 `CheckMission` probes do not increment them, and later failed checks do not erase them. The optional
