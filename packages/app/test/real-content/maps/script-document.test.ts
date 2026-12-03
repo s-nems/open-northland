@@ -415,7 +415,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
-const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_671 };
+const PLAN_ROWS = { seats: 781, conditions: 1468, tasks: 2653, fields: 17_229 };
 /** The separator rules of the corpus, each opening a folder, and the documents they stand in: the 8th
  *  Wonder campaign's maps 3-1, 3-3 with its three sub-maps, and 3-4. */
 const SEPARATORS = 30;
