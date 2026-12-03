@@ -232,7 +232,7 @@ const PLAN_EXPECTED: PlanExpected = {
     always: [],
     never: [],
     missingCondition: [],
-    anyPlayer: [],
+    otherPlayer: [],
     anyHouse: [],
     noSignal: [],
     noCap: [],

@@ -45,7 +45,7 @@ describe('references stage', () => {
       idleArea: null,
       conditions: [
         { id: 'c1', kind: 'combined', require: 'any', conditions: ['c2', null] },
-        { id: 'c2', kind: 'someoneInArea', area: null, seat: 'any' },
+        { id: 'c2', kind: 'someoneInArea', area: null, seat: 'others' },
         { id: 'c3', kind: 'delayedChange', of: null, delaySeconds: 1 },
       ],
       tasks: [

@@ -206,9 +206,9 @@ function withoutDangling(conditions: readonly AiCondition[], tally: LiftTally): 
   });
 }
 
-/** A script player a range condition counts: a seat, or `any` for player 20. */
-function countedSeat(player: number): number | 'any' {
-  return player === NAMED_SEAT_PLAYER ? 'any' : player;
+/** A script player a range condition counts: a seat, or `others` for player 20. */
+function countedSeat(player: number): number | 'others' {
+  return player === NAMED_SEAT_PLAYER ? 'others' : player;
 }
 
 /** A condition the game never holds, under `id`, so what names it still does. */

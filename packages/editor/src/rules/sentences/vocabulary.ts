@@ -160,7 +160,7 @@ export interface RuleVocabulary {
 /**
  * The words of a computer seat's plan: a template per condition and task, named
  * by the row's fields as `{field}`. A combined condition's `{conditions}` stands for its conditions in a
- * list; a task's `{condition}` for when it runs, as `when` words it. A range condition reads `any` for
+ * list; a task's `{condition}` for when it runs, as `when` words it. A range condition reads `others` for
  * every seat but its own, and a delay reads whether its condition came true or ceased to be.
  */
 export interface PlanVocabulary {
@@ -171,8 +171,8 @@ export interface PlanVocabulary {
     readonly combined: string;
     readonly delayedChange: { readonly activation: string; readonly deactivation: string };
     readonly stanceIs: string;
-    readonly someoneInArea: { readonly seat: string; readonly any: string };
-    readonly buildingInArea: { readonly seat: string; readonly any: string };
+    readonly someoneInArea: { readonly seat: string; readonly others: string };
+    readonly buildingInArea: { readonly seat: string; readonly others: string };
     readonly seatMet: string;
     readonly seatDiedOut: string;
     readonly soldierCount: string;
@@ -220,7 +220,7 @@ export interface PlanVocabulary {
     /** A reference to a slot no condition of the plan holds. */
     readonly missingCondition: string;
     /** Every seat but the plan's own, which a range condition counts. */
-    readonly anyPlayer: string;
+    readonly otherPlayer: string;
     readonly anyHouse: string;
     /** A signal the map does not hold. */
     readonly noSignal: string;

@@ -122,9 +122,9 @@ export function blankCondition(
     case 'stanceIs':
       return { id, kind, from: other, to: seat, stance: 'enemy' };
     case 'someoneInArea':
-      return { id, kind, area: null, seat: 'any', enemiesOnly: true };
+      return { id, kind, area: null, seat: 'others', enemiesOnly: true };
     case 'buildingInArea':
-      return { id, kind, area: null, seat: 'any', enemiesOnly: true };
+      return { id, kind, area: null, seat: 'others', enemiesOnly: true };
     case 'seatMet':
       return { id, kind, seer: seat, seen: other };
     case 'seatDiedOut':
@@ -172,7 +172,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
 
 /**
  * What a field of a row takes, which says the control that edits it: a condition reference, the one
- * condition a delay counts from, a seat (with `any`, every other seat, where the row takes it), a place,
+ * condition a delay counts from, a seat (with `others`, every other seat, where the row takes it), a place,
  * a building type or any, a job, a tribe, a group of people or none, an attitude, the soldiers'
  * orders, how a combined condition counts its conditions, a signal, a number offered within `offered`
  * and stored within the format's bounds, or a time in seconds. Null for a flag, which the row's words
@@ -181,7 +181,7 @@ export function blankTask(kind: TaskKind, defaults: RowDefaults): PlanTask {
 export type PlanPick =
   | { readonly kind: 'condition' }
   | { readonly kind: 'of' }
-  | { readonly kind: 'seat'; readonly any: boolean }
+  | { readonly kind: 'seat'; readonly others: boolean }
   | { readonly kind: 'place'; readonly place: 'area' | 'point' }
   | { readonly kind: 'houseType' }
   | { readonly kind: 'job' | 'tribe' | 'group' | 'stance' | 'orders' | 'require' | 'signal' }
@@ -262,8 +262,8 @@ const TIMES: ReadonlySet<string> = new Set(['seconds', 'delaySeconds', 'activeSe
 const AREAS: ReadonlySet<string> = new Set(['area']);
 const POINTS: ReadonlySet<string> = new Set(['rally', 'point']);
 const SEATS: ReadonlySet<string> = new Set(['seat', 'from', 'to', 'seer', 'seen']);
-/** The seat fields that may hold `any`: those of the two range conditions. */
-const ANY_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
+/** The kinds whose `seat` may hold `others`: the two range conditions. */
+const OTHERS_SEAT: ReadonlySet<string> = new Set<ConditionKind>(['someoneInArea', 'buildingInArea']);
 
 const number = (offered: Bounds, stored = STORED_BOUNDS): PlanPick => ({ kind: 'number', offered, stored });
 
@@ -284,7 +284,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
   if (TIMES.has(field)) return { kind: 'time' };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
   if (POINTS.has(field)) return { kind: 'place', place: 'point' };
-  if (SEATS.has(field)) return { kind: 'seat', any: ANY_SEAT.has(row.kind) && field === 'seat' };
+  if (SEATS.has(field)) return { kind: 'seat', others: OTHERS_SEAT.has(row.kind) && field === 'seat' };
   switch (field) {
     case 'condition':
       return { kind: 'condition' };

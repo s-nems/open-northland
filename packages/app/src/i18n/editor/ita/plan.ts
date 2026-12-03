@@ -15,11 +15,11 @@ export const planVocabulary = {
     stanceIs: 'il giocatore {from} ha un atteggiamento {stance} verso il giocatore {to}',
     someoneInArea: {
       seat: "qualcuno del giocatore {seat} è nell'area {area}",
-      any: "{seat} ha qualcuno nell'area {area}",
+      others: "{seat} ha qualcuno nell'area {area}",
     },
     buildingInArea: {
       seat: "il giocatore {seat} ha nell'area {area}: {houseType}",
-      any: "{seat} ha nell'area {area}: {houseType}",
+      others: "{seat} ha nell'area {area}: {houseType}",
     },
     seatMet: 'il giocatore {seer} ha già incontrato il giocatore {seen}',
     seatDiedOut: 'il giocatore {seat} non ha più nessuno',
@@ -63,7 +63,7 @@ export const planVocabulary = {
     always: 'sempre',
     never: 'mai',
     missingCondition: 'una condizione che il piano non ha',
-    anyPlayer: 'un altro giocatore',
+    otherPlayer: 'un altro giocatore',
     anyHouse: 'qualsiasi edificio',
     noSignal: 'nessun segnale',
     noCap: 'un numero qualsiasi di',

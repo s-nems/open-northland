@@ -109,7 +109,7 @@ export function idNumber(id: string): number {
 }
 
 /** A seat, or a named form of script player 20 where the game reads 20 that way: `wild` the owner of
- *  wild animals, `every` every existing player, `any` any player. */
-export function seatOr<const Form extends 'wild' | 'every' | 'any'>(form: Form) {
+ *  wild animals, `every` every existing player, `others` every seat but a computer plan's own. */
+export function seatOr<const Form extends 'wild' | 'every' | 'others'>(form: Form) {
   return z.union([Seat, z.literal(form)]);
 }

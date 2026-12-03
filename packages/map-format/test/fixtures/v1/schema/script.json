@@ -5721,7 +5721,7 @@
                         },
                         {
                           "type": "string",
-                          "const": "any"
+                          "const": "others"
                         }
                       ]
                     },
@@ -5771,7 +5771,7 @@
                         },
                         {
                           "type": "string",
-                          "const": "any"
+                          "const": "others"
                         }
                       ]
                     },

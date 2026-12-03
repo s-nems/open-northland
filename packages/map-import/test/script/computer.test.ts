@@ -37,7 +37,7 @@ describe('computer seats', () => {
             id: 'c2',
             kind: 'buildingInArea',
             area: 'a1',
-            seat: 'any',
+            seat: 'others',
             enemiesOnly: true,
             houseType: 'home_level_01',
             finishedOnly: true,
@@ -103,7 +103,7 @@ describe('computer seats', () => {
         planOnly: true,
         civilians: { target: 40, cap: 250 },
         conditions: [
-          { id: 'c0', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', soldiersOnly: true },
+          { id: 'c0', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'others', soldiersOnly: true },
           { id: 'c1', kind: 'seatMet', seer: 1, seen: 2 },
           { id: 'c2', kind: 'seatDiedOut', seat: 0 },
           { id: 'c3', kind: 'soldierCount', seat: 2, count: 6 },

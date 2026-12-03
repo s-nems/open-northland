@@ -66,11 +66,11 @@ const PLAN_WORDS: PlanVocabulary = {
     stanceIs: 'from={from} to={to} stance={stance}',
     someoneInArea: {
       seat: 'creature player={seat} area={area}',
-      any: 'creature any={seat} area={area}',
+      others: 'creature others={seat} area={area}',
     },
     buildingInArea: {
       seat: 'house player={seat} area={area} type={houseType}',
-      any: 'house any={seat} area={area} type={houseType}',
+      others: 'house others={seat} area={area} type={houseType}',
     },
     seatMet: 'seer={seer} seen={seen}',
     seatDiedOut: 'dead player={seat}',
@@ -107,7 +107,7 @@ const PLAN_WORDS: PlanVocabulary = {
     always: 'always',
     never: 'never',
     missingCondition: 'no such condition',
-    anyPlayer: 'another player',
+    otherPlayer: 'another player',
     anyHouse: 'any building',
     noSignal: 'no signal',
     noCap: 'any',

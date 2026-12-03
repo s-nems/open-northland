@@ -14,11 +14,11 @@ export const planVocabulary = {
     stanceIs: '玩家 {from} 對玩家 {to} 持{stance}態度',
     someoneInArea: {
       seat: '玩家 {seat} 有人位於區域 {area} 內',
-      any: '{seat}有人位於區域 {area} 內',
+      others: '{seat}有人位於區域 {area} 內',
     },
     buildingInArea: {
       seat: '玩家 {seat} 在區域 {area} 內擁有：{houseType}',
-      any: '{seat}在區域 {area} 內擁有：{houseType}',
+      others: '{seat}在區域 {area} 內擁有：{houseType}',
     },
     seatMet: '玩家 {seer} 已遇到玩家 {seen}',
     seatDiedOut: '玩家 {seat} 已經沒有人了',
@@ -61,7 +61,7 @@ export const planVocabulary = {
     always: '始終',
     never: '從不',
     missingCondition: '計畫中沒有的條件',
-    anyPlayer: '其他玩家',
+    otherPlayer: '其他玩家',
     anyHouse: '任意建築',
     noSignal: '無訊號',
     noCap: '任意多',

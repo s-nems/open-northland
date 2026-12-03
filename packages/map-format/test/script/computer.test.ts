@@ -70,7 +70,7 @@ describe('computer seats', () => {
       });
     expect([spawned('gp4'), spawned('gv4'), spawned('go4')]).toEqual([true, false, false]);
     const building = (fields: object) =>
-      accepts({ conditions: [{ id: 'c1', kind: 'buildingInArea', area: 'a1', seat: 'any', ...fields }] });
+      accepts({ conditions: [{ id: 'c1', kind: 'buildingInArea', area: 'a1', seat: 'others', ...fields }] });
     expect([building({}), building({ houseType: 'farm' })]).toEqual([true, true]);
   });
 

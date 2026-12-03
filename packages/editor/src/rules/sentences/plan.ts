@@ -66,8 +66,8 @@ function whenText(task: AiTask, rendering: PlanRendering): string | null {
   return name === null ? null : fill(lasting ? when.lasting : when.once, { condition: name });
 }
 
-function seatValue(value: number | 'any', { context, words }: PlanRendering): string {
-  return value === 'any' ? words.values.anyPlayer : seatText(value, context);
+function seatValue(value: number | 'others', { context, words }: PlanRendering): string {
+  return value === 'others' ? words.values.otherPlayer : seatText(value, context);
 }
 
 function ordersText(orders: Orders, { names, words }: PlanRendering): string {
@@ -97,7 +97,7 @@ function fieldText(field: string, rendering: PlanRendering): string | null {
     case 'to':
     case 'seer':
     case 'seen':
-      return seatValue(value as number | 'any', rendering);
+      return seatValue(value as number | 'others', rendering);
     case 'area':
     case 'point':
     case 'rally':
@@ -179,7 +179,7 @@ function templateOf({ row, words }: PlanRendering): string {
         : conditions.delayedChange.activation;
     case 'someoneInArea':
     case 'buildingInArea':
-      return conditions[row.kind][row.seat === 'any' ? 'any' : 'seat'];
+      return conditions[row.kind][row.seat === 'others' ? 'others' : 'seat'];
     default:
       return conditions[row.kind];
   }

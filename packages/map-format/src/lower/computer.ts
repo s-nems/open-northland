@@ -38,9 +38,9 @@ function reference(ref: AiRef, where: string): number {
   return value === 'never' ? AI_NEVER_REFERENCE : idNumber(value);
 }
 
-/** The script player a range condition counts: `any` is player 20. */
-function countedPlayer(seat: number | 'any'): number {
-  return seat === 'any' ? NAMED_SEAT_PLAYER : seat;
+/** The script player a range condition counts: `others` is player 20. */
+function countedPlayer(seat: number | 'others'): number {
+  return seat === 'others' ? NAMED_SEAT_PLAYER : seat;
 }
 
 function areaOf(scope: Scope, id: string | null, where: string) {

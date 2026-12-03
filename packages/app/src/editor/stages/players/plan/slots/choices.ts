@@ -233,8 +233,8 @@ export function slotListing(
       return listing(conditionEntries(false), held, { wide: true });
     case 'seat': {
       const seats = slotChoices({ kind: 'seat', form: null }, source()) ?? [];
-      const any = pick.any ? [{ label: vocabulary.plan.values.anyPlayer, value: 'any' }] : [];
-      return listing([...any, ...seats], held, { wide: true });
+      const others = pick.others ? [{ label: vocabulary.plan.values.otherPlayer, value: 'others' }] : [];
+      return listing([...others, ...seats], held, { wide: true });
     }
     case 'place': {
       const places = slotChoices({ kind: 'place', place: pick.place, named: null }, source()) ?? [];

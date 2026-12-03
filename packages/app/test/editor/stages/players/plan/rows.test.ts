@@ -19,7 +19,7 @@ const plan: ComputerSeat = {
       kind: 'someoneInArea',
       sticky: true,
       area: 'a1',
-      seat: 'any',
+      seat: 'others',
     },
     { kind: 'signalRaised', signal: 'sg6' },
     { id: 'c7', kind: 'combined', require: 'all', conditions: ['c3'] },

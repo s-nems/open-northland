@@ -52,8 +52,8 @@ const script = {
       idleArea: null,
       conditions: [
         { id: 'c0', kind: 'combined', require: 'all', conditions: [null] },
-        { id: 'c1', kind: 'someoneInArea', area: null, seat: 'any' },
-        { id: 'c2', kind: 'buildingInArea', area: null, seat: 'any' },
+        { id: 'c1', kind: 'someoneInArea', area: null, seat: 'others' },
+        { id: 'c2', kind: 'buildingInArea', area: null, seat: 'others' },
         { id: 'c3', kind: 'delayedChange', of: null, delaySeconds: 0 },
       ],
       tasks: [

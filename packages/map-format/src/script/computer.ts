@@ -102,7 +102,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
     kind: z.literal('someoneInArea'),
     sticky: flag,
     area: AiArea,
-    seat: seatOr('any'),
+    seat: seatOr('others'),
     enemiesOnly: flag,
     soldiersOnly: flag,
   }),
@@ -111,7 +111,7 @@ export const AiCondition = z.discriminatedUnion('kind', [
     kind: z.literal('buildingInArea'),
     sticky: flag,
     area: AiArea,
-    seat: seatOr('any'),
+    seat: seatOr('others'),
     enemiesOnly: flag,
     /** A house type; absent, any. */
     houseType: ContentName.optional(),
@@ -249,8 +249,8 @@ export function conditionSlot(condition: AiCondition): number {
   return idNumber(conditionRef(condition));
 }
 
-/** The seats a computer seat's conditions and tasks name, each with its path; a named form such as
- *  `any` is no seat. */
+/** The seats a computer seat's conditions and tasks name, each with its path; the named form
+ *  `others` is no seat. */
 export function computerSeats(
   computer: ComputerSeat,
 ): { readonly path: ComputerPath; readonly value: number | string }[] {

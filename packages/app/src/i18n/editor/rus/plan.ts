@@ -15,11 +15,11 @@ export const planVocabulary = {
     stanceIs: 'у игрока {from} к игроку {to} настрой {stance}',
     someoneInArea: {
       seat: 'кто-то из людей игрока {seat} находится в области {area}',
-      any: '{seat} присутствует в области {area}',
+      others: '{seat} присутствует в области {area}',
     },
     buildingInArea: {
       seat: 'у игрока {seat} есть в области {area}: {houseType}',
-      any: '{seat} владеет в области {area}: {houseType}',
+      others: '{seat} владеет в области {area}: {houseType}',
     },
     seatMet: 'игрок {seer} уже встретил игрока {seen}',
     seatDiedOut: 'у игрока {seat} не осталось людей',
@@ -63,7 +63,7 @@ export const planVocabulary = {
     always: 'всегда',
     never: 'никогда',
     missingCondition: 'условие, которого нет в плане',
-    anyPlayer: 'другой игрок',
+    otherPlayer: 'другой игрок',
     anyHouse: 'любое здание',
     noSignal: 'нет сигнала',
     noCap: 'любого числа',

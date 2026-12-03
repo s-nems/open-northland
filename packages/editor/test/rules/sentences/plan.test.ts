@@ -20,7 +20,7 @@ const plan: ComputerSeat = {
       kind: 'buildingInArea',
       sticky: true,
       area: 'a1',
-      seat: 'any',
+      seat: 'others',
       enemiesOnly: true,
     },
     {
@@ -47,7 +47,7 @@ const task = (row: ComputerSeat['tasks'][number]) =>
 describe('plan sentences', () => {
   it('name a condition by its name or a number its slot keeps, and one the plan lacks as missing', () => {
     expect(plan.conditions.map(condition)).toEqual([
-      'house any=another player area=120, 88 (range 3 hexes (few)) type=any building +enemies +sticky',
+      'house others=another player area=120, 88 (range 3 hexes (few)) type=any building +enemies +sticky',
       'any of: condition 8, always, …, no such condition',
     ]);
   });

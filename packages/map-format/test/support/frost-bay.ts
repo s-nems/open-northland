@@ -373,7 +373,7 @@ const mainScript = {
         { kind: 'signalRaised', signal: 'sg4' },
         { id: 'c5', kind: 'delayedChange', of: 'c1', delaySeconds: 10 },
         { id: 'c6', kind: 'stanceIs', from: 0, to: 1, stance: 'enemy' },
-        { id: 'c7', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'any', enemiesOnly: true },
+        { id: 'c7', kind: 'someoneInArea', sticky: true, area: 'a1', seat: 'others', enemiesOnly: true },
         {
           id: 'c8',
           kind: 'buildingInArea',

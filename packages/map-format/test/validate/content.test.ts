@@ -73,8 +73,8 @@ describe('content name stage', () => {
         {
           ...computerSeat(0),
           conditions: [
-            { id: 'c1', kind: 'buildingInArea', area: 'a2', seat: 'any' },
-            { id: 'c2', kind: 'buildingInArea', area: 'a2', seat: 'any', houseType: 'farm' },
+            { id: 'c1', kind: 'buildingInArea', area: 'a2', seat: 'others' },
+            { id: 'c2', kind: 'buildingInArea', area: 'a2', seat: 'others', houseType: 'farm' },
           ],
           tasks: [
             {

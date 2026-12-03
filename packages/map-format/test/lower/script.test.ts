@@ -353,7 +353,7 @@ describe('lowerScript, computer seats', () => {
             { id: 'c0', kind: 'timeSinceStart', seconds: 120 },
             { id: 'c1', kind: 'combined', sticky: true, require: 'either', conditions: ['c0', 'always'] },
             { id: 'c2', kind: 'combined', require: 'never', conditions: ['never'] },
-            { id: 'c3', kind: 'buildingInArea', area: 'a1', seat: 'any', enemiesOnly: true },
+            { id: 'c3', kind: 'buildingInArea', area: 'a1', seat: 'others', enemiesOnly: true },
             { kind: 'signalRaised', signal: 'sg4' },
             { id: 'c5', kind: 'stanceIs', from: 0, to: 1, stance: 'enemy' },
             { id: 'c6', kind: 'timerCycle', delaySeconds: 0, activeSeconds: 20, inactiveSeconds: 40 },
