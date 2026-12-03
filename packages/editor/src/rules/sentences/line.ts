@@ -1,3 +1,4 @@
+import type { Figure as PersonFigure, PersonIdentity } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
@@ -20,15 +21,21 @@ import {
   SEAT_TRIBE,
   SHORTCUT_ROWS,
   type Shortcut,
-  TRIBE_FIELD,
 } from '../catalogue.js';
-import { shownSlot, shownValue } from '../figure-slots.js';
+import { lineSeatTribe, shownSlot, shownValue } from '../figure-slots.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { negatedCondition } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
-import { duration, type SentenceContext, type SentenceNames, slotText } from './values.js';
+import {
+  duration,
+  figureText,
+  identityText,
+  type SentenceContext,
+  type SentenceNames,
+  slotText,
+} from './values.js';
 import type { CountForms } from './vocabulary.js';
 
 type TypedLine = ConditionLine | ActionLine;
@@ -108,13 +115,18 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   const shown = shownSlot(fields, name);
   if (shown !== undefined) {
     const value = shownValue(line, shown, context.names);
-    const kind = name === TRIBE_FIELD ? 'tribe' : 'job';
-    return { kind: 'slot', field: name, text: value === null ? null : context.names.content(kind, value) };
+    return { kind: 'slot', field: name, text: value === null ? null : context.names.content('tribe', value) };
   }
   const field = fields.find((candidate) => candidate.name === name);
   if (field !== undefined) {
     const value = storedIn(line, name);
     if (value === null || value === undefined) return { kind: 'slot', field: name, text: null };
+    const own = lineSeatTribe(line, context.names);
+    // A schema-checked figure or identity field holds one.
+    if (field.value === 'figure')
+      return { kind: 'slot', field: name, text: figureText(value as PersonFigure, own, context) };
+    if (field.value === 'identity')
+      return { kind: 'slot', field: name, text: identityText(value as PersonIdentity, own, context) };
     const object = storedIn(line, CHEST_OBJECT_FIELD);
     const style = { fromOne: row.fromOne?.includes(name) === true };
     // A schema-checked field holds a value of its kind.

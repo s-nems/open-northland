@@ -103,7 +103,7 @@ describe('plan sentences', () => {
     );
   });
 
-  it("leave a created person's tribe out while it is the seat's own, and show its group once it has one", () => {
+  it("name a created person's people beside him only where it is not the seat's own, and show his group once he has one", () => {
     const create = {
       kind: 'spawnPeople',
       weight: 100,
@@ -118,16 +118,13 @@ describe('plan sentences', () => {
       planTaskSentence(row, plan.seat, context, names).flatMap((part) =>
         part.kind === 'optional' ? [[part.field, part.shown]] : [],
       );
-    expect(parts(create)).toEqual([
-      ['tribe', false],
-      ['into', false],
-    ]);
-    expect(parts({ ...create, figure: { tribe: 'frank', profession: 'soldier' }, into: 'gp200' })).toEqual([
-      ['tribe', true],
-      ['into', true],
-    ]);
+    expect(parts(create)).toEqual([['into', false]]);
+    expect(parts({ ...create, into: 'gp200' })).toEqual([['into', true]]);
     expect(task({ ...create, into: 'gp200' })).toBe(
-      'at once: create count=3 job=job:soldier_unarmed point="Beach" group="Wave" +once',
+      'at once: create count=3 figure=job:soldier_unarmed point="Beach" group="Wave" +once',
+    );
+    expect(task({ ...create, figure: { tribe: 'frank', profession: 'soldier' } })).toContain(
+      'figure=job:soldier_unarmed of tribe:frank',
     );
   });
 

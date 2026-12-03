@@ -1,6 +1,6 @@
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/map-format';
 import { NEGATED_GOALS, SHORTCUT_ROWS } from '../catalogue.js';
-import { partSlots, shownInParts, shownSlot } from '../figure-slots.js';
+import { shownSlot } from '../figure-slots.js';
 import { isBuildingPart, readInWords } from '../slots.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
@@ -46,6 +46,8 @@ const EXPECTED: Expected = {
     untaggedAnimals: ['number'],
     noGroup: ['number'],
     ownGroups: [],
+    ofPeople: ['figure', 'people'],
+    monsterForm: ['monster', 'form'],
     numbered: ['number'],
     density: ['percent'],
     tint: ['index'],
@@ -73,7 +75,7 @@ const EXPECTED: Expected = {
 /** The fields a template may show: a flag or a closed choice is read by the template's reading,
  *  never printed, and a building's set, variant and stage are picked with its house type. */
 export function shownFields(fields: readonly LineField[]): readonly LineField[] {
-  return fields.filter((field) => !readInWords(field) && !isBuildingPart(field) && !shownInParts(field));
+  return fields.filter((field) => !readInWords(field) && !isBuildingPart(field));
 }
 
 /** Each form of an entry by its reading and plural form: `on`, `on/few`, `few`. */
@@ -150,7 +152,7 @@ function lineProblems(
       problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  for (const name of [...shown.map((field) => field.name), ...partSlots(fields)]) {
+  for (const name of shown.map((field) => field.name)) {
     if (!used.has(name)) problems.push(`${where}: never shows ${name}`);
   }
   return problems;
@@ -233,7 +235,7 @@ const PLAN_EXPECTED: PlanExpected = {
   tasks: {
     defend: SOLDIERS,
     attack: [...SOLDIERS, 'rally', 'orders'],
-    spawnPeople: ['condition', 'count', 'job', 'point', '[tribe]', '[into]'],
+    spawnPeople: ['condition', 'count', 'figure', 'point', '[into]'],
     setStance: ['condition', 'to', 'stance'],
     disband: ['condition'],
     setParts: ['condition', 'on', 'parts'],

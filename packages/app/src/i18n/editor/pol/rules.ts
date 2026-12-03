@@ -662,12 +662,12 @@ export const rules = {
         join: counts(
           'gracz {seat} ma co najmniej',
           ['{count} człowieka', '{count} ludzi', '{count} ludzi'],
-          'w zawodzie {job}[, a policzeni ludzie trafiają do grupy {into}]',
+          'w zawodzie {identity}[, a policzeni ludzie trafiają do grupy {into}]',
         ),
         leave: counts(
           'gracz {seat} ma co najmniej',
           ['{count} człowieka', '{count} ludzi', '{count} ludzi'],
-          'w zawodzie {job}[, a policzeni ludzie opuszczają {into}]',
+          'w zawodzie {identity}[, a policzeni ludzie opuszczają {into}]',
         ),
       },
       buildingCount: {
@@ -750,7 +750,7 @@ export const rules = {
       peopleAboard: 'wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles}',
       seatNearPeople: hexes('człowiek albo wehikuł gracza {seat} jest najwyżej', 'od kogoś z grupy {people}'),
       seatAttacked: 'gracz {attacker} zranił już kogoś z ludzi gracza {victim}',
-      professionDiscovered: 'gracz {seat} ma odkryty zawód {job}[ (plemię: {tribe})]',
+      professionDiscovered: 'gracz {seat} ma odkryty zawód {figure}',
       goodProducible: 'gracz {seat} może wytwarzać towar {good}[ (plemię: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -790,9 +790,9 @@ export const rules = {
         'kupcy gracza {seat} odebrali już od gracza {from} co najmniej {amount} sztuk towaru',
       ),
       workerCount: plural(
-        'gracz {seat} ma co najmniej {count} człowieka w zawodzie {job}, który ma miejsce pracy',
-        'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
-        'gracz {seat} ma co najmniej {count} ludzi w zawodzie {job}, którzy mają miejsce pracy',
+        'gracz {seat} ma co najmniej {count} człowieka w zawodzie {identity}, który ma miejsce pracy',
+        'gracz {seat} ma co najmniej {count} ludzi w zawodzie {identity}, którzy mają miejsce pracy',
+        'gracz {seat} ma co najmniej {count} ludzi w zawodzie {identity}, którzy mają miejsce pracy',
       ),
       randomTimePassed: 'minął losowy czas (od {half} do niespełna {seconds}), odkąd tę regułę włączono',
       ruleActive: 'reguła {rule} jest włączona (czeka na swoje warunki)',
@@ -836,7 +836,7 @@ export const rules = {
         ),
         wild: wildAnimals('w obszarze {area}'),
       },
-      peopleHaveProfession: 'ktoś z grupy {people} ma zawód {job}',
+      peopleHaveProfession: 'ktoś z grupy {people} ma zawód {identity}',
       goodsAmountInVehiclesInArea:
         'wehikuły typu {vehicleType} gracza {seat} w obszarze {area} wiozą razem co najmniej {amount} × {good}',
       objectAtPoint: 'w punkcie {point} stoi jakiś obiekt',
@@ -907,7 +907,7 @@ export const rules = {
       playSound: 'odtwórz dźwięk {sound} w punkcie {point}',
       openTribute: 'otwórz trybut {tribute} od gracza {from} dla gracza {to}, opis: {text}',
       addTributeGoods: 'dodaj do trybutu {tribute}: {amount} × {good}',
-      allowProfession: 'zdejmij graczowi {seat} zakaz mapy, zawód: {job}[, plemię: {tribe}]',
+      allowProfession: 'zdejmij graczowi {seat} zakaz mapy, zawód: {figure}',
       allowHouseType: 'zdejmij graczowi {seat} zakaz mapy, budynek: {houseType}[, plemię: {tribe}]',
       addGoodsToGroup: {
         buildings: 'włóż do budynków z grupy {group}: {amount} × {good}',
@@ -918,7 +918,7 @@ export const rules = {
         separate: 'przejdź na mapę {map}',
       },
       returnToMainMap: 'wróć na mapę główną',
-      discoverProfession: 'gracz {seat} dostaje odkrycie zawodu: {job}[, plemię: {tribe}]',
+      discoverProfession: 'gracz {seat} dostaje odkrycie zawodu: {figure}',
       discoverHouseType: 'gracz {seat} dostaje odkrycie budynku: {houseType}[, plemię: {tribe}]',
       switchOffAllRules: 'wyłącz wszystkie reguły',
       addGoodsToStock: 'włóż do magazynów gracza {seat}: {amount} × {good}',
@@ -1089,7 +1089,7 @@ export const rules = {
       },
       moveCamera: 'przesuń kamerę do punktu {point}',
       spawnPeople:
-        'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {into}][, zachowanie: {behavior}]',
+        'gracz {seat} dostaje: {count} × {figure} w punkcie {point}[, grupa: {into}][, zachowanie: {behavior}]',
       setBuildingOverlay: {
         on: 'pokaż nakładkę {overlay} na budynkach z grupy {buildings}',
         off: 'ukryj nakładkę {overlay} na budynkach z grupy {buildings}',
@@ -1153,7 +1153,7 @@ export const rules = {
     shortcuts: {
       bothWays: 'ustaw stosunek gracza {from} wobec gracza {to}: {stance}, w obie strony',
       unlockHouse: 'odblokuj graczowi {seat} budynek: {houseType}[, plemię: {tribe}]',
-      unlockJob: 'odblokuj graczowi {seat} zawód: {job}[, plemię: {tribe}]',
+      unlockJob: 'odblokuj graczowi {seat} zawód: {figure}',
       unlockGood: 'odblokuj graczowi {seat} wyrób: {good}[, plemię: {tribe}]',
     },
     time: {
@@ -1199,6 +1199,8 @@ export const rules = {
       untaggedAnimals: '{number} (każde zwierzę, któremu nie nadano grupy, u każdego gracza)',
       noGroup: '{number} (bez grupy)',
       ownGroups: 'swoje grupy',
+      ofPeople: '{figure} ({people})',
+      monsterForm: '{monster} ({form})',
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
       square: '{x}, {y} (pół boku {range})',

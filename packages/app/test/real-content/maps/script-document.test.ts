@@ -98,7 +98,7 @@ function writtenBack(
     const back = 'plan' in away ? setSignal(away.plan, at, row.signal) : away;
     return 'plan' in back ? back.plan : null;
   }
-  const value = heldValue(row, field, of);
+  const value = heldValue(row, field);
   return isPlanCondition(row)
     ? setConditionField(plan, at, field, value)
     : setTaskField(plan, at, field, value, of);

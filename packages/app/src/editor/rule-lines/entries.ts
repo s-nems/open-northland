@@ -1,10 +1,25 @@
-import { CHEST_TYPE_NAMES, NAMED_SEAT_PLAYER } from '@open-northland/data';
-import { type BuildingHouse, houseOf } from '@open-northland/editor/objects';
+import {
+  CHEST_TYPE_NAMES,
+  CIVILIAN_PROFESSION,
+  type Figure,
+  HERO_PROFESSION,
+  NAMED_SEAT_PLAYER,
+  type PersonIdentity,
+  SOLDIER_PROFESSION,
+} from '@open-northland/data';
+import {
+  type BuildingHouse,
+  houseOf,
+  type IdentityOffers,
+  jobOfIdentity,
+  writtenIdentity,
+} from '@open-northland/editor/objects';
 import {
   doneAtStart,
   GAP,
   goalSentence,
-  isPeopleLine,
+  lineSeatTribe,
+  monsterText,
   resultSentence,
   type ScriptIndex,
   type SlotLine,
@@ -15,9 +30,11 @@ import {
   type ActionLine,
   type ConditionLine,
   idNumber,
+  namesOwnAsHero,
   type Place,
   type ScriptDocument,
   storedIn,
+  storedTribe,
   UNTAGGED_GROUPS,
 } from '@open-northland/map-format';
 import type { EditorMessages } from '../../i18n/editor/index.js';
@@ -86,11 +103,96 @@ function content(list: readonly ContentChoice[]): SlotChoice[] {
   }));
 }
 
-/** The jobs a line that gives people offers, each section under its heading. */
-function peopleJobs(source: ChoiceSource): SlotChoice[] {
-  const headings = source.words.slots.jobSections;
-  return source.choices.peopleJobs.flatMap(({ section, jobs }) =>
-    content(jobs).map((entry) => ({ ...entry, section: headings[section] })),
+/** Whether two values of a slot are one: the same value, or a figure or an identity of the same parts. */
+export function sameSlotValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) return false;
+  const left = Object.entries(a).filter(([, value]) => value !== undefined);
+  const right = Object.entries(b).filter(([, value]) => value !== undefined);
+  return left.length === right.length && left.every(([key, value]) => Reflect.get(b, key) === value);
+}
+
+/** The identities `offers` offers, a civilian's forms first, then a soldier's weapons, the unarmed
+ *  first, the heroes, then the trades. */
+function offeredIdentities(offers: IdentityOffers): PersonIdentity[] {
+  return offers.professions.flatMap((profession): PersonIdentity[] => {
+    switch (profession) {
+      case CIVILIAN_PROFESSION:
+        return offers.civilians.map((form) => writtenIdentity({ profession, ...form }));
+      case SOLDIER_PROFESSION:
+        return [
+          ...(offers.unarmed ? [{ profession }] : []),
+          ...offers.weapons.map((weapon) => ({ profession, weapon })),
+        ];
+      case HERO_PROFESSION:
+        return offers.heroes.map((hero) => ({ profession, hero }));
+      default:
+        return [{ profession }];
+    }
+  });
+}
+
+/** The entries of the identities people `tribe` offers, each by the job the content plays it as, the
+ *  value each writes made by `value`. */
+function identityEntries(
+  source: ChoiceSource,
+  tribe: string,
+  value: (identity: PersonIdentity) => PersonIdentity | Figure,
+  section?: string,
+): SlotChoice[] {
+  const { names } = source.reading;
+  return offeredIdentities(source.choices.offersOf(tribe)).map((identity) => ({
+    label: names.content('job', jobOfIdentity(identity, names.people, tribe) ?? identity.profession),
+    ...(section === undefined ? {} : { section }),
+    value: value(identity),
+  }));
+}
+
+/**
+ * Who a figure slot of a seat of people `own` may make: the seat's own people first, which names no
+ * people but a hero, then every other people, which it names, then the monsters by species.
+ */
+export function figureChoices(source: ChoiceSource, own: string | undefined): SlotChoice[] {
+  const { names } = source.reading;
+  const said = source.words.slots.figures;
+  const ofOwn =
+    own === undefined
+      ? []
+      : identityEntries(
+          source,
+          own,
+          (identity) => figureOf(identity, own, own),
+          formatMessage(said.own, { people: names.content('tribe', own) }),
+        );
+  const others = source.choices.tribes
+    .filter(({ slug }) => slug !== own)
+    .flatMap(({ slug, name }) =>
+      identityEntries(source, slug, (identity) => figureOf(identity, slug, own), name),
+    );
+  const monsters = source.choices.monsters.map(({ species, tribe, job }) => ({
+    label: monsterText(species, { tribe, job }, { names, vocabulary: source.words.vocabulary }),
+    section: said.monsters,
+    value: { species },
+  }));
+  return [...ofOwn, ...others, ...monsters];
+}
+
+/** `identity` of people `tribe` as a figure of a seat of people `own` writes it. */
+function figureOf(identity: PersonIdentity, tribe: string, own: string | undefined): Figure {
+  const stored = storedTribe(tribe, own, namesOwnAsHero(identity.profession));
+  return stored === undefined ? identity : { ...identity, tribe: stored };
+}
+
+/** Who an identity slot of a seat of people `own` may name: what its people offers, or, while the seat
+ *  is of none, what any people offers, once each. */
+function identities(source: ChoiceSource, own: string | undefined): SlotChoice[] {
+  if (own !== undefined) return identityEntries(source, own, (identity) => identity);
+  const entries = source.choices.tribes.flatMap(({ slug }) =>
+    identityEntries(source, slug, (identity) => identity),
+  );
+  return entries.filter(
+    (entry, at) => entries.findIndex((other) => sameSlotValue(other.value, entry.value)) === at,
   );
 }
 
@@ -268,10 +370,13 @@ export function slotChoices(
       return content(choices.species);
     case 'age':
       return content(choices.ages);
+    case 'figure':
+    case 'identity': {
+      const own = slot === null ? undefined : lineSeatTribe(slot.line, reading.names);
+      return pick.kind === 'figure' ? figureChoices(source, own) : identities(source, own);
+    }
     case 'content': {
-      if (pick.content === 'job' && slot !== null && isPeopleLine(slot.line)) return peopleJobs(source);
       const lists = {
-        job: choices.jobs,
         vehicleType: choices.vehicles,
         good: choices.goods,
         equipment: choices.equipment,

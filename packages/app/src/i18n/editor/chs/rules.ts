@@ -557,8 +557,8 @@ export const rules = {
         leave: plural('玩家 {seat} 至少拥有 {count} 辆类型为{vehicleType}的载具[，计入的载具退出{into}]'),
       },
       personCount: {
-        join: plural('玩家 {seat} 至少有 {count} 名职业为{job}的人[，计入的人加入群组 {into}]'),
-        leave: plural('玩家 {seat} 至少有 {count} 名职业为{job}的人[，计入的人退出{into}]'),
+        join: plural('玩家 {seat} 至少有 {count} 名职业为{identity}的人[，计入的人加入群组 {into}]'),
+        leave: plural('玩家 {seat} 至少有 {count} 名职业为{identity}的人[，计入的人退出{into}]'),
       },
       buildingCount: {
         join: '玩家 {seat} 至少有 {count} × {houseType}（不计工地）[，计入的建筑加入群组 {into}]',
@@ -624,7 +624,7 @@ export const rules = {
       peopleAboard: '群组 {people}的所有人都已登上群组 {vehicles}的载具',
       seatNearPeople: plural('玩家 {seat} 的人或载具与群组 {people}中的某人相距不超过 {range} 格'),
       seatAttacked: '玩家 {attacker} 已伤害过玩家 {victim} 的人',
-      professionDiscovered: '玩家 {seat} 已发现职业：{job}[（民族：{tribe}）]',
+      professionDiscovered: '玩家 {seat} 已发现职业：{figure}',
       goodProducible: '玩家 {seat} 能够生产物资：{good}[（民族：{tribe}）]',
       casualtyCount: {
         peopleLost: plural('玩家 {seat} 已有至少 {count} 人死亡'),
@@ -635,7 +635,7 @@ export const rules = {
         peopleKilledSinceOn: plural('自本规则启用以来，玩家 {seat} 已杀死至少 {count} 人'),
       },
       tradedGoodsAmount: plural('玩家 {seat} 的商人已从玩家 {from} 处取得至少 {amount} 件物资'),
-      workerCount: plural('玩家 {seat} 至少有 {count} 名职业为{job}且有工作场所的人'),
+      workerCount: plural('玩家 {seat} 至少有 {count} 名职业为{identity}且有工作场所的人'),
       randomTimePassed: '本规则启用后已过去一段随机时间（最短 {half}，最长不足 {seconds}）',
       ruleActive: '规则 {rule} 已启用，正在等待其条件成立',
       animalCount: {
@@ -655,7 +655,7 @@ export const rules = {
         seat: plural('玩家 {seat} 在区域 {area} 内至少有 {count} 只{species}'),
         wild: plural('区域 {area} 内至少有 {count} 只野生的{species}'),
       },
-      peopleHaveProfession: '群组 {people}中有人的职业是{job}',
+      peopleHaveProfession: '群组 {people}中有人的职业是{identity}',
       goodsAmountInVehiclesInArea:
         '玩家 {seat} 在区域 {area} 内类型为{vehicleType}的载具共载有至少 {amount} × {good}',
       objectAtPoint: '点 {point} 上有物体',
@@ -725,7 +725,7 @@ export const rules = {
       playSound: '在点 {point} 播放音效 {sound}',
       openTribute: '开设贡品 {tribute}，由玩家 {from} 向玩家 {to} 缴纳，说明：{text}',
       addTributeGoods: '向贡品 {tribute}加入：{amount} × {good}',
-      allowProfession: '为玩家 {seat} 解除地图禁令，职业：{job}[，民族：{tribe}]',
+      allowProfession: '为玩家 {seat} 解除地图禁令，职业：{figure}',
       allowHouseType: '为玩家 {seat} 解除地图禁令，建筑：{houseType}[，民族：{tribe}]',
       addGoodsToGroup: {
         buildings: '向群组 {group}的建筑放入：{amount} × {good}',
@@ -736,7 +736,7 @@ export const rules = {
         separate: '前往地图 {map}',
       },
       returnToMainMap: '返回主地图',
-      discoverProfession: '玩家 {seat} 获得职业发现：{job}[，民族：{tribe}]',
+      discoverProfession: '玩家 {seat} 获得职业发现：{figure}',
       discoverHouseType: '玩家 {seat} 获得建筑发现：{houseType}[，民族：{tribe}]',
       switchOffAllRules: '关闭所有规则',
       addGoodsToStock: '向玩家 {seat} 的仓库放入：{amount} × {good}',
@@ -895,7 +895,7 @@ export const rules = {
       },
       moveCamera: '将视角移到点 {point}',
       spawnPeople:
-        '玩家 {seat} 在点 {point} 获得：{count} × {job}[，民族：{tribe}][，群组：{into}][，行为：{behavior}]',
+        '玩家 {seat} 在点 {point} 获得：{count} × {figure}[，群组：{into}][，行为：{behavior}]',
       setBuildingOverlay: {
         on: '在群组 {buildings}的建筑上显示叠加层 {overlay}',
         off: '隐藏群组 {buildings}的建筑上的叠加层 {overlay}',
@@ -947,7 +947,7 @@ export const rules = {
     shortcuts: {
       bothWays: '将玩家 {from} 与玩家 {to} 的相互立场都设为{stance}',
       unlockHouse: '为玩家 {seat} 解锁建筑：{houseType}[，民族：{tribe}]',
-      unlockJob: '为玩家 {seat} 解锁职业：{job}[，民族：{tribe}]',
+      unlockJob: '为玩家 {seat} 解锁职业：{figure}',
       unlockGood: '为玩家 {seat} 解锁产品：{good}[，民族：{tribe}]',
     },
     time: {
@@ -993,6 +993,8 @@ export const rules = {
       untaggedAnimals: '{number}（所有玩家中从未分组的每只动物）',
       noGroup: '{number}（无群组）',
       ownGroups: '各自的群组',
+      ofPeople: '{figure}（{people}）',
+      monsterForm: '{monster}（{form}）',
       point: '{x}, {y}',
       area: '{x}, {y}（范围 {range}）',
       square: '{x}, {y}（半边长 {range}）',

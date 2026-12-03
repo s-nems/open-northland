@@ -25,9 +25,9 @@ describe('vocabulary problems', () => {
     expect(
       problemsWith((words) => ({
         ...words,
-        results: { ...words.results, spawnPeople: '{seat} {count} {job} {point} {tribe} {into} {behavior}' },
+        results: { ...words.results, spawnPeople: '{seat} {count} {figure} {point} {into} [{behavior}]' },
       })),
-    ).toContain('results.spawnPeople: tribe is optional');
+    ).toContain('results.spawnPeople: into is optional');
     expect(
       problemsWith((words) => ({
         ...words,

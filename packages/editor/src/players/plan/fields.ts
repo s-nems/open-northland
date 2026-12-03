@@ -19,7 +19,6 @@ import {
   PATROL_POINTS_MIN,
   type SignalId,
 } from '@open-northland/map-format';
-import { figureWith, pairOfFigure } from '../../objects/played.js';
 import type { Bounds } from '../../rules/modules/module.js';
 
 export type PlanCondition = ComputerSeat['conditions'][number];
@@ -127,42 +126,8 @@ export interface PlanPeople {
   readonly seatTribe: string | undefined;
 }
 
-/** The two fields a task that makes people shows its figure as: the people, and the trade as the job
- *  the content plays it by. */
-export const FIGURE_TRIBE_FIELD = 'tribe';
-export const FIGURE_JOB_FIELD = 'job';
-type FigureField = typeof FIGURE_TRIBE_FIELD | typeof FIGURE_JOB_FIELD;
-type SpawnTask = Extract<PlanTask, { readonly kind: 'spawnPeople' }>;
-
-/** Whether `field` of `row` is one of the two its figure shows as. */
-export const isFigureField = (row: PlanCondition | PlanTask, field: string): field is FigureField =>
-  row.kind === 'spawnPeople' && (field === FIGURE_TRIBE_FIELD || field === FIGURE_JOB_FIELD);
-
-/** The people or the job the figure of `task` shows: the people it names or the seat's, and the job the
- *  content plays it as, its profession or species where the content has none. */
-function figureValue(
-  task: SpawnTask,
-  field: FigureField,
-  { people, seatTribe }: PlanPeople,
-): string | undefined {
-  const { figure } = task;
-  const pair = pairOfFigure(figure, seatTribe, people);
-  if (field === FIGURE_TRIBE_FIELD)
-    return pair?.tribe ?? ('species' in figure ? undefined : figure.tribe) ?? seatTribe;
-  return pair?.job ?? ('species' in figure ? figure.species : figure.profession);
-}
-
-/** `task` making the people or the job `value` in place of its figure's; the very task where that
- *  names nobody. */
-export function withFigureField(
-  task: SpawnTask,
-  field: FigureField,
-  value: string,
-  of: PlanPeople,
-): SpawnTask {
-  const figure = figureWith(task.figure, { [field]: value }, of.seatTribe, of.people);
-  return figure === undefined ? task : { ...task, figure };
-}
+/** The field of a task that makes people that names who it makes. */
+export const FIGURE_FIELD = 'figure';
 
 /** A new row's numbers, editor design values: a wait of ten minutes, a minute's timer and delay, ten
  *  soldiers counted, a weight of ten, one to ten soldiers on a task, one person made, fifty goods,
@@ -329,8 +294,7 @@ export type PlanPick =
   | { readonly kind: 'houseType'; readonly any: boolean }
   | {
       readonly kind:
-        | 'job'
-        | 'tribe'
+        | 'figure'
         | 'group'
         | 'stance'
         | 'orders'
@@ -418,12 +382,10 @@ const VALUE_DEFAULTS: Readonly<Partial<Record<ConditionKind | TaskKind, Readonly
 export const valueDefault = (kind: ConditionKind | TaskKind, field: string): number | undefined =>
   VALUE_DEFAULTS[kind]?.[field];
 
-/** What field `field` of `row` holds, a soldiers' task's `min` and `max` read from its `soldiers`, the
- *  people and the job of a task that makes people from its figure, an absent field with a value default
- *  as that value. */
-export function planValue(row: PlanCondition | PlanTask, field: string, of: PlanPeople): unknown {
+/** What field `field` of `row` holds, a soldiers' task's `min` and `max` read from its `soldiers`, an
+ *  absent field with a value default as that value. */
+export function planValue(row: PlanCondition | PlanTask, field: string): unknown {
   if ('soldiers' in row && SOLDIER_FIELDS.has(field)) return Reflect.get(row.soldiers, field);
-  if (row.kind === 'spawnPeople' && isFigureField(row, field)) return figureValue(row, field, of);
   const value: unknown = Reflect.get(row, field);
   return value === undefined ? valueDefault(row.kind, field) : value;
 }
@@ -447,13 +409,13 @@ export function patrolPointIndex(field: string): number | null {
 /** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
  *  condition, one point of a patrol, a task's soldiers without a cap as the number that says so, else
  *  the field. */
-export function heldValue(row: PlanCondition | PlanTask, field: string, of: PlanPeople): unknown {
+export function heldValue(row: PlanCondition | PlanTask, field: string): unknown {
   const joined = combinedIndex(field);
   if (joined !== null) return row.kind === 'combined' ? row.conditions[joined] : undefined;
   const point = patrolPointIndex(field);
   if (point !== null) return row.kind === 'patrol' ? row.points[point] : undefined;
   if (field === 'max' && 'soldiers' in row) return row.soldiers.max ?? NO_SOLDIER_CAP;
-  return planValue(row, field, of);
+  return planValue(row, field);
 }
 
 const TIMES: ReadonlySet<string> = new Set([
@@ -496,7 +458,6 @@ const OPTIONAL_FIELDS: Readonly<Partial<Record<ConditionKind | TaskKind, string>
 const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
   field in row ||
   OPTIONAL_FIELDS[row.kind] === field ||
-  isFigureField(row, field) ||
   isSoldierBound(row, field) ||
   (row.kind === 'patrol' && patrolPointIndex(field) !== null);
 
@@ -513,9 +474,8 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
       return { kind: 'of' };
     case 'houseType':
       return { kind: 'houseType', any: row.kind !== 'build' };
-    case FIGURE_JOB_FIELD:
-    case FIGURE_TRIBE_FIELD:
-      return { kind: field };
+    case FIGURE_FIELD:
+      return { kind: FIGURE_FIELD };
     case 'into':
       return { kind: 'group' };
     case 'require':

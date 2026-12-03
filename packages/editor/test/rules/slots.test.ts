@@ -22,13 +22,13 @@ const names = { seatTribe: (seat: number) => ['viking', 'frank'][seat], people: 
 const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red', { tribe: 'frank' })] });
 
 describe('what a slot takes', () => {
-  it('reads a tribe beside a seat as a civilization and a tribe on its own as an animal species', () => {
-    expect(slotPick(action(blankResult('spawnPeople')), 'tribe')).toEqual({ kind: 'tribe' });
+  it('reads a tribe beside a seat as a civilization, one on its own as an animal species, and who a line makes whole', () => {
+    expect(slotPick(action(blankResult('spawnVehicle')), 'tribe')).toEqual({ kind: 'tribe' });
     expect(slotPick(action(blankResult('spawnAnimal')), 'species')).toEqual({ kind: 'species' });
     expect(slotPick(action(blankResult('spawnAnimal')), 'age')).toEqual({ kind: 'age' });
-    expect(slotPick(action(blankResult('spawnPeople')), 'job')).toEqual({ kind: 'content', content: 'job' });
-    expect(slotPick(condition(blankGoal('personCount')), 'job')).toEqual({ kind: 'content', content: 'job' });
-    expect(() => slotPick(action(blankResult('spawnPeople')), 'figure')).toThrow();
+    expect(slotPick(action(blankResult('spawnPeople')), 'figure')).toEqual({ kind: 'figure' });
+    expect(slotPick(condition(blankGoal('personCount')), 'identity')).toEqual({ kind: 'identity' });
+    expect(() => slotPick(action(blankResult('spawnPeople')), 'tribe')).toThrow();
   });
 
   it('takes a countdown of at least a second, and a time to wait of none', () => {
@@ -175,42 +175,29 @@ describe('a field the words of a line read', () => {
 });
 
 describe('a slot edit', () => {
-  it("writes a person's trade and people into the figure, the people left out while it is the seat's own", () => {
+  it("writes who a line makes whole, his people left out while it is the seat's own but a hero's", () => {
     const spawn = action(blankResult('spawnPeople'));
-    const seated = filledSlot(spawn, { seat: 1, job: 'carrier' }, names);
+    const seated = filledSlot(spawn, { seat: 1, figure: { tribe: 'frank', profession: 'carrier' } }, names);
     expect(seated.line).toMatchObject({ seat: 1, figure: { profession: 'carrier' } });
-    expect([slotValue(seated, 'tribe', names), slotValue(seated, 'job', names)]).toEqual([
-      'frank',
-      'carrier',
-    ]);
+    expect(slotValue(seated, 'figure', names)).toEqual({ profession: 'carrier' });
     // A figure that names no people follows the seat picked.
     const moved = filledSlot(seated, { seat: 0 }, names);
     expect(moved.line).toMatchObject({ seat: 0, figure: { profession: 'carrier' } });
-    expect(slotValue(moved, 'tribe', names)).toBe('viking');
     // A people the author chose stays, until it is the seat's own.
-    const chosen = filledSlot(seated, { tribe: 'viking' }, names);
+    const chosen = filledSlot(seated, { figure: { tribe: 'viking', profession: 'carrier' } }, names);
     expect(chosen.line).toMatchObject({ seat: 1, figure: { tribe: 'viking', profession: 'carrier' } });
     expect(filledSlot(chosen, { seat: 0 }, names).line).toEqual(moved.line);
-    // A soldier's class is written as the weapon that gives it, and a monster's tribe as its species.
-    const archer = filledSlot(chosen, { job: 'soldier_bow_long' }, names);
-    expect(archer.line).toMatchObject({
-      figure: { tribe: 'viking', profession: 'soldier', weapon: 'bow_long' },
-    });
-    const snake = filledSlot(archer, { tribe: 'weresnake' }, names);
+    const hero = { tribe: 'frank', profession: 'hero', hero: 'bjarni' };
+    expect(filledSlot(seated, { figure: hero }, names).line).toMatchObject({ figure: hero });
+    const snake = filledSlot(chosen, { figure: { species: 'weresnake' } }, names);
     expect(snake.line).toMatchObject({ figure: { species: 'weresnake' } });
-    expect([slotValue(snake, 'tribe', names), slotValue(snake, 'job', names)]).toEqual([
-      'weresnake',
-      'soldier_unarmed',
-    ]);
   });
 
-  it('writes a trade of whatever people as an identity, and a vehicle of the seat without its people', () => {
-    const counted = filledSlot(condition(blankGoal('personCount')), { job: 'woman' }, names);
-    expect(counted.line).toMatchObject({ identity: { profession: 'civilian', sex: 'female' } });
-    expect(slotValue(counted, 'job', names)).toBe('woman');
-    const archers = filledSlot(counted, { job: 'soldier_bow_long' }, names);
-    expect(archers.line).toMatchObject({ identity: { profession: 'soldier', weapon: 'bow_long' } });
-    expect(archers.line).not.toHaveProperty('identity.sex');
+  it('writes an identity whole, and a vehicle of the seat without its people', () => {
+    const woman = { profession: 'civilian', sex: 'female' };
+    const counted = filledSlot(condition(blankGoal('personCount')), { identity: woman }, names);
+    expect(counted.line).toMatchObject({ identity: woman });
+    expect(slotValue(counted, 'identity', names)).toEqual(woman);
     const cart = action(blankResult('spawnVehicle'));
     const own = filledSlot(cart, { seat: 1, tribe: 'frank' }, names);
     expect(own.line).not.toHaveProperty('tribe');
@@ -221,17 +208,11 @@ describe('a slot edit', () => {
   });
 
   it('leaves an optional part out at its neutral value, a tribe at the seat own one', () => {
-    const spawn = action({
-      ...blankResult('spawnPeople'),
-      seat: 1,
-      figure: { tribe: 'viking', profession: 'carrier' },
-      into: 'gp1',
-    } as ActionLine);
+    const spawn = action({ ...blankResult('spawnPeople'), seat: 1, into: 'gp1' } as ActionLine);
     expect(restingSlot(spawn, 'into', names).line).toMatchObject({ into: 'none' });
-    const rested = restingSlot(spawn, 'tribe', names);
-    expect(rested.line).toMatchObject({ figure: { profession: 'carrier' } });
-    expect(rested.line).not.toHaveProperty('figure.tribe');
-    expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');
+    const cart = action({ ...blankResult('spawnVehicle'), seat: 1, tribe: 'viking' } as ActionLine);
+    expect(restingSlot(cart, 'tribe', names).line).not.toHaveProperty('tribe');
+    expect(() => restingSlot(spawn, 'figure', names)).toThrow('optional');
   });
 });
 

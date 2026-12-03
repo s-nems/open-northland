@@ -13,7 +13,6 @@ import {
   RULE_CATEGORIES,
   SHORTCUT_ROWS,
 } from '../../src/rules/catalogue.js';
-import { partSlots, shownInParts } from '../../src/rules/figure-slots.js';
 import { shownFields } from '../../src/rules/sentences/check.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
@@ -27,10 +26,7 @@ type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>
 function templateOf(kind: string, fields: readonly LineField[], row: RowView): Entry {
   const part = (name: string) =>
     row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`;
-  // A figure or an identity reads as the slots of its parts, where the field stands.
-  const parts = fields.flatMap((field) =>
-    shownInParts(field) ? partSlots(fields).map(part) : shownFields([field]).map(({ name }) => part(name)),
-  );
+  const parts = shownFields(fields).map(({ name }) => part(name));
   const figures = Object.keys(row.figures ?? {}).map((name) => ` ${name}={${name}}`);
   const base = `${kind}${parts.join('')}${figures.join('')}`;
   const forms = (text: string): string | CountForms =>
@@ -97,7 +93,7 @@ const PLAN_WORDS: PlanVocabulary = {
     defend: '{condition}: defend area={area} min={min} max={max} weight={weight}',
     attack:
       '{condition}: attack area={area} min={min} max={max} weight={weight} rally={rally} stance={orders}',
-    spawnPeople: '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={into}]',
+    spawnPeople: '{condition}: create count={count} figure={figure} point={point}[ group={into}]',
     setStance: '{condition}: player={to} stance={stance}',
     disband: '{condition}: let go',
     setParts: '{condition}: parts {on} {parts}',
@@ -203,6 +199,8 @@ export function testVocabulary(): RuleVocabulary {
       untaggedAnimals: '{number} (untagged animals)',
       noGroup: '{number} (no group)',
       ownGroups: 'their groups',
+      ofPeople: '{figure} of {people}',
+      monsterForm: '{monster} as {form}',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (range {range})',

@@ -636,12 +636,12 @@ export const rules = {
       },
       personCount: {
         join: plural(
-          'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
-          'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate entrano nel gruppo {into})]',
+          'il giocatore {seat} ha almeno {count} persona con la professione {identity}[ (le persone contate entrano nel gruppo {into})]',
+          'il giocatore {seat} ha almeno {count} persone con la professione {identity}[ (le persone contate entrano nel gruppo {into})]',
         ),
         leave: plural(
-          'il giocatore {seat} ha almeno {count} persona con la professione {job}[ (le persone contate lasciano {into})]',
-          'il giocatore {seat} ha almeno {count} persone con la professione {job}[ (le persone contate lasciano {into})]',
+          'il giocatore {seat} ha almeno {count} persona con la professione {identity}[ (le persone contate lasciano {into})]',
+          'il giocatore {seat} ha almeno {count} persone con la professione {identity}[ (le persone contate lasciano {into})]',
         ),
       },
       buildingCount: {
@@ -736,7 +736,7 @@ export const rules = {
         'da qualcuno del gruppo {people}',
       ),
       seatAttacked: 'il giocatore {attacker} ha già ferito qualcuno del giocatore {victim}',
-      professionDiscovered: 'il giocatore {seat} ha scoperto la professione {job}[ (tribù: {tribe})]',
+      professionDiscovered: 'il giocatore {seat} ha scoperto la professione {figure}',
       goodProducible: 'il giocatore {seat} può produrre la merce {good}[ (tribù: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -769,8 +769,8 @@ export const rules = {
         'i mercanti del giocatore {seat} hanno già preso almeno {amount} pezzi di merce dal giocatore {from}',
       ),
       workerCount: plural(
-        'il giocatore {seat} ha almeno {count} persona con la professione {job} che ha un luogo di lavoro',
-        'il giocatore {seat} ha almeno {count} persone con la professione {job} che hanno un luogo di lavoro',
+        'il giocatore {seat} ha almeno {count} persona con la professione {identity} che ha un luogo di lavoro',
+        'il giocatore {seat} ha almeno {count} persone con la professione {identity} che hanno un luogo di lavoro',
       ),
       randomTimePassed:
         'è trascorso un tempo casuale (da {half} a poco meno di {seconds}) da quando questa regola è stata attivata',
@@ -816,7 +816,7 @@ export const rules = {
           "nell'area {area} vivono allo stato selvatico almeno {count} animali della specie {species}",
         ),
       },
-      peopleHaveProfession: 'qualcuno del gruppo {people} ha la professione {job}',
+      peopleHaveProfession: 'qualcuno del gruppo {people} ha la professione {identity}',
       goodsAmountInVehiclesInArea:
         "i veicoli del tipo {vehicleType} del giocatore {seat} nell'area {area} trasportano in tutto almeno {amount} × {good}",
       objectAtPoint: "nel punto {point} c'è un oggetto",
@@ -889,8 +889,7 @@ export const rules = {
       playSound: 'riproduci il suono {sound} nel punto {point}',
       openTribute: 'apri il tributo {tribute} dal giocatore {from} al giocatore {to}, descrizione: {text}',
       addTributeGoods: 'aggiungi al tributo {tribute}: {amount} × {good}',
-      allowProfession:
-        'togli al giocatore {seat} il divieto della mappa, professione: {job}[, tribù: {tribe}]',
+      allowProfession: 'togli al giocatore {seat} il divieto della mappa, professione: {figure}',
       allowHouseType:
         'togli al giocatore {seat} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
       addGoodsToGroup: {
@@ -902,7 +901,7 @@ export const rules = {
         separate: 'passa alla mappa {map}',
       },
       returnToMainMap: 'torna alla mappa principale',
-      discoverProfession: 'il giocatore {seat} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
+      discoverProfession: 'il giocatore {seat} riceve la scoperta della professione: {figure}',
       discoverHouseType:
         "il giocatore {seat} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
       switchOffAllRules: 'disattiva tutte le regole',
@@ -1089,7 +1088,7 @@ export const rules = {
       },
       moveCamera: 'sposta la telecamera sul punto {point}',
       spawnPeople:
-        'il giocatore {seat} riceve: {count} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {into}][, comportamento: {behavior}]',
+        'il giocatore {seat} riceve: {count} × {figure} nel punto {point}[, gruppo: {into}][, comportamento: {behavior}]',
       setBuildingOverlay: {
         on: 'mostra la sovrapposizione {overlay} sugli edifici del gruppo {buildings}',
         off: 'nascondi la sovrapposizione {overlay} sugli edifici del gruppo {buildings}',
@@ -1152,7 +1151,7 @@ export const rules = {
       bothWays:
         "imposta l'atteggiamento del giocatore {from} verso il giocatore {to}: {stance}, in entrambi i sensi",
       unlockHouse: "sblocca per il giocatore {seat} l'edificio: {houseType}[, tribù: {tribe}]",
-      unlockJob: 'sblocca per il giocatore {seat} la professione: {job}[, tribù: {tribe}]',
+      unlockJob: 'sblocca per il giocatore {seat} la professione: {figure}',
       unlockGood: 'sblocca per il giocatore {seat} il prodotto: {good}[, tribù: {tribe}]',
     },
     time: {
@@ -1198,6 +1197,8 @@ export const rules = {
       untaggedAnimals: '{number} (ogni animale mai assegnato a un gruppo, di ogni giocatore)',
       noGroup: '{number} (senza gruppo)',
       ownGroups: 'i loro gruppi',
+      ofPeople: '{figure} ({people})',
+      monsterForm: '{monster} ({form})',
       point: '{x}, {y}',
       area: '{x}, {y} (raggio {range})',
       square: '{x}, {y} (semilato {range})',

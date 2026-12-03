@@ -234,22 +234,21 @@ describe('a computer plan', () => {
     expect(setTaskField(grouped, 0, 'once', false, OF).tasks[0]).not.toHaveProperty('once');
   });
 
-  it('reads the people and the trade of a created person off its figure, and writes a pick of either into it', () => {
+  it('writes a created person’s figure whole, leaving out the people of the plan’s seat but a hero’s', () => {
     const creating = changed(addTask(plan({ tasks: [] }), 'spawnPeople', DEFAULTS));
     const [task] = creating.tasks;
     if (task === undefined) throw new Error('the task was added');
-    expect([planValue(task, 'tribe', OF), planValue(task, 'job', OF)]).toEqual(['viking', 'soldier_unarmed']);
-    const archer = setTaskField(creating, 0, 'job', 'soldier_bow_long', OF);
-    expect(archer.tasks[0]).toMatchObject({ figure: { profession: 'soldier', weapon: 'bow_long' } });
-    // Another people keeps the trade and is named; the seat's own is left out again.
-    const frank = setTaskField(archer, 0, 'tribe', 'frank', OF);
-    expect(frank.tasks[0]).toMatchObject({
-      figure: { tribe: 'frank', profession: 'soldier', weapon: 'bow_long' },
+    expect(planValue(task, 'figure')).toEqual({ profession: 'soldier' });
+    const archer = { profession: 'soldier', weapon: 'bow_long' };
+    expect(setTaskField(creating, 0, 'figure', { ...archer, tribe: 'viking' }, OF).tasks[0]).toMatchObject({
+      figure: archer,
     });
-    expect(setTaskField(frank, 0, 'tribe', 'viking', OF)).toEqual(archer);
-    // A monster's tribe makes the task's person the monster of that form.
-    const snake = setTaskField(archer, 0, 'tribe', 'weresnake', OF);
-    expect(snake.tasks[0]).toMatchObject({ figure: { species: 'weresnake' } });
-    expect(planValue(snake.tasks[0] ?? task, 'tribe', OF)).toBe('weresnake');
+    const frank = setTaskField(creating, 0, 'figure', { ...archer, tribe: 'frank' }, OF);
+    expect(frank.tasks[0]).toMatchObject({ figure: { ...archer, tribe: 'frank' } });
+    const hero = { tribe: 'viking', profession: 'hero', hero: 'bjarni' };
+    expect(setTaskField(creating, 0, 'figure', hero, OF).tasks[0]).toMatchObject({ figure: hero });
+    expect(setTaskField(creating, 0, 'figure', { species: 'weresnake' }, OF).tasks[0]).toMatchObject({
+      figure: { species: 'weresnake' },
+    });
   });
 });

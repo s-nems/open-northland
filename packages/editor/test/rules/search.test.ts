@@ -12,7 +12,7 @@ const polish: RuleVocabulary = {
   results: {
     ...words.results,
     spawnPeople:
-      'gracz {seat} dostaje: {count} × {job} w punkcie {point}[, plemię: {tribe}][, grupa: {into}][, zachowanie: {behavior}]',
+      'gracz {seat} dostaje: {count} × {figure} w punkcie {point}[, grupa: {into}][, zachowanie: {behavior}]',
   },
   categories: { ...words.categories, places: 'Miejsca i ruch' },
   search: {
@@ -46,7 +46,6 @@ describe('catalogue search', () => {
   it('ignores digits, case and diacritics, and finds nothing by the kind words alone', () => {
     expect(found('goals', 'co 10 MINUT')).toEqual(['timePassed']);
     expect(found('results', 'ZOLNIERZ')).toEqual(['spawnPeople']);
-    expect(found('results', 'plemie')).toContain('spawnPeople');
     expect(found('goals', 'ЕЛКА')).toEqual(['seatDefeated']);
     expect(found('results', '传送')).toEqual(['teleportPeople']);
     expect(found('goals', 'warunek')).toEqual([]);

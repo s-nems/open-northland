@@ -2,9 +2,11 @@ import {
   ANIMAL_AGE_JOBS,
   type AnimalAge,
   type ChestTypeName,
+  type Figure,
   type LogicSound,
   NAMED_SEAT_PLAYER,
   type PeopleIndex,
+  type PersonIdentity,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data';
 import {
@@ -27,6 +29,7 @@ import {
   untaggedKind,
   WEATHER_DENSITY_STEP,
 } from '@open-northland/map-format';
+import { jobOfIdentity, pairOfFigure } from '../../objects/played.js';
 import { NO_TINT } from '../../terrain/tint-stroke.js';
 import { NO_GROUP, TRAIT_PRESETS } from '../catalogue.js';
 import { SECONDS_PER_MINUTE } from '../modules/module.js';
@@ -103,6 +106,48 @@ export interface SentenceContext {
   readonly checkSeconds: number;
   /** Leaves the parenthesised asides out of every line, as a rule's one-line form reads it. */
   readonly brief?: boolean;
+}
+
+/**
+ * Who `figure` is, of a seat of people `own`: the job the content plays him as by its name, with the
+ * people he names where it is not the seat's; a monster by its species' job. One the content plays
+ * as nobody reads as his profession or species.
+ */
+export function figureText(figure: Figure, own: string | undefined, context: SentenceContext): string {
+  const { names } = context;
+  const pair = pairOfFigure(figure, own, names.people);
+  if ('species' in figure) return monsterText(figure.species, pair, context);
+  const named = names.content('job', pair?.job ?? figure.profession);
+  if (figure.tribe === undefined || figure.tribe === own) return named;
+  return fill(context.vocabulary.values.ofPeople, {
+    figure: named,
+    people: names.content('tribe', figure.tribe),
+  });
+}
+
+/** A monster of `species`, which the content plays as `pair`: by its people's name, a form that is not
+ *  the people's own with the job it is played as. */
+export function monsterText(
+  species: string,
+  pair: { readonly tribe: string; readonly job: string } | undefined,
+  context: Pick<SentenceContext, 'names' | 'vocabulary'>,
+): string {
+  const { names } = context;
+  if (pair === undefined || pair.tribe === species) return names.content('tribe', pair?.tribe ?? species);
+  return fill(context.vocabulary.values.monsterForm, {
+    monster: names.content('tribe', pair.tribe),
+    form: names.content('job', pair.job),
+  });
+}
+
+/** Who `identity` is among the people of a seat of people `own`, as {@link figureText} names him. */
+export function identityText(
+  identity: PersonIdentity,
+  own: string | undefined,
+  context: SentenceContext,
+): string {
+  const job = jobOfIdentity(identity, context.names.people, own);
+  return context.names.content('job', job ?? identity.profession);
 }
 
 /** How a slot reads beyond its stored kind. */

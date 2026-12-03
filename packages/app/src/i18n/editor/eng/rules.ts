@@ -629,12 +629,12 @@ export const rules = {
       },
       personCount: {
         join: plural(
-          'player {seat} has at least {count} person with the profession {job}[, the counted people joining group {into}]',
-          'player {seat} has at least {count} people with the profession {job}[, the counted people joining group {into}]',
+          'player {seat} has at least {count} person with the profession {identity}[, the counted people joining group {into}]',
+          'player {seat} has at least {count} people with the profession {identity}[, the counted people joining group {into}]',
         ),
         leave: plural(
-          'player {seat} has at least {count} person with the profession {job}[, the counted people leaving {into}]',
-          'player {seat} has at least {count} people with the profession {job}[, the counted people leaving {into}]',
+          'player {seat} has at least {count} person with the profession {identity}[, the counted people leaving {into}]',
+          'player {seat} has at least {count} people with the profession {identity}[, the counted people leaving {into}]',
         ),
       },
       buildingCount: {
@@ -717,7 +717,7 @@ export const rules = {
       peopleAboard: 'everyone in group {people} is aboard a vehicle of group {vehicles}',
       seatNearPeople: hexes('a person or vehicle of player {seat} is within', 'of someone in group {people}'),
       seatAttacked: 'player {attacker} has hurt someone of player {victim}',
-      professionDiscovered: 'player {seat} has discovered the profession {job}[ (tribe: {tribe})]',
+      professionDiscovered: 'player {seat} has discovered the profession {figure}',
       goodProducible: 'player {seat} can make the good {good}[ (tribe: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -750,8 +750,8 @@ export const rules = {
         'merchants of player {seat} have taken at least {amount} units of goods from player {from}',
       ),
       workerCount: plural(
-        'player {seat} has at least {count} person with the profession {job} who has a workplace',
-        'player {seat} has at least {count} people with the profession {job} who have a workplace',
+        'player {seat} has at least {count} person with the profession {identity} who has a workplace',
+        'player {seat} has at least {count} people with the profession {identity} who have a workplace',
       ),
       randomTimePassed:
         'a random time ({half} up to just under {seconds}) has passed since this rule was switched on',
@@ -797,7 +797,7 @@ export const rules = {
           'at least {count} animals of the species {species} live wild in area {area}',
         ),
       },
-      peopleHaveProfession: 'someone in group {people} has the profession {job}',
+      peopleHaveProfession: 'someone in group {people} has the profession {identity}',
       goodsAmountInVehiclesInArea:
         'the vehicles of the type {vehicleType} of player {seat} in area {area} carry at least {amount} × {good} in total',
       objectAtPoint: 'an object stands at point {point}',
@@ -867,7 +867,7 @@ export const rules = {
       playSound: 'play sound {sound} at point {point}',
       openTribute: 'open tribute {tribute} from player {from} to player {to}, description: {text}',
       addTributeGoods: 'add to tribute {tribute}: {amount} × {good}',
-      allowProfession: 'lift the map ban for player {seat}, profession: {job}[, tribe: {tribe}]',
+      allowProfession: 'lift the map ban for player {seat}, profession: {figure}',
       allowHouseType: 'lift the map ban for player {seat}, building: {houseType}[, tribe: {tribe}]',
       addGoodsToGroup: {
         buildings: 'put into the buildings of group {group}: {amount} × {good}',
@@ -878,7 +878,7 @@ export const rules = {
         separate: 'travel to map {map}',
       },
       returnToMainMap: 'return to the main map',
-      discoverProfession: 'player {seat} gets the discovery of the profession: {job}[, tribe: {tribe}]',
+      discoverProfession: 'player {seat} gets the discovery of the profession: {figure}',
       discoverHouseType: 'player {seat} gets the discovery of the building: {houseType}[, tribe: {tribe}]',
       switchOffAllRules: 'switch off every rule',
       addGoodsToStock: 'put into the warehouses of player {seat}: {amount} × {good}',
@@ -1057,7 +1057,7 @@ export const rules = {
       },
       moveCamera: 'move the camera to point {point}',
       spawnPeople:
-        'player {seat} gets: {count} × {job} at point {point}[, tribe: {tribe}][, group: {into}][, behaviour: {behavior}]',
+        'player {seat} gets: {count} × {figure} at point {point}[, group: {into}][, behaviour: {behavior}]',
       setBuildingOverlay: {
         on: 'show overlay {overlay} on the buildings of group {buildings}',
         off: 'hide overlay {overlay} on the buildings of group {buildings}',
@@ -1118,7 +1118,7 @@ export const rules = {
     shortcuts: {
       bothWays: 'set the attitude of player {from} toward player {to}: {stance}, both ways',
       unlockHouse: 'unlock for player {seat} the building: {houseType}[, tribe: {tribe}]',
-      unlockJob: 'unlock for player {seat} the profession: {job}[, tribe: {tribe}]',
+      unlockJob: 'unlock for player {seat} the profession: {figure}',
       unlockGood: 'unlock for player {seat} the product: {good}[, tribe: {tribe}]',
     },
     time: {
@@ -1164,6 +1164,8 @@ export const rules = {
       untaggedAnimals: '{number} (every animal never given a group, of every player)',
       noGroup: '{number} (no group)',
       ownGroups: 'their groups',
+      ofPeople: '{figure} ({people})',
+      monsterForm: '{monster} ({form})',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half side {range})',

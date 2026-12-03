@@ -120,6 +120,10 @@ export interface RuleVocabulary {
     readonly noGroup: string;
     /** The groups what a count counts leaves, as the object of the verb its `leave` reading ends in. */
     readonly ownGroups: string;
+    /** A person of another people than his seat's: `{figure}`, then `{people}`. */
+    readonly ofPeople: string;
+    /** A monster in a form not its people's own: `{monster}`, then the `{form}` it takes. */
+    readonly monsterForm: string;
     /** A place without a name, by its node and range. */
     readonly point: string;
     readonly area: string;

@@ -43,8 +43,6 @@ export type ActionKind = ActionLine['kind'];
 type GoalOf<Op extends ConditionKind> = Extract<ConditionLine, { readonly kind: Op }>;
 type ResultOf<Op extends ActionKind> = Extract<ActionLine, { readonly kind: Op }>;
 type FieldOf<Line> = Exclude<keyof Line, 'kind'> & string;
-/** The slot a line shows the people of its figure in, beside its fields' own. */
-type ShownOf<Line> = Line extends { readonly figure: unknown } ? typeof TRIBE_FIELD : never;
 
 /** An optional part beside a seat hides while it names that seat's own tribe. */
 export const SEAT_TRIBE: unique symbol = Symbol('seat tribe');
@@ -84,7 +82,7 @@ interface Row<Line> {
   /** The field or count figure whose number picks the template's plural form. */
   readonly counted?: string;
   /** Fields the sentence shows only while they hold another value than their neutral one. */
-  readonly optional?: { readonly [F in FieldOf<Line> | ShownOf<Line>]?: Neutral };
+  readonly optional?: { readonly [F in FieldOf<Line>]?: Neutral };
   readonly readings?: Readings<Line>;
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
@@ -173,9 +171,8 @@ const GROUPED = reads(['join', 'leave'] as const, (line: { readonly into: string
 export const SEAT_FIELD = 'seat';
 /** A line's tribe field, which beside a seat may take the seat's own tribe. */
 export const TRIBE_FIELD = 'tribe';
-/** The tribe beside a seat, a group a line gives what it makes or counts, and a behavior of no trait
- *  hide at rest. */
-const SPAWN_PARTS = { tribe: SEAT_TRIBE, into: NO_GROUP, behavior: NO_TRAITS } as const;
+/** A group a line gives the people it makes, and a behavior of no trait, hide at rest. */
+const SPAWN_PARTS = { into: NO_GROUP, behavior: NO_TRAITS } as const;
 /** Every corpus `spawnAnimal` line spawns adults. */
 const ADULT_ANIMAL: AnimalAge = 'adult';
 /** `placeObject` size 1 is the corpus's usual one; size 0 clears the point instead. */
@@ -368,11 +365,7 @@ export const GOAL_ROWS = {
   },
   tradedGoodsAmount: { category: 'goods', counted: 'amount', aliases: ['trade', 'merchant'] },
   goodProducible: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: ['produce', 'technology'] },
-  professionDiscovered: {
-    category: 'goods',
-    optional: { tribe: SEAT_TRIBE },
-    aliases: ['job', 'technology'],
-  },
+  professionDiscovered: { category: 'goods', aliases: ['job', 'technology'] },
   chestInArea: { category: 'goods', aliases: ['chest', 'treasure'] },
 
   objectAtPoint: { category: 'map', aliases: ['landscape', 'object'] },
@@ -625,12 +618,8 @@ export const RESULT_ROWS = {
     optional: { tribe: SEAT_TRIBE },
     aliases: [...UNLOCK, 'house', 'ban'],
   },
-  discoverProfession: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'job'] },
-  allowProfession: {
-    category: 'goods',
-    optional: { tribe: SEAT_TRIBE },
-    aliases: [...UNLOCK, 'job', 'ban'],
-  },
+  discoverProfession: { category: 'goods', aliases: [...UNLOCK, 'job'] },
+  allowProfession: { category: 'goods', aliases: [...UNLOCK, 'job', 'ban'] },
   discoverGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good'] },
   allowGood: { category: 'goods', optional: { tribe: SEAT_TRIBE }, aliases: [...UNLOCK, 'good', 'ban'] },
   dropChest: {

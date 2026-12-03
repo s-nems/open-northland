@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import type { EquipCategory } from '@open-northland/data';
+import { identityOffers } from '@open-northland/editor/objects';
 import type { ActionLine } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PEOPLE, PEOPLE_TABLE } from '../../../../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import type { ContentChoices } from '../../../../../src/editor/reading/choices.js';
 import type { EquipmentContent } from '../../../../../src/editor/stages/objects/owned/equipment.js';
@@ -18,30 +20,13 @@ import {
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
 
-const SOLDIER_JOB = 'soldier_sword_short';
 const SOLDIER = { profession: 'soldier', weapon: 'sword_short' } as const;
-const job = (slug: string, name: string) => ({ slug, name });
+const tribe = (slug: string, name: string) => ({ slug, name });
 const CHOICES: ContentChoices = {
   ...NO_CHOICES,
-  peopleJobs: [
-    {
-      section: 'soldiers',
-      jobs: [
-        job(SOLDIER_JOB, 'Miecznik'),
-        job('soldier_bow_short', 'Łucznik'),
-        job('soldier_spear', 'Włócznik'),
-      ],
-    },
-    { section: 'civilians', jobs: [job('farmer', 'Rolnik'), job('smith', 'Kowal'), job('woman', 'Kobieta')] },
-    {
-      section: 'others',
-      jobs: [
-        job('child_male', 'Chłopiec'),
-        job('hero_sword_bjarni', 'Bjarni'),
-        job('vehicle_handcart', 'Wóz'),
-      ],
-    },
-  ],
+  tribes: [tribe('viking', 'Wikingowie'), tribe('frank', 'Frankowie')],
+  offersOf: (tribe) => identityOffers(PEOPLE_TABLE, PEOPLE, tribe, []),
+  monsters: PEOPLE_TABLE.monsters,
   equipSlot: (good) => SLOTS[good],
 };
 const SLOTS: Readonly<Record<string, EquipCategory>> = { armor_chain: 'armor', mead: 'misc', amulet: 'misc' };
@@ -107,18 +92,45 @@ afterEach(() => {
 });
 
 describe('the people a rule gives', () => {
-  it("lists a line's jobs under the soldiers, the civilians and trades, then the rest, and finds them all", async () => {
+  it("lists who a line gives by people, the seat's own first, then the monsters, and finds them all", async () => {
     await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
     click(ruleRow(1));
-    click(control('actions:3:slot:job') as HTMLButtonElement);
+    click(control('actions:3:slot:figure') as HTMLButtonElement);
     const headings = () =>
       [...(menu()?.querySelectorAll('.editor-choices__section') ?? [])].map((h) => h.textContent);
-    expect(headings()).toEqual(['Żołnierze', 'Cywile i zawody', 'Pozostali']);
+    expect(headings()).toEqual(['Lud gracza (viking)', 'Frankowie', 'Potwory']);
     const search = menu()?.querySelector<HTMLInputElement>('input[type="search"]');
     if (search === null || search === undefined) throw new Error('no search');
-    search.value = 'nik';
+    search.value = 'bow_long';
     search.dispatchEvent(new Event('input'));
-    expect(headings()).toEqual(['Żołnierze', 'Cywile i zawody']);
+    expect(headings()).toEqual(['Lud gracza (viking)', 'Frankowie']);
+  });
+
+  it("writes who a line gives whole: another people named, the seat's own left out, as one step each", async () => {
+    const { model, history } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
+    click(ruleRow(1));
+    const figure = () => rulesOf(model)[0]?.actions[3];
+    const pick = (section: string, label: string) => {
+      click(control('actions:3:slot:figure') as HTMLButtonElement);
+      const items = [...(menu()?.querySelectorAll('li') ?? [])];
+      const from = items.findIndex((item) => item.textContent === section);
+      const entry = items.slice(from).find((item) => item.textContent === label);
+      if (entry === undefined) throw new Error(`no ${label} under ${section}`);
+      click(entry.querySelector('button') as HTMLButtonElement);
+    };
+    pick('Frankowie', 'soldier_bow_long');
+    expect(figure()).toMatchObject({ figure: { tribe: 'frank', profession: 'soldier', weapon: 'bow_long' } });
+    expect(control('actions:3:slot:figure')?.textContent).toBe('soldier_bow_long (frank)');
+    pick('Lud gracza (viking)', 'soldier_bow_long');
+    expect(figure()).toMatchObject({ figure: { profession: 'soldier', weapon: 'bow_long' } });
+    expect(figure()).not.toHaveProperty('figure.tribe');
+    pick('Potwory', 'weresnake');
+    expect(figure()).toMatchObject({ figure: { species: 'weresnake' } });
+    history.undo();
+    expect(figure()).toMatchObject({ figure: { profession: 'soldier', weapon: 'bow_long' } });
+    // The list marks what the line holds, a figure of the same parts.
+    click(control('actions:3:slot:figure') as HTMLButtonElement);
+    expect(menu()?.querySelector('[aria-pressed="true"]')?.textContent).toBe('soldier_bow_long');
   });
 
   it('equips the people from the line, one step a pick, giving a line of no group a group of its own', async () => {

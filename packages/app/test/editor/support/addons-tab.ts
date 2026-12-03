@@ -45,7 +45,8 @@ const CHOICES: ContentChoices = {
   landscapes: [],
   chests: [],
   sounds: [],
-  peopleJobs: [],
+  offersOf: () => ({ professions: [], weapons: [], unarmed: false, heroes: [], civilians: [] }),
+  monsters: [],
   equipSlot: () => undefined,
 };
 /** The maps the fixture's game lists. */

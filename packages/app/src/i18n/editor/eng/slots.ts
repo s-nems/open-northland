@@ -140,7 +140,7 @@ export const slots = {
     animals: 'Pick on the map what belongs to the group',
   },
   noMember: 'Nothing this group can take stands there.',
-  jobSections: { soldiers: 'Soldiers', civilians: 'Civilians and trades', others: 'Others' },
+  figures: { own: "The player's people ({people})", monsters: 'Monsters' },
   equipment: {
     group: 'Reinforcements {number}',
     newGroup: 'A group gets the equipment, so the editor puts these people into a new group {name}.',

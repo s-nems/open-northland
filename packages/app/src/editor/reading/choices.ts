@@ -10,7 +10,9 @@ import {
   type EquipCategory,
   type LogicSound,
   logicSoundName,
+  peopleTable,
 } from '@open-northland/data';
+import { type IdentityOffers, identityOffers } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import { compareLabels } from '../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
@@ -64,13 +66,11 @@ export interface ArmingChoice extends ContentChoice {
   readonly slot: EquipCategory;
 }
 
-/** The sections a line that gives people lists its jobs in. */
-export type PeopleJobSection = 'soldiers' | 'civilians' | 'others';
-
-/** The jobs of one section of a line that gives people. */
-export interface PeopleJobs {
-  readonly section: PeopleJobSection;
-  readonly jobs: readonly ContentChoice[];
+/** A monster a line may make: its species, and the people and the job the content plays it as. */
+export interface MonsterChoice {
+  readonly species: string;
+  readonly tribe: string;
+  readonly job: string;
 }
 
 /** A script sound, the sound bank's own name of the group that plays it, else its own, and the group's
@@ -104,10 +104,11 @@ export interface ContentChoices {
   readonly wildSpecies: readonly ContentChoice[];
   /** Every job a person is played as: none of an animal's age or a vehicle's crew. */
   readonly jobs: readonly ContentChoice[];
-  /** The jobs a line that gives people offers, every one of {@link jobs} once, by section: the soldiers
-   *  in the content's order of their weapon classes, the grown civilians and trades by name, then the
-   *  children and heroes by name. */
-  readonly peopleJobs: readonly PeopleJobs[];
+  /** Who a person of people `tribe` may be, as its permissions offer; nothing for a tribe that is no
+   *  people. */
+  offersOf(tribe: string): IdentityOffers;
+  /** The monsters, a species each, in the content's order. */
+  readonly monsters: readonly MonsterChoice[];
   /** The slot of a person's equipment `good` fills; undefined for a good no slot takes. */
   equipSlot(good: string): EquipCategory | undefined;
   /** The ages a line gives an animal, each named as the game names the job it is played by. */
@@ -154,31 +155,6 @@ export function repeatedNames(list: readonly ContentChoice[]): ReadonlySet<strin
 }
 
 
-/** The section of `job` among the jobs of a line that gives people, by its role in the content: a
- *  soldier class, a child or a hero, else a grown civilian or trade. */
-function sectionOf(content: ContentSet, job: number): PeopleJobSection {
-  if (systems.isSoldierJob(content, job)) return 'soldiers';
-  if (systems.isNonWorkingAge(job) || systems.isHeroJob(content, job)) return 'others';
-  return 'civilians';
-}
-
-/** {@link ContentChoices.peopleJobs} of `jobs`, the jobs a person is played as. */
-function peopleJobs(content: ContentSet, jobs: readonly ContentChoice[]): PeopleJobs[] {
-  const typeOf = new Map(content.jobs.map((job) => [job.id, job.typeId]));
-  const sections = new Map<PeopleJobSection, ContentChoice[]>([
-    ['soldiers', []],
-    ['civilians', []],
-    ['others', []],
-  ]);
-  for (const job of jobs) {
-    const type = typeOf.get(job.slug);
-    if (type !== undefined) sections.get(sectionOf(content, type))?.push(job);
-  }
-  // The soldiers keep the content's order, which runs through the weapon classes.
-  sections.get('soldiers')?.sort((a, b) => (typeOf.get(a.slug) ?? 0) - (typeOf.get(b.slug) ?? 0));
-  return [...sections].map(([section, listed]) => ({ section, jobs: listed }));
-}
-
 export function contentChoices(
   content: ContentSet,
   names: ContentNames,
@@ -207,6 +183,16 @@ export function contentChoices(
       content.jobs.map((job) => job.id).filter((slug) => names.people.identityOf(slug) !== undefined),
     ),
   ]);
+  const table = peopleTable(content);
+  const offers = new Map<string, IdentityOffers>();
+  const offersOf = (tribe: string): IdentityOffers => {
+    let held = offers.get(tribe);
+    if (held === undefined) {
+      held = identityOffers(table, names.people, tribe, []);
+      offers.set(tribe, held);
+    }
+    return held;
+  };
   const equipSlots = new Map(
     content.goods.flatMap(({ id, equip }) => (equip === undefined ? [] : [[id, equip.category] as const])),
   );
@@ -269,7 +255,8 @@ export function contentChoices(
         .map((tribe) => tribe.id),
     ),
     jobs,
-    peopleJobs: peopleJobs(content, jobs),
+    offersOf,
+    monsters: table.monsters,
     equipSlot: (good) => equipSlots.get(good),
     // An age reads as the content's name of the job an animal of that age holds.
     ages: ANIMAL_AGES.filter((age) => content.jobs.some((job) => job.id === ANIMAL_AGE_JOBS[age])).map(

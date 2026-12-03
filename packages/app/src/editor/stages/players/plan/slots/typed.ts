@@ -178,7 +178,7 @@ export function typedContent(
 ): HTMLElement[] {
   const { reading } = deps;
   const vocabulary = deps.words.rules.vocabulary;
-  const held = heldValue(row, target.field, deps.shown.people());
+  const held = heldValue(row, target.field);
   if (target.field === NAME_FIELD) return nameField(deps, editing, target, held);
   if (pick === null) return [];
   const words = (choices: readonly { label: string; value: unknown }[]) =>
@@ -242,8 +242,7 @@ export function typedContent(
     case 'seat':
     case 'place':
     case 'houseType':
-    case 'job':
-    case 'tribe':
+    case 'figure':
     case 'group':
     case 'signal':
     case 'vehicleType':

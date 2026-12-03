@@ -137,7 +137,7 @@ export const slots = {
     animals: 'Wskaż na mapie, co należy do grupy',
   },
   noMember: 'Tu nie stoi nic, co ta grupa może objąć.',
-  jobSections: { soldiers: 'Żołnierze', civilians: 'Cywile i zawody', others: 'Pozostali' },
+  figures: { own: 'Lud gracza ({people})', monsters: 'Potwory' },
   equipment: {
     group: 'Posiłki {number}',
     newGroup: 'Wyposażenie dostaje grupa, więc edytor dopisze tych ludzi do nowej grupy {name}.',

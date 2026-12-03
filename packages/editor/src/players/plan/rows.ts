@@ -10,6 +10,7 @@ import {
   idNumber,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
+  onSeatPeople,
   PATROL_POINTS_MAX,
   PATROL_POINTS_MIN,
   type ScriptDocument,
@@ -21,7 +22,7 @@ import {
   blankTask,
   type ConditionKind,
   combinedIndex,
-  isFigureField,
+  FIGURE_FIELD,
   isPlanCondition,
   isPlanFlag,
   isSoldierBound,
@@ -34,7 +35,6 @@ import {
   type RowDefaults,
   type TaskKind,
   valueDefault,
-  withFigureField,
 } from './fields.js';
 import { refUsers } from './read.js';
 
@@ -168,8 +168,17 @@ export function setConditionField(
   return { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) };
 }
 
+/** Task `row` making figure `value` where it makes people, which names no people of the plan's seat but
+ *  a hero's; the very row for another task. */
+function withFigure(row: PlanTask, value: unknown, of: PlanPeople): PlanTask {
+  if (row.kind !== 'spawnPeople') return row;
+  const parsed = AiTask.parse({ ...row, figure: value });
+  if (parsed.kind !== 'spawnPeople') return row;
+  return { ...parsed, figure: onSeatPeople(parsed.figure, undefined, of.seatTribe) };
+}
+
 /** `plan` with field `field` of task `index` holding `value`; undefined takes an optional field off. The
- *  people and the job of a task that makes people are written into its figure, read with `of`. */
+ *  figure of a task that makes people leaves out the people of the plan's seat `of` names. */
 export function setTaskField(
   plan: ComputerSeat,
   index: number,
@@ -178,12 +187,7 @@ export function setTaskField(
   of: PlanPeople,
 ): ComputerSeat {
   const row = at(plan.tasks, index, 'task');
-  const next =
-    row.kind === 'spawnPeople' && isFigureField(row, field)
-      ? typeof value === 'string'
-        ? withFigureField(row, field, value, of)
-        : row
-      : withPlanField(row, field, value);
+  const next = field === FIGURE_FIELD ? withFigure(row, value, of) : withPlanField(row, field, value);
   return { ...plan, tasks: plan.tasks.map((each, i) => (i === index ? next : each)) };
 }
 

@@ -2,6 +2,7 @@ import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
 import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
+import { blankResult } from '../../../src/rules/script/lines.js';
 import {
   entrySentence,
   goalSentence,
@@ -43,7 +44,6 @@ describe('line sentences', () => {
 
   it('hides an optional part at its neutral value and shows it otherwise', () => {
     expect(optionalParts(resultSentence(spawn, context))).toEqual([
-      ['tribe', false],
       ['into', false],
       ['behavior', false],
     ]);
@@ -53,7 +53,7 @@ describe('line sentences', () => {
     );
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'spawnPeople seat=2 (red) tribe=tribe:frank job=job:smith point="Beach" into="Wave" behavior=walksslowly count=8',
+      'spawnPeople seat=2 (red) figure=job:smith of tribe:frank point="Beach" into="Wave" behavior=walksslowly count=8',
     );
   });
 
@@ -73,8 +73,29 @@ describe('line sentences', () => {
   });
 
   it('hides a tribe beside a seat that is not filled yet', () => {
-    const blank = { ...spawn, seat: null };
+    const blank = { ...blankResult('spawnVehicle'), seat: null };
     expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);
+  });
+
+  it('names who a line makes by his job, another people beside it, and a monster by its people and form', () => {
+    const made = (figure: (typeof spawn)['figure'] | { readonly species: string }) =>
+      result({ ...spawn, figure } as ActionLine);
+    expect(made({ profession: 'soldier', weapon: 'bow_long' } as never)).toContain(
+      'figure=job:soldier_bow_long point',
+    );
+    expect(made({ species: 'weresnake' })).toContain('figure=tribe:weresnake point');
+    expect(made({ species: 'weresnake_bear' })).toContain(
+      'figure=tribe:weresnake as job:soldier_sword_long point',
+    );
+    expect(
+      goal({
+        kind: 'personCount',
+        seat: 2,
+        identity: { profession: 'civilian', sex: 'female' },
+        count: 3,
+        people: 'none',
+      }),
+    ).toContain('identity=job:woman');
   });
 
   it('reads a weather density as its percent, a tint by its row and a limit of all in words', () => {
@@ -206,7 +227,7 @@ describe('line sentences', () => {
 
   it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
     expect(sentenceText(entrySentence({ table: 'results', kind: 'spawnPeople' }, context))).toBe(
-      'spawnPeople seat=… job=… point=… count=1',
+      'spawnPeople seat=… figure=… point=… count=1',
     );
     expect(sentenceText(entrySentence({ table: 'shortcuts', kind: 'unlockHouse' }, context))).toBe(
       'unlockHouse seat=… houseType=…',

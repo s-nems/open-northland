@@ -49,7 +49,7 @@ import type { ContentChoices } from '../../../reading/choices.js';
 import type { RuleReading } from '../../../reading/reading.js';
 import { type ChoiceEntry, choiceList } from '../../../rule-lines/choice-list.js';
 import { KIND_FIELD, type Pending, type SlotEditing, type SlotTarget } from '../../../rule-lines/editing.js';
-import { type SlotChoice, slotChoices } from '../../../rule-lines/entries.js';
+import { type SlotChoice, sameSlotValue, slotChoices } from '../../../rule-lines/entries.js';
 import { choiceChecklist, maskChecklist, typedText, wordRow } from '../../../rule-lines/inputs.js';
 import {
   createPreviewButtons,
@@ -275,7 +275,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const listOf = (editing: SlotEditing, entries: readonly SlotChoice[], pick: SlotPick): HTMLElement[] => {
     const { slot, value, target } = editing;
     const holds = (entry: SlotChoice): boolean =>
-      entry.value === value &&
+      sameSlotValue(entry.value, value) &&
       Object.entries(entry.with ?? {}).every(([field, held]) => storedIn(slot.line, field) === held);
     const failed = element('p', 'editor-note');
     const played =

@@ -139,7 +139,7 @@ export const slots = {
     animals: 'Указать на карте, что входит в группу',
   },
   noMember: 'Здесь нет ничего, что может войти в эту группу.',
-  jobSections: { soldiers: 'Солдаты', civilians: 'Гражданские и профессии', others: 'Остальные' },
+  figures: { own: 'Народ игрока ({people})', monsters: 'Чудовища' },
   equipment: {
     group: 'Подкрепление {number}',
     newGroup: 'Снаряжение получает группа, поэтому редактор добавит этих людей в новую группу {name}.',

@@ -24,7 +24,12 @@ import { conditionRef, idNumber, PATROL_POINTS_MIN, type ScriptDocument } from '
 import { button, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ChoiceEntry, choiceList } from '../../../../rule-lines/choice-list.js';
-import { type SlotChoice, slotChoices } from '../../../../rule-lines/entries.js';
+import {
+  figureChoices,
+  type SlotChoice,
+  sameSlotValue,
+  slotChoices,
+} from '../../../../rule-lines/entries.js';
 import { type MapPickDeps, pickPlace } from '../../../../rule-lines/map-picks.js';
 import { openNameDialog } from '../../../../rule-lines/name-dialog.js';
 import { refusalText } from '../../../../rule-lines/thing-refusal.js';
@@ -131,7 +136,7 @@ export function slotListing(
       label: entry.label,
       ...(entry.detail === undefined ? {} : { detail: entry.detail }),
       ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
-      chosen: entry.value === held,
+      chosen: sameSlotValue(entry.value, held),
       pick: () => (options.pick ?? ((value: unknown) => editing.put(target, value)))(entry.value),
     }));
     const peek =
@@ -255,7 +260,7 @@ export function slotListing(
       },
     );
 
-  const held = heldValue(row, target.field, deps.shown.people());
+  const held = heldValue(row, target.field);
   switch (pick.kind) {
     case 'condition': {
       const shown = listing(conditionEntries(true), held, { wide: true });
@@ -301,8 +306,8 @@ export function slotListing(
       const types = slotChoices({ kind: 'content', content: 'houseType' }, source()) ?? [];
       return listing(pick.any ? [any, ...types] : types, held);
     }
-    case 'job':
-      return listing(slotChoices({ kind: 'content', content: 'job' }, source()) ?? [], held);
+    case 'figure':
+      return listing(figureChoices(source(), deps.shown.people().seatTribe), held);
     case 'vehicleType': {
       // Any ship is the absent vehicle type; a landing takes only a vehicle that carries people.
       const any = { label: vocabulary.plan.values.anyShip, value: undefined };
@@ -318,8 +323,6 @@ export function slotListing(
       return { ...listing(slotChoices({ kind: 'counter' }, source()) ?? [], held), buttons: [newCounter()] };
     case 'rule':
       return listing(slotChoices({ kind: 'rule' }, source()) ?? [], held, { wide: true });
-    case 'tribe':
-      return listing(slotChoices({ kind: 'tribe' }, source()) ?? [], held);
     case 'group': {
       const people = {
         kind: 'group',

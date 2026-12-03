@@ -10,7 +10,7 @@ const example = (sentence: Sentence) => sentenceText(sentence, '…');
 describe('picker examples', () => {
   it("fills every required field with an example and leaves the optional parts at rest, the seat's tribe hidden", () => {
     expect(example(entryExample({ table: 'results', kind: 'spawnPeople' }, context))).toBe(
-      'spawnPeople seat=2 job=job:soldier_sword_short point="point" count=8',
+      'spawnPeople seat=2 figure=job:soldier_sword_short point="point" count=8',
     );
   });
 

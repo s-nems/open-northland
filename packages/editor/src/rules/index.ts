@@ -13,7 +13,7 @@ export {
   type Shortcut,
   TRAIT_PRESETS,
 } from './catalogue.js';
-export { JOB_SLOT, type LinePeople } from './figure-slots.js';
+export { type LinePeople, lineSeatTribe } from './figure-slots.js';
 export {
   addFollowing,
   derivedLink,
@@ -390,7 +390,10 @@ export {
 export { type ShortForm, type ShortPiece, seatIn, shortForm } from './sentences/short.js';
 export {
   duration,
+  figureText,
   groupText,
+  identityText,
+  monsterText,
   placeText,
   type SentenceContext,
   type SentenceNames,

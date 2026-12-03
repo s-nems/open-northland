@@ -24,6 +24,7 @@ import type { NodeGrid } from '../../../../layers/range.js';
 import type { GuardedMap, RuleMarks } from '../../../../marks/rule-marks.js';
 import type { ContentChoices } from '../../../../reading/choices.js';
 import type { RuleReading } from '../../../../reading/reading.js';
+import { sameSlotValue } from '../../../../rule-lines/entries.js';
 import '../../../rules/slots/slots.css';
 import { NAME_FIELD } from '../rows.js';
 import type { ShownPlan } from '../shown.js';
@@ -175,7 +176,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   const put = (target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void => {
     const row = rowOf(target);
     // A value the row holds already, chosen again, is no undo step.
-    if (row !== null && heldValue(row, target.field, deps.shown.people()) === value && made === undefined) {
+    if (row !== null && sameSlotValue(heldValue(row, target.field), value) && made === undefined) {
       closeMenu();
       target.refocus();
       return;

@@ -194,20 +194,16 @@ describe('the entries of a slot list', () => {
 
   it('tells two content entries of one name apart by their own names', async () => {
     const from = await source();
-    const jobs = [
-      { slug: 'soldier_sword_short', name: 'Wojownik' },
-      { slug: 'soldier_sword_long', name: 'Wojownik' },
-      { slug: 'carrier', name: 'Tragarz' },
+    const goods = [
+      { slug: 'sword_short', name: 'Miecz' },
+      { slug: 'sword_long', name: 'Miecz' },
+      { slug: 'wood', name: 'Drewno' },
     ];
     const listed = slotChoices(
-      { kind: 'content', content: 'job' },
-      { ...from, choices: { ...from.choices, jobs } },
+      { kind: 'content', content: 'good' },
+      { ...from, choices: { ...from.choices, goods } },
     );
-    expect(listed?.map((entry) => entry.detail)).toEqual([
-      'soldier_sword_short',
-      'soldier_sword_long',
-      undefined,
-    ]);
+    expect(listed?.map((entry) => entry.detail)).toEqual(['sword_short', 'sword_long', undefined]);
   });
 
   it("lists a kind's groups by the number the script knows them by", async () => {

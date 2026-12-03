@@ -35,7 +35,7 @@ export const planVocabulary = {
     defend: '{condition}：用 {min} 到 {max} 名士兵防守区域 {area}，权重 {weight}',
     attack:
       '{condition}：用 {min} 到 {max} 名士兵进攻区域 {area}，权重 {weight}，在点 {rally} 集合，士兵模式：{orders}',
-    spawnPeople: '{condition}：这名玩家在点 {point} 获得 {count} × {job}[，民族：{tribe}][，群组：{into}]',
+    spawnPeople: '{condition}：这名玩家在点 {point} 获得 {count} × {figure}[，群组：{into}]',
     setStance: '{condition}：对玩家 {to} 的立场改为{stance}，仅一次',
     disband: '{condition}：这名玩家遣散自己的所有人，仅一次',
     setParts: '{condition}：电脑{on}：{parts}',

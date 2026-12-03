@@ -666,12 +666,12 @@ export const rules = {
         join: counts(
           'у игрока {seat} не менее',
           ['{count} человека', '{count} человек', '{count} человек'],
-          'с профессией {job}[, а учтённые люди попадают в группу {into}]',
+          'с профессией {identity}[, а учтённые люди попадают в группу {into}]',
         ),
         leave: counts(
           'у игрока {seat} не менее',
           ['{count} человека', '{count} человек', '{count} человек'],
-          'с профессией {job}[, а учтённые люди покидают {into}]',
+          'с профессией {identity}[, а учтённые люди покидают {into}]',
         ),
       },
       buildingCount: {
@@ -769,7 +769,7 @@ export const rules = {
         'от кого-нибудь из группы {people}',
       ),
       seatAttacked: 'игрок {attacker} уже ранил кого-то из людей игрока {victim}',
-      professionDiscovered: 'у игрока {seat} открыта профессия {job}[ (племя: {tribe})]',
+      professionDiscovered: 'у игрока {seat} открыта профессия {figure}',
       goodProducible: 'игрок {seat} может производить товар {good}[ (племя: {tribe})]',
       casualtyCount: {
         peopleLost: plural(
@@ -809,9 +809,9 @@ export const rules = {
         'купцы игрока {seat} уже получили от игрока {from} не менее {amount} единиц товара',
       ),
       workerCount: plural(
-        'у игрока {seat} не менее {count} человека с профессией {job}, у которого есть рабочее место',
-        'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
-        'у игрока {seat} не менее {count} человек с профессией {job}, у которых есть рабочее место',
+        'у игрока {seat} не менее {count} человека с профессией {identity}, у которого есть рабочее место',
+        'у игрока {seat} не менее {count} человек с профессией {identity}, у которых есть рабочее место',
+        'у игрока {seat} не менее {count} человек с профессией {identity}, у которых есть рабочее место',
       ),
       randomTimePassed:
         'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
@@ -856,7 +856,7 @@ export const rules = {
         ),
         wild: wildAnimals('в области {area}'),
       },
-      peopleHaveProfession: 'у кого-нибудь из группы {people} профессия {job}',
+      peopleHaveProfession: 'у кого-нибудь из группы {people} профессия {identity}',
       goodsAmountInVehiclesInArea:
         'машины типа {vehicleType} игрока {seat} в области {area} везут в сумме не менее {amount} × {good}',
       objectAtPoint: 'в точке {point} стоит какой-то объект',
@@ -927,7 +927,7 @@ export const rules = {
       playSound: 'воспроизведи звук {sound} в точке {point}',
       openTribute: 'назначь игроку {from} дань {tribute} в пользу игрока {to}, описание: {text}',
       addTributeGoods: 'добавь в дань {tribute}: {amount} × {good}',
-      allowProfession: 'сними для игрока {seat} запрет карты, профессия: {job}[, племя: {tribe}]',
+      allowProfession: 'сними для игрока {seat} запрет карты, профессия: {figure}',
       allowHouseType: 'сними для игрока {seat} запрет карты, здание: {houseType}[, племя: {tribe}]',
       addGoodsToGroup: {
         buildings: 'положи в здания из группы {group}: {amount} × {good}',
@@ -938,7 +938,7 @@ export const rules = {
         separate: 'перейди на карту {map}',
       },
       returnToMainMap: 'вернись на главную карту',
-      discoverProfession: 'игрок {seat} получает открытие профессии: {job}[, племя: {tribe}]',
+      discoverProfession: 'игрок {seat} получает открытие профессии: {figure}',
       discoverHouseType: 'игрок {seat} получает открытие здания: {houseType}[, племя: {tribe}]',
       switchOffAllRules: 'выключи все правила',
       addGoodsToStock: 'положи на склады игрока {seat}: {amount} × {good}',
@@ -1121,7 +1121,7 @@ export const rules = {
       },
       moveCamera: 'наведи камеру на точку {point}',
       spawnPeople:
-        'игрок {seat} получает: {count} × {job} в точке {point}[, племя: {tribe}][, группа: {into}][, поведение: {behavior}]',
+        'игрок {seat} получает: {count} × {figure} в точке {point}[, группа: {into}][, поведение: {behavior}]',
       setBuildingOverlay: {
         on: 'покажи наложение {overlay} на зданиях из группы {buildings}',
         off: 'скрой наложение {overlay} на зданиях из группы {buildings}',
@@ -1185,7 +1185,7 @@ export const rules = {
     shortcuts: {
       bothWays: 'задай настрой игрока {from} к игроку {to}: {stance}, в обе стороны',
       unlockHouse: 'разблокируй для игрока {seat} здание: {houseType}[, племя: {tribe}]',
-      unlockJob: 'разблокируй для игрока {seat} профессию: {job}[, племя: {tribe}]',
+      unlockJob: 'разблокируй для игрока {seat} профессию: {figure}',
       unlockGood: 'разблокируй для игрока {seat} изделие: {good}[, племя: {tribe}]',
     },
     time: {
@@ -1231,6 +1231,8 @@ export const rules = {
       untaggedAnimals: '{number} (каждое животное, которому не назначили группу, у каждого игрока)',
       noGroup: '{number} (без группы)',
       ownGroups: 'свои группы',
+      ofPeople: '{figure} ({people})',
+      monsterForm: '{monster} ({form})',
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
       square: '{x}, {y} (половина стороны {range})',
