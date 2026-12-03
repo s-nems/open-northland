@@ -64,23 +64,11 @@ An unpacked zip is a working copy and a zipped folder is a map.
 | --- | --- | --- |
 | 0 | Version field in the meta document; indented canonical form; fixtures and docs regenerated | done |
 | 1 | Versions in browser and desktop on today's stores: manual, automatic, restore, the editor's versions panel; the kept-copy mechanism removed | done |
-| 2 | Import keeps id and revision; the comparison as a pure function; the replace question and the saved-games warning | not started |
+| 2 | Import keeps id and revision; the comparison as a pure function; the replace question and the saved-games warning | done |
 | 3 | The `Maps/` folder store on desktop: loose files, dropped zips and folders, scan, hand-edit detection, system trash, "Open maps folder" | not started |
 
 Stage 3 is the riskiest and benefits only desktop, so it comes last. Stages 1 and 3 do not fight as
 long as versions are separate zips keyed by map id; stage 3 then only moves them.
-
-### Stage 2
-
-- Today `importMapZip` / `storeNewMap` (`packages/app/src/editor/library/zip.ts`) always copy under a
-  new id through `copyAsEditorMap`, and the format resets `identity.revision` to 1 on import
-  (`docs/formats/MAP-FORMAT.md`, "Meta document"). Import keeps both when nothing collides; update
-  that line. Keep `withoutSiege` for every zip from outside.
-- The comparison is a pure function, files in and verdict out, reused by stage 3 for dropped zips.
-- Two people editing copies of one map cannot be told apart by revision. The question therefore
-  shows both labels, revisions, saved dates and authors.
-- Export bumps the revision first when the content differs from what that revision last held, so two
-  contents never share a revision.
 
 ### Stage 3
 
@@ -97,6 +85,10 @@ long as versions are separate zips keyed by map id; stage 3 then only moves them
   `packages/app/src/editor/save/serve.ts`), which a hand edit does not change, so it would be
   overwritten silently. Base the store's record revision on a digest of the documents so `update`
   answers `changed`; the editor's existing "changed" refusal (`saveAsNew`, `openStored`) is the UI.
+  The same digest closes a gap stage 2 left: a replace by a file of another copy at the same
+  revision is not seen by another window that has the map open and saves over it.
+- A dropped zip or folder whose map id is held goes through `compareMapCopies`
+  (`@open-northland/map-import/map-compare`) and the question in `map-file/held-dialog.ts`.
 - Folder name: title in the map's language, NFC, without `<>:"/\|?*`, control characters, leading
   dots, trailing dots and spaces and Windows device names, cut at about 60 characters; the same for
   labels in version file names. A collision takes " (2)". Rename at editor close, only when the

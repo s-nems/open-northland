@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assetOfSuffix, EDITOR_DOCUMENT_SUFFIX, isPictureType } from '@open-northland/map-format';
-import { unzipSync } from 'fflate';
+import { unzipSync, zipSync } from 'fflate';
 import type { JourneyRun } from './journey.js';
 import { OPEN_TIMEOUT_MS } from './page.js';
 
@@ -44,9 +44,21 @@ const listedAssets = (): string[] => {
   return model.meta.assets.map(({ id }) => id);
 };
 
+/** `zip` of map `mapId` as somebody else saved it once more: its revision one higher. */
+function savedElsewhere(zip: Uint8Array, mapId: string): Uint8Array {
+  const files = unzipSync(zip);
+  const name = `${mapId}.meta.json`;
+  const bytes = files[name];
+  assert.ok(bytes !== undefined, 'the file holds the meta document');
+  const meta = JSON.parse(new TextDecoder().decode(bytes));
+  meta.identity.revision += 1;
+  return zipSync({ ...files, [name]: new TextEncoder().encode(JSON.stringify(meta)) });
+}
+
 /** From „Moje mapy”, the open map `mapId`'s card writes its file, which holds exactly the files the
- *  library holds of it but the terrain preview, the one picture the map does not list; read in
- *  again, it comes in as a map of its own with equal documents. */
+ *  library holds of it but the terrain preview, the one picture the map does not list. Read in
+ *  again, it is the map already held; a later revision of it, kept beside it, comes in as a map of
+ *  its own with equal documents. */
 export async function fileRoundTrip(
   { page, files, stored, scratch }: JourneyRun,
   mapId: string,
@@ -81,7 +93,14 @@ export async function fileRoundTrip(
   const path = join(scratch, `${mapId}.zip`);
   await writeFile(path, written);
   const before = await listedIds();
+  const asked = page.locator('dialog[open]', { hasText: 'Masz już tę mapę' });
   await files.open(() => page.locator('.editor-library__load').click(), path);
+  await asked.locator('.on-button', { hasText: 'Zamknij' }).click();
+  assert.deepEqual(await listedIds(), before, 'the map already held is read in as nothing new');
+  const later = join(scratch, `${mapId}-later.zip`);
+  await writeFile(later, savedElsewhere(written, mapId));
+  await files.open(() => page.locator('.editor-library__load').click(), later);
+  await asked.getByRole('button', { name: 'Zachowaj obie' }).click();
   await cards.nth(before.length).waitFor({ timeout: OPEN_TIMEOUT_MS });
   const readIn = (await listedIds()).find((id) => id !== null && !before.includes(id));
   assert.ok(readIn !== undefined && readIn !== null, 'the file comes in as a map of its own');
