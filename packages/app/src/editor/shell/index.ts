@@ -855,6 +855,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     copyStamp: deps.copyStamp,
     open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
     exportOpenMap: (toast) => openExport.saved(toast),
+    saveOpenMap: async () => !deps.saver.unsaved || (await deps.saver.save()).saved,
+    reopen: deps.onRestored,
     play: (mapId) =>
       mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
     // Another map takes this one's place only after the question a map with unsaved work asks.

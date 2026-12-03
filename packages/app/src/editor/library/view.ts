@@ -48,6 +48,10 @@ export interface LibraryDeps {
   /** Writes the open map to a file as the library holds it, saving first what is unsaved; the toast
    *  says how it ended. */
   readonly exportOpenMap: (toast: (text: string) => void) => Promise<void>;
+  /** Saves what the open map holds unsaved, before a file replaces it; false when that save failed. */
+  readonly saveOpenMap: () => Promise<boolean>;
+  /** Opens map `mapId` again after a file replaced it, the open map's unsaved state already saved. */
+  readonly reopen: (mapId: string) => void;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   readonly now: () => number;
@@ -183,6 +187,10 @@ export function createLibrary(deps: LibraryDeps): Library {
       language,
       scale: deps.scale,
       loaded: (map) => void cardActions.loaded(map),
+      openMapId: deps.openMapId,
+      saveOpenMap: deps.saveOpenMap,
+      reopen: deps.reopen,
+      openHeld: (mapId) => (mapId === deps.openMapId() ? close() : deps.open(mapId)),
       converted: (map) => void cardActions.converted(map.mapId),
       convertedSeveral: showMaps,
     });

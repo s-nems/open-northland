@@ -93,6 +93,8 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     scale: () => 1,
     store: () => store,
     openMapId: () => COPY_ID,
+    saveOpenMap: async () => true,
+    reopen: (mapId) => opened.push(mapId),
     gameMapName: () => undefined,
     worker: createLibraryClient({
       connect: () => {
@@ -244,7 +246,7 @@ describe('„Moje mapy”', () => {
         },
         exportZip: async () => ({ kind: 'failed' }),
         exportKeptZip: async () => ({ kind: 'failed' }),
-        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importZip: async () => ({ kind: 'refused', failure: { kind: 'failed', message: 'none' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         restoreVersion: async () => ({ restored: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
@@ -296,7 +298,7 @@ describe('„Moje mapy”', () => {
           exported.push(`kept ${mapId}`);
           return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
         },
-        importZip: async () => ({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } }),
+        importZip: async () => ({ kind: 'refused', failure: { kind: 'zip', refusal: 'noMap' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         restoreVersion: async () => ({ restored: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
@@ -356,7 +358,7 @@ describe('„Moje mapy”', () => {
           exported.push(mapId);
           return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
         },
-        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importZip: async () => ({ kind: 'refused', failure: { kind: 'failed', message: 'none' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         restoreVersion: async () => ({ restored: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
@@ -490,12 +492,14 @@ describe('„Moje mapy”', () => {
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         exportZip: async () => ({ kind: 'failed' }),
         exportKeptZip: async () => ({ kind: 'failed' }),
-        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importZip: async () => ({ kind: 'refused', failure: { kind: 'failed', message: 'none' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         restoreVersion: async () => ({ restored: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       copyStamp: () => null,
+      saveOpenMap: async () => true,
+      reopen: () => undefined,
       takenTitles: async () => [],
       exportOpenMap: async () => undefined,
       revision: storeRevision,

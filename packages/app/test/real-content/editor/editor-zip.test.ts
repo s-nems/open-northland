@@ -138,14 +138,14 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
 
       vi.stubGlobal('indexedDB', new IDBFactory());
       const into = watchedStorage(MAX_INSTALLED_MAP_BYTES);
-      const imported = crypto.randomUUID();
       const outcome = await libraryClientOver(into.open, content, names).importZip(
         new Blob([zip]),
-        { ...COPY, id: imported },
+        { kind: 'own' },
+        { ...COPY, id: crypto.randomUUID() },
         [],
       );
-      expect(outcome).toMatchObject({ imported: true, map: { mapId: imported, renamed: false } });
-      expect(contents((await into.storage.readMap(imported)).files)).toEqual(contents(source.files));
+      expect(outcome).toMatchObject({ kind: 'imported', map: { mapId: COPY.id, renamed: false } });
+      expect(contents((await into.storage.readMap(COPY.id)).files)).toEqual(contents(source.files));
     },
     ROUND_TRIP_TIMEOUT_MS,
   );

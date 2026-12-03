@@ -34,6 +34,7 @@ export const mapFile = {
   cancelled: 'Caricamento di «{file}» interrotto. In «Le mie mappe» non è cambiato nulla.',
   loaded: 'Mappa «{name}» caricata.',
   loadedRenamed: "Mappa caricata come «{name}»: nell'elenco c'è già una mappa con questo nome.",
+  replaced: 'Mappa «{name}» sostituita. Lo stato precedente è tra le versioni di questa mappa.',
   draft: 'È una bozza. {reason}',
   refused: 'Il file «{file}» non è stato caricato. {reason}',
   refusedFolder: 'La cartella «{file}» non è stata caricata. {reason}',
@@ -51,6 +52,10 @@ export const mapFile = {
       "I suoi testi sono scritti in una lingua che questa versione dell'editor non conosce: {language}.",
     full: 'Spazio insufficiente per questa mappa ({needs} MiB).',
     failed: 'Non è stato possibile caricare la mappa.',
+    changed: "Nel frattempo questa mappa è stata modificata in un'altra finestra. Carica di nuovo il file.",
+    notKept:
+      'Non è stato possibile conservare prima la tua mappa come versione, quindi non è stata sostituita.',
+    openNotSaved: 'Non è stato possibile salvare la mappa aperta, quindi non è stata sostituita.',
     noDataPack:
       'Questa versione del gioco non conosce il suo pacchetto di dati, quindi non carica una mappa da file.',
     noOriginalMap:
@@ -60,6 +65,37 @@ export const mapFile = {
     emptyFolder: 'In questa cartella non ci sono file. Scegli la cartella in cui si trova map.dat.',
     brokenMapDat:
       'Non riesco a leggere il terreno della mappa: il file map.dat è danneggiato o viene da un altro gioco.',
+  },
+  held: {
+    title: 'Hai già questa mappa',
+    unnamed: 'Mappa',
+    verdict: {
+      identical: 'La mappa «{name}» di questo file è già in «Le mie mappe», nella stessa versione.',
+      newer: 'Il file contiene una versione più recente della mappa «{name}».',
+      older: 'Il file contiene una versione della mappa «{name}» più vecchia della tua.',
+      diverged:
+        "Il file contiene un'altra copia della stessa versione della mappa «{name}»: stesso numero di salvataggio, contenuto diverso. Forse qualcuno ha modificato la mappa insieme a te.",
+    },
+    incoming: 'Nel file',
+    yours: 'La tua',
+    noVersion: 'senza nome di versione',
+    revision: 'salvataggio {revision}',
+    saved: 'salvata il {date}',
+    author: 'autore: {author}',
+    olderWarning: 'Sostituendola, la tua mappa torna alla versione più vecchia.',
+    divergedWarning: 'Sostituendola, la copia del file prende il posto della tua.',
+    savedGames:
+      'Le partite salvate sulla tua mappa non si caricheranno più, perché la mappa del file ha altre regole.',
+    binned: 'La tua mappa è nel cestino. Sostituendola, esce dal cestino.',
+    open: "Questa mappa è aperta nell'editor. Dopo la sostituzione si riapre.",
+    kept: "Prima di sostituirla, l'editor conserva la tua mappa come versione automatica «Prima dell'importazione».",
+    notReplaceable:
+      'Questa mappa viene dal catalogo o dal vecchio gioco, quindi non si può sostituire. Puoi tenerle entrambe.',
+    replace: 'Sostituisci',
+    keepBoth: 'Tienile entrambe',
+    cancel: 'Annulla',
+    close: 'Chiudi',
+    openHeld: 'Apri',
   },
   choose: {
     title: 'Quali mappe caricare?',

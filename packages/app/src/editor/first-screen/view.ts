@@ -33,6 +33,8 @@ export interface FirstScreenDeps {
     | 'open'
     | 'play'
     | 'exportOpenMap'
+    | 'saveOpenMap'
+    | 'reopen'
     | 'start'
     | 'leave'
     | 'closeLabel'
@@ -142,6 +144,11 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     language: mapTextLanguage(currentLocale()),
     scale,
     loaded: (map) => deps.open(map.mapId),
+    // No map is open on the first screen: a replaced map opens as a loaded one does.
+    openMapId: () => null,
+    saveOpenMap: async () => true,
+    reopen: (mapId) => deps.open(mapId),
+    openHeld: (mapId) => deps.open(mapId),
     converted: (map) => deps.open(map.mapId),
     convertedSeveral: (mapIds) => library.showMaps(mapIds),
   });
@@ -157,8 +164,10 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     openMapId: () => '',
     open: (mapId) => deps.open(mapId),
     play: (mapId) => deps.open(mapId, true),
-    // No map is open on the first screen, so no card writes the open map to a file.
+    // No map is open on the first screen, so no card writes the open map to a file or saves it.
     exportOpenMap: async () => undefined,
+    saveOpenMap: async () => true,
+    reopen: (mapId) => deps.open(mapId),
     start: {
       newMap: () => dialogs.newMap(deps.create),
       copyGameMap: () => dialogs.gameMaps((mapId) => deps.open(mapId)),

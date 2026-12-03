@@ -55,7 +55,7 @@ function versionsOf(
         asked.push(`restore ${name}`);
         return { restored: true };
       },
-      importZip: async () => ({ imported: false, failure: { kind: 'assets' } }),
+      importZip: async () => ({ kind: 'refused', failure: { kind: 'assets' } }),
     } satisfies Pick<LibraryClient, 'restoreVersion' | 'importZip'>,
     title: () => 'Dolina',
     stamp: () => STAMP,

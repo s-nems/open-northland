@@ -18,8 +18,10 @@ import { prepareLocalImport } from '../../../src/content/local-import/convert.js
 import type { LocalMapInput } from '../../../src/content/local-import/input.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
+import { moveToBin } from '../../../src/editor/library/bin.js';
 import type { LibraryClient } from '../../../src/editor/library/client.js';
-import type { ConvertedFiles } from '../../../src/editor/library/protocol.js';
+import type { ConvertedFiles, HeldMap, ImportWay } from '../../../src/editor/library/protocol.js';
+import type { SaveStore } from '../../../src/editor/save/serve.js';
 import { silentOggOpus } from '../../support/ogg-opus.js';
 import {
   COPY_ID,
@@ -29,11 +31,15 @@ import {
   SAVED,
   saverOf,
   storedMap,
+  storeRevision,
   watchedStorage,
 } from '../save/support.js';
 import { contents, libraryClientOver } from './support.js';
 
 const IMPORT_COPY_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
+const OWN: ImportWay = { kind: 'own' };
+const KEEP_BOTH: ImportWay = { kind: 'copy' };
+const replaceOver = (held: HeldMap): ImportWay => ({ kind: 'replace', over: held.revision });
 /** The identity a copy takes, made later than the fixture's save. */
 const COPY = { id: IMPORT_COPY_ID, made: { release: '0.9.2', at: '2026-11-28T08:00:00Z' }, pack: PACK };
 const PICTURE = await encodePng({ width: 1, height: 1, rgba: new Uint8Array([0, 0, 0, 255]) });
@@ -111,41 +117,38 @@ const withMeta = (files: Map<MapFileSuffix, Uint8Array>, meta: unknown): void =>
 };
 
 describe('a library map written to a zip and read into another library', () => {
-  it('comes in as a new map with the documents and files of the file, and only its identity its own', async () => {
+  it('keeps its id, identity and origin in a library that holds nothing of it', async () => {
     const from = await library();
     const zip = await exported(from.client);
     // The same map gives the same file.
     expect(await exported(from.client)).toEqual(zip);
-    const source = await from.storage.readMap(COPY_ID);
-    const { title } = (await storedMap(from.storage, COPY_ID)).meta;
+    const source = await storedMap(from.storage, COPY_ID);
     const into = emptyLibrary();
     const store = createInstalledMapStore(into.storage, { budget: null });
-    expect(await store.list()).toEqual([]);
-    const imported = await into.client.importZip(new Blob([zip]), COPY, []);
+    const imported = await into.client.importZip(new Blob([zip]), OWN, COPY, []);
     const [record] = await store.list();
     expect(imported).toEqual({
-      imported: true,
+      kind: 'imported',
       map: {
-        mapId: IMPORT_COPY_ID,
-        title,
+        mapId: COPY_ID,
+        title: source.meta.title,
         renamed: false,
+        replaced: false,
         refused: null,
         players: record?.index.players,
         siegeLeftOut: false,
       },
     });
-    const copy = await into.storage.readMap(IMPORT_COPY_ID);
+    const copy = await storedMap(into.storage, COPY_ID);
+    expect(copy.meta.identity).toEqual(source.meta.identity);
+    expect(copy.meta.origin).toEqual(source.meta.origin);
     expect(contents(copy.files)).toEqual(contents(source.files));
     expect([...copy.files.keys()].some((suffix) => suffix.startsWith(`.sub-${SUB_MAP}`))).toBe(true);
     expect([...copy.files.keys()].filter((suffix) => suffix.startsWith('.asset-'))).toHaveLength(2);
-    expect((await storedMap(into.storage, IMPORT_COPY_ID)).meta.identity).toMatchObject({
-      revision: 1,
-      saved: COPY.made,
-    });
-    expect((await store.list())[0]).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
+    expect(record).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
   });
 
-  it("keeps the file's editor document under the new map's id, also one that names another map", async () => {
+  it("keeps the file's editor document under the map's id, also one that names another map", async () => {
     const mark = { check: 'rules.unusedGroup', target: { kind: 'map' } } as const;
     const zip = await edited(await exported((await library()).client), (files) => {
       const editor = JSON.parse(new TextDecoder().decode(files.get(EDITOR_DOCUMENT_SUFFIX)));
@@ -153,63 +156,63 @@ describe('a library map written to a zip and read into another library', () => {
       files.set(EDITOR_DOCUMENT_SUFFIX, new TextEncoder().encode(JSON.stringify(moved)));
     });
     const into = emptyLibrary();
-    expect(await into.client.importZip(new Blob([zip]), COPY, [])).toMatchObject({ imported: true });
-    expect((await storedMap(into.storage, IMPORT_COPY_ID)).editor).toMatchObject({
-      map: IMPORT_COPY_ID,
-      intended: [mark],
-    });
+    expect(await into.client.importZip(new Blob([zip]), OWN, COPY, [])).toMatchObject({ kind: 'imported' });
+    expect((await storedMap(into.storage, COPY_ID)).editor).toMatchObject({ map: COPY_ID, intended: [mark] });
   });
 
-  it('takes a copy name when a listed map carries its title, and a second read makes a second map', async () => {
+  it('kept beside the map it holds, comes in under a new id, without a label, named as a copy', async () => {
     const from = await library();
     const zip = await exported(from.client);
     const { meta } = await storedMap(from.storage, COPY_ID);
-    const outcome = await from.client.importZip(new Blob([zip]), COPY, [meta.title]);
-    expect(outcome).toMatchObject({ imported: true, map: { mapId: IMPORT_COPY_ID, renamed: true } });
+    const outcome = await from.client.importZip(new Blob([zip]), KEEP_BOTH, COPY, [meta.title]);
+    expect(outcome).toMatchObject({ kind: 'imported', map: { mapId: IMPORT_COPY_ID, renamed: true } });
     const copy = await storedMap(from.storage, IMPORT_COPY_ID);
     expect(Object.values(copy.meta.title)[0]).toMatch(/\(kopia\)$/);
-    const again = await from.client.importZip(new Blob([zip]), { ...COPY, id: crypto.randomUUID() }, []);
-    expect(again).toMatchObject({ imported: true, map: { renamed: false } });
+    expect(copy.meta.identity).toEqual({ revision: 1, created: COPY.made, saved: COPY.made });
+    expect(copy.meta.origin.copyOf).toEqual({ map: COPY_ID, revision: meta.identity.revision });
+    const again = await from.client.importZip(
+      new Blob([zip]),
+      KEEP_BOTH,
+      { ...COPY, id: crypto.randomUUID() },
+      [],
+    );
+    expect(again).toMatchObject({ kind: 'imported', map: { renamed: false } });
     expect(await createInstalledMapStore(from.storage, { budget: null }).list()).toHaveLength(3);
     expect((await storedMap(from.storage, COPY_ID)).files).toEqual(
       (await from.storage.readMap(COPY_ID)).files,
     );
   });
 
-  it('never takes the id of a copy that was never saved, whose first save then leaves the import whole', async () => {
+  it('takes the id of a copy that was never saved, whose first save is then refused and leaves it whole', async () => {
     const { storage, open } = watchedStorage();
     const model = modelWithFiles();
     const saver = saverOf(model, false, () => directLink(open));
     const written = await saver.exportZip();
     if (written.kind !== 'zip') throw new Error('the copy was not written to a zip');
-    const { zip } = written;
     const client = libraryClientOver(open);
-    expect(await client.importZip(new Blob([zip]), COPY, [])).toMatchObject({
-      imported: true,
-      map: { mapId: IMPORT_COPY_ID },
+    expect(await client.importZip(new Blob([written.zip]), OWN, COPY, [])).toMatchObject({
+      kind: 'imported',
+      map: { mapId: COPY_ID },
     });
-    const imported = await storage.readMap(IMPORT_COPY_ID);
-    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
-    expect((await storage.readMap(IMPORT_COPY_ID)).files).toEqual(imported.files);
-    expect(
-      (await createInstalledMapStore(storage, { budget: null }).list()).map((record) => record.mapId).sort(),
-    ).toEqual([COPY_ID, IMPORT_COPY_ID].sort());
+    const imported = await storage.readMap(COPY_ID);
+    expect(await saver.save()).toMatchObject({ saved: false, failure: { kind: 'changed' } });
+    expect((await storage.readMap(COPY_ID)).files).toEqual(imported.files);
   });
 
-  it('keeps both maps when two files of one map are read at once', async () => {
+  it('stores one map when two files of one map are read at once, and asks about it for the other', async () => {
     const zip = await exported((await library()).client);
     const into = emptyLibrary();
-    const second = { ...COPY, id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e' };
-    const [first, other] = await Promise.all([
-      into.client.importZip(new Blob([zip]), COPY, []),
-      libraryClientOver(into.open).importZip(new Blob([zip]), second, []),
+    const outcomes = await Promise.all([
+      into.client.importZip(new Blob([zip]), OWN, COPY, []),
+      libraryClientOver(into.open).importZip(new Blob([zip]), OWN, COPY, []),
     ]);
-    expect([first.imported, other.imported]).toEqual([true, true]);
+    expect(outcomes.map((outcome) => outcome.kind).sort()).toEqual(['held', 'imported']);
+    expect(outcomes.find((outcome) => outcome.kind === 'held')).toMatchObject({
+      held: { mapId: COPY_ID, comparison: { verdict: 'identical' } },
+    });
     expect(
-      (await createInstalledMapStore(into.storage, { budget: null }).list())
-        .map((record) => record.mapId)
-        .sort(),
-    ).toEqual([IMPORT_COPY_ID, second.id].sort());
+      (await createInstalledMapStore(into.storage, { budget: null }).list()).map((record) => record.mapId),
+    ).toEqual([COPY_ID]);
   });
 
   it('writes no zip of a stored map that lists a picture its store lacks, and names where it shows', async () => {
@@ -259,9 +262,9 @@ describe('a library map written to a zip and read into another library', () => {
       files.set(MAP_DOCUMENT_SUFFIXES.script, new TextEncoder().encode(JSON.stringify(besieged)));
     });
     const into = emptyLibrary();
-    const outcome = await into.client.importZip(new Blob([zip]), COPY, []);
-    expect(outcome).toMatchObject({ imported: true, map: { siegeLeftOut: true, refused: null } });
-    expect((await storedMap(into.storage, IMPORT_COPY_ID)).map.main.script.modules.siege).toBeUndefined();
+    const outcome = await into.client.importZip(new Blob([zip]), OWN, COPY, []);
+    expect(outcome).toMatchObject({ kind: 'imported', map: { siegeLeftOut: true, refused: null } });
+    expect((await storedMap(into.storage, COPY_ID)).map.main.script.modules.siege).toBeUndefined();
   });
 
   it('comes in as a draft with the reason the game gives, its check stored', async () => {
@@ -269,10 +272,186 @@ describe('a library map written to a zip and read into another library', () => {
     model.setDocument(null, 'script', { ...model.main.script, units: [] }, ['units']);
     const zip = await exported((await library(model)).client);
     const into = emptyLibrary();
-    const outcome = await into.client.importZip(new Blob([zip]), COPY, []);
-    expect(outcome).toMatchObject({ imported: true, map: { refused: { stage: 'playable' } } });
+    const outcome = await into.client.importZip(new Blob([zip]), OWN, COPY, []);
+    expect(outcome).toMatchObject({ kind: 'imported', map: { refused: { stage: 'playable' } } });
     const [record] = await createInstalledMapStore(into.storage, { budget: null }).list();
     expect(record?.editor?.check.refused.map((stage) => stage.stage)).toContain('playable');
+  });
+});
+
+/** `files` saved again by somebody else: the next revision, saved later, its first text reworded,
+ *  which changes no rule. */
+function savedElsewhere(files: Map<MapFileSuffix, Uint8Array>, revision: number): void {
+  const meta = metaOf(files);
+  withMeta(files, {
+    ...meta,
+    identity: { ...meta.identity, revision, saved: { release: '0.9.2', at: '2026-12-02T09:00:00Z' } },
+  });
+  const texts = JSON.parse(new TextDecoder().decode(files.get(MAP_DOCUMENT_SUFFIXES.texts)));
+  texts.texts.t1 = { pol: 'Witaj ponownie' };
+  files.set(MAP_DOCUMENT_SUFFIXES.texts, new TextEncoder().encode(JSON.stringify(texts)));
+}
+
+/** `files` with the first seat of the main script moved to the other side's colour: other rules. */
+function recoloured(files: Map<MapFileSuffix, Uint8Array>): void {
+  const script = JSON.parse(new TextDecoder().decode(files.get(MAP_DOCUMENT_SUFFIXES.script)));
+  script.seats[0].color = 'green';
+  files.set(MAP_DOCUMENT_SUFFIXES.script, new TextEncoder().encode(JSON.stringify(script)));
+}
+
+/** The question an import answers instead of storing, which a test expects to come. */
+async function heldOf(client: LibraryClient, zip: Uint8Array<ArrayBuffer>): Promise<HeldMap> {
+  const outcome = await client.importZip(new Blob([zip]), OWN, COPY, []);
+  if (outcome.kind !== 'held') throw new Error(`the import did not ask (${outcome.kind})`);
+  return outcome.held;
+}
+
+describe('a file of a map the library holds', () => {
+  it('stores nothing and says how it stands to the held map, with both sides told', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const commits = from.commits.length;
+    const [record] = await createInstalledMapStore(from.storage, { budget: null }).list();
+    expect(await heldOf(from.client, zip)).toEqual({
+      mapId: COPY_ID,
+      title: (await storedMap(from.storage, COPY_ID)).meta.title,
+      revision: record?.revision,
+      comparison: {
+        verdict: 'identical',
+        rulesDiffer: false,
+        incoming: { revision: 1, version: null, savedAt: SAVED.at, author: null },
+        held: { revision: 1, version: null, savedAt: SAVED.at, author: null },
+      },
+      replaceable: true,
+      binned: false,
+    });
+    expect(await heldOf(from.client, await edited(zip, (files) => savedElsewhere(files, 2)))).toMatchObject({
+      comparison: { verdict: 'newer', rulesDiffer: false, incoming: { revision: 2 } },
+    });
+    expect(await heldOf(from.client, await edited(zip, recoloured))).toMatchObject({
+      comparison: { verdict: 'diverged', rulesDiffer: true },
+    });
+    expect(from.commits).toHaveLength(commits);
+  });
+
+  it('replaced, takes the file under the same id after keeping the held map, its versions kept', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const versions = from.open().versions;
+    await versions.put(COPY_ID, { kind: 'manual' }, zip, Date.parse(SAVED.at));
+    const newer = await edited(zip, (files) => savedElsewhere(files, 2));
+    const held = await heldOf(from.client, newer);
+    const outcome = await from.client.importZip(new Blob([newer]), replaceOver(held), COPY, []);
+    expect(outcome).toMatchObject({ kind: 'imported', map: { mapId: COPY_ID, replaced: true } });
+    const stored = await storedMap(from.storage, COPY_ID);
+    expect(stored.meta.identity).toMatchObject({ revision: 2, saved: { at: '2026-12-02T09:00:00Z' } });
+    expect(stored.map.main.texts.texts.t1).toEqual({ pol: 'Witaj ponownie' });
+    const kept = await versions.list(COPY_ID);
+    expect(kept.map((version) => (version.kind === 'auto' ? version.reason : version.kind)).sort()).toEqual([
+      'beforeImport',
+      'manual',
+    ]);
+    expect(kept.find((version) => version.kind === 'auto')).toMatchObject({ revision: 1 });
+    expect(await createInstalledMapStore(from.storage, { budget: null }).list()).toHaveLength(1);
+  });
+
+  it('replaced by a lower revision, keeps that revision, and later saves go on from it', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const model = modelWithFiles();
+    const saver = saverOf(model, true, () => directLink(from.open));
+    model.setMeta({ ...model.meta, title: { pol: 'Dolina dalej' } }, ['texts']);
+    await saver.save();
+    model.setMeta({ ...model.meta, title: { pol: 'Dolina jeszcze dalej' } }, ['texts']);
+    await saver.save();
+    expect((await storedMap(from.storage, COPY_ID)).meta.identity.revision).toBe(3);
+    const held = await heldOf(from.client, zip);
+    expect(held.comparison).toMatchObject({
+      verdict: 'older',
+      incoming: { revision: 1 },
+      held: { revision: 3 },
+    });
+    expect(await from.client.importZip(new Blob([zip]), replaceOver(held), COPY, [])).toMatchObject({
+      kind: 'imported',
+    });
+    expect((await storedMap(from.storage, COPY_ID)).meta.identity.revision).toBe(1);
+    // An editor that held the map at revision 3 is told it changed instead of writing over it.
+    model.setMeta({ ...model.meta, title: { pol: 'Spóźniona zmiana' } }, ['texts']);
+    expect(await saver.save()).toMatchObject({ saved: false, failure: { kind: 'changed' } });
+    const reopened = modelWithFiles();
+    const fresh = saverOf(reopened, true, () => directLink(from.open));
+    reopened.setMeta({ ...reopened.meta, title: { pol: 'Od nowa' } }, ['texts']);
+    expect(await fresh.save()).toMatchObject({ saved: true });
+    expect((await storedMap(from.storage, COPY_ID)).meta.identity.revision).toBe(2);
+  });
+
+  it('refuses a replace and changes nothing when the held map cannot be kept first', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const newer = await edited(zip, (files) => savedElsewhere(files, 2));
+    const refusing = (): SaveStore => {
+      const save = from.open();
+      return { ...save, versions: { ...save.versions, put: async () => ({ kind: 'full' }) } };
+    };
+    const client = libraryClientOver(refusing);
+    const held = await heldOf(client, newer);
+    const files = (await from.storage.readMap(COPY_ID)).files;
+    expect(await client.importZip(new Blob([newer]), replaceOver(held), COPY, [])).toEqual({
+      kind: 'refused',
+      failure: { kind: 'notKept', put: { kind: 'full' } },
+    });
+    expect((await from.storage.readMap(COPY_ID)).files).toEqual(files);
+  });
+
+  it('refuses a replace over a map saved since the question', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const newer = await edited(zip, (files) => savedElsewhere(files, 2));
+    const held = await heldOf(from.client, newer);
+    const model = modelWithFiles();
+    const saver = saverOf(model, true, () => directLink(from.open));
+    model.setMeta({ ...model.meta, title: { pol: 'W międzyczasie' } }, ['texts']);
+    expect(await saver.save()).toMatchObject({ saved: true });
+    expect(await from.client.importZip(new Blob([newer]), replaceOver(held), COPY, [])).toEqual({
+      kind: 'refused',
+      failure: { kind: 'changed' },
+    });
+    expect((await storedMap(from.storage, COPY_ID)).meta.title).toEqual({ pol: 'W międzyczasie' });
+  });
+
+  it('in the bin, is told so and replaced out of it', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const store = createInstalledMapStore(from.storage, { budget: null });
+    const [record] = await store.list();
+    if (record === undefined) throw new Error('the library holds the map');
+    expect(await moveToBin(store, record, storeRevision(), Date.parse(SAVED.at))).toBe('done');
+    const held = await heldOf(from.client, zip);
+    expect(held).toMatchObject({ binned: true, comparison: { verdict: 'identical' } });
+    await from.client.importZip(new Blob([zip]), replaceOver(held), COPY, []);
+    expect((await store.list())[0]?.editor?.binnedAt).toBeNull();
+  });
+
+  it('when it is no map of the editor, offers no replace', async () => {
+    const from = await library();
+    const zip = await exported(from.client);
+    const store = createInstalledMapStore(from.storage, { budget: null });
+    const [record] = await store.list();
+    if (record === undefined) throw new Error('the library holds the map');
+    const { editor: _editor, ...rest } = record;
+    const { files } = await from.storage.readMap(COPY_ID);
+    const downloaded = {
+      ...rest,
+      source: 'original' as const,
+      revision: storeRevision(),
+      index: { ...rest.index, provenance: { kind: 'catalog' as const, folder: COPY_ID } },
+    };
+    await store.install(COPY_ID, [{ record: downloaded, files }]);
+    expect(await heldOf(from.client, zip)).toMatchObject({ replaceable: false });
+    expect(await from.client.importZip(new Blob([zip]), KEEP_BOTH, COPY, [])).toMatchObject({
+      kind: 'imported',
+      map: { mapId: IMPORT_COPY_ID },
+    });
   });
 });
 
@@ -280,9 +459,9 @@ describe('a file the library does not take', () => {
   /** Reads `file` into an empty library: the failure, and whether the library still holds nothing. */
   async function refused(file: Blob) {
     const into = emptyLibrary();
-    const outcome = await into.client.importZip(file, COPY, []);
+    const outcome = await into.client.importZip(file, OWN, COPY, []);
     const stored = await createInstalledMapStore(into.storage, { budget: null }).inventory();
-    return { failure: outcome.imported ? null : outcome.failure, empty: stored.maps.length === 0 };
+    return { failure: outcome.kind === 'refused' ? outcome.failure : null, empty: stored.maps.length === 0 };
   }
 
   it('says what is wrong with the zip and stores nothing', async () => {
@@ -404,8 +583,8 @@ describe('a file the library does not take', () => {
     const zip = await exported(from.client);
     const into = emptyLibrary();
     into.refuseOnce(new MapStorageFullError());
-    expect(await into.client.importZip(new Blob([zip]), COPY, [])).toMatchObject({
-      imported: false,
+    expect(await into.client.importZip(new Blob([zip]), OWN, COPY, [])).toMatchObject({
+      kind: 'refused',
       failure: { kind: 'full', where: 'browser' },
     });
     expect(await createInstalledMapStore(into.storage, { budget: null }).list()).toHaveLength(0);

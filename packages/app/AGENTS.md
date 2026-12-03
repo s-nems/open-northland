@@ -98,7 +98,10 @@ Paths below are under `editor/`.
   desktop over `desktopMapsPort`: a worker sees no `window.desktop`).
 - A refused save leaves the stored map whole and the map unsaved (`SaveFailure`); a map someone else
   saved since is never written over.
-- A first save and „Wczytaj z pliku” go through `installNew`, so neither replaces a map.
+- A first save goes through `installNew`, so it never replaces a map. „Wczytaj z pliku” keeps a
+  zip's map id; a map held under it is replaced only after the question (`map-file/held-dialog.ts`)
+  and after the store kept it as an automatic version, which blocks the replace when it fails. A
+  download or a conversion is never replaced.
 - Autosave never runs during a stroke, a drag, a held editor, typing or another save, nor for an
   unsaved copy.
 - Every surface that shows a problem reads the same `check/` rows.

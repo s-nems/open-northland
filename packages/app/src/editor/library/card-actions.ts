@@ -277,7 +277,10 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     },
     async loaded(map) {
       const name = nameOf(localizedMapText(map.title, language) ?? null);
-      const said = formatMessage(map.renamed ? fileWords.loadedRenamed : fileWords.loaded, { name });
+      const said = formatMessage(
+        map.replaced ? fileWords.replaced : map.renamed ? fileWords.loadedRenamed : fileWords.loaded,
+        { name },
+      );
       toast(
         joinSentences(deps.words.shell, [
           said,

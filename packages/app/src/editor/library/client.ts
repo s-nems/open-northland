@@ -7,8 +7,10 @@ import type { RestoreFailure } from '../versions/restore.js';
 import type {
   ConvertedFiles,
   CopyFailure,
+  HeldMap,
   ImportedMap,
   ImportFailure,
+  ImportWay,
   LibraryRequest,
   LibraryResponse,
 } from './protocol.js';
@@ -26,10 +28,12 @@ export type CopyOutcome =
   | { readonly copied: true; readonly mapId: string }
   | { readonly copied: false; readonly failure: CopyFailure };
 
-/** How a read of a map's file ended: the map the library took, or why it took none. */
+/** How a read of a map's file ended: the map the library took, a map it holds under the file's id
+ *  that the author is asked about first, or why it took none. */
 export type ImportOutcome =
-  | { readonly imported: true; readonly map: ImportedMap }
-  | { readonly imported: false; readonly failure: ImportFailure };
+  | { readonly kind: 'imported'; readonly map: ImportedMap }
+  | { readonly kind: 'held'; readonly held: HeldMap }
+  | { readonly kind: 'refused'; readonly failure: ImportFailure };
 
 /** How storing a converted map ended: the map the library took with its conversion's notes, or why it
  *  took none. */
@@ -66,8 +70,14 @@ export interface LibraryClient {
   /** The stored files of map `mapId`, whose record this build does not read, as one zip as they are;
    *  a failure when the store keeps no such record or no file of it. */
   exportKeptZip(mapId: string): Promise<ZipExport>;
-  /** Reads the map of `file` into the library as the new map `copy`, its title clear of `taken`. */
-  importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
+  /** Reads the map of `file` into the library the `way` given; as a copy it is the new map `copy`, its
+   *  title clear of `taken`. */
+  importZip(
+    file: Blob,
+    way: ImportWay,
+    copy: CopyStamp,
+    taken: readonly MetaDocument['title'][],
+  ): Promise<ImportOutcome>;
   /** Stores the converted map `converted` as the new map `copy`, its title clear of `taken`; its
    *  buffers move to the worker. */
   importConverted(
@@ -168,22 +178,24 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
         ? { kind: 'failed' }
         : { kind: 'zip', zip: response.zip };
     },
-    async importZip(file, copy, taken) {
+    async importZip(file, way, copy, taken) {
       const response = await ask((id) => ({
         kind: 'import',
         id,
         file,
+        way,
         copy,
         taken,
         storeRevision: deps.revision(),
       }));
       const failed = (message: string): ImportOutcome => ({
-        imported: false,
+        kind: 'refused',
         failure: { kind: 'failed', message },
       });
       if (response instanceof Error) return failed(response.message);
-      if (response.kind === 'imported') return { imported: true, map: response.map };
-      if (response.kind === 'notImported') return { imported: false, failure: response.failure };
+      if (response.kind === 'imported') return { kind: 'imported', map: response.map };
+      if (response.kind === 'held') return { kind: 'held', held: response.held };
+      if (response.kind === 'notImported') return { kind: 'refused', failure: response.failure };
       return failed(`the library worker answered ${response.kind}`);
     },
     async importConverted(converted, copy, taken) {

@@ -6,7 +6,12 @@ import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { LocalImportError } from '../../../src/content/local-import/client.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
 import type { ConvertedOutcome, ImportOutcome } from '../../../src/editor/library/client.js';
-import type { ConvertedFiles, ImportedMap } from '../../../src/editor/library/protocol.js';
+import type {
+  ConvertedFiles,
+  HeldMap,
+  ImportedMap,
+  ImportWay,
+} from '../../../src/editor/library/protocol.js';
 import { takeConvertedNote } from '../../../src/editor/map-file/converted-note.js';
 import { createMapFileLoad, type MapFileLoadDeps } from '../../../src/editor/map-file/load.js';
 import type { OriginalLoadDeps } from '../../../src/editor/map-file/original.js';
@@ -37,6 +42,7 @@ const MAP: ImportedMap = {
   mapId: COPY.id,
   title: { pol: 'Dolina' },
   renamed: false,
+  replaced: false,
   refused: null,
   players: [],
   siegeLeftOut: false,
@@ -54,12 +60,14 @@ const game = () => messages().mapCatalogue.localImport;
 const realConvert: OriginalLoadDeps['convert'] = (input, options) =>
   prepareLocalImport(input, { view: CONVERSION_VIEW, opus: testOpus, installedAt: 1, ...options });
 
-/** The controls over a library worker that takes every converted map and answers `zip` for a zip. */
+/** The controls over a library worker that takes every converted map and answers `zip` for a zip,
+ *  or what `zip` gives for the way it is read. */
 function mounted(
   overrides: Partial<MapFileLoadDeps> = {},
-  zip: ImportOutcome = { imported: true, map: MAP },
+  zip: ImportOutcome | ((way: ImportWay) => ImportOutcome) = { kind: 'imported', map: MAP },
 ) {
   const zips: Blob[] = [];
+  const ways: ImportWay[] = [];
   const stored: ConvertedFiles[] = [];
   const opened: string[] = [];
   const shown: (readonly string[])[] = [];
@@ -67,9 +75,10 @@ function mounted(
   const load = createMapFileLoad({
     words,
     worker: {
-      importZip: async (file) => {
+      importZip: async (file, way) => {
         zips.push(file);
-        return zip;
+        ways.push(way);
+        return typeof zip === 'function' ? zip(way) : zip;
       },
       importConverted: async (converted): Promise<ConvertedOutcome> => {
         stored.push(converted);
@@ -83,6 +92,10 @@ function mounted(
     language: 'pol',
     scale: () => 1,
     loaded: (map) => opened.push(`zip:${map.mapId}`),
+    openMapId: () => null,
+    saveOpenMap: async () => true,
+    reopen: (mapId) => opened.push(`reopened:${mapId}`),
+    openHeld: (mapId) => opened.push(`held:${mapId}`),
     converted: (map) => opened.push(`converted:${map.mapId}`),
     convertedSeveral: async (mapIds) => {
       shown.push(mapIds);
@@ -101,7 +114,7 @@ function mounted(
     input.dispatchEvent(new Event('change'));
   };
   const said = (): string => load.status.querySelector('p')?.textContent ?? '';
-  return { load, pick, said, zips, stored, opened, shown };
+  return { load, pick, said, zips, ways, stored, opened, shown };
 }
 
 const encoded = (data: string | Uint8Array): Uint8Array<ArrayBuffer> =>
@@ -142,7 +155,7 @@ describe('loading a map from disk', () => {
   it('says beside the buttons why nothing came in, in the game’s words or what to pick instead', async () => {
     const cases: [string, () => void | Promise<void>, string][] = [];
     const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'zdjecie.png');
-    const { pick, said, load } = mounted({}, { imported: false, failure: { kind: 'zip', refusal: 'noMap' } });
+    const { pick, said, load } = mounted({}, { kind: 'refused', failure: { kind: 'zip', refusal: 'noMap' } });
     cases.push([
       'a picture',
       () => pick(false, [png]),
@@ -254,7 +267,7 @@ describe('loading a map from disk', () => {
     };
     const { pick } = mounted({
       worker: {
-        importZip: async () => ({ imported: true, map: MAP }),
+        importZip: async () => ({ kind: 'imported', map: MAP }),
         importConverted: async () => ({ imported: true, map: draft, notes: NOTES }),
       },
     });
@@ -330,7 +343,7 @@ describe('loading a map from disk', () => {
       worker: {
         importZip: () =>
           new Promise((resolve) => {
-            read = () => resolve({ imported: true, map: MAP });
+            read = () => resolve({ kind: 'imported', map: MAP });
             reading();
           }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
@@ -348,7 +361,7 @@ describe('loading a map from disk', () => {
   it('says how much room the library lacks for a converted map', async () => {
     const { pick, said } = mounted({
       worker: {
-        importZip: async () => ({ imported: true, map: MAP }),
+        importZip: async () => ({ kind: 'imported', map: MAP }),
         importConverted: async () => ({
           imported: false,
           failure: { kind: 'full', where: 'browser', needs: 3 * 1024 * 1024 },
@@ -400,5 +413,131 @@ describe('loading a map from disk', () => {
     load.folderButton.click();
     await vi.waitFor(() => expect(asked).toEqual([['folder']]));
     await vi.waitFor(() => expect(said()).toBe(game().hint));
+  });
+});
+
+/** The map held under the zip's id, at revision 3 of its own, the zip at `incoming`. */
+function heldMap(verdict: HeldMap['comparison']['verdict'], more: Partial<HeldMap> = {}): HeldMap {
+  const facts = { version: null, savedAt: SAVED.at, author: 'Ola' };
+  return {
+    mapId: MAP.mapId,
+    title: { pol: 'Dolina' },
+    revision: 'stored-revision',
+    comparison: {
+      verdict,
+      rulesDiffer: false,
+      incoming: { ...facts, revision: verdict === 'newer' ? 4 : verdict === 'older' ? 2 : 3 },
+      held: { ...facts, revision: 3, version: { label: '4.0', changed: true } },
+    },
+    replaceable: true,
+    binned: false,
+    ...more,
+  };
+}
+
+/** A worker that asks about `held` for a zip read keeping its own id, and stores any other read. */
+const asking =
+  (held: HeldMap) =>
+  (way: ImportWay): ImportOutcome =>
+    way.kind === 'own'
+      ? { kind: 'held', held }
+      : { kind: 'imported', map: { ...MAP, replaced: way.kind === 'replace' } };
+
+const zipFile = () => new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip');
+const noOriginal = {
+  convert: async (): Promise<never> => {
+    throw new LocalImportError('no-map', 'no folder holds a map.dat');
+  },
+};
+
+/** The question's dialog once it opened. */
+const question = () =>
+  vi.waitFor(() => {
+    const found = document.querySelector('dialog');
+    if (found === null) throw new Error('no question yet');
+    return found;
+  });
+const buttons = (dialog: HTMLDialogElement) =>
+  [...dialog.querySelectorAll<HTMLButtonElement>('button.on-button')].map((each) => each.textContent);
+
+describe('a zip of a map the library holds', () => {
+  it('asks with both sides, replace first for a newer file, and replaces over the revision asked at', async () => {
+    const { pick, ways, opened } = mounted(
+      noOriginal,
+      asking(heldMap('newer', { comparison: { ...heldMap('newer').comparison, rulesDiffer: true } })),
+    );
+    pick(false, [zipFile()]);
+    const dialog = await question();
+    const own = words.mapFile.held;
+    expect(dialog.textContent).toContain('W pliku jest nowsza wersja mapy „Dolina”.');
+    expect(dialog.textContent).toContain('4.0 + zmiany · zapis nr 3');
+    expect(dialog.textContent).toContain('autor: Ola');
+    expect(dialog.textContent).toContain(own.savedGames);
+    expect(buttons(dialog)).toEqual([own.cancel, own.keepBoth, own.replace]);
+    dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
+    expect(ways).toEqual([{ kind: 'own' }, { kind: 'replace', over: 'stored-revision' }]);
+  });
+
+  it('makes keeping both the default for an older file or another copy, and warns before a replace', async () => {
+    for (const verdict of ['older', 'diverged'] as const) {
+      const { pick, ways } = mounted(noOriginal, asking(heldMap(verdict)));
+      pick(false, [zipFile()]);
+      const dialog = await question();
+      const own = words.mapFile.held;
+      expect(buttons(dialog)).toEqual([own.cancel, own.replace, own.keepBoth]);
+      expect(dialog.textContent).toContain(verdict === 'older' ? own.olderWarning : own.divergedWarning);
+      expect(dialog.textContent).not.toContain(own.savedGames);
+      dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+      await vi.waitFor(() => expect(ways).toEqual([{ kind: 'own' }, { kind: 'copy' }]));
+      document.body.replaceChildren();
+    }
+  });
+
+  it('offers only to keep both beside a download, and stores nothing when cancelled', async () => {
+    const { pick, ways, said } = mounted(noOriginal, asking(heldMap('newer', { replaceable: false })));
+    pick(false, [zipFile()]);
+    const dialog = await question();
+    const own = words.mapFile.held;
+    expect(buttons(dialog)).toEqual([own.cancel, own.keepBoth]);
+    dialog.querySelector<HTMLButtonElement>('button.on-button')?.click();
+    await vi.waitFor(() =>
+      expect(said()).toBe('Przerwano wczytywanie „dolina.zip”. W „Moich mapach” nic się nie zmieniło.'),
+    );
+    expect(ways).toEqual([{ kind: 'own' }]);
+  });
+
+  it('says an identical map is already here and opens it', async () => {
+    const { pick, ways, opened } = mounted(noOriginal, asking(heldMap('identical')));
+    pick(false, [zipFile()]);
+    const dialog = await question();
+    expect(dialog.textContent).toContain(words.mapFile.held.title);
+    dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(opened).toEqual([`held:${MAP.mapId}`]));
+    expect(ways).toEqual([{ kind: 'own' }]);
+  });
+
+  it('saves the open map before it asks, opens it again once replaced, and refuses when it cannot save', async () => {
+    let saves = 0;
+    const open = { openMapId: () => MAP.mapId, saveOpenMap: async () => ++saves > 0 };
+    const { pick, ways, opened } = mounted({ ...noOriginal, ...open }, asking(heldMap('newer')));
+    pick(false, [zipFile()]);
+    const dialog = await question();
+    expect(dialog.textContent).toContain(words.mapFile.held.open);
+    dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(opened).toEqual([`reopened:${MAP.mapId}`]));
+    expect(saves).toBe(1);
+    expect(ways.map((way) => way.kind)).toEqual(['own', 'own', 'replace']);
+    document.body.replaceChildren();
+
+    const unsaved = mounted(
+      { ...noOriginal, openMapId: () => MAP.mapId, saveOpenMap: async () => false },
+      asking(heldMap('newer')),
+    );
+    unsaved.pick(false, [zipFile()]);
+    await vi.waitFor(() =>
+      expect(unsaved.said()).toBe(`Nie wczytano pliku „dolina.zip”. ${words.mapFile.refusal.openNotSaved}`),
+    );
+    expect(document.querySelector('dialog')).toBeNull();
   });
 });

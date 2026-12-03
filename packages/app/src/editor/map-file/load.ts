@@ -29,9 +29,10 @@ import type { EditorMessages } from '../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../i18n/index.js';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import type { LibraryClient } from '../library/client.js';
-import type { ImportedMap } from '../library/protocol.js';
+import type { ImportedMap, ImportWay } from '../library/protocol.js';
 import { chooseConvertedMaps } from './choose-dialog.js';
 import { keepConvertedNote } from './converted-note.js';
+import { askAboutHeld } from './held-dialog.js';
 import {
   type LoadedMap,
   loadOriginal,
@@ -60,8 +61,16 @@ export interface MapFileLoadDeps {
   readonly language: MapTextLanguage;
   /** The interface scale the choice and the summary of several maps open at. */
   readonly scale: () => number;
-  /** Told the map the library took from an editor's zip. */
+  /** Told the map the library took from an editor's zip, also one that replaced a held map. */
   readonly loaded: (map: ImportedMap) => void;
+  /** The id of the map open in the editor; null where none is. */
+  readonly openMapId: () => string | null;
+  /** Saves what the open map holds unsaved, before a file replaces it; false when that save failed. */
+  readonly saveOpenMap: () => Promise<boolean>;
+  /** Opens the open map again once a file replaced it. */
+  readonly reopen: (mapId: string) => void;
+  /** Opens a map the library already holds as the file holds it. */
+  readonly openHeld: (mapId: string) => void;
   /** Told the one map the library took from a map in the original format; the editor says what its
    *  conversion carried over once it opens it. */
   readonly converted: (map: ImportedMap) => void;
@@ -103,8 +112,9 @@ function importFailureOf(error: unknown): LocalWorkerFailure | null {
  * picker, the game's local import's in a browser and the shell's open dialog on desktop, or a drop.
  * Nothing asks the format: a file or folder holding a map in the original game's format converts in
  * the game's local import worker and goes into the library as a new map; a file whose content is no
- * such map is read as an editor's zip in the library's worker. Every refusal is one sentence on the
- * line beside the buttons, which keep the keyboard.
+ * such map is read as an editor's zip in the library's worker, keeping its map's id, and a map the
+ * library holds under that id is asked about first (`askAboutHeld`). Every refusal is one sentence on
+ * the line beside the buttons, which keep the keyboard.
  */
 export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
   const { words, tag } = deps;
@@ -182,12 +192,55 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     const taken = await deps.takenTitles();
     signal.throwIfAborted();
     saving(input);
-    const outcome = await deps.worker.importZip(input.file, copy, taken);
+    const read = (way: ImportWay) => deps.worker.importZip(input.file, way, copy, taken);
+    let outcome = await read({ kind: 'own' });
+    if (outcome.kind === 'held' && outcome.held.mapId === deps.openMapId()) {
+      // The question compares the file with the open map as the author sees it, saved.
+      if (!(await deps.saveOpenMap())) {
+        refuse(input, own.refusal.openNotSaved);
+        return;
+      }
+      outcome = await read({ kind: 'own' });
+    }
     if (scope.signal.aborted) return;
-    if (outcome.imported) {
+    if (outcome.kind === 'held') {
+      const { held } = outcome;
+      const open = held.mapId === deps.openMapId();
+      const choice = await askAboutHeld({
+        words,
+        scale: deps.scale(),
+        held,
+        open,
+        tag,
+        language: deps.language,
+      });
+      if (scope.signal.aborted) return;
+      switch (choice) {
+        case 'cancel':
+          say(formatMessage(own.cancelled, { file: input.name }), false);
+          return;
+        case 'open':
+          idle();
+          deps.openHeld(held.mapId);
+          return;
+        case 'keepBoth':
+          outcome = await read({ kind: 'copy' });
+          break;
+        case 'replace':
+          outcome = await read({ kind: 'replace', over: held.revision });
+          if (outcome.kind === 'imported' && open) {
+            idle();
+            deps.reopen(held.mapId);
+            return;
+          }
+      }
+      if (scope.signal.aborted) return;
+    }
+    if (outcome.kind === 'imported') {
       idle();
       deps.loaded(outcome.map);
-    } else if (outcome.failure.kind === 'zip' && outcome.failure.refusal === 'noMap')
+    } else if (outcome.kind === 'held') refuse(input, own.refusal.changed);
+    else if (outcome.failure.kind === 'zip' && outcome.failure.refusal === 'noMap')
       refuse(input, own.refusal.noOriginalMap);
     else refuse(input, importFailureText(outcome.failure, own));
   }

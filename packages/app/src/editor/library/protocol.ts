@@ -3,12 +3,14 @@ import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { LoweringRows, MapContentNames, MapFileSuffix, MetaDocument } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
+import type { MapCopyComparison } from '@open-northland/map-import/map-compare';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
 import type { CheckedStage } from '../../content/map-source/installed.js';
 import type { MissingFile } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';
 import type { RestoreFailure } from '../versions/restore.js';
+import type { VersionPut } from '../versions/store.js';
 
 /** Why a copy of a library map was not made: the map changed or left since the list showed it, its
  *  documents do not open, or the store refused the copy. The library is as it was. */
@@ -17,13 +19,38 @@ export type CopyFailure = SaveFailure | { readonly kind: 'unreadable' };
 /** Why a map's file was not read into the library, which is as it was: the file is no map's zip, its
  *  documents do not read as a map's (the first stage that refuses them, as a list tells it), its
  *  pictures or recordings are missing or not the files its documents list, its texts must carry a
- *  language this build does not know, or the store refused it. */
+ *  language this build does not know, the map it was to replace changed since the author was asked
+ *  or could not be kept as a version first, or the store refused it. */
 export type ImportFailure =
   | { readonly kind: 'zip'; readonly refusal: MapZipRefusal }
   | { readonly kind: 'unreadable'; readonly stage: CheckedStage }
   | { readonly kind: 'assets' }
   | { readonly kind: 'language'; readonly language: string }
-  | Extract<SaveFailure, { readonly kind: 'full' | 'failed' }>;
+  | { readonly kind: 'notKept'; readonly put: Exclude<VersionPut, { readonly kind: 'made' }> }
+  | Extract<SaveFailure, { readonly kind: 'full' | 'failed' | 'changed' }>;
+
+/** How an import treats the map id its file names. */
+export type ImportWay =
+  /** Keeps the file's id and identity; a map the library holds under that id is asked about first. */
+  | { readonly kind: 'own' }
+  /** A new map under the copy's id: „Zachowaj obie”, and a version opened as a map of its own. */
+  | { readonly kind: 'copy' }
+  /** In place of the editor map held under the file's id, while the store holds it at revision
+   *  `over`, the one the question was asked at. */
+  | { readonly kind: 'replace'; readonly over: string };
+
+/** A map the library holds under the id a file names, and how the file stands to it. */
+export interface HeldMap {
+  readonly mapId: string;
+  readonly title: MetaDocument['title'];
+  /** The store revision the question is asked at, which a replace writes over. */
+  readonly revision: string;
+  readonly comparison: MapCopyComparison;
+  /** Whether it may be replaced: a map of the editor, never a download or a conversion. */
+  readonly replaceable: boolean;
+  /** Whether it lies in the bin, which a replace takes it out of. */
+  readonly binned: boolean;
+}
 
 /** A map read from a file into the library. */
 export interface ImportedMap {
@@ -31,6 +58,8 @@ export interface ImportedMap {
   readonly title: MetaDocument['title'];
   /** Whether it took a copy name, since a listed map carries its title in every language. */
   readonly renamed: boolean;
+  /** Whether it took the place of the map the library held under its id. */
+  readonly replaced: boolean;
   /** The first stage of the game's loader that refuses it, a draft's reason; null for a map the game
    *  plays. */
   readonly refused: CheckedStage | null;
@@ -94,7 +123,8 @@ export type LibraryRequest =
       readonly id: number;
       /** The file the author picked, read in the worker. */
       readonly file: Blob;
-      /** The new identity the map takes in the library. */
+      readonly way: ImportWay;
+      /** The new identity the map takes in the library when it goes in as a copy. */
       readonly copy: CopyStamp;
       /** The titles a copy keeps clear of: every map the game lists and every map in the bin. */
       readonly taken: readonly MetaDocument['title'][];
@@ -137,6 +167,8 @@ export type LibraryResponse =
    *  map, or a kept record of it with files, no more. */
   | { readonly kind: 'notExported'; readonly id: number; readonly missing: MissingFile | null }
   | { readonly kind: 'imported'; readonly id: number; readonly map: ImportedMap }
+  /** Nothing stored: the library holds a map under the file's id, which the author is asked about. */
+  | { readonly kind: 'held'; readonly id: number; readonly held: HeldMap }
   /** A converted map stored, with what its conversion lost and changed. */
   | {
       readonly kind: 'converted';

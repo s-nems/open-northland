@@ -133,12 +133,13 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
       if (stamp === null) return { kind: 'unstamped' };
       const outcome = await deps.library.importZip(
         new Blob([new Uint8Array(zip)]),
+        { kind: 'copy' },
         stamp,
         await deps.takenTitles(),
       );
-      return outcome.imported
-        ? { kind: 'stored', map: outcome.map }
-        : { kind: 'refused', failure: outcome.failure };
+      if (outcome.kind === 'imported') return { kind: 'stored', map: outcome.map };
+      if (outcome.kind === 'refused') return { kind: 'refused', failure: outcome.failure };
+      throw new Error('a version opened as a map of its own asked about the map it came from');
     },
     async exportFile(name) {
       const [zip, version] = await Promise.all([

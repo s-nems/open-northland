@@ -34,6 +34,7 @@ export const mapFile = {
   cancelled: 'Laden von „{file}“ abgebrochen. In „Meine Karten“ hat sich nichts geändert.',
   loaded: 'Karte „{name}“ geladen.',
   loadedRenamed: 'Karte als „{name}“ geladen: In der Liste steht schon eine Karte mit diesem Namen.',
+  replaced: 'Karte „{name}“ ersetzt. Ihr vorheriger Stand liegt in den Versionen dieser Karte.',
   draft: 'Es ist ein Entwurf. {reason}',
   refused: 'Die Datei „{file}“ wurde nicht geladen. {reason}',
   refusedFolder: 'Der Ordner „{file}“ wurde nicht geladen. {reason}',
@@ -52,6 +53,9 @@ export const mapFile = {
       'Ihre Texte sind in einer Sprache geschrieben, die diese Version des Editors nicht kennt: {language}.',
     full: 'Nicht genug Platz für diese Karte ({needs} MiB).',
     failed: 'Die Karte ließ sich nicht laden.',
+    changed: 'Diese Karte wurde inzwischen in einem anderen Fenster geändert. Lade die Datei noch einmal.',
+    notKept: 'Deine Karte ließ sich nicht zuerst als Version sichern, darum wurde sie nicht ersetzt.',
+    openNotSaved: 'Die geöffnete Karte ließ sich nicht speichern, darum wurde sie nicht ersetzt.',
     noDataPack:
       'Diese Version des Spiels kennt ihr Datenpaket nicht, deshalb lädt sie keine Karte aus einer Datei.',
     noOriginalMap:
@@ -61,6 +65,37 @@ export const mapFile = {
     emptyFolder: 'In diesem Ordner sind keine Dateien. Wähle den Ordner, in dem map.dat liegt.',
     brokenMapDat:
       'Ich kann das Gelände der Karte nicht lesen: Die Datei map.dat ist beschädigt oder stammt aus einem anderen Spiel.',
+  },
+  held: {
+    title: 'Diese Karte hast du schon',
+    unnamed: 'Karte',
+    verdict: {
+      identical: 'Die Karte „{name}“ aus dieser Datei ist schon in „Meine Karten“, in derselben Version.',
+      newer: 'Die Datei enthält eine neuere Version der Karte „{name}“.',
+      older: 'Die Datei enthält eine ältere Version der Karte „{name}“ als deine.',
+      diverged:
+        'Die Datei enthält eine andere Kopie derselben Version der Karte „{name}“: dieselbe Speichernummer, aber anderer Inhalt. Vielleicht hat jemand die Karte neben dir bearbeitet.',
+    },
+    incoming: 'In der Datei',
+    yours: 'Deine',
+    noVersion: 'ohne Versionsnamen',
+    revision: 'Speicherung {revision}',
+    saved: 'gespeichert {date}',
+    author: 'Autor: {author}',
+    olderWarning: 'Ersetzen setzt deine Karte auf die ältere Version zurück.',
+    divergedWarning: 'Ersetzen setzt die Kopie aus der Datei an die Stelle deiner.',
+    savedGames:
+      'Spielstände auf deiner Karte lassen sich dann nicht mehr laden, denn die Karte aus der Datei hat andere Regeln.',
+    binned: 'Deine Karte liegt im Papierkorb. Ersetzen holt sie heraus.',
+    open: 'Diese Karte ist im Editor geöffnet. Nach dem Ersetzen öffnet sie sich neu.',
+    kept: 'Vor dem Ersetzen sichert der Editor deine Karte als automatische Version „Vor dem Import“.',
+    notReplaceable:
+      'Diese Karte stammt aus dem Katalog oder aus dem alten Spiel, darum lässt sie sich nicht ersetzen. Du kannst beide behalten.',
+    replace: 'Ersetzen',
+    keepBoth: 'Beide behalten',
+    cancel: 'Abbrechen',
+    close: 'Schließen',
+    openHeld: 'Öffnen',
   },
   choose: {
     title: 'Welche Karten laden?',

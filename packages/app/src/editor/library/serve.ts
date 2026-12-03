@@ -64,8 +64,8 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
  * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
  * identity through the store's `install`; it writes one to a zip, and the stored files of a map whose
- * record the build does not read as they are; it reads a zip in as a new map; and it restores a
- * version of a map as its working copy.
+ * record the build does not read as they are; it reads a zip in, asking first about a map it holds
+ * under the zip's id; and it restores a version of a map as its working copy.
  * Requests run one after another; a refused copy or file leaves the library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
@@ -99,11 +99,12 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
             port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
           }
         } else if (data.kind === 'import') {
-          port.postMessage({
-            kind: 'imported',
-            id: data.id,
-            map: await importMapZip(opened, data, deps.now()),
-          });
+          const ended = await importMapZip(opened, data, deps.now());
+          port.postMessage(
+            ended.kind === 'imported'
+              ? { kind: 'imported', id: data.id, map: ended.map }
+              : { kind: 'held', id: data.id, held: ended.held },
+          );
         } else if (data.kind === 'importConverted') {
           const { map, notes } = await importConvertedMap(opened, data, deps.now());
           port.postMessage({ kind: 'converted', id: data.id, map, notes });
