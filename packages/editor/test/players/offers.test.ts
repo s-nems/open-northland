@@ -31,7 +31,7 @@ function tradingScript(trades = [NEW_OFFER]): ScriptDocument {
     seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
     groups: [
       { id: 'go4', kind: 'buildings', label: 'Faktoria', trades },
-      { id: 'go1', kind: 'animals' },
+      { id: 'ga1', kind: 'animals' },
     ],
     units: [building('u1', 0), building('u2', 0, 'go4'), building('u3', 1, 'go4')],
   });
@@ -51,7 +51,7 @@ describe('trade offers', () => {
     const shared = addOffer(tradingScript(), 'u2', iron, 'Magazyn');
     expect(shared.script.groups[0]).toMatchObject({ trades: [NEW_OFFER, iron] });
     const own = addOffer(tradingScript(), 'u1', iron, 'Magazyn');
-    // The new group takes the number after the largest buildings and animals share.
+    // The new group takes the number after the largest of the buildings groups.
     expect(own.script.groups[2]).toEqual({ id: 'go5', kind: 'buildings', label: 'Magazyn', trades: [iron] });
     expect(own.script.units[0]).toMatchObject({ id: 'u1', group: 'go5' });
     // A name another group has takes the next number.
@@ -70,7 +70,7 @@ describe('trade offers', () => {
     expect(addOffer(full, 'u2', iron, 'Magazyn')).toEqual({ script: full, refused: 'full' });
     const spent = {
       ...tradingScript(),
-      groups: [{ id: 'go999999999' as const, kind: 'animals' as const }],
+      groups: [{ id: 'go999999999' as const, kind: 'buildings' as const }],
     };
     expect(addOffer(spent, 'u1', iron, 'Magazyn')).toEqual({ script: spent, refused: 'noFreeId' });
   });

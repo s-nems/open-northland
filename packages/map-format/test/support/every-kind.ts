@@ -78,7 +78,7 @@ const script = {
     { id: 'gp1', kind: 'people' },
     { id: 'go2', kind: 'buildings' },
     { id: 'gv3', kind: 'vehicles', label: 'Wozy' },
-    { id: 'go4', kind: 'animals' },
+    { id: 'ga4', kind: 'animals' },
   ],
   signals: [{ id: 'sg1' }],
   tributes: [{ id: 'tr0' }],

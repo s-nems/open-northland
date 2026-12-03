@@ -56,7 +56,6 @@ const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
   nameWithoutRecord: 'lostRows',
   nameUnfaithful: 'lostRows',
   valueOutOfRange: 'lostRows',
-  groupOfOtherKind: 'lostRows',
   externalOfRepeatedSlot: 'lostRows',
   ruleHeaderOutOfRange: 'lostRows',
   allowRow: 'lostRows',

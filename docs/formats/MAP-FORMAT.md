@@ -167,7 +167,7 @@ A lane is a run of unsigned integers: `{ encoding: 'u8' | 'u16' | 'u32', coding?
 | --- | --- | --- |
 | map | `[a-z0-9_-]{1,128}`: a lowercase UUID v4 for editor and generator maps; the folder slug for converted originals, never UUID-shaped (one that would be gets suffix `-map`) | everywhere |
 | sub-map | `s<n>` | the map |
-| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles) or `go<n>` (buildings and animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
+| rule `r<n>`, folder `f<n>`, point `p<n>`, area `a<n>`, square `sq<n>`, group `gp<n>` (people), `gv<n>` (vehicles), `go<n>` (buildings) or `ga<n>` (animals), unit `u<n>`, tribute `tr<n>`, signal `sg<n>` | | script document |
 | computer condition | `c<n>` | its computer seat |
 | text; page | `t<n>`; `pg<n>` | texts; briefing document |
 | asset | 16 lowercase hex digits starting the SHA-256 of the stored bytes | the map |
@@ -493,7 +493,7 @@ locations only through places. Modules, pages and weather rectangles hold nodes 
 
 | Group field | Rule |
 | --- | --- |
-| `id` | `gp<n>`, `gv<n>` or `go<n>` by `kind`, `buildings` and `animals` sharing `go`: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`, nor 12345, which a count's `'keep'` lowers to |
+| `id` | `gp<n>`, `gv<n>`, `go<n>` or `ga<n>` by `kind`, each kind numbering apart as the game does: `n` is the game's mission object id, which the game also gives at run time (`personCount`, `groupPeopleInArea`, `regroupVehicles`). `n` is never 0, which rule fields say as `'untagged'` or `'none'`, nor 12345, which a count's `'keep'` lowers to |
 | `kind` | `'people' \| 'vehicles' \| 'buildings' \| 'animals'`; a unit joins only a group of its kind |
 | `name` | `people` only: carried by the group's first placed person |
 | `palettes` | `people` only: `randompalette.ini` recipes laid on every placed member |
@@ -1148,7 +1148,7 @@ the import makes of each file and line. Format facts:
   than 4,096 lines in a rule, tasks of a computer seat, palettes or trades of a group, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
   experience on an unrecorded track other than the original's fight, catapult and training tracks; a
-  landscape object at level 0; an animal with a `buildings` group's number; a placement name joining a
+  landscape object at level 0; a placement name joining a
   record no slug leads back to.
 - **Held to format bounds**, each with a warning: strings and page paragraphs cut at 16,384 characters;
   empty page line runs held to 32; page views or moves at nodes past 32-bit left out; source folder

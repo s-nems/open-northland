@@ -119,9 +119,6 @@ export function liftUnits(
   };
   const group = (kind: GroupKind, number: number | undefined): { readonly group?: GroupId } => {
     if (number === undefined || number === 0) return {};
-    // Buildings and animals share their numbers, and a unit joins only a group of its own kind.
-    if (kind === 'animals' && registry.objectGroupKind(number) === 'buildings')
-      throw new ScriptRefused(`an animal carries ${number}, the number of a buildings group`);
     return { group: registry.group(kind, number) };
   };
   const stock = (goods: readonly { readonly name: string; readonly count: number }[] | undefined) => {

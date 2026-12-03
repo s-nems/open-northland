@@ -1,21 +1,17 @@
-import { decodeOriginalGoal, decodeOriginalResult, type MapMission } from '@open-northland/data';
+import type { MapMission } from '@open-northland/data';
 import {
   type ActionLine,
   type ConditionLine,
   type Folder,
   type FolderId,
   GOAL_FIELDS,
-  GOAL_IMPORTS,
   LINE_TARGETS,
   type LineField,
-  type LinePick,
-  type LineValue,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   NO_OBJECTIVE,
   RESULT_FIELDS,
-  RESULT_IMPORTS,
   RULE_REQUIREMENTS,
   type Rule,
   type RuleId,
@@ -29,36 +25,6 @@ import { textIdOf } from './values.js';
 const NEVER_HOLDS: ConditionLine = { kind: 'never' };
 /** A separator's label: a run of at least three hyphens, or such runs around a title. */
 const SEPARATOR_LABEL = /^-{3,}(?:(.*?)-{3,})?$/;
-
-/** The pick each opcode is imported as, by the name a decoded line carries. */
-type Imports = Readonly<Partial<Record<string, LinePick>>>;
-/** The field values that read a buildings group. */
-const BUILDING_VALUES: ReadonlySet<LineValue> = new Set([
-  'buildings',
-  'newBuildings',
-  'newBuildingsOrKeep',
-  'buildingsOrNone',
-]);
-
-/**
- * The object numbers a rule's building slots name. A number only rules name becomes a buildings
- * group when any building slot reads it, since such a slot takes no animals group.
- */
-export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number> {
-  const numbers = new Set<number>();
-  const read = (decoded: Readonly<Record<string, unknown>>, imports: Imports): void => {
-    for (const field of imports[String(decoded.opcode)]?.fields ?? []) {
-      const [param] = field.into;
-      const number = param === undefined ? undefined : decoded[param];
-      if (BUILDING_VALUES.has(field.value) && typeof number === 'number') numbers.add(number);
-    }
-  };
-  for (const mission of missions) {
-    for (const line of mission.goals) read(decodeOriginalGoal(line), GOAL_IMPORTS);
-    for (const line of mission.results) read(decodeOriginalResult(line), RESULT_IMPORTS);
-  }
-  return numbers;
-}
 
 /**
  * A script's `[MissionData]` sections as rules in run order: rule `r<index>` for the section at

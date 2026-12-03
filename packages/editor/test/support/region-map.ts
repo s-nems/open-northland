@@ -90,7 +90,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
     'script',
     ScriptDocument.parse({
       ...script,
-      groups: [{ id: 'go7', kind: 'animals', label: 'Stado' }],
+      groups: [{ id: 'ga7', kind: 'animals', label: 'Stado' }],
       units: [
         ...script.units,
         { id: 'u3', kind: 'building', ...INSIDE.house, seat: 0, house: 'viking home', level: 0 },
@@ -104,7 +104,7 @@ export function regionMap(rules: GroundRules): { readonly model: MapModel; reado
         { id: 'u5', kind: 'vehicle', ...INSIDE.cart, seat: 0, tribe: 'viking', vehicleType: 'handcart' },
         { id: 'u6', ...person, ...INSIDE.wife },
         { id: 'u7', ...person, hx: 100, hy: 100 },
-        { id: 'u8', kind: 'animal', ...INSIDE.sheep, seat: 'wild', species: 'sheep', group: 'go7' },
+        { id: 'u8', kind: 'animal', ...INSIDE.sheep, seat: 'wild', species: 'sheep', group: 'ga7' },
         { id: 'u9', kind: 'signpost', ...INSIDE.post, seat: 0 },
         { id: 'u10', ...person, ...BELOW_REGION },
         { id: 'u11', kind: 'building', ...HEADQUARTERS, seat: 1, house: HEADQUARTERS_HOUSE, level: 0 },

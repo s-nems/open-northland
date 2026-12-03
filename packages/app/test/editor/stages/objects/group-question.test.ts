@@ -25,7 +25,7 @@ afterEach(() => {
 function scopeWithHerd(ruled = false, label = 'Stado króla') {
   const model = openMapModel(openedFixture().map);
   const { script } = model.main;
-  const deer = (id: `u${number}`, group?: `go${number}`) =>
+  const deer = (id: `u${number}`, group?: `ga${number}`) =>
     ({
       id,
       kind: 'animal',
@@ -40,8 +40,8 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
     'script',
     {
       ...script,
-      groups: [{ id: 'go7', kind: 'animals', label }],
-      units: [...script.units, deer('u3', 'go7'), deer('u4')],
+      groups: [{ id: 'ga7', kind: 'animals', label }],
+      units: [...script.units, deer('u3', 'ga7'), deer('u4')],
       folders: ruled
         ? [
             {
@@ -51,7 +51,7 @@ function scopeWithHerd(ruled = false, label = 'Stado króla') {
                   id: 'r1',
                   active: true,
                   require: 'all',
-                  conditions: [{ kind: 'groupGone', group: 'go7' }],
+                  conditions: [{ kind: 'groupGone', group: 'ga7' }],
                   actions: [],
                 },
               ],

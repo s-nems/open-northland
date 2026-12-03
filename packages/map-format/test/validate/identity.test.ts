@@ -48,10 +48,11 @@ describe('identity stage', () => {
     const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
     const fields = {
       places: [point, point],
-      // Buildings and animals share their numbers, so their groups share one id space.
+      // Each kind numbers apart: an animals group of a buildings group's number is another id.
       groups: [
         { id: 'go5', kind: 'buildings' },
-        { id: 'go5', kind: 'animals' },
+        { id: 'ga5', kind: 'animals' },
+        { id: 'go5', kind: 'buildings' },
       ],
       units: [PERSON, PERSON],
       signals: [{ id: 'sg1' }, { id: 'sg1' }],
@@ -63,7 +64,7 @@ describe('identity stage', () => {
     };
     expect(refused(fields)).toEqual([
       'identity.repeatedId @ script places.1.id',
-      'identity.repeatedId @ script groups.1.id',
+      'identity.repeatedId @ script groups.2.id',
       'identity.repeatedId @ script signals.1.id',
       'identity.repeatedId @ script tributes.1.id',
       'identity.repeatedId @ script units.1.id',

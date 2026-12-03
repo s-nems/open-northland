@@ -25,11 +25,12 @@ import { boundedLists, MAX_LONG_LIST_ENTRIES } from '../bounded.js';
 import { setOf, someSetOf } from '../canonical.js';
 import { documentHeader } from '../header.js';
 import {
+  AnimalGroupId,
   AreaId,
+  BuildingGroupId,
   FolderId,
   GroupId,
   Label,
-  ObjectGroupId,
   PeopleGroupId,
   PointId,
   RuleId,
@@ -162,8 +163,8 @@ const Place = z.discriminatedUnion('kind', [
 ]);
 
 const Trade = z.strictObject({ give: Goods, take: Goods });
-/** A group's id carries the mission object id the game uses, with a prefix per number space: buildings
- *  and animals share one. */
+/** A group's id carries the mission object id the game uses, with a prefix per kind: each kind numbers
+ *  apart. */
 const Group = z.discriminatedUnion('kind', [
   z.strictObject({
     id: PeopleGroupId,
@@ -176,19 +177,19 @@ const Group = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ id: VehicleGroupId, kind: z.literal('vehicles'), label: Label.optional() }),
   z.strictObject({
-    id: ObjectGroupId,
+    id: BuildingGroupId,
     kind: z.literal('buildings'),
     label: Label.optional(),
     trades: someOf(Trade),
   }),
-  z.strictObject({ id: ObjectGroupId, kind: z.literal('animals'), label: Label.optional() }),
+  z.strictObject({ id: AnimalGroupId, kind: z.literal('animals'), label: Label.optional() }),
 ]);
 /** The prefix of a group's id by its kind. */
 export const GROUP_ID_PREFIXES = {
   people: 'gp',
   vehicles: 'gv',
   buildings: 'go',
-  animals: 'go',
+  animals: 'ga',
 } as const satisfies Readonly<Record<Group['kind'], string>>;
 
 /** The id of the group of `kind` the game numbers `number`. */
@@ -204,8 +205,9 @@ export function numberedGroup(kind: Group['kind'], number: number): Group {
     case 'vehicles':
       return { id: `${GROUP_ID_PREFIXES.vehicles}${number}`, kind };
     case 'buildings':
+      return { id: `${GROUP_ID_PREFIXES.buildings}${number}`, kind };
     case 'animals':
-      return { id: `${GROUP_ID_PREFIXES[kind]}${number}`, kind };
+      return { id: `${GROUP_ID_PREFIXES.animals}${number}`, kind };
   }
 }
 

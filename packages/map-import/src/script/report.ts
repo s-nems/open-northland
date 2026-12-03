@@ -14,9 +14,6 @@ export type UntypedReason =
   | 'stanceUnreadable'
   /** A value lies outside its stored field's range. */
   | 'valueOutOfRange'
-  /** A slot reading buildings, or one whose group's kind picks the opcode, names the number of a
-   *  group of another kind. */
-  | 'groupOfOtherKind'
   /** A group field holds number 0 where the game reads it as no one: only the people fields that
    *  store `untagged` read it as every person never given a group. */
   | 'untaggedNotRead';
@@ -32,8 +29,6 @@ export type LostReason =
   | 'nameUnfaithful'
   /** A row with a number outside its stored field's range. */
   | 'valueOutOfRange'
-  /** A trade on the number of an animals group. */
-  | 'groupOfOtherKind'
   /** A second `OnExternal` line for a slot of a computer seat: the game reads its raised flag. */
   | 'externalOfRepeatedSlot'
   /** A rule's `description` that is no text id. */

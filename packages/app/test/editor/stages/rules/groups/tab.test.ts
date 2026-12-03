@@ -21,7 +21,7 @@ function grouped(): ScriptDocument {
     groups: [
       ...base.groups,
       { id: 'gp201', kind: 'people', label: 'Fala' },
-      { id: 'go301', kind: 'animals' },
+      { id: 'ga301', kind: 'animals' },
     ],
     units: base.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'gp201' } : unit)),
   });
@@ -182,7 +182,7 @@ describe('the Grupy tab', () => {
     expect(dialog?.textContent).toContain('1 widok mapy w odprawach pokazuje tę grupę: zniknie razem z nią.');
     click(dialogButton('Usuń grupę'));
     expect(viewsOf()).toEqual({ ...page, layout: [] });
-    expect(model.main.script.groups.map((group) => group.id)).toEqual(['go300', 'gp201', 'go301']);
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['go300', 'gp201', 'ga301']);
     expect(groupOf(model.main.script, 'u1')).toBeUndefined();
     expect(rulesOf(model).find((rule) => rule.id === 'r3')?.actions[0]).toEqual({
       kind: 'sendGroup',

@@ -47,7 +47,7 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): void {
       return { id: registry.group(kind, number) };
     } catch (error) {
       if (!(error instanceof Unstorable)) throw error;
-      return { reason: error.reason === 'groupOfOtherKind' ? 'groupOfOtherKind' : 'valueOutOfRange' };
+      return { reason: 'valueOutOfRange' };
     }
   };
 

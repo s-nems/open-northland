@@ -101,9 +101,8 @@ signal or tribute.
   can name, `IsHumanInVehicle` of people group 0, or a once-compared count asked for none or fewer
   ([MAP-FORMAT.md "Rule semantics"](MAP-FORMAT.md#rule-semantics) clause 15). Any other becomes
   `never`. Approximations, none in shipped maps: `GoodsInHouses` and `GoodsInVehicles` asking
-  for none of a recordless good hold once their group has a member; `BuildHouses` with an animals
-  group's number holds once enough houses stand; `IsHumanInVehicle` of vehicle group 0 holds while
-  its people group is empty.
+  for none of a recordless good hold once their group has a member; `IsHumanInVehicle` of vehicle
+  group 0 holds while its people group is empty.
 
 | `UntypedReason` | The line has |
 | --- | --- |
@@ -114,7 +113,6 @@ signal or tribute.
 | `ruleOutOfScript` | a rule past the script's last |
 | `stanceUnreadable` | a stance that is no state name, code 1..3 or `#DIPLOMACY_STATE_*` |
 | `valueOutOfRange` | a value outside its field's range |
-| `groupOfOtherKind` | an animals group's number in a buildings slot, or a number of another kind of group where the group's kind picks the goal or result |
 | `untaggedNotRead` | group number 0 in a group field the game reads no one in |
 
 **Lost.** A row the game reads that no typed field holds is left out and counted as lost: it may
@@ -126,7 +124,6 @@ change play. No shipped map has one.
 | `nameWithoutRecord` | names a tribe, job, house type or good without a slug |
 | `nameUnfaithful` | bans a job, house type or good whose slug another record takes; the game still bans it |
 | `valueOutOfRange` | holds a number outside its field's range |
-| `groupOfOtherKind` | trades on an animals group's number |
 | `externalOfRepeatedSlot` | repeats `OnExternal` for a computer slot (the game reads its flag) |
 | `ruleHeaderOutOfRange` | is a rule `description` that is no text id |
 | `allowRow` | is an allowing `[allowedthings]` row; the format holds bans only |

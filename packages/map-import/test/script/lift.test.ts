@@ -295,12 +295,13 @@ describe('liftScript on hostile scripts', () => {
     expect(script.tributes).toEqual([{ id: 'tr3' }]);
     expect(script.units.map((unit) => [unit.kind, 'group' in unit ? unit.group : undefined])).toEqual([
       ['building', 'go6'],
-      ['animal', 'go7'],
+      ['animal', 'ga7'],
     ]);
     expect(script.units[0]).toMatchObject({ stock: [{ good: 'wood', amount: 3 }] });
     expect(script.groups.map(({ id, kind }) => [id, kind])).toEqual([
       ['go6', 'buildings'],
-      ['go7', 'animals'],
+      ['ga7', 'animals'],
+      ['ga6', 'animals'],
     ]);
     expect(refusals).toEqual([]);
   });

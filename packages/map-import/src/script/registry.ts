@@ -9,7 +9,6 @@ import {
   type PointId,
   SignalId,
   type SquareId,
-  slotTakesGroup,
   TributeId,
 } from '@open-northland/map-format';
 import { Unstorable, withinCap } from './report.js';
@@ -85,28 +84,15 @@ export class ScriptRegistry {
     }));
   }
 
-  /**
-   * The group of number `number` that a slot reading `kind` groups names. A slot reading animals
-   * takes the buildings group of its number, since the two share their numbers; any other slot that
-   * meets a group of another kind throws.
-   */
+  /** The group of `kind` the game numbers `number`; each kind numbers apart. */
   group(kind: GroupKind, number: number): GroupId {
     // A number no group id carries: 0, past nine digits, or the people number `keep` stands for.
     const id = storedId(GroupId, groupIdOf(kind, number));
-    const known = this.groupOf(id);
-    if (known !== undefined) {
-      if (!slotTakesGroup(kind, known.kind)) throw new Unstorable('groupOfOtherKind');
-      return known.id;
-    }
+    if (this.groupOf(id) !== undefined) return id;
     withinCap(this.groups.length + 1, MAX_LONG_LIST_ENTRIES, 'the groups');
     this.groupAt.set(id, this.groups.length);
     this.groups.push(numberedGroup(kind, number));
     return id;
-  }
-
-  /** The kind of the group that holds object number `number`, if any. */
-  objectGroupKind(number: number): GroupKind | undefined {
-    return this.groupOf(groupIdOf('buildings', number))?.kind;
   }
 
   /** Replaces group `id` by `change` of it, which keeps its id and kind. */

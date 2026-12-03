@@ -238,7 +238,7 @@ describe('paste region', () => {
       'u11',
     ]);
     expect(script.families).toHaveLength(2);
-    expect(script.units.find((unit) => unit.id === 'u8')).toHaveProperty('group', 'go7');
+    expect(script.units.find((unit) => unit.id === 'u8')).toHaveProperty('group', 'ga7');
     expect(terrain.lanes.objectType[nodeOf(model, 44, 34)]).toBe(NO_OBJECT);
     const source = placedBox(region, HERE);
     for (let row = source.minRow; row <= source.maxRow; row++)

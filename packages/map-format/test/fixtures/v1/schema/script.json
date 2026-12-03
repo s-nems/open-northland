@@ -602,7 +602,7 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/ObjectGroupId"
+                "$ref": "#/$defs/BuildingGroupId"
               },
               "kind": {
                 "type": "string",
@@ -657,7 +657,7 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/ObjectGroupId"
+                "$ref": "#/$defs/AnimalGroupId"
               },
               "kind": {
                 "type": "string",
@@ -7369,9 +7369,17 @@
       "minimum": 1,
       "maximum": 2147483647
     },
+    "AnimalGroupId": {
+      "type": "string",
+      "pattern": "^ga(?!12345$)[1-9][0-9]{0,8}$"
+    },
     "AreaId": {
       "type": "string",
       "pattern": "^a(0|[1-9][0-9]{0,8})$"
+    },
+    "BuildingGroupId": {
+      "type": "string",
+      "pattern": "^go(?!12345$)[1-9][0-9]{0,8}$"
     },
     "CampaignPair": {
       "type": "object",
@@ -7423,7 +7431,7 @@
     },
     "GroupId": {
       "type": "string",
-      "pattern": "^g[pvo](?!12345$)[1-9][0-9]{0,8}$"
+      "pattern": "^g[pvoa](?!12345$)[1-9][0-9]{0,8}$"
     },
     "Int32": {
       "type": "integer",
@@ -7438,10 +7446,6 @@
     "MapId": {
       "type": "string",
       "pattern": "^[a-z0-9_-]{1,128}$"
-    },
-    "ObjectGroupId": {
-      "type": "string",
-      "pattern": "^go(?!12345$)[1-9][0-9]{0,8}$"
     },
     "PageId": {
       "type": "string",

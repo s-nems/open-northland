@@ -89,7 +89,7 @@ describe('units', () => {
         job: 'collector',
         crews: { vehicle: 'u3' },
       },
-      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'go13' },
+      { id: 'u6', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle', group: 'ga13' },
       { id: 'u7', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
       { id: 'u8', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
     ]);
@@ -98,7 +98,7 @@ describe('units', () => {
       { id: 'go12', kind: 'buildings' },
       { id: 'gv9', kind: 'vehicles' },
       { id: 'gp30', kind: 'people' },
-      { id: 'go13', kind: 'animals' },
+      { id: 'ga13', kind: 'animals' },
     ]);
   });
 
@@ -176,10 +176,6 @@ describe('units', () => {
     [
       'an experience track without a record, which the game counts',
       'sethuman 0 "viking" "collector" 4 4 0 0\nsetexpierence 60 5',
-    ],
-    [
-      'an animal with the number of a house',
-      'sethouse 0 "viking home" 0 1 4 4 6\nsetanimal 20 "cattle" "adult" 6 6 6 0',
     ],
     ['a group number past the numbers the game holds', 'sethuman 0 "viking" "collector" 4 4 4294967296 0'],
     [
@@ -285,13 +281,20 @@ describe('units', () => {
     expect(lifted.report.lost).toEqual({ valueOutOfRange: 1, nameWithoutRecord: 1 });
   });
 
-  it('loses a name, palette or trade row no group holds, and makes no group for it', () => {
+  it('loses a name or palette row no group holds, and lays a trade on buildings apart from animals', () => {
     const long = 'a'.repeat(300);
     const lifted = liftIni(
       `[misc_humannames]\nsetname 0 5\n[misc_humangraphics]\nsetpalette 7 "${long}"\n` +
         '[misc_tradeagreement]\ntradeagreement 5 1 4 2 1\n[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n',
     );
-    expect(lifted.document.groups).toEqual([{ id: 'go5', kind: 'animals' }]);
-    expect(lifted.report.lost).toEqual({ valueOutOfRange: 2, groupOfOtherKind: 1 });
+    expect(lifted.document.groups).toEqual([
+      { id: 'ga5', kind: 'animals' },
+      {
+        id: 'go5',
+        kind: 'buildings',
+        trades: [{ give: { good: 'wood', amount: 4 }, take: { good: 'stone', amount: 1 } }],
+      },
+    ]);
+    expect(lifted.report.lost).toEqual({ valueOutOfRange: 2 });
   });
 });

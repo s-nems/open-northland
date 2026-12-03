@@ -74,7 +74,9 @@ export {
 export { mapRulesFingerprint, roomRulesFingerprint, type SubMapRules } from './fingerprint.js';
 export { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind, placedDocument } from './header.js';
 export {
+  AnimalGroupId,
   AreaId,
+  BuildingGroupId,
   CampaignPair,
   ConditionId,
   ConditionRef,
@@ -85,7 +87,6 @@ export {
   MAP_ID_LENGTH,
   MAX_LABEL_CHARS,
   MapId,
-  ObjectGroupId,
   PageId,
   PeopleGroupId,
   PointId,
@@ -284,7 +285,7 @@ export {
   type ValidationStage,
   type WarningId,
 } from './validate/findings.js';
-export { assetReferences, slotTakesGroup } from './validate/references.js';
+export { assetReferences } from './validate/references.js';
 export { subMapReach } from './validate/sub-map-loops.js';
 export {
   type MapValidation,

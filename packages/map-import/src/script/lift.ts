@@ -17,7 +17,7 @@ import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
 import { LiftTally, type ScriptLiftReport, ScriptRefused, Unstorable } from './report.js';
 import { liftRoster } from './roster.js';
-import { buildingSlotNumbers, liftRules } from './rules.js';
+import { liftRules } from './rules.js';
 import { type Lattice, liftUnits } from './units.js';
 
 /** One original map's decoded script. */
@@ -78,10 +78,7 @@ export function liftScript(
 
   const { units, families } = liftUnits({ ...context, lattice }, entities);
   liftGroupRows(context, script);
-  const folders = liftRules(
-    { ...context, rules: script.missions.length, buildingNumbers: buildingSlotNumbers(script.missions) },
-    script.missions,
-  );
+  const folders = liftRules({ ...context, rules: script.missions.length }, script.missions);
   const computer = liftComputer(context, script.ai);
   const roster = liftRoster(context, script);
   const modules = liftModules(script.modules, texts);

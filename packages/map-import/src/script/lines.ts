@@ -19,7 +19,6 @@ import {
   ConditionLine,
   GOAL_IMPORTS,
   GOAL_KINDS,
-  type GroupId,
   LANDSCAPE_SIZE_MAX,
   LINE_VALUES,
   type LineField,
@@ -66,8 +65,6 @@ export interface LineContext {
   readonly tally: LiftTally;
   /** How many rules the script has: an action naming a rule past them does nothing. */
   readonly rules: number;
-  /** The object numbers a building slot of some rule names (`buildingSlotNumbers`). */
-  readonly buildingNumbers: ReadonlySet<number>;
   /** Called with every text id a typed line names. */
   readonly texts: (id: TextId) => void;
 }
@@ -119,8 +116,7 @@ const PEOPLE_PARAM = 'humanId';
  * group 0 to sit in a vehicle, and a count that holds for no amount. Any other known condition counts or
  * finds something and, with a player that is no seat, a name of no record, a rule past the script or a
  * group no unit carries, finds nothing. Approximation, none in the shipped maps: `GoodsInHouses` and
- * `GoodsInVehicles` asked for none of a good without a record hold once their group has a member,
- * `BuildHouses` stamping the number of an animals group holds once enough houses stand, and
+ * `GoodsInVehicles` asked for none of a good without a record hold once their group has a member, and
  * `IsHumanInVehicle` of vehicle group 0 holds while its people group is empty; all are stored as never
  * met.
  */
@@ -201,35 +197,9 @@ const GROUP_KINDS = {
   buildingsOrNone: 'buildings',
 } as const satisfies Partial<Record<LineValue, GroupKind>>;
 
-/**
- * The group of `kind` and number `number`. A number no group holds yet makes an animals group only
- * where no building slot reads it. Where the group's kind picks the opcode (`exact`), a number a group
- * of another kind holds or would take throws: buildings and animals share their numbers.
- */
-function groupOf(context: LineContext, kind: GroupKind, number: number, exact: boolean): GroupId {
-  const { registry } = context;
-  const unheld = registry.objectGroupKind(number) === undefined;
-  const read = kind === 'animals' && unheld && context.buildingNumbers.has(number) ? 'buildings' : kind;
-  if (exact && read !== kind) throw new Unstorable('groupOfOtherKind');
-  const group = registry.group(read, number);
-  // An animals slot takes the buildings group of its number (`ScriptRegistry.group`).
-  if (exact && read === 'animals' && registry.objectGroupKind(number) !== read)
-    throw new Unstorable('groupOfOtherKind');
-  return group;
-}
-
-/**
- * What `field` stores for a line's decoded parameters; a group field whose kind picks the opcode
- * (`exact`) holds a group of that kind only. Throws {@link Unstorable} for a value the field cannot
- * hold.
- */
-function storedValue(
-  context: LineContext,
-  draft: LineDraft,
-  field: LineField,
-  decoded: Decoded,
-  exact: boolean,
-): unknown {
+/** What `field` stores for a line's decoded parameters. Throws {@link Unstorable} for a value the field
+ *  cannot hold. */
+function storedValue(context: LineContext, draft: LineDraft, field: LineField, decoded: Decoded): unknown {
   const { names, registry } = context;
   const [first = field.name, second = first] = field.into;
   const value = decoded[first];
@@ -307,7 +277,7 @@ function storedValue(
       // Only the people count leaves its matches' groups at this number; the vehicle and building
       // counts stamp it, which no group id holds.
       if (field.value === 'newPeopleOrKeep' && number === KEEP_GROUP_NUMBER) return 'keep';
-      return groupOf(context, kind, number, exact);
+      return registry.group(kind, number);
     }
     case 'group':
     case 'groupOrUntagged':
@@ -486,8 +456,7 @@ function typedLine(context: LineContext, draft: LineDraft, line: MapScriptLine):
   if (pick === undefined) throw new Unstorable('notRun');
   const read = ringStored(draft, pick, decoded);
   const stored: Record<string, unknown> = { kind: kinds[opcode], ...pick.values };
-  for (const field of pick.fields)
-    stored[field.name] = storedValue(context, draft, field, read, field.name in pick.groupKinds);
+  for (const field of pick.fields) stored[field.name] = storedValue(context, draft, field, read);
   Object.assign(stored, spawnedUnit(context, draft, opcode, decoded));
   const parsed = (goal ? ConditionLine : ActionLine).safeParse(chestPlaced(context, stored));
   if (!parsed.success) throw new Unstorable('valueOutOfRange');

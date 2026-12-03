@@ -24,12 +24,6 @@ const PEOPLE: readonly Group['kind'][] = ['people'];
 /** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
 const LOOKED_AT: readonly Group['kind'][] = ['people', 'vehicles', 'buildings'];
 
-/** Whether a slot of `expected` groups takes a group of `kind`: a slot of animals also takes a
- *  `buildings` group, since the two share their numbers. */
-export function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
-  return kind === expected || (expected === 'animals' && kind === 'buildings');
-}
-
 /**
  * Stage 6: every id a document names exists in its scope and is of the kind the field takes, and no
  * field of a typed line or a computer seat is null. A script names its own texts and briefing and
@@ -95,7 +89,7 @@ export function referenceRefusals(
       else if (target === 'subMap') {
         known(path, id, subMaps);
         if (subMap !== null && subMaps.has(id)) starts.push({ from: subMap, to: id, path });
-      } else ofKind(path, id, ids.groups, (found) => slotTakesGroup(target, found), target);
+      } else ofKind(path, id, ids.groups, (found) => found === target, target);
     };
 
     for (const [index, row] of script.seats.entries()) {

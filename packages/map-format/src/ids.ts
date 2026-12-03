@@ -39,18 +39,20 @@ export type SquareId = z.infer<typeof SquareId>;
 /** `n` of a group id, never 0, which stands for no group, nor the number a count goal's `keep` lowers
  *  to. */
 const GROUP_NUMBER = `(?!${KEEP_GROUP_NUMBER}$)[1-9][0-9]{0,${ID_DIGITS - 1}}`;
-/** A group's `n` is the mission object id the lowered program uses, a prefix per number space. */
+/** A group's `n` is the mission object id the lowered program uses. People, vehicles, buildings and
+ *  animals number apart, as the game does, so each kind has a prefix of its own. */
 export const PeopleGroupId = numberedId('gp', GROUP_NUMBER);
 export type PeopleGroupId = z.infer<typeof PeopleGroupId>;
 export const VehicleGroupId = numberedId('gv', GROUP_NUMBER);
 export type VehicleGroupId = z.infer<typeof VehicleGroupId>;
-/** Buildings and animals share the game's object ids. */
-export const ObjectGroupId = numberedId('go', GROUP_NUMBER);
-export type ObjectGroupId = z.infer<typeof ObjectGroupId>;
+export const BuildingGroupId = numberedId('go', GROUP_NUMBER);
+export type BuildingGroupId = z.infer<typeof BuildingGroupId>;
+export const AnimalGroupId = numberedId('ga', GROUP_NUMBER);
+export type AnimalGroupId = z.infer<typeof AnimalGroupId>;
 /** A group of any kind; the references check holds a field to the kind it names. */
 export const GroupId = z
-  .templateLiteral([z.enum(['gp', 'gv', 'go']), z.number()])
-  .check(z.regex(new RegExp(`^g[pvo]${GROUP_NUMBER}$`)));
+  .templateLiteral([z.enum(['gp', 'gv', 'go', 'ga']), z.number()])
+  .check(z.regex(new RegExp(`^g[pvoa]${GROUP_NUMBER}$`)));
 export type GroupId = z.infer<typeof GroupId>;
 export const UnitId = numberedId('u');
 export type UnitId = z.infer<typeof UnitId>;

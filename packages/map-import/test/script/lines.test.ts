@@ -254,12 +254,13 @@ describe('typed lines', () => {
     expect(lifted.document.groups.map(({ id }) => id)).toEqual(['gp5', 'gv5', 'go5']);
   });
 
-  it('gives a number only rules name an animals group unless a building slot reads it', () => {
+  it('gives the animals and the buildings a number names each a group of their own', () => {
     const { document } = liftIni(
       ruleOf('goal "AnimalsDied" 7', 'goal "AnimalsDied" 8', 'goal "HousesDied" 8', 'goal "HousesDied" 9'),
     );
     expect(document.groups.map(({ id, kind }) => [id, kind])).toEqual([
-      ['go7', 'animals'],
+      ['ga7', 'animals'],
+      ['ga8', 'animals'],
       ['go8', 'buildings'],
       ['go9', 'buildings'],
     ]);
@@ -416,13 +417,13 @@ describe('a line no typed line holds', () => {
       ['gp5', 'people'],
       ['gv6', 'vehicles'],
       ['go7', 'buildings'],
-      ['go8', 'animals'],
+      ['ga8', 'animals'],
     ]);
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
       { kind: 'groupGone', group: 'gp5' },
       { kind: 'groupGone', group: 'gv6' },
       { kind: 'groupGone', group: 'go7' },
-      { kind: 'groupGone', group: 'go8' },
+      { kind: 'groupGone', group: 'ga8' },
       { kind: 'groupNear', group: 'gv6', otherGroup: 'gp5', range: 3 },
     ]);
     const [rule] = lowerScript(lifted.document, CONVERSION_VIEW.joins).script.missions;
@@ -435,16 +436,16 @@ describe('a line no typed line holds', () => {
     ]);
   });
 
-  it('resolves a building slot where its number is an animals group of placed animals', () => {
+  it('keeps the buildings and the animals of one number in groups apart', () => {
     const lifted = liftIni(
       `[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n${ruleOf('goal "HousesDied" 5', 'goal "AnimalsDied" 5')}`,
     );
-    // No building carries the number of an animals group, so none of its buildings is left.
     expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { kind: 'always' },
       { kind: 'groupGone', group: 'go5' },
+      { kind: 'groupGone', group: 'ga5' },
     ]);
-    expect(lifted.report.untypedLines).toEqual({ groupOfOtherKind: 1 });
+    expect(lifted.document.groups.map((group) => group.id).sort()).toEqual(['ga5', 'go5']);
+    expect(lifted.report.untypedLines).toEqual({});
   });
 });
 

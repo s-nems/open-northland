@@ -27,14 +27,14 @@ describe('new things of the script', () => {
     expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, range: 2 }, undefined).id).toBe('sq2');
   });
 
-  it('gives a new group the next number of its kind, buildings and animals counting as one', () => {
+  it('gives a new group the next number of its kind, each kind numbering apart', () => {
     const script = rulesScript();
     const people = addGroup(script, 'people', 'Fala');
     expect(people.script.groups.at(-1)).toEqual({ id: 'gp201', kind: 'people', label: 'Fala' });
     const taken = addGroup(addGroup(script, 'buildings', undefined).script, 'animals', undefined);
     expect(taken.script.groups.slice(-2)).toEqual([
       { id: 'go301', kind: 'buildings' },
-      { id: 'go302', kind: 'animals' },
+      { id: 'ga1', kind: 'animals' },
     ]);
     expect(addGroup(people.script, 'vehicles', undefined).id).toBe('gv1');
     expect(canonicalScript(taken.script)).toStrictEqual(taken.script);
@@ -49,7 +49,8 @@ describe('new things of the script', () => {
       ],
     };
     expect(addGroup(kept, 'people', undefined).id).toBe(`gp${KEEP_GROUP_NUMBER + 1}`);
-    expect(addGroup(kept, 'animals', undefined).id).toBe(`go${KEEP_GROUP_NUMBER + 1}`);
+    expect(addGroup(kept, 'buildings', undefined).id).toBe(`go${KEEP_GROUP_NUMBER + 1}`);
+    expect(addGroup(kept, 'animals', undefined).id).toBe('ga1');
   });
 
   it('puts a new tribute and a new signal at the lowest free slot, and refuses once none is free', () => {

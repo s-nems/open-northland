@@ -89,7 +89,6 @@ export interface RefusalParams {
   'identity.repeatedSeat': OfSeat;
   'identity.repeatedValue': { readonly value: string };
   'identity.repeatedSlot': { readonly slot: number };
-  /** Buildings and animals share one number space. */
   'identity.repeatedRelation': { readonly from: number; readonly to: number };
   'identity.repeatedRelationFlag': { readonly kind: string; readonly a: number; readonly b: number };
   'identity.repeatedPageLabel': { readonly label: string };

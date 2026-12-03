@@ -117,16 +117,16 @@ describe('references stage', () => {
   });
 
   it('takes in a field of several kinds of group only a group of one of them', () => {
-    const groups = [group('gp1', 'people'), group('go2', 'buildings'), group('go3', 'animals')];
+    const groups = [group('gp1', 'people'), group('go2', 'buildings'), group('ga3', 'animals')];
     const conditions = [
       { kind: 'groupInArea', group: 'gp1', area: 'a2' },
       { kind: 'groupInArea', group: 'go2', area: 'a2' },
-      { kind: 'groupNear', group: 'gp1', otherGroup: 'go3', range: 2 },
+      { kind: 'groupNear', group: 'gp1', otherGroup: 'ga3', range: 2 },
     ];
     const actions = [
       { kind: 'addGoodsToGroup', group: 'go2', good: 'axe', amount: 1 },
       { kind: 'addGoodsToGroup', group: 'gp1', good: 'axe', amount: 1 },
-      { kind: 'transferGroup', group: 'go3', to: 0 },
+      { kind: 'transferGroup', group: 'ga3', to: 0 },
     ];
     const at = (list: string, index: number, field: string) =>
       `script folders.0.rules.0.${list}.${index}.${field}`;
@@ -136,7 +136,7 @@ describe('references stage', () => {
       `references.wrongKind @ ${at('actions', 1, 'group')}`,
       `references.wrongKind @ ${at('actions', 2, 'group')}`,
     ]);
-    const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'go3' }], [])], { groups });
+    const animals = scriptWithRules([rule('r1', [{ kind: 'groupGone', group: 'ga3' }], [])], { groups });
     expect(refusalsOf(draft({ script: animals }))).toEqual([]);
     expect(warningsOf(draft({ script: animals }))).toEqual([]);
   });
@@ -289,7 +289,7 @@ describe('references stage', () => {
           { kind: 'picture', asset: 'f'.repeat(16) },
           { kind: 'voice', asset: image.id },
           { kind: 'lookAtGroup', group: 'go5' },
-          { kind: 'lookAtGroup', group: 'go6' },
+          { kind: 'lookAtGroup', group: 'ga6' },
           { kind: 'lookAtGroup', group: 'gv98' },
           {
             kind: 'views',
@@ -306,7 +306,7 @@ describe('references stage', () => {
     const groups = script({
       groups: [
         { id: 'go5', kind: 'buildings' },
-        { id: 'go6', kind: 'animals' },
+        { id: 'ga6', kind: 'animals' },
       ],
     });
     const map = draft({ meta: listed, assets, script: groups, briefing: briefing([page, converted]) });

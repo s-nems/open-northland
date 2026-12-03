@@ -101,7 +101,7 @@ export const MISSION_PARAMS = {
   otherHumanId: { field: 'otherHumanId', tokens: 1, decode: intAt },
   vehicleId: { field: 'vehicleId', tokens: 1, decode: intAt },
   otherVehicleId: { field: 'otherVehicleId', tokens: 1, decode: intAt },
-  /** Houses and animals share one object-id kind. */
+  /** A house's or an animal's mission object id, by the line; the two kinds number apart. */
   objectId: { field: 'objectId', tokens: 1, decode: intAt },
   houseTypeName: { field: 'houseType', tokens: 1, decode: nameAt },
   point: { field: 'point', tokens: 2, decode: pointAt },

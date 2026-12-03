@@ -160,7 +160,7 @@ describe('typed-line table', () => {
     }>();
     expectTypeOf<Line<'equipPeople'>>().toEqualTypeOf<{
       readonly kind: 'equipPeople';
-      readonly people: `gp${number}` | `gv${number}` | `go${number}` | 'untagged' | null;
+      readonly people: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'untagged' | null;
       readonly good: string | null;
     }>();
     expectTypeOf<Line<'never'>>().toEqualTypeOf<{ readonly kind: 'never' }>();
@@ -169,7 +169,7 @@ describe('typed-line table', () => {
     >();
     expectTypeOf<Line<'revealArea'>['area']>().toEqualTypeOf<`a${number}` | 'wholeMap' | null>();
     expectTypeOf<Line<'personCount'>['into']>().toEqualTypeOf<
-      `gp${number}` | `gv${number}` | `go${number}` | 'none' | 'keep' | null
+      `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'none' | 'keep' | null
     >();
     expectTypeOf<Line<'transferAnimalsInArea'>['limit']>().toEqualTypeOf<number | 'all' | null>();
     expectTypeOf<Line<'setStanceLocked'>>().toEqualTypeOf<{
@@ -552,8 +552,8 @@ describe('a kind that picks the opcode a line runs as', () => {
     }>();
     expectTypeOf<TypedLines<typeof NEAR_ROWS, typeof NEAR>>().toEqualTypeOf<{
       readonly kind: 'near';
-      readonly a: `gp${number}` | `gv${number}` | `go${number}` | 'untagged' | null;
-      readonly b: `gp${number}` | `gv${number}` | `go${number}` | null;
+      readonly a: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | 'untagged' | null;
+      readonly b: `gp${number}` | `gv${number}` | `go${number}` | `ga${number}` | null;
       readonly range: number | null;
     }>();
   });
