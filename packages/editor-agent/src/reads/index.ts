@@ -18,7 +18,7 @@ export { findThings, getMapOverview, getProblems, MAX_CATALOGUE_LIMIT, readScrip
 export const MAX_DESCRIPTION_CHARS = 4096;
 
 const PAGING =
-  'A long answer is cut at about 6,000 tokens and ends with "N more. Call again with cursor "...""; pass that cursor with the same other arguments to read on.';
+  'A long answer is cut at about 6,000 tokens and ends with "N more. Call again with cursor "...""; pass that cursor with the same other arguments to read on. Another tool or other arguments refuse it.';
 const IDS =
   'On a map with sub-maps every id prints qualified by its scope (main:r12, s1:r12), and scope is required; ids are accepted bare or qualified within the scope passed.';
 
@@ -41,8 +41,9 @@ export const READ_TOOLS: readonly AgentTool[] = [
     name: 'read_script',
     description: [
       'Reads the rules of one scope. Call it to see what the map already does before writing rules, to find the rule a request is about, or to get the JSON and etag a replace needs.',
-      'detail "summary" (default) answers one line per rule under its folder heading: `r12 [on, repeat 300s] "label": sentence`, the sentence naming each thing with its id in parentheses. detail "full" adds per rule the exact JSON you would write back (`repeat` folds the pacing time condition: false, true, {"every": s} or {"pause": s}), its etag for if_match, and which action rows span several raw lines.',
-      'Filters, combined with AND: ids (rule ids), folder (a folder id), uses_of (an id of a place, group, signal, tribute, text, page or rule: the rules naming it), query (words matched case-insensitively against labels, sentences, line kinds and ids; any word matches, rules holding more words rank first). Unknown ids are refused with the nearest ids that exist.',
+      'Answers one line per rule under its folder heading. detail "labels": `r12 [on, visible] "label": when tributePaid -> spawnPeople ×16, showInfoText`, the kinds of its lines. "summary": its English sentence instead, naming each thing with its id in parentheses and its objective\'s text; alike actions in a row read once ("16 × ..." or one line with the values that differ). "full": also its etag for if_match, the exact JSON you would write back (`repeat` folds the pacing time condition: false, true, {"every": s} or {"pause": s}), and which action rows span several raw lines.',
+      'A sentence that counts a number otherwise than the JSON (an info line or a level from 1, a density in percent) shows the stored value after it: `info line 1 ("line": 0)`.',
+      'Filters, combined with AND: ids, folder, kinds, where, uses_of, query. query reads each word as a line kind, an id (the rules naming it) or a word of labels, of texts the rule names, then of sentences; a rule must hold every one, else the nearest rules answer, and the answer says how it read the query. Unknown ids and kinds are refused with the nearest that exist.',
       PAGING,
       IDS,
     ].join('\n'),
@@ -53,9 +54,10 @@ export const READ_TOOLS: readonly AgentTool[] = [
     name: 'find_things',
     description: [
       'Lists what rules name and where things stand: places (kinds point, area, square), groups, units, signals, tributes, texts and briefing pages of one scope. Call it to find an id to write, to check what exists near a node, or to find what nothing uses.',
-      'One row per thing: id, kind, label, node and range where it has one, a group\'s members, a signal\'s slot, a tribute\'s slot and the goods its lines ask, a text in the main language with the map languages it misses, and "used by" the rules and seat plans naming it. Units carry no "used by": rules reach them through their group.',
+      'One row per thing: id, kind, label, node and range where it has one, a group\'s name and member count, a signal\'s slot, a tribute\'s slot with the goods each rule adds to it and the rules opening it and waiting for its payment, a text in the main language (clipped) with the map languages it misses, and "used by" the rules and seat plans naming it. Units carry no "used by": rules reach them through their group.',
+      'detail "full", best with ids, adds what a row leaves out: a text in every language, a page\'s whole content top down, every rule of a tribute, a group\'s members.',
       `When more than ${MAX_UNIT_ROWS} units match they are counted by seat and kind instead of listed; narrow to list them.`,
-      'Filters, combined with AND: kinds (any of point, area, square, group, unit, signal, tribute, text, page), seat (a seat number or "wild": units of it and groups with a member of it), within ({"node": "hx,hy", "distance": hexes}: places and units that close), label_like (part of a label, a unit\'s content name or a text), unused (true: things nothing names, a group also without members; units are left out), uses_of (a rule id: the things that rule names).',
+      'Filters, combined with AND: ids, kinds (any of point, area, square, group, unit, signal, tribute, text, page), seat (a seat number or "wild": units of it and groups with a member of it), within ({"node": "hx,hy", "distance": hexes}: places and units that close), label_like (part of a label, a group\'s name, a page\'s title, a tribute\'s offer text, a unit\'s content name or a text, in any language), unused (true: things nothing names, a group also without members; units are left out), uses_of (a rule id: the things that rule names).',
       PAGING,
       IDS,
     ].join('\n'),
@@ -70,7 +72,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
         .map(([section, holds]) => `${section} (${holds})`)
         .join('; ')}.`,
       'A hit of conditions, actions or plan prints its signature (every field with its value type, "?" for optional with the neutral value it takes when left out), the English sentence it reads as, a ready JSON example that passes the format, and notes on caps and side effects. The legend of the value types the hits use (seat forms, people, ...) follows once at the end.',
-      `It never answers nothing: words matching no entry give the nearest names by spelling. Any word matches; entries matching more words rank first. An empty query with "in" lists that section's names, an empty query without "in" lists the sections. Default limit ${DEFAULT_CATALOGUE_LIMIT} hits, ${DEFAULT_LISTING_LIMIT} for a listing, at most ${MAX_CATALOGUE_LIMIT}.`,
+      `It never answers nothing: words matching no entry give the nearest names by spelling. A word that is a kind's exact name returns that kind first; otherwise any word matches, entries matching more words ranking first. An empty query with "in" lists that section's names, an empty query without "in" lists the sections. Default limit ${DEFAULT_CATALOGUE_LIMIT} hits, ${DEFAULT_LISTING_LIMIT} for a listing, at most ${MAX_CATALOGUE_LIMIT}.`,
       'It reads the content, not the map: it needs no open map, takes no scope and prints no map header.',
     ].join('\n'),
     inputSchema: schema(SearchCatalogueArgs),
@@ -79,7 +81,7 @@ export const READ_TOOLS: readonly AgentTool[] = [
   {
     name: 'get_problems',
     description: [
-      'Lists the problems the editor\'s check finds, as the player sees them: first the counts, then one row per problem with its severity ("blocks play" stops the player from starting the map; "warning", "to do" and "intended" do not), its check id and an English sentence, then each thing it is about with its id, its node where it has one, and where to fix it (a rule and line, a place, a seat plan field, a text).',
+      'Lists the problems the editor\'s check finds, as the player sees them: first the counts, then one row per problem with its severity ("blocks play" stops the player from starting the map; "warning", "to do" and "intended" do not), its check id and an English sentence, then each thing it is about with its id, its node where it has one, and where to fix it (a rule and line, a place, a seat plan field, the texts missing a language). Indexes in fix paths count from 0, as in JSON.',
       'Call it after edits to see what is left to fix, or before telling the player the map is ready.',
       'Arguments: scope, "main" or a sub-map id, to see only findings about it; left out, the whole map.',
       PAGING,

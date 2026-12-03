@@ -31,7 +31,9 @@ never the layer's own.
 One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.ts`. Tests mirror
 `src/` under `test/`; `test/support/agent-map.ts` builds the ports from the editor's fixtures.
 
-- `budget/`: the response budget and hard cap, opaque list cursors, and the paged list renderer.
+- `budget/`: the response budget and hard cap, list cursors bound to the call that issued them, and
+  the paged list renderer.
+- `call/`: how a tool call starts and answers: the open map, its scope, the header, refusals.
 - `catalogue/`: what the agent looks up to write a line, a plan row or a recipe: every kind with its
   signature, template and a schema-valid example, the data pack's names, traits, concepts, and the
   search over them.
@@ -47,3 +49,5 @@ One export per folder (`@open-northland/editor-agent/<folder>`) from its `index.
 - `session/`: the response header, player edit detection, scope parsing and qualified ids.
 - `tools/`: the one tool registry a server and the eval harness serve (`AGENT_TOOLS`, `callTool`),
   the server's name and instructions.
+- `words/`: the query tokens, the nearest-name helpers every refusal uses, and reading a text in a
+  language.

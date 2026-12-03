@@ -1,7 +1,7 @@
 import { type ActionLine, type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { ruleReading, ruleSummary } from '../../src/script/summary.js';
+import { ruleLabels, ruleReading, ruleSummary } from '../../src/script/summary.js';
 import { agentModel, agentPorts } from '../support/agent-map.js';
 
 const stance = (from: number, to: number): ActionLine => ({ kind: 'setStance', from, to, stance: 'enemy' });
@@ -74,19 +74,84 @@ const summaries = (subMaps: boolean): readonly string[] => {
 describe('the rule summary', () => {
   it('reads each rule as its state and its sentence, each thing named followed by its id', () => {
     expect(summaries(true)).toEqual([
-      'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=#2 (main:r2). Once.',
-      'main:r2 [off]: When peopleInArea people="Bjarni" (main:g1) area="Wioska" (main:a1): openTribute tribute=no. 0 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=#3 (main:r3). Once.',
-      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=#2 (main:r2). Repeat.',
-      'main:r4 [on, visible, objective main:t1]: When ruleLastHeld rule=#3 (main:r3): winMatch seat=0. Once.',
-      'main:r5 [on]: On switch: setWeather square=40, 42 (range 6 hexes) (main:sq1) density=50% (snow), then switchOnRule rule=#5 (main:r5), then sendPeople people=0 (untagged) point=…. Once.',
+      'main:r1 [on] "Odprawa": At start: showPage page="Strona 1" (main:pg1) (off), then revealArea seat=0 area=wholeMap (wholeMap), then switchOnRule rule=main:r2. Once.',
+      'main:r2 [off]: When peopleInArea people="Bjarni" (main:g1) area="Wioska" (main:a1): openTribute tribute=no. 0 (main:tr1) from=0 to=1 text="Witaj" (main:t1), then setSignal seat=1 signal="Atak" (main:sg1) (on), then switchOnRule rule=main:r3. Once.',
+      'main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=main:r2. Repeat.',
+      'main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.',
+      'main:r5 [on]: On switch: setWeather square=40, 42 (range 6 hexes) (main:sq1) density=50% ("density": 5000) (snow), then switchOnRule rule=main:r5, then sendPeople people=0 (untagged) ("people": "untagged") point=…. Once.',
       'main:r6 [on, repeat 300s] "Fala": Every 5 min, when seatDefeated seat=2: spawnPeople seat=1 job=carrier point="Plaża" (main:p1) people=no. 201 (main:g3) count=5 equipment=mail, then spawnBuilding seat=1 house=viking hq at level 2 point="Plaża" (main:p1) buildings=no. 300 (main:g2) (on), then travelToMap map="Jaskinia" (s1) (subMap). Repeat.',
-      'main:r7 [off, skip]: When peopleInArea people="Bjarni" (main:g1) area=a9: bothWays from=0 to=2 stance=enemy. Once.',
+      'main:r7 [off, skip]: When peopleInArea people="Bjarni" (main:g1) area=main:a9: bothWays from=0 to=2 stance=enemy. Once.',
     ]);
   });
 
   it('prints bare ids on a map without sub-maps', () => {
     expect(summaries(false)[3]).toBe(
-      'r4 [on, visible, objective t1]: When ruleLastHeld rule=#3 (r3): winMatch seat=0. Once.',
+      'r4 [on, visible, objective t1 "Witaj"]: When ruleLastHeld rule=r3: winMatch seat=0. Once.',
     );
+  });
+
+  it('writes a run of alike actions once: identical ones counted, near ones with the values that differ', () => {
+    const text = (seat: number, infoLine: number): ActionLine => ({
+      kind: 'showInfoText',
+      seat,
+      infoLine,
+      text: 't1',
+    });
+    const spawn: ActionLine = {
+      kind: 'spawnPeople',
+      seat: 1,
+      tribe: 'viking',
+      job: 'carrier',
+      point: 'p1',
+      people: 'g3',
+      behavior: [],
+      count: 5,
+    };
+    const rule: Rule = {
+      id: 'r8',
+      require: 'all',
+      conditions: [],
+      actions: [spawn, spawn, spawn, text(0, 0), text(1, 1), text(2, 2), stance(0, 1)],
+    };
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain(': 3 × spawnPeople seat=1 job=carrier');
+    expect(summary).toContain(
+      '3 × showInfoText seat={seat} infoLine={infoLine} text="Witaj" (t1) (seat) ({seat} | {infoLine}: 0 | 1 ("infoLine": 0); 1 | 2 ("infoLine": 1); 2 | 3 ("infoLine": 2))',
+    );
+    expect(summary).toContain('then setStance from=0 to=1 stance=enemy. Once.');
+  });
+
+  it('gives the stored value after a number the sentence counts otherwise, and after a named seat', () => {
+    const rule: Rule = {
+      id: 'r8',
+      require: 'all',
+      conditions: [],
+      actions: [
+        { kind: 'setBuildingLevel', buildings: 'g2', level: 0 },
+        { kind: 'revealArea', seat: 'wild', area: 'wholeMap' },
+      ],
+    };
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
+    expect(summary).toContain('level=1 ("level": 0)');
+    expect(summary).toMatch(/seat=\S+ \(wild\) \("seat": "wild"\)/);
+  });
+
+  it('reads a rule as labels: its state, label and the kinds of its lines with their counts', () => {
+    const model = agentModel(goldenScript(), { subMaps: false });
+    const reading = ruleReading(agentPorts(), model, null);
+    const labels = model.main.script.folders.flatMap((folder) =>
+      folder.rules.map((rule) => ruleLabels(rule, reading)),
+    );
+    expect(labels).toEqual([
+      'r1 [on] "Odprawa": when always -> showPage, revealArea, switchOnRule',
+      'r2 [off]: when peopleInArea -> openTribute, setSignal, switchOnRule',
+      'r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule',
+      'r4 [on, visible, objective t1]: when ruleLastHeld -> winMatch',
+      'r5 [on]: when any of timePassed, always -> setWeather, switchOnRule, sendPeople',
+      'r6 [on, repeat 300s] "Fala": when seatDefeated -> spawnPeople, equipPeople, spawnBuilding, travelToMap',
+      'r7 [off, skip]: when peopleInArea -> setStance ×2',
+    ]);
   });
 });

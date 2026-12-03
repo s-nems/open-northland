@@ -12,7 +12,8 @@ export interface ReadText {
 }
 
 /** `text` in `language`, else in the first language a reader of it falls back to. */
-export function readText(text: Translations, language: Language): ReadText | undefined {
+export function readText(text: Translations | undefined, language: Language): ReadText | undefined {
+  if (text === undefined) return undefined;
   for (const code of textReadingOrder(language)) {
     const words = text[code];
     if (words !== undefined) return { language: code, words };

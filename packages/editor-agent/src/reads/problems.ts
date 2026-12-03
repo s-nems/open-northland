@@ -10,9 +10,10 @@ import {
   subjectKey,
 } from '@open-northland/editor/check';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
+import { isMissing, type MapTexts, mapTexts, type TextPlace } from '@open-northland/editor/texts';
 import { z } from 'zod';
-import { type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
-import { openCall, type ToolReply } from '../call/index.js';
+import { cursorKey, type ListRow, listPage, readCursor, rowsOf } from '../budget/index.js';
+import { openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
 import { parseArgs } from './args.js';
@@ -28,7 +29,11 @@ export const GetProblemsArgs = z.strictObject({
 
 /** How many findings of one row are listed; the rest are counted. An agent design value. */
 export const MAX_FINDINGS_PER_ROW = 10;
+/** How many texts a missing-translation fix names; the rest are counted. An agent design value. */
+export const MAX_NAMED_TEXTS = 10;
 const NARROW = 'narrow with scope';
+const INDEX_NOTE =
+  'Indexes in fix paths count from 0, as in the JSON you write; a sentence that numbers a task or a line counts from 1.';
 
 const SECTION_WORDS: Readonly<Record<ProblemSection, string>> = {
   blocks: 'blocks play',
@@ -64,7 +69,37 @@ function subjectText(model: MapModel, { subMap, thing }: ProblemSubject): string
   }
 }
 
-function fixText(model: MapModel, subMap: SubMapId | null, to: FixPlace): string {
+function placeText(model: MapModel, place: TextPlace): string {
+  switch (place.kind) {
+    case 'record':
+      return qualifiedId(model, place.subMap, place.text);
+    case 'subMapTitle':
+    case 'subMapDescription':
+      return `${place.kind} of ${place.subMap}`;
+    case 'title':
+    case 'description':
+    case 'modeTitle':
+    case 'modeDescription':
+      return `the map's ${place.kind}`;
+  }
+}
+
+/** The texts a player of `language` reads in the main language instead, the first few named. */
+function missingText(model: MapModel, texts: MapTexts, language: FixLanguage): string {
+  const required = model.meta.language;
+  const missing = texts.entries().filter((entry) => isMissing(entry, language, required));
+  const named = missing.slice(0, MAX_NAMED_TEXTS).map((entry) => placeText(model, entry.place));
+  const rest = missing.length - named.length;
+  return `write ${language} for ${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
+}
+
+/** A path into a seat's plan as JSON reads it: `tasks[8].soldiers.max`. */
+const pathText = (path: readonly (string | number)[]): string =>
+  path.map((step, at) => (typeof step === 'number' ? `[${step}]` : at === 0 ? step : `.${step}`)).join('');
+
+type FixLanguage = Extract<FixPlace, { readonly kind: 'missingTexts' }>['language'];
+
+function fixText(model: MapModel, texts: () => MapTexts, subMap: SubMapId | null, to: FixPlace): string {
   const id = (value: string) => qualifiedId(model, subMap, value);
   switch (to.kind) {
     case 'rule':
@@ -80,7 +115,7 @@ function fixText(model: MapModel, subMap: SubMapId | null, to: FixPlace): string
     case 'seat':
       return `seat ${to.seat}`;
     case 'plan':
-      return `seat ${to.seat} plan at ${to.path.join('.')}`;
+      return `seat ${to.seat} plan at ${pathText(to.path)}`;
     case 'players':
       return 'the seats';
     case 'unit':
@@ -90,7 +125,7 @@ function fixText(model: MapModel, subMap: SubMapId | null, to: FixPlace): string
     case 'page':
       return `page ${qualifiedId(model, to.subMap, to.page)}`;
     case 'missingTexts':
-      return `the texts missing ${to.language}`;
+      return missingText(model, texts(), to.language);
     case 'description':
       return 'the map description';
     case 'file':
@@ -100,9 +135,10 @@ function fixText(model: MapModel, subMap: SubMapId | null, to: FixPlace): string
   }
 }
 
-function findingText(model: MapModel, finding: Finding): string {
+function findingText(model: MapModel, texts: () => MapTexts, finding: Finding): string {
   const at = finding.node === undefined ? '' : ` at ${nodeText(finding.node)}`;
-  const fix = finding.fix === null ? '' : `; fix: ${fixText(model, finding.subject.subMap, finding.fix.to)}`;
+  const fix =
+    finding.fix === null ? '' : `; fix: ${fixText(model, texts, finding.subject.subMap, finding.fix.to)}`;
   return `  - ${subjectText(model, finding.subject)}${at}${fix}`;
 }
 
@@ -113,9 +149,10 @@ function rowSentence(ports: AgentPorts, { message, findings }: ProblemRow): stri
   return ports.words.text({ key: message.key, params });
 }
 
-function rowText(ports: AgentPorts, model: MapModel, row: ProblemRow): string {
+function rowText(ports: AgentPorts, model: MapModel, texts: () => MapTexts, row: ProblemRow): string {
   const lines = [`[${SECTION_WORDS[row.section]}] ${row.check}: ${rowSentence(ports, row)}`];
-  for (const finding of row.findings.slice(0, MAX_FINDINGS_PER_ROW)) lines.push(findingText(model, finding));
+  for (const finding of row.findings.slice(0, MAX_FINDINGS_PER_ROW))
+    lines.push(findingText(model, texts, finding));
   const rest = row.findings.length - MAX_FINDINGS_PER_ROW;
   if (rest > 0) lines.push(`  - and ${rest} more`);
   return lines.join('\n');
@@ -128,13 +165,14 @@ export async function getProblems(
   args: unknown,
 ): Promise<ToolReply> {
   const parsed = parseArgs(GetProblemsArgs, args);
-  if (!parsed.ok) return parsed.reply;
+  if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const { scope, cursor } = parsed.args;
   const opened = openCall(ports, session, scope ?? MAIN_SCOPE);
   if (!opened.ok) return opened.reply;
   const { call } = opened;
   const { model } = call.map;
-  const page = readCursor(cursor, model.generation);
+  const key = cursorKey('get_problems', parsed.args);
+  const page = readCursor(cursor, call.start.rev, key);
   if (!page.ok) return answered(call, ['Nothing was read.', page.refusal].join('\n'), true);
   const findings = (await call.map.problems()).filter(
     (finding) => scope === undefined || finding.subject.subMap === call.scope,
@@ -147,16 +185,26 @@ export async function getProblems(
     `Problems of ${about}: ${counts.blocks} block play, ${counts.warnings} warnings, ${counts.todo} to do, ${intended} intended.`,
   ];
   if (rows.length === 0) return answered(call, before.join('\n'));
+  const indexed = findings.some(
+    ({ fix }) => fix?.to.kind === 'plan' || (fix?.to.kind === 'rule' && fix.to.line !== undefined),
+  );
+  if (indexed) before.push(INDEX_NOTE);
+  let texts: MapTexts | undefined;
+  const textsOnce = (): MapTexts => {
+    texts ??= mapTexts(model);
+    return texts;
+  };
   const listed = rows.map(
     (row): ListRow => ({
       get text() {
-        return rowText(ports, model, row);
+        return rowText(ports, model, textsOnce, row);
       },
     }),
   );
   const list = listPage(rowsOf(listed), {
     offset: page.offset,
-    rev: model.generation,
+    rev: call.start.rev,
+    key,
     changedSince: page.changedSince,
     room: listRoom(call, before),
     narrow: NARROW,

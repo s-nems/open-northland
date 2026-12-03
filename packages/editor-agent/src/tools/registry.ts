@@ -1,9 +1,9 @@
 import { refusalLine, refused, type ToolReply } from '../call/index.js';
 import { APPLY_EDITS } from '../edits/index.js';
-import { nearestWords } from '../edits/nearest.js';
 import type { AgentPorts } from '../ports/index.js';
 import { READ_TOOLS } from '../reads/index.js';
 import type { AgentSession } from '../session/index.js';
+import { nearestWords } from '../words/index.js';
 import type { AgentTool } from './tool.js';
 
 /** Every tool, in the order a server lists them: the reads, then the write. */

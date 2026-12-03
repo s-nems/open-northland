@@ -1,4 +1,4 @@
-import { TextsDocument } from '@open-northland/map-format';
+import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { largeScript, thingsScript } from '../../../editor/test/fixtures/rules.js';
 import { findThings, MAX_UNIT_ROWS } from '../../src/reads/things.js';
@@ -24,10 +24,47 @@ describe('find_things', () => {
     ]);
   });
 
-  it('shows the goods a tribute asks, as its lines ask them', () => {
+  it('shows the goods each rule adds to a tribute, and the rules opening it and waiting for its payment', () => {
     const ports = agentPorts(agentMapPort(agentModel(thingsScript())));
     expect(rowsOf({ scope: 'main', kinds: ['tribute'] }, ports)).toEqual([
-      'main:tr1 tribute slot 0, asks 20 wood. used by main:r2, main:r4, main:r5',
+      'main:tr1 tribute slot 0. Goods by rule: main:r4 20 wood. Waiting for its payment: main:r5. Opened by main:r2. Withdrawn by main:r4.',
+    ]);
+  });
+
+  it('reads chosen things in full: a text in every language, a page top down, a group with its name', () => {
+    const model = agentModel();
+    const { texts } = model.main;
+    const written = TextsDocument.parse({ ...texts, texts: { t1: { pol: 'Witaj', eng: 'Welcome' } } });
+    model.setDocument(null, 'texts', written, ['texts']);
+    const ports = agentPorts(agentMapPort(model));
+    expect(rowsOf({ scope: 'main', ids: ['t1', 'pg1'], detail: 'full' }, ports)).toEqual([
+      'main:t1 text. used by main:r2, main:r4, page main:pg1',
+      '  pol: "Witaj"',
+      '  eng: "Welcome"',
+      ...rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports),
+    ]);
+    const page = rowsOf({ scope: 'main', ids: ['pg1'], detail: 'full' }, ports);
+    expect(page[0]).toBe('main:pg1 page "Strona 1" (editor page). used by main:r1');
+    expect(page.slice(1).every((line) => line.startsWith('  '))).toBe(true);
+    expect(page.join('\n')).toContain('main:t1 "Witaj"');
+    const refused = find({ scope: 'main', ids: ['t9'] });
+    expect(refused.text).toContain('unknownId  "t9" is no ');
+  });
+
+  it("finds a group by its name's text and prints that name", () => {
+    const model = agentModel();
+    const { script } = model.main;
+    const named = ScriptDocument.parse({
+      ...script,
+      groups: script.groups.map((group) => (group.id === 'g1' ? { ...group, name: 't1' } : group)),
+    });
+    model.setDocument(null, 'script', named, ['rules']);
+    const rows = rowsOf(
+      { scope: 'main', kinds: ['group'], label_like: 'witaj' },
+      agentPorts(agentMapPort(model)),
+    );
+    expect(rows).toEqual([
+      'main:g1 people group no. 200 "Bjarni" named "Witaj" (main:t1), 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
     ]);
   });
 

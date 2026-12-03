@@ -8,6 +8,10 @@
       "source": "./src/budget/index.ts",
       "default": "./dist/budget/index.js"
     },
+    "./call": {
+      "source": "./src/call/index.ts",
+      "default": "./dist/call/index.js"
+    },
     "./catalogue": {
       "source": "./src/catalogue/index.ts",
       "default": "./dist/catalogue/index.js"
@@ -35,6 +39,10 @@
     "./tools": {
       "source": "./src/tools/index.ts",
       "default": "./dist/tools/index.js"
+    },
+    "./words": {
+      "source": "./src/words/index.ts",
+      "default": "./dist/words/index.js"
     }
   },
   "scripts": {

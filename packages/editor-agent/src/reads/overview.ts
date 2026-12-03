@@ -7,15 +7,16 @@ import {
   groundLatticeOf,
   MIN_CONTINENT_NODES,
   NO_CONTINENT,
+  type Rule,
 } from '@open-northland/map-format';
 import { z } from 'zod';
-import { type Call, openCall, type ToolReply } from '../call/index.js';
+import { type Call, openCall, refusedOnMap, type ToolReply } from '../call/index.js';
 import type { AgentPorts } from '../ports/index.js';
 import { type AgentSession, MAIN_SCOPE, qualifiedId } from '../session/index.js';
+import { mapLanguages, readText } from '../words/index.js';
 import { parseArgs } from './args.js';
 import { type Continent, continentsOf } from './continents.js';
 import { answered } from './reply.js';
-import { mapLanguages, readText } from './words.js';
 
 export const OverviewArgs = z.strictObject({
   scope: z.string().optional().describe('"main" or a sub-map id; defaults to "main".'),
@@ -25,14 +26,16 @@ export const OverviewArgs = z.strictObject({
  *  design values. */
 export const MAX_LISTED_CONTINENTS = 12;
 export const MAX_LISTED_FOLDERS = 30;
+/** How many rules entering or leaving one sub-map the overview names. An agent design value. */
+export const MAX_TRAVEL_RULES = 5;
 
 /** The six rules every answer of this layer assumes, as the server's instructions state them. */
 export const WORKING_RULES: readonly string[] = [
   'Call get_map_overview first, and again after an answer says map_changed.',
-  'Never invent ids or coordinates: take ids from the read tools and coordinates from find_spots.',
+  'Never invent ids or coordinates: take ids from the read tools, and nodes from tool output (seat starts and continents in get_map_overview, places and units in find_things). The server does not yet check that a node is land.',
   'One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.',
   'Read refusals fully: each row names the path, a code, what was sent and what would work.',
-  'Write every language the map has: give each text in every language get_map_overview lists.',
+  "Write each text in the map's main language always, and in every other language get_map_overview lists unless the player asks otherwise; the apply_edits answer lists the languages a text still misses.",
   'You cannot save: the player saves the map.',
 ];
 
@@ -180,17 +183,53 @@ function folderLines(call: Call, { script }: MapScopeModel): readonly string[] {
   return lines;
 }
 
+/** Every rule of every scope with its scope, main first. */
+function everyRule(model: MapModel): readonly { readonly scope: SubMapId | null; readonly rule: Rule }[] {
+  const scopes: (SubMapId | null)[] = [null, ...model.meta.subMaps.map(({ id }) => id)];
+  return scopes.flatMap((scope) =>
+    scopeOf(model, scope).script.folders.flatMap((folder) => folder.rules.map((rule) => ({ scope, rule }))),
+  );
+}
+
+/** `main:r12 "Enter the cave", s2:r4 and 1 more`, or `no rule`. */
+function travelRules(
+  model: MapModel,
+  rules: readonly { readonly scope: SubMapId | null; readonly rule: Rule }[],
+) {
+  if (rules.length === 0) return 'no rule';
+  const named = rules.slice(0, MAX_TRAVEL_RULES).map(({ scope, rule }) => {
+    const label = rule.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`;
+    return `${qualifiedId(model, scope, rule.id)}${label}`;
+  });
+  const rest = rules.length - named.length;
+  return `${named.join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`;
+}
+
+/** Each sub-map with the rules that travel to it (travelToMap) and its own rules that return
+ *  (returnToMainMap). */
 function subMapLines(model: MapModel, scope: SubMapId | null): readonly string[] {
   const { meta } = model;
   if (meta.subMaps.length === 0) return ['Sub-maps: none. Ids print bare.'];
-  const listed = meta.subMaps
-    .map(({ id, title }) => `${id} ${JSON.stringify(readText(title, meta.language)?.words ?? '')}`)
-    .join(', ');
+  const rules = everyRule(model);
+  const doing = (kind: string) => rules.filter(({ rule }) => rule.actions.some((line) => line.kind === kind));
+  const travels = doing('travelToMap');
+  const returns = doing('returnToMainMap');
+  const lines = [`Sub-maps (${meta.subMaps.length}):`];
+  for (const { id, title } of meta.subMaps) {
+    const entering = travels.filter(({ rule }) =>
+      rule.actions.some((line) => line.kind === 'travelToMap' && line.map === id),
+    );
+    const leaving = returns.filter((entry) => entry.scope === id);
+    const name = JSON.stringify(readText(title, meta.language)?.words ?? '');
+    lines.push(
+      `${id} ${name}: entered by ${travelRules(model, entering)}; returns by ${travelRules(model, leaving)}.`,
+    );
+  }
   const here = scope ?? MAIN_SCOPE;
-  return [
-    `Sub-maps: ${listed}. This answer is about scope ${here}; pass scope to read another.`,
-    'Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.',
-  ];
+  lines.push(
+    `This answer is about scope ${here}; pass scope to read another. Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.`,
+  );
+  return lines;
 }
 
 function viewLine(call: Call): string {
@@ -211,7 +250,7 @@ export async function getMapOverview(
   args: unknown,
 ): Promise<ToolReply> {
   const parsed = parseArgs(OverviewArgs, args);
-  if (!parsed.ok) return parsed.reply;
+  if (!parsed.ok) return refusedOnMap(ports, session, parsed.reply.text);
   const opened = openCall(ports, session, parsed.args.scope ?? MAIN_SCOPE);
   if (!opened.ok) return opened.reply;
   const { call } = opened;

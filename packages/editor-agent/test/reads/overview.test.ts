@@ -21,8 +21,9 @@ describe('get_map_overview', () => {
       "map "Dolina" | scope main | rev 0
       Map kind: scenario. Main language: pol. Languages: pol.
       Size: 3 x 2 cells, 6 x 4 nodes (hx 0-5, hy 0-3). Positions are nodes "hx,hy", hy growing southward; distances are hexes.
-      Sub-maps: s1 "Jaskinia". This answer is about scope main; pass scope to read another.
-      Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.
+      Sub-maps (1):
+      s1 "Jaskinia": entered by no rule; returns by no rule.
+      This answer is about scope main; pass scope to read another. Ids print qualified by their scope (main:r12, s1:r12); calls accept them qualified or bare within the scope passed.
       "player N" in sentences and "seat": N in JSON are the same number.
       Seats (3; control is human, room (the lobby decides), computer (the engine's own player), mapAi (the computer playing this map's plan), closed or idle):
       seat 0: human, viking, blue, start 2,2 (first unit) on main:c1, no plan
@@ -40,10 +41,10 @@ describe('get_map_overview', () => {
       Player: looking at scope main, nodes 0,0 to 40,30; selected main:u1, main:g1.
       Working rules:
       1. Call get_map_overview first, and again after an answer says map_changed.
-      2. Never invent ids or coordinates: take ids from the read tools and coordinates from find_spots.
+      2. Never invent ids or coordinates: take ids from the read tools, and nodes from tool output (seat starts and continents in get_map_overview, places and units in find_things). The server does not yet check that a node is land.
       3. One batch per intent: put everything one request needs into one apply_edits call; each call is one undo step for the player.
       4. Read refusals fully: each row names the path, a code, what was sent and what would work.
-      5. Write every language the map has: give each text in every language get_map_overview lists.
+      5. Write each text in the map's main language always, and in every other language get_map_overview lists unless the player asks otherwise; the apply_edits answer lists the languages a text still misses.
       6. You cannot save: the player saves the map."
     `);
   });

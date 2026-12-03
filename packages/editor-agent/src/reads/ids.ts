@@ -2,6 +2,7 @@ import type { SubMapId } from '@open-northland/data';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import { refusalLine } from '../call/index.js';
 import { bareId } from '../session/index.js';
+import { nearestIds } from '../words/index.js';
 
 /** What an id of a scope names, after the document shape that holds it. */
 export type ThingKind =
@@ -32,30 +33,6 @@ export function scopeIds({ script, texts, briefing }: ScopeDocuments): ReadonlyM
   for (const id of Object.keys(texts.texts)) ids.set(id, 'text');
   for (const page of briefing.pages) ids.set(page.id, 'page');
   return ids;
-}
-
-/** How many near ids a refusal offers. An agent design value. */
-export const NEAREST_IDS = 3;
-const ID_PARTS = /^([a-z]+)(\d+)$/;
-
-function sharedPrefix(a: string, b: string): number {
-  let at = 0;
-  while (at < a.length && a[at] === b[at]) at++;
-  return at;
-}
-
-/** The ids of `known` nearest `written`: of its letters by the closest number, else by the longest
- *  shared start. */
-export function nearestIds(written: string, known: Iterable<string>, count = NEAREST_IDS): readonly string[] {
-  const parts = ID_PARTS.exec(written);
-  const scored = [...known].map((id) => {
-    const other = ID_PARTS.exec(id);
-    if (parts?.[1] !== undefined && other?.[1] === parts[1])
-      return { id, sameKind: true, score: Math.abs(Number(other[2]) - Number(parts[2])) };
-    return { id, sameKind: false, score: -sharedPrefix(written, id) };
-  });
-  scored.sort((a, b) => Number(b.sameKind) - Number(a.sameKind) || a.score - b.score);
-  return scored.slice(0, count).map(({ id }) => id);
 }
 
 export type IdsAnswer =

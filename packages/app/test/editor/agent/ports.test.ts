@@ -48,20 +48,20 @@ describe('the agent ports in the editor English', () => {
       "map "Dolina" | scope main | rev 0
       5 rules.
       f1 "Start" (3 rules)
-      r1 [on] "Odprawa": At the start of the game: show briefing "Strona 1" (pg1); then reveal the whole map to player 0; then switch on rule #2 (r2). Once.
-      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule #3 (r3). Once.
-      r3 [off, repeat, pause 60s]: When player 2 is out, not more often than every 1 min: send group "Bjarni" (g1) to point "Plaża" (p1); then switch off rule #2 (r2). Repeat.
+      r1 [on] "Odprawa": At the start of the game: show briefing "Strona 1" (pg1); then reveal the whole map to player 0; then switch on rule r2. Once.
+      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
+      r3 [off, repeat, pause 60s]: When player 2 is out, not more often than every 1 min: send group "Bjarni" (g1) to point "Plaża" (p1); then switch off rule r2. Repeat.
       f2 "Koniec" (2 rules)
-      r4 [on, visible, objective t1]: When rule #3 (r3) has already fired: player 0 wins. Once.
-      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (half side 6 hexes) (sq1): snow, density 50%; then switch on rule #5 (r5); then send group 0 (everyone in no group, of every player) to point …. Once."
+      r4 [on, visible, objective t1 "Witaj"]: When rule r3 has already fired: player 0 wins. Once.
+      r5 [on]: As soon as it is switched on: set the weather in square 40, 42 (half side 6 hexes) (sq1): snow, density 50% ("density": 5000); then switch on rule r5; then send group 0 (everyone in no group, of every player) ("people": "untagged") to point …. Once."
     `);
     expect((await call('read_script', { ids: ['r2'], detail: 'full' })).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
       1 rule matches.
       f1 "Start" (1 of 3 rules match)
-      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule #3 (r3). Once.
-      json {"id":"r2","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":false,"conditions":[{"kind":"peopleInArea","people":"g1","area":"a1"}],"actions":[{"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"},{"kind":"setSignal","seat":1,"signal":"sg1","raised":true},{"kind":"switchOnRule","rule":"r3"}]}
-      etag 1c7203e127b4"
+      r2 [off]: When someone in group "Bjarni" (g1) is in area "Wioska" (a1): open tribute no. 0 (tr1) from player 0 to player 1, description: "Witaj" (t1); then send signal "Atak" (sg1) to the computer of player 1; then switch on rule r3. Once.
+      etag 1c7203e127b4
+      json {"id":"r2","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":false,"conditions":[{"kind":"peopleInArea","people":"g1","area":"a1"}],"actions":[{"kind":"openTribute","tribute":"tr1","from":0,"to":1,"text":"t1"},{"kind":"setSignal","seat":1,"signal":"sg1","raised":true},{"kind":"switchOnRule","rule":"r3"}]}"
     `);
   });
 

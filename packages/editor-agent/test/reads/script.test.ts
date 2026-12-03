@@ -2,7 +2,7 @@ import { type ActionLine, type Rule, ScriptDocument } from '@open-northland/map-
 import { describe, expect, it } from 'vitest';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { DEFAULT_RESPONSE_CHARS } from '../../src/budget/index.js';
-import { readScript } from '../../src/reads/script.js';
+import { LABELS_ABOVE_RULES, readScript } from '../../src/reads/script.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 
@@ -20,13 +20,13 @@ describe('read_script', () => {
       "map "Dolina" | scope main | rev 0
       2 rules match.
       main:f1 "Start" (1 of 3 rules match)
-      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=#2 (main:r2). Repeat.
-      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendPeople","people":"g1","point":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
+      main:r3 [off, repeat, pause 60s]: When seatDefeated seat=2, at most every 1 min: sendPeople people="Bjarni" (main:g1) point="Plaża" (main:p1), then switchOffRule rule=main:r2. Repeat.
       etag 30311923eb74
+      json {"id":"r3","folder":"f1","active":false,"visible":false,"skip":false,"require":"all","repeat":{"pause":60},"conditions":[{"kind":"seatDefeated","seat":2}],"actions":[{"kind":"sendPeople","people":"g1","point":"p1"},{"kind":"switchOffRule","rule":"r2"}]}
       main:f2 "Koniec" (1 of 2 rules match)
-      main:r4 [on, visible, objective main:t1]: When ruleLastHeld rule=#3 (main:r3): winMatch seat=0. Once.
-      json {"id":"r4","folder":"f2","active":true,"visible":true,"objective":"t1","skip":false,"require":"all","repeat":false,"conditions":[{"kind":"ruleLastHeld","rule":"r3"}],"actions":[{"kind":"winMatch","seat":0}]}
-      etag c0d108b6e93a"
+      main:r4 [on, visible, objective main:t1 "Witaj"]: When ruleLastHeld rule=main:r3: winMatch seat=0. Once.
+      etag c0d108b6e93a
+      json {"id":"r4","folder":"f2","active":true,"visible":true,"objective":"t1","skip":false,"require":"all","repeat":false,"conditions":[{"kind":"ruleLastHeld","rule":"r3"}],"actions":[{"kind":"winMatch","seat":0}]}"
     `);
   });
 
@@ -88,26 +88,79 @@ describe('read_script', () => {
   it('says how to narrow a cut summary', () => {
     const last = read({}, largePorts()).text.split('\n').at(-1);
     expect(last).toMatch(
-      /^\d+ more\. Call again with cursor "[^"]+", or narrow with folder, query, uses_of or ids\.$/,
+      /^\d+ more\. Call again with cursor "[^"]+", or narrow with folder, kinds, query, uses_of or ids\.$/,
     );
   });
 
-  it('lists the rules naming a thing, and the plans that name it too', () => {
+  it('lists the rules naming a thing as labels, and the plans that name it too', () => {
     const lines = read({ scope: 'main', uses_of: 'g1' }).text.split('\n');
-    expect(lines[1]).toBe('2 rules match.');
-    expect(lines[2]).toBe('Also named by the plan of seat 1 (read_players).');
-    expect(lines.filter((line) => line.startsWith('main:r')).map((line) => line.split(' ')[0])).toEqual([
-      'main:r2',
-      'main:r3',
+    expect(lines.slice(1, 4)).toEqual([
+      '2 rules match.',
+      'Also named by the plan of seat 1, which no tool here reads yet.',
+      'Labels for uses_of: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.',
+    ]);
+    expect(lines.filter((line) => line.startsWith('main:r'))).toEqual([
+      'main:r2 [off]: when peopleInArea -> openTribute, setSignal, switchOnRule',
+      'main:r3 [off, repeat, pause 60s]: when seatDefeated -> sendPeople, switchOffRule',
     ]);
   });
 
-  it('ranks a query by the words a rule holds, any word matching', () => {
-    const ids = read({ scope: 'main', query: 'weather switchOnRule' })
-      .text.split('\n')
-      .flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? []);
-    expect(ids[0]).toBe('main:r5');
-    expect(ids).toEqual(expect.arrayContaining(['main:r1', 'main:r2']));
+  it('answers a large unfiltered script as labels and says how to read sentences', () => {
+    const lines = read({}, largePorts()).text.split('\n');
+    expect(lines[2]).toBe(
+      `Labels for more than ${LABELS_ABOVE_RULES} rules: call again with ids and detail "summary" for sentences, or "full" for JSON and etags.`,
+    );
+    expect(read({ detail: 'summary' }, largePorts()).text).not.toContain('Labels for');
+  });
+
+  it('reads a query word that names a line kind as that kind, every word required', () => {
+    const lines = read({ scope: 'main', query: 'weather switchOnRule' }).text.split('\n');
+    expect(lines.slice(1, 3)).toEqual([
+      '1 rule matches.',
+      'Query read as: "switchOnRule" the line kind switchOnRule; "weather" a word, in labels and texts first, then in sentences. A rule must hold every one.',
+    ]);
+    expect(lines.flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? [])).toEqual(['main:r5']);
+  });
+
+  it('reads an id in a query as the rules naming it, and offers the nearest rules when none holds all', () => {
+    const lines = read({ scope: 'main', query: 'g1 tribute', detail: 'labels' }).text.split('\n');
+    expect(lines[2]).toBe(
+      'Query read as: "g1" an id, the rules naming it; "tribute" a word, in labels and texts first, then in sentences. A rule must hold every one.',
+    );
+    expect(lines.flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? [])).toEqual(['main:r2']);
+    const near = read({ scope: 'main', query: 'switchOffRule winMatch' }).text.split('\n');
+    expect(near[3]).toBe('No rule holds all 2: the nearest follow, those holding the most first.');
+  });
+
+  it('filters by line kinds and by the fields one line holds, refusing unknown kinds and fields', () => {
+    const ids = (args: object) =>
+      read({ scope: 'main', ...args })
+        .text.split('\n')
+        .flatMap((line) => /^(main:r\d+) /.exec(line)?.[1] ?? []);
+    expect(ids({ kinds: ['switchOnRule', 'winMatch'] })).toEqual([
+      'main:r1',
+      'main:r2',
+      'main:r4',
+      'main:r5',
+    ]);
+    expect(ids({ kinds: ['setSignal'], where: { seat: 1 } })).toEqual(['main:r2']);
+    expect(ids({ kinds: ['setSignal'], where: { seat: { not: 1 } } })).toEqual([]);
+    expect(ids({ where: { rule: 'r2' } })).toEqual(['main:r1', 'main:r3']);
+    const refused = read({ scope: 'main', kinds: ['spawnPeeple'], where: { sat: 1 } });
+    expect(refused.isError).toBe(true);
+    expect(refused.text.split('\n').slice(2)).toEqual([
+      'unknownKind  "spawnPeeple" is no line kind. Nearest: spawnPeople, spawnPerson, spawnVehicle.',
+      'unknownField  where "sat" is no field of any line kind. Nearest: seat, vehicleType, count.',
+    ]);
+  });
+
+  it('refuses a cursor of another call', () => {
+    const ports = largePorts();
+    const cursor = CURSOR.exec(read({}, ports).text)?.[1];
+    const other = read({ cursor, detail: 'summary' }, ports);
+    expect(other.isError).toBe(true);
+    expect(other.text).toContain('otherCursor  cursor "');
+    expect(other.text).toContain('Start the query again without cursor.');
   });
 
   it('refuses unknown ids with the nearest ones, and ids of another scope', () => {
@@ -124,13 +177,15 @@ describe('read_script', () => {
     const reply = read({ scope: 'main', rules: ['r1'] });
     expect(reply).toEqual({
       isError: true,
-      text: 'Nothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, query, uses_of, folder, detail, cursor.',
+      text: 'map "Dolina" | rev 0\nNothing was read.\nunknownKey  unknown key "rules". Accepted keys: scope, ids, folder, kinds, where, uses_of, query, detail, cursor.',
     });
   });
 
   it('needs a scope on a map with sub-maps and prints bare ids on one without', () => {
     expect(read({}).text).toMatch(/^map "Dolina" \| rev 0\nscopeRequired {2}/);
     const ports = agentPorts(agentMapPort(agentModel(undefined, { subMaps: false })));
-    expect(read({ ids: ['r4'] }, ports).text.split('\n')[3]).toMatch(/^r4 \[on, visible, objective t1\]/);
+    expect(read({ ids: ['r4'] }, ports).text.split('\n')[3]).toMatch(
+      /^r4 \[on, visible, objective t1 "Witaj"\]/,
+    );
   });
 });

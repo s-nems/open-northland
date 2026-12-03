@@ -1,5 +1,6 @@
+import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { largeScript } from '../../../editor/test/fixtures/rules.js';
+import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { DEFAULT_RESPONSE_CHARS } from '../../src/budget/index.js';
 import { getProblems } from '../../src/reads/problems.js';
 import { createAgentSession } from '../../src/session/index.js';
@@ -33,6 +34,35 @@ describe('get_problems', () => {
     expect(cursor).toBeDefined();
     const next = await problems({ cursor }, ports);
     expect(next.isError).toBe(false);
-    expect(next.text.split('\n')[2]).not.toBe(text.split('\n')[2]);
+    const firstRow = (answer: string) => answer.split('\n').find((line) => line.startsWith('['));
+    expect(firstRow(next.text)).not.toBe(firstRow(text));
+  });
+
+  it('names the texts a language misses and paths into a plan as JSON counts them', async () => {
+    const script = rulesScript();
+    const uncapped = ScriptDocument.parse({
+      ...script,
+      computer: script.computer.map((plan) => ({
+        ...plan,
+        tasks: [
+          { kind: 'defend', weight: 1, condition: 'always', area: 'a2', soldiers: { min: 2 } },
+          ...plan.tasks,
+        ],
+      })),
+    });
+    const model = agentModel(uncapped);
+    const texts = TextsDocument.parse({
+      ...model.main.texts,
+      texts: { t1: { pol: 'Witaj' }, t2: { pol: 'Bywaj', eng: 'Bye' } },
+    });
+    model.setDocument(null, 'texts', texts, ['texts']);
+    const lines = (await problems({}, agentPorts(agentMapPort(model)))).text.split('\n');
+    expect(lines[2]).toBe(
+      'Indexes in fix paths count from 0, as in the JSON you write; a sentence that numbers a task or a line counts from 1.',
+    );
+    expect(lines).toContain(
+      "  - the map in main; fix: write eng for the map's title, subMapTitle of s1, main:t1, s1:t1",
+    );
+    expect(lines).toContain('  - seat 1 in main; fix: seat 1 plan at tasks[0].soldiers.max');
   });
 });

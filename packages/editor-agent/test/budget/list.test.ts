@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cursorText, readCursor } from '../../src/budget/cursor.js';
+import { cursorKey, cursorText, readCursor } from '../../src/budget/cursor.js';
 import { type ListRow, listPage, rowsOf } from '../../src/budget/list.js';
 
 const REV = 7;
+const KEY = cursorKey('read_script', {});
 const ROW_CHARS = 100;
 const ROOM = 1000;
 const NARROW = 'narrow with query';
@@ -15,7 +16,7 @@ const rows = (count: number, heading?: (index: number) => string): ListRow[] =>
 
 /** The page from `offset` of `list` in the room. */
 const pageOf = (list: readonly ListRow[], offset: number, rev = REV, changedSince: number | null = null) =>
-  listPage(rowsOf(list), { offset, rev, changedSince, room: ROOM, narrow: NARROW });
+  listPage(rowsOf(list), { offset, rev, key: KEY, changedSince, room: ROOM, narrow: NARROW });
 
 const CURSOR_LINE = /Call again with cursor "([^"]+)"/;
 
@@ -27,7 +28,7 @@ describe('a paged list', () => {
     expect(page.rest).toBe(30 - page.shown);
     const last = page.text.split('\n').at(-1);
     expect(last).toBe(
-      `${page.rest} more. Call again with cursor "${cursorText({ offset: page.shown, rev: REV })}", or ${NARROW}.`,
+      `${page.rest} more. Call again with cursor "${cursorText({ offset: page.shown, rev: REV, key: KEY })}", or ${NARROW}.`,
     );
   });
 
@@ -36,7 +37,7 @@ describe('a paged list', () => {
     const seen: string[] = [];
     let cursor: string | undefined;
     do {
-      const read = readCursor(cursor, REV);
+      const read = readCursor(cursor, REV, KEY);
       if (!read.ok) throw new Error(read.refusal);
       const page = pageOf(list, read.offset);
       seen.push(...page.text.split('\n').filter((line) => line.startsWith('row ')));
@@ -62,6 +63,7 @@ describe('a paged list', () => {
     const page = listPage(rowsOf([{ text: 'x'.repeat(ROOM * 2) }]), {
       offset: 0,
       rev: REV,
+      key: KEY,
       changedSince: null,
       room: ROOM,
       narrow: NARROW,

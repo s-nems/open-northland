@@ -1,12 +1,14 @@
 import type { SubMapId } from '@open-northland/data';
 import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import {
+  GAP,
   referentIn,
   ruleSentence,
   type ScriptIndex,
   type Sentence,
   type SentenceContext,
   type SentencePart,
+  type SlotLine,
   scriptIndex,
   sentenceText,
 } from '@open-northland/editor/rules';
@@ -16,8 +18,10 @@ import {
   GOAL_FIELDS,
   LINE_TARGETS,
   type LineField,
+  NAMED_FORMS,
   RESULT_FIELDS,
   type Rule,
+  SEAT_VALUES,
   storedIn,
 } from '@open-northland/map-format';
 import type { AgentPorts } from '../ports/index.js';
@@ -48,29 +52,38 @@ export function ruleReading(
   return { context, index, qualified: (id) => qualifiedId(map, scope, id) };
 }
 
-interface HeldLine {
-  readonly line: ConditionLine | ActionLine;
-  readonly fields: readonly LineField[];
-}
+type HeldLine = SlotLine & { readonly fields: readonly LineField[] };
 
 function lineOf(rule: Rule, list: 'conditions' | 'actions', index: number): HeldLine | undefined {
   if (list === 'conditions') {
     const line = rule.conditions[index];
-    return line === undefined ? undefined : { line, fields: GOAL_FIELDS[line.kind] };
+    return line === undefined ? undefined : { list, line, fields: GOAL_FIELDS[line.kind] };
   }
   const line = rule.actions[index];
-  return line === undefined ? undefined : { line, fields: RESULT_FIELDS[line.kind] };
+  return line === undefined ? undefined : { list, line, fields: RESULT_FIELDS[line.kind] };
 }
 
-/** A slot's text with the id of what its field names after it. A sub-map's id belongs to the whole
- *  map; a seat reads as its number, and a thing the map lacks as its id, already. */
-function withId(text: string, name: string, { line, fields }: HeldLine, reading: RuleReading): string {
-  const field = fields.find((candidate) => candidate.name === name);
+const NUMBERS = /-?\d+(?:\.\d+)?/g;
+
+/** A slot's text with the id of what its field names after it, and the stored value after a text that
+ *  does not hold it as written: an info line or a level counted from one, a density as a percent, a
+ *  sound by its name, a named form ("wild", "untagged") by the number the game keeps for it. Seconds
+ *  read as minutes keep their unit. A sub-map's id belongs to the whole map; a seat reads as its number,
+ *  and a thing named by its id alone as that id qualified. */
+function withId(text: string, name: string, held: HeldLine, reading: RuleReading): string {
+  const field = held.fields.find((candidate) => candidate.name === name);
   if (field === undefined) return text;
-  const referent = referentIn(field, storedIn(line, field));
-  if (typeof referent !== 'string' || text === referent) return text;
+  const stored = storedIn(held.line, field);
+  const numbers: readonly string[] = text.match(NUMBERS) ?? [];
+  const raw = `${text} (${JSON.stringify(name)}: ${JSON.stringify(stored)})`;
+  if (typeof stored === 'number')
+    return field.value === 'seconds' || numbers.includes(String(stored)) ? text : raw;
+  const named = typeof stored === 'string' && (NAMED_FORMS.has(stored) || SEAT_VALUES.has(field.value));
+  if (named) return numbers.length === 0 ? text : raw;
+  const referent = referentIn(field, stored);
+  if (typeof referent !== 'string') return text;
   const id = LINE_TARGETS[field.value] === 'subMap' ? referent : reading.qualified(referent);
-  return `${text} (${id})`;
+  return text === referent ? id : `${text} (${id})`;
 }
 
 /** `part` of `rule`'s sentence with ids, `held` the line it stands in. */
@@ -92,10 +105,121 @@ function partWithIds(part: SentencePart, rule: Rule, reading: RuleReading, held?
 const withIds = (parts: Sentence, rule: Rule, reading: RuleReading, held?: HeldLine): Sentence =>
   parts.map((part) => partWithIds(part, rule, reading, held));
 
-/** The editor's sentence of `rule` with the id of each thing it names after the thing's name. */
+/** An action line of a sentence as a template, its slots `{field}`, and the text of each slot. */
+interface LineShape {
+  readonly part: SentencePart;
+  readonly template: string;
+  readonly fields: readonly string[];
+  readonly values: readonly string[];
+}
+
+function shapeOf(part: SentencePart, kind: string): LineShape {
+  let template = `${kind}:`;
+  const fields: string[] = [];
+  const values: string[] = [];
+  const walk = (each: SentencePart): void => {
+    switch (each.kind) {
+      case 'text':
+        template += each.text;
+        return;
+      case 'slot': {
+        const [field = each.field] = each.field.split('.');
+        template += `{${field}}`;
+        fields.push(field);
+        values.push(each.text ?? GAP);
+        return;
+      }
+      case 'optional':
+        if (each.shown) for (const inner of each.parts) walk(inner);
+        return;
+      case 'line':
+        for (const inner of each.parts) walk(inner);
+        return;
+    }
+  };
+  walk(part);
+  return { part, template, fields, values };
+}
+
+/** A run of identical lines shorter than this reads in full; one of lines differing in some slots too.
+ *  Agent design values: a count saves room from the second copy, a list of values from the third. */
+const MIN_IDENTICAL_RUN = 2;
+const MIN_VARIED_RUN = 3;
+/** The most slots in which the lines of a run may differ and still read as one. */
+const MAX_VARYING_FIELDS = 2;
+const VALUE_JOINER = ' | ';
+
+/** `shapes`, lines of one template, as one text, or null where they read better one by one. */
+function runText(shapes: readonly LineShape[]): string | null {
+  const [first] = shapes;
+  if (first === undefined || shapes.length < MIN_IDENTICAL_RUN) return null;
+  const varying = first.values.flatMap((value, at) =>
+    shapes.some((shape) => shape.values[at] !== value) ? [at] : [],
+  );
+  const count = `${shapes.length} × `;
+  if (varying.length === 0) return `${count}${sentenceText([first.part])}`;
+  if (shapes.length < MIN_VARIED_RUN || varying.length > MAX_VARYING_FIELDS) return null;
+  let slot = 0;
+  const kept = new Set(varying);
+  const template = first.template.slice(first.template.indexOf(':') + 1).replace(/\{[^}]*\}/g, (whole) => {
+    const at = slot++;
+    return kept.has(at) ? whole : (first.values[at] ?? whole);
+  });
+  const named = varying.map((at) => `{${first.fields[at] ?? ''}}`).join(VALUE_JOINER);
+  const listed = shapes.map((shape) => varying.map((at) => shape.values[at]).join(VALUE_JOINER)).join('; ');
+  return `${count}${template} (${named}: ${listed})`;
+}
+
+/**
+ * `sentence` with each run of action lines joined by `joiner` that share a kind and read alike written
+ * once: identical lines as `16 × line`, lines differing in a slot or two as one line with those slots
+ * `{field}` and the values each line gives. The rule's JSON stays exact.
+ */
+function collapsedRuns(sentence: Sentence, rule: Rule, joiner: string): Sentence {
+  const out: SentencePart[] = [];
+  let run: LineShape[] = [];
+  const flush = (): void => {
+    const items: SentencePart[] = [];
+    let at = 0;
+    while (at < run.length) {
+      const head = run[at];
+      if (head === undefined) break;
+      let end = at + 1;
+      while (end < run.length && run[end]?.template === head.template) end++;
+      const group = run.slice(at, end);
+      const text = runText(group);
+      if (text === null) items.push(...group.map((shape) => shape.part));
+      else items.push({ kind: 'text', text });
+      at = end;
+    }
+    for (const [index, part] of items.entries()) {
+      if (index > 0) out.push({ kind: 'text', text: joiner });
+      out.push(part);
+    }
+    run = [];
+  };
+  for (const [at, part] of sentence.entries()) {
+    if (part.kind === 'line' && part.list === 'actions') {
+      const kind = rule.actions[part.index]?.kind ?? '';
+      run.push(shapeOf(part, kind));
+      continue;
+    }
+    const joins = part.kind === 'text' && part.text === joiner;
+    const next = sentence[at + 1];
+    if (joins && run.length > 0 && next?.kind === 'line' && next.list === 'actions') continue;
+    flush();
+    out.push(part);
+  }
+  flush();
+  return out;
+}
+
+/** The editor's sentence of `rule` with the id of each thing it names after the thing's name, runs of
+ *  alike action lines written once. */
 export function ruleSentenceText(rule: Rule, reading: RuleReading): string {
   const sentence = ruleSentence(rule, reading.index.situation(rule.id), reading.context);
-  return sentenceText(withIds(sentence, rule, reading));
+  const joiner = reading.context.vocabulary.joiners.next;
+  return sentenceText(collapsedRuns(withIds(sentence, rule, reading), rule, joiner));
 }
 
 function repeatWords(repeat: AgentRepeat): readonly string[] {
@@ -104,17 +228,52 @@ function repeatWords(repeat: AgentRepeat): readonly string[] {
   return 'every' in repeat ? [`repeat ${repeat.every}s`] : ['repeat', `pause ${repeat.pause}s`];
 }
 
+/** The state of `rule` named as the keys of its JSON; `quoted` adds its objective's words. */
+function stateText(rule: Rule, reading: RuleReading, quoted: boolean): string {
+  const state = [rule.active === true ? 'on' : 'off'];
+  if (rule.visible === true) state.push('visible');
+  if (rule.objective !== undefined) {
+    const words = quoted ? reading.context.names.text(rule.objective) : undefined;
+    const text = words === undefined ? '' : ` ${JSON.stringify(words)}`;
+    state.push(`objective ${reading.qualified(rule.objective)}${text}`);
+  }
+  if (rule.skip === true) state.push('skip');
+  state.push(...repeatWords(foldedRepeat(rule).repeat));
+  return `[${state.join(', ')}]`;
+}
+
+const labelText = (rule: Rule): string => (rule.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`);
+
 const LINE_BREAKS = /\s*[\r\n]+\s*/g;
 
 /** `rule` on one line: `r12 [on, repeat 300s] "label": sentence`, its state words named as the keys
- *  of its JSON. */
+ *  of its JSON and its objective quoted in the map's main language. */
 export function ruleSummary(rule: Rule, reading: RuleReading): string {
-  const state = [rule.active === true ? 'on' : 'off'];
-  if (rule.visible === true) state.push('visible');
-  if (rule.objective !== undefined) state.push(`objective ${reading.qualified(rule.objective)}`);
-  if (rule.skip === true) state.push('skip');
-  state.push(...repeatWords(foldedRepeat(rule).repeat));
-  const label = rule.label === undefined ? '' : ` ${JSON.stringify(rule.label)}`;
   const sentence = ruleSentenceText(rule, reading).replace(LINE_BREAKS, ' ');
-  return `${reading.qualified(rule.id)} [${state.join(', ')}]${label}: ${sentence}`;
+  return `${reading.qualified(rule.id)} ${stateText(rule, reading, true)}${labelText(rule)}: ${sentence}`;
+}
+
+/** How each `require` leads the kinds of a rule's conditions. */
+const REQUIRE_WORDS: { readonly [R in Rule['require']]: string } = {
+  all: 'when ',
+  any: 'when any of ',
+  half: 'when half of ',
+  none: 'when none of ',
+  never: 'never, though judging ',
+};
+
+/** `spawnPeople ×16, showInfoText`: the kinds of `lines`, each once with its count, in first order. */
+function kindsText(lines: readonly (ConditionLine | ActionLine)[]): string {
+  const counts = new Map<string, number>();
+  for (const { kind } of lines) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  return [...counts].map(([kind, count]) => (count === 1 ? kind : `${kind} ×${count}`)).join(', ');
+}
+
+/** `rule` as its labels line: `r3 [off] "label": when tributePaid -> spawnPeople ×16, showInfoText`,
+ *  the kinds of its conditions, the pacing folded into its state, and of its actions. */
+export function ruleLabels(rule: Rule, reading: RuleReading): string {
+  const { conditions } = foldedRepeat(rule);
+  const when = conditions.length === 0 ? '' : `${REQUIRE_WORDS[rule.require]}${kindsText(conditions)} -> `;
+  const does = rule.actions.length === 0 ? 'nothing' : kindsText(rule.actions);
+  return `${reading.qualified(rule.id)} ${stateText(rule, reading, false)}${labelText(rule)}: ${when}${does}`;
 }

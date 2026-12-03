@@ -8,7 +8,7 @@ export {
 } from './agent-rule.js';
 export { ETAG_LENGTH, etagOf } from './etag.js';
 export { agentNames, englishPlural, SENTENCE_TEXT_CHARS } from './names.js';
-export { type RuleReading, ruleReading, ruleSentenceText, ruleSummary } from './summary.js';
+export { type RuleReading, ruleLabels, ruleReading, ruleSentenceText, ruleSummary } from './summary.js';
 export {
   type ReadBack,
   type ReadBackCode,

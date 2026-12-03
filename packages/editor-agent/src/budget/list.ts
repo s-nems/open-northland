@@ -16,6 +16,8 @@ export interface ListRequest {
   readonly offset: number;
   /** The map's rev now, which the next cursor carries. */
   readonly rev: number;
+  /** The key of the call (`cursorKey`), which the next cursor carries. */
+  readonly key: string;
   /** The rev a stale cursor was issued at, or null. */
   readonly changedSince: number | null;
   /** The characters the page may take, its last line included. */
@@ -45,7 +47,7 @@ export const rowsOf = (rows: readonly ListRow[]): ListSource => ({
  * `N more. Call again with cursor "<cursor>"` and the hint.
  */
 export function listPage(source: ListSource, request: ListRequest): ListPage {
-  const { offset, rev, changedSince, room, narrow } = request;
+  const { offset, rev, key, changedSince, room, narrow } = request;
   const lines: string[] = [];
   if (changedSince !== null)
     lines.push(`The map changed since this cursor (rev ${changedSince}, now ${rev}): rows may have moved.`);
@@ -71,7 +73,7 @@ export function listPage(source: ListSource, request: ListRequest): ListPage {
   }
   const rest = source.length - index;
   if (rest > 0) {
-    const cursor = cursorText({ offset: index, rev });
+    const cursor = cursorText({ offset: index, rev, key });
     lines.push(`${rest} more. Call again with cursor "${cursor}", or ${narrow}.`);
   }
   return { text: lines.join('\n'), shown: index - offset, rest };
