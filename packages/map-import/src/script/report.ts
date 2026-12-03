@@ -41,7 +41,14 @@ export type LostReason =
   /** An `[allowedthings]` row that allows: the format holds bans. */
   | 'allowRow'
   /** A `goalwonwhengoods` row naming no goods, which every seat meets at once: a goods row holds one. */
-  | 'goalOfNoGoods';
+  | 'goalOfNoGoods'
+  /** A settler the world build places as a tribe and job no unit names: a job no person has (a
+   *  vehicle's crew, an animal's age), a monster's tribe at a job none of its forms is, a soldier class
+   *  his people binds no weapon to, or a tribe that is no people, monster or animal. */
+  | 'unitNotPlayed'
+  /** What the world build gives a placed settler of any tribe and a monster unit does not hold: a
+   *  gathered good, a home, a work place, a vehicle, experience or a family. */
+  | 'monsterDetail';
 
 /** Why a source row is left out of the document. Each is without effect on play, for the reason its
  *  line gives, but a builder's attachment and a house in no building set, which the format does not
@@ -76,15 +83,8 @@ export type DropReason =
   | 'buildingOnTakenNode'
   /** A unit other than an animal of a player that is no seat: the world build skips it. */
   | 'unitOfNoSeat'
-  /** A settler of a job his tribe does not offer: the world build skips him. */
-  | 'unitNotOffered'
-  /** A settler of an animal's tribe, which is no people and no monster. */
+  /** A settler of an animal's tribe: the world build creates no person of one. */
   | 'unitOfAnimalTribe'
-  /** A settler of a job no person has: a vehicle's crew or an animal's age. */
-  | 'unitJobNotAPerson'
-  /** What only a person holds, on a monster: a gathered good, a home, a work place, a vehicle,
-   *  experience or a family. */
-  | 'monsterDetail'
   /** A stocked or gathered good the game joins to no record: the world build drops the good and
    *  keeps the unit. */
   | 'unitDetailUnresolved'

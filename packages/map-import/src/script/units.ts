@@ -4,9 +4,10 @@ import {
   type Figure,
   INT32_MAX,
   NAMED_SEAT_PLAYER,
-  type PairMiss,
+  namesOwnAsHero,
   PERSONAL_FIGHT_TRACK,
   type PersonIdentity,
+  type PlayedPair,
   storedTribe,
 } from '@open-northland/data';
 import type { MapStaticObjects } from '@open-northland/formats/ini';
@@ -25,7 +26,14 @@ import {
 } from '@open-northland/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type DropReason, type LiftTally, ScriptRefused, Unstorable, withinCap } from './report.js';
+import {
+  type DropReason,
+  type LiftTally,
+  type LostReason,
+  ScriptRefused,
+  Unstorable,
+  withinCap,
+} from './report.js';
 import { isAmount, isSeat, namesOfMask } from './values.js';
 
 /** The size of a map's lattice, in nodes. */
@@ -55,13 +63,12 @@ class Dropped extends Error {
   }
 }
 
-/** Why a settler of a tribe and job no document names is left out. */
-const PAIR_DROPS = {
-  unknownTribe: 'unitNameUnresolved',
-  animalTribe: 'unitOfAnimalTribe',
-  notAPerson: 'unitJobNotAPerson',
-  unoffered: 'unitNotOffered',
-} as const satisfies Readonly<Record<PairMiss, DropReason>>;
+/** A placement the world build places and no unit holds, and why. */
+class Lost extends Error {
+  constructor(readonly reason: LostReason) {
+    super(reason);
+  }
+}
 
 /** The fields a unit names a person by: his weapon stands among what he holds. */
 export function personFields(person: PersonIdentity & { readonly tribe?: string | undefined }): {
@@ -105,11 +112,12 @@ const ENGINE_TRACK_OF: ReadonlyMap<number, string> = new Map([
  * node: a person's home and work and his vehicle, a family's people, each the first unit placed on
  * that node; an attachment is his home or his work by its role column. A placement the world build
  * skips is left out: a name that joins to no record, a node off the map, a second building on a node,
- * a unit other than an animal of no seat, a settler of a job his tribe does not offer. A settler the
- * content plays as another tribe and trade is stored as that one: a person, of his seat's people where
- * he names no tribe, or a monster by its species. One of blank tribe and job names is a man of no
- * people, the one unresolved shape the world build places. A vehicle names its tribe only where that
- * is not its seat's own.
+ * a unit other than an animal of no seat, a settler of an animal's tribe. A settler the content plays
+ * as another tribe and trade is stored as that one: a person, of his seat's people where he names no
+ * tribe, also of a trade his people does not offer, or a monster by its species. A settler no unit
+ * names, and what a monster unit does not hold, are lost. One of blank tribe and job names is a man of
+ * no people, the one unresolved shape the world build places. A vehicle names its tribe only where
+ * that is not its seat's own.
  */
 export function liftUnits(
   context: UnitContext,
@@ -153,10 +161,24 @@ export function liftUnits(
     const authoredJob = named(names.job.named(job));
     const authoredTribe = named(names.placedTribe.named(tribe));
     const played = names.unit(authoredTribe, authoredJob);
-    const figure = names.people.named(played, ownTribe);
-    if ('miss' in figure) throw new Dropped(PAIR_DROPS[figure.miss]);
+    const figure = figureOf(played, ownTribe);
     if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
     return figure;
+  };
+  /** The figure a settler the content plays as `played` is stored as. A person his people does not
+   *  offer is named by his identity all the same, as the world build places him. */
+  const figureOf = (played: PlayedPair, ownTribe: string | undefined): Figure => {
+    const { people } = names;
+    const figure = people.named(played, ownTribe);
+    if (!('miss' in figure)) return figure;
+    if (figure.miss === 'animalTribe') throw new Dropped('unitOfAnimalTribe');
+    const identity =
+      figure.miss === 'unoffered' && people.isPeople(played.tribe)
+        ? people.identityOf(played.job, played.tribe)
+        : undefined;
+    if (identity === undefined) throw new Lost('unitNotPlayed');
+    const stored = storedTribe(played.tribe, ownTribe, namesOwnAsHero(identity.profession));
+    return { ...(stored === undefined ? {} : { tribe: stored }), ...identity };
   };
   const group = (kind: GroupKind, number: number | undefined): { readonly group?: GroupId } => {
     if (number === undefined || number === 0) return {};
@@ -192,8 +214,9 @@ export function liftUnits(
         throw new ScriptRefused(
           `placed ${kind} ${units.length + 1} holds what no unit stores (${error.reason})`,
         );
-      if (!(error instanceof Dropped)) throw error;
-      tally.dropped(error.reason);
+      if (error instanceof Lost) tally.lost(error.reason);
+      else if (error instanceof Dropped) tally.dropped(error.reason);
+      else throw error;
       return undefined;
     }
   };
@@ -309,7 +332,7 @@ export function liftUnits(
       if ('species' in played) {
         monster = true;
         const details = [h.producedGood, h.boardVehicleAt, ...(h.attach ?? []), ...(h.experience ?? [])];
-        tally.dropped('monsterDetail', details.filter((detail) => detail !== undefined).length);
+        tally.lost('monsterDetail', details.filter((detail) => detail !== undefined).length);
         return {
           kind: 'monster',
           ...node,
@@ -368,7 +391,7 @@ export function liftUnits(
     const other = link.kind === 'marry' ? link.man : link.child;
     const second = personAt.get(nodeKey(other.hx, other.hy));
     if (woman === undefined || second === undefined) tally.dropped('linkToNothing');
-    else if (monsters.has(woman) || monsters.has(second)) tally.dropped('monsterDetail');
+    else if (monsters.has(woman) || monsters.has(second)) tally.lost('monsterDetail');
     else if (link.kind === 'marry') families.push({ kind: 'couple', woman, man: second });
     else families.push({ kind: 'child', child: second, mother: woman });
   }

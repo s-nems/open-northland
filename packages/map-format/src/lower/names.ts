@@ -65,8 +65,9 @@ export interface LoweringNames {
   seatTribe(name: string, where: string): number;
   /** A civilization, monster or living animal species, as a created creature names one. */
   tribe(name: string, where: string): number;
-  /** The tribe and job, by their slugs, the content plays `figure` as on a seat of people `seatTribe`:
-   *  throws for a figure that names no people on a seat without one, as for an id that names nothing. */
+  /** The tribe and job, by their slugs, the content plays `figure` as on a seat of people `seatTribe`,
+   *  a person his people does not offer as a ban names him: throws for a figure that names no people on
+   *  a seat without one, as for an id that names nothing. */
   figure(figure: Figure, seatTribe: string | undefined, where: string): PlayedPair;
   /** The slug of the job the content plays `identity` as, of whatever people. */
   identity(identity: PersonIdentity, where: string): string;
@@ -104,6 +105,12 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     figure(figure, seatTribe, where) {
       const played = people.played(figure, seatTribe);
       if (!('miss' in played)) return played;
+      // The loader's check refuses him on any map but a converted original, whose settler the world
+      // build placed by his tribe and job alone.
+      if (played.miss === 'unoffered' && !('species' in figure)) {
+        const job = people.jobOf(figure, played.tribe);
+        if (job !== undefined) return { tribe: played.tribe, job };
+      }
       throw new ScriptNotLowered(
         played.miss === 'noTribe' ? 'danglingReference' : 'unknownName',
         `${where} (${played.miss})`,

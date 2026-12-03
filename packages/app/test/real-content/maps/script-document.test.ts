@@ -124,16 +124,16 @@ function total(reports: ReadonlyMap<string, ScriptLiftReport>, part: Counts): Ta
   return sum;
 }
 
-/** The reasons a placement of the source is left out as a unit. */
+/** The reasons a placement of the source is left out as a unit, as one the world build skips or as one
+ *  no unit holds. */
 const UNIT_DROPS = [
   'unitNameUnresolved',
   'unitOffMap',
   'buildingOnTakenNode',
   'unitOfNoSeat',
-  'unitNotOffered',
   'unitOfAnimalTribe',
-  'unitJobNotAPerson',
 ] as const;
+const UNIT_LOSSES = ['unitNotPlayed'] as const;
 
 /** The people the corpus's documents name: those of a tribe (42,134 units, 4,275 spawn lines, 81 lines
  *  that allow or discover, 442 computer tasks, 7 siege soldiers) and those of whatever people (54
@@ -256,7 +256,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
       for (const map of maps) {
         const report = reports.get(map.id);
         const dropped = UNIT_DROPS.reduce((sum, reason) => sum + (report?.dropped[reason] ?? 0), 0);
-        expect(map.script.units.length + dropped, map.id).toBe(report?.sourceUnits);
+        const lost = UNIT_LOSSES.reduce((sum, reason) => sum + (report?.lost[reason] ?? 0), 0);
+        expect(map.script.units.length + dropped + lost, map.id).toBe(report?.sourceUnits);
       }
     },
   );

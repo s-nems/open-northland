@@ -63,6 +63,8 @@ const LOST: Readonly<Record<LostReason, ConversionLoss>> = {
   goalOfNoGoods: 'lostRows',
   figureNotPlayed: 'lostRows',
   partialSoldierBan: 'lostRows',
+  unitNotPlayed: 'lostRows',
+  monsterDetail: 'lostRows',
 };
 /** A row left out; null for one that loses nothing the author meant: a line nothing reads, a row
  *  written twice, a pair of one seat. */
@@ -80,10 +82,7 @@ const DROPPED: Readonly<Record<DropReason, ConversionLoss | null>> = {
   unitOffMap: 'skippedUnits',
   buildingOnTakenNode: 'skippedUnits',
   unitOfNoSeat: 'skippedUnits',
-  unitNotOffered: 'skippedUnits',
   unitOfAnimalTribe: 'skippedUnits',
-  unitJobNotAPerson: 'skippedUnits',
-  monsterDetail: 'droppedDetails',
   unitDetailUnresolved: 'droppedDetails',
   linkToNothing: 'droppedDetails',
   repeatedRole: 'droppedDetails',

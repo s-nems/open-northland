@@ -48,6 +48,9 @@ left out with a warning.
 The import lifts the script into the script document
 ([MAP-FORMAT.md "Script document"](MAP-FORMAT.md#script-document)). Content names, numeric ones
 included, become slugs. A settler the content plays as another tribe and trade is stored as that one.
+A settler of a trade his people does not offer is stored all the same and plays as placed: a converted
+original skips the loader's check of who a people offers ([MAP-FORMAT.md
+"Validation"](MAP-FORMAT.md#validation) stage 7).
 
 **Folders.** `[MissionData]` sections become rules `r0`, `r1`, ... in folders `f1`, `f2`, .... A
 separator starts the next folder and stays its first rule, so run order and every rule's index are
@@ -136,6 +139,8 @@ change play. No shipped map has one.
 | `ruleHeaderOutOfRange` | is a rule `description` that is no text id |
 | `allowRow` | is an allowing `[allowedthings]` row; the format holds bans only |
 | `goalOfNoGoods` | is a `goalwonwhengoods` row with no goods (met at once) |
+| `unitNotPlayed` | places a settler of a tribe and job no unit names: a vehicle crew's or an animal age's job, a monster's tribe at a job none of its forms is, a soldier class his people binds no weapon to, a tribe that is no people, monster or animal. The world build places him |
+| `monsterDetail` | gives a monster what a monster unit does not hold: a gathered good, a home, a work place, a vehicle, experience or a family. The world build gives them to a placed settler of any tribe |
 
 **Left out.** A row the game gives no effect is dropped.
 
@@ -154,10 +159,7 @@ change play. No shipped map has one.
 | `unitOffMap` | places a unit off the map |
 | `buildingOnTakenNode` | places a building on an earlier building's node |
 | `unitOfNoSeat` | places a non-animal unit of a non-seat player |
-| `unitNotOffered` | places a settler of a job his tribe does not offer; the world build skips him |
-| `unitOfAnimalTribe` | places a settler of an animal's tribe |
-| `unitJobNotAPerson` | places a settler of a vehicle crew's or an animal age's job |
-| `monsterDetail` | gives a monster what only a person holds: a gathered good, a home, a work place, a vehicle, experience or a family |
+| `unitOfAnimalTribe` | places a settler of an animal's tribe; the world build creates no person of one |
 | `unitDetailUnresolved` | stocks or gathers a recordless good; the unit stays |
 | `linkToNothing` | attaches, seats or links a person to something unplaced |
 | `repeatedRole` | sets a role a later row replaces; the game keeps the last |

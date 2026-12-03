@@ -1240,8 +1240,9 @@ The loader validates, then lowers the main map or one sub-map: terrain to `Terra
    simulation the look's house type, its record and tribe, and the record level of the stage. A
    `spawnBuilding` line lowers to the same look and level. A person lowers to the tribe and the job
    his identity is played as (`peopleIndex().played`): the tribe he names or his seat's, a soldier's
-   job by his weapon, and his `equipment` without it. A monster lowers among the persons, in unit
-   order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
+   job by his weapon, and his `equipment` without it. A person his people does not offer lowers by his
+   identity as a ban does; the loader refuses him on any map but a converted original. A monster
+   lowers among the persons, in unit order, as the tribe and job of its species. A vehicle that names no tribe gets its seat's. A
    `figure` or `identity` field of a line, a task or a paper lowers the same way.
 4. **Seats and tables**: slugs to type ids; colors to ids 0..23 (0..9 the original's codes); `name`,
    `shortName` to texts; relation flags to the game's rows (`firstMeetingSilent` to
@@ -1356,9 +1357,11 @@ the import makes of each file and line. Format facts:
 - **People**: a `sethuman` row, a `SetHuman` or `SetHumanX` line and a `createCreatures` task name a
   tribe and a job. After `LEGACY_UNITS` the pair is stored as the figure that names it
   (`peopleIndex().named`): a monster by its species, a person by his identity, without `tribe` where it
-  is his seat's and he is no hero. A pair no figure names leaves the unit out (`unitNotOffered`,
-  `unitOfAnimalTribe`, `unitJobNotAPerson`), resolves the line (`figureNotPlayed`) or loses the task.
-  What only a person holds is dropped from a monster (`monsterDetail`). A vehicle keeps its tribe only
+  is his seat's and he is no hero; a person his people does not offer is named by his identity all the
+  same. A unit of a pair no figure names is lost (`unitNotPlayed`), but one of an animal's tribe, which
+  the world build places as no one, is left out (`unitOfAnimalTribe`); such a pair resolves a line
+  (`figureNotPlayed`) or loses a task. What only a person holds is lost from a monster
+  (`monsterDetail`). A vehicle keeps its tribe only
   where it is not its seat's. The bans of every soldier job of one seat and tribe become one ban of
   the `soldier` at the place of the first, and bans of some of them are lost (`partialSoldierBan`).
   Original behavior: `SetAnimal` makes the animal young at the young animal's job and grown at any

@@ -1,4 +1,6 @@
+import { lowerScript } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import { TABLES } from '../support/maps.js';
 import { liftIni } from '../support/script.js';
 
 const objects = (...lines: string[]) => `[StaticObjects]\n${lines.join('\n')}\n`;
@@ -148,13 +150,30 @@ describe('units', () => {
     expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
   });
 
-  it('leaves out a settler no document names, and what only a person holds on a monster', () => {
+  it('leaves out a settler of an animal tribe, which the world build places as no one', () => {
+    const lifted = liftIni(objects('sethuman 0 "cattle" "collector" 4 4 0 0'));
+    expect(lifted.document.units).toEqual([]);
+    expect([lifted.report.dropped, lifted.report.lost]).toEqual([{ unitOfAnimalTribe: 1 }, {}]);
+  });
+
+  it('keeps a settler of a trade his people does not offer, who lowers to that tribe and trade', () => {
+    const lifted = liftIni(objects('sethuman 0 "saracen" "collector" 4 4 0 0'));
+    expect(lifted.document.units).toEqual([
+      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'saracen', profession: 'collector' },
+    ]);
+    expect([lifted.report.dropped, lifted.report.lost]).toEqual([{}, {}]);
+    expect(lowerScript(lifted.document, TABLES.lowering).entities.humans).toMatchObject([
+      { tribe: 'saracen', role: 'collector' },
+    ]);
+  });
+
+  it('counts as lost a settler no unit names and what only a person holds on a monster', () => {
     const lifted = liftIni(
       objects(
-        'sethuman 0 "cattle" "collector" 4 4 0 0',
         'sethuman 0 "dragon" "collector" 5 5 0 0',
         'sethuman 0 "viking" "vehicle_cart" 6 6 0 0',
         'sethuman 0 "viking" "adult_animal" 6 7 0 0',
+        'sethuman 0 "saracen" "soldier_spear_wooden" 6 8 0 0',
         'sethuman 0 "dragon" "soldier_unarmed" 7 7 0 0',
         'setproducedgood "wood"',
         'setexpierence 72 5',
@@ -167,10 +186,11 @@ describe('units', () => {
       ['u2', 'person', 8],
     ]);
     expect(lifted.document.families).toEqual([]);
-    expect(lifted.report.dropped).toEqual({
-      unitOfAnimalTribe: 1,
-      unitNotOffered: 1,
-      unitJobNotAPerson: 2,
+    expect(lifted.report.dropped).toEqual({});
+    expect(lifted.report.lost).toEqual({
+      // A monster's tribe at a job no form of it is, a cart's crew, an animal's age, and a class his
+      // people binds no weapon to.
+      unitNotPlayed: 4,
       // A gathered good, an experience line and a family line.
       monsterDetail: 3,
     });
