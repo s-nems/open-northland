@@ -48,6 +48,8 @@ const EXPECTED: Expected = {
     ownGroups: [],
     ofPeople: ['figure', 'people'],
     monsterForm: ['monster', 'form'],
+    female: ['figure'],
+    male: ['figure'],
     numbered: ['number'],
     density: ['percent'],
     tint: ['index'],

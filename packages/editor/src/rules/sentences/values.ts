@@ -2,6 +2,8 @@ import {
   ANIMAL_AGE_JOBS,
   type AnimalAge,
   type ChestTypeName,
+  CIVILIAN_PROFESSION,
+  FEMALE_SEX,
   type Figure,
   type LogicSound,
   NAMED_SEAT_PLAYER,
@@ -117,7 +119,7 @@ export function figureText(figure: Figure, own: string | undefined, context: Sen
   const { names } = context;
   const pair = pairOfFigure(figure, own, names.people);
   if ('species' in figure) return monsterText(figure.species, pair, context);
-  const named = names.content('job', pair?.job ?? figure.profession);
+  const named = withSex(names.content('job', pair?.job ?? figure.profession), figure, pair?.tribe, context);
   const people = storedTribe(figure.tribe, own);
   if (people === undefined) return named;
   return fill(context.vocabulary.values.ofPeople, {
@@ -148,7 +150,28 @@ export function identityText(
   context: SentenceContext,
 ): string {
   const job = jobOfIdentity(identity, context.names.people, own);
-  return context.names.content('job', job ?? identity.profession);
+  return withSex(context.names.content('job', job ?? identity.profession), identity, own, context);
+}
+
+/** `named`, the name of civilian `identity` of people `tribe`, with his sex where the other sex reads
+ *  the same, as the game's two babies do; a slot's list tells them apart alike. */
+function withSex(
+  named: string,
+  identity: PersonIdentity,
+  tribe: string | undefined,
+  context: SentenceContext,
+): string {
+  if (identity.profession !== CIVILIAN_PROFESSION) return named;
+  const female = identity.sex === FEMALE_SEX;
+  const { sex: _own, ...sexless } = identity;
+  const other = jobOfIdentity(
+    female ? sexless : { ...sexless, sex: FEMALE_SEX },
+    context.names.people,
+    tribe,
+  );
+  if (other === undefined || context.names.content('job', other) !== named) return named;
+  const { values } = context.vocabulary;
+  return fill(female ? values.female : values.male, { figure: named });
 }
 
 /** How a slot reads beyond its stored kind. */

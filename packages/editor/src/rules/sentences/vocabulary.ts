@@ -124,6 +124,9 @@ export interface RuleVocabulary {
     readonly ofPeople: string;
     /** A monster in a form not its people's own: `{monster}`, then the `{form}` it takes. */
     readonly monsterForm: string;
+    /** A civilian `{figure}` whose name the other sex shares, as a girl or as a boy. */
+    readonly female: string;
+    readonly male: string;
     /** A place without a name, by its node and range. */
     readonly point: string;
     readonly area: string;

@@ -1202,6 +1202,8 @@ export const rules = {
       ownGroups: 'swoje grupy',
       ofPeople: '{figure} ({people})',
       monsterForm: '{monster} ({form})',
+      female: '{figure}, dziewczynka',
+      male: '{figure}, chłopiec',
       point: '{x}, {y}',
       area: '{x}, {y} (zasięg {range})',
       square: '{x}, {y} (pół boku {range})',

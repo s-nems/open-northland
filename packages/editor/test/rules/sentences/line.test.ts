@@ -98,6 +98,23 @@ describe('line sentences', () => {
     ).toContain('identity=job:woman');
   });
 
+  it('tells apart by sex two civilians whose jobs share a name, as the babies, and no others', () => {
+    // The content names both babies alike, as the game does; the children keep names of their own.
+    const shared = (kind: string, name: string) => (name.startsWith('baby_') ? 'Baby' : `${kind}:${name}`);
+    const names = testNames({ content: shared });
+    const read = (figure: object) =>
+      sentenceText(resultSentence({ ...spawn, seat: 3, figure } as ActionLine, { ...context, names }));
+    expect(read({ profession: 'civilian', stage: 'baby', sex: 'female' })).toContain(
+      'figure=Baby, girl point',
+    );
+    expect(read({ tribe: 'viking', profession: 'civilian', stage: 'baby' })).toContain(
+      'figure=Baby, boy of tribe:viking point',
+    );
+    expect(read({ profession: 'civilian', stage: 'child', sex: 'female' })).toContain(
+      'figure=job:child_female point',
+    );
+  });
+
   it('reads a weather density as its percent, a tint by its row and a limit of all in words', () => {
     const weather = { kind: 'setWeather', square: 'sq1', weather: 'snow' } as const;
     expect(result({ ...weather, density: 0 })).toContain('(clear)');

@@ -996,6 +996,8 @@ export const rules = {
       ownGroups: '各自的群组',
       ofPeople: '{figure}（{people}）',
       monsterForm: '{monster}（{form}）',
+      female: '{figure}（女孩）',
+      male: '{figure}（男孩）',
       point: '{x}, {y}',
       area: '{x}, {y}（范围 {range}）',
       square: '{x}, {y}（半边长 {range}）',
