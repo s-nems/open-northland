@@ -145,6 +145,7 @@ export {
   type EditorScriptEdit,
   type MetaScriptEdit,
   type RuleStep,
+  ruleStep,
   type ScriptEdit,
   type TextScriptEdit,
 } from './script/edit.js';
@@ -232,6 +233,7 @@ export {
   removeFolder,
   setFolderLabel,
   setRule,
+  withRule,
 } from './script/rules.js';
 export { actionRows } from './script/shortcuts.js';
 export {

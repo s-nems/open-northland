@@ -113,6 +113,7 @@ export const rules = {
     recipe: 'gotowe reguły: {name}',
     addSubMap: 'nowa mapa podrzędna „{title}”',
     deleteSubMap: 'usunięcie mapy podrzędnej „{title}”',
+    agent: 'agent AI: {note}',
   },
   list: {
     tabsLabel: 'Części reguł',

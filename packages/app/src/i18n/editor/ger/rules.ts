@@ -95,6 +95,7 @@ export const rules = {
     recipe: 'fertige Regeln: {name}',
     addSubMap: 'neue Unterkarte „{title}“',
     deleteSubMap: 'Löschen der Unterkarte „{title}“',
+    agent: 'KI-Agent: {note}',
   },
   list: {
     tabsLabel: 'Teile der Regeln',

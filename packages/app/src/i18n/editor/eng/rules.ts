@@ -95,6 +95,7 @@ export const rules = {
     recipe: 'recipe: {name}',
     addSubMap: 'new sub-map "{title}"',
     deleteSubMap: 'deleting the sub-map "{title}"',
+    agent: 'AI agent: {note}',
   } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof plural>>>,
   list: {
     tabsLabel: 'Parts of the rules',

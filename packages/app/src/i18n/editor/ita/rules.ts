@@ -95,6 +95,7 @@ export const rules = {
     recipe: 'regole pronte: {name}',
     addSubMap: 'nuova sottomappa «{title}»',
     deleteSubMap: 'eliminazione della sottomappa «{title}»',
+    agent: 'agente IA: {note}',
   },
   list: {
     tabsLabel: 'Parti delle regole',

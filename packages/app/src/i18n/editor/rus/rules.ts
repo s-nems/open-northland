@@ -114,6 +114,7 @@ export const rules = {
     recipe: 'готовые правила: {name}',
     addSubMap: 'новая вложенная карта «{title}»',
     deleteSubMap: 'удаление вложенной карты «{title}»',
+    agent: 'ИИ-агент: {note}',
   },
   list: {
     tabsLabel: 'Части правил',

@@ -92,6 +92,7 @@ export const rules = {
     recipe: '现成规则：{name}',
     addSubMap: '新建子地图“{title}”',
     deleteSubMap: '删除子地图“{title}”',
+    agent: 'AI 智能体：{note}',
   },
   list: {
     tabsLabel: '规则的各部分',

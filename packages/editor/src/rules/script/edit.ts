@@ -92,7 +92,9 @@ export type RuleStep =
   | 'ending'
   | 'recipe'
   | 'addSubMap'
-  | 'deleteSubMap';
+  | 'deleteSubMap'
+  /** A batch an AI agent wrote, named after the agent's `note`. */
+  | 'agent';
 
 /** A script made from `base` by one edit, the name of its undo step and the parts of the map model it
  *  touched. `script` is `base` itself when the edit changed nothing. */
