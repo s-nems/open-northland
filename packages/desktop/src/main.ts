@@ -22,7 +22,13 @@ import {
   readOriginalGameState,
   writeOriginalGameState,
 } from './original-game/state.js';
-import { CONTENT_DIR_ENV, faultsRoot, installedMapsRoot, resolveShellRoots } from './paths.js';
+import {
+  CONTENT_DIR_ENV,
+  faultsRoot,
+  installedMapsRoot,
+  mapVersionsRoot,
+  resolveShellRoots,
+} from './paths.js';
 import { API_URL_ENV, initialGameUrl, SITE_URL_ENV } from './protocol/routing.js';
 import { GAME_URL, handleAppProtocol, registerAppScheme } from './protocol/scheme.js';
 import { createWindow } from './window/create.js';
@@ -82,6 +88,7 @@ if (app.requestSingleInstanceLock()) {
     mainWindow = createWindow({
       statePath: join(userData, WINDOW_STATE_FILE),
       mapsRoot,
+      versionsRoot: mapVersionsRoot(userData),
       startUrl: initialGameUrl(GAME_URL, process.env[API_URL_ENV], process.env[SITE_URL_ENV]),
       originalGame,
       faults,

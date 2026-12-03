@@ -1,3 +1,5 @@
+import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
+
 export type DesktopLocalMapInput =
   | { readonly kind: 'archive'; readonly name: string; readonly bytes: Uint8Array }
   | {
@@ -29,9 +31,24 @@ export interface DesktopMapWrite {
  *  than rejections, whose message alone would reach the page. */
 export type DesktopMapCommit = 'committed' | 'full' | 'changed';
 
+/** The shell's versions of the author's maps: zips on disk by map id, never a path to the page. The
+ *  shell checks every argument; a full disk is an answer, any other failure a rejection. */
+export interface DesktopMapVersions {
+  listVersions(mapId: string): Promise<readonly MapVersionEntry[]>;
+  putVersion(
+    mapId: string,
+    kind: VersionKind,
+    zip: Uint8Array,
+    madeAt: number,
+  ): Promise<MapVersionEntry | 'full'>;
+  readVersion(mapId: string, name: string): Promise<Uint8Array | null>;
+  /** Moves the version into the system's trash; `failed` keeps it where it lay. */
+  removeVersion(mapId: string, name: string): Promise<'removed' | 'failed'>;
+}
+
 /** The shell's map store: it publishes installed files and metadata together and returns coherent
- *  file snapshots. */
-export interface DesktopMapStore {
+ *  file snapshots, and keeps the author's versions beside them. */
+export interface DesktopMapStore extends DesktopMapVersions {
   readSource(
     entryId: string,
   ): Promise<{ readonly record: unknown; readonly input: DesktopLocalMapInput } | null>;
@@ -117,5 +134,9 @@ export function desktopMapStoreOver(port: MessagePort): DesktopMapStore {
     list: () => ask('list'),
     readMap: (mapId) => ask('readMap', mapId),
     commit: (drop, put, sources) => ask('commit', drop, put, sources),
+    listVersions: (mapId) => ask('listVersions', mapId),
+    putVersion: (mapId, kind, zip, madeAt) => ask('putVersion', mapId, kind, zip, madeAt),
+    readVersion: (mapId, name) => ask('readVersion', mapId, name),
+    removeVersion: (mapId, name) => ask('removeVersion', mapId, name),
   };
 }

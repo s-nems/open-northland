@@ -3,6 +3,11 @@ export const LIST_MAPS_CHANNEL = 'maps:list';
 export const READ_MAP_CHANNEL = 'maps:read';
 export const COMMIT_MAPS_CHANNEL = 'maps:commit';
 export const READ_MAP_FILE_CHANNEL = 'maps:read-file';
+/** The versions of the author's maps, by map id and a name the shell gave. */
+export const LIST_MAP_VERSIONS_CHANNEL = 'maps:list-versions';
+export const PUT_MAP_VERSION_CHANNEL = 'maps:put-version';
+export const READ_MAP_VERSION_CHANNEL = 'maps:read-version';
+export const REMOVE_MAP_VERSION_CHANNEL = 'maps:remove-version';
 
 export const PICK_LOCAL_MAP_CHANNEL = 'maps:pick';
 export const CANCEL_LOCAL_MAP_PICK_CHANNEL = 'maps:cancel-pick';

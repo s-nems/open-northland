@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { zipSync } from 'fflate';
 import { expect, it } from 'vitest';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
+import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
@@ -21,6 +22,7 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
     const shell = createDesktopMapStore(root);
     const bridge: DesktopMaps = {
       ...shell,
+      ...createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
       pick: async () => ({ kind: 'cancelled' }),
       drop: async () => ({ kind: 'cancelled' }),
       cancelPick: async () => {},

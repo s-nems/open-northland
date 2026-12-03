@@ -14,6 +14,7 @@ import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
+import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { SHOWN_REFUSALS } from '../../../src/content/map/refusal-text.js';
 import {
@@ -802,6 +803,7 @@ describe('an installed map store over the desktop shell', () => {
   /** The page's bridge to a shell store rooted in `root`, writing through `disk`. */
   const bridge = (root: string, disk: MapDisk = nodeMapDisk): DesktopMaps => ({
     ...createDesktopMapStore(root, disk),
+    ...createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
     pick: async () => ({ kind: 'cancelled' }),
     drop: async () => ({ kind: 'cancelled' }),
     cancelPick: async () => {},

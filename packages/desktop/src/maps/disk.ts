@@ -29,6 +29,15 @@ export function retryingRename(
   };
 }
 
+/** The error codes of a disk, or a user's disk quota, with no room left. */
+const FULL_DISK_CODES: ReadonlySet<string> = new Set(['ENOSPC', 'EDQUOT']);
+
+/** Whether a write failed for want of room on the disk. */
+export function isFullDisk(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return code !== undefined && FULL_DISK_CODES.has(code);
+}
+
 /** What `lstat` answers where nothing is: the entry, or a folder on its path, is missing. */
 const ABSENT_CODES: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
 

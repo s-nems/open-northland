@@ -104,6 +104,10 @@ Paths below are under `editor/`.
 - Every surface that shows a problem reads the same `check/` rows.
 - „Moje mapy” (`library/`) reads records alone, never a map's files, and writes at the revision it
   showed, so two windows never undo each other.
+- A version (`versions/`) is the export zip of its map, kept by map id outside the map store: the
+  browser in the installed maps' database (`versions`, `version-files`), the shell as zip files.
+  No serve of the map and no web budget reads it. It follows its map into the bin and leaves only
+  when the map leaves the store; a prune removes automatic versions alone (`prunedVersions`).
 - Only the live session carries the way back from „Zagraj” (`editorReturn`). The menu and a match
   build the editor address from the app's `view/address/editor-address.ts` alone, never an editor
   module.

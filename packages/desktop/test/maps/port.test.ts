@@ -5,8 +5,15 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type MapPort, serveMapPort } from '../../src/maps/port.js';
 import { createDesktopMapStore } from '../../src/maps/store.js';
+import { createDesktopVersionStore } from '../../src/maps/versions.js';
 
 const encode = (text: string) => new TextEncoder().encode(text);
+
+/** The shell's stores of a profile in `root`. */
+const stores = (root: string) => ({
+  maps: createDesktopMapStore(root),
+  versions: createDesktopVersionStore(join(root, 'versions'), (path) => rm(path, { recursive: true })),
+});
 
 /** A port as the shell holds one, and the asking side of it. */
 function portPair() {
@@ -48,7 +55,7 @@ describe('the map store served on a port', () => {
 
   it('commits a map and reads it back', async () => {
     const pair = portPair();
-    serveMapPort(pair.port, createDesktopMapStore(root));
+    serveMapPort(pair.port, stores(root));
     expect(pair.started()).toBe(true);
     const record = { mapId: 'lake', revision: randomUUID() };
 
@@ -69,7 +76,7 @@ describe('the map store served on a port', () => {
 
   it('answers a write against a revision the map has left as changed', async () => {
     const pair = portPair();
-    serveMapPort(pair.port, createDesktopMapStore(root));
+    serveMapPort(pair.port, stores(root));
     const record = { mapId: 'lake', revision: randomUUID() };
     await pair.ask('commit', [], [{ record, files: [['.json', encode('terrain')]] }], { drop: [] });
 
@@ -91,7 +98,7 @@ describe('the map store served on a port', () => {
 
   it('answers a refused argument and an unknown call with the error, and stays up', async () => {
     const pair = portPair();
-    serveMapPort(pair.port, createDesktopMapStore(root));
+    serveMapPort(pair.port, stores(root));
 
     expect(await pair.ask('readMap', '../escape')).toEqual({ id: 0, error: 'Invalid map id' });
     expect(await pair.ask('remove', 'lake')).toEqual({ id: 1, error: 'Unknown map store call' });
@@ -101,7 +108,7 @@ describe('the map store served on a port', () => {
 
   it('drops what is not a request', async () => {
     const pair = portPair();
-    serveMapPort(pair.port, createDesktopMapStore(root));
+    serveMapPort(pair.port, stores(root));
     pair.post(null);
     pair.post('list');
     pair.post({ call: 'list', args: [] });

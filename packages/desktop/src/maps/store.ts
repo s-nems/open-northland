@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { MAX_STORED_MAP_FILES, type MapFileSuffix } from '@open-northland/map-format';
-import { type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
+import { isFullDisk, type MapDisk, nodeMapDisk, presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
   parseInstalledMapFileWrite,
@@ -27,8 +27,6 @@ const PARTIAL_MANIFEST = `${MANIFEST}.partial`;
 /** Bounds one IPC request, not the total installed collection. */
 const MAX_COMMIT_BYTES = 512 * 1024 * 1024;
 const MAX_COMMIT_MAPS = 5000;
-/** The error codes of a disk, or a user's disk quota, with no room left. */
-const FULL_DISK_CODES: ReadonlySet<string> = new Set(['ENOSPC', 'EDQUOT']);
 
 /** What a commit answers the page. A full disk, and a stored map that left the revision a write keeps
  *  files from, are answers, not failures: an IPC rejection reaches the page with its message alone. */
@@ -89,11 +87,6 @@ function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
   });
 }
 
-function isFullDisk(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return code !== undefined && FULL_DISK_CODES.has(code);
-}
-
 /** The live files a write keeps, or null when the stored map is not the one it was made against. */
 function keptPaths(
   root: string,
@@ -120,11 +113,13 @@ function keptPaths(
  * flushed before the manifest replaces the previous one. Reads and writes share a queue so cleanup
  * cannot remove a generation while a snapshot reads it. `version` is the manifest version the store
  * reads and writes; a test passes a later one to read this build's manifest as a later build does.
+ * `released` hears the maps a published commit removed, so their versions follow them.
  */
 export function createDesktopMapStore(
   root: string,
   disk: MapDisk = nodeMapDisk,
   version: number = MANIFEST_VERSION,
+  released: (mapIds: readonly string[]) => Promise<void> = async () => undefined,
 ) {
   let pending: Promise<unknown> = Promise.resolve();
   // One shell owns this profile. Listing thumbnails must not reparse the whole manifest per image.
@@ -306,6 +301,8 @@ export function createDesktopMapStore(
         // keep, and a failed cleanup to the next one; neither reports a failed installation.
         await disk.flushFolder(root).catch(() => undefined);
         await clean(current).catch(() => undefined);
+        const gone = [...drop].filter((mapId) => !put.some((map) => map.mapId === mapId));
+        if (gone.length > 0) await released(gone).catch(() => undefined);
         return 'committed';
       });
     },

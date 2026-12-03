@@ -18,20 +18,27 @@ import {
   CANCEL_LOCAL_MAP_PICK_CHANNEL,
   COMMIT_MAPS_CHANNEL,
   DROP_LOCAL_MAP_CHANNEL,
+  LIST_MAP_VERSIONS_CHANNEL,
   LIST_MAPS_CHANNEL,
   MAPS_PORT_CHANNEL,
   PICK_LOCAL_MAP_CHANNEL,
+  PUT_MAP_VERSION_CHANNEL,
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
+  READ_MAP_VERSION_CHANNEL,
+  REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
 } from '../maps/channels.js';
+import { nodeMapDisk } from '../maps/disk.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
+import { MANIFEST_VERSION } from '../maps/manifest.js';
 import { createMapFileSaver } from '../maps/map-file.js';
 import { serveMapPort } from '../maps/port.js';
 import { createDesktopMapStore } from '../maps/store.js';
+import { createDesktopVersionStore } from '../maps/versions.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
 import {
   folderPickProperties,
@@ -64,6 +71,8 @@ export interface WindowSetup {
   readonly statePath: string;
   /** `installedMapsRoot` of the profile. */
   readonly mapsRoot: string;
+  /** `mapVersionsRoot` of the profile. */
+  readonly versionsRoot: string;
   /** The first page, the game URL with any override the environment set. */
   readonly startUrl: string;
   readonly originalGame: OriginalGameRecord;
@@ -76,6 +85,7 @@ export interface WindowSetup {
 export function createWindow({
   statePath,
   mapsRoot,
+  versionsRoot,
   startUrl,
   originalGame,
   faults,
@@ -194,7 +204,8 @@ export function createWindow({
     });
     return picking;
   });
-  const maps = createDesktopMapStore(mapsRoot);
+  const versions = createDesktopVersionStore(versionsRoot, (path) => shell.trashItem(path));
+  const maps = createDesktopMapStore(mapsRoot, nodeMapDisk, MANIFEST_VERSION, versions.removeMapVersions);
   const localPicker = createLocalMapPicker(async (kind) => {
     const selected = await dialog.showOpenDialog(win, {
       properties: kind === 'folder' ? ['openDirectory', 'dontAddToRecent'] : ['openFile', 'dontAddToRecent'],
@@ -247,6 +258,25 @@ export function createWindow({
     if (!fromGame(event)) throw new Error('Refused');
     return maps.commit(drop, put, sources);
   });
+  ipcMain.handle(LIST_MAP_VERSIONS_CHANNEL, (event, mapId: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return versions.listVersions(mapId);
+  });
+  ipcMain.handle(
+    PUT_MAP_VERSION_CHANNEL,
+    (event, mapId: unknown, kind: unknown, zip: unknown, madeAt: unknown) => {
+      if (!fromGame(event)) throw new Error('Refused');
+      return versions.putVersion(mapId, kind, zip, madeAt);
+    },
+  );
+  ipcMain.handle(READ_MAP_VERSION_CHANNEL, (event, mapId: unknown, name: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return versions.readVersion(mapId, name);
+  });
+  ipcMain.handle(REMOVE_MAP_VERSION_CHANNEL, (event, mapId: unknown, name: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return versions.removeVersion(mapId, name);
+  });
   ipcMain.handle(UNREADABLE_MAPS_CHANNEL, (event) => {
     if (!fromGame(event)) throw new Error('Refused');
     return maps.unreadableCopies();
@@ -258,7 +288,7 @@ export function createWindow({
   });
   ipcMain.on(MAPS_PORT_CHANNEL, (event) => {
     const [port] = event.ports;
-    if (fromGame(event) && port !== undefined) serveMapPort(port, maps);
+    if (fromGame(event) && port !== undefined) serveMapPort(port, { maps, versions });
   });
   watchWindowFaults(win, { store: faults, startUrl, fromGame, run });
   win.on('enter-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, true));

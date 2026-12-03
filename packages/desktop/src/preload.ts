@@ -12,13 +12,17 @@ import {
   CANCEL_LOCAL_MAP_PICK_CHANNEL,
   COMMIT_MAPS_CHANNEL,
   DROP_LOCAL_MAP_CHANNEL,
+  LIST_MAP_VERSIONS_CHANNEL,
   LIST_MAPS_CHANNEL,
   MAPS_PORT_CHANNEL,
   MAPS_PORT_MESSAGE,
   PICK_LOCAL_MAP_CHANNEL,
+  PUT_MAP_VERSION_CHANNEL,
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
+  READ_MAP_VERSION_CHANNEL,
+  REMOVE_MAP_VERSION_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
   SHOW_UNREADABLE_MAPS_CHANNEL,
   UNREADABLE_MAPS_CHANNEL,
@@ -86,6 +90,12 @@ contextBridge.exposeInMainWorld('desktop', {
     readMap: (mapId: unknown) => ipcRenderer.invoke(READ_MAP_CHANNEL, mapId),
     commit: (drop: unknown, put: unknown, sources: unknown) =>
       ipcRenderer.invoke(COMMIT_MAPS_CHANNEL, drop, put, sources),
+    listVersions: (mapId: unknown) => ipcRenderer.invoke(LIST_MAP_VERSIONS_CHANNEL, mapId),
+    putVersion: (mapId: unknown, kind: unknown, zip: unknown, madeAt: unknown) =>
+      ipcRenderer.invoke(PUT_MAP_VERSION_CHANNEL, mapId, kind, zip, madeAt),
+    readVersion: (mapId: unknown, name: unknown) => ipcRenderer.invoke(READ_MAP_VERSION_CHANNEL, mapId, name),
+    removeVersion: (mapId: unknown, name: unknown) =>
+      ipcRenderer.invoke(REMOVE_MAP_VERSION_CHANNEL, mapId, name),
     unreadableCopies: (): Promise<number> => ipcRenderer.invoke(UNREADABLE_MAPS_CHANNEL),
     showUnreadableCopies: async (): Promise<void> => {
       await ipcRenderer.invoke(SHOW_UNREADABLE_MAPS_CHANNEL);

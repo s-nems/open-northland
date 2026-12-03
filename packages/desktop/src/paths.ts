@@ -6,6 +6,8 @@ const CONTENT_RESOURCE_DIR = 'content';
 
 /** The folder under Electron's `userData` that holds the maps a player installed from the catalogue. */
 const INSTALLED_MAPS_DIR = 'maps';
+/** The folder under Electron's `userData` that holds the versions of the author's maps. */
+const MAP_VERSIONS_DIR = 'map-versions';
 /** The folder under Electron's `userData` that holds the faults the shell recorded for the page. */
 const FAULTS_DIR = 'faults';
 
@@ -45,6 +47,12 @@ export function resolveShellRoots(inputs: ShellRootInputs): ShellRoots {
  *  and served under `/maps/` after the app and content roots. */
 export function installedMapsRoot(userDataPath: string): string {
   return join(userDataPath, INSTALLED_MAPS_DIR);
+}
+
+/** Where the versions of the author's maps lie, outside the installed maps' manifest:
+ *  `<userData>/map-versions/<mapId>/<label>.zip`, and `.../<mapId>/Auto/<time> <reason>.zip`. */
+export function mapVersionsRoot(userDataPath: string): string {
+  return join(userDataPath, MAP_VERSIONS_DIR);
 }
 
 /** Where recorded shell faults wait for the page: `<userData>/faults/<id>.json`. */

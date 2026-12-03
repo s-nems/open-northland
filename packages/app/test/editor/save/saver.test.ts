@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../desktop/src/maps/port.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
+import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../editor/test/fixtures/map.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
@@ -874,7 +875,12 @@ describe('saving the open map into the desktop library', () => {
           postMessage: (message) => port2.postMessage(message),
           start: () => port2.start(),
         },
-        store,
+        {
+          maps: store,
+          versions: createDesktopVersionStore(join(root, 'versions'), (path) =>
+            rm(path, { recursive: true }),
+          ),
+        },
       );
       return desktopInstalledMapStorage(desktopMapStoreOver(port1));
     };

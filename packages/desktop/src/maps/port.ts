@@ -1,6 +1,10 @@
 import type { createDesktopMapStore } from './store.js';
+import type { DesktopVersionStore } from './versions.js';
 
-type MapStore = ReturnType<typeof createDesktopMapStore>;
+interface Stores {
+  readonly maps: ReturnType<typeof createDesktopMapStore>;
+  readonly versions: DesktopVersionStore;
+}
 
 /** The slice of Electron's `MessagePortMain` the store is served on. */
 export interface MapPort {
@@ -11,21 +15,25 @@ export interface MapPort {
 
 /** The store calls a port serves, each with the arguments its IPC channel takes; the store checks
  *  every one of them. */
-const CALLS: Readonly<Record<string, (store: MapStore, args: readonly unknown[]) => Promise<unknown>>> = {
-  list: (store) => store.list(),
-  readMap: (store, [mapId]) => store.readMap(mapId),
-  readFile: (store, [mapId, suffix]) => store.readFile(mapId, suffix),
-  readSource: (store, [entryId]) => store.readSource(entryId),
-  commit: (store, [drop, put, sources]) => store.commit(drop, put, sources),
+const CALLS: Readonly<Record<string, (stores: Stores, args: readonly unknown[]) => Promise<unknown>>> = {
+  list: ({ maps }) => maps.list(),
+  readMap: ({ maps }, [mapId]) => maps.readMap(mapId),
+  readFile: ({ maps }, [mapId, suffix]) => maps.readFile(mapId, suffix),
+  readSource: ({ maps }, [entryId]) => maps.readSource(entryId),
+  commit: ({ maps }, [drop, put, sources]) => maps.commit(drop, put, sources),
+  listVersions: ({ versions }, [mapId]) => versions.listVersions(mapId),
+  putVersion: ({ versions }, [mapId, kind, zip, madeAt]) => versions.putVersion(mapId, kind, zip, madeAt),
+  readVersion: ({ versions }, [mapId, name]) => versions.readVersion(mapId, name),
+  removeVersion: ({ versions }, [mapId, name]) => versions.removeVersion(mapId, name),
 };
 
 /**
- * Serves `store` on a port a page handed over for one of its workers. A request is
+ * Serves the map store and the versions on a port a page handed over for one of its workers. A request is
  * `{ id, call, args }`; the answer carries the same `id` with `value`, or with the `error` message of
  * a refused or failed call. Anything else is dropped unanswered. A write that arrives here passes the
  * store's own queue and revision check, like one over IPC.
  */
-export function serveMapPort(port: MapPort, store: MapStore): void {
+export function serveMapPort(port: MapPort, stores: Stores): void {
   port.on('message', ({ data }) => {
     if (typeof data !== 'object' || data === null) return;
     const { id, call, args } = data as Record<string, unknown>;
@@ -34,7 +42,7 @@ export function serveMapPort(port: MapPort, store: MapStore): void {
     // The store refuses a bad argument by throwing before its queue.
     new Promise((resolve) => {
       if (run === undefined) throw new Error('Unknown map store call');
-      resolve(run(store, args));
+      resolve(run(stores, args));
     }).then(
       (value) => port.postMessage({ id, value }),
       (error: unknown) =>

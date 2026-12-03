@@ -1,13 +1,21 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { storedTexts } from '@open-northland/editor/io';
 import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-format';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { serveMapPort } from '../../../../desktop/src/maps/port.js';
+import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
+import { createDesktopVersionStore } from '../../../../desktop/src/maps/versions.js';
 import { MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { STORED_STAMP } from '../../../../editor/test/support/save-stamps.js';
 import { browserMapVersionStore } from '../../../src/editor/versions/browser.js';
+import { desktopMapVersionStore } from '../../../src/editor/versions/desktop.js';
 import { makeVersion } from '../../../src/editor/versions/make.js';
 import { KEPT_AUTO_VERSIONS, type MapVersionStore } from '../../../src/editor/versions/store.js';
+import { desktopMapStoreOver } from '../../../src/view/platform/desktop-bridge.js';
 
 const PICTURE_ID = '0123456789abcdef';
 const PICTURE = `.asset-${PICTURE_ID}.png` as const;
@@ -84,5 +92,37 @@ describe('making a version of a map', () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     vi.stubGlobal('IDBKeyRange', IDBKeyRange);
     await roundTrip(browserMapVersionStore());
+  });
+
+  describe('on desktop', () => {
+    let root: string;
+    beforeEach(async () => {
+      root = await mkdtemp(join(tmpdir(), 'on-make-version-'));
+    });
+    afterEach(() => rm(root, { recursive: true, force: true }));
+
+    it("does the same through the shell's port, as a worker reaches it", async () => {
+      const { port1, port2 } = new MessageChannel();
+      serveMapPort(
+        {
+          on: (_event, listener) =>
+            port2.addEventListener('message', (event) => listener({ data: event.data })),
+          postMessage: (message) => port2.postMessage(message),
+          start: () => port2.start(),
+        },
+        {
+          maps: createDesktopMapStore(join(root, 'maps')),
+          versions: createDesktopVersionStore(join(root, 'versions'), (path) =>
+            rm(path, { recursive: true }),
+          ),
+        },
+      );
+      try {
+        await roundTrip(desktopMapVersionStore(desktopMapStoreOver(port1)));
+      } finally {
+        port1.close();
+        port2.close();
+      }
+    });
   });
 });
