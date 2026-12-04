@@ -18,6 +18,7 @@ import type { ObjectsMap } from '../map.js';
 import type { OwnedPlacing } from '../owned/placing.js';
 import type { PersonKit } from '../owned/placing-kit.js';
 import type { ThingOn } from '../replacing.js';
+import { type HeldPlacing, pressPlacing } from './held.js';
 import { createPlacement } from './placement.js';
 import type { Replacement } from './replacement.js';
 import { createRuns, type Run, runsAsLine } from './run.js';
@@ -115,9 +116,10 @@ export interface PlaceTool {
   dispose(): void;
 }
 
-/** „Postaw” placing singly: a press places one object as one undo step and the tool stays armed; a
- *  refused spot shows the ghost crossed with its reason and places nothing. A person's or a palisade's
- *  press places on the release: a drag lays a squad in ranks or a wall run, as one step. */
+/** „Postaw” placing singly: a press places one object and its drag another on each node it reaches clear
+ *  of those before, all one undo step, and the tool stays armed; a refused spot shows the ghost crossed
+ *  with its reason and places nothing. A person's or a palisade's press places on the release: a drag
+ *  lays a squad in ranks or a wall run, as one step. */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, scope, map } = deps;
   const lifetime = new AbortController();
@@ -138,6 +140,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   let altHeld = false;
   /** Set from a press that placed until its release, which then places nothing more. */
   let placedOnPress = false;
+  /** A held press placing a copy on each node its drag reaches. */
+  let held: HeldPlacing | null = null;
   /** A drag laying people in ranks. */
   let squad: SquadDrag | null = null;
   /** A drag laying a run of palisade, and whether Esc took one back before the button came up, so the
@@ -154,6 +158,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   const squadKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.squad };
   const runKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.run };
+  const heldKey: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.repeats };
   const runKeys: readonly ToolHint[] = [
     { inputs: [{ key: SHIFT_KEY }], does: words.mouse.straight },
     { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_NAME }], does: words.mouse.cancelsStroke },
@@ -170,13 +175,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           ? [...(altHeld ? [] : [takeKey]), ...(drag === null ? [] : [drag]), ...deps.keys()]
           : runKeys,
     });
-  /** The hint of what a drag of `entry` lays, null for a kind a drag lays nothing more of. */
-  const dragKeyOf = (entry: CatalogueEntry): ToolHint | null =>
-    isPersonEntry(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : null;
+  /** The hint of what a drag of `entry` lays. */
+  const dragKeyOf = (entry: CatalogueEntry): ToolHint =>
+    isPersonEntry(entry) ? squadKey : runsAsLine(deps.linePosts, entry) ? runKey : heldKey;
   /** A click that placed nothing says why, as the ghost said before it. */
   const refused = (reason: string): void => deps.toast(formatMessage(words.scatter.nothing, { reason }));
   const trials = createPlaceTrials(deps);
-  const placeAt = createPlacement({ ...deps, trials });
+  const placement = createPlacement({ ...deps, trials });
   const squads = createSquads({
     ...deps,
     ownedTrial: trials.ownedTrial,
@@ -309,7 +314,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     let missed: string | null = null;
     const run = (): boolean =>
       asOwnEdit(() => {
-        missed = placeAt(at, placing, trial);
+        missed = placement.place(at, placing, trial);
         return missed === null;
       });
     const placed = (): void => {
@@ -327,6 +332,28 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const unit = entry.thing === 'owned' ? trials.ownedTrial(at, entry, placing).unit : null;
     const step = { key: 'objects.steps.replace', params: { kind: entry.label, old: replaced.text } };
     deps.replace({ cleared, step, unit, place: run, placed, failed });
+  };
+  /** Press on node `at`: the copies of a held press, or where „Zastępuj” takes a unit off, one placement
+   *  as a click's, which asks first. */
+  const press = (at: Tile): void => {
+    const placing = deps.placing(at);
+    if (trials.trialAt(at, placing).cleared.units.size > 0) {
+      place(at);
+      return;
+    }
+    held = pressPlacing({ ...deps, trials, placement, ownEdit: asOwnEdit }, at);
+    if (held.placed > 0) placedAt = at;
+    draw();
+  };
+  /** The held press ends: its copies stay, or with `cancel` go; a press that placed none says why its
+   *  node took nothing. */
+  const endHeld = (cancel: boolean): void => {
+    const ending = held;
+    held = null;
+    if (ending === null) return;
+    if (cancel) ending.cancel();
+    else ending.end();
+    if (!cancel && ending.placed === 0 && ending.pressRefusal !== null) refused(ending.pressRefusal);
   };
   /** Take the landscape object drawn under the press, else the one on its node, else the node's shoal,
    *  else an animal standing there. */
@@ -357,6 +384,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (run !== null) draw();
   };
   const options = { signal: lifetime.signal };
+  // The right button's menu press during a held press takes its copies back, where no move told of it.
+  map.canvas.addEventListener(
+    'contextmenu',
+    () => {
+      if (held === null) return;
+      endHeld(true);
+      draw();
+    },
+    options,
+  );
   window.addEventListener('keydown', (event) => event.key === 'Alt' && holdAlt(true), options);
   window.addEventListener('keyup', (event) => event.key === 'Alt' && holdAlt(false), options);
   window.addEventListener('keydown', (event) => event.key === SHIFT_KEY && holdShift(true), options);
@@ -417,16 +454,19 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             draw();
             return;
           }
-          place(at);
+          press(at);
           placedOnPress = true;
         },
         dropped() {
+          endHeld(true);
           squad = null;
           dropRun();
           draw();
         },
         hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
+          const last = held !== null && at !== null && !offMap ? held.reach(at) : null;
+          if (last !== null) placedAt = last;
           hover = at === null ? null : { at, offMap };
           if (squad !== null && at !== null && !offMap) squad = { from: squad.from, to: at };
           if (run !== null && at !== null) run.to = at;
@@ -435,6 +475,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         picked(at, _size, press) {
           const pressPlaced = placedOnPress;
           placedOnPress = false;
+          endHeld(false);
           const laid = squad;
           squad = null;
           if (laid !== null && !press.alt) {
@@ -458,6 +499,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           else place(at);
         },
         cancelled() {
+          endHeld(true);
           armed = false;
           squad = null;
           dropRun();
@@ -473,6 +515,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     },
     release() {
       if (!armed) return;
+      endHeld(false);
       armed = false;
       squad = null;
       dropRun();
@@ -486,6 +529,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     refresh: draw,
     takeAt: (at, press) => take(at, press),
     dispose() {
+      endHeld(false);
       armed = false;
       lifetime.abort();
       stop();

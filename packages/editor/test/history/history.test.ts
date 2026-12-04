@@ -50,6 +50,19 @@ describe('undo history', () => {
     expect(map.cells).toEqual([9, 7, 5, 0]);
   });
 
+  it('names a group by what its end gives, and takes a cancelled one back leaving no step', () => {
+    const map = fakeMap(2);
+    const history = createHistory(UNLIMITED);
+    history.begin({ key: 'place', params: {} });
+    history.record(map.write(0, 3));
+    history.end({ key: 'places', params: { count: 1 } });
+    history.begin({ key: 'place', params: {} });
+    history.record(map.write(1, 4));
+    history.record(map.write(0, 5));
+    history.cancel();
+    expect([map.cells, history.nextUndo?.name]).toEqual([[3, 0], { key: 'places', params: { count: 1 } }]);
+  });
+
   it('keeps no step for a group that changed nothing', () => {
     const map = fakeMap(1);
     const history = createHistory(UNLIMITED);

@@ -1,3 +1,4 @@
+import type { CatalogueText } from '@open-northland/editor/model';
 import {
   commitUnitsEdit,
   placeAnimals,
@@ -19,33 +20,40 @@ export type PlacementDeps = Pick<
   readonly trials: Pick<PlaceTrials, 'ownedTrial' | 'herdPlan' | 'unitRefusal' | 'landscapeText'>;
 };
 
-/** Place what `placing` names at `at` as `found` found it, as one undo step; why it placed nothing in
- *  words, null where it placed. */
-export type PlaceAt = (at: Tile, placing: Placing, found: Trial) => string | null;
-
 /** One click's placement of „Postaw”, of each kind as the documents hold it. */
-export function createPlacement(deps: PlacementDeps): PlaceAt {
+export interface Placement {
+  /** Place what `placing` names at `at` as `found` found it, as one undo step; why it placed nothing in
+   *  words, null where it placed. */
+  place(at: Tile, placing: Placing, found: Trial): string | null;
+  /** The name of the undo step `place` makes. */
+  stepOf(at: Tile, placing: Placing, found: Trial): CatalogueText;
+}
+
+export function createPlacement(deps: PlacementDeps): Placement {
   const { words, model, scope, map, trials } = deps;
-  return (at, placing, found) => {
+  const stepOf = (at: Tile, placing: Placing, found: Trial): CatalogueText => {
+    const { entry, level } = placing;
+    if (entry.thing === 'shoal') return { key: 'objects.steps.shoal', params: { count: level } };
+    const count = entry.thing === 'herd' ? trials.herdPlan(at, level, found).length : 1;
+    // One animal is a placing like any other kind's.
+    return count === 1
+      ? { key: 'objects.steps.place', params: { kind: entry.label } }
+      : { key: 'objects.steps.herd', params: { kind: entry.label, count } };
+  };
+  const place = (at: Tile, placing: Placing, found: Trial): string | null => {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
+    const name = stepOf(at, placing, found);
     if (entry.thing === 'owned') {
       const { unit } = trials.ownedTrial(at, entry, placing);
       const trial = unit === null ? null : deps.owned.place(unit, node, found.cleared);
       if (trial === null) return words.refusals.taken;
       if ('refusal' in trial) return trial.refusal;
-      commitUnitsEdit(
-        model,
-        deps.history,
-        scope,
-        { key: 'objects.steps.place', params: { kind: entry.label } },
-        trial.script,
-      );
+      commitUnitsEdit(model, deps.history, scope, name, trial.script);
       map.units.hold(trial.placed);
       return null;
     }
     if (entry.thing === 'shoal') {
-      const name = { key: 'objects.steps.shoal', params: { count: level } };
       const step = { name, stage: 'objects' } as const;
       const shoal = { ...node, count: level };
       const refusal = placeShoal(
@@ -61,11 +69,6 @@ export function createPlacement(deps: PlacementDeps): PlaceAt {
     }
     if (entry.thing === 'herd') {
       const nodes = trials.herdPlan(at, level, found);
-      // One animal is a placing like any other kind's.
-      const name =
-        nodes.length === 1
-          ? { key: 'objects.steps.place', params: { kind: entry.label } }
-          : { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
       const before = scope.script.units.length;
       const refusal = placeAnimals(
         model,
@@ -81,21 +84,19 @@ export function createPlacement(deps: PlacementDeps): PlaceAt {
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
       return null;
     }
-    const step = {
-      name: { key: 'objects.steps.place', params: { kind: entry.label } },
-      stage: 'objects',
-    } as const;
-    const place = { ...node, ...writtenFields(entry.kind, level), owner: placing.owner };
+    const step = { name, stage: 'objects' } as const;
+    const object = { ...node, ...writtenFields(entry.kind, level), owner: placing.owner };
     const refusal = placeLandscapeObject(
       model,
       deps.history,
       scope.subMap,
       deps.grounds,
       entry.kind,
-      place,
+      object,
       step,
       found.cover,
     );
     return refusal === null ? null : trials.landscapeText(at, refusal);
   };
+  return { place, stepOf };
 }

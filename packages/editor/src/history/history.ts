@@ -41,7 +41,11 @@ const UNDO_LIMITS: HistoryLimits = { maxSteps: 200, maxBytes: 256 * BYTES_PER_MI
 export interface History {
   record(change: Change): void;
   begin(name: CatalogueText): void;
-  end(): void;
+  /** Closes the open group as one step, under `name` where given in place of the name `begin` gave, as
+   *  a stroke is named by what it came to. */
+  end(name?: CatalogueText): void;
+  /** Closes the open group taking back every change it recorded, newest first: no step is left. */
+  cancel(): void;
   /** Reverts the newest step and returns it, or null when nothing is left to undo. */
   undo(): StepInfo | null;
   /** Reapplies the newest undone step and returns it, or null when nothing is left to redo. */
@@ -129,11 +133,17 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       assertClosed('begin');
       open = { name, changes: [], bytes: 0 };
     },
-    end() {
+    end(name) {
       if (open === null) throw new Error('history: end without begin');
       const group = open;
       open = null;
-      push(group.name, group.changes, group.bytes);
+      push(name ?? group.name, group.changes, group.bytes);
+    },
+    cancel() {
+      if (open === null) throw new Error('history: cancel without begin');
+      const group = open;
+      open = null;
+      replay([...group.changes].reverse(), 'revert');
     },
     undo() {
       assertClosed('undo');

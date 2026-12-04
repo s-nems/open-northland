@@ -99,6 +99,8 @@ const UNWALKED_LAND = { col: 2, row: 3 };
 /** The labels the tests' catalogue gives the graphics and the units it names. */
 const LABELS: Readonly<Record<string, string>> = { 'tree 01': 'Drzewo 1', 'clay mine 01': 'Złoże gliny' };
 const unitLabel = (unit: { readonly kind: string }) => (unit.kind === 'person' ? 'Tragarz' : 'Koszary');
+/** The mouse line's word for a held drag of single placing. */
+const HELD_KEY = 'przytrzymany i przeciągnięty stawia kolejne';
 const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 
 /** The landscape and animal kinds these tests place never try a unit of a seat. */
@@ -667,15 +669,67 @@ describe('the place tool', () => {
     document.body.replaceChildren();
   });
 
+  it('places another on each node a held drag reaches a cell clear of those before, all one undo step', async () => {
+    const { model, history, pick, seen } = await armedTool();
+    const row = 2;
+    pick.hovering?.({ col: 0, row }, false);
+    pick.dragging?.({ col: 0, row }, 0);
+    // The pointer jumps past nodes, whose way is tried node by node; a unit stands on node (4, 2).
+    pick.hovering?.({ col: 1, row }, false);
+    pick.hovering?.({ col: 5, row }, false);
+    pick.picked({ col: 5, row }, 0, CLICK);
+    const { lanes, width } = model.main.terrain;
+    const rocks = [0, 1, 2, 3, 4, 5].filter((col) => lanes.objectType[row * width * 2 + col] !== NO_OBJECT);
+    expect(rocks).toEqual([0, 2, 5]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.places',
+      params: { kind: 'Skała', count: 3 },
+    });
+    expect(seen.toasts).toEqual([]);
+    history.undo();
+    expect([rocks.map((col) => lanes.objectType[row * width * 2 + col]), history.nextUndo]).toEqual([
+      [NO_OBJECT, NO_OBJECT, NO_OBJECT],
+      null,
+    ]);
+  });
+
+  it('places over what stands along a held drag with „Zastępuj”, all one undo step', async () => {
+    const { model, history, pick } = await armedTool(undefined, true);
+    const { objectType } = model.main.terrain.lanes;
+    const before = objectType[TREE_NODE.col];
+    pick.dragging?.(FREE_NODE, 0);
+    pick.hovering?.(TREE_NODE, false);
+    pick.picked(TREE_NODE, 0, CLICK);
+    expect(objectType[TREE_NODE.col]).toBe(objectType[0]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.places',
+      params: { kind: 'Skała', count: 2 },
+    });
+    history.undo();
+    expect([objectType[0], objectType[TREE_NODE.col]]).toEqual([NO_OBJECT, before]);
+  });
+
+  it('takes a held press back when the right button joins it, and says why a press that placed nothing did', async () => {
+    const { model, history, pick, seen } = await armedTool();
+    pick.dragging?.(FREE_NODE, 0);
+    pick.hovering?.({ col: 2, row: 2 }, false);
+    pick.dropped?.();
+    const { objectType } = model.main.terrain.lanes;
+    expect([objectType[0], history.nextUndo, seen.putDowns]).toEqual([NO_OBJECT, null, 0]);
+    pick.dragging?.(TREE_NODE, 0);
+    pick.picked(TREE_NODE, 0, CLICK);
+    expect([history.nextUndo, seen.toasts]).toEqual([null, ['Nic tu nie stanęło: zajęte: Drzewo 1.']]);
+  });
+
   it('names its keys and the choice’s on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
     const { pick, seen } = await armedTool();
     pick.hovering?.(FREE_NODE, false);
-    expect(seen.keys).toEqual(['pobiera rodzaj', 'następny wariant']);
+    expect(seen.keys).toEqual(['pobiera rodzaj', HELD_KEY, 'następny wariant']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
     expect([seen.hints.at(-1), seen.ghosts.at(-1), seen.keys]).toEqual([
       'pobiera rodzaj',
       null,
-      ['następny wariant'],
+      [HELD_KEY, 'następny wariant'],
     ]);
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
     expect(seen.hints.at(-1)).toBe('stawia: Skała');

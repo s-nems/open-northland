@@ -26,6 +26,7 @@ import {
   NO_OBJECT,
   scopeOf,
 } from '../model/index.js';
+import { apartPoints } from './apart.js';
 import { SHOAL_FISH } from './fish.js';
 import type { FreeNodes, NodeTaker } from './free.js';
 import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
@@ -552,28 +553,6 @@ function landscapeStamper(
     },
     fallback() {
       return nearest !== null && sow(nearest.node, nearest.ground) ? 1 : 0;
-    },
-  };
-}
-
-/** Screen points at least `spacing` px apart, each found by the square `spacing` px wide it lies in, so a
- *  test costs the nine squares round it whatever the stroke holds. */
-function apartPoints(spacing: number) {
-  const squares = new Map<string, { readonly x: number; readonly y: number }[]>();
-  const keyOf = (x: number, y: number): string => `${Math.floor(x / spacing)},${Math.floor(y / spacing)}`;
-  return {
-    near(x: number, y: number): boolean {
-      for (let dy = -spacing; dy <= spacing; dy += spacing)
-        for (let dx = -spacing; dx <= spacing; dx += spacing)
-          if (squares.get(keyOf(x + dx, y + dy))?.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < spacing ** 2))
-            return true;
-      return false;
-    },
-    add(x: number, y: number): void {
-      const key = keyOf(x, y);
-      const held = squares.get(key);
-      if (held === undefined) squares.set(key, [{ x, y }]);
-      else held.push({ x, y });
     },
   };
 }

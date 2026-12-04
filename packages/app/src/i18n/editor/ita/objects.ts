@@ -102,7 +102,8 @@ export const objects = {
   mode: {
     label: 'Come posa',
     single: 'Uno alla volta',
-    singleTip: 'Ogni clic posa un oggetto esattamente in quel punto. Tasto: {key}',
+    singleTip:
+      'Un clic posa un oggetto esattamente in quel punto; tenendo premuto e trascinando ne posa altri lungo il percorso del cursore. Tasto: {key}',
     brush: 'Con il pennello',
     brushTip: 'Un tratto sparge gli oggetti sotto il pennello come crescono in natura. Tasto: {key}',
   },
@@ -920,6 +921,7 @@ export const objects = {
     takes: 'prende il tipo',
     squad: 'trascina: posa una squadra in file',
     run: 'trascina: posa un tratto intero',
+    repeats: 'tieni premuto e trascina: posa altri lungo il percorso',
     straight: 'mantiene il tratto dritto',
     variants: 'variante successiva o precedente',
     selects: 'seleziona',
@@ -1450,6 +1452,7 @@ export const objects = {
     herd: 'branco: {kind} ({count})',
     squad: 'squadra: {kind} ({count})',
     run: 'tratto: {kind} ({count})',
+    places: 'posa: {kind} ({count})',
     shoal: 'banco di pesci ({count})',
     erase: 'rimozione di oggetti ({count})',
     paste: 'oggetti incollati ({count})',

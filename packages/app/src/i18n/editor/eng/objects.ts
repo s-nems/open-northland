@@ -92,7 +92,8 @@ export const objects = {
   mode: {
     label: 'How it places',
     single: 'Singly',
-    singleTip: 'Each click places one object exactly there. Key: {key}',
+    singleTip:
+      "A click places one object exactly there; holding and dragging places more along the cursor's way. Key: {key}",
     brush: 'With the brush',
     brushTip: 'A stroke scatters objects under the brush the way they grow in nature. Key: {key}',
   },
@@ -897,6 +898,7 @@ export const objects = {
     takes: 'takes the kind',
     squad: 'drag: lays a squad in ranks',
     run: 'drag: lays a whole run',
+    repeats: 'hold and drag: places more along the way',
     straight: 'keeps the run straight',
     variants: 'next or previous variant',
     selects: 'selects',
@@ -1419,6 +1421,7 @@ export const objects = {
     herd: 'herd: {kind} ({count})',
     squad: 'squad: {kind} ({count})',
     run: 'run: {kind} ({count})',
+    places: 'placing: {kind} ({count})',
     shoal: 'fish shoal ({count})',
     erase: 'removing objects ({count})',
     paste: 'pasting objects ({count})',

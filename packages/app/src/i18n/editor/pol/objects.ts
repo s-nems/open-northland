@@ -90,7 +90,8 @@ export const objects = {
   mode: {
     label: 'Jak stawia',
     single: 'Pojedynczo',
-    singleTip: 'Każde kliknięcie stawia jeden obiekt dokładnie w tym miejscu. Klawisz: {key}',
+    singleTip:
+      'Kliknięcie stawia jeden obiekt dokładnie w tym miejscu, a przytrzymanie i przeciągnięcie stawia kolejne wzdłuż drogi kursora. Klawisz: {key}',
     brush: 'Pędzlem',
     brushTip: 'Pociągnięcie rozsiewa obiekty pod pędzlem tak, jak rosną w naturze. Klawisz: {key}',
   },
@@ -900,6 +901,7 @@ export const objects = {
     takes: 'pobiera rodzaj',
     squad: 'przeciągnięty stawia oddział w szeregach',
     run: 'przeciągnięty stawia cały ciąg',
+    repeats: 'przytrzymany i przeciągnięty stawia kolejne',
     straight: 'prowadzi ciąg prosto',
     variants: 'następny albo poprzedni wariant',
     selects: 'zaznacza',
@@ -1420,6 +1422,7 @@ export const objects = {
     herd: 'stado: {kind} ({count})',
     squad: 'oddział: {kind} ({count})',
     run: 'ciąg: {kind} ({count})',
+    places: 'postawienie: {kind} ({count})',
     shoal: 'ławica ryb ({count})',
     erase: 'usunięcie obiektów ({count})',
     paste: 'wklejenie obiektów ({count})',

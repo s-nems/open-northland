@@ -151,12 +151,25 @@ export function replaceObjects(
 ): boolean {
   history.begin(step.name);
   try {
-    if (!place()) return false;
-    takeOff(model, history, subMap, erased, step);
-    return true;
+    return placeOver(model, history, subMap, erased, step, place);
   } finally {
     history.end();
   }
+}
+
+/** {@link replaceObjects} recorded in the step `history` holds open, as a held press of „Postaw” places
+ *  copy after copy in one step. */
+export function placeOver(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  erased: ErasedObjects,
+  step: EditStep,
+  place: () => boolean,
+): boolean {
+  if (!place()) return false;
+  takeOff(model, history, subMap, erased, step);
+  return true;
 }
 
 /** Record taking `erased` off in the step `history` holds open. */

@@ -1,4 +1,5 @@
 export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } from './animal-fields.js';
+export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
 export { setBuildingCondition, sharedBuildingCondition } from './building-fields.js';
 export {
   type CensusKind,
@@ -27,6 +28,7 @@ export {
   erasedGroups,
   eraseObjects,
   eraserMarks,
+  placeOver,
   replaceObjects,
 } from './erase.js';
 export {

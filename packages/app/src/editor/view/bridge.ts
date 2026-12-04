@@ -311,10 +311,18 @@ export function settlingHistory(history: History, settle: () => void): SettlingH
       history.begin(name);
       grouped = true;
     },
-    end() {
+    end(name) {
       grouped = false;
       try {
-        history.end();
+        history.end(name);
+      } finally {
+        settle();
+      }
+    },
+    cancel() {
+      grouped = false;
+      try {
+        history.cancel();
       } finally {
         settle();
       }

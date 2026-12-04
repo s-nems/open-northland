@@ -98,7 +98,8 @@ export const objects = {
   mode: {
     label: 'Wie es setzt',
     single: 'Einzeln',
-    singleTip: 'Jeder Klick setzt ein Objekt genau an diese Stelle. Taste: {key}',
+    singleTip:
+      'Ein Klick setzt ein Objekt genau an diese Stelle; Halten und Ziehen setzt weitere entlang des Mauswegs. Taste: {key}',
     brush: 'Mit dem Pinsel',
     brushTip: 'Ein Strich verstreut Objekte unter dem Pinsel so, wie sie in der Natur wachsen. Taste: {key}',
   },
@@ -914,6 +915,7 @@ export const objects = {
     takes: 'übernimmt die Art',
     squad: 'ziehen: setzt einen Trupp in Reihen',
     run: 'Ziehen: setzt eine ganze Linie',
+    repeats: 'halten und ziehen: setzt weitere entlang des Weges',
     straight: 'hält die Linie gerade',
     variants: 'nächste oder vorige Variante',
     selects: 'wählt aus',
@@ -1450,6 +1452,7 @@ export const objects = {
     herd: 'Herde: {kind} ({count})',
     squad: 'Trupp: {kind} ({count})',
     run: 'Linie: {kind} ({count})',
+    places: 'Setzen: {kind} ({count})',
     shoal: 'Fischschwarm ({count})',
     erase: 'Objekte entfernen ({count})',
     paste: 'Objekte einfügen ({count})',
