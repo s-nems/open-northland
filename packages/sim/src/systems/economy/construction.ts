@@ -19,7 +19,7 @@ import {
   Upgrading,
   writeProductionCount,
 } from '../../components/index.js';
-import { lookOfType } from '../../core/content-index/looks.js';
+import { upgradedLook } from '../../core/content-index/looks.js';
 import { buildingLevelOf, contentIndex } from '../../core/content-index.js';
 import { type Fixed, fx, ONE, ULP } from '../../core/fixed.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
@@ -216,7 +216,7 @@ function finishBuilding(
       // version-keyed caches re-scan.
       const raised = buildingLevelOf(index, target.typeId) - buildingLevelOf(index, building.buildingType);
       const look = houseLookOf(ctx.content, building);
-      const raisedLook = look === undefined ? undefined : lookOfType(index.looks, look, target.typeId);
+      const raisedLook = look === undefined ? undefined : upgradedLook(index.looks, look, target.typeId);
       // The upgrade ground is cleared for the body the house takes, so the type and look swap first.
       const b = world.mut(e, Building);
       b.buildingType = target.typeId;

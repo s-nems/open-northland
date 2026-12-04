@@ -1,6 +1,6 @@
 import { BUILDING_KIND, type BuildingType } from '@open-northland/data';
 import { type Paper, playerPaperSlots, playerPlacementTribes } from '../../../../components/index.js';
-import { type LookEntry, lookById, lookOfType } from '../../../../core/content-index/looks.js';
+import { type LookEntry, lookById, upgradedLook } from '../../../../core/content-index/looks.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
@@ -87,7 +87,7 @@ export function paperedPlacement(
     .filter((tier) => tier === chosen.typeId || counted.has(tier))
     .reverse();
   // A higher tier stands as the look the chosen house takes once raised to it.
-  const lookAt = (tier: number): LookEntry | undefined => lookOfType(index.looks, look, tier);
+  const lookAt = (tier: number): LookEntry | undefined => upgradedLook(index.looks, look, tier);
   const fits = (tier: number): boolean => {
     if (tier === chosen.typeId) return true;
     const raised = lookAt(tier);

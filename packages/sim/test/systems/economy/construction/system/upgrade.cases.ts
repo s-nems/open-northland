@@ -369,4 +369,34 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(e, Building).buildingType).toBe(HOME_L1);
     expect(sim.world.get(e, Health).max).toBe(SARACEN_L1_HITPOINTS);
   });
+
+  it("keeps the house's variant where the next tier has it, else takes that tier's default look", () => {
+    const PATRICIAN = 'patrician';
+    const patrician = { tribe: VIKING, editName: PATRICIAN, footprint: { blocked: [] }, mapOnly: true };
+    const base = levelChainContent();
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: base.buildings.map((b) =>
+          b.typeId === HOME_L0 || b.typeId === HOME_L1 ? { ...b, recordFootprints: [patrician] } : b,
+        ),
+      }),
+    );
+    const sim = new Simulation({ seed: 1, content });
+    const e = placeBuiltHome(sim, HOME_L0, 0);
+    sim.world.mut(e, Building).look = standingHouse(sim.content, HOME_L0, VIKING, PATRICIAN).look;
+    const finishUpgrade = (bill: Map<number, number>): number => {
+      sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
+      sim.step();
+      sim.world.mut(e, Stockpile).amounts = bill;
+      sim.world.mut(e, UnderConstruction).labor = ONE;
+      constructionSystem(sim.world, ctxOf(sim));
+      return sim.world.get(e, Building).look;
+    };
+
+    expect(finishUpgrade(new Map([[STONE, 2]]))).toBe(
+      standingHouse(sim.content, HOME_L1, VIKING, PATRICIAN).look,
+    );
+    expect(finishUpgrade(new Map([[WOOD, 1]]))).toBe(lookBuiltBy(sim.content, HOME_L2, VIKING).id);
+  });
 });

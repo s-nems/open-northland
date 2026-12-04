@@ -126,6 +126,15 @@ export function defaultLook<L extends { readonly mapOnly?: boolean | undefined }
   return pair.find((look) => look.mapOnly !== true);
 }
 
+/** The look of `pair` a house of `variant` takes there: the one of the same variant id, map-only or not,
+ *  else the pair's {@link defaultLook}. An unnamed house takes the default look. */
+export function variantLook<
+  L extends { readonly variant?: string | undefined; readonly mapOnly?: boolean | undefined },
+>(pair: readonly L[], variant: string | undefined): L | undefined {
+  const same = variant === undefined ? undefined : pair.find((look) => look.variant === variant);
+  return same ?? defaultLook(pair);
+}
+
 function key(...parts: readonly (string | number)[]): string {
   return parts.join('\u0000');
 }

@@ -5,7 +5,7 @@ import {
   UnderConstruction,
   Upgrading,
 } from '../../../../components/index.js';
-import { lookOfType } from '../../../../core/content-index/looks.js';
+import { upgradedLook } from '../../../../core/content-index/looks.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import { ONE } from '../../../../core/fixed.js';
 import type { Entity, World } from '../../../../ecs/world.js';
@@ -450,7 +450,7 @@ export function towerToUpgrade(
     const node = anchorNodeOf(world, e);
     if (node === null) continue;
     const look = houseLookOf(ctx.content, building);
-    const raised = look === undefined ? undefined : lookOfType(index.looks, look, upper.typeId);
+    const raised = look === undefined ? undefined : upgradedLook(index.looks, look, upper.typeId);
     const now = defenceCircleOf(ctx, building, node);
     const next = raised === undefined ? null : defenceCircleOf(ctx, { look: raised.id }, node);
     if (now === null || next === null || next.value <= now.value) continue;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BuildingLookRows, buildingLooks, defaultLook } from '../src/building-looks.js';
+import { type BuildingLookRows, buildingLooks, defaultLook, variantLook } from '../src/building-looks.js';
 
 const VIKING = 1;
 const FRANK = 2;
@@ -209,5 +209,16 @@ describe('building looks', () => {
   it("takes a pair's first look that is not map-only as its default", () => {
     expect(defaultLook([{ mapOnly: true, id: 'a' }, { id: 'b' }, { id: 'c' }])?.id).toBe('b');
     expect(defaultLook([{ mapOnly: true }])).toBeUndefined();
+  });
+
+  it('keeps a named variant where the pair has it, map-only or not, else takes the default look', () => {
+    const pair = [
+      { mapOnly: true, variant: 'stone' },
+      { variant: 'timber' },
+      { mapOnly: true, variant: 'patrician' },
+    ];
+    expect(variantLook(pair, 'patrician')).toBe(pair[2]);
+    expect(variantLook(pair, 'gabled')).toBe(pair[1]);
+    expect(variantLook(pair, undefined)).toBe(pair[1]);
   });
 });
