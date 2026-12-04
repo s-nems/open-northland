@@ -1,6 +1,10 @@
 import type { MapListedVersion } from '@open-northland/data';
-import { sameVersionLabel } from '@open-northland/editor/io';
-import { MAP_FORMAT_VERSION, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
+import { sameVersionLabel, type VersionName } from '@open-northland/editor/io';
+import {
+  MAP_FORMAT_VERSION,
+  MAX_VERSION_DESCRIPTION_CHARS,
+  MAX_VERSION_LABEL_CHARS,
+} from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
 import { GAME_VERSION } from '../../build-version.js';
 import { mapVersionText } from '../../content/map/version-text.js';
@@ -25,6 +29,9 @@ export interface VersionRow {
   readonly kind: VersionKind['kind'];
   /** The label, or why the editor made it. */
   readonly title: string;
+  /** The description given with a named version's label, line breaks kept; null on an automatic
+   *  version, which holds the description of the version it is based on. */
+  readonly description: string | null;
   /** On the named version the working copy equals or descends from: „teraz”, or „teraz, ze zmianami”
    *  once it moved on; null on every other row. */
   readonly now: string | null;
@@ -113,6 +120,7 @@ export function versionList(
       name: entry.name,
       kind: entry.kind,
       title,
+      description: entry.kind === 'manual' ? entry.description : null,
       now: entry !== current ? null : working?.version?.changed === true ? words.now.changed : words.now.same,
       facts: facts.join(' · '),
       called: entry.kind === 'auto' ? formatMessage(words.autoCalled, { reason: title, date }) : title,
@@ -172,13 +180,20 @@ export function restoredNotice(
  *  as the network takes it (`parseRoomMapVersion`). The map format itself bounds only the length. */
 const ONE_PRINTABLE_LINE = /^[^\p{C}\p{Zl}\p{Zp}]+$/u;
 
-/** Why `label` names no version, said at the field; null for a label it takes once trimmed. */
-export function labelProblem(label: string, words: EditorMessages['versions'], tag: string): string | null {
-  const trimmed = label.trim();
-  if (trimmed.length === 0) return words.name.empty;
-  if (trimmed.length > MAX_VERSION_LABEL_CHARS)
-    return countText(words.name.long, MAX_VERSION_LABEL_CHARS, tag);
-  return ONE_PRINTABLE_LINE.test(trimmed) ? null : words.name.notLine;
+/** Why `name`, as `versionName` reads the fields, names no version, said at the form; null for a name
+ *  it takes. */
+export function nameProblem(
+  name: VersionName,
+  words: EditorMessages['versions'],
+  tag: string,
+): string | null {
+  const { label, description = '' } = name;
+  if (label.length === 0) return words.name.empty;
+  if (label.length > MAX_VERSION_LABEL_CHARS) return countText(words.name.long, MAX_VERSION_LABEL_CHARS, tag);
+  if (!ONE_PRINTABLE_LINE.test(label)) return words.name.notLine;
+  return description.length > MAX_VERSION_DESCRIPTION_CHARS
+    ? countText(words.description.long, MAX_VERSION_DESCRIPTION_CHARS, tag)
+    : null;
 }
 
 /** The question before a save under `label` replaces `replaced`, the named versions of that label. */
@@ -190,7 +205,7 @@ export function replaceQuestion(
 ): { readonly title: string; readonly lines: readonly string[] } {
   const own = words.replace;
   return {
-    title: formatMessage(own.title, { version: label.trim() }),
+    title: formatMessage(own.title, { version: label }),
     lines: [
       own.question,
       own.warning,
@@ -203,17 +218,17 @@ export function replaceQuestion(
 const putCause = (put: Exclude<VersionPut, { readonly kind: 'made' }>, words: PanelWords): string =>
   put.kind === 'full' ? words.versions.failure.full : '';
 
-/** How saving version `label` ended, in the author's words, and whether a version was kept; `trash`
+/** How saving version `name` ended, in the author's words, and whether a version was kept; `trash`
  *  where a replaced version went to the system's trash. */
 export function nameOutcomeText(
   outcome: NameOutcome,
-  label: string,
+  name: VersionName,
   words: PanelWords,
   tag: string,
   trash: boolean,
 ): { readonly text: string; readonly kept: boolean } {
   const own = words.versions;
-  const version = label.trim();
+  const version = name.label;
   switch (outcome.kind) {
     case 'named':
       return { text: formatMessage(own.toast.named, { version }), kept: true };
@@ -224,8 +239,8 @@ export function nameOutcomeText(
       };
     case 'oldKept':
       return { text: formatMessage(own.failure.oldKept, { version }), kept: true };
-    case 'badLabel':
-      return { text: labelProblem(label, own, tag) ?? own.name.empty, kept: false };
+    case 'badName':
+      return { text: nameProblem(name, own, tag) ?? own.name.empty, kept: false };
     case 'notSaved':
       return {
         text: joinSentences(words.shell, [own.failure.notSaved, saveCause(outcome.failure, words.save)]),

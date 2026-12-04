@@ -23,6 +23,17 @@ export const versions = {
       many: '版本名称最多 {count} 个字符。',
     },
   },
+  description: {
+    label: '说明（可选）',
+    placeholder: '例如：这个版本改了什么',
+    long: {
+      one: '版本说明最多 {count} 个字符。',
+      few: '版本说明最多 {count} 个字符。',
+      many: '版本说明最多 {count} 个字符。',
+    },
+    more: '显示完整说明',
+    less: '收起说明',
+  },
   named: '已命名的版本',
   auto: {
     heading: '自动版本（{count}）',

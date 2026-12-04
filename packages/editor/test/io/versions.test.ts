@@ -30,19 +30,19 @@ describe('the next version label', () => {
 describe('the identity of a restored version', () => {
   const current = { revision: 9, created: STORED_STAMP, saved: STORED_STAMP };
 
-  it('takes the next revision and the label unchanged when the version was named as it stands', () => {
+  it('takes the next revision and the label and description unchanged when the version was named as it stands', () => {
     const restored = {
       revision: 4,
       created: STORED_STAMP,
       saved: STORED_STAMP,
-      version: { label: '4.0', revision: 4 },
+      version: { label: '4.0', description: 'Nowe drogi.', revision: 4 },
     };
     const identity = restoredIdentity(current, restored, SAVE_STAMP);
     expect(identity).toEqual({
       revision: 10,
       created: STORED_STAMP,
       saved: SAVE_STAMP,
-      version: { label: '4.0', revision: 10 },
+      version: { label: '4.0', description: 'Nowe drogi.', revision: 10 },
     });
     expect(mapVersion({ identity })).toEqual({ label: '4.0', changed: false });
   });

@@ -23,13 +23,15 @@ const PICTURE = `.asset-${PICTURE_ID}.png` as const;
 const PREVIEW = '.asset-fedcba9876543210.png' as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const LABEL = '4.0';
+const DESCRIPTION = 'Nowe drogi.\nMniej wilków.';
 /** The fixture map's title in its own language, which a named version's file name starts with. */
 const TITLE = 'Dolina';
 const REVISION = 4;
 const MADE_AT = Date.UTC(2026, 11, 3, 14, 5);
 const MINUTE_MS = 60_000;
 
-/** The fixture map's files as its store serves them, named `4.0` with a picture, and the preview. */
+/** The fixture map's files as its store serves them, named `4.0` with a description and a picture,
+ *  and the preview. */
 function servedFiles(): ReadonlyMap<MapFileSuffix, Uint8Array> {
   const texts = storedTexts(storedFiles());
   const meta = JSON.parse(texts.get('.meta.json') ?? '{}') as Record<string, Record<string, unknown>>;
@@ -37,7 +39,7 @@ function servedFiles(): ReadonlyMap<MapFileSuffix, Uint8Array> {
     '.meta.json',
     JSON.stringify({
       ...meta,
-      identity: { ...meta.identity, version: { label: LABEL, revision: REVISION } },
+      identity: { ...meta.identity, version: { label: LABEL, description: DESCRIPTION, revision: REVISION } },
       assets: [{ id: PICTURE_ID, type: 'image/png', bytes: PNG.byteLength }],
     }),
   );
@@ -60,6 +62,7 @@ async function roundTrip(versions: MapVersionStore): Promise<void> {
     kind: 'manual',
     name: `${TITLE} ${LABEL}.zip`,
     label: LABEL,
+    description: DESCRIPTION,
     revision: REVISION,
     savedAt: Date.parse(STORED_STAMP.at),
     release: '0.9.0',

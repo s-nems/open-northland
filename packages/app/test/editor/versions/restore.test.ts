@@ -38,7 +38,7 @@ async function namedThenEdited() {
   const model = copiedModel();
   await saverOf(model, false, () => directLink(watched.open)).save();
   const saver = saverOf(model, true, () => directLink(watched.open));
-  await saver.nameVersion(LABEL);
+  await saver.nameVersion({ label: LABEL });
   raise(model, 70);
   await saver.save();
   return { ...watched, model, saver };

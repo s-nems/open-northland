@@ -126,18 +126,20 @@ Paths below are under `editor/`.
   (`documentsKey`), as a move into the bin and back leaves them; on the desktop a record's revision
   follows the folder's files, so a hand edit there answers `changed`. The
   editor's session tells the shell when it closes a stored map, which renames its folder.
-- A version (`versions/`) is the export zip of its map, immutable, with a free-text label and no
-  branches, merges, diffs or notes; it is kept by map id outside the map store: the
-  browser in the installed maps' database (`versions`, `version-files`), the shell as zip files in
-  the map's folder. No serve of the map and no web budget reads it. It follows its map into the bin
+- A version (`versions/`) is the export zip of its map, immutable, with a free-text label, an optional
+  description (`identity.version` holds both) and no branches, merges or diffs; it is kept by map id
+  outside the map store: the browser in the installed maps' database (`versions`, `version-files`;
+  a record layout bump lifts the one before, `VERSION_RECORD_STEPS`), the shell as zip files in the
+  map's folder. No serve of the map and no web budget reads it. It follows its map into the bin
   (the system's trash on the desktop) and leaves only when the map leaves the store; a prune removes
   automatic versions alone (`prunedVersions`).
 - The first save of an editing session that writes over the stored map keeps that map as the
   session found it as an automatic version first; one it cannot keep is told and the save goes on.
-  „Zapisz wersję” is a save that writes the label (`nameVersion`), never a step of the history. A
-  label a named version already holds (`sameVersionLabel`) asks first, unless that version holds the
-  stored map unchanged; „Zastąp” then removes every named version of the label, only after the new
-  one is kept, and says so where one stays because its removal failed.
+  „Zapisz wersję” is a save that writes the label and description (`nameVersion`), never a step of
+  the history. A label a named version already holds (`sameVersionLabel`) asks first, unless that
+  version holds the stored map unchanged under the same description; „Zastąp” then removes every
+  named version of the label, only after the new one is kept, and says so where one stays because
+  its removal failed.
 - A restore puts a version back as the working copy under the same id (`versions/restore.ts`, in the
   library's worker), after keeping the stored map as an automatic version; one it cannot keep blocks
   it. The editor then opens the map again, and a stored map that opens without a terrain preview

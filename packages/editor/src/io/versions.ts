@@ -3,6 +3,27 @@ import type { SaveStamp } from './save-documents.js';
 
 type Identity = MetaDocument['identity'];
 
+/** What naming a version gives the map: its label and an optional description, both as the author
+ *  trimmed them; the revision is the save's. */
+export type VersionName = Omit<NonNullable<Identity['version']>, 'revision'>;
+
+/** The version name the author's two fields give: both trimmed, line breaks as `\n`, and no
+ *  description where that field is left empty. */
+export function versionName(label: string, description: string): VersionName {
+  const text = description.replace(/\r\n?/gu, '\n').trim();
+  return { label: label.trim(), ...(text === '' ? {} : { description: text }) };
+}
+
+/** Whether `identity` names version `name`, its description too, and holds no change since. */
+export function namesUnchanged(identity: Identity, name: VersionName): boolean {
+  const { version } = identity;
+  return (
+    version?.label === name.label &&
+    version.description === name.description &&
+    version.revision === identity.revision
+  );
+}
+
 /** The number a label ends with, and what comes before it. */
 const TRAILING_NUMBER = /^(.*?)(\d+)$/su;
 
@@ -35,6 +56,7 @@ export function nextVersionLabel(last: string | null): string {
  * the map now at `current`. The revision only grows: one past the higher of the two. A label follows
  * the content: given at the version's own revision, it is given again at the new one (unchanged since
  * naming); given earlier, it stays that many revisions behind, so the map still reads "label + changes".
+ * Its description goes with it.
  * The map keeps its creation, and `stamp` is its save.
  */
 export function restoredIdentity(current: Identity, restored: Identity, stamp: SaveStamp): Identity {
@@ -46,8 +68,6 @@ export function restoredIdentity(current: Identity, restored: Identity, stamp: S
     revision,
     ...(created === undefined ? {} : { created }),
     saved: stamp,
-    ...(named === undefined
-      ? {}
-      : { version: { label: named.label, revision: Math.max(1, revision - behind) } }),
+    ...(named === undefined ? {} : { version: { ...named, revision: Math.max(1, revision - behind) } }),
   };
 }

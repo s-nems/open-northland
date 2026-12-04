@@ -24,6 +24,17 @@ export const versions = {
       many: 'Ein Versionsname hat höchstens {count} Zeichen.',
     },
   },
+  description: {
+    label: 'Beschreibung (optional)',
+    placeholder: 'Zum Beispiel, was sich in dieser Version geändert hat',
+    long: {
+      one: 'Eine Versionsbeschreibung hat höchstens {count} Zeichen.',
+      few: 'Eine Versionsbeschreibung hat höchstens {count} Zeichen.',
+      many: 'Eine Versionsbeschreibung hat höchstens {count} Zeichen.',
+    },
+    more: 'Ganze Beschreibung zeigen',
+    less: 'Weniger zeigen',
+  },
   named: 'Benannte Versionen',
   auto: {
     heading: 'Automatische Versionen ({count})',

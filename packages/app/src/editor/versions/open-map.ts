@@ -1,5 +1,9 @@
-import { nextVersionLabel, sameVersionLabel } from '@open-northland/editor/io';
-import { MAX_VERSION_LABEL_CHARS, mapVersion } from '@open-northland/map-format';
+import { nextVersionLabel, sameVersionLabel, type VersionName, versionName } from '@open-northland/editor/io';
+import {
+  MAX_VERSION_DESCRIPTION_CHARS,
+  MAX_VERSION_LABEL_CHARS,
+  mapVersion,
+} from '@open-northland/map-format';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import type { MapSaver } from '../save/saver.js';
@@ -71,17 +75,26 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
     (await stored.list()).filter(
       (version) => version.kind === 'manual' && sameVersionLabel(version.label, label),
     );
-  const replaced = async (label: string): Promise<readonly MapVersionEntry[]> => {
-    const held = await sameLabel(label);
+  const replaced = async (name: VersionName): Promise<readonly MapVersionEntry[]> => {
+    const held = await sameLabel(name.label);
     const revision = saver.storedIdentity?.revision;
+    const description = name.description ?? null;
     // The save would write nothing and answer with that version, as the save worker does.
-    const unchanged = !saver.unsaved && held.some((version) => version.revision === revision);
+    const unchanged =
+      !saver.unsaved &&
+      held.some((version) => version.revision === revision && version.description === description);
     return unchanged ? [] : held;
   };
-  const named = async (label: string, replace: boolean): Promise<NameOutcome> => {
-    const trimmed = label.trim();
-    if (trimmed.length === 0 || trimmed.length > MAX_VERSION_LABEL_CHARS) return { kind: 'badLabel' };
-    const outcome = await saver.nameVersion(trimmed);
+  const named = async (given: VersionName, replace: boolean): Promise<NameOutcome> => {
+    const name = versionName(given.label, given.description ?? '');
+    const { label, description = '' } = name;
+    if (
+      label.length === 0 ||
+      label.length > MAX_VERSION_LABEL_CHARS ||
+      description.length > MAX_VERSION_DESCRIPTION_CHARS
+    )
+      return { kind: 'badName' };
+    const outcome = await saver.nameVersion(name);
     if (!outcome.saved) return { kind: 'notSaved', failure: outcome.failure };
     const put = outcome.named ?? { kind: 'failed', message: 'the save kept no version' };
     if (put.kind !== 'made') return { kind: 'notKept', put };
@@ -90,7 +103,7 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
     // Only now that the new version is kept do the old ones go, so a failure never leaves neither.
     let removed = true;
     try {
-      for (const old of await sameLabel(trimmed)) {
+      for (const old of await sameLabel(label)) {
         if (old.name !== version.name && (await deps.versions.remove(saver.mapId, old.name)) === 'failed')
           removed = false;
       }
@@ -117,7 +130,7 @@ export function createOpenMapVersions(deps: OpenMapVersionsDeps): OpenMapVersion
         return nextVersionLabel(newest?.label ?? null);
       },
       replaced,
-      name: (label, replace) => told(named(label, replace)),
+      name: (name, replace) => told(named(name, replace)),
     },
     restore: restored,
     dispose() {

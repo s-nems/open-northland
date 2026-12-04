@@ -11,6 +11,7 @@ function version(name: string, at: number, mapFormat: number, manual = false): M
     name,
     madeAt: at * 60_000,
     label: null,
+    description: null,
     revision: at,
     savedAt: null,
     release: '0.9.0',

@@ -11,10 +11,15 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+/* The label and „Zapisz wersję” on one line, the description under both. */
 .on-hud .editor-versions__name {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
+}
+.on-hud .editor-versions__described {
+  grid-column: 1 / -1;
 }
 .on-hud .editor-versions__caption {
   display: flex;
@@ -25,8 +30,12 @@
   color: var(--text-dim);
   font-size: 13px;
 }
-.on-hud .editor-versions__input {
+.on-hud :is(.editor-versions__input, .editor-versions__description-field) {
   width: 100%;
+}
+.on-hud .editor-versions__description-field {
+  max-height: 40vh;
+  resize: vertical;
 }
 .on-hud .editor-versions__lists {
   display: flex;
@@ -108,6 +117,32 @@
   color: var(--muted);
   font-size: 13px;
   line-height: 1.35;
+}
+/* A named version's description keeps the author's line breaks and shows its first three lines until
+   it is opened whole. */
+.on-hud .editor-version__description {
+  display: -webkit-box;
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.on-hud .editor-version__description--whole {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+.on-hud .editor-version__more {
+  min-height: 0;
+  font-size: 13px;
+}
+.on-hud .editor-version__more[hidden] {
+  display: none;
 }
 .on-hud .editor-version__actions {
   display: flex;

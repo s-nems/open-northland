@@ -8,6 +8,7 @@ import {
   saveMap,
   storedMapOf,
   storedTexts,
+  type VersionName,
 } from '@open-northland/editor/io';
 import { changed, type DocumentRef, editedRefs, type MapContent } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
@@ -246,9 +247,9 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
   if (lost) session.versionLost = false;
   return {
     ...savedAs(order.id, written !== null, stored),
-    ...(order.label === undefined
+    ...(order.versionName === undefined
       ? {}
-      : { named: await namedVersion(session.save, stored, order.label, deps.now()) }),
+      : { named: await namedVersion(session.save, stored, order.versionName, deps.now()) }),
     ...(lost ? { sessionVersionLost: true as const } : {}),
   };
 }
@@ -267,19 +268,23 @@ async function keptVersion(
   }
 }
 
-/** Keeps the map `stored` holds as the version named `label`. A named version of that label at the
- *  stored revision already holds it, as when the same label is named again with no change since: it
- *  answers, and no second copy is stored. Never rejects. */
+/** Keeps the map `stored` holds as the version named `name`. A named version of that label and
+ *  description at the stored revision already holds it, as when the same name is given again with no
+ *  change since: it answers, and no second copy is stored. Never rejects. */
 async function namedVersion(
   save: SaveStore,
   stored: Stored,
-  label: string,
+  name: VersionName,
   madeAt: number,
 ): Promise<VersionPut> {
   const revision = metaRevision(stored.saved);
   try {
     const held = (await save.versions.list(stored.record.mapId)).find(
-      (version) => version.kind === 'manual' && version.label === label && version.revision === revision,
+      (version) =>
+        version.kind === 'manual' &&
+        version.label === name.label &&
+        version.description === (name.description ?? null) &&
+        version.revision === revision,
     );
     if (held !== undefined) return { kind: 'made', version: held };
   } catch (error) {
@@ -412,7 +417,7 @@ async function write(
       assetFile: (id: AssetId) => order.assets.get(id),
       content: session.content,
       ...(preview === null ? {} : { preview }),
-      ...(order.label === undefined ? {} : { label: order.label }),
+      ...(order.versionName === undefined ? {} : { named: order.versionName }),
       ...(taken === undefined ? {} : { taken }),
     }),
   );

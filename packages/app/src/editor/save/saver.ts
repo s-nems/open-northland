@@ -1,7 +1,7 @@
 import type { AssetId } from '@open-northland/data';
 import { markKey } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
+import type { CopyStamp, SaveStamp, VersionName } from '@open-northland/editor/io';
 import {
   type CatalogueText,
   changesOf,
@@ -116,9 +116,9 @@ export interface MapSaver {
   /** Saves the map over its stored version in the bin, which takes it out of the bin; a plain save
    *  refuses a map somebody moved there. */
   restoreAndSave(): Promise<SaveOutcome>;
-  /** Saves the map with version `label` given at the revision the save writes, then keeps the stored
+  /** Saves the map with version `name` given at the revision the save writes, then keeps the stored
    *  map as that named version (`named`). Naming takes no step of the history: no undo takes it back. */
-  nameVersion(label: string): Promise<SaveOutcome>;
+  nameVersion(name: VersionName): Promise<SaveOutcome>;
   /** The map as it is open now in one zip, as a save of it now would leave the store, which it does
    *  not write: the stored map itself once a save stored every change; or the file of a picture or
    *  recording it lists that the editor lacks, or a failure. */
@@ -359,7 +359,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     copy: CopyStamp | undefined,
     at: number,
     state: object | undefined,
-    label: string | undefined,
+    versionName: VersionName | undefined,
   ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const posted = changes();
@@ -374,7 +374,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       stamp,
       ...(copy === undefined ? {} : { copy }),
       ...(kind === 'restore' ? { restore: true } : {}),
-      ...(label === undefined ? {} : { label }),
+      ...(versionName === undefined ? {} : { versionName }),
       ...(preview === null ? {} : { preview }),
     });
     if (response.kind !== 'saved') {
@@ -427,9 +427,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       });
     return undefined;
   };
-  const start = (kind: SaveKind, copy?: CopyStamp, label?: string): Promise<SaveOutcome> => {
+  const start = (kind: SaveKind, copy?: CopyStamp, versionName?: VersionName): Promise<SaveOutcome> => {
     const last = newest[kind];
-    // Each naming is its own: another label is never answered by the save of the one before.
+    // Each naming is its own: another version name is never answered by the save of the one before.
     if (kind !== 'name' && last !== null && (last.at === null || last.at === model.generation))
       return last.outcome;
     let at: number | null = null;
@@ -438,7 +438,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       // A worker started now takes the map as it stands, before the changes are read.
       connected();
       at = model.generation;
-      return run(kind, stamp, at, deps.history?.state, label);
+      return run(kind, stamp, at, deps.history?.state, versionName);
     };
     const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
       asked -= 1;
@@ -493,7 +493,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     save: () => start('plain'),
     saveCopy: (copy) => start('copy', copy),
     restoreAndSave: () => start('restore'),
-    nameVersion: (label) => start('name', undefined, label),
+    nameVersion: (name) => start('name', undefined, name),
     storePreview() {
       const stored = queue.then(storePreview);
       queue = stored.catch(() => undefined);

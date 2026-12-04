@@ -16,9 +16,22 @@ import {
 } from '../../content/map-source/storage.js';
 import { type MapVersionStore, newestFirst } from './store.js';
 
-/** The layout of a stored version's record. A reader lists this one; a record of another stays
- *  stored, unlisted, and leaves only with its map. */
-const VERSION_RECORD_VERSION = 1;
+/** The layout of a stored version's record. A reader lists this one and an older one lifted through
+ *  `VERSION_RECORD_STEPS`; a record of another stays stored, unlisted, and leaves only with its map. */
+const VERSION_RECORD_VERSION = 2;
+
+/** One step: a stored record's entry of layout `from`, as JSON, in the layout of `from + 1`. */
+interface VersionRecordStep {
+  readonly from: number;
+  readonly lift: (entry: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+}
+
+/** The step from each older layout, oldest first: a bump of `VERSION_RECORD_VERSION` adds the one
+ *  from the layout before. */
+const VERSION_RECORD_STEPS: readonly VersionRecordStep[] = [
+  // Layout 2 holds the description given with the label; no map of layout 1's builds held one.
+  { from: 1, lift: (entry) => ({ ...entry, description: null }) },
+];
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -30,10 +43,25 @@ const orNull = <T>(value: unknown, is: (value: unknown) => value is T): T | null
   value === null ? null : is(value) ? value : undefined;
 const isText = (value: unknown): value is string => typeof value === 'string';
 
-/** The entry a stored record holds, or null for a record of another layout or not well formed. */
+/** The entry of `raw`, a stored record, lifted to this layout; null for a newer layout, one no step
+ *  lifts, or a record that holds no entry. */
+function liftedEntry(raw: unknown): Readonly<Record<string, unknown>> | null {
+  if (!isRecord(raw) || !isCount(raw.version) || raw.version > VERSION_RECORD_VERSION || !isRecord(raw.entry))
+    return null;
+  let entry: Readonly<Record<string, unknown>> = raw.entry;
+  for (let from = raw.version; from < VERSION_RECORD_VERSION; from++) {
+    const step = VERSION_RECORD_STEPS.find((each) => each.from === from);
+    if (step === undefined) return null;
+    entry = step.lift(entry);
+  }
+  return entry;
+}
+
+/** The entry a stored record holds, lifted from an older layout; null for a record of a layout this
+ *  build does not read, or one not well formed. */
 function storedEntry(raw: unknown): MapVersionEntry | null {
-  if (!isRecord(raw) || raw.version !== VERSION_RECORD_VERSION || !isRecord(raw.entry)) return null;
-  const { entry } = raw;
+  const entry = liftedEntry(raw);
+  if (entry === null) return null;
   const kind =
     entry.kind === 'manual'
       ? ({ kind: 'manual' } as const)
@@ -41,12 +69,14 @@ function storedEntry(raw: unknown): MapVersionEntry | null {
         ? ({ kind: 'auto', reason: entry.reason } as const)
         : null;
   const label = orNull(entry.label, isText);
+  const description = orNull(entry.description, isText);
   const revision = orNull(entry.revision, isCount);
   const savedAt = orNull(entry.savedAt, isCount);
   const { name, madeAt, size, release, mapFormat } = entry;
   if (
     kind === null ||
     label === undefined ||
+    description === undefined ||
     revision === undefined ||
     savedAt === undefined ||
     typeof name !== 'string' ||
@@ -56,7 +86,7 @@ function storedEntry(raw: unknown): MapVersionEntry | null {
     !isCount(mapFormat)
   )
     return null;
-  return { ...kind, name, label, revision, savedAt, release, mapFormat, madeAt, size };
+  return { ...kind, name, label, description, revision, savedAt, release, mapFormat, madeAt, size };
 }
 
 /** The names a map's versions are stored under, from their `[mapId, name]` keys. */

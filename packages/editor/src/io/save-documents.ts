@@ -19,6 +19,7 @@ import {
   scopeOf,
   writeEditorDocument,
 } from '../model/index.js';
+import { namesUnchanged, type VersionName } from './versions.js';
 
 type Identity = MetaDocument['identity'];
 
@@ -28,11 +29,11 @@ const nextRevision = (identity: Identity, taken = 0): number =>
   Math.min(Math.max(identity.revision, taken) + 1, MAX_REVISION);
 
 /** The identity a save writes over `identity`: the next revision past `taken`, saved at `stamp`, and
- *  with `label` the version named at that revision; without one the version `identity` names stays. */
+ *  with `named` the version named at that revision; without one the version `identity` names stays. */
 function identityAfter(
   identity: Identity,
   stamp: SaveStamp,
-  label: string | undefined,
+  named: VersionName | undefined,
   taken: number | undefined,
 ): Identity {
   const revision = nextRevision(identity, taken);
@@ -40,13 +41,9 @@ function identityAfter(
     ...identity,
     revision,
     saved: stamp,
-    ...(label === undefined ? {} : { version: { label, revision } }),
+    ...(named === undefined ? {} : { version: { ...named, revision } }),
   };
 }
-
-/** Whether `identity` already names version `label` and holds no change since it was named. */
-const namesUnchanged = (identity: Identity, label: string): boolean =>
-  identity.version?.label === label && identity.version.revision === identity.revision;
 
 /** A map's documents as its store serves them, in the shapes `MapFiles` carries them; a document the
  *  store lacks is absent. Its meta document holds the map's identity. */
@@ -81,8 +78,8 @@ interface DocumentsSave {
  * and keeps the revision, so an edit undone before the save costs no write. Only the
  * candidates are written out, a terrain through a pass over its lanes; over a `lifted` map a save
  * that writes anything writes every document. The identity is the stored meta document's: the
- * model's lends every other field. A `label` names a version at the revision the save writes, which
- * writes the meta document unless the stored identity names that label with no change since. A
+ * model's lends every other field. A `named` version is given at the revision the save writes, which
+ * writes the meta document unless the stored identity names it, description too, with no change since. A
  * `taken` revision is one other documents already went out at: the save writes past it.
  */
 export function saveDocuments(
@@ -90,7 +87,7 @@ export function saveDocuments(
   edited: Iterable<DocumentRef>,
   stored: StoredMap,
   stamp: SaveStamp,
-  label?: string,
+  named?: VersionName,
   taken?: number,
 ): DocumentsSave {
   const writes: DocumentWrite[] = [];
@@ -110,9 +107,9 @@ export function saveDocuments(
     if (text !== storedText(stored, ref)) writes.push({ ...ref, text });
   }
   const withEditor = (list: DocumentWrite[]): DocumentWrite[] => (editor === null ? list : [...list, editor]);
-  const named = label !== undefined && !namesUnchanged(storedIdentity(stored), label);
+  const naming = named !== undefined && !namesUnchanged(storedIdentity(stored), named);
   const unchanged =
-    !named &&
+    !naming &&
     writes.length === 0 &&
     (!metaEdited || metaText(map, storedIdentity(stored)) === stored.documents.meta);
   if (unchanged) {
@@ -121,11 +118,11 @@ export function saveDocuments(
       ? { writes: only, stored }
       : { writes: only, stored: storedAfter(stored, only, map) };
   }
-  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, label, taken);
+  if (stored.lifted === true) return rewrittenDocuments(map, stored, stamp, named, taken);
   writes.push({
     subMap: null,
     document: 'meta',
-    text: metaText(map, identityAfter(storedIdentity(stored), stamp, label, taken)),
+    text: metaText(map, identityAfter(storedIdentity(stored), stamp, named, taken)),
   });
   const all = withEditor(writes);
   return { writes: all, stored: storedAfter(stored, all, map) };
@@ -134,18 +131,18 @@ export function saveDocuments(
 /**
  * What the first save of `map` writes, into a store that holds nothing of it: every document, the
  * meta document with the map's own identity, past a `taken` revision, `stamp` as its saved time and
- * `label` as a version named at its revision.
+ * `named` as a version named at its revision.
  */
 export function newMapDocuments(
   map: MapContent,
   stamp: SaveStamp,
-  label?: string,
+  named?: VersionName,
   taken?: number,
 ): DocumentsSave {
   const { identity } = map.meta;
   const revision =
     taken === undefined ? identity.revision : Math.min(Math.max(identity.revision, taken + 1), MAX_REVISION);
-  const version = label === undefined ? {} : { version: { label, revision } };
+  const version = named === undefined ? {} : { version: { ...named, revision } };
   return everyDocument(map, { ...identity, revision, saved: stamp, ...version });
 }
 
@@ -155,10 +152,10 @@ export function rewrittenDocuments(
   map: MapContent,
   stored: StoredMap,
   stamp: SaveStamp,
-  label?: string,
+  named?: VersionName,
   taken?: number,
 ): DocumentsSave {
-  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, label, taken));
+  return everyDocument(map, identityAfter(storedIdentity(stored), stamp, named, taken));
 }
 
 /** Every document of `map` written out, the meta document under `identity`, and the editor's. */

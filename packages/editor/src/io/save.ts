@@ -36,6 +36,7 @@ import {
   saveDocuments,
   storedIdentity,
 } from './save-documents.js';
+import type { VersionName } from './versions.js';
 
 /** A map as its store holds it between two saves. */
 export interface SavedMap {
@@ -73,8 +74,8 @@ export interface MapSaveDeps {
   /** A picture of the main map's terrain, which the game's lists show for a map without a picture of
    *  its own; absent to keep the stored one. */
   readonly preview?: MapAssetFile;
-  /** The label of a version this save names (`identity.version`), given at the revision it writes. */
-  readonly label?: string;
+  /** The version this save names (`identity.version`), given at the revision it writes. */
+  readonly named?: VersionName;
   /** A revision other documents of the map already went out at, in a file the store never held: the
    *  save writes past it, so two contents never share a revision. */
   readonly taken?: number;
@@ -100,8 +101,8 @@ export function saveMap(
 ): MapSave | null {
   const documents =
     last === null
-      ? newMapDocuments(map, deps.stamp, deps.label, deps.taken)
-      : saveDocuments(map, edited, last.stored, deps.stamp, deps.label, deps.taken);
+      ? newMapDocuments(map, deps.stamp, deps.named, deps.taken)
+      : saveDocuments(map, edited, last.stored, deps.stamp, deps.named, deps.taken);
   const kept = new Set<MapFileSuffix>();
   const assets = new Map<MapFileSuffix, Uint8Array>();
   for (const asset of map.meta.assets) {
@@ -123,7 +124,7 @@ export function saveMap(
   // A save that writes only files still leaves no map in two formats.
   const { writes, stored } =
     documents.writes.length === 0 && last?.stored.lifted === true
-      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.label, deps.taken)
+      ? rewrittenDocuments(map, last.stored, deps.stamp, deps.named, deps.taken)
       : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =

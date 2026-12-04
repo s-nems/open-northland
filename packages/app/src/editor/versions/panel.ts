@@ -1,9 +1,11 @@
-import { MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
+import { type VersionName, versionName } from '@open-northland/editor/io';
+import { MAX_VERSION_DESCRIPTION_CHARS, MAX_VERSION_LABEL_CHARS } from '@open-northland/map-format';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import {
   button,
   element,
   isDisabled,
+  setClass,
   setDisabled,
   setHidden,
   setTip,
@@ -19,8 +21,8 @@ import {
   asMapFailureText,
   beforeRestoreVersion,
   currentLine,
-  labelProblem,
   nameOutcomeText,
+  nameProblem,
   type PanelWords,
   replaceQuestion,
   restoredNotice,
@@ -36,6 +38,8 @@ import './versions.css';
 /** The window's and a question's widths in design px: editor design values. */
 const PANEL_WIDTH = 760;
 const QUESTION_WIDTH = 520;
+/** The lines the description field shows before it scrolls: an editor design value. */
+const DESCRIPTION_ROWS = 3;
 
 export interface VersionsPanelDeps {
   readonly words: EditorMessages;
@@ -57,6 +61,12 @@ export interface VersionsPanelDeps {
   readonly say: (text: string) => void;
   /** Told once the panel closed, to give the keyboard back. */
   readonly closed: () => void;
+}
+
+/** The naming form's two fields: the label and the description. */
+interface NamingFields {
+  readonly input: HTMLInputElement;
+  readonly described: HTMLTextAreaElement;
 }
 
 export interface VersionsPanel {
@@ -91,6 +101,8 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   let busy = false;
   /** The working copy as last listed, which a restore's question reads. */
   let working: WorkingCopy | null = null;
+  /** The named versions whose whole description shows, by name, which lasts while the panel is open. */
+  const expanded = new Set<string>();
 
   const toast = (text: string, actions?: ToastActions): void => {
     if (toasts === null) deps.say(text);
@@ -111,6 +123,7 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
         toasts?.dispose();
         toasts = null;
         dialog = null;
+        expanded.clear();
         deps.closed();
       },
     });
@@ -138,7 +151,8 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
   }
   type Parts = ReturnType<typeof buildParts>;
 
-  /** „Nazwa wersji” and „Zapisz wersję”, the field holding the next label, and the note under them. */
+  /** „Nazwa wersji” with the field holding the next label, „Zapisz wersję”, „Opis” under them and the
+   *  note under the form. */
   function namingForm(naming: VersionNaming): readonly HTMLElement[] {
     const form = element('form', 'editor-versions__name');
     const caption = element('label', 'editor-versions__caption');
@@ -152,13 +166,30 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     name.type = 'submit';
     write(name, own.name.action);
     setTip(name, own.name.tip);
+    const describedCaption = element('label', 'editor-versions__caption editor-versions__described');
+    const describedText = element('span', '');
+    write(describedText, own.description.label);
+    const described = element('textarea', 'editor-textfield editor-versions__description-field');
+    described.rows = DESCRIPTION_ROWS;
+    described.maxLength = MAX_VERSION_DESCRIPTION_CHARS;
+    described.spellcheck = false;
+    described.placeholder = own.description.placeholder;
+    describedCaption.append(describedText, described);
+    const fields = { input, described };
     const note = createNote();
-    form.append(caption, name);
+    form.append(caption, name, describedCaption);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!isDisabled(name)) void nameVersion(naming, input, note);
+      if (!isDisabled(name)) void nameVersion(naming, fields, note);
     });
-    input.addEventListener('input', () => setHidden(note.element, true));
+    // A line break is the description's own Enter; with Ctrl or ⌘ it saves, as „Zapisz wersję” does.
+    described.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      form.requestSubmit();
+    });
+    for (const field of [input, described])
+      field.addEventListener('input', () => setHidden(note.element, true));
     void naming.suggestNextLabel().then((label) => {
       if (input.value === '') input.value = label;
     });
@@ -178,6 +209,7 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     write(parts.current, currentLine(working.version, own));
     const shown = versionList(entries, own, tag, working);
     parts.lists.replaceChildren(...sections(shown));
+    clampDescriptions(parts.lists);
     write(parts.total, shown.total ?? '');
     setHidden(parts.total, shown.total === null);
   }
@@ -225,6 +257,7 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     }
     const facts = noteLine(row.facts, 'editor-version__facts');
     head.append(facts);
+    if (row.description !== null) head.append(...descriptionParts(row.name, row.description));
     const actions = element('div', 'editor-version__actions');
     const action = (
       label: string,
@@ -252,6 +285,36 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     return root;
   }
 
+  /** A named version's description, its first lines alone until „Pokaż cały opis” shows the rest; the
+   *  button shows only once the text runs past those lines (`clampDescriptions`). */
+  function descriptionParts(name: string, description: string): readonly HTMLElement[] {
+    const text = noteLine(description, 'editor-version__description');
+    const toggle = button('editor-link editor-version__more');
+    const shown = (): void => {
+      const whole = expanded.has(name);
+      setClass(text, 'editor-version__description--whole', whole);
+      write(toggle, whole ? own.description.less : own.description.more);
+      toggle.setAttribute('aria-expanded', String(whole));
+    };
+    toggle.addEventListener('click', () => {
+      if (!expanded.delete(name)) expanded.add(name);
+      shown();
+    });
+    shown();
+    setHidden(toggle, true);
+    return [text, toggle];
+  }
+
+  /** Shows the toggle of each description in `lists` that its first lines do not hold whole. */
+  function clampDescriptions(lists: HTMLElement): void {
+    for (const text of lists.querySelectorAll<HTMLElement>('.editor-version__description')) {
+      const toggle = text.nextElementSibling;
+      if (!(toggle instanceof HTMLButtonElement)) continue;
+      const clipped = text.scrollHeight > text.clientHeight;
+      setHidden(toggle, !clipped && !text.classList.contains('editor-version__description--whole'));
+    }
+  }
+
   /** Runs `work` with the other buttons held; whatever it says goes in a toast. */
   async function running(work: () => Promise<string | null>): Promise<void> {
     if (busy) return;
@@ -264,55 +327,57 @@ export function createVersionsPanel(deps: VersionsPanelDeps): VersionsPanel {
     }
   }
 
-  /** Saves version `label`, after asking where that replaces the named versions of its label; a
-   *  cancel leaves the field as it was. */
+  /** Saves the version the fields name, after asking where that replaces the named versions of its
+   *  label; a cancel leaves the fields as they were. */
   async function nameVersion(
     naming: VersionNaming,
-    input: HTMLInputElement,
+    fields: NamingFields,
     note: ReturnType<typeof createNote>,
   ): Promise<void> {
-    const label = input.value;
-    const problem = labelProblem(label, own, tag);
+    const name = versionName(fields.input.value, fields.described.value);
+    const problem = nameProblem(name, own, tag);
     if (problem !== null) {
       note.say(problem);
       return;
     }
     let replaced: readonly MapVersionEntry[];
     try {
-      replaced = await naming.replaced(label);
+      replaced = await naming.replaced(name);
     } catch {
       note.say(own.unavailable);
       return;
     }
     if (replaced.length === 0) {
-      await saveVersion(naming, label, false, input, note);
+      await saveVersion(naming, name, false, fields, note);
       return;
     }
-    const question = replaceQuestion(label, replaced, own, tag);
+    const question = replaceQuestion(name.label, replaced, own, tag);
     ask(
       question.title,
       question.lines,
       own.replace.confirm,
-      () => void saveVersion(naming, label, true, input, note),
+      () => void saveVersion(naming, name, true, fields, note),
       true,
-      () => input.focus(),
+      () => fields.input.focus(),
     );
   }
 
+  /** Saves version `name`; once it is kept, the fields hold the next label and no description. */
   async function saveVersion(
     naming: VersionNaming,
-    label: string,
+    name: VersionName,
     replace: boolean,
-    input: HTMLInputElement,
+    fields: NamingFields,
     note: ReturnType<typeof createNote>,
   ): Promise<void> {
     await running(async () => {
-      const ended = nameOutcomeText(await naming.name(label, replace), label, panelWords, tag, deps.trash);
+      const ended = nameOutcomeText(await naming.name(name, replace), name, panelWords, tag, deps.trash);
       if (!ended.kept) {
         note.say(ended.text);
         return null;
       }
-      input.value = await naming.suggestNextLabel();
+      fields.described.value = '';
+      fields.input.value = await naming.suggestNextLabel();
       return ended.text;
     });
   }

@@ -187,7 +187,7 @@ describe('saving a map', () => {
   it('lists the version the stored map names, changed once a later save writes', () => {
     const { model, first } = storedFixture();
     expect(first.index.version).toBeUndefined();
-    const named = saved(saveMap(model, [], first.saved, { ...DEPS, label: '4.0' }));
+    const named = saved(saveMap(model, [], first.saved, { ...DEPS, named: { label: '4.0' } }));
     expect(named.index.version).toEqual({ label: '4.0', changed: false });
     const since = model.generation;
     raise(model, null, 30);

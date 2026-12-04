@@ -1,5 +1,5 @@
 import type { AssetId } from '@open-northland/data';
-import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
+import type { CopyStamp, SaveStamp, VersionName } from '@open-northland/editor/io';
 import type { MapContent, PostedChange } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import type { LoweringRows, MapAssetFile, MapContentNames, MetaDocument } from '@open-northland/map-format';
@@ -73,9 +73,9 @@ export type SaveRequest =
       readonly copy?: CopyStamp;
       /** Set to write over the stored map in the bin, which takes it out of the bin. */
       readonly restore?: true;
-      /** Set to name a version: the label is written at the revision of this save, and the stored map
-       *  is then kept as a named version. */
-      readonly label?: string;
+      /** Set to name a version: its label and description are written at the revision of this save,
+       *  and the stored map is then kept as a named version. */
+      readonly versionName?: VersionName;
       /** The main map's terrain as the game's lists show it, its pixels transferred; absent to keep
        *  the stored one. */
       readonly preview?: RgbaImage;

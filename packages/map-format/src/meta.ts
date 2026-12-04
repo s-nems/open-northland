@@ -26,6 +26,9 @@ export const MAX_DESCRIPTION_CHARS = 4096;
 /** The longest source folder or archive path a converted original names. */
 export const MAX_SOURCE_FOLDER_CHARS = 1024;
 export { MAX_VERSION_LABEL_CHARS };
+/** The longest description an author gives a version, in characters: an editor design value, room for
+ *  a changelog. */
+export const MAX_VERSION_DESCRIPTION_CHARS = 2000;
 
 /** The game's version string. */
 export const Release = z.string().regex(RELEASE_PATTERN);
@@ -111,10 +114,15 @@ export const MetaShape = z
         revision: Revision,
         created: Stamp.optional(),
         saved: Stamp.optional(),
-        /** The author's name for a version of the map and the revision it was given at; a later
-         *  revision holds changes made since. Shown, never branched on. */
+        /** The author's name for a version of the map, the description given with it, line breaks
+         *  kept, and the revision it was given at; a later revision holds changes made since. Shown,
+         *  never branched on. */
         version: z
-          .strictObject({ label: z.string().min(1).max(MAX_VERSION_LABEL_CHARS), revision: Revision })
+          .strictObject({
+            label: z.string().min(1).max(MAX_VERSION_LABEL_CHARS),
+            description: z.string().min(1).max(MAX_VERSION_DESCRIPTION_CHARS).optional(),
+            revision: Revision,
+          })
           .optional(),
       })
       .refine((identity) => (identity.version?.revision ?? identity.revision) <= identity.revision, {

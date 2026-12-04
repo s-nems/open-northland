@@ -119,6 +119,7 @@ export const DRAFT: CorpusMap = {
       revision: 2,
       created: { release: '0.9.0', at: '2026-12-01T09:00:00Z' },
       saved: { release: '0.9.0', at: '2026-12-01T09:30:00Z' },
+      version: { label: '0.1', revision: 1 },
     },
     title: { pol: 'Szkic' },
     language: 'pol',

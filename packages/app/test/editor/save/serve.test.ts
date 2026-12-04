@@ -94,16 +94,21 @@ describe("the editor's versions of the open map", () => {
   it('names a version at the revision of its save and keeps the stored map as it', async () => {
     const { open, model, kept, storage } = await storedCopy();
     const saver = saverOf(model, true, () => directLink(open));
-    const outcome = await saver.nameVersion('4.0');
+    const description = 'Nowe drogi.\nMniej wilków.';
+    const outcome = await saver.nameVersion({ label: '4.0', description });
     expect(outcome).toMatchObject({ saved: true, named: { kind: 'made', version: { kind: 'manual' } } });
     const { meta } = await storedMap(storage, COPY_ID);
-    expect(meta.identity).toMatchObject({ revision: 2, version: { label: '4.0', revision: 2 } });
+    expect(meta.identity).toMatchObject({ revision: 2, version: { label: '4.0', description, revision: 2 } });
     expect(mapVersion(meta)).toEqual({ label: '4.0', changed: false });
 
     const named = outcome.saved ? outcome.named : undefined;
     if (named?.kind !== 'made') throw new Error('no version was named');
-    expect(named.version).toMatchObject({ name: 'Dolina 4.0.zip', label: '4.0', revision: 2 });
-    expect((await versionOf(kept, named.version.name)).facts).toMatchObject({ label: '4.0', revision: 2 });
+    expect(named.version).toMatchObject({ name: 'Dolina 4.0.zip', label: '4.0', description, revision: 2 });
+    expect((await versionOf(kept, named.version.name)).facts).toMatchObject({
+      label: '4.0',
+      description,
+      revision: 2,
+    });
     // Naming wrote over the stored map, so the session's own version came first.
     expect((await kept.list(COPY_ID)).map((version) => version.kind)).toEqual(['manual', 'auto']);
 
@@ -116,8 +121,8 @@ describe("the editor's versions of the open map", () => {
   it('answers a label named again with no change since with the version it already keeps', async () => {
     const { open, model, kept } = await storedCopy();
     const saver = saverOf(model, true, () => directLink(open));
-    const first = await saver.nameVersion('4.0');
-    const again = await saver.nameVersion('4.0');
+    const first = await saver.nameVersion({ label: '4.0' });
+    const again = await saver.nameVersion({ label: '4.0' });
     expect(again).toMatchObject({
       saved: true,
       named: { kind: 'made', version: { name: 'Dolina 4.0.zip' } },

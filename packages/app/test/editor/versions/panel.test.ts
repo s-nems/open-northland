@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { VersionName } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createVersionsPanel } from '../../../src/editor/versions/panel.js';
@@ -11,6 +12,7 @@ const OLD_40: MapVersionEntry = {
   kind: 'manual',
   name: 'Dolina 4.0.zip',
   label: '4.0',
+  description: null,
   revision: 3,
   savedAt: null,
   release: '0.9.1',
@@ -34,15 +36,15 @@ afterEach(() => {
 
 /** The editor's panel over a map holding `OLD_40`, with the versions each save made. */
 function panelOf() {
-  const saves: { readonly label: string; readonly replace: boolean }[] = [];
+  const saves: { readonly name: VersionName; readonly replace: boolean }[] = [];
   const versions: MapVersions = {
     list: async () => [OLD_40],
     current: async () => ({ version: { label: '4.0', changed: true }, unsaved: true }),
     naming: {
       suggestNextLabel: async () => '4.1',
-      replaced: async (label) => (label.trim() === '4.0' ? [OLD_40] : []),
-      name: async (label, replace): Promise<NameOutcome> => {
-        saves.push({ label, replace });
+      replaced: async ({ label }) => (label === '4.0' ? [OLD_40] : []),
+      name: async (name, replace): Promise<NameOutcome> => {
+        saves.push({ name, replace });
         return { kind: replace ? 'replaced' : 'named', version: { ...OLD_40, name: 'Dolina 4.0 (2).zip' } };
       },
     },
@@ -66,10 +68,13 @@ function panelOf() {
   });
   panel.show();
   const input = document.querySelector<HTMLInputElement>('.editor-versions__input');
+  const described = document.querySelector<HTMLTextAreaElement>('.editor-versions__description-field');
   const form = document.querySelector<HTMLFormElement>('.editor-versions__name');
-  if (input === null || form === null) throw new Error('the panel has no field to save a version');
-  const save = async (label: string): Promise<void> => {
+  if (input === null || described === null || form === null)
+    throw new Error('the panel has no field to save a version');
+  const save = async (label: string, description = ''): Promise<void> => {
     input.value = label;
+    described.value = description;
     form.requestSubmit();
     await new Promise((resolve) => setTimeout(resolve));
   };
@@ -79,7 +84,7 @@ function panelOf() {
     );
   const press = (label: string): void =>
     [...(question()?.querySelectorAll('button') ?? [])].find((node) => node.textContent === label)?.click();
-  return { input, save, question, press, saves };
+  return { input, described, save, question, press, saves };
 }
 
 describe('saving a version in the editor', () => {
@@ -93,13 +98,17 @@ describe('saving a version in the editor', () => {
     await save('4.0');
     press(words.versions.replace.confirm);
     await new Promise((resolve) => setTimeout(resolve));
-    expect(saves).toEqual([{ label: '4.0', replace: true }]);
+    expect(saves).toEqual([{ name: { label: '4.0' }, replace: true }]);
   });
 
-  it('saves a new label without asking', async () => {
-    const { save, question, saves } = panelOf();
-    await save('4.1');
-    expect([question(), saves]).toEqual([undefined, [{ label: '4.1', replace: false }]]);
+  it('saves a new label without asking, its description trimmed, and then empties the description', async () => {
+    const { described, save, question, saves } = panelOf();
+    await save(' 4.1 ', '\n Nowe drogi.\r\nMniej wilków. \n');
+    expect([question(), saves]).toEqual([
+      undefined,
+      [{ name: { label: '4.1', description: 'Nowe drogi.\nMniej wilków.' }, replace: false }],
+    ]);
+    expect(described.value).toBe('');
   });
 });
 

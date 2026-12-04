@@ -13,6 +13,7 @@ const entry = (name: string, kind: 'manual' | 'auto', label: string | null): Map
   ...(kind === 'manual' ? { kind } : { kind, reason: 'session' }),
   name,
   label,
+  description: null,
   revision: 3,
   savedAt: null,
   release: '0.9.1',
@@ -46,7 +47,7 @@ function versionsOf(
         asked.push('save');
         return outcome();
       },
-      nameVersion: async (label) => {
+      nameVersion: async ({ label }) => {
         asked.push(`name ${label}`);
         return outcome();
       },
@@ -87,12 +88,14 @@ describe('the versions of the open map', () => {
 
   it('names a trimmed label and refuses one no map holds', async () => {
     const { versions, asked } = versionsOf([]);
-    expect(await versions.naming.name('  4.0 ', false)).toMatchObject({
+    expect(await versions.naming.name({ label: '  4.0 ' }, false)).toMatchObject({
       kind: 'named',
       version: { label: '4.0' },
     });
-    expect(await versions.naming.name('   ', false)).toEqual({ kind: 'badLabel' });
-    expect(await versions.naming.name('x'.repeat(65), false)).toEqual({ kind: 'badLabel' });
+    expect(await versions.naming.name({ label: '   ' }, false)).toEqual({ kind: 'badName' });
+    expect(await versions.naming.name({ label: 'x'.repeat(65) }, false)).toEqual({ kind: 'badName' });
+    const long = { label: '4.0', description: 'x'.repeat(2001) };
+    expect(await versions.naming.name(long, false)).toEqual({ kind: 'badName' });
     expect(asked).toEqual(['name 4.0']);
   });
 
@@ -165,34 +168,42 @@ describe('saving a version under a label a named version holds', () => {
   it('replaces every named version of the label, its spaces aside, and only with changes since', async () => {
     const listed = [OLD_40, entry('Dolina 4.1.zip', 'manual', '4.1'), entry('Auto/a.zip', 'auto', '4.0')];
     const at = (revision: number) => ({ revision, version: { label: '4.0', revision } });
-    expect(await versionsOf(listed, false, savedOutcome(), at(4)).versions.naming.replaced(' 4.0 ')).toEqual([
-      OLD_40,
-    ]);
-    expect(await versionsOf(listed, true, savedOutcome(), at(3)).versions.naming.replaced('4.0')).toEqual([
-      OLD_40,
-    ]);
+    expect(
+      await versionsOf(listed, false, savedOutcome(), at(4)).versions.naming.replaced({ label: ' 4.0 ' }),
+    ).toEqual([OLD_40]);
+    expect(
+      await versionsOf(listed, true, savedOutcome(), at(3)).versions.naming.replaced({ label: '4.0' }),
+    ).toEqual([OLD_40]);
     // Unchanged since that version: the save writes nothing and asks nothing.
-    expect(await versionsOf(listed, false, savedOutcome(), at(3)).versions.naming.replaced('4.0')).toEqual(
-      [],
-    );
-    expect(await versionsOf(listed).versions.naming.replaced('4.0 beta')).toEqual([]);
+    expect(
+      await versionsOf(listed, false, savedOutcome(), at(3)).versions.naming.replaced({ label: '4.0' }),
+    ).toEqual([]);
+    expect(await versionsOf(listed).versions.naming.replaced({ label: '4.0 beta' })).toEqual([]);
+    // The same label with another description is a save of its own, and replaces.
+    const described = { label: '4.0', description: 'Nowe drogi.' };
+    expect(
+      await versionsOf(listed, false, savedOutcome(), at(3)).versions.naming.replaced(described),
+    ).toEqual([OLD_40]);
   });
 
   it('keeps exactly one version of the label, holding the new content', async () => {
     const { versions, labelled } = shelfOf();
-    expect(await versions.naming.name('4.0', true)).toEqual({ kind: 'replaced', version: NEW_40 });
+    expect(await versions.naming.name({ label: '4.0' }, true)).toEqual({ kind: 'replaced', version: NEW_40 });
     expect(await labelled()).toEqual([NEW_ZIP]);
   });
 
   it('leaves the old version where the new one was not kept', async () => {
     const { versions, labelled } = shelfOf(false);
-    expect(await versions.naming.name('4.0', true)).toEqual({ kind: 'notKept', put: { kind: 'full' } });
+    expect(await versions.naming.name({ label: '4.0' }, true)).toEqual({
+      kind: 'notKept',
+      put: { kind: 'full' },
+    });
     expect(await labelled()).toEqual([OLD_ZIP]);
   });
 
   it('keeps both and says so where the old one cannot be removed', async () => {
     const { versions, labelled } = shelfOf(true, false);
-    expect(await versions.naming.name('4.0', true)).toEqual({ kind: 'oldKept', version: NEW_40 });
+    expect(await versions.naming.name({ label: '4.0' }, true)).toEqual({ kind: 'oldKept', version: NEW_40 });
     expect(await labelled()).toEqual([NEW_ZIP, OLD_ZIP]);
   });
 });

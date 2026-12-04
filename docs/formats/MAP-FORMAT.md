@@ -888,7 +888,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `header` | required | no `subMap` |
 | `identity.revision` | required | 1..2147483647 (`MAX_REVISION`); 1 on creation or a copy, kept by an import, +1 per save that changes a document, held at the maximum. A file exported with changes no save stored takes the next revision; a later save of other documents in the same editing session writes past it, so there two contents never share a revision; past a reload the editor no longer knows the export, and the comparison reports such copies `diverged` at an equal revision |
 | `identity.created`, `identity.saved` | none: exactly on a converted original | `{ release, at }`: release `[0-9A-Za-z.+-]{1,32}`, UTC instant `YYYY-MM-DDTHH:MM:SSZ` |
-| `identity.version` | none | `{ label, revision }`: the author's name for a version of the map (`"4.0"`), 1..64 characters (`MAX_VERSION_LABEL_CHARS`), and the `identity.revision` it was given at, at most the map's |
+| `identity.version` | none | `{ label, description?, revision }`: the author's name for a version of the map (`"4.0"`), 1..64 characters (`MAX_VERSION_LABEL_CHARS`); a description given with it, such as a changelog, 1..2000 characters with line breaks (`MAX_VERSION_DESCRIPTION_CHARS`); and the `identity.revision` it was given at, at most the map's |
 | `title` | required | `MapText`, each 1..256 characters |
 | `description` | none | `MapText`, each 1..4096 characters |
 | `author` | none | `{ name }`, 1..64 characters, never contact data |
@@ -911,12 +911,13 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 - A map past its version's revision changed since the label was given and shows as "4.0 + changes"
   (`mapVersion`). A copy under a new id starts without a version; the converters write none. A
   network room shows the version of its creator's copy (`mapVersion` in [NETWORK.md](../NETWORK.md#maps)).
-- Naming a version is a save: it writes the meta document at the next revision with the label given
-  at that revision, and writes nothing when the map already holds that label unchanged. Later saves
-  keep the version as it is.
+- Naming a version is a save: it writes the meta document at the next revision with the label and
+  description given at that revision, and writes nothing when the map already holds both unchanged.
+  Later saves keep the version as it is.
 - A restore of a version takes one past the higher of the map's and the version's revision. A label
-  given at the version's own revision is given again at the new one; one given earlier keeps its
-  distance behind the new revision, so the map still shows "label + changes" (`restoredIdentity`).
+  given at the version's own revision is given again at the new one, with its description; one given
+  earlier keeps its distance behind the new revision, so the map still shows "label + changes"
+  (`restoredIdentity`).
 - The game plays a map whose `language` it does not know; the editor does not open it. A `title`,
   `description`, sub-map or mode text missing in `language` warns.
 - `header.format` and `identity.saved.release` form the version envelope ("Migration").

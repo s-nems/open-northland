@@ -46,6 +46,7 @@ describe("a version's file name", () => {
       reason: 'session',
       name: 'Auto/2026-12-03 14-05 session.zip',
       label: '4.0',
+      description: null,
       revision: 9,
       savedAt: null,
       release: '0.9.0',
@@ -77,7 +78,7 @@ describe("a version's file name", () => {
 });
 
 describe('what a version zip says of itself', () => {
-  it('reads label, revision, saved time, release and format from the meta document alone', async () => {
+  it('reads label, description, revision, saved time, release and format from the meta document alone', async () => {
     const facts = await mapZipVersion(
       zipWithMeta({
         header: { document: 'meta', format: 1, map: MAP },
@@ -86,13 +87,14 @@ describe('what a version zip says of itself', () => {
         identity: {
           revision: 9,
           saved: { release: '0.9.0', at: '2026-12-03T14:05:00Z' },
-          version: { label: '4.0', revision: 8 },
+          version: { label: '4.0', description: 'Nowe drogi.\nMniej wilków.', revision: 8 },
         },
       }),
     );
     expect(facts).toEqual({
       mapId: MAP,
       label: '4.0',
+      description: 'Nowe drogi.\nMniej wilków.',
       revision: 9,
       savedAt: Date.UTC(2026, 11, 3, 14, 5),
       release: '0.9.0',
@@ -106,6 +108,7 @@ describe('what a version zip says of itself', () => {
     expect(newer).toEqual({
       mapId: MAP,
       label: null,
+      description: null,
       revision: null,
       savedAt: null,
       release: '',

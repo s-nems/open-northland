@@ -1,5 +1,5 @@
 import type { MapListedVersion } from '@open-northland/data';
-import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
+import type { CopyStamp, SaveStamp, VersionName } from '@open-northland/editor/io';
 import type { MetaDocument } from '@open-northland/map-format';
 import { type MapVersionEntry, versionFileName } from '@open-northland/map-import/map-versions';
 import type { LibraryClient } from '../library/client.js';
@@ -10,14 +10,14 @@ import type { RestoreFailure } from './restore.js';
 import type { MapVersionStore, VersionPut, VersionRemoval } from './store.js';
 
 /** How saving a version ended: kept, kept in place of the named versions of its label (`replaced`),
- *  kept while some of those could not be removed (`oldKept`), refused for a label no map holds, or
- *  the save or the keeping of its zip failed. A save that went through holds the label even when its
- *  zip was not kept: saving the same label again keeps it without another save. */
+ *  kept while some of those could not be removed (`oldKept`), refused for a label or description no
+ *  map holds, or the save or the keeping of its zip failed. A save that went through holds the name
+ *  even when its zip was not kept: saving the same name again keeps it without another save. */
 export type NameOutcome =
   | { readonly kind: 'named'; readonly version: MapVersionEntry }
   | { readonly kind: 'replaced'; readonly version: MapVersionEntry }
   | { readonly kind: 'oldKept'; readonly version: MapVersionEntry }
-  | { readonly kind: 'badLabel' }
+  | { readonly kind: 'badName' }
   | { readonly kind: 'notSaved'; readonly failure: SaveFailure }
   | { readonly kind: 'notKept'; readonly put: Exclude<VersionPut, { readonly kind: 'made' }> };
 
@@ -49,12 +49,13 @@ export interface VersionNaming {
   /** The label after the newest named version's, the first label without one (`nextVersionLabel`);
    *  empty where that label ends without a number. */
   suggestNextLabel(): Promise<string>;
-  /** The named versions a save under `label` would replace, the newest first: every one of that label
-   *  (`sameVersionLabel`), none where one of them already holds the stored map unchanged. */
-  replaced(label: string): Promise<readonly MapVersionEntry[]>;
-  /** Saves the map with `label`, trimmed, as its version, and keeps that save as a named version; with
-   *  `replace`, then removes the other named versions of that label, only once the new one is kept. */
-  name(label: string, replace: boolean): Promise<NameOutcome>;
+  /** The named versions a save under `name` would replace, the newest first: every one of its label
+   *  (`sameVersionLabel`), none where one of them already holds the stored map unchanged under that
+   *  description. */
+  replaced(name: VersionName): Promise<readonly MapVersionEntry[]>;
+  /** Saves the map with `name` (`versionName`) as its version, and keeps that save as a named version;
+   *  with `replace`, then removes the other named versions of its label, only once the new one is kept. */
+  name(name: VersionName, replace: boolean): Promise<NameOutcome>;
 }
 
 /** The versions of one map as the versions panel works with them, from the editor or „Moje mapy”. */

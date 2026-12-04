@@ -78,6 +78,7 @@
       "identity.created": "none",
       "identity.saved": "none",
       "identity.version": "none",
+      "identity.version.description": "none",
       "listing.campaignMission": "none",
       "listing.mode": "none",
       "listing.mode.description": "none",

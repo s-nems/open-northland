@@ -1,4 +1,8 @@
-import { MAX_VERSION_LABEL_CHARS, versionEnvelopeOf } from '@open-northland/map-format';
+import {
+  MAX_VERSION_DESCRIPTION_CHARS,
+  MAX_VERSION_LABEL_CHARS,
+  versionEnvelopeOf,
+} from '@open-northland/map-format';
 import { foldedFileName, safeFileStem } from './file-name.js';
 import { readMapZipMeta } from './map-zip.js';
 
@@ -17,6 +21,9 @@ export type VersionKind =
 export interface MapVersionFacts {
   /** The author's label (`identity.version.label`); null for a map given none. */
   readonly label: string | null;
+  /** The description given with the label (`identity.version.description`), line breaks kept; null
+   *  for a version given none. */
+  readonly description: string | null;
   /** `identity.revision`; null where the document holds none. */
   readonly revision: number | null;
   /** `identity.saved.at`, ms since the epoch; null where the document holds none. */
@@ -69,12 +76,19 @@ function versionFactsOf(meta: unknown): MapVersionFacts | null {
   if (envelope === null || !isRecord(meta)) return null;
   const identity = isRecord(meta.identity) ? meta.identity : {};
   const { revision } = identity;
-  const label = isRecord(identity.version) ? identity.version.label : undefined;
+  const version: Readonly<Record<string, unknown>> = isRecord(identity.version) ? identity.version : {};
+  const { label, description } = version;
   const at = isRecord(identity.saved) ? identity.saved.at : undefined;
   const savedAt = typeof at === 'string' && INSTANT.test(at) ? Date.parse(at) : Number.NaN;
   return {
     label:
       typeof label === 'string' && label.length > 0 && label.length <= MAX_VERSION_LABEL_CHARS ? label : null,
+    description:
+      typeof description === 'string' &&
+      description.length > 0 &&
+      description.length <= MAX_VERSION_DESCRIPTION_CHARS
+        ? description
+        : null,
     revision:
       typeof revision === 'number' && Number.isSafeInteger(revision) && revision > 0 ? revision : null,
     savedAt: Number.isFinite(savedAt) ? savedAt : null,

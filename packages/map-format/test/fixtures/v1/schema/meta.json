@@ -66,6 +66,11 @@
               "minLength": 1,
               "maxLength": 64
             },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
             "revision": {
               "$ref": "#/$defs/Amount"
             }

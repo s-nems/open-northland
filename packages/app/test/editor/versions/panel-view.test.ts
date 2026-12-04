@@ -1,11 +1,12 @@
+import { versionName } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { parseRoomMapVersion } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import {
   beforeRestoreVersion,
   currentLine,
-  labelProblem,
   nameOutcomeText,
+  nameProblem,
   type PanelWords,
   restoredNotice,
   restoreFailureText,
@@ -33,6 +34,7 @@ const panelWords: PanelWords = {
 function entry(fields: Partial<MapVersionEntry> & Pick<MapVersionEntry, 'name' | 'kind'>): MapVersionEntry {
   return {
     label: null,
+    description: null,
     revision: 3,
     savedAt: null,
     release: '0.9.1',
@@ -47,15 +49,23 @@ describe("the versions panel's rows", () => {
   it('lists named and automatic versions apart, an automatic one by why the editor kept it', () => {
     const list = versionList(
       [
-        entry({ name: 'Dolina 4.0.zip', kind: 'manual', label: '4.0', size: 2 * MIB }),
-        entry({ name: 'Auto/2026-12-03 14-05 session.zip', kind: 'auto', reason: 'session', label: '3.0' }),
+        entry({ name: 'Dolina 4.0.zip', kind: 'manual', label: '4.0', description: 'A\nB', size: 2 * MIB }),
+        entry({
+          name: 'Auto/2026-12-03 14-05 session.zip',
+          kind: 'auto',
+          reason: 'session',
+          label: '3.0',
+          description: 'C',
+        }),
       ],
       words.versions,
       TAG,
       NOT_NAMED,
       BUILD,
     );
-    expect(list.named.map((row) => row.title)).toEqual(['4.0']);
+    expect(list.named.map((row) => [row.title, row.description])).toEqual([['4.0', 'A\nB']]);
+    // An automatic version holds the description of the named one it is based on, not its own.
+    expect(list.auto.map((row) => row.description)).toEqual([null]);
     expect(list.auto.map((row) => row.title)).toEqual(['Session start']);
     expect(list.named[0]?.facts).toContain('release 0.9.1');
     expect(list.named[0]?.facts).toContain('2 MiB');
@@ -159,10 +169,14 @@ describe("the versions panel's messages", () => {
     expect(restoredNotice(listed, 'gone.zip', words.versions, TAG)).toContain('"gone.zip"');
   });
 
-  it('refuses a label that is empty once trimmed or longer than the format holds', () => {
-    expect(labelProblem('   ', words.versions, TAG)).toBe(words.versions.name.empty);
-    expect(labelProblem('x'.repeat(65), words.versions, TAG)).toContain('64');
-    expect(labelProblem(` ${'x'.repeat(64)} `, words.versions, TAG)).toBeNull();
+  it('refuses a label that is empty once trimmed, or a label or description longer than the format holds', () => {
+    const problem = (label: string, description = '') =>
+      nameProblem(versionName(label, description), words.versions, TAG);
+    expect(problem('   ')).toBe(words.versions.name.empty);
+    expect(problem('x'.repeat(65))).toContain('64');
+    expect(problem(` ${'x'.repeat(64)} `)).toBeNull();
+    expect(problem('4.0', ` ${'x'.repeat(2000)}\n`)).toBeNull();
+    expect(problem('4.0', 'x'.repeat(2001))).toContain('2000');
   });
 
   it('refuses a label of more than one printable line, as the network does', () => {
@@ -175,13 +189,15 @@ describe("the versions panel's messages", () => {
           return false;
         }
       })();
-      expect([label, labelProblem(label, words.versions, TAG) === null]).toEqual([label, announced]);
+      const taken = nameProblem(versionName(label, ''), words.versions, TAG) === null;
+      expect([label, taken]).toEqual([label, announced]);
     }
-    expect(labelProblem('4.0\tbis', words.versions, TAG)).toBe(words.versions.name.notLine);
+    expect(nameProblem(versionName('4.0\tbis', ''), words.versions, TAG)).toBe(words.versions.name.notLine);
   });
 
   it('tells a label saved without its kept copy apart from a version kept', () => {
-    const kept = nameOutcomeText({ kind: 'notKept', put: { kind: 'full' } }, '4.0', panelWords, TAG, false);
+    const outcome = { kind: 'notKept', put: { kind: 'full' } } as const;
+    const kept = nameOutcomeText(outcome, { label: '4.0' }, panelWords, TAG, false);
     expect(kept).toEqual({
       text: `${words.versions.failure.notKept} ${words.versions.failure.full}`,
       kept: false,

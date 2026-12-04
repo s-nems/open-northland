@@ -530,7 +530,7 @@ const meta = {
     revision: 3,
     created: { release: '0.8.0', at: '2026-11-01T10:00:00Z' },
     saved: { release: '0.8.1', at: '2026-11-20T18:30:00Z' },
-    version: { label: '2.1', revision: 2 },
+    version: { label: '2.1', description: 'Nowa przystań.\nWięcej ryb w zatoce.', revision: 2 },
   },
   title: { eng: 'Frost Bay', pol: 'Zatoka Szronu' },
   description: { pol: 'Dwie osady nad zamarzającą zatoką.', eng: 'Two settlements by a freezing bay.' },
