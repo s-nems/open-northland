@@ -50,7 +50,11 @@ const unitBlock = (unit: Unit): NamedBlock => ({
 export function blockAt(context: FitContext, at: MapNode, by?: Unit): NamedBlock {
   if (by !== undefined) return unitBlock(by);
   const taker = context.ground.taker?.(at.hx, at.hy) ?? null;
-  if (taker === null) return { block: 'unnamed', name: null, unit: null };
+  if (taker === null) {
+    // A unit holds the node it stands on without taking it in the host's ground.
+    const standing = context.owned.near(at).find((each) => each.hx === at.hx && each.hy === at.hy);
+    return standing === undefined ? { block: 'unnamed', name: null, unit: null } : unitBlock(standing);
+  }
   if (taker.kind === 'object')
     return { block: context.objectKind?.(taker.name) ?? 'object', name: taker.name, unit: null };
   const unit = context.owned
